@@ -719,7 +719,7 @@ Use an opaque replacement of the same dimensions. The report keeps the original 
 
 ## Read an embedded control image
 
-An image control can store a bitmap directly in the form or report. Call `TryDecodeEmbeddedImage` on a designer node to obtain an independent `OfficeRasterImage`. It reads only the stored pixels and never opens a picture path. The image retains its original resolution, independent of the control bounds.
+An image control can store a bitmap directly in the form or report. Call `TryDecodeEmbeddedImage` on a designer node to obtain an independent `OfficeRasterImage`. It decodes uncompressed 4-bit and 8-bit images with full palettes and 24-bit images. Indexed images are read-only. It reads only the stored pixels and never opens a picture path. The image retains its original resolution, independent of the control bounds.
 
 ```csharp
 using var database = AccessDocument.Load("catalog.accdb");

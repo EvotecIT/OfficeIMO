@@ -7,7 +7,7 @@ namespace OfficeIMO.Access {
             ref int remaining, CancellationToken token) {
             remaining -= bitmap.Length;
             if (remaining < 0) throw new InvalidOperationException("The drawing exceeds 16 MiB of embedded bitmaps.");
-            if (!OfficeDibReader.TryDecode(bitmap, new OfficeRasterDecodeOptions { CancellationToken = token }, out var image))
+            if (!AccessDesignerNode.TryDecodeBitmap(bitmap, out var image, token, allowIndexed: true))
                 throw new InvalidDataException("Invalid embedded bitmap.");
             var placement = new OfficeImagePlacement(x, y, width, height);
             drawing.AddImage(OfficePngWriter.Encode(image!, token), "image/png", new OfficeImageProjection(placement));

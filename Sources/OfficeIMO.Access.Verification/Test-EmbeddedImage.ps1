@@ -34,16 +34,18 @@ function Get-ImageNode($Node) {
 }
 
 function Test-BitmapPixels($Node, [byte[]] $Bytes) {
+    $depth = [BitConverter]::ToUInt16($Bytes, 14)
     $image = $null
     if (!$Node.TryDecodeEmbeddedImage([ref]$image, [Threading.CancellationToken]::None)) {
-        throw "Cannot decode 24-bit image $($Node.Name)."
+        throw "Cannot decode $depth-bit image $($Node.Name)."
     }
     # GDI+ requires a BMP file header in front of the native BITMAPINFOHEADER.
     $bmp = [byte[]]::new(14 + $Bytes.Length)
     $bmp[0] = 66
     $bmp[1] = 77
     [BitConverter]::GetBytes($bmp.Length).CopyTo($bmp, 2)
-    $bmp[10] = 54
+    $offset = if ($depth -eq 24) { 54 } else { 54 + 4 * (1 -shl $depth) }
+    [BitConverter]::GetBytes([int]$offset).CopyTo($bmp, 10)
     $Bytes.CopyTo($bmp, 14)
     $stream = [IO.MemoryStream]::new($bmp)
     try {
@@ -64,7 +66,7 @@ function Test-BitmapPixels($Node, [byte[]] $Bytes) {
 }
 
 # Read only installed Office wizard containers. Never open them with Access or execute their code.
-$controls = 0
+$controls = @{ 4 = 0; 8 = 0; 24 = 0 }
 $pixels = 0
 foreach ($name in 'ACWZLIB.ACCDE', 'ACWZMAIN.ACCDE', 'ACWZTOOL.ACCDE') {
     $path = Join-Path $root $name
@@ -79,13 +81,13 @@ foreach ($name in 'ACWZLIB.ACCDE', 'ACWZMAIN.ACCDE', 'ACWZTOOL.ACCDE') {
                     if ($pictures.Count -ne 1) { continue }
                     $bytes = $pictures[0].Payload.GetBytes()
                     if ($bytes.Length -lt 40 -or [BitConverter]::ToInt32($bytes, 0) -ne 40 -or
-                        [BitConverter]::ToUInt16($bytes, 14) -ne 24) { continue }
+                        [BitConverter]::ToUInt16($bytes, 14) -notin 4,8,24) { continue }
                     $pixels += Test-BitmapPixels $node $bytes
-                    $controls++
+                    $controls[[int][BitConverter]::ToUInt16($bytes, 14)]++
                 }
             }
         } finally { $doc.Dispose() }
     } finally { $stream.Dispose() }
 }
-if (!$controls) { throw 'No 24-bit Access image controls found.' }
-[pscustomobject]@{ Controls = $controls; Pixels = $pixels }
+if ($controls.Values -contains 0) { throw 'Expected 4-bit, 8-bit and 24-bit controls.' }
+[pscustomobject]@{ Indexed4 = $controls[4]; Indexed8 = $controls[8]; Bgr24 = $controls[24]; Pixels = $pixels }

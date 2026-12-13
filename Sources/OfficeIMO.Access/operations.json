@@ -89,7 +89,7 @@
     {
       "operation": "application.objects.read",
       "supported": true,
-      "boundary": "Jet3 catalog identities and exact catalog payloads with preserve-only definitions; Jet4/ACE application inventory and exact payloads; qualified ACE version-21 designer sections/controls/sources/event metadata, explicit decoding of stored 24-bit image control bitmaps, 1 to 32 ordered Beep, FindNext, ShowAllRecords, StopMacro, StopAllMacros or literal GoToPage, Hourglass and MsgBox actions, table data-macro XML and resource metadata. Jet version-19 decoding includes simple Detail layouts and inspection of bound forms with Table/Query combo boxes, reports with page sections and matching additive version-21 property trees. Unknown definitions are preserve-only. Dependency references are partial and inert."
+      "boundary": "Jet3 catalog identities and exact catalog payloads with preserve-only definitions; Jet4/ACE application inventory and exact payloads; qualified ACE version-21 designer sections/controls/sources/event metadata, explicit decoding of stored 4-bit, 8-bit and 24-bit image control bitmaps, 1 to 32 ordered Beep, FindNext, ShowAllRecords, StopMacro, StopAllMacros or literal GoToPage, Hourglass and MsgBox actions, table data-macro XML and resource metadata. Jet version-19 decoding includes simple Detail layouts and inspection of bound forms with Table/Query combo boxes, reports with page sections and matching additive version-21 property trees. Unknown definitions are preserve-only. Dependency references are partial and inert."
     },
     {
       "operation": "application.objects.write",

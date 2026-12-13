@@ -74,6 +74,87 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("Other", form.Definition!.Children.Single().Children.Single().Name);
         }
 
+        private static byte[] Indexed(int depth, int trailer = 0) {
+            using var output = new MemoryStream();
+            using var writer = new BinaryWriter(output);
+            int colors = 1 << depth;
+            writer.Write(40);
+            writer.Write(3);
+            writer.Write(2);
+            writer.Write((short)1);
+            writer.Write((short)depth);
+            writer.Write(0);
+            writer.Write(8);
+            writer.Write(3780);
+            writer.Write(3780);
+            writer.Write(depth == 4 ? colors : 0);
+            writer.Write(colors);
+            for (int i = 0; i < colors; i++)
+                writer.Write(new byte[] { (byte)i, 20, 30, 42 });
+            // Bottom row first. The unused nibble and padding must not become pixels.
+            writer.Write(depth == 4 ? new byte[] { 0x34, 0x5f, 99, 99, 0xf1, 0x2f, 99, 99 }
+                : new byte[] { 3, 4, 5, 99, 255, 1, 2, 99 });
+            writer.Write(new byte[trailer]);
+            return output.ToArray();
+        }
+
+        [Theory]
+        [InlineData(4)]
+        [InlineData(8)]
+        public void IndexedPicturesRequireCompletePalettesAndRows(int depth) {
+            var bytes = Indexed(depth, depth == 4 ? 44 : 0);
+            Assert.True(Read(bytes).TryDecodeEmbeddedImage(out var image));
+            for (int i = 0; i < 6; i++)
+                Assert.Equal(OfficeColor.FromRgb(30, 20, (byte)(i == 0 ? (1 << depth) - 1 : i)), image!.GetPixel(i % 3, i / 3));
+            Assert.False(Read(Indexed(depth).Take(47 + (4 << depth)).ToArray()).TryDecodeEmbeddedImage(out _));
+            Assert.False(Read(Indexed(depth, depth == 4 ? 48 : 4)).TryDecodeEmbeddedImage(out _));
+            foreach (int index in new[] { 7, 11, 16, 20, 32, 39 }) {
+                var changed = (byte[])bytes.Clone();
+                changed[index] ^= 1;
+                Assert.False(Read(changed).TryDecodeEmbeddedImage(out _));
+            }
+        }
+
+        [Theory]
+        [InlineData(4)]
+        [InlineData(8)]
+        public void IndexedPicturesRenderWithoutAllowingTrueColorOverwrites(int depth) {
+            using var model = AccessDocument.Create();
+            using var app = model.BuildApplication();
+            var raster = new OfficeRasterImage(3, 2, OfficeColor.White);
+            var layout = new AccessDesign("Product").EmbeddedImage("Photo", raster, 200, 300);
+            app.Forms.Add("ProductForm", layout);
+            app.Reports.Add("ProductReport", layout);
+            using var saved = new MemoryStream();
+            app.Save(saved);
+            saved.Position = 0;
+            using var copy = AccessDocument.Load(saved);
+            var indexed = Indexed(depth);
+            var changes = new Dictionary<string, byte[]>();
+            foreach (var host in copy.Forms.Concat(copy.Reports)) {
+                var photo = host.Definition!.Children.Single().Children.Single();
+                var prop = photo.Properties.Single(p => p.NativeCode == 188);
+                var blob = host.Streams.Single(s => s.Path.EndsWith("/Blob", StringComparison.Ordinal));
+                var bytes = blob.Payload.GetBytes();
+                changes[blob.Path] = bytes.Take(prop.PayloadOffset - 4).Concat(BitConverter.GetBytes(indexed.Length))
+                    .Concat(indexed).Concat(bytes.Skip(prop.PayloadOffset + prop.Payload.Length)).ToArray();
+            }
+            using var output = new MemoryStream();
+            copy.NativeDatabase!.BuildApplicationStreamReplacement(changes, 16 * 1024 * 1024, default).Write(output, default);
+            output.Position = 0;
+            using var reopened = AccessDocument.Load(output);
+            Assert.True(Read(indexed).TryDecodeEmbeddedImage(out var expected));
+            void Check(OfficeDrawing drawing) => Assert.Equal(expected!.GetPixels(),
+                OfficeRasterImageDecoder.Decode(Assert.Single(drawing.Images).Bytes).GetPixels());
+            var form = reopened.Forms["ProductForm"];
+            Check(form.CreateFormPreview());
+            Check(reopened.Reports["ProductReport"].CreateUnboundReportPage(
+                new AccessReportPageSettings(12000, 15000, 200, 100, 200, 100)).CreateDrawing());
+            Assert.Throws<NotSupportedException>(() => form.ReplaceEmbeddedImage("Photo", raster));
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(edit => edit.RemoveControl("Photo")));
+            Assert.False(reopened.IsModified);
+        }
+
         private static byte[] Bitmap(bool trailer) {
             using var output = new MemoryStream();
             using var writer = new BinaryWriter(output);
