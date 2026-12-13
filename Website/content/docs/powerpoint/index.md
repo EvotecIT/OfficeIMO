@@ -104,7 +104,7 @@ Saving to `.ppt`, `.pot`, or `.pps` writes the binary format and blocks known lo
 
 ```csharp
 using OfficeIMO.PowerPoint;
-using OfficeIMO.PowerPoint.LegacyPpt;
+using OfficeIMO.PowerPoint.Legacy;
 
 using PowerPointDocument presentation = PowerPointDocument.Load("legacy-deck.ppt");
 presentation.ReplaceAll("Draft", "Approved");

@@ -1124,7 +1124,7 @@ password explicitly to null to export an encrypted source as clear XML.
 
 ```csharp
 using OfficeIMO.Word;
-using OfficeIMO.Word.LegacyDoc;
+using OfficeIMO.Word.Legacy;
 
 using WordDocument document = WordDocument.Load("legacy-input.doc");
 document.Save("converted-output.docx");

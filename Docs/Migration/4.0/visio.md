@@ -34,6 +34,20 @@ connector.Kind(ConnectorKind.RightAngle).Label("Yes");
 shape.AddToLayer("Data");
 ```
 
+## `VisioScaleSetting` is read-only
+
+Create a new value with the constructor and assign it. Setting `Value` or `Unit` on a scale read from a page changed a copy, not the page.
+
+```csharp
+// Before
+VisioScaleSetting scale = page.DrawingScale;
+scale.Value = 10;
+page.DrawingScale = scale;
+
+// After
+page.DrawingScale = new VisioScaleSetting(10, page.DrawingScale.Unit);
+```
+
 ## Visio ShapeSheet sections
 
 `shape.ShapeSheetSection(section)` and `connector.ShapeSheetSection(section)` replace the `VisioShapeSheetExtensions.SetShapeSheetSection(...)` extension methods.
@@ -80,3 +94,29 @@ shape.AddToLayer("Data");
 ## Visio PDF options
 
 `VisioPdfExportOptions.Mode` defaults to `DiagramPages`; the nested drawing and projection options are never null. Set `LossPolicy` on the outer options: setting `FailOnLoss` on the nested options throws.
+
+## Visio save options and package types
+
+`VisioDocument` saves take `VisioSaveOptions`. The package type argument is `VisioSaveOptions.PackageType`; leave it null and the destination's extension picks the type, so saving a drawing as `.vstx` writes a template.
+
+Themes and core, application and custom document properties survive a load and save. Package parts OfficeIMO doesn't model are still left out, and that is now reported and refused by default; set `LossPolicy = OfficeLossPolicy.Report` to save without them.
+
+| Before | After |
+| --- | --- |
+| `Save(path, packageType)` | `Save(path, new VisioSaveOptions { PackageType = packageType })` |
+
+```csharp
+// Before
+document.Save("shapes.vssx", VisioPackageType.Stencil);
+
+// After
+document.Save("shapes.vssx");
+```
+
+## `VisioLegacyBinaryImportOptions` is `VsdImportOptions`
+
+Add `using OfficeIMO.Visio.Legacy;`. The options are unchanged.
+
+| Before | After |
+| --- | --- |
+| `VisioLegacyBinaryImportOptions` | `VsdImportOptions` |

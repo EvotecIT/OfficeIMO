@@ -11,7 +11,7 @@ Creates native Markdown HTML document, styling and resource-link settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeMarkdownHtmlOptions [-ReaderOptions <MarkdownLoadOptions>] [-Theme <OfficeThemeInput>] [-DocumentMode] [-Style <MarkdownHtmlStyle>] [-CssDelivery <MarkdownCssDelivery>] [-AssetMode <MarkdownAssetMode>] [-Title <string>] [-RawHtmlHandling <MarkdownRawHtmlHandling>] [-ExternalLinksRel <string>] [-ExternalLinksReferrerPolicy <string>] [-ImagesReferrerPolicy <string>] [-IncludeAnchorLinks] [-GitHubTaskListHtml] [-GitHubFootnoteHtml] [-ExternalLinksTargetBlank] [-RestrictHttpLinksToBaseOrigin] [-RestrictHttpImagesToBaseOrigin] [-BlockExternalHttpImages] [-ImagesLoadingLazy] [-ImagesDecodingAsync] [-AllowedHttpLinkHost <string[]>] [-AllowedHttpImageHost <string[]>] [<CommonParameters>]
+New-OfficeMarkdownHtmlOptions [-ReaderOptions <MarkdownLoadOptions>] [-Theme <OfficeThemeInput>] [-Shell <OfficeHtmlShell>] [-Style <MarkdownHtmlStyle>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-AssetMode <MarkdownAssetMode>] [-Title <string>] [-RawHtmlHandling <MarkdownRawHtmlHandling>] [-ExternalLinksRel <string>] [-ExternalLinksReferrerPolicy <string>] [-ImagesReferrerPolicy <string>] [-IncludeAnchorLinks] [-GitHubTaskListHtml] [-GitHubFootnoteHtml] [-ExternalLinksTargetBlank] [-RestrictHttpLinksToBaseOrigin] [-RestrictHttpImagesToBaseOrigin] [-BlockExternalHttpImages] [-ImagesLoadingLazy] [-ImagesDecodingAsync] [-AllowedHttpLinkHost <string[]>] [-AllowedHttpImageHost <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -91,30 +91,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -CssDelivery
-Native CssDelivery setting.
+### -DefaultStyles
+How the built-in styles reach the page: Inline, the default, ExternalFile, Link with -StylesheetHref, or None.
 
 ```yaml
-Type: MarkdownCssDelivery
+Type: OfficeHtmlStyleDelivery
 Parameter Sets: Default
 Aliases: None
-Possible values: Inline, ExternalFile, LinkHref, None
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -DocumentMode
-Render a complete HTML document; explicit false renders a fragment.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
+Possible values: Inline, None, Link, ExternalFile
 
 Required: False
 Position: named
@@ -331,6 +315,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Shell
+Write a Fragment for a host page, the default, or a complete Document.
+
+```yaml
+Type: OfficeHtmlShell
+Parameter Sets: Default
+Aliases: None
+Possible values: Document, Fragment
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Style
 Native Style setting.
 
@@ -339,6 +339,22 @@ Type: MarkdownHtmlStyle
 Parameter Sets: Default
 Aliases: None
 Possible values: Plain, Clean, GithubLight, GithubDark, GithubAuto, ChatLight, ChatDark, ChatAuto, Word
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StylesheetHref
+Address of your own stylesheet, used with -DefaultStyles Link.
+
+```yaml
+Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
 
 Required: False
 Position: named
@@ -364,7 +380,7 @@ Accept wildcard characters: False
 ```
 
 ### -Title
-Native Title setting.
+Page title; the first level-one heading is used when omitted.
 
 ```yaml
 Type: String

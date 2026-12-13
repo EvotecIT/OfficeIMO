@@ -298,13 +298,14 @@ presentation.ReplaceAll("Draft", "Approved");
 presentation.SaveCopy("updated.pptx");
 ```
 
-Use `LoadLegacyPptWithReport(...)` when an import gate needs parser diagnostics and a conversion-loss result:
+Set `OnReport` on the load options when an import gate needs parser diagnostics and a conversion-loss result:
 
 ```csharp
-using OfficeIMO.PowerPoint.LegacyPpt;
+using OfficeIMO.PowerPoint.Legacy;
 
-using PowerPointDocument presentation = PowerPointDocument.Load("legacy-deck.ppt", null,
-    out OfficeIMO.OfficeConversionReport report);
+OfficeIMO.OfficeConversionReport report = null!;
+using PowerPointDocument presentation = PowerPointDocument.Load("legacy-deck.ppt",
+    new PowerPointLoadOptions { OnReport = r => report = r });
 foreach (OfficeIMO.OfficeDiagnostic diagnostic in report.Diagnostics)
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 ```
@@ -316,14 +317,15 @@ transitions, animations, properties, macros, embedded objects, and media contrac
 PowerPoint model:
 
 Explicit `.pptx` output is macro-free. VBA imported from a binary presentation remains available in the
-editable model and is retained when saving back to `.ppt`, `.pot`, or `.pps`, but it is omitted from
-`Save("output.pptx")` and `ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx })` so the package content matches its extension.
+editable model and is retained when saving back to `.ppt`, `.pot`, or `.pps`. Saving it to `.pptx` would remove the macros, so
+`Save("output.pptx")` and `ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx })` are refused until you set
+`LossPolicy = OfficeLossPolicy.Report`.
 Matching macro-enabled Open XML path destinations (`.pptm`, `.potm`, `.ppsm`, and `.ppam`) preserve their
 package type and VBA, including encrypted path saves. Associated no-format stream saves preserve the loaded
 macro-enabled package type and VBA as well.
 
 ```csharp
-using OfficeIMO.PowerPoint.LegacyPpt;
+using OfficeIMO.PowerPoint.Legacy;
 
 using var presentation = PowerPointDocument.Create("simple-deck.ppt");
 var slide = presentation.AddSlide();
@@ -1107,7 +1109,8 @@ using OfficeIMO.PowerPoint.Pdf;
 
 using var presentation = PowerPointDocument.Load("deck.pptx");
 presentation.SaveAsPdf("deck.pdf");
-using var pdf = presentation.ToPdf(null, out OfficeIMO.OfficeConversionReport report);
+OfficeIMO.OfficeConversionReport report = null!;
+using var pdf = presentation.ToPdf(new() { OnReport = r => report = r });
 byte[] pdfBytes = pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 ```
 

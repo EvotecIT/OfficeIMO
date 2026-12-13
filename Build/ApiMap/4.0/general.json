@@ -456,6 +456,65 @@
       }
     },
     {
+      "id": "reports-through-on-report",
+      "title": "`OnReport` replaces the `out` report overloads",
+      "action": "remove",
+      "new": [
+        "OfficeOutputOptions.OnReport"
+      ],
+      "replacement": "The overloads of `To…`, `ToBytes`, `Load` and the image exports that returned their report in an `out OfficeConversionReport` parameter are gone. Set `OnReport` on the options instead. It receives the report once for each call, also when nothing was lost, and before a refused loss throws.\n\n- Saves (`Save`, `SaveAs…`) return their report, and `To…Async` methods return an `OfficeConversionResult<T>` with the value and the report, so they don't call `OnReport`. Every other call with these options does, including text forms such as `ToMarkdown(options)`, async image exports and image exports that pass each image to a callback.\n- Some conversions deliver a derived report with more detail; cast it, for example `OnReport = r => report = (ExcelCsvReport)r`.\n- Options hold the callback, not the result, so one instance can serve several calls.",
+      "renames": [
+        {
+          "old": "document.ToPdf(options, out report)",
+          "new": "document.ToPdf(options)",
+          "note": "With `options.OnReport = r => report = r`."
+        },
+        {
+          "old": "WordDocument.Load(path, options, out report)",
+          "new": "WordDocument.Load(path, options)",
+          "note": "With `OnReport` on the load options."
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "using PdfDocument pdf = document.ToPdf(options, out OfficeConversionReport report);",
+        "after": "OfficeConversionReport report = null!;\noptions.OnReport = r => report = r;\nusing PdfDocument pdf = document.ToPdf(options);"
+      }
+    },
+    {
+      "id": "one-load-per-source",
+      "title": "One `Load` for a path and one for a stream",
+      "action": "merge",
+      "old": [
+        "WordDocument.Load",
+        "ExcelDocument.Load",
+        "PowerPointDocument.Load",
+        "MarkdownDocument.Load",
+        "VisioDocument.Load",
+        "EpubDocument.Load",
+        "VisioStencilCatalog.Load",
+        "IWorkSourceDocument.Load"
+      ],
+      "new": [
+        "WordDocument.Load",
+        "ExcelDocument.Load",
+        "PowerPointDocument.Load",
+        "MarkdownDocument.Load",
+        "VisioDocument.Load",
+        "EpubDocument.Load",
+        "VisioStencilCatalog.Load",
+        "IWorkSourceDocument.Load",
+        "IWorkLoadOptions.ExpectedKind"
+      ],
+      "replacement": "`Load` has one form for each source, `Load(source, options = null, cancellationToken = default)`, and `LoadAsync` takes the same arguments. Calls that pass a path or a stream with options compile unchanged. Recompile assemblies built against 3.x, because the method signatures changed. The iWork overloads that took an `IWorkDocumentKind` use `ExpectedKind` on the options.",
+      "renames": [
+        {
+          "old": "IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers)",
+          "new": "IWorkSourceDocument.Load(path, new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers })"
+        }
+      ]
+    },
+    {
       "id": "one-exception-for-resource-limits",
       "title": "One exception for resource limits",
       "action": "merge",
@@ -617,65 +676,6 @@
         "before": "try {\n    document = PdfDocument.Load(path, options);\n} catch (PdfReadLimitException exception) {\n    Report(exception.Kind, exception.Actual, exception.Limit);\n}",
         "after": "try {\n    document = PdfDocument.Load(path, options);\n} catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf) {\n    Report(exception.LimitName, exception.Actual, exception.Limit);\n}"
       }
-    },
-    {
-      "id": "reports-through-on-report",
-      "title": "`OnReport` replaces the `out` report overloads",
-      "action": "remove",
-      "new": [
-        "OfficeOutputOptions.OnReport"
-      ],
-      "replacement": "The overloads of `To…`, `ToBytes`, `Load` and the image exports that returned their report in an `out OfficeConversionReport` parameter are gone. Set `OnReport` on the options instead. It receives the report once for each call, also when nothing was lost, and before a refused loss throws.\n\n- Saves (`Save`, `SaveAs…`) return their report, and `To…Async` methods return an `OfficeConversionResult<T>` with the value and the report, so they don't call `OnReport`. Every other call with these options does, including text forms such as `ToMarkdown(options)`, async image exports and image exports that pass each image to a callback.\n- Some conversions deliver a derived report with more detail; cast it, for example `OnReport = r => report = (ExcelCsvReport)r`.\n- Options hold the callback, not the result, so one instance can serve several calls.",
-      "renames": [
-        {
-          "old": "document.ToPdf(options, out report)",
-          "new": "document.ToPdf(options)",
-          "note": "With `options.OnReport = r => report = r`."
-        },
-        {
-          "old": "WordDocument.Load(path, options, out report)",
-          "new": "WordDocument.Load(path, options)",
-          "note": "With `OnReport` on the load options."
-        }
-      ],
-      "example": {
-        "language": "csharp",
-        "before": "using PdfDocument pdf = document.ToPdf(options, out OfficeConversionReport report);",
-        "after": "OfficeConversionReport report = null!;\noptions.OnReport = r => report = r;\nusing PdfDocument pdf = document.ToPdf(options);"
-      }
-    },
-    {
-      "id": "one-load-per-source",
-      "title": "One `Load` for a path and one for a stream",
-      "action": "merge",
-      "old": [
-        "WordDocument.Load",
-        "ExcelDocument.Load",
-        "PowerPointDocument.Load",
-        "MarkdownDocument.Load",
-        "VisioDocument.Load",
-        "EpubDocument.Load",
-        "VisioStencilCatalog.Load",
-        "IWorkSourceDocument.Load"
-      ],
-      "new": [
-        "WordDocument.Load",
-        "ExcelDocument.Load",
-        "PowerPointDocument.Load",
-        "MarkdownDocument.Load",
-        "VisioDocument.Load",
-        "EpubDocument.Load",
-        "VisioStencilCatalog.Load",
-        "IWorkSourceDocument.Load",
-        "IWorkLoadOptions.ExpectedKind"
-      ],
-      "replacement": "`Load` has one form for each source, `Load(source, options = null, cancellationToken = default)`, and `LoadAsync` takes the same arguments. Calls that pass a path or a stream with options compile unchanged. Recompile assemblies built against 3.x, because the method signatures changed. The iWork overloads that took an `IWorkDocumentKind` use `ExpectedKind` on the options.",
-      "renames": [
-        {
-          "old": "IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers)",
-          "new": "IWorkSourceDocument.Load(path, new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers })"
-        }
-      ]
     }
   ]
 }

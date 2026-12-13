@@ -540,10 +540,10 @@ const OfficeIMO.OfficeLimitOwners.Yaml = "yaml" -> string!
 const OfficeIMO.OfficeOutputOptions.DefaultMaxOutputBytes = 1073741824 -> long
 override OfficeIMO.Drawing.OfficeImageExportOptions.CloneCore() -> OfficeIMO.OfficeOutputOptions!
 override OfficeIMO.Drawing.OfficeImageExportOptions.ValidateCore() -> void
-override OfficeIMO.Legacy.LegacyImportReport.HasLoss.get -> bool
-override OfficeIMO.OfficeLimitExceededException.Message.get -> string!
 static OfficeIMO.Drawing.OfficeChartData.From<T, TCategory>(System.Collections.Generic.IEnumerable<T>! items, System.Func<T, TCategory>! category, params OfficeIMO.OfficeSeries![]! series) -> OfficeIMO.Drawing.OfficeChartData!
 static OfficeIMO.Drawing.OfficeChartData.From<T>(System.Collections.Generic.IEnumerable<T>! items, string! category, params string![]! series) -> OfficeIMO.Drawing.OfficeChartData!
+override OfficeIMO.Legacy.LegacyImportReport.HasLoss.get -> bool
+override OfficeIMO.OfficeLimitExceededException.Message.get -> string!
 static OfficeIMO.Drawing.OfficeIccRasterConverter.TryConvertToSrgb(byte[]! deviceSamples, int width, int height, byte[]! profileBytes, OfficeIMO.Drawing.OfficeIccRasterConversionOptions? options, out OfficeIMO.Drawing.OfficeRasterImage? image, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeIccRasterConversionStatus
 static OfficeIMO.Drawing.OfficeImageExportOptionsExtensions.RenderingProfile<TOptions>(this TOptions! options, OfficeIMO.Drawing.OfficeRenderingProfile! profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> TOptions!
 static OfficeIMO.Drawing.OfficeImageExportQualityExtensions.Quality<T>(this T! options, OfficeIMO.Drawing.OfficeImageExportQuality quality) -> T!

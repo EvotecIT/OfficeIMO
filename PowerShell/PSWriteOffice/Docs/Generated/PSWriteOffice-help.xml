@@ -133719,9 +133719,9 @@ and require an explicit save. The result reports the actual copied rows and colu
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
-      <command:name>New-OfficeEmailMailboxSaveOptions</command:name>
+      <command:name>New-OfficeEmailMailboxWriterOptions</command:name>
       <command:verb>New</command:verb>
-      <command:noun>OfficeEmailMailboxSaveOptions</command:noun>
+      <command:noun>OfficeEmailMailboxWriterOptions</command:noun>
       <maml:description>
         <maml:para>Creates deterministic mbox writer settings through ordinary PowerShell parameters.</maml:para>
       </maml:description>
@@ -133731,15 +133731,15 @@ and require an explicit save. The result reports the actual copied rows and colu
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Options">
-        <maml:name>New-OfficeEmailMailboxSaveOptions</maml:name>
+        <maml:name>New-OfficeEmailMailboxWriterOptions</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>MessageOptions</maml:name>
           <maml:description>
             <maml:para>Settings for each message. Their loss and file conflict settings apply to the whole mailbox.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">EmailSaveOptions</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EmailWriterOptions</command:parameterValue>
           <dev:type>
-            <maml:name>EmailSaveOptions</maml:name>
+            <maml:name>EmailWriterOptions</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -133769,9 +133769,9 @@ and require an explicit save. The result reports the actual copied rows and colu
         <maml:description>
           <maml:para>Settings for each message. Their loss and file conflict settings apply to the whole mailbox.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">EmailSaveOptions</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">EmailWriterOptions</command:parameterValue>
         <dev:type>
-          <maml:name>EmailSaveOptions</maml:name>
+          <maml:name>EmailWriterOptions</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -133797,14 +133797,14 @@ and require an explicit save. The result reports the actual copied rows and colu
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.Email.EmailSaveOptions</maml:name>
+          <maml:name>OfficeIMO.Email.EmailWriterOptions</maml:name>
         </dev:type>
       </command:inputType>
     </command:inputTypes>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Email.EmailMailboxSaveOptions</maml:name>
+          <maml:name>OfficeIMO.Email.EmailMailboxWriterOptions</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -133819,8 +133819,8 @@ and require an explicit save. The result reports the actual copied rows and colu
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>$messageOptions = New-OfficeEmailSaveOptions -IncludeBccHeader
-            $options = New-OfficeEmailMailboxSaveOptions -MessageOptions $messageOptions -Variant Mboxo
+        <dev:code>$messageOptions = New-OfficeEmailWriterOptions -IncludeBccHeader
+            $options = New-OfficeEmailMailboxWriterOptions -MessageOptions $messageOptions -Variant Mboxo
             $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -PassThru</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -134897,9 +134897,9 @@ and require an explicit save. The result reports the actual copied rows and colu
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
-      <command:name>New-OfficeEmailSaveOptions</command:name>
+      <command:name>New-OfficeEmailWriterOptions</command:name>
       <command:verb>New</command:verb>
-      <command:noun>OfficeEmailSaveOptions</command:noun>
+      <command:noun>OfficeEmailWriterOptions</command:noun>
       <maml:description>
         <maml:para>Creates deterministic email writer settings through ordinary PowerShell parameters.</maml:para>
       </maml:description>
@@ -134909,7 +134909,7 @@ and require an explicit save. The result reports the actual copied rows and colu
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Options">
-        <maml:name>New-OfficeEmailSaveOptions</maml:name>
+        <maml:name>New-OfficeEmailWriterOptions</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>AllowLoss</maml:name>
           <maml:description>
@@ -135100,7 +135100,7 @@ and require an explicit save. The result reports the actual copied rows and colu
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Email.EmailSaveOptions</maml:name>
+          <maml:name>OfficeIMO.Email.EmailWriterOptions</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -135115,7 +135115,7 @@ and require an explicit save. The result reports the actual copied rows and colu
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>$options = New-OfficeEmailSaveOptions -PreserveRawSource -FileConflict Fail
+        <dev:code>$options = New-OfficeEmailWriterOptions -PreserveRawSource -FileConflict Fail
             $message | Save-OfficeEmail -Path .\Message.eml -Options $options -PassThru</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -187436,9 +187436,9 @@ Structure in their IntegrityChecks. Check DecodingError as well as each member's
           <maml:description>
             <maml:para>Optional preservation, projection, encoding, and output limits.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">EmailSaveOptions</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EmailWriterOptions</command:parameterValue>
           <dev:type>
-            <maml:name>EmailSaveOptions</maml:name>
+            <maml:name>EmailWriterOptions</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -187530,9 +187530,9 @@ Structure in their IntegrityChecks. Check DecodingError as well as each member's
         <maml:description>
           <maml:para>Optional preservation, projection, encoding, and output limits.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">EmailSaveOptions</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">EmailWriterOptions</command:parameterValue>
         <dev:type>
-          <maml:name>EmailSaveOptions</maml:name>
+          <maml:name>EmailWriterOptions</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -187587,7 +187587,7 @@ Structure in their IntegrityChecks. Check DecodingError as well as each member's
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>$options = New-OfficeEmailSaveOptions -AllowLoss
+        <dev:code>$options = New-OfficeEmailWriterOptions -AllowLoss
             $message | Save-OfficeEmail -Path .\Message.eml -Options $options -PassThru</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -187628,9 +187628,9 @@ Structure in their IntegrityChecks. Check DecodingError as well as each member's
           <maml:description>
             <maml:para>Optional mailbox variant, envelope, and output limits.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">EmailMailboxSaveOptions</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EmailMailboxWriterOptions</command:parameterValue>
           <dev:type>
-            <maml:name>EmailMailboxSaveOptions</maml:name>
+            <maml:name>EmailMailboxWriterOptions</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -187701,9 +187701,9 @@ Structure in their IntegrityChecks. Check DecodingError as well as each member's
         <maml:description>
           <maml:para>Optional mailbox variant, envelope, and output limits.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">EmailMailboxSaveOptions</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">EmailMailboxWriterOptions</command:parameterValue>
         <dev:type>
-          <maml:name>EmailMailboxSaveOptions</maml:name>
+          <maml:name>EmailMailboxWriterOptions</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -187758,7 +187758,7 @@ Structure in their IntegrityChecks. Check DecodingError as well as each member's
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
+        <dev:code>$options = New-OfficeEmailMailboxWriterOptions -Variant Mboxrd
             $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -PassThru</dev:code>
         <dev:remarks>
           <maml:para></maml:para>

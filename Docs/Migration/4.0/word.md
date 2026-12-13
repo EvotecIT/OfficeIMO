@@ -372,7 +372,7 @@ using var writer = WordDocument.CreateWriter(path, new WordWriterOptions { FileC
 
 - `MarkdownWordExportOptions` derives from `OfficeOutputOptions` and is sealed: `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`, and `FileConflict` and `MaxOutputBytes` apply to saves.
 - `Template` → `document.AddMarkdown(markdown, options)`, which writes into the open document and returns the report. `TemplatePath` still fills a copy of a template file.
-- `OnWarning` is gone; read the report from `ToWord(options, out report)`, `ToWordAsync` or `SaveAsWord`.
+- `OnWarning` is gone; `OnReport` receives the report of `ToWord(options)`, and `ToWordAsync` and `SaveAsWord` return it.
 - Image permissions and limits move to `ImageSources`. `Resolver` now runs only while `IncludeRemoteImages` is on, and `RemoteLoadOptions.MaximumBytes` is the only size limit for a remote image: 10 MiB by default (was 5 MiB).
 - Image sizing has one place, `ImageLayout`: `FitImagesToPageContentWidth = true` → `ImageLayout.FitMode = WordMarkdownImageFitMode.PageContentWidth`.
 - `ApplyDefaultTheme = true` → `Theme = MarkdownVisualTheme.Default()`.
@@ -418,7 +418,7 @@ document.AddMarkdown(markdown, new MarkdownWordExportOptions {
 - `WordMarkdownExportOptions` derives from `OfficeOutputOptions` and is sealed. `FileConflict` also covers the image files written beside the Markdown.
 - `ImageExportMode` uses `OfficeImageExportMode`. `Auto`, the default, writes image files when Markdown is saved to a path and embeds them otherwise; before, passing any options embedded them. Links to files in another folder now include the relative folder.
 - `UnsupportedContentMode` → `UnsupportedContent`: `Keep` writes a placeholder paragraph and `Omit`, the default, leaves the content out. The HTML comment and warning-only modes are gone.
-- `OnWarning` is gone; every omission is in the report from `ToMarkdown(options, out report)`, `ToMarkdownAsync` or `SaveAsMarkdown`.
+- `OnWarning` is gone; every omission is in the report that `OnReport` receives from `ToMarkdown(options)` and that `ToMarkdownAsync` and `SaveAsMarkdown` return.
 - New `Output` takes the `MarkdownSaveOptions` for the written file.
 
 | Before | After |
@@ -443,3 +443,39 @@ document.SaveAsMarkdown("report.md", new WordMarkdownExportOptions {
 OfficeConversionReport report = document.SaveAsMarkdown("report.md");
 foreach (OfficeDiagnostic diagnostic in report.Diagnostics) Console.WriteLine(diagnostic.Message);
 ```
+
+## Legacy Word types move to `OfficeIMO.Word.Legacy`
+
+Add `using OfficeIMO.Word.Legacy;`. Types for the binary Word format start with `Doc`; the importer for older word processors such as WordPerfect and WordStar starts with `WordProcessor`. Members are unchanged.
+
+| Before | After |
+| --- | --- |
+| `LegacyWordFormat` | `WordProcessorFormat` |
+| `LegacyWordNoteKind` | `WordProcessorNoteKind` |
+| `LegacyWordRunContent` | `WordProcessorRunContent` |
+| `LegacyWordImageContent` | `WordProcessorImageContent` |
+| `LegacyWordStyleContent` | `WordProcessorStyleContent` |
+| `LegacyWordParagraphContent` | `WordProcessorParagraphContent` |
+| `LegacyWordNoteContent` | `WordProcessorNoteContent` |
+| `LegacyWordResourceReference` | `WordProcessorResourceReference` |
+| `LegacyWordContent` | `WordProcessorContent` |
+| `LegacyWordDetection` | `WordProcessorDetection` |
+| `LegacyWordImportOptions` | `WordProcessorImportOptions` |
+| `LegacyWordImportResult` | `WordProcessorImportResult` |
+| `LegacyWordImporter` | `WordProcessorImporter` |
+| `LegacyWordBlockContent` | `WordProcessorBlockContent` |
+| `LegacyWordTableContent` | `WordProcessorTableContent` |
+| `LegacyWordTableRowContent` | `WordProcessorTableRowContent` |
+| `LegacyWordTableCellContent` | `WordProcessorTableCellContent` |
+| `LegacyWordHeaderFooterOccurrence` | `WordProcessorHeaderFooterOccurrence` |
+| `LegacyWordHeaderFooterContent` | `WordProcessorHeaderFooterContent` |
+| `LegacyWordSectionContent` | `WordProcessorSectionContent` |
+| `LegacyDocDiagnosticSeverity` | `DocDiagnosticSeverity` |
+| `LegacyDocImportDiagnostic` | `DocImportDiagnostic` |
+| `LegacyDocCompoundFeature` | `DocCompoundFeature` |
+| `LegacyDocCompoundFeatureKind` | `DocCompoundFeatureKind` |
+| `LegacyDocPreservedFeature` | `DocPreservedFeature` |
+| `LegacyDocPreservedFeatureKind` | `DocPreservedFeatureKind` |
+| `LegacyDocUnsupportedFeature` | `DocUnsupportedFeature` |
+| `LegacyDocUnsupportedFeatureKind` | `DocUnsupportedFeatureKind` |
+| `LegacyDocWriteAssessment` | `DocWriteAssessment` |

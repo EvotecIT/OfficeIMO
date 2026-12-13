@@ -74,12 +74,14 @@ Removed; RTF to Markdown never parsed Markdown text, so it had no effect.
 
 The include switches → `Content`, an `RtfPdfContent` flags value (`Default` leaves out hidden text); `IncludeImages` is kept as a flag. `ReadOptions` is removed.
 
-## AsciiDoc and LaTeX writer options
+## AsciiDoc and LaTeX save options
 
-`AsciiDocWriterOptions` and `LatexWriterOptions` derive from `OfficeOutputOptions`. `LineEnding` is `NewLine`, and the `encoding` parameter of `Save`, `SaveAsync` and `ToBytes` moves to the options' `Encoding` (UTF-8 without a BOM when null). Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.
+`AsciiDocWriterOptions` → `AsciiDocSaveOptions` and `LatexWriterOptions` → `LatexSaveOptions`. Both derive from `OfficeOutputOptions`. `LineEnding` is `NewLine`, and the `encoding` parameter of `Save`, `SaveAsync` and `ToBytes` moves to the options' `Encoding` (UTF-8 without a BOM when null). Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.
 
 | Before | After |
 | --- | --- |
+| `AsciiDocWriterOptions` | `AsciiDocSaveOptions` |
+| `LatexWriterOptions` | `LatexSaveOptions` |
 | `LineEnding` | `NewLine` |
 
 ```csharp
@@ -87,7 +89,7 @@ The include switches → `Content`, an `RtfPdfContent` flags value (`Default` le
 document.Save(path, new AsciiDocWriterOptions { LineEnding = "\r\n" }, Encoding.Unicode);
 
 // After
-document.Save(path, new AsciiDocWriterOptions { NewLine = "\r\n", Encoding = Encoding.Unicode });
+document.Save(path, new AsciiDocSaveOptions { NewLine = "\r\n", Encoding = Encoding.Unicode });
 ```
 
 ## RTF, AsciiDoc and LaTeX conversion options use the shared output options
@@ -118,4 +120,29 @@ markdown.SaveAsLatex(path, new MarkdownLatexExportOptions {
     LossPolicy = OfficeLossPolicy.Fail,
     Output = { NewLine = "\r\n" }
 });
+```
+
+## RTF save options
+
+`RtfSaveOptions` derives from `OfficeOutputOptions`, so saves honour `FileConflict` and `MaxOutputBytes`.
+
+- The `encoding` parameter of `Save`, `SaveAsync`, `ToBytes` and `ToStream` moves to `RtfSaveOptions.Encoding`. The same property replaces `Encoding` on the Word, Markdown and HTML to RTF options, as `Output.Encoding`.
+- `LossPolicy` stays `Report` by default. `Fail` makes `Save`, `ToBytes` and `ToRtf` throw `RtfConversionLossException` before anything is written. Style formatting that is also written in the text is reported as information, not loss.
+- `MaxCharacters` is checked when the save starts, not when it is set.
+
+| Before | After |
+| --- | --- |
+| `RtfSaveOptions.DefaultFontName` | `RtfSaveOptions.FontFamily` |
+| `RtfSaveOptions.MaximumCharacters` | `RtfSaveOptions.MaxCharacters` |
+| `WordRtfExportOptions.Encoding` | `WordRtfExportOptions.Output.Encoding` |
+| `MarkdownRtfExportOptions.Encoding` | `MarkdownRtfExportOptions.Output.Encoding` |
+| `HtmlRtfExportOptions.Encoding` | `HtmlRtfExportOptions.Output.Encoding` |
+| `HtmlRtfExportOptions.SaveOptions` | `HtmlRtfExportOptions.Output` |
+
+```csharp
+// Before
+document.Save(path, new RtfSaveOptions { DefaultFontName = "Arial" }, Encoding.Unicode);
+
+// After
+document.Save(path, new RtfSaveOptions { FontFamily = "Arial", Encoding = Encoding.Unicode });
 ```

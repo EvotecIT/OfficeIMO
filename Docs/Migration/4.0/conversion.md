@@ -25,9 +25,78 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO`, `OfficeIMO.Workflows`. [All 4.0 ch
 | `OfficeWorkflowBuilder.WithLimits` | `OfficeWorkflowBuilder.Limits` |
 | `OfficeWorkflowBuilder.WithId` | `OfficeWorkflowBuilder.Id` |
 
+## `BookProject` stylesheet and cover
+
+The two methods drop the `Set` prefix, keep their arguments and return the project.
+
+| Before | After |
+| --- | --- |
+| `project.SetStylesheet(css)` | `project.Stylesheet(css)` |
+| `project.SetCoverImage(bytes, mediaType)` | `project.CoverImage(bytes, mediaType)` |
+
 ## Copying conversion options
 
 `Clone()` copies the settings without checking them, including the nested reader settings, so it no longer throws for a contradictory `SourceFormat` and `SourceExtension`, a non-positive limit or an invalid reader limit. `OfficeConverter` checks them when the conversion starts and throws the same exceptions. `RouteOptions` is copied through the new `IOfficeConversionRouteOptions.Clone()`, which route options implement as an unchecked copy; their `Snapshot()` still checks them when the conversion starts.
+
+## `OfficeConversionOptions`
+
+`OfficeConversionOptions` derives from `OfficeOutputOptions`. The defaults are unchanged: an existing file is refused (`FileConflict = OfficeFileConflictPolicy.Fail`) and the output is limited to 256 MiB. `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail` and the limits are named `Max…`. EPUB writer settings move to `EpubSave`, which takes every `EpubSaveOptions` setting for a route that writes EPUB; the output limit and loss policy of the conversion apply to it. `Culture` and `Progress` must stay null: set a culture on the options of the format that writes the values. `OfficeBatchOptions`, `OfficeOperationLimits` and the `Convert-OfficeDocument` parameters keep their names.
+
+| Before | After |
+| --- | --- |
+| `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |
+| `MaximumInputBytes` | `MaxInputBytes` |
+| `MaximumOutputBytes` | `MaxOutputBytes` |
+| `MaximumXmlCharactersInPart` | `MaxXmlCharactersInPart` |
+| `EpubReaderProfile = EpubReaderProfile.Kobo` | `EpubSave = new EpubSaveOptions { ReaderProfile = EpubReaderProfile.Kobo }` |
+| `EpubGrayscale = true` | `EpubSave.GrayscaleImages = true` |
+
+```csharp
+// Before
+OfficeConverter.Convert("book.docx", "book.kepub.epub", new OfficeConversionOptions {
+    FailOnLoss = true,
+    EpubReaderProfile = EpubReaderProfile.Kobo
+});
+
+// After
+OfficeConverter.Convert("book.docx", "book.kepub.epub", new OfficeConversionOptions {
+    LossPolicy = OfficeLossPolicy.Fail,
+    EpubSave = new EpubSaveOptions { ReaderProfile = EpubReaderProfile.Kobo }
+});
+```
+
+## Markdown to PowerPoint options
+
+- `MarkdownToPowerPointOptions` is now `MarkdownPowerPointExportOptions`. It derives from `OfficeOutputOptions`: `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.
+- `SaveAsPowerPoint(path)` replaces an existing file by default, like the other converters. It used to throw; set `FileConflict = OfficeFileConflictPolicy.Fail` to keep that.
+- Image permissions and limits move to `ImageSources`. One data URI image may be up to 32 MiB (was 16 MiB).
+- `ReaderOptions` is never null and starts as the OfficeIMO reader profile.
+
+| Before | After |
+| --- | --- |
+| `MarkdownToPowerPointOptions` | `MarkdownPowerPointExportOptions` |
+| `MarkdownToPowerPointOptions.FailOnLoss` | `MarkdownPowerPointExportOptions.LossPolicy` |
+| `MarkdownToPowerPointOptions.RenderFrontMatter` | `MarkdownPowerPointExportOptions.IncludeFrontMatter` |
+| `MarkdownToPowerPointOptions.AllowLocalImages` | `MarkdownPowerPointExportOptions.ImageSources.IncludeLocalFiles` |
+| `MarkdownToPowerPointOptions.AllowedImageDirectories` | `MarkdownPowerPointExportOptions.ImageSources.AllowedDirectories` |
+| `MarkdownToPowerPointOptions.AllowRemoteImages` | `MarkdownPowerPointExportOptions.ImageSources.IncludeRemoteImages` |
+| `MarkdownToPowerPointOptions.RemoteImageLoadOptions` | `MarkdownPowerPointExportOptions.ImageSources.RemoteLoadOptions` |
+| `MarkdownToPowerPointOptions.AllowDataUriImages` | `MarkdownPowerPointExportOptions.ImageSources.IncludeDataUris` |
+| `MarkdownToPowerPointOptions.MaximumDataUriImageBytes` | `MarkdownPowerPointExportOptions.ImageSources.MaxDataUriBytes` |
+
+```csharp
+// Before
+markdown.SaveAsPowerPoint("deck.pptx", new MarkdownToPowerPointOptions {
+    AllowLocalImages = true,
+    FailOnLoss = true
+});
+
+// After
+markdown.SaveAsPowerPoint("deck.pptx", new MarkdownPowerPointExportOptions {
+    ImageSources = { IncludeLocalFiles = true },
+    LossPolicy = OfficeLossPolicy.Fail
+});
+```
 
 ## `OfficeWorkflowDiagnostic`
 
@@ -76,3 +145,21 @@ The typed form of the published JSON reports has proper names, and the parts of 
 | `ProvenanceChangeDto` | `OfficeProvenanceReportDocument.Change` |
 | `ProvenanceDiagnosticDto` | `OfficeProvenanceReportDocument.DiagnosticEntry` |
 | `ProvenanceChecksDto` | `OfficeProvenanceReportDocument.CheckStates` |
+
+## One `Convert` per kind of input and output, and `ConvertBatchAsync` for batches
+
+`OfficeConverter` has one `Convert` and one `ConvertAsync` for each combination of path and stream, with optional conversion options and, on the async ones, an optional cancellation token. Existing single-file calls compile unchanged. Batches run through `ConvertBatchAsync(options, progress, cancellationToken)`; `OfficeBatchOptions.ForFiles` and `ForDirectory` replace the overloads that took a file list or a directory, and a `with` expression sets the rest. They use the usual extension of the target format; set `TargetExtension` for another one, such as `.docm`.
+
+| Before | After |
+| --- | --- |
+| `OfficeConverter.ConvertAsync(batchOptions)` | `OfficeConverter.ConvertBatchAsync(batchOptions)` |
+
+```csharp
+// Before
+OfficeBatchReport report = await OfficeConverter.ConvertDirectoryAsync("Documents", "Pdf",
+    OfficeDocumentFormat.Pdf, new OfficeBatchOptions { MaxParallelism = 4 });
+
+// After
+OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(
+    OfficeBatchOptions.ForDirectory("Documents", "Pdf", OfficeDocumentFormat.Pdf) with { MaxParallelism = 4 });
+```

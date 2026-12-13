@@ -22,7 +22,7 @@ Creates deterministic email writer settings through ordinary PowerShell paramete
 ### EXAMPLE 1
 ```powershell
 PS> $options = New-OfficeEmailSaveOptions -PreserveRawSource -FileConflict Fail
-$message | Save-OfficeEmail -Path .\Message.eml -Options $options -PassThru
+$message | Save-OfficeEmail -Path .\Message.eml -Options $options -ReportVariable report
 ```
 
 

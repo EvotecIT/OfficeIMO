@@ -76,3 +76,23 @@ The individual codecs, renderers and format helpers are internal; use the format
 - `OfficeInkRenderOptions.UsePressure` → `PressureSensitive`; `MinimumPressureFactor` → `MinPressureFactor`.
 - `OfficeIccRasterConversionOptions.Maximum...` → `Max...`; its `CancellationToken` property is now a `TryConvertToSrgb` argument.
 - `OfficeDrawing.ToRasterImage(options)` applies the raster overflow behaviour, render timeout and loss policy like `ToImage`.
+
+## Image export `UseQuality` and `UseRenderingProfile`
+
+The methods work on every image export options type and keep the same arguments.
+
+| Before | After |
+| --- | --- |
+| `options.UseQuality(OfficeImageExportQuality.Print)` | `options.Quality(OfficeImageExportQuality.Print)` |
+| `options.UseRenderingProfile(profile)` | `options.RenderingProfile(profile)` |
+
+## Shared legacy import types move to `OfficeIMO.Legacy`
+
+Add `using OfficeIMO.Legacy;`. The types drop the `Office` prefix and are otherwise unchanged.
+
+| Before | After |
+| --- | --- |
+| `OfficeLegacyImportQuality` | `LegacyImportQuality` |
+| `OfficeLegacyInertContentKind` | `LegacyInertContentKind` |
+| `OfficeLegacyImportLimits` | `LegacyImportLimits` |
+| `OfficeLegacyImportReport` | `LegacyImportReport` |

@@ -105,6 +105,15 @@ var options = new OfficeConversionOptions { FileConflict = OfficeFileConflictPol
 
 `AddChart(kind, data)` and `AddChart(kind, data, options)` on `WordDocument`, `WordParagraph` and `PowerPointSlide` are one method whose `options` defaults to `null`, so `Chart(kind, data, null)` also resolves on their scopes. Recompile code that calls them. `PowerPointAutoShape.Fill(...)` and `Stroke(...)` are now extension methods in `OfficeIMO.PowerPoint`, so calls compile unchanged and the shape scope offers them too.
 
+## Charts from a list of objects
+
+The `AddChart` overloads that took rows directly are gone. Build the data with `OfficeChartData.From(rows, category, series)` and pass it to the one `AddChart(type, data, options)`. `From` takes property names or selectors, as the overloads did, and lives in `OfficeIMO.Drawing`.
+
+| Before | After |
+| --- | --- |
+| `AddChart(type, rows, nameof(Row.Month), nameof(Row.Sales))` | `AddChart(type, OfficeChartData.From(rows, nameof(Row.Month), nameof(Row.Sales)))` |
+| `AddChart(type, rows, r => r.Month, options, OfficeSeries.From(rows, r => r.Sales))` | `AddChart(type, OfficeChartData.From(rows, r => r.Month, OfficeSeries.From(rows, r => r.Sales)), options)` |
+
 ## Engine helpers are internal
 
 These types were plumbing for the engines and are no longer public. Use the document, reader and converter APIs that call them instead.
@@ -117,7 +126,7 @@ These types were plumbing for the engines and are no longer public. Use the docu
 - `OfficeIMO.Rtf`: `RtfSyntaxParser`, `RtfSyntaxWriter`, `RtfTokenizer` and the token types. Use `RtfSyntaxTree.Parse(...)` and `tree.ToRtf()` to parse and write; the syntax tree has no token list, so token-level access has no public replacement.
 - `OfficeIMO.Pdf`: `PdfPrintProductionColorEvidence` and `PdfPrintProductionStructureEvidence`, which no public member returned.
 - `OfficeIMO.Excel`: `ExcelCalculationCleanupPolicy`, which no public member took.
-- `OfficeIMO.Excel.Html`: `HtmlToExcelResult`, which no public member returned; `ToExcel(options, out OfficeConversionReport report)` reports the conversion. The capability gallery helpers `ExcelHtmlCapabilityGalleryExtensions` and `ExcelHtmlCapabilityGalleryOptions` go with it, as in Word.
+- `OfficeIMO.Excel.Html`: `HtmlToExcelResult`, which no public member returned; `OnReport` on the options of `ToExcel` receives the conversion report. The capability gallery helpers `ExcelHtmlCapabilityGalleryExtensions` and `ExcelHtmlCapabilityGalleryOptions` go with it, as in Word.
 - Also the AsciiDoc attribute substitutors, `OutlookEntryIdCodec`, `OneNoteFileProbe` and `OneNotePageRenderer`.
 
 ## `Scale = 1` is 96 DPI for every image export
@@ -199,4 +208,117 @@ document.Save("report.pdf");
 
 // After
 document.SaveAsPdf("report.pdf");
+```
+
+## Every save returns a report and takes the same arguments
+
+Every document type saves the same way: `Save` and `SaveAsync` take nothing, a path or a stream, then the format's save options and a cancellation token, and `ToBytes(options, cancellationToken)` returns the bytes. `Save()` writes back to `FilePath`.
+
+- Every save returns an `OfficeConversionReport`, or a type derived from it. `report.HasLoss` and `report.Diagnostics` say what the file couldn't keep; a save that keeps everything returns an empty report. Saves that returned nothing, the document or a write result now return this report.
+- With the default `LossPolicy = OfficeLossPolicy.Fail`, a save that would leave something out throws `OfficeConversionException` before the destination is touched, and the exception carries the report. Set `LossPolicy = OfficeLossPolicy.Report` to save anyway. That includes `.doc`, `.xls`, `.xlsb` and `.ppt` documents with content the save can't keep, which used to throw `NotSupportedException`. RTF, EPUB and bibliography saves report by default.
+- A cancellation token that followed the path or stream now follows the options: `SaveAsync(path, cancellationToken: token)`.
+- A lambda passed where both `Action` and `Func` overloads exist can bind to the `Func` one, because the save has a result. In PowerShell, `$document.Save()` now writes the report to the pipeline; assign it, as in `$null = $document.Save()`, or use the `Save-Office…` command.
+
+| Before | After |
+| --- | --- |
+| `SaveAsync(path, token)` | `SaveAsync(path, cancellationToken: token)` |
+
+```csharp
+// Before
+document.Save("report.docx");
+
+// After
+OfficeConversionReport report = document.Save("report.docx");
+if (report.HasLoss) Console.WriteLine(report.Diagnostics[0].Message);
+```
+
+## Saving a macro-enabled file as a macro-free type is refused
+
+Saving a document with a VBA project under a macro-free extension, such as `.docm` to `.docx`, `.pptm` to `.pptx` or `.vsdm` to `.vsdx`, removes the macros. The save now throws `OfficeConversionException` unless `LossPolicy` is `OfficeLossPolicy.Report`, and the report names the removed project. Saving an Excel `.xlsb` workbook as another type is refused the same way when the workbook has binary records OfficeIMO doesn't read.
+
+```csharp
+// Before
+document.Save("letter.docx");
+
+// After
+document.Save("letter.docx", new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+```
+
+## `OnReport` replaces the `out` report overloads
+
+The overloads of `To…`, `ToBytes`, `Load` and the image exports that returned their report in an `out OfficeConversionReport` parameter are gone. Set `OnReport` on the options instead. It receives the report once for each call, also when nothing was lost, and before a refused loss throws.
+
+- Saves (`Save`, `SaveAs…`) return their report, and `To…Async` methods return an `OfficeConversionResult<T>` with the value and the report, so they don't call `OnReport`. Every other call with these options does, including text forms such as `ToMarkdown(options)`, async image exports and image exports that pass each image to a callback.
+- Some conversions deliver a derived report with more detail; cast it, for example `OnReport = r => report = (ExcelCsvReport)r`.
+- Options hold the callback, not the result, so one instance can serve several calls.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `document.ToPdf(options, out report)` | `document.ToPdf(options)` | With `options.OnReport = r => report = r`. |
+| `WordDocument.Load(path, options, out report)` | `WordDocument.Load(path, options)` | With `OnReport` on the load options. |
+
+```csharp
+// Before
+using PdfDocument pdf = document.ToPdf(options, out OfficeConversionReport report);
+
+// After
+OfficeConversionReport report = null!;
+options.OnReport = r => report = r;
+using PdfDocument pdf = document.ToPdf(options);
+```
+
+## One `Load` for a path and one for a stream
+
+`Load` has one form for each source, `Load(source, options = null, cancellationToken = default)`, and `LoadAsync` takes the same arguments. Calls that pass a path or a stream with options compile unchanged. Recompile assemblies built against 3.x, because the method signatures changed. The iWork overloads that took an `IWorkDocumentKind` use `ExpectedKind` on the options.
+
+| Before | After |
+| --- | --- |
+| `IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers)` | `IWorkSourceDocument.Load(path, new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers })` |
+
+## One exception for resource limits
+
+Every package throws `OfficeIMO.OfficeLimitExceededException` when input or output reaches a configured limit. `Owner` names the component and `LimitName` the limit, usually the option that sets it. `Limit` and `Actual` hold the configured and reached values, and are null when the component does not report them; `Code`, `Detail` and `Position` are set where the old type had them. `OfficeLimitOwners` lists the owners.
+The type derives from `IOException`. The image, scan, HTML, CSS and RTF limits derived from `InvalidOperationException`, and the TOML and YAML limits from `TomlException` and `YamlException`, so check `catch` blocks for those types. The table gives the owner that replaces each type. Diagnostic codes are unchanged.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `OfficeInspectionResourceLimitException` | `OfficeLimitExceededException` | The package's owner, such as `OfficeLimitOwners.Archives`, `OpenDocument`, `Word`, `Excel`, `PowerPoint`, `ContentSafety` or `TextIntegrity`; `Maximum` is `Limit`. |
+| `OfficeImageExportLimitException` | `OfficeLimitExceededException` | Owner `ImageExport`; `RequestedPixels` and `MaximumPixels` are `Actual` and `Limit`, and `Detail` holds the scale, maximum dimension, format and density. |
+| `OfficeImageExportBatchLimitException` | `OfficeLimitExceededException` | Owner `ImageExportBatch`; `Maximum` is `Limit`. |
+| `OfficeScanProcessingLimitException` | `OfficeLimitExceededException` | Owner `ScanProcessing`. |
+| `DjVuResourceLimitException` | `OfficeLimitExceededException` | Owner `DjVu`. |
+| `EmailLimitExceededException` | `OfficeLimitExceededException` | Owner `Email`; `ActualValue` and `MaximumValue` are `Actual` and `Limit`, and `EmailDiagnostic.FromLimit` returns the diagnostic. |
+| `EmailStoreLimitExceededException` | `OfficeLimitExceededException` | Owner `EmailStore`; `Maximum` is `Limit`. |
+| `OfflineAddressBookLimitExceededException` | `OfficeLimitExceededException` | Owner `OfflineAddressBook`; `ActualValue`, `LimitValue` and `Location` are `Actual`, `Limit` and `Detail`. |
+| `HtmlCssMathLimitException` | `OfficeLimitExceededException` | Owner `CssMath`; `Maximum` is `Limit`. |
+| `HtmlCssSelectorLimitException` | `OfficeLimitExceededException` | Owner `CssSelector`; `Maximum` is `Limit`. |
+| `HtmlCssSyntaxLimitException` | `OfficeLimitExceededException` | Owner `CssSyntax`; `Maximum` is `Limit`. |
+| `HtmlCssTokenizationLimitException` | `OfficeLimitExceededException` | Owner `CssTokens`; `Maximum` is `Limit`. |
+| `HtmlParseLimitException` | `OfficeLimitExceededException` | Owner `HtmlParser`; `Maximum` is `Limit`. |
+| `HtmlDomLimitException` | `OfficeLimitExceededException` | Owner `Html`; `LimitSource` is `LimitName`. |
+| `HtmlRenderArchiveLimitException` | `OfficeLimitExceededException` | Owner `HtmlRenderArchive`. |
+| `HtmlRtfConversionLimitException` | `OfficeLimitExceededException` | Owner `HtmlRtf`; `LimitSource` is `LimitName`. |
+| `HtmlConversionLimitException` | `OfficeLimitExceededException` | Owner `HtmlWord`; `LimitSource` is `LimitName`. |
+| `PdfReadLimitException` | `OfficeLimitExceededException` | Owner `Pdf`; `LimitName` is the name of the `PdfReadLimitKind` value. |
+| `ReaderResourceLimitException` | `OfficeLimitExceededException` | Owner `Reader`; `Maximum` is `Limit`. |
+| `ReaderAdmissionLimitException` | `OfficeLimitExceededException` | Owner `ReaderAdmission`; `Maximum` is `Limit`, and a measured ratio is rounded up. |
+| `RtfReadLimitException` | `OfficeLimitExceededException` | Owner `RtfRead`; `LimitSource` is `LimitName`, and `Position` is an `OfficeTextPosition` whose `Offset` is the old value. |
+| `RtfWriteLimitException` | `OfficeLimitExceededException` | Owner `RtfWrite`. |
+| `TomlLimitExceededException` | `OfficeLimitExceededException` | Owner `Toml`; no longer a `TomlException`. |
+| `YamlLimitExceededException` | `OfficeLimitExceededException` | Owner `Yaml`; no longer a `YamlException`. |
+
+```csharp
+// Before
+try {
+    document = PdfDocument.Load(path, options);
+} catch (PdfReadLimitException exception) {
+    Report(exception.Kind, exception.Actual, exception.Limit);
+}
+
+// After
+try {
+    document = PdfDocument.Load(path, options);
+} catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf) {
+    Report(exception.LimitName, exception.Actual, exception.Limit);
+}
 ```

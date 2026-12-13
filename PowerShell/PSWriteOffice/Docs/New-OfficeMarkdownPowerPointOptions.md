@@ -245,7 +245,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Workflows.MarkdownToPowerPointOptions`
+- `OfficeIMO.Workflows.MarkdownPowerPointExportOptions`
 
 ## RELATED LINKS
 

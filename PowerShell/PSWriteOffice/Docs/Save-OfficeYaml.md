@@ -11,7 +11,7 @@ Saves a live YAML document and keeps it available.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeYaml [[-Path] <string>] -Document <YamlDocument> [-WriteOptions <YamlSaveOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeYaml [[-Path] <string>] -Document <YamlDocument> [-WriteOptions <YamlSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -35,6 +35,22 @@ Save-OfficeYaml -Document $document -Path ./out/values.yaml -WriteOptions @{ Ref
 
 ## PARAMETERS
 
+### -AllowLoss
+Accept the content loss the save reports. Without it, a save that would lose content is refused.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Document
 YAML document to save.
 
@@ -52,7 +68,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Return the saved file.
+Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.
 
 ```yaml
 Type: SwitchParameter
@@ -78,6 +94,24 @@ Possible values:
 
 Required: False
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ReportVariable
+Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
+holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
+content also stores its report. Nothing is stored with -WhatIf.
+
+```yaml
+Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

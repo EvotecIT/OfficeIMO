@@ -45,6 +45,10 @@ Assign the property or call the generated method without the `With` prefix, for 
 | `WithDelimiterText("\|\|")` | `DelimiterText("\|\|")` |
 | `WithMappingErrorValuePolicy(policy)` | `MappingErrorValuePolicy(policy)` |
 
+## `CsvColumnBuilder.WithDefault`
+
+`schema.Column("Qty").WithDefault(0)` is `schema.Column("Qty").Default(0)`.
+
 ## CSV data reader interfaces
 
 `ICsvDataReaderMetadata`, `ICsvDataReaderDialectMetadata` and `ICsvDataReaderPositionMetadata` are removed. `CsvDocument.OpenReader` returns `CsvDataReader`, which has `Delimiter`, `DelimiterText`, `RecordNumber`, `PhysicalLineNumber` and `PhysicalEndLineNumber` directly; cast a `DbDataReader` to `CsvDataReader` instead of to an interface.
@@ -65,6 +69,7 @@ Assign the property or call the generated method without the `With` prefix, for 
 | `SaveOptions` | `ExcelSave` | On CSV-to-workbook exports. |
 | `IncludeHeaders` | `HeaderRow` |  |
 | `HeadersInFirstRow` | `HeaderRow` |  |
+| `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |  |
 
 ## Excel CSV imports
 
@@ -98,4 +103,23 @@ CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { NoClobber = true, UseUt
 
 // After
 CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail, ConvertToUtc = true });
+```
+
+## `DataConversionOptions`
+
+`DataConversionOptions` derives from `OfficeOutputOptions`. `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `FileConflict` applies to conversions with an output path, and `MaxOutputBytes` (1 GiB by default) stops the output while it is written. `SampleRows`, `MaxColumns`, `RootName`, `ArraySeparator` and `Formats` are checked when a conversion starts, not when they are set. The loss policy, output limit and culture of these options also apply to `CsvSave`. CSV written without `CsvSave` from JSON, YAML, TOML or XML now ends its lines with CRLF, as every other CSV output does; set `CsvSave = new CsvSaveOptions { NewLine = "\n" }` for LF.
+
+| Before | After |
+| --- | --- |
+| `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |
+
+```csharp
+// Before
+DataConversion.Convert("orders.json", "orders.csv", new DataConversionOptions { FailOnLoss = true });
+
+// After
+DataConversion.Convert("orders.json", "orders.csv", new DataConversionOptions {
+    LossPolicy = OfficeLossPolicy.Fail,
+    FileConflict = OfficeFileConflictPolicy.Fail
+});
 ```

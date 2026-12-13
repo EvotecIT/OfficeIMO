@@ -163,12 +163,12 @@
 *REMOVED*OfficeIMO.Pdf.PdfProductionSplitOptions.MaximumCumulativeArtifactBytes.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfProductionSplitOptions.MaximumPagesPerPart.get -> int?
 *REMOVED*OfficeIMO.Pdf.PdfProductionSplitOptions.MaximumPagesPerPart.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.FailOnLoss.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.FailOnLoss.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfReadLimitException
 *REMOVED*OfficeIMO.Pdf.PdfReadLimitException.Actual.get -> long
 *REMOVED*OfficeIMO.Pdf.PdfReadLimitException.Kind.get -> OfficeIMO.Pdf.PdfReadLimitKind
 *REMOVED*OfficeIMO.Pdf.PdfReadLimitException.Limit.get -> long
-*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.FailOnLoss.get -> bool
-*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.FailOnLoss.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfReadPage.GetRotationDegrees() -> int
 *REMOVED*OfficeIMO.Pdf.PdfRedactionAnnotationOptions.MaximumAnnotations.get -> int
 *REMOVED*OfficeIMO.Pdf.PdfRedactionAnnotationOptions.MaximumAnnotations.set -> void
