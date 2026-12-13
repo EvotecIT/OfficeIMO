@@ -64,7 +64,7 @@ public static class ProjectTableExtensions {
         ProjectExcelExportOptions effective = (options ?? new ProjectExcelExportOptions()).Clone();
         effective.Validate();
         return new ProjectExportOutput<ExcelDocument>("Excel", export.Tables.Sum(table => (long)table.Table.Rows.Count), export.Report.Diagnostics, effective,
-            token => CreateExcel(export, token), document => document.ToBytes());
+            (_, token) => CreateExcel(export, token), document => document.ToBytes());
     }
 
     private static ExcelDocument CreateExcel(ProjectDataExportResult export, CancellationToken cancellationToken) {

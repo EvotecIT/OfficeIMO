@@ -4395,7 +4395,7 @@
         {
           "title": "Try a longer task",
           "description": "Shows which tasks move when task 3 takes ten days.",
-          "code": "$impact = Test-OfficeProjectScenario -Document $project { param($copy) $copy.Tasks.GetByUid(3).Duration = [OfficeIMO.Project.ProjectDuration]::WorkingDays(10) }\n$impact.Changes | Select-Object TaskUid, FinishChange, CostChange"
+          "code": "$impact = Test-OfficeProjectScenario -Document $project { param($copy) Invoke-OfficeProjectSchedule -Document $copy -TaskDuration @{ 3 = 10 } -Apply | Out-Null }\n$impact.Changes | Select-Object TaskUid, FinishChange, CostChange"
         },
         {
           "title": "Compare several delays",

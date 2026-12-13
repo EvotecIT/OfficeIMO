@@ -40,6 +40,18 @@ public sealed class ProjectPdfExportOptions : OfficeOutputOptions {
             throw new ArgumentException("FileConflict = Rename is not supported; PDF saves write only to the path they are given.", nameof(FileConflict));
         if (PdfOptions.MaxGeneratedOutputBytes != null)
             throw new ArgumentException("Set MaxOutputBytes on ProjectPdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
+        CreateWriterOptions().Validate();
+    }
+
+    /// <summary>Writer settings for one report. Pages take their size and margins from the view, so the caller's page geometry is not used.</summary>
+    internal PdfCreateOptions CreateWriterOptions() {
+        PdfCreateOptions writer = PdfCreateOptions.CreateConversionSnapshot(PdfOptions);
+        var defaults = new PdfCreateOptions();
+        writer.PageWidth = defaults.PageWidth; writer.PageHeight = defaults.PageHeight;
+        writer.MarginLeft = defaults.MarginLeft; writer.MarginRight = defaults.MarginRight;
+        writer.MarginTop = defaults.MarginTop; writer.MarginBottom = defaults.MarginBottom;
+        writer.MaxGeneratedOutputBytes = MaxOutputBytes;
+        return writer;
     }
 
     internal static ProjectPdfExportOptions CreateEffective(ProjectPdfExportOptions? options) {

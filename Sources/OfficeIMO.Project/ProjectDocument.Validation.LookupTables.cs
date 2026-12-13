@@ -5,12 +5,15 @@ public sealed partial class ProjectDocument {
         var guids = new HashSet<Guid>();
         var indexes = new Dictionary<ProjectLookupTable, ProjectLookupTableIndex>();
         var scalarFields = new Dictionary<string, ProjectCustomFieldDefinition>(StringComparer.Ordinal);
+        void Index(ProjectLookupTable table, string path) {
+            try { indexes.Add(table, new ProjectLookupTableIndex(table, token)); }
+            catch (InvalidDataException exception) { add("PROJECT_OUTLINE_HIERARCHY", exception.Message, path); }
+        }
         foreach (var table in LookupTables) {
             token.ThrowIfCancellationRequested();
             if (table.Guid is Guid guid && !guids.Add(guid))
                 add("PROJECT_OUTLINE_IDENTITY", "Lookup table GUIDs must be unique.", "/LookupTables");
-            try { indexes.Add(table, new ProjectLookupTableIndex(table, token)); }
-            catch (InvalidDataException exception) { add("PROJECT_OUTLINE_HIERARCHY", exception.Message, "/LookupTables"); }
+            Index(table, "/LookupTables");
         }
         foreach (var definition in CustomFields) {
             token.ThrowIfCancellationRequested();
@@ -19,6 +22,9 @@ public sealed partial class ProjectDocument {
                 try { _ = ResolveLookupTable(definition); }
                 catch (InvalidDataException exception) { add("PROJECT_LOOKUP_TABLE_REFERENCE", exception.Message, "/Definition/" + id); }
             }
+            else if (definition.InlineLookup.Values.Count != 0 &&
+                (IsOutlineField(definition.FieldId, TaskOutlineFields) || IsOutlineField(definition.FieldId, ResourceOutlineFields)))
+                Index(definition.InlineLookup, "/Definition/" + id);
             // Duplicate definition identities are diagnosed by the general custom-field validation.
             if (!scalarFields.ContainsKey(id)) scalarFields.Add(id, definition);
         }

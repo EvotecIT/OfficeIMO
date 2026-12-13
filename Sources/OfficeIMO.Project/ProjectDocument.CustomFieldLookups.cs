@@ -60,7 +60,12 @@ public sealed partial class ProjectDocument {
     private void CheckField(ProjectCustomFieldDefinition definition) {
         EnsureNotDisposed();
         ArgumentNullException.ThrowIfNull(definition);
-        if (definition.NamedByTable is ProjectLookupTable table) { CheckMember(table); return; }
+        if (definition.NamedByTable is ProjectLookupTable table) {
+            CheckMember(table);
+            if (!ProjectCustomFieldIdentity.SameId(definition.FieldId, table.FieldId))
+                throw new ArgumentException("The lookup table now names another field. Read the table's Field again.", nameof(definition));
+            return;
+        }
         CheckMember(definition);
         if (!CustomFields.Contains(definition)) throw new ArgumentException("The definition must belong to this document.", nameof(definition));
     }
@@ -122,7 +127,7 @@ public sealed partial class ProjectDocument {
         using (BeginUpdate()) {
             var selected = existing ?? fields.Add(); selected.FieldId = definition.FieldId;
             selected.Value = null; selected.DurationFormat = null;
-            selected.ValueId = value.Id!.Value.ToString(CultureInfo.InvariantCulture); selected.ValueGuid = value.Guid;
+            selected.ValueId = value.Id!.Value.ToString(CultureInfo.InvariantCulture); ReplaceValueGuid(selected, value.Guid);
         }
     }
 
@@ -141,8 +146,14 @@ public sealed partial class ProjectDocument {
             value.FieldId = definition.FieldId;
             value.Value = text;
             value.ValueId = lookup?.Id?.ToString(CultureInfo.InvariantCulture);
-            value.ValueGuid = lookup?.Guid;
+            ReplaceValueGuid(value, lookup?.Guid);
         }
+    }
+
+    private void ReplaceValueGuid(ProjectCustomFieldValue value, Guid? guid) {
+        value.ValueGuid = guid;
+        // A malformed GUID reads as null, so writing null would look unchanged and keep the old text.
+        if (guid == null && Source?.DiscardUnread(value, "ValueGUID") == true) Touch(false);
     }
 
     private ProjectCollection<ProjectCustomFieldValue> FieldValues(ProjectEntity entity, ProjectCustomFieldDefinition definition, out bool outline) {

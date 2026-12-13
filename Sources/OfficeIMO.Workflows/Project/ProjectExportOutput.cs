@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Workflows;
@@ -8,24 +9,29 @@ namespace OfficeIMO.Workflows;
 internal sealed class ProjectExportOutput<T> {
     private readonly string _target;
     private readonly long _items;
-    private readonly IEnumerable<OfficeDiagnostic> _diagnostics;
+    private readonly List<OfficeDiagnostic> _diagnostics;
     private readonly OfficeOutputOptions _options;
-    private readonly Func<CancellationToken, T> _build;
+    private readonly Func<ICollection<OfficeDiagnostic>, CancellationToken, T> _build;
     private readonly Func<T, byte[]> _encode;
     private readonly Stopwatch _timer = Stopwatch.StartNew();
 
-    // Options are the validated copy of the call's settings.
+    // Options are the validated copy of the call's settings. The build adds what it finds while rendering to the collection it receives.
     internal ProjectExportOutput(string target, long items, IEnumerable<OfficeDiagnostic> diagnostics, OfficeOutputOptions options,
-        Func<CancellationToken, T> build, Func<T, byte[]> encode) {
-        _target = target; _items = items; _diagnostics = diagnostics; _options = options; _build = build; _encode = encode;
+        Func<ICollection<OfficeDiagnostic>, CancellationToken, T> build, Func<T, byte[]> encode) {
+        _target = target; _items = items; _diagnostics = diagnostics.ToList(); _options = options; _build = build; _encode = encode;
     }
 
     internal T Create(out OfficeConversionReport report, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (_options.LossPolicy == OfficeLossPolicy.Fail) Report().ThrowIfLoss();
-        T value = _build(token);
-        report = Report();
-        return value;
+        T value = _build(_diagnostics, token);
+        try {
+            report = Report();
+            if (_options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
+            // Text is complete here; documents have a size only once they are encoded.
+            if (value is string text) CheckSize(Encoding.UTF8.GetByteCount(text));
+            return value;
+        } catch { (value as IDisposable)?.Dispose(); throw; }
     }
 
     internal Task<OfficeConversionResult<T>> CreateAsync(CancellationToken token) => Task.Run(() => {
@@ -37,14 +43,15 @@ internal sealed class ProjectExportOutput<T> {
         string fullPath = FullPath(path);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, "options", fullPath);
         byte[] bytes = Encode(token);
-        OfficeConversionFailures.Run(Report(fullPath), () => OfficeFileCommit.WriteAllBytes(fullPath, bytes, conflict));
+        OfficeConversionFailures.Run(Report(fullPath), () => OfficeFileCommit.Write(fullPath,
+            stream => OfficeStreamWriter.CopyBytes(stream, bytes, token), token, conflict));
         return Report(fullPath);
     }
 
     internal OfficeConversionReport Save(Stream stream, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(stream);
         byte[] bytes = Encode(token);
-        OfficeConversionFailures.Run(Report(), () => OfficeStreamWriter.WriteAllBytes(stream, bytes));
+        OfficeConversionFailures.Run(Report(), () => OfficeStreamWriter.WriteAllBytesWithCancellation(stream, bytes, token));
         return Report();
     }
 
@@ -70,10 +77,14 @@ internal sealed class ProjectExportOutput<T> {
         try { bytes = _encode(value); }
         finally { (value as IDisposable)?.Dispose(); }
         token.ThrowIfCancellationRequested();
-        if (bytes.LongLength > _options.MaxOutputBytes)
-            throw new InvalidDataException("The " + _target + " output is " + bytes.LongLength.ToString(CultureInfo.InvariantCulture)
-                + " bytes, more than MaxOutputBytes (" + _options.MaxOutputBytes.ToString(CultureInfo.InvariantCulture) + ") allows.");
+        CheckSize(bytes.LongLength);
         return bytes;
+    }
+
+    private void CheckSize(long length) {
+        if (length > _options.MaxOutputBytes)
+            throw new InvalidDataException("The " + _target + " output is " + length.ToString(CultureInfo.InvariantCulture)
+                + " bytes, more than MaxOutputBytes (" + _options.MaxOutputBytes.ToString(CultureInfo.InvariantCulture) + ") allows.");
     }
 
     private static string FullPath(string path) {

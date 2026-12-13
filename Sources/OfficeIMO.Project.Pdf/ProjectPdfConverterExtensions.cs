@@ -85,8 +85,7 @@ public static class ProjectPdfConverterExtensions {
         ArgumentNullException.ThrowIfNull(view);
         IReadOnlyList<ProjectViewPage> pages = view.Render(options.Typography ?? OfficeRenderingProfile.Managed, cancellationToken);
         var findings = new PdfConversionReport();
-        PdfCreateOptions pdfOptions = PdfCreateOptions.CreateConversionSnapshot(options.PdfOptions);
-        pdfOptions.MaxGeneratedOutputBytes = options.MaxOutputBytes;
+        PdfCreateOptions pdfOptions = options.CreateWriterOptions();
         pdfOptions.ReportDiagnosticsTo(findings, "OfficeIMO.Project.Pdf");
         PdfDocument document = PdfDocument.Create(pdfOptions);
         document.Compose(builder => {

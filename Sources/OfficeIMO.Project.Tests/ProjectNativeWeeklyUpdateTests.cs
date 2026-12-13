@@ -31,7 +31,9 @@ public sealed class ProjectNativeWeeklyUpdateTests {
         link.Lag = ProjectDuration.WorkingDays(2);
         document.Recalculate().Report.ThrowIfErrors();
         link.Lag = ProjectDuration.WorkingDays(1);
-        document.Recalculate().Report.ThrowIfErrors();
+        var applied = document.Recalculate();
+        applied.Report.ThrowIfErrors();
+        document.ApplySchedule(applied);
         Assert.False(document.AssessSave().HasLoss);
         using var edited = new MemoryStream();
         document.Save(edited);

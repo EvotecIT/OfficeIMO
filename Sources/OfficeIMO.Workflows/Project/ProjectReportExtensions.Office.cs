@@ -8,7 +8,7 @@ using OfficeIMO.Word;
 namespace OfficeIMO.Workflows;
 
 public static partial class ProjectReportExtensions {
-    private static WordDocument CreateWord(ProjectView view, ProjectOfficeExportOptions options, CancellationToken cancellationToken) {
+    private static WordDocument CreateWord(ProjectView view, ProjectOfficeExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken cancellationToken) {
         var document = WordDocument.Create();
         try {
             document.PageSetup.Orientation = view.PageWidth.ToPoints() >= view.PageHeight.ToPoints() ? OfficePageOrientation.Landscape : OfficePageOrientation.Portrait;
@@ -16,7 +16,7 @@ public static partial class ProjectReportExtensions {
             document.PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(view.PageHeight.ToPoints() * 20))) / 20D);
             document.PageSetup.Margins.Left = document.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(view.PageMargin.ToPoints() * 20))) / 20D);
             document.PageSetup.Margins.Top = document.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points((checked((int)Math.Round(view.PageMargin.ToPoints() * 20))) / 20D);
-            if (options.IncludeCharts && view.Kind != ProjectViewKind.Table) AddWordCharts(document, view, options, cancellationToken);
+            if (options.IncludeCharts && view.Kind != ProjectViewKind.Table) AddWordCharts(document, view, options, findings, cancellationToken);
             if (!options.IncludeDataTables && view.Kind != ProjectViewKind.Table) return document;
             var title = document.AddParagraph(view.Title); title.Bold = true; title.FontSize = global::OfficeIMO.OfficeLength.Points(20); title.FontFamily = "Arial"; title.Color = OfficeIMO.OfficeColor.Parse("183047");
             foreach (var part in TableParts(view, cancellationToken)) {
@@ -47,12 +47,12 @@ public static partial class ProjectReportExtensions {
         } catch { document.Dispose(); throw; }
     }
 
-    private static PowerPointDocument CreatePowerPoint(ProjectView view, ProjectOfficeExportOptions options, CancellationToken cancellationToken) {
+    private static PowerPointDocument CreatePowerPoint(ProjectView view, ProjectOfficeExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken cancellationToken) {
         var presentation = PowerPointDocument.Create();
         try {
             if (view.PageWidth.ToPoints() > 4032 || view.PageHeight.ToPoints() > 4032) throw new ArgumentOutOfRangeException(nameof(view), "PowerPoint pages cannot exceed 56 inches.");
             presentation.SlideSize.Width= OfficeIMO.OfficeLength.Points(view.PageWidth.ToPoints()); presentation.SlideSize.Height= OfficeIMO.OfficeLength.Points(view.PageHeight.ToPoints());
-            if (options.IncludeCharts && view.Kind != ProjectViewKind.Table) AddPowerPointCharts(presentation, view, options, cancellationToken);
+            if (options.IncludeCharts && view.Kind != ProjectViewKind.Table) AddPowerPointCharts(presentation, view, options, findings, cancellationToken);
             if (!options.IncludeDataTables && view.Kind != ProjectViewKind.Table) return presentation;
             var measurement = new OfficeRasterCanvas(new OfficeRasterImage(1, 1));
             foreach (var part in TableParts(view, cancellationToken)) AddTableSlides(presentation, view, part, measurement, cancellationToken);

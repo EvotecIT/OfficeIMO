@@ -192,5 +192,5 @@ public readonly struct ProjectUnits : IEquatable<ProjectUnits> {
     /// <inheritdoc />
     public override int GetHashCode() => Value.GetHashCode();
     /// <summary>Returns the percentage in invariant culture, for example "50%".</summary>
-    public override string ToString() => (Value * 100).ToString("0.##", CultureInfo.InvariantCulture) + "%";
+    public override string ToString() => Value.ToString("0.##%", CultureInfo.InvariantCulture);
 }

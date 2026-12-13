@@ -187,6 +187,44 @@ public sealed class ProjectReportExtensionsTests {
         } finally { Directory.Delete(folder, true); }
     }
 
+    [Fact]
+    public void ReducedChartPicturesFollowTheLossPolicyOfTheReport() {
+        using var project = Create(1);
+        var view = project.CreateView(schedule: project.CalculateSchedule());
+        var options = new ProjectOfficeExportOptions();
+        options.Images.MaxRasterPixels = 10_000;
+        using (view.ToWord(options, out var word)) Assert.Contains(word.Diagnostics, d => d.LossKind == OfficeConversionLossKind.Approximation);
+        using (view.ToPowerPoint(options, out var slides)) Assert.Contains(slides.Diagnostics, d => d.LossKind == OfficeConversionLossKind.Approximation);
+        options.LossPolicy = OfficeLossPolicy.Fail;
+        Assert.ThrowsAny<OfficeConversionException>(() => view.ToWord(options));
+        Assert.ThrowsAny<OfficeConversionException>(() => view.ToPowerPoint(options));
+    }
+
+    [Fact]
+    public void HtmlTextHonoursTheOutputLimitAndWritesStopWhenCancelled() {
+        using var project = Create(1);
+        var view = project.CreateView();
+        Assert.Throws<InvalidDataException>(() => view.ToHtml(new ProjectHtmlExportOptions { MaxOutputBytes = 1 }));
+        using var cancel = new CancellationTokenSource();
+        using var stream = new CancellingStream(cancel);
+        Assert.ThrowsAny<OperationCanceledException>(() => view.SaveAsHtml(stream, cancellationToken: cancel.Token));
+    }
+
+    [Fact]
+    public void PdfReportsCheckWriterSettingsButNotThePageGeometryTheyReplace() {
+        var options = new ProjectPdfExportOptions();
+        options.PdfOptions.PageWidth = OfficeLength.Zero;
+        options.Validate();
+        using var project = Create(1);
+        using (var pdf = project.CreateView().ToPdf(options)) Assert.NotEmpty(pdf.ToBytes());
+        options.PdfOptions.DefaultFontSize = OfficeLength.Zero;
+        Assert.ThrowsAny<ArgumentException>(options.Validate);
+    }
+
+    private sealed class CancellingStream(CancellationTokenSource source) : MemoryStream {
+        public override void Write(byte[] buffer, int offset, int count) { base.Write(buffer, offset, count); source.Cancel(); }
+    }
+
     private static ProjectDocument Create(int count) {
         var project = ProjectDocument.Create(); project.Name = "Report <unsafe>";
         project.Calendar = project.Calendars.AddStandardWorkingWeek(); project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);

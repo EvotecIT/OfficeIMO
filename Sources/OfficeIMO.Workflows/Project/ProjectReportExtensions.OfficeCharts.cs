@@ -12,10 +12,17 @@ public static partial class ProjectReportExtensions {
         return images;
     }
 
-    private static void AddWordCharts(WordDocument document, ProjectView view, ProjectOfficeExportOptions options, CancellationToken token) {
+    // An image lists the view's own findings first. The export already has those, so only the rendering findings are added.
+    private static void AddRenderingFindings(OfficeImageExportResult image, ProjectView view, ICollection<OfficeDiagnostic> findings) {
+        foreach (var finding in image.Diagnostics.Skip(view.Report.Diagnostics.Count))
+            findings.Add(OfficeImageExportEvidence.ProjectDiagnostic(image.Name ?? "Project", finding));
+    }
+
+    private static void AddWordCharts(WordDocument document, ProjectView view, ProjectOfficeExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken token) {
         int index = 0;
         ToImages(view, image => {
             token.ThrowIfCancellationRequested();
+            AddRenderingFindings(image, view, findings);
             var paragraph = document.AddParagraph();
             paragraph.PageBreakBefore = index++ > 0;
             paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
@@ -27,9 +34,10 @@ public static partial class ProjectReportExtensions {
         if (options.IncludeDataTables) document.AddPageBreak();
     }
 
-    private static void AddPowerPointCharts(PowerPointDocument presentation, ProjectView view, ProjectOfficeExportOptions options, CancellationToken token) {
+    private static void AddPowerPointCharts(PowerPointDocument presentation, ProjectView view, ProjectOfficeExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken token) {
         ToImages(view, image => {
             token.ThrowIfCancellationRequested();
+            AddRenderingFindings(image, view, findings);
             if (presentation.Slides.Count >= view.MaxPages) throw new InvalidOperationException("Report exceeds MaxPages.");
             var slide = presentation.AddSlide();
             double scale = Math.Min(view.PageWidth.ToPoints() / image.Width, view.PageHeight.ToPoints() / image.Height);

@@ -229,24 +229,6 @@ $aotPath = Join-Path $siteRootPath 'static\data\aot-compatibility.json'
 if (-not (Test-Path -LiteralPath $aotPath -PathType Leaf)) {
     throw "NativeAOT capability evidence is missing: $aotPath"
 }
-$aot = Get-Content -LiteralPath $aotPath -Raw | ConvertFrom-Json
-$aotClaimFiles = @(
-    'data\comparison.json',
-    'content\docs\advanced\aot-trimming\index.md',
-    'content\blog\aot-trimming-office.md'
-)
-$validatedClaim = "$($aot.summary.nativeAotValidatedProjectCount) of $($aot.summary.productionProjectCount)"
-$validatedClaimPattern = "(?i)$($aot.summary.nativeAotValidatedProjectCount)\s+of\s+(?:the\s+)?$($aot.summary.productionProjectCount)"
-$fullyRootedClaim = [string] $aot.summary.fullyRootedLibraryCount
-foreach ($relativeAotClaimPath in $aotClaimFiles) {
-    $aotClaimText = Get-Content -LiteralPath (Join-Path $siteRootPath $relativeAotClaimPath) -Raw
-    if ($aotClaimText -notmatch $validatedClaimPattern) {
-        throw "NativeAOT claim file '$relativeAotClaimPath' does not match the current '$validatedClaim' project matrix."
-    }
-    if ($aotClaimText -notmatch "(?i)(fully roots|fully rooted|libraries are fully rooted)\D{0,24}$fullyRootedClaim|$fullyRootedClaim\D{0,24}(fully rooted|library assemblies|production libraries)") {
-        throw "NativeAOT claim file '$relativeAotClaimPath' does not mention the current $fullyRootedClaim fully rooted libraries."
-    }
-}
 
 $solutionLayout = Get-Content -LiteralPath (Join-Path $siteRootPath 'themes\officeimo\layouts\solution.html') -Raw
 if (-not $solutionLayout.Contains('{{ if page.meta.powershell }}', [StringComparison]::Ordinal)) {

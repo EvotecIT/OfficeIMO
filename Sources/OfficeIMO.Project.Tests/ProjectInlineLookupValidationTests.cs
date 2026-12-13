@@ -7,12 +7,14 @@ public sealed class ProjectInlineLookupValidationTests {
         var field = document.CustomFields.Add();
         field.FieldId = "188743731";
         var own = field.InlineLookup.Values.Add(); own.Id = 1; own.Value = "Old";
+        var replaced = field.LookupTable!;
         var shared = document.LookupTables.Add();
         var choice = shared.Values.Add(); choice.Id = 1; choice.Value = "New";
 
         field.LookupTable = shared;
         Assert.DoesNotContain("Old", document.ToXml());
         Assert.Same(shared, field.LookupTable);
+        Assert.Throws<InvalidOperationException>(() => replaced.AddTextValue("Later"));
         field.LookupTable = null;
         Assert.Null(field.LookupTable);
 
@@ -26,6 +28,47 @@ public sealed class ProjectInlineLookupValidationTests {
         var task = document.Tasks.Add("Task");
         var value = task.CustomFields.Add(); value.FieldId = field.FieldId; value.Value = "Kept";
         Assert.Equal("Kept", document.GetCustomFieldValue(task, field));
+    }
+
+    [Fact]
+    public void InlineOutlineSelectionsMustMatchAnEntry() {
+        using var document = ProjectDocument.Create();
+        var field = document.CustomFields.Add(); field.FieldId = "188744096";
+        var entry = field.InlineLookup.Values.Add(); entry.Id = 1; entry.Value = "A";
+        var selection = document.Tasks.Add("Task").OutlineCodes.Add(); selection.FieldId = field.FieldId; selection.ValueId = "1";
+        Assert.DoesNotContain(document.Validate().Diagnostics, d => d.Code == "PROJECT_OUTLINE_SELECTION");
+        selection.ValueId = "999";
+        Assert.Contains(document.Validate().Diagnostics, d => d.Code == "PROJECT_OUTLINE_SELECTION");
+    }
+
+    [Fact]
+    public void AFieldReadFromItsTableIsRejectedAfterTheTableNamesAnotherField() {
+        using var document = ProjectDocument.Create();
+        var task = document.Tasks.Add("Task");
+        var table = document.LookupTables.Add(); table.FieldId = "188744096";
+        var entry = table.Values.Add(); entry.Id = 1; entry.Value = "A";
+        var field = table.Field!;
+        table.FieldId = "188744098";
+        Assert.Throws<ArgumentException>(() => document.SetCustomFieldValue(task, field, entry));
+        document.SetCustomFieldValue(task, table.Field!, entry);
+        Assert.Equal("A", document.GetCustomFieldValue(task, table.Field!));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("New")]
+    [InlineData("Old")]
+    public void AMalformedValueGuidStaysUntilTheValueIsReplaced(string? replacement) {
+        using var source = ProjectDocument.Create();
+        var field = source.CustomFields.Add(); field.FieldId = "188743731";
+        source.SetCustomFieldValue(source.Tasks.Add("Task"), field, "Old");
+        string xml = source.ToXml().Replace("<Value>Old</Value>", "<Value>Old</Value><ValueGUID>not-a-guid</ValueGUID>");
+        using var document = ProjectDocument.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml)));
+        document.Tasks[0].Name = "Renamed";
+        if (replacement != null) document.SetCustomFieldValue(document.Tasks[0], document.CustomFields[0], replacement);
+        string saved = document.ToXml();
+        Assert.Contains("Renamed", saved);
+        Assert.Equal(replacement == null, saved.Contains("not-a-guid"));
     }
 
     [Theory]

@@ -12,7 +12,7 @@ public sealed class ProjectCustomFieldDefinition : ProjectObject {
         Attached = false;
     }
     internal ProjectLookupTable? NamedByTable { get; }
-    internal ProjectLookupTable InlineLookup { get; }
+    internal ProjectLookupTable InlineLookup { get; private set; }
 
     /// <summary>The values this field offers, or null when it has none. Assign a table from <see cref="ProjectDocument.LookupTables"/>, or null to detach the field.</summary>
     /// <remarks>Files can refer to a missing table. <see cref="ProjectDocument.Validate"/> reports that and this property returns null.</remarks>
@@ -23,7 +23,7 @@ public sealed class ProjectCustomFieldDefinition : ProjectObject {
             if (value == null) {
                 using (Document.BeginUpdate()) {
                     LookupTableGuid = null;
-                    ClearInlineLookup();
+                    DropInlineLookup();
                     // Older files link the other way: the table names the field.
                     foreach (var table in Document.LookupTables)
                         if (FieldId != null && ProjectCustomFieldIdentity.SameId(table.FieldId, FieldId)) table.FieldId = null;
@@ -36,12 +36,15 @@ public sealed class ProjectCustomFieldDefinition : ProjectObject {
             using (Document.BeginUpdate()) {
                 if (!value.Guid.HasValue) value.Guid = System.Guid.NewGuid();
                 LookupTableGuid = value.Guid;
-                ClearInlineLookup();
+                DropInlineLookup();
             }
         }
     }
-    private void ClearInlineLookup() {
+    private void DropInlineLookup() {
         foreach (var entry in InlineLookup.Values.ToArray()) InlineLookup.Values.Remove(entry);
+        // A list the caller still holds can no longer add values that this field would not offer.
+        InlineLookup.Attached = false;
+        InlineLookup = new ProjectLookupTable(Document, this);
     }
 
     private string? _fieldId;

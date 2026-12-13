@@ -125,7 +125,7 @@ public static partial class ProjectReportExtensions {
         ProjectOfficeExportOptions effective = (options ?? new ProjectOfficeExportOptions()).Clone();
         effective.Validate();
         return new ProjectExportOutput<WordDocument>("Word", view.Rows.Count, view.Report.Diagnostics, effective,
-            token => CreateWord(view, effective, token), document => document.ToBytes());
+            (findings, token) => CreateWord(view, effective, findings, token), document => document.ToBytes());
     }
 
     private static ProjectExportOutput<PowerPointDocument> PowerPointOutput(ProjectView view, ProjectOfficeExportOptions? options) {
@@ -133,7 +133,7 @@ public static partial class ProjectReportExtensions {
         ProjectOfficeExportOptions effective = (options ?? new ProjectOfficeExportOptions()).Clone();
         effective.Validate();
         return new ProjectExportOutput<PowerPointDocument>("PowerPoint", view.Rows.Count, view.Report.Diagnostics, effective,
-            token => CreatePowerPoint(view, effective, token), document => document.ToBytes());
+            (findings, token) => CreatePowerPoint(view, effective, findings, token), document => document.ToBytes());
     }
 
     private static ProjectExportOutput<ExcelDocument> ExcelOutput(ProjectView view, ProjectExcelExportOptions? options) {
@@ -141,7 +141,7 @@ public static partial class ProjectReportExtensions {
         ProjectExcelExportOptions effective = (options ?? new ProjectExcelExportOptions()).Clone();
         effective.Validate();
         return new ProjectExportOutput<ExcelDocument>("Excel", view.Rows.Count, view.Report.Diagnostics, effective,
-            token => CreateExcel(view, token), document => document.ToBytes());
+            (_, token) => CreateExcel(view, token), document => document.ToBytes());
     }
 
     private static ProjectExportOutput<string> HtmlOutput(ProjectView view, ProjectHtmlExportOptions? options) {
@@ -149,6 +149,6 @@ public static partial class ProjectReportExtensions {
         ProjectHtmlExportOptions effective = (options ?? new ProjectHtmlExportOptions()).Clone();
         effective.Validate();
         return new ProjectExportOutput<string>("Html", view.Rows.Count, view.Report.Diagnostics, effective,
-            token => CreateHtml(view, effective, token), html => new UTF8Encoding(false).GetBytes(html));
+            (_, token) => CreateHtml(view, effective, token), html => new UTF8Encoding(false).GetBytes(html));
     }
 }

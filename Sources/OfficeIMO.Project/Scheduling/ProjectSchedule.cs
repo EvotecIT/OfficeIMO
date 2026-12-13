@@ -119,6 +119,7 @@ public sealed class ProjectScheduleResult {
         Assignments = applied.Assignments;
         CalculatedAssignments = applied.CalculatedAssignments;
         ExternalSources = applied.ExternalSources;
+        NativeLag = applied.NativeLag;
         Report = new ProjectReport(ModelRevision, applied.Report.Diagnostics.Concat(additional));
     }
 
