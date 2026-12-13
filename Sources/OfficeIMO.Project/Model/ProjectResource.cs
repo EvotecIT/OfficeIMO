@@ -74,11 +74,11 @@ public sealed partial class ProjectResource : ProjectNamedEntity, IProjectNoteOw
     public ProjectUnits? MaxUnits { get => _maxUnits; set => Set(ref _maxUnits, value, true); }
 
     private decimal? _standardRate;
-    /// <summary>Regular rate, in the unit given by StandardRateFormat.</summary>
+    /// <summary>Regular rate per hour of work, or per unit of a material.</summary>
     public decimal? StandardRate { get => _standardRate; set => Set(ref _standardRate, value, true); }
 
     private decimal? _overtimeRate;
-    /// <summary>Overtime rate, in the unit given by OvertimeRateFormat.</summary>
+    /// <summary>Overtime rate per hour of work.</summary>
     public decimal? OvertimeRate { get => _overtimeRate; set => Set(ref _overtimeRate, value, true); }
 
     private decimal? _costPerUse;

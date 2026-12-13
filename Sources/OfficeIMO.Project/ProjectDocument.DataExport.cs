@@ -37,13 +37,15 @@ public sealed partial class ProjectDocument {
         var tasks = AllTasks.ToArray();
         var entities = tasks.Cast<ProjectEntity>().Concat(Resources).Concat(Assignments).ToArray();
         yield return ProjectDiagnostics.Create("PROJECT_TABLE_FIELDS", OfficeDiagnosticSeverity.Information,
-            "The tables hold stored values for their mapped columns only. Durations are in minutes without their display unit. Project settings and other fields are not included.",
+            "The tables hold stored values for their mapped columns only. Durations are in minutes without their display unit. Project settings, field definitions, time-phased values and other fields are not included.",
             "/Project", OfficeConversionLossKind.Omission);
         if (Dependencies.Count > 0) yield return Omitted("DEPENDENCIES", Dependencies.Count, "links between tasks");
         int baselines = tasks.Sum(t => t.Baselines.Count) + Resources.Sum(r => r.Baselines.Count) + Assignments.Sum(a => a.Baselines.Count);
         if (baselines > 0) yield return Omitted("BASELINES", baselines, "stored baselines");
         int customFields = tasks.Sum(t => t.CustomFields.Count) + Resources.Sum(r => r.CustomFields.Count) + Assignments.Sum(a => a.CustomFields.Count);
         if (customFields > 0) yield return Omitted("CUSTOM_FIELDS", customFields, "custom-field values");
+        int outlineCodes = tasks.Sum(t => t.OutlineCodes.Count) + Resources.Sum(r => r.OutlineCodes.Count);
+        if (outlineCodes > 0) yield return Omitted("OUTLINE_CODES", outlineCodes, "outline-code values");
         int notes = entities.OfType<IProjectNoteOwner>().Count(e => !string.IsNullOrEmpty(e.Notes));
         if (notes > 0) yield return Omitted("NOTES", notes, "notes");
         int exceptions = Calendars.Sum(c => c.Exceptions.Count + c.WorkWeeks.Count);

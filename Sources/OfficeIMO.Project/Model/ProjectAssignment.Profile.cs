@@ -17,7 +17,7 @@ public sealed partial class ProjectAssignment {
     public decimal? DelayMinutes { get => _delayMinutes; set => Set(ref _delayMinutes, value, true); }
     /// <summary>True for fixed material quantities, false for consumption per time unit. Work-resource allocations normally use true.</summary>
     public bool? HasFixedRateUnits { get => _hasFixedRateUnits; set => Set(ref _hasFixedRateUnits, value, true); }
-    /// <summary>Variable material consumption unit: 1 minute, 2 hour, 3 day, 4 week, 5 month. Units stores the quantity per selected unit.</summary>
+    /// <summary>Time unit for variable material consumption. Units stores the quantity per selected unit.</summary>
     public ProjectRateUnit? MaterialRateScale { get => _materialRateScale; set => Set(ref _materialRateScale, value, true); }
     /// <summary>Named allocation profile, or a custom profile supplied by remaining-work timephased intervals.</summary>
     public ProjectWorkContour? WorkContour { get => _workContour; set => Set(ref _workContour, value, true); }

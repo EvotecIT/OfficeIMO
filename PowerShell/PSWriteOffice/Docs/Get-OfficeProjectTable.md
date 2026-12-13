@@ -6,42 +6,26 @@ schema: 2.0.0
 ---
 # Get-OfficeProjectTable
 ## SYNOPSIS
-Returns mapped project tables and explicit projection-loss notices.
+Returns a project's tasks, resources, assignments and calendars as tables.
 
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Get-OfficeProjectTable [-Document <ProjectDocument>] [-AllowLoss] [-MaxRows <int>] [-MaxCells <int>] [<CommonParameters>]
+Get-OfficeProjectTable [[-Kind] <ProjectDataKind>] [-Document <ProjectDocument>] [-MaxRows <int>] [-MaxCells <int>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Returns mapped project tables and explicit projection-loss notices.
+Use -Kind to get one table as objects. Without it the command returns all four tables, ready for Import-OfficeProjectTable. Tables hold only basic columns. A warning names each kind of data they leave out, such as dependencies or baselines; the result's Report property has the details.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-$tables = $project | Get-OfficeProjectTable -AllowLoss
+$project | Get-OfficeProjectTable -Kind Tasks | Export-Csv ./tasks.csv
 ```
 
 
 ## PARAMETERS
-
-### -AllowLoss
-Explicitly accept omitted settings, dependencies and advanced/native data.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -Document
 Project document.
@@ -56,6 +40,22 @@ Required: False
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -Kind
+Return this table's rows as objects, with one property per column.
+
+```yaml
+Type: ProjectDataKind
+Parameter Sets: Document
+Aliases: None
+Possible values: Tasks, Resources, Assignments, Calendars
+
+Required: False
+Position: 0
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -101,6 +101,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.Project.ProjectDataExportResult`
+- `System.Management.Automation.PSObject`
 
 ## RELATED LINKS
 

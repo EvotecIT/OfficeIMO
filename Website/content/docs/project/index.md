@@ -35,6 +35,7 @@ project.Assignments.Add(build, engineer, ProjectUnits.Percent(50));
 
 project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
 project.Save("Delivery.mpp");
+project.Save("Delivery.xml");
 ```
 
 ```powershell
@@ -47,6 +48,7 @@ $project | Add-OfficeProjectAssignment -Task $build -Resource $engineer -UnitsPe
 
 $project | Invoke-OfficeProjectSchedule -CalculateAssignments -Apply | Out-Null
 $project | Save-OfficeProject -Path ./Delivery.mpp
+$project | Save-OfficeProject -Path ./Delivery.xml
 ```
 
 The file extension selects the format: `.mpp`, `.mpt`, `.xml` or `.mpx`. A save fails when the format cannot hold part of the plan. `AssessSave(path)` lists what would be lost; set `LossPolicy = OfficeLossPolicy.Report` in C#, or `-AllowLoss` in PowerShell, to save anyway.

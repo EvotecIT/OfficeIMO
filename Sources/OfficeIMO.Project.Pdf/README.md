@@ -28,7 +28,7 @@ var view = project.CreateView(new ProjectViewOptions {
     Kind = ProjectViewKind.ResourceUsage,
     Timescale = ProjectViewTimescale.Week
 }, schedule);
-OfficeConversionReport report = view.SaveAsPdf("Usage.pdf");
+var report = view.SaveAsPdf("Usage.pdf");
 ```
 
 ## Methods
@@ -52,4 +52,13 @@ Word, Excel, PowerPoint, HTML and image reports are in [OfficeIMO.Workflows](htt
 - License: MIT.
 
 <!-- officeimo-operation-catalog:start -->
+## Generated capability summary
+
+This table is generated from the package-neutral OfficeIMO operation catalog. The detailed source contracts remain authoritative for feature-level behavior and limitations.
+
+| Operation | Supported | Partial | Preserved | Rejected | Unsupported | Not applicable |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Convert | 0 | 1 | 0 | 0 | 0 | 0 |
+
+The complete rows for `OfficeIMO.Project.Pdf` are published in the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md).
 <!-- officeimo-operation-catalog:end -->

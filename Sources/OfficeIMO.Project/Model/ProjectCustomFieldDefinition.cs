@@ -21,16 +21,27 @@ public sealed class ProjectCustomFieldDefinition : ProjectObject {
         set {
             EnsureAttached();
             if (value == null) {
-                LookupTableGuid = null;
-                foreach (var entry in InlineLookup.Values.ToArray()) InlineLookup.Values.Remove(entry);
+                using (Document.BeginUpdate()) {
+                    LookupTableGuid = null;
+                    ClearInlineLookup();
+                    // Older files link the other way: the table names the field.
+                    foreach (var table in Document.LookupTables)
+                        if (FieldId != null && ProjectCustomFieldIdentity.SameId(table.FieldId, FieldId)) table.FieldId = null;
+                }
                 return;
             }
-            if (ReferenceEquals(value, InlineLookup)) return;
+            if (ReferenceEquals(value, LookupTable)) return;
             CheckReference(value);
             if (value.IsInline) throw new ArgumentException("The list belongs to another field. Add a table to LookupTables to share it.", nameof(value));
-            if (!value.Guid.HasValue) value.Guid = System.Guid.NewGuid();
-            LookupTableGuid = value.Guid;
+            using (Document.BeginUpdate()) {
+                if (!value.Guid.HasValue) value.Guid = System.Guid.NewGuid();
+                LookupTableGuid = value.Guid;
+                ClearInlineLookup();
+            }
         }
+    }
+    private void ClearInlineLookup() {
+        foreach (var entry in InlineLookup.Values.ToArray()) InlineLookup.Values.Remove(entry);
     }
 
     private string? _fieldId;

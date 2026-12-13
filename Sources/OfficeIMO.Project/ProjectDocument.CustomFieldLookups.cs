@@ -66,13 +66,15 @@ public sealed partial class ProjectDocument {
     }
 
     /// <summary>Returns the text a task, resource or assignment stores for a custom field or outline code, or null when it has no value.</summary>
-    /// <remarks>Lookup selections are resolved to their text; outline codes include every level and its separators. Formulas are not calculated.</remarks>
+    /// <remarks>Lookup selections are resolved to their text; outline codes include every level and its separators. Formulas are not calculated.
+    /// Stored text is returned as it is; <see cref="Validate"/> reports text that its lookup table does not allow.</remarks>
+    /// <exception cref="InvalidDataException">The value selects an entry that its lookup table does not have.</exception>
     public string? GetCustomFieldValue(ProjectEntity entity, ProjectCustomFieldDefinition definition) {
         CheckField(definition);
         var fields = FieldValues(entity, definition, out bool outline);
         var stored = fields.SingleOrDefault(f => ProjectCustomFieldIdentity.SameId(f.FieldId, definition.FieldId));
         if (stored == null) return null;
-        if (!outline) return ProjectCustomFieldLookup.Text(this, definition, stored);
+        if (!outline) return stored.Value ?? ProjectCustomFieldLookup.Text(this, definition, stored);
         var index = new ProjectLookupTableIndex(RequireOutlineTable(definition));
         return index.Text(index.Resolve(stored), true);
     }

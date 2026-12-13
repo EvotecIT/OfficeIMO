@@ -1,6 +1,33 @@
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectInlineLookupValidationTests {
+    [Fact]
+    public void AFieldKeepsOneLookupTableAndCanBeDetachedFromIt() {
+        using var document = ProjectDocument.Create();
+        var field = document.CustomFields.Add();
+        field.FieldId = "188743731";
+        var own = field.InlineLookup.Values.Add(); own.Id = 1; own.Value = "Old";
+        var shared = document.LookupTables.Add();
+        var choice = shared.Values.Add(); choice.Id = 1; choice.Value = "New";
+
+        field.LookupTable = shared;
+        Assert.DoesNotContain("Old", document.ToXml());
+        Assert.Same(shared, field.LookupTable);
+        field.LookupTable = null;
+        Assert.Null(field.LookupTable);
+
+        // Older files link the table to the field instead.
+        shared.FieldId = field.FieldId;
+        Assert.Same(shared, field.LookupTable);
+        field.LookupTable = null;
+        Assert.Null(field.LookupTable);
+
+        field.RestrictValues = true;
+        var task = document.Tasks.Add("Task");
+        var value = task.CustomFields.Add(); value.FieldId = field.FieldId; value.Value = "Kept";
+        Assert.Equal("Kept", document.GetCustomFieldValue(task, field));
+    }
+
     [Theory]
     [InlineData("task", false)]
     [InlineData("task", true)]
