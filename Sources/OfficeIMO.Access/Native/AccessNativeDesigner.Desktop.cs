@@ -289,12 +289,16 @@ namespace OfficeIMO.Access {
                 else if (control.NativeKind is not (100 or 104 or 106 or 109) || string.IsNullOrEmpty(control.Name) || control.Children.Count != 0)
                     throw new NotSupportedException("Unsupported form control in the tab order.");
                 if (!names.Add(control.Name!)) throw new NotSupportedException("Duplicate desktop control name.");
-                if (control.NativeKind == 100) continue;
+                if (control.NativeKind == 100) {
+                    if (control.Properties.Any(p => p.NativeCode == 261))
+                        throw new NotSupportedException("A label cannot participate in the tab order.");
+                    continue;
+                }
                 // Access omits the zero TabIndex. Require a complete permutation
                 // before changing any index, independent of physical control order.
                 var indexes = control.Properties.Where(p => p.NativeCode == 261).ToArray();
                 if (!desktop && indexes.Any(p => p.NativeId != TabIndexId(control.NativeKind) || p.NativeType != 3 || p.NativeDefaultWidth != 4 || p.Payload.Length != 2))
-                    throw new NotSupportedException("Unrecognized text box tab index.");
+                    throw new NotSupportedException("Unrecognized control tab index.");
                 int tab = indexes.Length == 0 ? 0 : indexes.Length == 1 && indexes[0].Value is short value && value > 0 ? value : -1;
                 if (tab < 0 || tab >= inputs.Length || inputs[tab] != null)
                     throw new NotSupportedException("The inputs lack a complete, unambiguous tab order.");

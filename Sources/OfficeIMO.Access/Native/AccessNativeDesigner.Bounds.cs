@@ -14,7 +14,8 @@ namespace OfficeIMO.Access {
                 .Where(x => string.Equals(x.control.Name, controlName, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (matches.Length != 1) throw new ArgumentException("Choose a unique control in an editable section.", nameof(controlName));
             var (owner, target) = matches[0];
-            uint first = desktopLabel ? 96U : GeometryId(target, root.ExtendedCompact);
+            bool hasTabs = ValidateGeometryTabs(root, owner);
+            uint first = desktopLabel ? 96U : GeometryId(target, root.ExtendedCompact, hasTabs);
             if (owner.Height is not int sectionHeight || sectionHeight is < 1 or > 31680)
                 throw new NotSupportedException("The section requires an explicit height.");
             AccessDesign.ValidateBounds(sectionWidth, sectionHeight, left, top, width, height);
@@ -92,9 +93,10 @@ namespace OfficeIMO.Access {
             foreach (var owner in sections.Where(n => n.NativeKind != 159 && (!section.HasValue || n == target))) {
                 if (!desktopReport && owner.Properties.Any(p => p.NativeCode is not (75 or 44 or 20 or 376)))
                     throw new NotSupportedException("The section has unsupported layout properties.");
+                bool hasTabs = ValidateGeometryTabs(root, owner);
                 foreach (var control in owner.Children) {
                     cancellation.ThrowIfCancellationRequested();
-                    uint first = desktopReport ? 96U : GeometryId(control, root.ExtendedCompact);
+                    uint first = desktopReport ? 96U : GeometryId(control, root.ExtendedCompact, hasTabs);
                     int start = section.HasValue ? Coordinate(control, first + 1, 141) : Coordinate(control, first, 54);
                     int extent = section.HasValue ? Coordinate(control, first + 3, 44) : Coordinate(control, first + 2, 150);
                     if (start < 0 || extent <= 0 || start + extent > size)
@@ -145,8 +147,17 @@ namespace OfficeIMO.Access {
             return root.Children.Skip(defaults).ToArray();
         }
 
+        // An explicit TabIndex is valid only as part of a complete form section order.
+        // Leave sections with implicit order and desktop control templates on their own paths.
+        private static bool ValidateGeometryTabs(AccessDesignerNode root, AccessDesignerNode section) {
+            if (root.NativeKind != 150 || root.ExtendedCompact ||
+                !section.Children.Any(c => c.Properties.Any(p => p.NativeCode == 261))) return false;
+            OrderedInputs(section, desktop: false);
+            return true;
+        }
+
         // Left, Top, Width and Height occupy four consecutive native IDs.
-        private static uint GeometryId(AccessDesignerNode control, bool extendedCompact) {
+        private static uint GeometryId(AccessDesignerNode control, bool extendedCompact, bool hasTabs = false) {
             if (extendedCompact) {
                 if (control.Children.Count != 0 || string.IsNullOrEmpty(control.Name) ||
                     control.NativeKind is not (100 or 109 or 111) ||
@@ -156,7 +167,8 @@ namespace OfficeIMO.Access {
                 return control.NativeKind == 111 ? 99U : 96U;
             }
             if (control.NativeKind is not (100 or 104 or 106 or 109) || control.Children.Count != 0 ||
-                control.Properties.Any(p => p.NativeCode is not (54 or 141 or 150 or 44 or 20 or 17 or 27 or 376) && !IsEventCode(p.NativeCode)))
+                control.Properties.Any(p => p.NativeCode is not (54 or 141 or 150 or 44 or 20 or 17 or 27 or 376) &&
+                    !(hasTabs && p.NativeCode == 261) && !IsEventCode(p.NativeCode)))
                 throw new NotSupportedException("Only simple controls with explicit geometry can be resized.");
             return 96;
         }

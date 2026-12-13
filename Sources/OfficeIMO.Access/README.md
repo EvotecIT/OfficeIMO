@@ -241,7 +241,7 @@ var footerOrder = entry.GetTabOrder(AccessSection.FormFooter);
 entry.EditLayout(layout => layout.TabOrder("SurnameBox", "FirstNameBox", "ActiveBox"));
 ```
 
-`TabOrder` and `GetTabOrder` default to Detail. Pass `AccessSection.FormHeader` or `AccessSection.FormFooter` to set or read either section independently. This example uses a Yes/No `Active` field. `GetTabOrder()` rejects an ambiguous order, including several controls with no saved indexes. Supply a complete order through `EditLayout` to assign missing indexes. Tab order leaves the control positions and drawing order unchanged.
+`TabOrder` and `GetTabOrder` default to Detail. Pass `AccessSection.FormHeader` or `AccessSection.FormFooter` to set or read either section independently. This example uses a Yes/No `Active` field. `GetTabOrder()` rejects an ambiguous order, including several controls with no saved indexes. Supply a complete order through `EditLayout` to assign missing indexes. Tab order leaves the control positions and drawing order unchanged. After setting the order, use `SetControlBounds`, `SetSectionHeight` and `SetWidth` to adjust the layout without resetting the keyboard sequence.
 
 For a table with Int32 `GroupId` and `Units` columns, display the group number in the header and a total in the footer. Positions are relative to each section.
 

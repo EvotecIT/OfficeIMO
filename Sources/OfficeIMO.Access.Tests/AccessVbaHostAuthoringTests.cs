@@ -57,10 +57,24 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<ArgumentOutOfRangeException>(() => form.GetTabOrder(AccessSection.PageHeader));
             Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.RemoveControl("Available")));
             Assert.Equal(before, Save(app));
+            form.SetControlBounds("Available", 1560, 120, 400, 400);
+            form.SetControlBounds("Back", 120, 110, 1250, 380);
+            form.SetControlBounds("CurrentItem", 120, 100, 1250, 360);
+            form.SetSectionHeight(AccessSection.Detail, 620);
+            form.SetWidth(5100);
+            var resized = Save(app);
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.SetSectionHeight(AccessSection.Detail, 519));
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.SetWidth(3599));
+            Assert.Equal(resized, Save(app));
             form.EditLayout(l => l.TabOrder("Available", "Product", "Done")
                 .TabOrder(AccessSection.FormHeader, "Back", "NextItem"));
             using var copy = AccessDocument.Load(new MemoryStream(Save(app)));
             var saved = copy.Forms["Inventory"];
+            Assert.Equal(5100, saved.Definition!.Width);
+            Assert.Equal(620, saved.Definition.Children.Single(n => n.NativeKind == 152).Height);
+            Assert.Equal(1560, Nodes(saved.Definition).Single(n => n.Name == "Available").Left);
+            Assert.Equal(380, Nodes(saved.Definition).Single(n => n.Name == "Back").Height);
+            Assert.Equal(1250, Nodes(saved.Definition).Single(n => n.Name == "CurrentItem").Width);
             Assert.Equal(new[] { "Back", "NextItem" }, saved.GetTabOrder(AccessSection.FormHeader));
             Assert.Equal(new[] { "Available", "Product", "Done" }, saved.GetTabOrder());
             Assert.Equal(new[] { "CloseForm", "CurrentItem" }, saved.GetTabOrder(AccessSection.FormFooter));
