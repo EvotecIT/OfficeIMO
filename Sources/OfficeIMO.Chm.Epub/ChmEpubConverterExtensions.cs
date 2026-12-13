@@ -13,49 +13,53 @@ public static class ChmEpubConverterExtensions {
     /// <summary>Imports a linked topic book into an EPUB publication and returns the source and import findings.</summary>
     public static EpubPublication ToEpub(this ChmDocument document, ChmEpubExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
-        EpubManuscriptResult result = Task.Run(() => document.ConvertToEpubWithEvidenceAsync(options, cancellationToken),
+        ChmEpubExportOptions effective = ChmEpubExportOptions.CreateEffective(options);
+        EpubManuscriptResult result = Task.Run(() => document.ConvertToEpubWithEvidenceAsync(effective, cancellationToken),
             cancellationToken).GetAwaiter().GetResult();
-        return OfficeConversionOutput.Complete(RequireImportedPublication(result), result.Report, options?.FailOnLoss == true, out report);
+        return OfficeConversionOutput.Complete(RequireImportedPublication(result), result.Report, effective.LossPolicy == OfficeLossPolicy.Fail, out report);
     }
 
     /// <summary>Asynchronously imports a linked topic book. Resource resolution never contacts the network or opens external files.</summary>
     public static async Task<OfficeConversionResult<EpubPublication>> ToEpubAsync(this ChmDocument document,
         ChmEpubExportOptions? options = null, CancellationToken cancellationToken = default) {
-        EpubManuscriptResult result = await document.ConvertToEpubWithEvidenceAsync(options, cancellationToken).ConfigureAwait(false);
-        EpubPublication value = OfficeConversionOutput.Complete(RequireImportedPublication(result), result.Report, options?.FailOnLoss == true, out OfficeConversionReport report);
+        ChmEpubExportOptions effective = ChmEpubExportOptions.CreateEffective(options);
+        EpubManuscriptResult result = await document.ConvertToEpubWithEvidenceAsync(effective, cancellationToken).ConfigureAwait(false);
+        EpubPublication value = OfficeConversionOutput.Complete(RequireImportedPublication(result), result.Report, effective.LossPolicy == OfficeLossPolicy.Fail, out OfficeConversionReport report);
         return new OfficeConversionResult<EpubPublication>(value, report);
     }
 
     /// <summary>Writes the converted EPUB package to a path and returns the import and package-write report.</summary>
     public static OfficeConversionReport SaveAsEpub(this ChmDocument document, string path, ChmEpubExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        EpubSaveOptions.ValidateReaderOutputPath(path, options?.SaveOptions?.ReaderProfile ?? EpubReaderProfile.Standard,
-            options?.SaveOptions?.GrayscaleImages == true);
-        var (bytes, report) = document.WriteEpub(options, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, bytes);
+        ChmEpubExportOptions effective = ChmEpubExportOptions.CreateEffective(options);
+        EpubSaveOptions.ValidateReaderOutputPath(path, effective.Output.ReaderProfile, effective.Output.GrayscaleImages);
+        var (bytes, report) = document.WriteEpub(effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
     }
 
     /// <summary>Writes the converted EPUB package to a caller-owned stream and returns the import and package-write report.</summary>
     public static OfficeConversionReport SaveAsEpub(this ChmDocument document, Stream stream, ChmEpubExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        var (bytes, report) = document.WriteEpub(options, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, bytes);
+        ChmEpubExportOptions effective = ChmEpubExportOptions.CreateEffective(options);
+        var (bytes, report) = document.WriteEpub(effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the converted EPUB package to a path.</summary>
     public static async Task<OfficeConversionReport> SaveAsEpubAsync(this ChmDocument document, string path,
         ChmEpubExportOptions? options = null, CancellationToken cancellationToken = default) {
-        EpubSaveOptions.ValidateReaderOutputPath(path, options?.SaveOptions?.ReaderProfile ?? EpubReaderProfile.Standard,
-            options?.SaveOptions?.GrayscaleImages == true);
-        var (bytes, report) = await document.WriteEpubAsync(options, cancellationToken).ConfigureAwait(false);
-        return await OfficeConversionOutput.SaveAsync(report, path, bytes, cancellationToken).ConfigureAwait(false);
+        ChmEpubExportOptions effective = ChmEpubExportOptions.CreateEffective(options);
+        EpubSaveOptions.ValidateReaderOutputPath(path, effective.Output.ReaderProfile, effective.Output.GrayscaleImages);
+        var (bytes, report) = await document.WriteEpubAsync(effective, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes the converted EPUB package to a caller-owned stream.</summary>
     public static async Task<OfficeConversionReport> SaveAsEpubAsync(this ChmDocument document, Stream stream,
         ChmEpubExportOptions? options = null, CancellationToken cancellationToken = default) {
-        var (bytes, report) = await document.WriteEpubAsync(options, cancellationToken).ConfigureAwait(false);
-        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, cancellationToken).ConfigureAwait(false);
+        ChmEpubExportOptions effective = ChmEpubExportOptions.CreateEffective(options);
+        var (bytes, report) = await document.WriteEpubAsync(effective, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     internal static EpubManuscriptResult ConvertToEpubWithEvidence(this ChmDocument document, ChmConversionOptions? options = null,
@@ -72,16 +76,21 @@ public static class ChmEpubConverterExtensions {
         return new ChmConversionResult<byte[]>(bytes, (ChmConversionReport)report);
     }
 
-    private static ChmEpubExportOptions Combine(ChmConversionOptions? options, EpubManuscriptOptions? epubOptions, EpubSaveOptions? writeOptions) =>
-        new ChmEpubExportOptions { ConversionOptions = options ?? new ChmConversionOptions(), EpubOptions = epubOptions, SaveOptions = writeOptions };
+    private static ChmEpubExportOptions Combine(ChmConversionOptions? options, EpubManuscriptOptions? epubOptions, EpubSaveOptions? writeOptions) {
+        var export = new ChmEpubExportOptions { ConversionOptions = options ?? new ChmConversionOptions() };
+        if (epubOptions != null) export.EpubOptions = epubOptions;
+        if (writeOptions != null) export.Output = writeOptions;
+        export.ConversionOptions.CopyOutputSettingsTo(export);
+        return ChmEpubExportOptions.CreateEffective(export);
+    }
 
     internal static async Task<EpubManuscriptResult> ConvertToEpubWithEvidenceAsync(this ChmDocument document,
-        ChmEpubExportOptions? options, CancellationToken cancellationToken) {
+        ChmEpubExportOptions effective, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
-        ChmConversionOptions configured = options?.ConversionOptions.Clone() ?? new ChmConversionOptions(); configured.EmbedImages = false;
+        ChmConversionOptions configured = effective.ConversionOptions.Clone(); configured.EmbedImages = false;
         ChmConversionResult<HtmlConversionDocument> projected = document.ToHtmlDocumentResult(configured, cancellationToken);
-        EpubManuscriptOptions conversion = options?.EpubOptions?.Clone() ?? new EpubManuscriptOptions();
+        EpubManuscriptOptions conversion = effective.EpubOptions.Clone();
         conversion.Title = conversion.Title ?? document.Title ?? "Compiled help";
         conversion.ResourceResolver = document.CreateResourceResolver();
         EpubManuscriptResult result = await EpubManuscript.ImportHtmlAsync(projected.Value, conversion, cancellationToken).ConfigureAwait(false);
@@ -90,27 +99,23 @@ public static class ChmEpubConverterExtensions {
         return result.WithSourceReports(new ChmConversionReport(projected.Report.TopicPaths, diagnostics));
     }
 
-    private static (byte[] Bytes, OfficeConversionReport Report) WriteEpub(this ChmDocument document, ChmEpubExportOptions? options,
+    private static (byte[] Bytes, OfficeConversionReport Report) WriteEpub(this ChmDocument document, ChmEpubExportOptions effective,
         CancellationToken cancellationToken) =>
-        Task.Run(() => document.WriteEpubAsync(options, cancellationToken), cancellationToken).GetAwaiter().GetResult();
+        Task.Run(() => document.WriteEpubAsync(effective, cancellationToken), cancellationToken).GetAwaiter().GetResult();
 
     private static async Task<(byte[] Bytes, OfficeConversionReport Report)> WriteEpubAsync(this ChmDocument document,
-        ChmEpubExportOptions? options, CancellationToken cancellationToken) {
-        ChmConversionOptions configured = options?.ConversionOptions.Clone() ?? new ChmConversionOptions();
-        EpubManuscriptResult imported = await document.ConvertToEpubWithEvidenceAsync(options, cancellationToken).ConfigureAwait(false);
-        EpubSaveOptions writing = options?.SaveOptions?.Clone() ?? new EpubSaveOptions();
-        writing.MaxOutputBytes = Math.Min(writing.MaxOutputBytes, configured.MaxOutputBytes);
+        ChmEpubExportOptions effective, CancellationToken cancellationToken) {
+        EpubManuscriptResult imported = await document.ConvertToEpubWithEvidenceAsync(effective, cancellationToken).ConfigureAwait(false);
         EpubPublication publication = RequireImportedPublication(imported);
         EpubWriteResult written;
         try {
-            written = publication.Write(writing, cancellationToken);
-            ChmDocument.EnforceOutput(written.Value.LongLength, configured);
+            written = publication.Write(effective.Output, cancellationToken);
         } catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException and not StackOverflowException) {
             throw OfficeConversionFailures.Output(imported.Report, error);
         }
-        var report = new ChmConversionReport(document.SelectTopics(configured).Select(topic => topic.Path),
+        var report = new ChmConversionReport(document.SelectTopics(effective.ConversionOptions).Select(topic => topic.Path),
             imported.Report.Diagnostics.Concat(written.Report.Diagnostics));
-        if (options?.FailOnLoss == true) report.ThrowIfLoss();
+        if (effective.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
         return (written.Value, report);
     }
 

@@ -7,6 +7,26 @@ namespace OfficeIMO.Tests;
 
 public sealed class OfficeBatchOptionsTests {
     [Fact]
+    public void NotebookSettingsKeepTheirDefaultsWhenASavedJobLeavesThemOut() {
+        using var scope = new JobDirectory();
+        JsonNode data = JsonNode.Parse(scope.Job().ToJson(scope.Root))!;
+        data["settings"]!["jupyterWord"] = new JsonObject { ["title"] = "Report", ["includeCode"] = false };
+        data["settings"]!["jupyterMarkdown"] = new JsonObject();
+        data["settings"]!["jupyterHtml"] = new JsonObject();
+
+        OfficeConversionOptions restored = OfficeBatchOptions.Parse(data.ToJsonString(), scope.Root).ConversionOptions;
+
+        Assert.Equal("Report", restored.JupyterWord!.Title);
+        Assert.False(restored.JupyterWord.IncludeCode);
+        Assert.True(restored.JupyterWord.IncludeOutputs);
+        var defaults = new OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions();
+        Assert.True(restored.JupyterMarkdown!.IncludeCode);
+        Assert.Equal(defaults.MaxImageBytes, restored.JupyterMarkdown.MaxImageBytes);
+        Assert.Equal(defaults.MaxImageBytes, restored.JupyterHtml!.ProjectionOptions.MaxImageBytes);
+        Assert.Equal(new OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions().Style, restored.JupyterHtml.Style);
+    }
+
+    [Fact]
     public void DefinitionRequiresSchemaAndRejectsOversizedOrEmptyPaths() {
         using var scope = new JobDirectory();
         Assert.Throws<NotSupportedException>(() => OfficeBatchOptions.Parse("{}", scope.Root));

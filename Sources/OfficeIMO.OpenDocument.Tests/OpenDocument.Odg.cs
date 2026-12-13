@@ -74,7 +74,7 @@ public class OpenDocumentOdgTests {
         Assert.True(projection.Report.HasSkippedOrUnsupported);
         Assert.Contains(projection.Report.Mappings, mapping => mapping.Feature == "shape:3D" && mapping.Status == OdfConversionMappingStatus.Skipped);
         Assert.Contains("Edited text", OfficeDrawingSvgExporter.ToSvg(projection.Value!, 1, OfficeSvgSizeUnit.Point));
-        Assert.Throws<OdfConversionLossException>(() => loaded.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnAnyLoss));
+        Assert.Throws<OdfConversionLossException>(() => loaded.Pages[0].ToDrawing(OfficeLossPolicy.Fail));
     }
 
     [Fact]

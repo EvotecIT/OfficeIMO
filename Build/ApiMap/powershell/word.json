@@ -8490,7 +8490,7 @@
           "parameters": [
             {
               "name": "LossPolicy",
-              "type": "OdfConversionLossPolicy",
+              "type": "OfficeLossPolicy",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -8509,7 +8509,7 @@
           ]
         }
       ],
-      "notes": "LossPolicy should collapse into the shared -FailOnLoss once OdfConversionLossPolicy migrates to OfficeConversionReport (C# map). Images and headers/footers are converted by default; -NoImages and -NoHeadersAndFooters leave them out (the Include* switches only restated the defaults).",
+      "notes": "Images and headers/footers are converted by default; -NoImages and -NoHeadersAndFooters leave them out (the Include* switches only restated the defaults).",
       "examples": [
         {
           "title": "Convert to OpenDocument with default settings",
@@ -8519,7 +8519,7 @@
         {
           "title": "Archive reports as OpenDocument",
           "description": "Converts a folder of reports to .odt and fails a file on any loss, so the records archive only holds faithful copies.",
-          "code": "$options = New-OfficeWordOpenDocumentOptions -LossPolicy ThrowOnAnyLoss\nGet-ChildItem -Path .\\Reports\\2025 -Filter *.docx |\n    Convert-OfficeDocument -To OpenDocument -OutputDirectory .\\Archive\\2025 -Options $options"
+          "code": "$options = New-OfficeWordOpenDocumentOptions -LossPolicy Fail\nGet-ChildItem -Path .\\Reports\\2025 -Filter *.docx |\n    Convert-OfficeDocument -To OpenDocument -OutputDirectory .\\Archive\\2025 -Options $options"
         }
       ]
     },

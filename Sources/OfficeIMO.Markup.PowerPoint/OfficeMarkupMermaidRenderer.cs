@@ -12,7 +12,7 @@ internal static class OfficeMarkupMermaidRenderer {
         MarkupPowerPointExportOptions options,
         out string outputPath) {
         outputPath = string.Empty;
-        if (diagram == null || options == null || !options.RenderMermaidDiagrams || !diagram.RenderAsImage) {
+        if (diagram == null || options == null || !options.MermaidDiagramsAsImages || !diagram.RenderAsImage) {
             return false;
         }
 

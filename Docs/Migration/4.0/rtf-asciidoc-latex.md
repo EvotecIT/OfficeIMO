@@ -89,3 +89,33 @@ document.Save(path, new AsciiDocWriterOptions { LineEnding = "\r\n" }, Encoding.
 // After
 document.Save(path, new AsciiDocWriterOptions { NewLine = "\r\n", Encoding = Encoding.Unicode });
 ```
+
+## RTF, AsciiDoc and LaTeX conversion options use the shared output options
+
+The options for AsciiDoc, LaTeX and RTF to and from Markdown, and for RTF to and from Word, derive from `OfficeOutputOptions`.
+
+- `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. Saves honour `FileConflict` and `MaxOutputBytes`.
+- `Output` holds the target writer settings and is never null. It replaces `MarkdownWriteOptions`, `SaveOptions`, `LineEnding` (now `Output.NewLine`) and `RtfMarkdownExportOptions.Encoding` (now `Output.Encoding`).
+- `UnsupportedContent` (`Keep` or `Omit`) replaces `PreserveUnsupportedAsSource` and `EmitUnsupportedHtmlComments`. `Keep` is the default, as before.
+- `MarkdownRtfExportOptions.ReaderOptions` is never null.
+
+| Before | After |
+| --- | --- |
+| `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |
+| `PreserveUnsupportedAsSource = false` | `UnsupportedContent = OfficeUnsupportedContentMode.Omit` |
+| `EmitUnsupportedHtmlComments = false` | `UnsupportedContent = OfficeUnsupportedContentMode.Omit` |
+| `AsciiDocMarkdownExportOptions.MaximumBlockNestingDepth` | `AsciiDocMarkdownExportOptions.MaxBlockNestingDepth` |
+
+```csharp
+// Before
+markdown.SaveAsLatex(path, new MarkdownLatexExportOptions {
+    FailOnLoss = true,
+    LineEnding = "\r\n"
+});
+
+// After
+markdown.SaveAsLatex(path, new MarkdownLatexExportOptions {
+    LossPolicy = OfficeLossPolicy.Fail,
+    Output = { NewLine = "\r\n" }
+});
+```

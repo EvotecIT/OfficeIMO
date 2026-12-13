@@ -42,7 +42,7 @@ foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
 }
 ```
 
-Set `FailOnLoss = true` in `PowerPointPdfExportOptions` to throw instead of writing a PDF when the report records loss.
+Set `LossPolicy = OfficeLossPolicy.Fail` in `PowerPointPdfExportOptions` to throw instead of writing a PDF when the report records loss.
 
 ### PowerShell
 

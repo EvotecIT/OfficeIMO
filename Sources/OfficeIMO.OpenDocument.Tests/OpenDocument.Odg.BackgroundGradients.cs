@@ -17,13 +17,13 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         properties.SetAttributeValue(OdfNamespaces.Draw + "opacity", "50%"); SetMargins(page, "10pt", "20pt", "15pt", "5pt");
         page.Shapes.AddRectangle(new OdfRect(P(20), P(20), P(20), P(20))).FillColor = OdfColor.Parse("#00ff00");
         foreach (var read in RoundTrips(document)) {
-            string[] before = Parts(read); var result = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            string[] before = Parts(read); var result = read.Pages[0].ToDrawing().RequireSupported();
             var background = Assert.IsType<OfficeDrawingShape>(result.Value.Elements.First());
             Assert.Equal(10, background.X); Assert.Equal(15, background.Y); Assert.Equal(70, background.Shape.Width); Assert.Equal(60, background.Shape.Height);
             Assert.Equal(.5, background.Shape.FillOpacity); Assert.Null(background.Shape.StrokeColor); Assert.Null(background.Shape.FillColor);
             if (style == OdfGradientStyle.Radial) Assert.NotNull(background.Shape.FillRadialGradient); else Assert.NotNull(background.Shape.FillGradient);
             Assert.Contains(result.Report.Mappings, m => m.Feature == "page-background" && m.Status == OdfConversionMappingStatus.Approximated);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnAnyLoss));
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OfficeLossPolicy.Fail));
             Assert.Equal(OfficeColor.Parse("#00ff00"), OfficeDrawingRasterRenderer.Render(result.Value).GetPixel(30, 30));
             Assert.Equal(style, read.Styles.FindGradient("Paint")!.Pattern.Style); Assert.Equal(before, Parts(read));
         }
@@ -37,7 +37,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         master.SetAttributeValue(OdfNamespaces.Draw + "fill-gradient-name", "Missing"); master.SetAttributeValue(OdfNamespaces.Draw + "background-size", "full");
         var selected = Bind(document, page.Element, "content.xml", "Shared", "gradient"); selected.SetAttributeValue(OdfNamespaces.Draw + "fill-gradient-name", "Paint");
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported); var paint = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
+            var result = read.Pages[0].ToDrawing().RequireSupported(); var paint = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
             Assert.Equal(0, paint.X); Assert.Equal(0, paint.Y); Assert.Equal(100, paint.Shape.Width); Assert.Equal(80, paint.Shape.Height);
             Assert.NotNull(paint.Shape.FillGradient); Assert.Null(paint.Shape.FillColor);
             Assert.DoesNotContain(result.Report.Mappings, m => m.Status is OdfConversionMappingStatus.Skipped or OdfConversionMappingStatus.Unsupported);

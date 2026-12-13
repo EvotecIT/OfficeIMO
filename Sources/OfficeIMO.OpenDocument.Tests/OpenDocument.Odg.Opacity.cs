@@ -79,7 +79,7 @@ public class OpenDocumentOdgOpacityTests {
         var shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2), "Invalid");
         shape.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", (name == "opacity" ? OdfNamespaces.Draw : OdfNamespaces.Svg) + name, value);
         Assert.Empty(page.ToDrawing().Value.Elements);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public class OpenDocumentOdgOpacityTests {
         Assert.Throws<NotSupportedException>(() => shape.FillOpacity);
         Assert.Equal(before, document.GetXml("content.xml").ToString());
         Assert.Single(page.ToDrawing().Value.Elements);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public class OpenDocumentOdgOpacityTests {
         var group = page.Shapes.AddGroup("Transparent group"); group.FillOpacity = .5;
         group.Children.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2));
         Assert.Single(page.ToDrawing().Value.Elements);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
     }
 
     [Fact]

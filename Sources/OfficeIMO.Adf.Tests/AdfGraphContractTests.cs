@@ -15,7 +15,7 @@ public sealed class AdfGraphContractTests {
             inner = new AdfNode("bulletList") { Content = { item } };
         }
         var document = new AdfDocument(new[] { inner });
-        var options = new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema, MaximumSchemaEvaluations = 10000 };
+        var options = new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema, MaxSchemaEvaluations = 10000 };
         AdfValidationResult result = document.Validate(options);
         Assert.True(result.IsValid, string.Join("; ", result.Issues.Select(issue => issue.Path + ": " + issue.Message)));
         // An invalid leaf follows the same selected branches and reports its real location.
@@ -39,7 +39,7 @@ public sealed class AdfGraphContractTests {
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => document.Validate(options, cancellation.Token));
         if (profile == AdfValidationProfile.FullSchema) {
-            options.MaximumSchemaEvaluations = 1;
+            options.MaxSchemaEvaluations = 1;
             AdfValidationResult result = document.Validate(options);
             Assert.False(result.IsValid);
             Assert.Contains(result.Issues, issue => issue.Code == "ADF_SCHEMA_LIMIT");

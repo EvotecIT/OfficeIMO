@@ -67,12 +67,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
                 }
             }
 
-            PowerPointDeckPreflightOptions preflightOptions = options.PreflightOptions?.Clone()
-                ?? new PowerPointDeckPreflightOptions {
-                    // Markup can expand into many peer shapes. Callers may opt into collision diagnostics,
-                    // but the default export path must not perform a quadratic pairwise scan.
-                    DetectShapeCollisions = false
-                };
+            PowerPointDeckPreflightOptions preflightOptions = options.PreflightOptions;
             PowerPointDeckPreflightReport preflightReport = presentation.InspectPreflight(preflightOptions);
             if (options.FailOnPreflightFindings) {
                 preflightReport.ThrowIfFindings(preflightOptions.FailureSeverity);

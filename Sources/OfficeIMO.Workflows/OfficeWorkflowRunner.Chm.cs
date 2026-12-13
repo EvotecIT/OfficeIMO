@@ -20,7 +20,7 @@ public sealed partial class OfficeWorkflowRunner {
                     var rendering = settings.Html?.Clone() ?? new OfficeIMO.Html.Pdf.HtmlPdfExportOptions();
                     if (!emitHtmlTaggedStructure) rendering.PdfOptions.TaggedStructureMode(OfficeIMO.Pdf.PdfTaggedStructureMode.None);
                     using OfficeIMO.Pdf.PdfDocument pdf = source.ToPdf(new ChmPdfExportOptions {
-                        ConversionOptions = conversion, HtmlPdfOptions = rendering
+                        ConversionOptions = conversion, HtmlPdfOptions = rendering, MaxOutputBytes = conversion.MaxOutputBytes
                     }, out OfficeConversionReport report, token);
                     return SerializeChmConversion(report, () => {
                         byte[] bytes = pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }, token);
@@ -35,8 +35,8 @@ public sealed partial class OfficeWorkflowRunner {
                     using var output = new MemoryStream();
                     OfficeConversionReport report = source.SaveAsEpub(output, new ChmEpubExportOptions {
                         ConversionOptions = conversion,
-                        SaveOptions = new OfficeIMO.Epub.EpubSaveOptions {
-                            MaxOutputBytes = conversion.MaxOutputBytes,
+                        MaxOutputBytes = conversion.MaxOutputBytes,
+                        Output = new OfficeIMO.Epub.EpubSaveOptions {
                             ReaderProfile = profile,
                             GrayscaleImages = request.UnifiedConversionOptions?.EpubGrayscale == true
                         }
@@ -46,7 +46,7 @@ public sealed partial class OfficeWorkflowRunner {
                 default: {
                     using var output = new MemoryStream();
                     OfficeConversionReport report = source.SaveAsMarkdown(output,
-                        new ChmMarkdownExportOptions { ConversionOptions = conversion }, token);
+                        new ChmMarkdownExportOptions { ConversionOptions = conversion, MaxOutputBytes = conversion.MaxOutputBytes }, token);
                     return SerializeChmConversion(report, output.ToArray, token, facts);
                 }
             }

@@ -17,7 +17,7 @@ public sealed partial class DjVuPage {
         return OfficeImageExportExecutionScope.Run(image, cancellationToken, token => {
             string source = "DjVu page " + Number;
             DjVuRectangle region = native.Region ?? new DjVuRectangle(0, 0, Width, Height);
-            bool rotated = native.ApplyRotation && Rotation % 180 != 0;
+            bool rotated = native.Rotation == DjVuImageRotation.Declared && Rotation % 180 != 0;
             int width = rotated ? region.Height : region.Width, height = rotated ? region.Width : region.Height;
             OfficeImageExportFormat rasterFormat = image.Format == OfficeImageExportFormat.Svg ? OfficeImageExportFormat.Png : image.Format;
             var plan = OfficeRasterExportPlanner.Resolve(width, height, rasterFormat, image, source);

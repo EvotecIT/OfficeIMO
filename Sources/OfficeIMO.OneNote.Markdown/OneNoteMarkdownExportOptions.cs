@@ -1,7 +1,11 @@
 namespace OfficeIMO.OneNote.Markdown;
 
 /// <summary>Controls semantic projection of offline OneNote models to Markdown.</summary>
-public sealed class OneNoteMarkdownExportOptions {
+/// <remarks>
+/// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
+/// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
+public sealed class OneNoteMarkdownExportOptions : OfficeOutputOptions {
     /// <summary>Includes conflict copies after their current page.</summary>
     public bool IncludeConflictPages { get; set; }
 
@@ -36,10 +40,13 @@ public sealed class OneNoteMarkdownExportOptions {
     public Func<OneNoteBinaryElement, string?>? AssetUriResolver { get; set; }
 
     /// <summary>
-    /// Embeds images and ink that <see cref="AssetUriResolver"/> does not place as <c>data:</c> URIs, so the output
-    /// is self-contained. Images are embedded when their content is PNG, JPEG, GIF, BMP, or WebP; ink is embedded as SVG.
+    /// What to write for images and ink that <see cref="AssetUriResolver"/> does not place.
+    /// <see cref="OfficeImageExportMode.Placeholder"/>, the default, writes readable text without a link.
+    /// <see cref="OfficeImageExportMode.Embedded"/> and <see cref="OfficeImageExportMode.Auto"/> embed them as <c>data:</c>
+    /// URIs, so the output is self-contained: PNG, JPEG, GIF, BMP and WebP images as they are, ink as SVG. The other values are
+    /// rejected; write files with <see cref="AssetUriResolver"/>.
     /// </summary>
-    public bool EmbedImages { get; set; }
+    public OfficeImageExportMode ImageExportMode { get; set; } = OfficeImageExportMode.Placeholder;
 
     /// <summary>
     /// Turns <c>onenote:</c> links to pages and sections included in the same export into links within the output, and
@@ -48,32 +55,50 @@ public sealed class OneNoteMarkdownExportOptions {
     /// </summary>
     public bool LinkPagesWithinExport { get; set; } = true;
 
-    /// <summary>Throws <see cref="OfficeConversionException"/> when the conversion reports loss.</summary>
-    public bool FailOnLoss { get; set; }
+    /// <summary>Creates an independent copy; the asset resolver is shared.</summary>
+    public OneNoteMarkdownExportOptions Clone() => (OneNoteMarkdownExportOptions)CloneCore();
 
-    /// <summary>Creates an independent copy of these settings. Values are validated when an export uses them.</summary>
-    public OneNoteMarkdownExportOptions Clone() => new OneNoteMarkdownExportOptions {
-        IncludeConflictPages = IncludeConflictPages,
-        IncludeVersionHistory = IncludeVersionHistory,
-        HeadingLevel = HeadingLevel,
-        MaxSectionGroupDepth = MaxSectionGroupDepth,
-        MaxPageRelationshipDepth = MaxPageRelationshipDepth,
-        MaxContentDepth = MaxContentDepth,
-        AssetUriResolver = AssetUriResolver,
-        EmbedImages = EmbedImages,
-        LinkPagesWithinExport = LinkPagesWithinExport,
-        FailOnLoss = FailOnLoss,
-        TextMarkerTagSymbols = TextMarkerTagSymbols,
-        WrittenTagSymbols = WrittenTagSymbols
-    };
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new OneNoteMarkdownExportOptions {
+            IncludeConflictPages = IncludeConflictPages,
+            IncludeVersionHistory = IncludeVersionHistory,
+            HeadingLevel = HeadingLevel,
+            MaxSectionGroupDepth = MaxSectionGroupDepth,
+            MaxPageRelationshipDepth = MaxPageRelationshipDepth,
+            MaxContentDepth = MaxContentDepth,
+            AssetUriResolver = AssetUriResolver,
+            ImageExportMode = ImageExportMode,
+            LinkPagesWithinExport = LinkPagesWithinExport,
+            TextMarkerTagSymbols = TextMarkerTagSymbols,
+            WrittenTagSymbols = WrittenTagSymbols
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
 
-    internal OneNoteMarkdownExportOptions CloneValidated() {
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Markdown");
+        if (Progress != null) throw new ArgumentException("OneNote to Markdown reports no progress, so Progress must stay null.", nameof(Progress));
         if (HeadingLevel < 1 || HeadingLevel > 6) throw new ArgumentOutOfRangeException(nameof(HeadingLevel), "HeadingLevel must be from 1 through 6.");
         ValidateDepth(MaxSectionGroupDepth, nameof(MaxSectionGroupDepth));
         ValidateDepth(MaxPageRelationshipDepth, nameof(MaxPageRelationshipDepth));
         ValidateDepth(MaxContentDepth, nameof(MaxContentDepth));
-        return Clone();
+        if (ImageExportMode is not (OfficeImageExportMode.Auto or OfficeImageExportMode.Embedded or OfficeImageExportMode.Placeholder)) {
+            throw new ArgumentOutOfRangeException(nameof(ImageExportMode), "OneNote to Markdown embeds images or writes placeholders. Use AssetUriResolver to write image files.");
+        }
     }
+
+    /// <summary>The validated copy an entry point works on.</summary>
+    internal static OneNoteMarkdownExportOptions CreateEffective(OneNoteMarkdownExportOptions? options) {
+        OneNoteMarkdownExportOptions effective = options?.Clone() ?? new OneNoteMarkdownExportOptions();
+        effective.Validate();
+        return effective;
+    }
+
+    /// <summary>Whether images and ink without a resolved address are embedded.</summary>
+    internal bool EmbedsImages => ImageExportMode is OfficeImageExportMode.Auto or OfficeImageExportMode.Embedded;
 
     /// <summary>
     /// Tag symbols written as text markers (<c>[ ]</c>, <c>[x]</c>, <c>[Important]</c>) instead. PDF output sets it to the

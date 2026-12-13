@@ -12,8 +12,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
     internal static OdfConversionResult<OdsDocument> ConvertToOpenDocumentWithEvidence(this ExcelDocument source,
         ExcelOpenDocumentConversionOptions? options = null) {
         ArgumentNullException.ThrowIfNull(source);
-        ExcelOpenDocumentConversionOptions effective = options ?? new ExcelOpenDocumentConversionOptions();
-        effective.Validate();
+        ExcelOpenDocumentConversionOptions effective = ExcelOpenDocumentConversionOptions.CreateEffective(options);
         ExcelWorkbookInfo snapshot = source.Inspect();
         OdsDocument target = OdsDocument.Create();
         var report = new OdfConversionReport(source.SourceFormat.ToString().ToUpperInvariant(), "ODS");
@@ -38,11 +37,11 @@ public static partial class ExcelOpenDocumentConversionExtensions {
             var validationAssignments = new Dictionary<(int Row, int Column), string>();
             sheet.Hidden = worksheet.Hidden;
             foreach (ExcelColumnInfo column in worksheet.Columns) {
-                if (column.EndIndex > effective.MaximumColumns) {
-                    skippedColumns += Math.Max(0, column.EndIndex - Math.Max(effective.MaximumColumns + 1, column.StartIndex) + 1L);
+                if (column.EndIndex > effective.MaxColumns) {
+                    skippedColumns += Math.Max(0, column.EndIndex - Math.Max(effective.MaxColumns + 1, column.StartIndex) + 1L);
                     truncated = true;
                 }
-                int last = Math.Min(column.EndIndex, effective.MaximumColumns);
+                int last = Math.Min(column.EndIndex, effective.MaxColumns);
                 for (int index = Math.Max(1, column.StartIndex); index <= last; index++) {
                     OdsColumn converted = sheet.Column(index - 1L);
                     converted.Hidden = column.Hidden;
@@ -51,7 +50,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                 }
             }
             foreach (ExcelRowInfo row in worksheet.Rows) {
-                if (row.Index < 1 || row.Index > effective.MaximumRows) { skippedRows++; truncated = true; continue; }
+                if (row.Index < 1 || row.Index > effective.MaxRows) { skippedRows++; truncated = true; continue; }
                 OdsRow converted = sheet.Row(row.Index - 1L);
                 converted.Hidden = row.Hidden;
                 if (row.StoredHeight.HasValue) converted.Height = OdfLength.Points(row.StoredHeight.Value);
@@ -59,8 +58,8 @@ public static partial class ExcelOpenDocumentConversionExtensions {
             }
 
             foreach (ExcelCellInfo cell in worksheet.Cells) {
-                if (cell.Row < 1 || cell.Column < 1 || cell.Row > effective.MaximumRows || cell.Column > effective.MaximumColumns ||
-                    materializedCells >= effective.MaximumExpandedCells) {
+                if (cell.Row < 1 || cell.Column < 1 || cell.Row > effective.MaxRows || cell.Column > effective.MaxColumns ||
+                    materializedCells >= effective.MaxCells) {
                     skippedCells++;
                     truncated = true;
                     continue;
@@ -120,8 +119,8 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                     || reference.IsQualified
                     || reference.Start.Row < 1
                     || reference.Start.Column < 1
-                    || reference.Start.Row > effective.MaximumRows
-                    || reference.Start.Column > effective.MaximumColumns) {
+                    || reference.Start.Row > effective.MaxRows
+                    || reference.Start.Column > effective.MaxColumns) {
                     skippedCells++;
                     truncated = true;
                     continue;
@@ -129,7 +128,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                 var coordinate = (reference.Start.Row, reference.Start.Column);
                 if (!threadedAnnotations.TryGetValue(coordinate, out List<ExcelThreadedCommentInfo>? annotationThread)) {
                     if (!materializedCoordinates.Contains(coordinate)) {
-                        if (materializedCells >= effective.MaximumExpandedCells) {
+                        if (materializedCells >= effective.MaxCells) {
                             skippedCells++;
                             truncated = true;
                             continue;
@@ -193,22 +192,22 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                     long lastRow = end.Row!.Value;
                     int lastColumn = end.Column!.Value;
                     if (firstRow > lastRow || firstColumn > lastColumn
-                        || firstRow > effective.MaximumRows || firstColumn > effective.MaximumColumns) {
+                        || firstRow > effective.MaxRows || firstColumn > effective.MaxColumns) {
                         validationIncomplete = true;
                         truncated = true;
                         continue;
                     }
-                    if (lastRow > effective.MaximumRows || lastColumn > effective.MaximumColumns) {
+                    if (lastRow > effective.MaxRows || lastColumn > effective.MaxColumns) {
                         validationIncomplete = true;
                         truncated = true;
                     }
-                    lastRow = Math.Min(lastRow, effective.MaximumRows);
-                    lastColumn = Math.Min(lastColumn, effective.MaximumColumns);
+                    lastRow = Math.Min(lastRow, effective.MaxRows);
+                    lastColumn = Math.Min(lastColumn, effective.MaxColumns);
                     for (long row = firstRow; row <= lastRow; row++) {
                         for (int column = firstColumn; column <= lastColumn; column++) {
                             var coordinate = (checked((int)row), column);
                             if (!materializedCoordinates.Contains(coordinate)) {
-                                if (materializedCells >= effective.MaximumExpandedCells) {
+                                if (materializedCells >= effective.MaxCells) {
                                     truncated = true;
                                     validationIncomplete = true;
                                     validationLimitReached = true;
@@ -259,9 +258,9 @@ public static partial class ExcelOpenDocumentConversionExtensions {
             }
 
             foreach (ExcelMergedRangeInfo merged in worksheet.MergedRanges) {
-                if (merged.StartRow < 1 || merged.StartColumn < 1 || merged.StartRow > effective.MaximumRows ||
-                    merged.StartColumn > effective.MaximumColumns || merged.EndRow > effective.MaximumRows ||
-                    merged.EndColumn > effective.MaximumColumns) {
+                if (merged.StartRow < 1 || merged.StartColumn < 1 || merged.StartRow > effective.MaxRows ||
+                    merged.StartColumn > effective.MaxColumns || merged.EndRow > effective.MaxRows ||
+                    merged.EndColumn > effective.MaxColumns) {
                     skippedMerges++;
                     truncated = true;
                     continue;
@@ -274,7 +273,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                     truncated = true;
                     continue;
                 }
-                long remaining = effective.MaximumExpandedCells - materializedCells;
+                long remaining = effective.MaxCells - materializedCells;
                 long newlyMaterializedCells = 0;
                 for (int row = merged.StartRow; row <= merged.EndRow && newlyMaterializedCells <= remaining; row++) {
                     for (int column = merged.StartColumn; column <= merged.EndColumn; column++) {
@@ -396,8 +395,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
     internal static OdfConversionResult<ExcelDocument> ConvertToExcelWithEvidence(this OdsDocument source,
         ExcelOpenDocumentConversionOptions? options = null) {
         ArgumentNullException.ThrowIfNull(source);
-        ExcelOpenDocumentConversionOptions effective = options ?? new ExcelOpenDocumentConversionOptions();
-        effective.Validate();
+        ExcelOpenDocumentConversionOptions effective = ExcelOpenDocumentConversionOptions.CreateEffective(options);
         ExcelDocument target = ExcelDocument.Create(new MemoryStream());
         var report = new OdfConversionReport("ODS", "XLSX");
         target.Properties.Title = source.Properties.Title;
@@ -485,10 +483,10 @@ public static partial class ExcelOpenDocumentConversionExtensions {
             long retainedTailColumns = GetDataPilotColumnExtent(source, odsSheet.Name);
             var visibleBlankColumnStyles = new List<(long Start, long End)>();
             foreach (OdsColumnRun column in columnRuns) {
-                if (column.StartColumn >= effective.MaximumColumns) break;
+                if (column.StartColumn >= effective.MaxColumns) break;
                 if (AffectsBlankCell(column.DefaultCellStyleName))
                     visibleBlankColumnStyles.Add((column.StartColumn,
-                        Math.Min(SaturatingAdd(column.StartColumn, column.RepeatCount), effective.MaximumColumns)));
+                        Math.Min(SaturatingAdd(column.StartColumn, column.RepeatCount), effective.MaxColumns)));
             }
             OdfStyle? defaultCellStyle = source.Styles.FindDefault(OdfStyleFamily.TableCell);
             XElement? defaultCellProperties = defaultCellStyle?.Element.Element(OdfNamespaces.Style + "table-cell-properties");
@@ -497,23 +495,23 @@ public static partial class ExcelOpenDocumentConversionExtensions {
             bool hasPopulatedDefaultCellStyle = defaultCellStyle != null &&
                 (defaultCellStyle.Element.Elements().Any(properties => properties.HasAttributes || properties.HasElements) ||
                  defaultCellStyle.Element.Attribute(OdfNamespaces.Style + "data-style-name") != null);
-            double? uniformDefaultColumnWidth = effective.MaximumColumns == 16_384
+            double? uniformDefaultColumnWidth = effective.MaxColumns == 16_384
                 ? TryGetUniformColumnWidth(columnRuns) : null;
             double? defaultColumnWidth = uniformDefaultColumnWidth ??
-                (effective.MaximumColumns == 16_384 ? TryGetDominantColumnWidth(columnRuns) : null);
+                (effective.MaxColumns == 16_384 ? TryGetDominantColumnWidth(columnRuns) : null);
             if (defaultColumnWidth.HasValue) sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(defaultColumnWidth.Value));
             if (uniformDefaultColumnWidth.HasValue)
-                columnLayouts = (int)Math.Min(int.MaxValue, (long)columnLayouts + effective.MaximumColumns);
+                columnLayouts = (int)Math.Min(int.MaxValue, (long)columnLayouts + effective.MaxColumns);
             foreach (OdsColumnRun columnRun in uniformDefaultColumnWidth.HasValue
                 ? Array.Empty<OdsColumnRun>() : columnRuns) {
                 long columnEnd = SaturatingAdd(columnRun.StartColumn, columnRun.RepeatCount);
-                long lastExclusive = Math.Min(columnEnd, effective.MaximumColumns);
+                long lastExclusive = Math.Min(columnEnd, effective.MaxColumns);
                 if (defaultColumnWidth.HasValue && !columnRun.Hidden && columnRun.Width.HasValue
                     && columnRun.Width.Value.TryToPoints(out double defaultPoints)
                     && Math.Abs(PointsToExcelWidth(defaultPoints) - defaultColumnWidth.Value) <= 0.0001D) {
                     columnLayouts = (int)Math.Min(int.MaxValue,
                         (long)columnLayouts + Math.Max(0, lastExclusive - columnRun.StartColumn));
-                    if (columnEnd > effective.MaximumColumns) truncated = true;
+                    if (columnEnd > effective.MaxColumns) truncated = true;
                     continue;
                 }
                 for (long column = columnRun.StartColumn; column < lastExclusive; column++) {
@@ -526,12 +524,12 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                     }
                     columnLayouts++;
                 }
-                if (columnEnd > effective.MaximumColumns) truncated = true;
+                if (columnEnd > effective.MaxColumns) truncated = true;
             }
 
             IReadOnlyList<OdsRowRun> rowRuns = odsSheet.GetRowRuns(columnRuns);
             int materializedRowLayouts = 0;
-            double? uniformDefaultRowHeight = effective.MaximumRows == 1_048_576
+            double? uniformDefaultRowHeight = effective.MaxRows == 1_048_576
                 ? TryGetUniformRowHeight(rowRuns) : null;
             if (uniformDefaultRowHeight.HasValue) sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(uniformDefaultRowHeight.Value)));
             foreach (OdsRowRun rowRun in rowRuns) {
@@ -546,35 +544,35 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                     && cellRuns.Where((cellRun, index) => !(ignorableTail && index == cellRuns.Count - 1))
                         .All(cellRun => cellRun.IsCovered || !IsSignificant(cellRun));
                 if (emptyRun && (!rowHeight.HasValue || uniformDefaultRowHeight.HasValue)) {
-                    long count = Math.Min(SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount), effective.MaximumRows)
+                    long count = Math.Min(SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount), effective.MaxRows)
                         - rowRun.StartRow;
-                    if (unsupportedInheritedBlankStyles < int.MaxValue && rowRun.StartRow < effective.MaximumRows &&
-                        (cellRuns.Any(cellRun => !cellRun.IsCovered && cellRun.StartColumn < effective.MaximumColumns &&
+                    if (unsupportedInheritedBlankStyles < int.MaxValue && rowRun.StartRow < effective.MaxRows &&
+                        (cellRuns.Any(cellRun => !cellRun.IsCovered && cellRun.StartColumn < effective.MaxColumns &&
                             HasInheritedStyleOnBlankRun(rowRun, cellRun, visibleBlankColumnStyles, hasDefaultCellStyle, AffectsBlankCell)) ||
                          HasInheritedStyleOnUnserializedTail(rowRun, cellRuns, visibleBlankColumnStyles,
-                             hasDefaultCellStyle, effective.MaximumColumns, AffectsBlankCell)))
+                             hasDefaultCellStyle, effective.MaxColumns, AffectsBlankCell)))
                         unsupportedInheritedBlankStyles = (int)Math.Min(int.MaxValue, (long)unsupportedInheritedBlankStyles + count);
                     if (inertTail && count > 0)
                         unmaterializedBlankTailRows = (int)Math.Min(int.MaxValue, (long)unmaterializedBlankTailRows + count);
                     if (uniformDefaultRowHeight.HasValue && count > 0)
                         rowLayouts = (int)Math.Min(int.MaxValue, (long)rowLayouts + count);
-                    if (SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount) > effective.MaximumRows) truncated = true;
+                    if (SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount) > effective.MaxRows) truncated = true;
                     continue;
                 }
                 long rowEnd = SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount);
-                long lastRowExclusive = Math.Min(rowEnd, effective.MaximumRows);
-                if (rowEnd > effective.MaximumRows) truncated = true;
+                long lastRowExclusive = Math.Min(rowEnd, effective.MaxRows);
+                if (rowEnd > effective.MaxRows) truncated = true;
                 bool emptyLayoutRun = (hiddenRowRun || rowHeight.HasValue) &&
                     cellRuns.Where((cellRun, index) => !(ignorableTail && index == cellRuns.Count - 1))
                         .All(cellRun => cellRun.IsCovered || !IsSignificant(cellRun));
                 if (emptyLayoutRun) {
                     long layoutEnd = Math.Min(lastRowExclusive,
                         SaturatingAdd(rowRun.StartRow,
-                            effective.MaximumRowLayoutRows - materializedRowLayouts));
+                            effective.MaxRowLayoutRows - materializedRowLayouts));
                     if (layoutEnd < lastRowExclusive) { lastRowExclusive = layoutEnd; truncated = true; }
                 }
                 bool inheritedUnserializedTail = HasInheritedStyleOnUnserializedTail(rowRun, cellRuns,
-                    visibleBlankColumnStyles, hasDefaultCellStyle, effective.MaximumColumns, AffectsBlankCell);
+                    visibleBlankColumnStyles, hasDefaultCellStyle, effective.MaxColumns, AffectsBlankCell);
                 // A repeated row reuses the same cell and column definitions for every logical row.
                 bool[]? inheritedBlankStyles = null;
                 if (lastRowExclusive - rowRun.StartRow > 1 &&
@@ -583,7 +581,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                     for (int cellIndex = 0; cellIndex < cellRuns.Count; cellIndex++) {
                         OdsCellRun blankRun = cellRuns[cellIndex];
                         if (!blankRun.IsCovered && !IsSignificant(blankRun) &&
-                            blankRun.StartColumn < effective.MaximumColumns)
+                            blankRun.StartColumn < effective.MaxColumns)
                             inheritedBlankStyles[cellIndex] = HasInheritedStyleOnBlankRun(rowRun, blankRun,
                                 visibleBlankColumnStyles, hasDefaultCellStyle, AffectsBlankCell);
                     }
@@ -592,7 +590,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                     int excelRow = checked((int)row + 1);
                     bool needsIndividualLayout = hiddenRowRun || rowHeight.HasValue && !uniformDefaultRowHeight.HasValue;
                     bool canMaterializeLayout = !needsIndividualLayout ||
-                        materializedRowLayouts < effective.MaximumRowLayoutRows;
+                        materializedRowLayouts < effective.MaxRowLayoutRows;
                     if (needsIndividualLayout && canMaterializeLayout) materializedRowLayouts++;
                     else if (needsIndividualLayout) truncated = true;
                     if (hiddenRowRun && canMaterializeLayout) { sheet.RowHidden(excelRow, true); rowLayouts++; }
@@ -607,8 +605,8 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                     for (int cellIndex = 0; cellIndex < cellRuns.Count; cellIndex++) {
                         OdsCellRun cellRun = cellRuns[cellIndex];
                         long cellColumnEnd = SaturatingAdd(cellRun.StartColumn, cellRun.RepeatCount);
-                        long lastColumnExclusive = Math.Min(cellColumnEnd, effective.MaximumColumns);
-                        if (cellColumnEnd > effective.MaximumColumns) truncated = true;
+                        long lastColumnExclusive = Math.Min(cellColumnEnd, effective.MaxColumns);
+                        if (cellColumnEnd > effective.MaxColumns) truncated = true;
                         if (cellRun.IsCovered) continue;
                         if (inertTail && cellIndex == cellRuns.Count - 1) {
                             long retainedEnd = Math.Min(lastColumnExclusive, retainedTailColumns);
@@ -618,14 +616,14 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                             if (cellRun.StartColumn >= lastColumnExclusive) continue;
                         }
                         if (!IsSignificant(cellRun)) {
-                            if (unsupportedInheritedBlankStyles < int.MaxValue && cellRun.StartColumn < effective.MaximumColumns &&
+                            if (unsupportedInheritedBlankStyles < int.MaxValue && cellRun.StartColumn < effective.MaxColumns &&
                                 (inheritedBlankStyles?[cellIndex] ?? HasInheritedStyleOnBlankRun(rowRun, cellRun,
                                     visibleBlankColumnStyles, hasDefaultCellStyle, AffectsBlankCell)))
                                 unsupportedInheritedBlankStyles++;
                             continue;
                         }
                         for (long column = cellRun.StartColumn; column < lastColumnExclusive; column++) {
-                            if (expandedCells >= effective.MaximumExpandedCells) { truncated = true; break; }
+                            if (expandedCells >= effective.MaxCells) { truncated = true; break; }
                             expandedCells++;
                             OdsCellRun styledCellRun = cellRun.StyleName == null
                                 ? cellRun.WithInheritedStyle(OdsSheet.GetDefaultCellStyleName(rowRun, column, columnRuns))
@@ -718,7 +716,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                             if (cellRun.RowSpan > 1 || cellRun.ColumnSpan > 1) {
                                 long mergeLastRow = SaturatingAdd(row, cellRun.RowSpan);
                                 long mergeLastColumn = SaturatingAdd(column, cellRun.ColumnSpan);
-                                if (mergeLastRow <= effective.MaximumRows && mergeLastColumn <= effective.MaximumColumns) {
+                                if (mergeLastRow <= effective.MaxRows && mergeLastColumn <= effective.MaxColumns) {
                                     string start = SpreadsheetAddressConverter.ToA1(excelRow, excelColumn);
                                     string end = SpreadsheetAddressConverter.ToA1(
                                         checked((int)mergeLastRow), checked((int)mergeLastColumn));
@@ -727,13 +725,13 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                                 } else truncated = true;
                             }
                         }
-                        if (expandedCells >= effective.MaximumExpandedCells) break;
+                        if (expandedCells >= effective.MaxCells) break;
                     }
                     if (unsupportedInheritedBlankStyles < int.MaxValue && inheritedUnserializedTail)
                         unsupportedInheritedBlankStyles++;
-                    if (expandedCells >= effective.MaximumExpandedCells) break;
+                    if (expandedCells >= effective.MaxCells) break;
                 }
-                if (expandedCells >= effective.MaximumExpandedCells) break;
+                if (expandedCells >= effective.MaxCells) break;
             }
 
             ApplyOdsPrintRanges(odsSheet, sheet, effective, ref printRanges, ref unsupportedPrintRanges);
@@ -938,7 +936,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
     private static bool TryGetPrintCell(SpreadsheetCellReference cell, ExcelOpenDocumentConversionOptions options,
         out int row, out int column) {
         row = column = 0;
-        if (!cell.IsCell || cell.Row!.Value > options.MaximumRows || cell.Column!.Value > options.MaximumColumns) return false;
+        if (!cell.IsCell || cell.Row!.Value > options.MaxRows || cell.Column!.Value > options.MaxColumns) return false;
         row = (int)cell.Row.Value;
         column = cell.Column.Value;
         return true;

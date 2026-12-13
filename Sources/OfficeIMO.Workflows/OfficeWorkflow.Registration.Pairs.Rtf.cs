@@ -27,23 +27,23 @@ public static partial class OfficeWorkflow {
                 }
                 if (Id == "rtf-markdown") {
                     RtfMarkdownExportOptions conversion = settings.RtfMarkdown ?? new();
-                    conversion.FailOnLoss |= options.FailOnLoss;
-                    return await RetainSourceAsync(source, () => document.SaveAsMarkdownAsync(output, conversion, token), conversion.FailOnLoss).ConfigureAwait(false);
+                    if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
+                    return await RetainSourceAsync(source, () => document.SaveAsMarkdownAsync(output, conversion, token), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
                 }
                 RtfWordExportOptions word = settings.RtfWord ?? new();
-                word.FailOnLoss |= options.FailOnLoss;
+                if (options.FailOnLoss) word.LossPolicy = OfficeLossPolicy.Fail;
                 return await SaveModelAsync(await read.ToWordAsync(word, token).ConfigureAwait(false),
-                    model => model.SaveAsync(output, null, token), token).ConfigureAwait(false);
+                    model => model.SaveAsync(output, new WordSaveOptions { MaxOutputBytes = word.MaxOutputBytes }, token), token).ConfigureAwait(false);
             }
             if (Id == "docx-rtf") {
                 WordLoadOptions load = OfficeConverter.WordInputOptions(options);
                 using WordDocument document = await WordDocument.LoadAsync(input, load, token).ConfigureAwait(false);
                 if (options.Theme != null) document.ApplyTheme(options.Theme);
                 WordRtfExportOptions conversion = settings.WordRtf ?? new();
-                conversion.FailOnLoss |= options.FailOnLoss;
-                conversion.SaveOptions = settings.RtfSave ?? conversion.SaveOptions;
+                if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
+                conversion.Output = settings.RtfSave ?? conversion.Output;
                 return await RetainSourceAsync(document.CreateLoadReport(options.SourceName!, TimeSpan.Zero),
-                    () => document.SaveAsRtfAsync(output, conversion, token), conversion.FailOnLoss).ConfigureAwait(false);
+                    () => document.SaveAsRtfAsync(output, conversion, token), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
             }
             if (Id == "pdf-rtf") {
                 PdfLoadOptions load = (options.PdfLoad ?? new()).Clone(options.MaximumInputBytes,
@@ -65,8 +65,8 @@ public static partial class OfficeWorkflow {
                     OfficeConversionResult<WordDocument> converted = await document.ToWordAsync(import, token).ConfigureAwait(false);
                     using WordDocument word = converted.Value;
                     WordRtfExportOptions export = settings.WordRtf ?? new();
-                    export.FailOnLoss |= options.FailOnLoss;
-                    export.SaveOptions = settings.RtfSave ?? export.SaveOptions;
+                    if (options.FailOnLoss) export.LossPolicy = OfficeLossPolicy.Fail;
+                    export.Output = settings.RtfSave ?? export.Output;
                     return await RetainSourceAsync(converted.Report, () => word.SaveAsRtfAsync(output, export, token),
                         options.FailOnLoss).ConfigureAwait(false);
                 }
@@ -77,8 +77,8 @@ public static partial class OfficeWorkflow {
             }
             using MarkdownDocument markdown = await LoadMarkdownAsync(input, options, settings, token).ConfigureAwait(false);
             MarkdownRtfExportOptions rtf = settings.MarkdownRtf ?? new();
-            rtf.FailOnLoss |= options.FailOnLoss;
-            rtf.SaveOptions = settings.RtfSave ?? rtf.SaveOptions;
+            if (options.FailOnLoss) rtf.LossPolicy = OfficeLossPolicy.Fail;
+            rtf.Output = settings.RtfSave ?? rtf.Output;
             return await markdown.SaveAsRtfAsync(output, rtf, token).ConfigureAwait(false);
         }
     }

@@ -110,7 +110,7 @@ public sealed class PowerPointOdpImageCropTests {
         AssertCrop(picture, 0, 0, 0, 0);
         AssertCropLoss(conversion.Report);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public sealed class PowerPointOdpImageCropTests {
         Assert.Equal(240, image.Bounds.Width.ToPoints());
         AssertCropLoss(conversion.Report);
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]

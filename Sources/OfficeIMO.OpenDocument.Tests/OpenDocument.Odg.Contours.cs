@@ -16,7 +16,7 @@ public class OpenDocumentOdgContourTests {
         string before = document.GetXml("content.xml").ToString(); string styles = document.GetXml("styles.xml").ToString();
         using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
         foreach (var read in new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) }) {
-            var result = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            var result = read.Pages[0].ToDrawing().RequireSupported();
             Assert.Equal(markers, result.Value.Elements.OfType<OfficeDrawingEffectGroup>().Count());
             Assert.Equal(data, read.Pages[0].Shapes[0].PathData);
             Assert.False(result.Report.HasSkippedOrUnsupported);
@@ -30,7 +30,7 @@ public class OpenDocumentOdgContourTests {
     public void ClosedCompoundFillRetainsHolesAndOpenShapesKeepInactiveFillInXml(bool open) {
         var (document, page, path) = Path("M0 0L160 0L160 60L0 60Z M20 10L20 50L140 50L140 10Z" + (open ? " M30 20L130 20" : ""));
         path.FillColor = OdfColor.Parse("#FFCC88"); Bind(path);
-        var result = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = page.ToDrawing().RequireSupported();
         var bitmap = OfficeDrawingRasterRenderer.Render(result.Value);
         Assert.Equal(open ? 0 : 255, bitmap.GetPixel(50, 70).A);
         Assert.Equal(0, bitmap.GetPixel(120, 70).A);
@@ -44,7 +44,7 @@ public class OpenDocumentOdgContourTests {
     public void DistinctContoursAccumulateOpacityWhileEachMarkersOverlapStaysUniform(bool markers) {
         var (_, page, path) = Path("M0 0L160 60M0 60L160 0");
         path.StrokeWidth = P(6); path.StrokeOpacity = .5; if (markers) Bind(path);
-        var result = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = page.ToDrawing().RequireSupported();
         var bitmap = OfficeDrawingRasterRenderer.Render(result.Value);
         Assert.InRange(bitmap.GetPixel(120, 70).A, 189, 194); // Two independent 50% contours overlap.
         Assert.InRange(bitmap.GetPixel(100, 62).A, 125, 130); // One contour only.
@@ -60,7 +60,7 @@ public class OpenDocumentOdgContourTests {
         page.Width = page.Height = P(1200);
         path.Bounds = new OdfRect(P(20), P(20), P(1000), P(1000)); path.ViewBox = new OdfViewBox(0, 0, 1000, 1000);
         path.StrokeOpacity = .5; if (markers) Bind(path);
-        var bitmap = OfficeDrawingRasterRenderer.Render(page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value,
+        var bitmap = OfficeDrawingRasterRenderer.Render(page.ToDrawing().RequireSupported().Value,
             new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 2_000_000 });
         Assert.InRange(bitmap.GetPixel(25, 20).A, 125, 130);
         Assert.Equal(0, bitmap.GetPixel(800, 800).A);

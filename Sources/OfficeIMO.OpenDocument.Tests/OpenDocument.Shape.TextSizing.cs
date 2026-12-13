@@ -61,7 +61,7 @@ public sealed class OpenDocumentShapeTextSizingTests {
         Assert.Equal(before, XmlState(document));
         var result = document.Pages[0].ToDrawing();
         AssertLoss(result.Report, "text-auto-size");
-        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing().RequireSupported());
         Assert.Equal(before, XmlState(document));
         shape.AutoGrowHeight = false;
         Assert.False(shape.AutoGrowHeight);
@@ -96,7 +96,7 @@ public sealed class OpenDocumentShapeTextSizingTests {
         shape.TextAreaAlignment = area; shape.WrapText = true; shape.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Top;
         shape.TextPadding = new OdfInsets(OdfLength.Points(2), OdfLength.Points(2), OdfLength.Points(2), OdfLength.Points(2));
         string[] before = XmlState(document);
-        var result = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = page.ToDrawing().RequireSupported();
         var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
         var paint = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
         Assert.True(text.Height > 48); Assert.Equal(120, text.Width);
@@ -111,7 +111,7 @@ public sealed class OpenDocumentShapeTextSizingTests {
         // A producer-saved grown height remains the minimum after later text removal.
         shape.Bounds = new OdfRect(shape.Bounds.X, shape.Bounds.Y, shape.Bounds.Width, OdfLength.Points(text.Height));
         shape.Text = "Short"; shape.Paragraphs[0].FontSize = OdfLength.Points(12);
-        var shortened = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var shortened = page.ToDrawing().RequireSupported();
         Assert.Equal(shape.Bounds.Height.ToPoints(), Assert.Single(shortened.Value.Elements.OfType<OfficeDrawingRichText>()).Height);
     }
 
@@ -124,7 +124,7 @@ public sealed class OpenDocumentShapeTextSizingTests {
         shape.AutoGrowHeight = true; shape.AutoGrowWidth = false; shape.WrapText = true;
         double[] heights = new double[2];
         foreach (bool wide in new[] { false, true }) {
-            var result = page.ToDrawing(OdfTextFittingTestFonts.Profile(wide), OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            var result = page.ToDrawing(OdfTextFittingTestFonts.Profile(wide), OfficeLossPolicy.Report).RequireSupported();
             heights[wide ? 1 : 0] = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).Height;
             string rendered = string.Concat(XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(result.Value))
                 .Descendants(XNamespace.Get("http://www.w3.org/2000/svg") + "text").Select(e => e.Value));
@@ -154,7 +154,7 @@ public sealed class OpenDocumentShapeTextSizingTests {
         Assert.Equal(48, Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).Height);
         AssertLoss(result.Report, "text-auto-size");
         if (profile == "constraint") AssertLoss(result.Report, "text-size-constraints");
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
         Assert.Equal(before, XmlState(document));
     }
 
@@ -162,12 +162,12 @@ public sealed class OpenDocumentShapeTextSizingTests {
     public void InstanceConstraintsAreReportedEvenWithoutTextAndCreationDefaultsDoNotResizeSavedFrames() {
         var document = OdgDocument.Create(); var page = document.AddPage(); var box = AddBox(page);
         Style(box).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "min-height", "72pt");
-        var ordinary = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var ordinary = page.ToDrawing().RequireSupported();
         Assert.Equal(48, Assert.Single(ordinary.Value.Elements.OfType<OfficeDrawingRichText>()).Height);
         Assert.Null(box.TextBoxMinimumHeight);
         box.Text = ""; box.TextBoxMinimumHeight = OdfLength.Parse("72pt");
         string[] before = XmlState(document); AssertLoss(page.ToDrawing().Report, "text-size-constraints");
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
         Assert.Equal(before, XmlState(document));
     }
 

@@ -18,7 +18,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         connector.ConnectorRoute(Curve(profile)); AddLabel(document, connector);
         string before = document.GetXml("content.xml").ToString();
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            var result = read.Pages[0].ToDrawing().RequireSupported();
             var frame = Assert.Single(Frames(result.Value));
             Assert.Equal(nativeX * NativePoint, Center(frame).X, 6);
             Assert.Equal(nativeY * NativePoint, Center(frame).Y, 6);
@@ -62,7 +62,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             Assert.NotEmpty(unsupported);
             Assert.All(unsupported, m => Assert.EndsWith(":text-window-color", m.Feature));
             Assert.DoesNotContain(result.Report.Mappings, m => m.Status == OdfConversionMappingStatus.Skipped);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
             var frame = Assert.Single(Frames(result.Value));
             Assert.InRange(Center(frame).X, 9000 * NativePoint + 19.98, 9000 * NativePoint + 20.02);
             Assert.InRange(Center(frame).Y, 12500 * NativePoint + 29.98, 12500 * NativePoint + 30.02);

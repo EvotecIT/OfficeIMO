@@ -40,7 +40,7 @@ public sealed class SpreadsheetChartConversionTests {
         using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(xlsx));
         Assert.Equal(expectedType, Assert.Single(reopened["Data"].Charts).ChartType);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new ExcelOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class SpreadsheetChartConversionTests {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "microsoft-excel-column-chart.ods");
         OdsDocument source = OdsDocument.Load(path);
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions { MaximumExpandedCells = 1 });
+            new ExcelOpenDocumentConversionOptions { MaxCells = 1 });
         using ExcelDocument converted = result.Value;
 
         Assert.Empty(converted["Data"].Charts);
@@ -108,7 +108,7 @@ public sealed class SpreadsheetChartConversionTests {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "microsoft-excel-column-chart.ods");
         OdsDocument source = OdsDocument.Load(path);
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions { MaximumRows = 4 });
+            new ExcelOpenDocumentConversionOptions { MaxRows = 4 });
         using ExcelDocument converted = result.Value;
 
         Assert.Empty(converted["Data"].Charts);
@@ -127,7 +127,7 @@ public sealed class SpreadsheetChartConversionTests {
         });
         OdsDocument source = OdsDocument.Load(new MemoryStream(package));
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions { MaximumRows = 50 });
+            new ExcelOpenDocumentConversionOptions { MaxRows = 50 });
         using ExcelDocument converted = result.Value;
         Assert.Empty(converted["Data"].Charts);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits" &&
@@ -189,7 +189,7 @@ public sealed class SpreadsheetChartConversionTests {
         });
         OdsDocument source = OdsDocument.Load(new MemoryStream(package));
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions { MaximumColumns = 2 });
+            new ExcelOpenDocumentConversionOptions { MaxColumns = 2 });
         using ExcelDocument converted = result.Value;
         Assert.Empty(converted["Data"].Charts);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits" &&

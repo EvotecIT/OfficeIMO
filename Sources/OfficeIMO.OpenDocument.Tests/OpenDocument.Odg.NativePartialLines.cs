@@ -13,7 +13,7 @@ public class OpenDocumentOdgNativePartialLineTests {
         var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", fixture));
         Assert.Equal(2, document.Pages.Count);
         foreach (var page in document.Pages)
-            Assert.False(page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Report.HasSkippedOrUnsupported);
+            Assert.False(page.ToDrawing().RequireSupported().Report.HasSkippedOrUnsupported);
 
         var shapes = Shapes(document.Pages[0], master);
         var connector = shapes.Single(shape => shape.IsConnector);
@@ -27,7 +27,7 @@ public class OpenDocumentOdgNativePartialLineTests {
         var bounds = target.Bounds;
         target.Bounds = new OdfRect(OdfLength.Points(bounds.X.ToPoints() + 3), OdfLength.Points(bounds.Y.ToPoints() + 4), bounds.Width, bounds.Height);
         Assert.Throws<NotSupportedException>(() => connector.ConnectorRouteCommands);
-        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing().RequireSupported());
         connector.ConnectorRoute(new[] {
             OfficePathCommand.MoveTo(connector.X1.ToPoints(), connector.Y1.ToPoints()),
             OfficePathCommand.LineTo(connector.X2.ToPoints(), connector.Y2.ToPoints())
@@ -44,7 +44,7 @@ public class OpenDocumentOdgNativePartialLineTests {
             AssertClose(new OfficePoint(oldAttachment.X + 3, oldAttachment.Y + 4), route[start ? 0 : 1].Point);
             AssertClose(untouchedClone, AttachedPosition(Shapes(reopened.Pages[1], master).Single(shape => shape.IsConnector), start));
             foreach (var page in reopened.Pages)
-                Assert.False(page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Report.HasSkippedOrUnsupported);
+                Assert.False(page.ToDrawing().RequireSupported().Report.HasSkippedOrUnsupported);
         }
     }
 

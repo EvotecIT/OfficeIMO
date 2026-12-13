@@ -98,7 +98,7 @@ public class OpenDocumentOdgStrokeTests {
             case "Huge": raw.SetAttributeValue(OdfNamespaces.Draw + "dots1", int.MaxValue); break;
         }
         document.MarkPartDirty("styles.xml"); string before = document.GetXml("styles.xml").ToString();
-        Assert.Empty(page.ToDrawing().Value.Elements); Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Empty(page.ToDrawing().Value.Elements); Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
         Assert.Equal(before, document.GetXml("styles.xml").ToString());
     }
 
@@ -106,7 +106,7 @@ public class OpenDocumentOdgStrokeTests {
     public void ExtraDashOverlaysAreReportedWithoutDroppingPrimaryGeometry() {
         var document = OdgDocument.Create(); var page = document.AddPage(); var shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2));
         shape.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "stroke-dash-names", "Overlay");
-        Assert.Single(page.ToDrawing().Value.Elements); Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Single(page.ToDrawing().Value.Elements); Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public class OpenDocumentOdgStrokeTests {
         var document = OdgDocument.Create(); var page = document.AddPage(); var shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2));
         shape.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "stroke-linejoin", token);
         string before = document.GetXml("content.xml").ToString(); Assert.Empty(page.ToDrawing().Value.Elements);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported)); Assert.Equal(before, document.GetXml("content.xml").ToString());
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported()); Assert.Equal(before, document.GetXml("content.xml").ToString());
     }
 
     [Theory]

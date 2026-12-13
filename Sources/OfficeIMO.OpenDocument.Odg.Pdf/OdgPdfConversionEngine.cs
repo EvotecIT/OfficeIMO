@@ -4,8 +4,8 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.OpenDocument.Odg.Pdf;
 
 internal static class OdgPdfConversionEngine {
-    // Entry points pass the validated snapshot from OdgPdfExportOptions.CreateEffective. LossPolicy.Fail stops at the first
-    // skipped or unsupported drawing feature with OdfConversionLossException; Report keeps projecting and reports the loss.
+    // Entry points pass the validated snapshot from OdgPdfExportOptions.CreateEffective. LossPolicy.Fail throws
+    // OdfConversionLossException with the losses of every page before any PDF is written; Report returns them instead.
     internal static PdfDocumentConversionResult Convert(OdgDocument source, OdgPdfExportOptions operation, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(source);
         token.ThrowIfCancellationRequested();
@@ -17,7 +17,7 @@ internal static class OdgPdfConversionEngine {
         // Each drawing page becomes one PDF page, so the generated page limit (1,000 unless set) is checked before any page
         // is projected.
         OdfConversionResult<IReadOnlyList<OfficeDrawing>> projected = source.ToDrawings(
-            operation.LossPolicy == OfficeLossPolicy.Fail ? OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported : OdfConversionLossPolicy.ReportOnly,
+            operation.LossPolicy,
             operation.ForPrint,
             pdfOptions.MaxGeneratedPages ?? OdgPdfExportOptions.DefaultMaxGeneratedPages, token, operation.DateTimeFields, profile, PdfWriter.CreateDrawingTextMetrics(pdfOptions, token));
         PdfDocument pdf = PdfDocument.CreateForImportedLayout(pdfOptions);

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Text.Json;
 using OfficeIMO.Jupyter;
 using OfficeIMO.Jupyter.Html;
@@ -39,14 +40,14 @@ public static partial class OfficeConverter {
             }
             case "notebook-docx": {
                 JupyterWordExportOptions options = settings.JupyterWord ?? new();
-                options.FailOnLoss |= settings.FailOnLoss;
+                if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                 var converted = await notebook.ToWordAsync(options, token).ConfigureAwait(false);
                 return await SaveConvertedAsync(converted,
-                    word => word.SaveAsync(output, settings.WordSave, token)).ConfigureAwait(false);
+                    word => word.SaveAsync(output, OfficeConversionOutput.WithinLimit(settings.WordSave?.Clone() ?? new(), options), token)).ConfigureAwait(false);
             }
             case "notebook-markdown": {
                 JupyterMarkdownExportOptions options = settings.JupyterMarkdown ?? new();
-                options.FailOnLoss |= settings.FailOnLoss;
+                if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                 return await notebook.SaveAsMarkdownAsync(output, options, token).ConfigureAwait(false);
             }
             default:

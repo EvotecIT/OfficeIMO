@@ -10,17 +10,17 @@ internal static class AdfToMarkdownConverter {
             diagnostics.Add(Warning("ADF_ROOT_PROPERTIES_DROPPED", "$", "ADF root extension properties cannot be represented in Markdown and were omitted."));
         }
         for (int i = 0; i < document.Content.Count; i++) {
-            options.CancellationToken.ThrowIfCancellationRequested();
-            ReportUnmappedProperties(document.Content[i], "$.content[" + i + "]", diagnostics, options.CancellationToken);
+            options.Limits.CancellationToken.ThrowIfCancellationRequested();
+            ReportUnmappedProperties(document.Content[i], "$.content[" + i + "]", diagnostics, options.Limits.CancellationToken);
             AppendBlock(builder, document.Content[i], "$.content[" + i + "]", options, diagnostics, 0);
             if (i < document.Content.Count - 1 && !EndsWithBlankLine(builder)) builder.AppendLine().AppendLine();
-            if (builder.Length > options.MaxOutputCharacters) throw AdfGraphGuard.Limit("MaxOutputCharacters");
+            if (builder.Length > options.Limits.MaxOutputCharacters) throw AdfGraphGuard.Limit("MaxOutputCharacters");
         }
         return builder.ToString();
     }
 
     private static void AppendBlock(StringBuilder builder, AdfNode node, string path, AdfConversionOptions options, List<AdfConversionDiagnostic> diagnostics, int listDepth) {
-        options.CancellationToken.ThrowIfCancellationRequested();
+        options.Limits.CancellationToken.ThrowIfCancellationRequested();
         switch (node.Type) {
             case "caption":
                 builder.Append(RenderInlineContent(node, path, options, diagnostics));
@@ -114,7 +114,7 @@ internal static class AdfToMarkdownConverter {
                 break;
             default:
                 if ((node.Type == "extension" || node.Type == "bodiedExtension") && options.ExtensionResolver != null && options.ExtensionResolver(node) is MarkdownDocument projection) {
-                    AdfGraphGuard.CheckMarkdown(projection, options);
+                    AdfGraphGuard.CheckMarkdown(projection, options.Limits);
                     diagnostics.Add(Warning("ADF_EXTENSION_RESOLVED", path, "A caller-provided resolver projected extension content; native extension metadata has no Markdown representation."));
                     builder.Append(projection.ToMarkdown());
                     break;
@@ -122,7 +122,7 @@ internal static class AdfToMarkdownConverter {
                 diagnostics.Add(Warning("ADF_UNSUPPORTED_NODE", path, "ADF node '" + node.Type + "' is retained in the ADF model but has no exact Markdown projection."));
                 if (node.Content.Count > 0) AppendChildrenAsBlocks(builder, node, path, options, diagnostics, listDepth);
                 else if (!string.IsNullOrEmpty(node.Text)) builder.Append(MarkdownEscaper.EscapeLiteralText(node.Text!));
-                else if (options.EmitUnsupportedPlaceholders) builder.Append("[Unsupported ADF node: ").Append(node.Type).Append(']');
+                else if (options.UnsupportedContent == OfficeUnsupportedContentMode.Keep) builder.Append("[Unsupported ADF node: ").Append(node.Type).Append(']');
                 break;
         }
     }
@@ -246,14 +246,14 @@ internal static class AdfToMarkdownConverter {
     }
 
     private static void AppendInline(StringBuilder builder, AdfNode node, string path, AdfConversionOptions options, List<AdfConversionDiagnostic> diagnostics) {
-        options.CancellationToken.ThrowIfCancellationRequested();
+        options.Limits.CancellationToken.ThrowIfCancellationRequested();
         if (node.Type == "hardBreak") {
             builder.Append("<br />");
             return;
         }
         if (node.Type != "text") {
             if (node.Type == "inlineExtension" && options.ExtensionResolver != null && options.ExtensionResolver(node) is MarkdownDocument projection) {
-                AdfGraphGuard.CheckMarkdown(projection, options);
+                AdfGraphGuard.CheckMarkdown(projection, options.Limits);
                 if (projection.Blocks.Count > 1 || projection.Blocks.Count == 1 && projection.Blocks[0] is not ParagraphBlock)
                     throw new InvalidOperationException("An inlineExtension resolver must return an empty document or one paragraph.");
                 diagnostics.Add(Warning("ADF_EXTENSION_RESOLVED", path, "A caller-provided resolver projected inline extension content; native extension metadata has no Markdown representation."));
@@ -297,12 +297,12 @@ internal static class AdfToMarkdownConverter {
             diagnostics.Add(Warning("ADF_MARK_BOUNDARY_WHITESPACE_NORMALIZED", path, "Markdown delimiters cannot preserve boundary whitespace inside an ADF strong, emphasis, strike, superscript, or subscript mark; the whitespace was moved outside the marked span."));
             builder.Append(MarkdownEscaper.EscapeLiteralText(rawText.Substring(0, leadingWhitespace)));
             if (trailingWhitespace > leadingWhitespace) {
-                builder.Append(RenderMarkedText(rawText.Substring(leadingWhitespace, trailingWhitespace - leadingWhitespace), node.Marks, path, diagnostics, options.CancellationToken));
+                builder.Append(RenderMarkedText(rawText.Substring(leadingWhitespace, trailingWhitespace - leadingWhitespace), node.Marks, path, diagnostics, options.Limits.CancellationToken));
             }
             builder.Append(MarkdownEscaper.EscapeLiteralText(rawText.Substring(trailingWhitespace)));
             return;
         }
-        builder.Append(RenderMarkedText(rawText, node.Marks, path, diagnostics, options.CancellationToken));
+        builder.Append(RenderMarkedText(rawText, node.Marks, path, diagnostics, options.Limits.CancellationToken));
     }
 
     private static string RenderMarkedText(string rawText, IEnumerable<AdfMark> marks, string path, List<AdfConversionDiagnostic> diagnostics, CancellationToken cancellationToken) {

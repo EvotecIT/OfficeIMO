@@ -155,7 +155,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
@@ -212,7 +212,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping =>
             mapping.Feature == "comments" && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new ExcelOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -273,23 +273,20 @@ public sealed class SpreadsheetNumberFormatConversionTests {
     }
 
     [Fact]
-    public void Conversion_Loss_Policy_Distinguishes_Approximation_From_Skipped_Or_Unsupported_Content() {
+    public void Fail_Rejects_An_Approximation_That_Report_Records() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
         sheet.Cell(1, 1).Value(1D);
         sheet.Cell(1, 2).Formula("A1+1");
 
-        OdfConversionResult<OdsDocument> accepted = source.ConvertToOpenDocumentWithEvidence(
-            new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
-            });
+        OdfConversionResult<OdsDocument> accepted = source.ConvertToOpenDocumentWithEvidence();
 
         Assert.True(accepted.HasLoss);
         Assert.False(accepted.Report.HasSkippedOrUnsupported);
 
         OdfConversionLossException exception = Assert.Throws<OdfConversionLossException>(() =>
             source.ConvertToOpenDocumentWithEvidence(new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+                LossPolicy = OfficeLossPolicy.Fail
             }));
         Assert.Contains(exception.Report.Mappings, mapping =>
             mapping.Feature == "formulas" && mapping.Status == OdfConversionMappingStatus.Approximated);
@@ -325,7 +322,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             && mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() =>
             source.ConvertToOpenDocumentWithEvidence(new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
@@ -412,7 +409,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             && mapping.Status == OdfConversionMappingStatus.Unsupported
             && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported }));
+            new ExcelOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -441,7 +438,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             && mapping.Status == OdfConversionMappingStatus.Unsupported
             && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => localized.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported }));
+            new ExcelOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -464,7 +461,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
@@ -483,7 +480,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
@@ -507,7 +504,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 
@@ -534,7 +531,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             && mapping.Status == OdfConversionMappingStatus.Unsupported
             && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported }));
+            new ExcelOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -561,7 +558,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToExcelWithEvidence(
             new ExcelOpenDocumentConversionOptions {
-                LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+                LossPolicy = OfficeLossPolicy.Fail
             }));
     }
 }

@@ -60,7 +60,7 @@ public static partial class OfficeWorkflow {
             OfficeWorkflowRouteOptions settings, CancellationToken token) {
             if (Id == "onenote-markdown") {
                 OneNoteMarkdownExportOptions conversion = settings.OneNoteMarkdown ?? new();
-                conversion.FailOnLoss |= options.FailOnLoss;
+                if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
                 return await (source is OneNoteSection markdownSection
                     ? markdownSection.SaveAsMarkdownAsync(output, conversion, token)
                     : ((OneNoteNotebook)source).SaveAsMarkdownAsync(output, conversion, token)).ConfigureAwait(false);

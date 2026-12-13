@@ -15641,7 +15641,7 @@
           "parameters": [
             {
               "name": "LossPolicy",
-              "type": "OdfConversionLossPolicy",
+              "type": "OfficeLossPolicy",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -15652,19 +15652,19 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumExpandedCells",
+              "name": "MaxCells",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumRows",
+              "name": "MaxRows",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumColumns",
+              "name": "MaxColumns",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -15681,7 +15681,7 @@
         {
           "title": "Convert large workbooks within limits",
           "description": "Converts the archive folder to OpenDocument with row and column limits that protect the run from oversized files.",
-          "code": "$ods = New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles -MaximumRows 200000 -MaximumColumns 200\nConvert-OfficeDocument -Path .\\Archive\\*.xlsx -To Ods -OutputDirectory .\\Archive\\Ods -Options $ods"
+          "code": "$ods = New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles -MaxRows 200000 -MaxColumns 200\nConvert-OfficeDocument -Path .\\Archive\\*.xlsx -To Ods -OutputDirectory .\\Archive\\Ods -Options $ods"
         }
       ]
     },

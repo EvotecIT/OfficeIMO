@@ -51,7 +51,7 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
             var actual = read.Pages[0].Shapes.Single().Paragraphs.Single();
             Assert.Equal(new double?[] { 0.5D, 0.25D, 0.75D }, actual.Runs.Select(r => r.TextOpacity));
             Assert.Equal(1D, actual.Hyperlinks.Single().TextOpacity);
-            var projected = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            var projected = read.Pages[0].ToDrawing().RequireSupported();
             Assert.Equal(new byte[] { 128, 64, 191, 255 }, Text(projected.Value).Paragraphs.Single().Runs.Select(r => r.Color.A));
             Assert.Equal("ADBC", Text(projected.Value).PlainText);
         }
@@ -74,7 +74,7 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
         if (invalid) {
             Assert.Throws<InvalidDataException>(() => style.TextOpacity);
             Assert.Throws<InvalidDataException>(() => p.TextOpacity);
-            Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+            Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ToDrawing().RequireSupported());
         } else {
             Assert.Equal(0.5D, style.TextOpacity); Assert.Equal(0.5D, p.TextOpacity);
         }
@@ -100,10 +100,10 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
         p.EnsureStyle().SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.LoExt + "opacity", "101%");
         var run = p.AddRun("Nearest"); run.TextOpacity = 1D;
         Assert.Equal(1D, run.TextOpacity);
-        doc.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        doc.Pages[0].ToDrawing().RequireSupported();
         run.TextOpacity = null;
         Assert.Throws<InvalidDataException>(() => run.TextOpacity);
-        Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ToDrawing().RequireSupported());
     }
 
     [Theory]
@@ -132,7 +132,7 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
             var actual = read.Pages[0].Shapes.Single(); var text = actual.Paragraphs.Single();
             Assert.InRange(Math.Abs(text.TextOpacity!.Value / 1e-20D - 1D), 0D, 1e-15D);
             Assert.InRange(Math.Abs(actual.FillOpacity!.Value / 1e-20D - 1D), 0D, 1e-15D);
-            read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            read.Pages[0].ToDrawing().RequireSupported();
             text.TextOpacity = -0D; actual.FillOpacity = -0D;
             Assert.Equal(0D, text.TextOpacity); Assert.Equal(0D, actual.FillOpacity);
         }

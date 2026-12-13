@@ -10,10 +10,10 @@ public sealed class OdfConversionResult<TDocument> : OfficeConversionResult<TDoc
 
 
     /// <summary>Throws when the conversion was lossy and disposes a rejected disposable document first.</summary>
-    public override void ThrowIfLoss() => ApplyPolicy(OdfConversionLossPolicy.ThrowOnAnyLoss);
+    public override void ThrowIfLoss() => ApplyPolicy(OfficeLossPolicy.Fail);
 
     /// <summary>Returns the converted document after applying an explicit loss policy.</summary>
-    public TDocument GetValue(OdfConversionLossPolicy policy) {
+    public TDocument GetValue(OfficeLossPolicy policy) {
         try {
             Report.ApplyPolicy(policy);
             return Value;
@@ -27,7 +27,7 @@ public sealed class OdfConversionResult<TDocument> : OfficeConversionResult<TDoc
     /// Applies a loss policy and returns this result for fluent adapter composition. A rejected disposable
     /// conversion value is disposed before the policy exception is rethrown.
     /// </summary>
-    public OdfConversionResult<TDocument> ApplyPolicy(OdfConversionLossPolicy policy) {
+    public OdfConversionResult<TDocument> ApplyPolicy(OfficeLossPolicy policy) {
         try {
             Report.ApplyPolicy(policy);
             return this;

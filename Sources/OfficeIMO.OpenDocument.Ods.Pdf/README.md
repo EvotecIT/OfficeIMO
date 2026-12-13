@@ -23,21 +23,21 @@ using OfficeIMO.Pdf;
 
 OdsDocument workbook = OdsDocument.Load("budget.ods");
 OfficeConversionReport report = workbook.SaveAsPdf("budget.pdf", new OdsPdfExportOptions {
-    PdfOptions = new ExcelPdfExportOptions { PageSize = PdfPageSizes.A4 }
+    ExcelPdfOptions = new ExcelPdfExportOptions { PageSize = PdfPageSizes.A4 }
 });
 foreach (OfficeDiagnostic finding in report.Diagnostics)
     Console.WriteLine($"{finding.Location}: {finding.LossKind} {finding.Message}");
 
-// Reject the conversion when the spreadsheet stage skips or cannot map content.
+// Reject the conversion when either stage approximates, skips or cannot map content.
 workbook.SaveAsPdf("budget-strict.pdf", new OdsPdfExportOptions {
-    ConversionOptions = new ExcelOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported }
+    LossPolicy = OfficeLossPolicy.Fail
 });
 
 PdfDocument pdf = PdfDocument.Load("statement.pdf");
 OfficeConversionReport odsReport = pdf.SaveAsOds("statement.ods");
 ```
 
-Forward conversion takes `OdsPdfExportOptions` (`ConversionOptions` for the OpenDocument import, `PdfOptions` for the PDF engine, `FailOnLoss`); `ToPdf(options, out report)`, `ToPdfAsync`, `SaveAsPdf` and `SaveAsPdfAsync` return the report of both stages. `FailOnLoss` throws `OfficeConversionException` when either stage reports loss; `ConversionOptions.LossPolicy` throws `OdfConversionLossException` from the spreadsheet stage. Reverse conversion takes `PdfOdsExportOptions` (`PdfOptions`, `OpenDocumentOptions`, `FailOnLoss`) on a `PdfDocument` or `PdfDocumentReadResult`: `ToOds(options, out report)`, `ToOdsAsync`, `SaveAsOds` and `SaveAsOdsAsync`. The report from `ToOds(options, out report)` and `ToOdsAsync` is a `PdfOdsConversionReport`; cast it to read the separate PDF and OpenDocument stage reports. `SaveAsOds` and `SaveAsOdsAsync` return a plain `OfficeConversionReport` with the diagnostics of both stages.
+Forward conversion takes `OdsPdfExportOptions` (`ConversionOptions` for the OpenDocument import, `ExcelPdfOptions` for the PDF engine, `LossPolicy`); `ToPdf(options, out report)`, `ToPdfAsync`, `SaveAsPdf` and `SaveAsPdfAsync` return the report of both stages. With `LossPolicy = OfficeLossPolicy.Fail`, a loss in the spreadsheet stage throws `OdfConversionLossException` and one in the PDF stage throws `OfficeConversionException`. Reverse conversion takes `PdfOdsExportOptions` (`PdfExcelOptions`, `OpenDocumentOptions`, `LossPolicy`) on a `PdfDocument` or `PdfDocumentReadResult`: `ToOds(options, out report)`, `ToOdsAsync`, `SaveAsOds` and `SaveAsOdsAsync`. The report from `ToOds(options, out report)` and `ToOdsAsync` is a `PdfOdsConversionReport`; cast it to read the separate PDF and OpenDocument stage reports. `SaveAsOds` and `SaveAsOdsAsync` return a plain `OfficeConversionReport` with the diagnostics of both stages.
 
 ## What it exports
 
@@ -46,7 +46,7 @@ Forward conversion takes `OdsPdfExportOptions` (`ConversionOptions` for the Open
 - Charts, pivot tables, validations and conditional formatting follow the [ODS-to-Excel mapping](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel.OpenDocument/README.md); content outside that mapping is reported, not dropped silently.
 - The blank styled run that LibreOffice and Excel write to pad each row to the sheet edge does not become printed pages.
 
-PDF imports accept `PdfExcelExportOptions.PreserveColumnProportions` through `PdfOdsExportOptions.PdfOptions`. This optional policy retains detected relative column widths, with the [shared import settings and fallback behavior](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Pdf.Excel/README.md#import-structured-pdf-data). ODS widths use the spreadsheet adapter's approximate unit conversion; physical PDF dimensions and exact printer geometry are not guaranteed. `PdfOdsConversionReport.PdfReport.Entries` exposes whether each table applied the proportions.
+PDF imports accept `PdfExcelExportOptions.PreserveColumnProportions` through `PdfOdsExportOptions.PdfExcelOptions`. This optional policy retains detected relative column widths, with the [shared import settings and fallback behavior](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Pdf.Excel/README.md#import-structured-pdf-data). ODS widths use the spreadsheet adapter's approximate unit conversion; physical PDF dimensions and exact printer geometry are not guaranteed. `PdfOdsConversionReport.PdfReport.Entries` exposes whether each table applied the proportions.
 
 ## Current limits
 

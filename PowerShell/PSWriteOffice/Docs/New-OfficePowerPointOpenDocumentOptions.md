@@ -11,7 +11,7 @@ Creates PowerPoint/OpenDocument conversion settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePowerPointOpenDocumentOptions [-LossPolicy <OdfConversionLossPolicy>] [-NoImages] [-NoSpeakerNotes] [-NoBasicFormatting] [-MaxTableRows <Int32>] [-MaxTableColumns <Int32>] [<CommonParameters>]
+New-OfficePowerPointOpenDocumentOptions [-LossPolicy <OfficeLossPolicy>] [-NoImages] [-NoSpeakerNotes] [-NoBasicFormatting] [-MaxTableRows <Int32>] [-MaxTableColumns <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -29,13 +29,13 @@ Convert-OfficeDocument -Path ./Review.pptx -To OpenDocument -Options $options
 ## PARAMETERS
 
 ### -LossPolicy
-Gets or sets the ODF threshold: report only, reject skipped or unsupported content, or reject any degradation; omission retains the adapter default.
+Gets or sets whether lost or approximated content is reported (Report, the default) or fails the conversion (Fail).
 
 ```yaml
-Type: OdfConversionLossPolicy
+Type: OfficeLossPolicy
 Parameter Sets: Default
 Aliases: None
-Possible values: ReportOnly, ThrowOnSkippedOrUnsupported, ThrowOnAnyLoss
+Possible values: Report, Fail
 
 Required: False
 Position: named

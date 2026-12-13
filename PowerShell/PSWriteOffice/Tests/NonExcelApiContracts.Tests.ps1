@@ -118,8 +118,8 @@ Describe 'NonExcel source and rich content contracts' {
         } finally { $reader.Dispose() }
     }
 
-    It 'keeps all three ODF loss thresholds across Word Excel and PowerPoint' {
-        foreach ($policy in 'ReportOnly', 'ThrowOnSkippedOrUnsupported', 'ThrowOnAnyLoss') {
+    It 'accepts the shared loss policy for Word Excel and PowerPoint' {
+        foreach ($policy in 'Report', 'Fail') {
             foreach ($command in 'New-OfficeWordOpenDocumentOptions', 'New-OfficeExcelOpenDocumentOptions', 'New-OfficePowerPointOpenDocumentOptions') {
                 (& $command -LossPolicy $policy).LossPolicy.ToString() | Should -Be $policy
             }

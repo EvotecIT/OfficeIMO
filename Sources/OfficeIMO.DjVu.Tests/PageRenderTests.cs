@@ -65,7 +65,7 @@ public sealed class PageRenderTests {
         var rotated = page.Render();
         Assert.Equal((96, 128), (rotated.Image.Width, rotated.Image.Height));
         Assert.Equal(expected.GetPixels(), rotated.Image.GetPixels());
-        Assert.Equal(ReadPpm(Fixture("palette-reference.ppm")).GetPixels(), page.Render(new DjVuRenderOptions { ApplyRotation = false }).Image.GetPixels());
+        Assert.Equal(ReadPpm(Fixture("palette-reference.ppm")).GetPixels(), page.Render(new DjVuRenderOptions { Rotation = DjVuImageRotation.None }).Image.GetPixels());
     }
 
     [Theory]
@@ -81,7 +81,7 @@ public sealed class PageRenderTests {
     public void RenderingRejectsExcessiveOutputsRegionsAndCancellation() {
         var page = Assert.Single(DjVuDocument.Load(Fixture("gradient.djvu")).Pages);
         Assert.Equal(nameof(DjVuRenderOptions.MaxPixels), Assert.Throws<DjVuResourceLimitException>(() => page.Render(new DjVuRenderOptions { MaxPixels = 10 })).LimitName);
-        Assert.Throws<DjVuResourceLimitException>(() => page.Render(new DjVuRenderOptions { MaxBytes = 1024 }));
+        Assert.Throws<DjVuResourceLimitException>(() => page.Render(new DjVuRenderOptions { MaxWorkingBytes = 1024 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => page.Render(new DjVuRenderOptions { Region = new DjVuRectangle(64, 0, 2, 1) }));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => page.Render(cancellationToken: cancellation.Token));
@@ -95,7 +95,7 @@ public sealed class PageRenderTests {
         Assert.Equal((expected.Width, expected.Height), (actual.Width, actual.Height));
         byte[] native = expected.GetPixels(), owned = actual.GetPixels();
         Assert.True(native.Zip(owned, (a, b) => Math.Abs(a - b)).Max() <= 2);
-        Assert.Throws<DjVuResourceLimitException>(() => page.Render(new DjVuRenderOptions { MaxBytes = 70_000 }));
+        Assert.Throws<DjVuResourceLimitException>(() => page.Render(new DjVuRenderOptions { MaxWorkingBytes = 70_000 }));
     }
 
     [Fact]
