@@ -201,6 +201,86 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("Revenue", report.PrepareReport().OrderField);
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void OutputMapMovesRepeatedColumnsAndPreservesPagination(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var fields = model.Tables.Add("Orders").Columns;
+            var period = fields.Add("Period", AccessDataType.Int32);
+            var amount = fields.Add("Amount", AccessDataType.Currency);
+            var archive = model.Tables.Add("Archive").Columns;
+            var month = archive.Add("MonthNo", AccessDataType.Int32);
+            var price = archive.Add("Price", AccessDataType.Currency);
+            model.Queries.Add("Monthly", AccessTotals.GroupBy(period).Sum(amount, "Revenue").Count(amount, "Priced"));
+            model.Queries.Add("History", AccessTotals.GroupBy(month).Sum(price, "Gross").Count(price, "Entries"));
+            using var app = model.BuildApplication();
+            var design = new AccessDesign("Summary", 7200, 500).Bind(app.Queries["Monthly"])
+                .GroupBy("Priced", 420, 420).OrderBy("Revenue").PageSections(360, 360)
+                .CalculatedTextBox("Sheet", AccessExpression.Parse("=[Page]"), 0, 0, 1200, 360, AccessSection.PageHeader)
+                .CalculatedTextBox("Sheets", AccessExpression.Parse("=[Pages]"), 0, 0, 1200, 360, AccessSection.PageFooter)
+                .TextBox("ValueBox", "Revenue", 0, 0, 1600, 360)
+                .CalculatedTextBox("CaptionText", AccessExpression.Parse(@"=""[Priced] "" & [Priced]"), 1800, 0, 2000, 360)
+                .CalculatedTextBox("Total", AccessExpression.Parse("=Sum([Revenue])"), 0, 0, 1500, 360, AccessSection.GroupFooter);
+            var report = app.Reports.Add("Summary", design);
+            var history = app.Queries["History"];
+            var map = new Dictionary<string, string> { ["priced"] = "entries" };
+            Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.Bind(history, map)));
+            map["Revenue"] = "Entries";
+            Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.Bind(history, map)));
+            map["priced"] = "Gross";
+            Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.Bind(history, map)));
+            Assert.Equal("Monthly", report.PrepareReport().RecordSource);
+            map["priced"] = "entries";
+            map["Revenue"] = "GROSS";
+            using (app.BeginUpdate()) {
+                report.EditLayout(d => d.Bind(history, map));
+                Assert.Equal("Entries", report.PrepareReport().GroupField);
+            }
+            Assert.Equal("Priced", report.PrepareReport().GroupField);
+            report.EditLayout(d => d.Bind(history, map));
+            using var output = new MemoryStream();
+            app.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var saved = copy.Reports["Summary"];
+            var plan = saved.PrepareReport();
+            Assert.Equal("Entries", plan.GroupField);
+            Assert.Equal("Gross", plan.OrderField);
+            var rows = new[] { new AccessRowValues { ["Entries"] = 2, ["Gross"] = 17.50m } };
+            var page = Assert.Single(plan.Paginate("History", rows, CultureInfo.InvariantCulture,
+                new DateTime(2026, 1, 1), new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360)));
+            var values = page.Sections.SelectMany(s => s.Content.Values).ToDictionary(p => p.Key, p => p.Value);
+            Assert.Equal(1, values["Sheet"]);
+            Assert.Equal(1, values["Sheets"]);
+            Assert.Equal(17.50m, values["Total"]);
+            Assert.Equal(17.50m, values["ValueBox"]);
+            Assert.Equal("[Priced] 2", values["CaptionText"]);
+            Assert.DoesNotContain(copy.Dependencies, d => d.SourceObjectId == saved.Id &&
+                d.TargetObjectId == copy.Tables["Orders"].Columns["Amount"].Id);
+            saved.EditLayout(d => d.Bind(copy.Tables["Archive"], new Dictionary<string, string> {
+                ["Entries"] = "MonthNo", ["Gross"] = "Price"
+            }));
+            Assert.Equal("MonthNo", saved.PrepareReport().GroupField);
+            Assert.Equal("Price", saved.PrepareReport().OrderField);
+        }
+
+        [Fact]
+        public void MappingAnAliasedYesNoOutputKeepsTheCheckBoxBinding() {
+            using var model = AccessDocument.Create();
+            model.Tables.Add("Customers").Columns.Add("Active", AccessDataType.Boolean);
+            var current = model.Tables.Add("Archive").Columns.Add("CurrentFlag", AccessDataType.Boolean);
+            model.Queries.Add("Listing", new AccessSelect(current).As(current, "Enabled"));
+            using var app = model.BuildApplication();
+            var form = app.Forms.Add("Editor", new AccessDesign("Customers")
+                .CheckBox("ActiveBox", app.Tables["Customers"].Columns["Active"], 0, 0, 360, 360));
+            form.EditLayout(d => d.Bind(app.Queries["Listing"], new Dictionary<string, string> { ["Active"] = "Enabled" }));
+            var box = form.Definition!.Children.Single(section => section.Name == "Detail").Children.Single();
+            Assert.Equal("Enabled", box.ControlSource);
+            var row = new AccessRowValues { ["Enabled"] = true };
+            Assert.NotEmpty(form.CreateFormPreview("Listing", row, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1)).Elements);
+        }
+
         [Fact]
         public void InvalidAggregatesCannotChangeTheSavedDefinition() {
             using var db = AccessDocument.Create();

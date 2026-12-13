@@ -441,19 +441,15 @@ namespace OfficeIMO.Access {
                 }
                 if (control.Field is not AccessColumn field) continue;
                 field.EnsureAttached();
-                if (control.Output != null) {
-                    var output = fields.Resolve(control.Output);
-                    if (output.Column != field || !SupportsTextBox(output.Type) || Query == null)
-                        throw new InvalidOperationException("Rebuild controls that reference changed query outputs.");
-                    continue;
-                }
-                fields.OutputName(field);
+                var binding = control.Output == null ? fields.Resolve(field) : fields.Resolve(control.Output);
+                if (binding.Column != field || control.Output != null && Query == null)
+                    throw new InvalidOperationException("Rebuild controls that reference changed query outputs.");
                 if (control.Kind == 106) {
-                    if (fields.OutputType(field) != AccessDataType.Boolean)
+                    if (binding.Type != AccessDataType.Boolean)
                         throw new NotSupportedException("Bind a Yes/No field from the record source.");
                     continue;
                 }
-                if (!SupportsTextBox(fields.OutputType(field)))
+                if (!SupportsTextBox(binding.Type))
                     throw new NotSupportedException("Bind an integer, Single, Double, Short Text, Date/Time or Currency field from the record source.");
             }
             if (GroupField != null && !SupportsKey(GroupField) || OrderField != null && !SupportsKey(OrderField))

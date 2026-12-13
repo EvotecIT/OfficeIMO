@@ -338,7 +338,22 @@ database.Forms["Inventory"].EditLayout(layout =>
     layout.Bind(database.Queries["SelectedItems"], mapping));
 ```
 
-Use the same overload with a table to bind directly. The map applies to bound controls, calculations, groups and detail ordering. Quoted text stays unchanged. A static form or report can acquire its first source with `Bind`. To clear the source with `Unbind()`, first remove all bound and calculated controls, grouping and ordering.
+Use the same overload with a table to bind directly. The map applies to bound controls, calculations, groups and detail ordering. Quoted text and page expressions stay unchanged.
+
+To switch the monthly report to another saved query, map the result names. This works even when both measures come from the same column. Here `History` supplies Currency and Int32 outputs named `Gross` and `Entries`.
+
+```csharp
+database.Reports["Summary"].EditLayout(layout => layout.Bind(
+    database.Queries["History"],
+    new Dictionary<string, string> {
+        ["Revenue"] = "Gross",
+        ["PricedCount"] = "Entries"
+    }));
+```
+
+Include each required field once. Names are case-insensitive. Targets must be distinct and have the same result types as their sources. To move to a table, supply its column names as the target values.
+
+A static form or report can acquire its first source with `Bind`. To clear the source with `Unbind()`, first remove all bound and calculated controls, grouping and ordering.
 
 ```csharp
 database.Reports["GroupedItems"].EditLayout(layout => layout

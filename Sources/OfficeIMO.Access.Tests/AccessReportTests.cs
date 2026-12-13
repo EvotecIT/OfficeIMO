@@ -900,6 +900,8 @@ namespace OfficeIMO.Access.Tests {
             var design = new AccessDesign("Items", 7200, 420)
                 .GroupBy(source["Batch"], 420, 420).OrderBy(source["Units"])
                 .TextBox("Quantity", source["Units"], 0, 0, 1500, 360)
+                .PageSections(360, 360)
+                .CalculatedTextBox("Sheet", AccessExpression.Parse("=[Page]"), 0, 0, 1200, 360, AccessSection.PageHeader)
                 .CalculatedTextBox("Summary", AccessExpression.Parse(@"=""[Units] "" & [units]"), 1800, 0, 3000, 360)
                 .CalculatedTextBox("Total", AccessExpression.Parse("=Sum([Units]*[Batch]+[Units])"),
                     0, 0, 1500, 360, AccessSection.GroupFooter);
@@ -930,7 +932,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(20d, sections[2].Values["Total"]);
             Assert.DoesNotContain(copy.Dependencies, d => d.SourceObjectId == listing.Id &&
                 d.TargetObjectId == copy.Tables["Stock"].Columns["Units"].Id);
-            listing.EditLayout(d => d.RemoveGrouping().RemoveOrdering().RemoveControl("Summary").RemoveControl("Quantity").Unbind());
+            listing.EditLayout(d => d.RemovePageSections().RemoveGrouping().RemoveOrdering().RemoveControl("Summary").RemoveControl("Quantity").Unbind());
             Assert.Null(listing.Definition!.RecordSource);
             Assert.Throws<NotSupportedException>(() => listing.PrepareReport());
         }
