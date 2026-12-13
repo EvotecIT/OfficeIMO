@@ -19,7 +19,13 @@ internal static class SalesApplicationProbe {
             DefineDesigners(app);
             app.Save(path);
             using var loaded = AccessDocument.Load(path);
-            Verify(loaded, path);
+            Verify(loaded, path, AccessEventKind.Click);
+            var order = loaded.Forms["OrderEditor"];
+            using (var edit = loaded.BeginUpdate()) {
+                order.SetEventBinding(AccessEventKind.Click, null, "Review");
+                order.BindMacro(AccessEventKind.DoubleClick, loaded.Macros["ReviewOrder"], "Review");
+                edit.Commit();
+            }
             loaded.Forms["CustomerEditor"].SetCaption("Customer details");
             loaded.Reports["SalesCover"].SetCaption("Sales summary");
             string edited = Path.Combine(directory, "Edited" + Path.GetFileName(path));
@@ -28,7 +34,7 @@ internal static class SalesApplicationProbe {
             if (reopened.Forms["CustomerEditor"].Definition?.Caption != "Customer details" ||
                 reopened.Reports["SalesCover"].Definition?.Caption != "Sales summary")
                 throw new InvalidDataException("Edited host captions did not persist.");
-            Verify(reopened, edited);
+            Verify(reopened, edited, AccessEventKind.DoubleClick);
         }
     }
 
@@ -132,8 +138,12 @@ internal static class SalesApplicationProbe {
         app.Reports.Add("CustomerDirectory", new AccessDesign("Customers", 7200, 500)
             .OrderBy(customers["Company"]).TextBox("Business", customers["Company"], 100, 0, 3000, 360)
             .TextBox("Location", customers["City"], 3200, 0, 2600, 360));
-        customer.CodeBehind("Option Explicit\r\nPrivate Sub Form_Open(ByRef Cancel As Integer)\r\nEnd Sub\r\n");
+        customer.CodeBehind("Option Explicit\r\nPrivate Sub Form_Open(ByRef Cancel As Integer)\r\nEnd Sub\r\n" +
+            "Private Sub CompanyText_BeforeUpdate(ByRef Cancel As Integer)\r\nEnd Sub\r\n" +
+            "Private Sub CityText_AfterUpdate()\r\nEnd Sub\r\n");
         customer.BindProcedure(AccessEventKind.Open);
+        customer.BindProcedure(AccessEventKind.BeforeUpdate, "CompanyText");
+        customer.BindProcedure(AccessEventKind.AfterUpdate, "CityText");
         // Keep eventful report hosts separate from the three static previews.
         var cover = app.Reports.Add("SalesCover", new AccessDesign("Sales overview", 7200, 500)
             .Label("TitleText", "Sales Management", 100, 0, 3600, 360));
@@ -145,15 +155,29 @@ internal static class SalesApplicationProbe {
         app.SetVbaProject(project);
     }
 
-    private static void Verify(AccessDocument app, string path) {
+    private static void Verify(AccessDocument app, string path, AccessEventKind reviewEvent) {
         if (app.Relationships.Count != 4 || app.Queries.Count != 5 || app.Forms.Count != 3 ||
             app.Reports.Count != 4 || app.Macros.Count != 1 || app.GetVbaProject().Modules.Count != 4)
             throw new InvalidDataException("Incomplete sales application.");
         var events = AccessAudit.Inspect(app).References.Where(r => r.Kind == "event-binding").ToArray();
-        if (events.Length != 3 || events.Any(r => r.Status != "resolved") ||
+        if (events.Length != 5 || events.Any(r => r.Status != "resolved") ||
             !events.Select(r => r.TargetName).OrderBy(n => n, StringComparer.Ordinal)
-                .SequenceEqual(new[] { "Form_CustomerEditor", "Report_SalesCover", "ReviewOrder" }))
+                .SequenceEqual(new[] { "Form_CustomerEditor", "Form_CustomerEditor", "Form_CustomerEditor", "Report_SalesCover", "ReviewOrder" }))
             throw new InvalidDataException("Unexpected sales event targets: " + string.Join(", ", events.Select(r => r.TargetName)));
+
+        static void CheckBinding(AccessDesigner host, string? control, AccessEventKind kind, string target = "[Event Procedure]") {
+            var node = host.Definition!;
+            if (control != null) node = node.Children.Single(c => c.Name == "Detail").Children.Single(c => c.Name == control);
+            var binding = node.EventBindings.Single();
+            if (binding.Kind != kind || binding.Expression != target)
+                throw new InvalidDataException($"Unexpected binding on {host.Name} {control} for {kind}.");
+        }
+        var customer = app.Forms["CustomerEditor"];
+        CheckBinding(customer, null, AccessEventKind.Open);
+        CheckBinding(customer, "CompanyText", AccessEventKind.BeforeUpdate);
+        CheckBinding(customer, "CityText", AccessEventKind.AfterUpdate);
+        CheckBinding(app.Reports["SalesCover"], null, AccessEventKind.Open);
+        CheckBinding(app.Forms["OrderEditor"], "Review", reviewEvent, "ReviewOrder");
 
         AccessRowValues[] Read(string table, params string[] fields) {
             using var reader = app.Tables[table].OpenDataReader();

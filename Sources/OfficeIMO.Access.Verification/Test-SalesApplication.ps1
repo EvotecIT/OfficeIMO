@@ -59,7 +59,43 @@ function Test-DaoTotalsRoundTrip($Engine, $Extension, $Format) {
     try { Test-MonthlyRevenue $db.QueryDefs } finally { $db.Close() }
 }
 
-function Test-SalesLookups($Database) {
+function Test-SalesEvents($Blobs, [bool]$Compact, [bool]$Edited) {
+    # Compare DAO bytes directly. Compact Jet uses the property slot and byte length.
+    # Expanded ACE also stores the event code, string type, width and 32-bit length.
+    function EventRecord([byte]$Slot, [byte]$Code, [string]$Target) {
+        $text = [Text.Encoding]::Unicode.GetBytes($Target)
+        $header = if ($Compact) { $Slot, $text.Length }
+            else { $Slot,0,0,0,$Code,0,12,0,0,0,4,0,0,0,$text.Length,0,0,0 }
+        return [BitConverter]::ToString([byte[]]($header + $text))
+    }
+    function HostBlob([string]$Control) {
+        $marker = [BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes($Control))
+        $matchesFound = @($Blobs.Values | Where-Object { $_.Contains($marker) })
+        if ($matchesFound.Count -ne 1) { throw "Expected one designer containing $Control." }
+        return $matchesFound[0]
+    }
+    $customer = HostBlob 'CompanyText'
+    $cover = HostBlob 'TitleText'
+    $procedure = '[Event Procedure]'
+    $open = EventRecord 227 77 $procedure
+    $before = EventRecord 226 85 $procedure
+    $after = EventRecord 227 86 $procedure
+    $company = [BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes('CompanyText'))
+    $city = [BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes('CityText'))
+    if ($customer -cnotmatch "$open.*$company.*$before.*$city.*$after" -or !$cover.Contains($open)) {
+        throw 'Missing or misplaced customer or report procedure marker.'
+    }
+    $order = HostBlob 'ReviewOrder'
+    $click = EventRecord 223 126 'ReviewOrder'
+    $doubleClick = EventRecord 226 224 'ReviewOrder'
+    if ($order.Contains($click) -eq $Edited -or $order.Contains($doubleClick) -ne $Edited) {
+        throw 'Unexpected Review button macro binding.'
+    }
+    # Reversing the event change must reproduce the entire original OrderEditor Blob.
+    return $order.Replace($doubleClick, $click)
+}
+
+function Test-SalesDesigners($Database, [bool]$Compact, [bool]$Edited) {
     # DAO exposes the carrier bytes without opening a form or running a lookup.
     $expected = @{
         CustomerKey = 'SELECT [CustomerId], [Company] FROM [Customers]; '
@@ -67,6 +103,7 @@ function Test-SalesLookups($Database) {
         ProductKey = 'SELECT [ProductId], [Sku] FROM [Products]; '
     }
     $rows = $Database.OpenRecordset("SELECT [ParentId], [Name], [Lv] FROM [MSysAccessStorage] WHERE [Name] IN ('Blob','TypeInfo') AND [Lv] IS NOT NULL", 4)
+    $blobs = @{}
     $found = @{}
     $types = @{}
     try {
@@ -80,6 +117,7 @@ function Test-SalesLookups($Database) {
             if ($length -gt 0) {
                 $bytes = [byte[]]$field.GetChunk(0, $length)
                 $hex = [BitConverter]::ToString($bytes)
+                if ($rows.Fields.Item(1).Value -eq 'Blob') { $blobs.Add($id, $hex) }
                 foreach ($name in $expected.Keys) {
                     if ($rows.Fields.Item(1).Value -eq 'Blob') {
                         $pattern = [BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes($expected[$name]))
@@ -101,6 +139,7 @@ function Test-SalesLookups($Database) {
     if ($found.CustomerKey -ne $found.EmployeeKey -or $found.ProductKey -eq $found.CustomerKey) {
         throw 'Lookup records belong to the wrong forms.'
     }
+    Test-SalesEvents $blobs $Compact $Edited
 }
 
 function Test-SalesCatalog($Database) {
@@ -148,13 +187,18 @@ $engine = New-Object -ComObject DAO.DBEngine.120
 try {
     Test-DaoTotalsRoundTrip $engine 'mdb' 64
     Test-DaoTotalsRoundTrip $engine 'accdb' 128
+    $orderBlobs = @{}
     $results = foreach ($file in 'Sales.mdb','Sales.accdb','EditedSales.mdb','EditedSales.accdb') {
         $path = Join-Path $directory $file
         $before = (Get-FileHash -LiteralPath $path).Hash
         $db = Open-AccessFixture $engine $path
         try {
             Test-SalesCatalog $db
-            Test-SalesLookups $db
+            $extension = [IO.Path]::GetExtension($file)
+            $edited = $file.StartsWith('Edited')
+            $order = Test-SalesDesigners $db ($extension -eq '.mdb') $edited
+            if (!$edited) { $orderBlobs.Add($extension, $order) }
+            elseif ($order -cne $orderBlobs[$extension]) { throw "Unrelated OrderEditor bytes changed in $file." }
             Test-SalesTotals $db 'SELECT [OrderId], Sum([Units]*[UnitPrice]) FROM [OrderLines] GROUP BY [OrderId] ORDER BY [OrderId]' @(1,2,3) @(12,5,21)
             Test-SalesTotals $db 'SELECT [SalesMonth], Sum([Amount]) FROM [Orders] GROUP BY [SalesMonth] ORDER BY [SalesMonth]' @(202601,202602) @(17,21)
             $rows = $db.OpenRecordset('SELECT [City] FROM [Customers] ORDER BY [CustomerId]', 4)
@@ -165,7 +209,8 @@ try {
             } finally { $rows.Close() }
         } finally { $db.Close() }
         if ($before -ne (Get-FileHash -LiteralPath $path).Hash) { throw "DAO changed $file." }
-        [pscustomobject]@{ File = $file; Sha256 = $before; DaoVersion = $engine.Version }
+        [pscustomobject]@{ File = $file; Sha256 = $before; DaoVersion = $engine.Version
+            ReviewEvent = if ($edited) { 'DoubleClick' } else { 'Click' } }
     }
     $results | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'sales.json') -Encoding UTF8
     $results
