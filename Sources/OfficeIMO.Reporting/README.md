@@ -56,8 +56,14 @@ report.SaveAsPdf("RegionalSales.pdf", new ReportData(sales));
 Attach the rows once with `WithData` to save several formats. The pages are laid out once and reused:
 
 ```csharp
+using OfficeIMO.Reporting;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Html;
+using OfficeIMO.Reporting.Pdf;
+using OfficeIMO.Reporting.Rdl;
+
+var report = RdlReport.Load("RegionalSales.rdlc");
+using var sales = report.CreateDataTable("Sales"); // empty table with the report's columns; add your rows
 
 var filled = report.WithData(new ReportData(sales));
 filled.SaveAsPdf("RegionalSales.pdf");
@@ -73,6 +79,13 @@ Every save has an async form and a stream overload, and returns an `OfficeConver
 `ReportData` holds everything one run needs. A report with several datasets takes one table per dataset name:
 
 ```csharp
+using OfficeIMO.Reporting;
+using OfficeIMO.Reporting.Pdf;
+using OfficeIMO.Reporting.Rdl;
+
+var report = RdlReport.Load("RegionalSales.rdlc");
+using var sales = report.CreateDataTable("Sales"); // empty table with the report's columns; add your rows
+
 var data = new ReportData { PrintDate = DateTimeOffset.Now, TimeZone = TimeZoneInfo.Local };
 data.Tables["Sales"] = sales;
 
@@ -88,6 +101,9 @@ A parameter can be left out when it accepts no value, has a default, or isn't us
 Objects and dictionaries become rows with `CreateDataTable`. Pass a map when your names differ from the report's:
 
 ```csharp
+using OfficeIMO.Reporting.Rdl;
+
+var report = RdlReport.Load("RegionalSales.rdlc");
 var records = new[] { new { Location = "North", Total = 37.5m } };
 var names = new Dictionary<string, string> { ["Region"] = "Location", ["Amount"] = "Total" };
 using var table = report.CreateDataTable("Sales", records, names);
@@ -102,6 +118,9 @@ Nothing is read from the computer: text uses the invariant culture unless you se
 `ReportInventory` reads definitions without running them and tells you which outputs each report supports:
 
 ```csharp
+using OfficeIMO.Reporting;
+using OfficeIMO.Reporting.Rdl;
+
 var inventory = ReportInventory.Scan("Reports", new ReportInventoryOptions {
     Recurse = true,
     Formats = [RdlReport.Format]

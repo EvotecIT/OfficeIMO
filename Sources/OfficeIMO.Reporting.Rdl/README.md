@@ -45,6 +45,13 @@ report.SaveAsPdf("RegionalSales.pdf", new ReportData(sales));
 Set values by name in `ReportData.Parameters`. Use an array for a parameter that accepts several values:
 
 ```csharp
+using OfficeIMO.Reporting;
+using OfficeIMO.Reporting.Pdf;
+using OfficeIMO.Reporting.Rdl;
+
+var report = RdlReport.Load("RegionalSales.rdlc");
+using var sales = report.CreateDataTable("Sales"); // empty table with the report's columns; add your rows
+
 var data = new ReportData(sales);
 foreach (var parameter in report.Parameters.Where(parameter => !parameter.IsOptional)) {
     data.Parameters.Set(parameter.Name, parameter.ValueType == typeof(string) ? "North" : Activator.CreateInstance(parameter.ValueType));
@@ -66,6 +73,9 @@ A default or a list of allowed values that comes from a query can't be read, bec
 `SaveAsRdl` writes a loaded report back as RDL, and turns a supported Crystal report into one:
 
 ```csharp
+using OfficeIMO.Reporting.Rdl;
+
+var report = RdlReport.Load("RegionalSales.rdlc");
 report.SaveAsRdl("Copy.rdl");
 ```
 

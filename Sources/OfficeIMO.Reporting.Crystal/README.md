@@ -47,6 +47,11 @@ report.SaveAsPdf("Orders.pdf");
 Leave out `UseSavedData` and pass the rows. `CreateDataTable` returns an empty table with the columns the report expects:
 
 ```csharp
+using OfficeIMO.Reporting;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Pdf;
+
+byte[] key = File.ReadAllBytes("crystal-format.key");
 var live = CrystalReport.Load("Orders.rpt", new CrystalReportLoadOptions { FormatKey = key });
 using var orders = live.CreateDataTable(live.DatasetNames[0]);
 // Fill the table from your own source.
@@ -86,6 +91,9 @@ An on-demand child stays inactive. For the supported version 14 integer detail l
 `ReadSavedRecords` returns **all** rows stored in the main report, including rows its selection or suppression would hide. It runs no formulas and leaves out subreports.
 
 ```csharp
+using OfficeIMO.Reporting.Crystal;
+
+byte[] key = File.ReadAllBytes("crystal-format.key");
 var options = new CrystalReportLoadOptions { FormatKey = key };
 foreach (var parameter in CrystalReport.ReadParameters("Orders.rpt", options)) {
     Console.WriteLine($"{parameter.Name} ({parameter.ValueType.Name}), {parameter.Choices.Count} choices");
