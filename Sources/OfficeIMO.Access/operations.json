@@ -104,7 +104,7 @@
     {
       "operation": "application.resource.png.create",
       "supported": true,
-      "boundary": "Add a local PNG to a populated ACE 14 shared resource catalog with a dedicated Data attachment table, sequential identifiers and qualified indexes. The name uses ASCII letters, digits and underscores. No designer control is created."
+      "boundary": "Add a local PNG to an existing ACE 14 shared resource catalog with a dedicated Data attachment table, sequential identifiers and qualified indexes. The name uses ASCII letters, digits and underscores. No designer control is created."
     },
     {
       "operation": "application.resource.png.replace",

@@ -14,15 +14,15 @@ namespace OfficeIMO.Access {
             if (Resources.Any(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("A resource with this name already exists.", nameof(name));
             var native = _mutation?.ReadProjection ?? NativeDatabase;
-            if (Profile != AccessFormatProfile.Ace14 || native is not { DecodeApplicationObjects: true, SelectedTables: null } ||
-                Resources.FirstOrDefault()?.Data is not { } data)
-                throw new NotSupportedException("Load a complete ACE 14 database with a populated shared resource catalog.");
+            if (Profile != AccessFormatProfile.Ace14 || native is not { DecodeApplicationObjects: true, SelectedTables: null,
+                    ResourceDefinition.Kind: AccessComplexKind.Attachment })
+                throw new NotSupportedException("Load a complete ACE 14 database with a shared resource catalog.");
             ValidateSourceIdentity(token);
             var options = new OfficeVbaWriteOptions();
             ValidateNativeApplicationMutation(options);
             var encoded = EncodeResourcePng(native, png, token);
             var table = native.Definition(Catalog["MSysResources"].NativeId, "MSysResources", token);
-            var storage = native.ResourceAttachments(data.Definition);
+            var storage = native.ResourceAttachments();
             long limit = Math.Min(int.MaxValue, Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes);
             AccessNativeWriter plan;
             int id, parent;

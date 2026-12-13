@@ -124,7 +124,7 @@ namespace OfficeIMO.Access {
                     if (operation.Operation == "application.objects.read") enabled &= Forms.CatalogStatus == AccessCatalogStatus.Decoded;
                     if (operation.Operation == "application.resource.png.create") enabled &= Profile == AccessFormatProfile.Ace14
                         && AccessMode == DocumentAccessMode.ReadWrite && NativeDatabase is { DecodeApplicationObjects: true, SelectedTables: null }
-                        && !HasUnqualifiedVbaStorage() && Resources.FirstOrDefault()?.Data?.Definition.Kind == AccessComplexKind.Attachment;
+                        && !HasUnqualifiedVbaStorage() && NativeDatabase.ResourceDefinition?.Kind == AccessComplexKind.Attachment;
                     if (operation.Operation == "application.resource.png.replace") enabled &= Profile == AccessFormatProfile.Ace14
                         && AccessMode == DocumentAccessMode.ReadWrite && NativeDatabase is { DecodeApplicationObjects: true, SelectedTables: null }
                         && !HasUnqualifiedVbaStorage() && Resources.Any(r => r.Type == "img" && r.Extension == "png"

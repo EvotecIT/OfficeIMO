@@ -5,17 +5,25 @@ namespace OfficeIMO.Access {
         internal static AccessNativeWriter AddPng(AccessNativeDatabase database, AccessNativeTable resources,
             AccessNativeTable attachments, string name, byte[] encoded, long limit, CancellationToken token,
             out int id, out int parent) {
-            RequireColumns(resources, ("Id", 4), ("Name", 10), ("Type", 10), ("Extension", 10), ("Data", 18));
-            RequireColumns(attachments, ("FileData", 11), ("FileFlags", 4), ("FileName", 10), ("FileTimeStamp", 8),
-                ("FileType", 10), ("FileURL", 12), ("MSysResources_Data", 4), ("_Data", 4));
+            // DAO compaction sorts both sets of columns by name and resets empty counters.
+            bool compact = resources.Columns.FirstOrDefault()?.Name == "Data";
+            if (compact) {
+                RequireColumns(resources, ("Data", 18, 7), ("Extension", 10, 2), ("Id", 4, 6), ("Name", 10, 2), ("Type", 10, 2));
+                RequireColumns(attachments, ("_Data", 4, 2), ("FileData", 11, 2), ("FileFlags", 4, 3), ("FileName", 10, 2),
+                    ("FileTimeStamp", 8, 3), ("FileType", 10, 2), ("FileURL", 12, 2), ("MSysResources_Data", 4, 6));
+            } else {
+                RequireColumns(resources, ("Id", 4, 6), ("Name", 10, 2), ("Type", 10, 2), ("Extension", 10, 2), ("Data", 18, 7));
+                RequireColumns(attachments, ("FileData", 11, 2), ("FileFlags", 4, 3), ("FileName", 10, 2), ("FileTimeStamp", 8, 3),
+                    ("FileType", 10, 2), ("FileURL", 12, 2), ("MSysResources_Data", 4, 6), ("_Data", 4, 2));
+            }
             RequireIndexes(resources, (1, 137, "Id"), (0, 137, "Data"));
             RequireIndexes(attachments, (1, 137, "MSysResources_Data"), (0, 136, "_Data"), (0, 137, "_Data,FileName"));
-            var data = resources.Columns[4];
+            var data = resources.Columns[compact ? 0 : 4];
+            int ownerOrdinal = compact ? 0 : 7;
+            int idOrdinal = compact ? 7 : 6;
             if (resources.Name != "MSysResources" || resources.Model?.IsSystem != true ||
-                data.Variable || data.Size != 4 || data.ComplexDefinition?.ForeignOrdinal != 7 ||
-                data.ComplexDefinition.Table != attachments || !database.CanDecode(out _) ||
-                !resources.Columns.Select(c => (int)c.Flags).SequenceEqual(new[] { 6, 2, 2, 2, 7 }) ||
-                !attachments.Columns.Select(c => (int)c.Flags).SequenceEqual(new[] { 2, 3, 2, 3, 2, 2, 6, 2 }))
+                data.Variable || data.Size != 4 || data.ComplexDefinition?.ForeignOrdinal != ownerOrdinal ||
+                data.ComplexDefinition.Table != attachments || !database.CanDecode(out _))
                 throw new NotSupportedException("Unqualified shared resource key layout.");
 
             id = NextAutoNumber(resources);
@@ -35,18 +43,20 @@ namespace OfficeIMO.Access {
             ids.Clear();
             using (var rows = new AccessNativeRowCursor(attachments, token)) {
                 while (rows.Read(token))
-                    if (rows.GetValue(6, token) is not int key || key <= 0 || key >= attachmentId || !ids.Add(key) ||
-                        rows.GetValue(7, token) is not int owner || !owners.Contains(owner))
+                    if (rows.GetValue(idOrdinal, token) is not int key || key <= 0 || key >= attachmentId || !ids.Add(key) ||
+                        rows.GetValue(ownerOrdinal, token) is not int owner || !owners.Contains(owner))
                         throw new InvalidDataException("An attachment counter disagrees with the stored rows.");
             }
 
             var writer = CopySnapshot(database, limit, token);
             var keep = new HashSet<uint>();
             writer.MutateRows(database, attachments, new[] {
-                new object?[] { encoded, null, name + ".png", null, "png", null, attachmentId, parent }
-            }, keep, database.MaxRows, resourceFileName: attachments.Columns[2]);
+                compact ? new object?[] { parent, encoded, null, name + ".png", null, "png", null, attachmentId }
+                    : new object?[] { encoded, null, name + ".png", null, "png", null, attachmentId, parent }
+            }, keep, database.MaxRows, resourceFileName: attachments.Columns[compact ? 3 : 2]);
             writer.MutateRows(database, resources, new[] {
-                new object?[] { id, name, "img", "png", parent }
+                compact ? new object?[] { parent, "png", id, name, "img" }
+                    : new object?[] { id, name, "img", "png", parent }
             }, keep, database.MaxCatalogObjects, resourceKey: data);
             return writer;
         }
@@ -58,8 +68,8 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Unqualified shared resource indexes.");
         }
 
-        private static void RequireColumns(AccessNativeTable table, params (string Name, int Type)[] expected) {
-            if (!table.Columns.Select(c => (c.Name, (int)c.Type)).SequenceEqual(expected))
+        private static void RequireColumns(AccessNativeTable table, params (string Name, int Type, int Flags)[] expected) {
+            if (!table.Columns.Select(c => (c.Name, (int)c.Type, (int)c.Flags)).SequenceEqual(expected))
                 throw new NotSupportedException("Unqualified shared resource columns.");
         }
     }

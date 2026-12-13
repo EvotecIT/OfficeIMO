@@ -30,18 +30,30 @@ function New-LogoPng([string] $Path, [int] $Size, [switch] $Pattern) {
     } finally { $image.Dispose() }
 }
 
-function Test-Resources($Engine, $Path, $Image, [switch] $Created, [string] $ExtraImage) {
+function Test-Resources($Engine, $Path, $Image, [switch] $Created, [string] $ExtraImage, [switch] $WithoutTheme, [switch] $ResetIds) {
     $db = Open-AccessFixture $Engine $Path
     try {
         $rows = $db.OpenRecordset('SELECT * FROM MSysResources ORDER BY Id', 4)
         try {
-            $last = if ($ExtraImage) { 3 } else { 2 }
-            foreach ($id in 1..$last) {
-                $name = switch ($id) { 1 { 'Office Theme' } 2 { 'SalesLogo' } 3 { 'SecondImage' } }
-                $type = if ($id -eq 1) { 'thmx' } else { 'img' }
-                $extension = if ($id -eq 1) { 'thmx' } else { 'png' }
-                $filename = if ($id -eq 1) { 'Office Theme.thmx' }
-                    elseif ($id -eq 2 -and $Created) { 'SalesLogo.png' } else { 'Logo.png' }
+            $expectedRows = @(
+                if (!$WithoutTheme) {
+                    @{ Id = 1; Name = 'Office Theme'; Extension = 'thmx'; File = 'Office Theme.thmx'
+                       Hash = '12A14B1DC49E88E66526FD7CD0BFEFB7A0E6D7325DBCC7D2A2C01CE390980D18' }
+                }
+                @{ Id = 2 - [int]$ResetIds.IsPresent; Name = 'SalesLogo'; Extension = 'png'
+                   File = if ($Created) { 'SalesLogo.png' } else { 'Logo.png' }
+                   Hash = (Get-FileHash -LiteralPath $Image).Hash }
+                if ($ExtraImage) {
+                    @{ Id = 3 - [int]$ResetIds.IsPresent; Name = 'SecondImage'; Extension = 'png'; File = 'Logo.png'
+                       Hash = (Get-FileHash -LiteralPath $ExtraImage).Hash }
+                }
+            )
+            foreach ($entry in $expectedRows) {
+                $id = $entry.Id
+                $name = $entry.Name
+                $extension = $entry.Extension
+                $type = if ($extension -eq 'png') { 'img' } else { 'thmx' }
+                $filename = $entry.File
                 if ($rows.EOF -or $rows.Fields.Item('Id').Value -ne $id -or $rows.Fields.Item('Name').Value -cne $name -or
                     $rows.Fields.Item('Type').Value -cne $type -or $rows.Fields.Item('Extension').Value -cne $extension) {
                     throw "Unexpected resource metadata for $id."
@@ -60,10 +72,7 @@ function Test-Resources($Engine, $Path, $Image, [switch] $Created, [string] $Ext
                     $sha = [Security.Cryptography.SHA256]::Create()
                     try { $hash = [BitConverter]::ToString($sha.ComputeHash($data, $offset, $length - $offset)).Replace('-', '') }
                     finally { $sha.Dispose() }
-                    $expected = if ($id -eq 1) { '12A14B1DC49E88E66526FD7CD0BFEFB7A0E6D7325DBCC7D2A2C01CE390980D18' }
-                        elseif ($id -eq 3) { (Get-FileHash -LiteralPath $ExtraImage).Hash }
-                        else { (Get-FileHash -LiteralPath $Image).Hash }
-                    if ($hash -cne $expected) { throw "Changed $name payload." }
+                    if ($hash -cne $entry.Hash) { throw "Changed $name payload." }
                     $files.MoveNext()
                     if (!$files.EOF) { throw "Extra attachment for $name." }
                     [pscustomobject]@{ File = [IO.Path]::GetFileName($Path); Name = $name; Bytes = $length - $offset; Sha256 = $hash }
@@ -112,6 +121,43 @@ try {
     Copy-Item -LiteralPath $created -Destination $extended
     Add-DaoImage $engine $extended 'SecondImage' $logo
     $results += Test-Resources $engine $extended $pattern -Created -ExtraImage $logo
+
+    # Remove the only entry from a fresh synthetic copy, retaining the catalog and its counters.
+    $empty = Join-Path $root 'empty.accdb'
+    $first = Join-Path $root 'first.accdb'
+    Copy-Item -LiteralPath $source -Destination $empty
+    $db = Open-AccessFixture $engine $empty -Writable -Exclusive
+    try {
+        $rows = $db.OpenRecordset('MSysResources', 2)
+        try {
+            if ($rows.EOF -or $rows.Fields.Item('Name').Value -cne 'Office Theme') { throw 'Expected the synthetic theme.' }
+            $rows.Delete()
+        } finally { $rows.Close() }
+    } finally { $db.Close() }
+    dotnet $probe --add-shared-png $empty $pattern $first
+    if ($LASTEXITCODE) { throw 'First image creation failed.' }
+    $results += Test-Resources $engine $first $pattern -Created -WithoutTheme
+    $continued = Join-Path $root 'continued.accdb'
+    Copy-Item -LiteralPath $first -Destination $continued
+    Add-DaoImage $engine $continued 'SecondImage' $logo
+    $results += Test-Resources $engine $continued $pattern -Created -WithoutTheme -ExtraImage $logo
+
+    $compact = Join-Path $root 'compact.accdb'
+    $reset = Join-Path $root 'reset.accdb'
+    $engine.CompactDatabase($empty, $compact)
+    dotnet $probe --add-shared-png $compact $pattern $reset
+    if ($LASTEXITCODE) { throw 'Image creation after compaction failed.' }
+    $results += Test-Resources $engine $reset $pattern -Created -WithoutTheme -ResetIds
+    $appended = Join-Path $root 'appended.accdb'
+    Copy-Item -LiteralPath $reset -Destination $appended
+    Add-DaoImage $engine $appended 'SecondImage' $logo
+    $results += Test-Resources $engine $appended $pattern -Created -WithoutTheme -ResetIds -ExtraImage $logo
+    $replaced = Join-Path $root 'replaced.accdb'
+    $replacement = Join-Path $root 'Replacement.png'
+    New-LogoPng $replacement 48 -Pattern
+    dotnet $probe --replace-shared-png $appended $replacement $replaced
+    if ($LASTEXITCODE) { throw 'Image replacement after compaction failed.' }
+    $results += Test-Resources $engine $replaced $replacement -Created -WithoutTheme -ResetIds -ExtraImage $logo
 
     Add-DaoImage $engine $source 'SalesLogo' $logo
     $before = (Get-FileHash -LiteralPath $source).Hash

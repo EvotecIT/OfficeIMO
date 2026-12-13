@@ -8,7 +8,11 @@ if (args.Length == 4 && args[0] is "--replace-shared-png" or "--add-shared-png")
     if (File.Exists(args[3])) throw new IOException("Supply a new destination.");
     using var app = AccessDocument.Load(args[1]);
     var bytes = File.ReadAllBytes(args[2]);
-    if (args[0] == "--add-shared-png") app.Resources.AddPng("SalesLogo", bytes);
+    if (args[0] == "--add-shared-png") {
+        if (!app.Capabilities.Single(c => c.Operation == "application.resource.png.create").IsSupported)
+            throw new InvalidDataException("The shared image catalog was not recognized.");
+        app.Resources.AddPng("SalesLogo", bytes);
+    }
     else app.Resources.Single(r => r.Name == "SalesLogo").ReplacePng(bytes);
     app.Save(args[3]);
     return;

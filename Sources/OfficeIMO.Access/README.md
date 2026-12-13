@@ -699,7 +699,7 @@ Use the same parsed expressions when evaluating the scope. Aggregate arguments a
 
 ## Add or replace a shared PNG
 
-Use `Resources.AddPng` in an ACE 14 database that already contains a shared resource such as the Office theme. Choose a unique name using ASCII letters, digits and underscores. OfficeIMO stores the image as `name.png`. Adding the resource leaves form and report controls unchanged.
+Use `Resources.AddPng` in an ACE 14 database with an existing shared resource catalog. The catalog can be empty. Choose a unique name using ASCII letters, digits and underscores. OfficeIMO stores the image as `name.png`. Adding the resource leaves form and report controls unchanged.
 
 ```csharp
 using var database = AccessDocument.Load("theme.accdb");
