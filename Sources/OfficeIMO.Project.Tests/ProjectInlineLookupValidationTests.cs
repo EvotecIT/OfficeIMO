@@ -55,6 +55,20 @@ public sealed class ProjectInlineLookupValidationTests {
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AMalformedTableReferenceStaysUntilTheFieldIsDetached(bool detach) {
+        using var source = ProjectDocument.Create();
+        source.CustomFields.Add().FieldId = "188743731";
+        string xml = source.ToXml().Replace("<FieldID>188743731</FieldID>", "<FieldID>188743731</FieldID><Ltuid>not-a-guid</Ltuid>");
+        using var document = ProjectDocument.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml)));
+        if (detach) document.CustomFields[0].LookupTable = null;
+        else document.CustomFields[0].Alias = "Renamed";
+        Assert.True(document.IsModified);
+        Assert.Equal(!detach, document.ToXml().Contains("not-a-guid"));
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("New")]
     [InlineData("Old")]

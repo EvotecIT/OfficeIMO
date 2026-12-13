@@ -23,6 +23,8 @@ public sealed class ProjectCustomFieldDefinition : ProjectObject {
             if (value == null) {
                 using (Document.BeginUpdate()) {
                     LookupTableGuid = null;
+                    // A malformed reference reads as null, so writing null would look unchanged and keep the old text.
+                    if (Document.Source?.DiscardUnread(this, "Ltuid") == true) Document.Touch(false);
                     DropInlineLookup();
                     // Older files link the other way: the table names the field.
                     foreach (var table in Document.LookupTables)
