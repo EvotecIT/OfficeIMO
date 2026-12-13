@@ -365,19 +365,32 @@ namespace OfficeIMO.Word {
         /// </summary>
         private byte[] CreatePathBytes(string path, WordSaveOptions? options, string operation, out string? password,
             bool alignEncryptedType = false) {
+            EnsureDestinationFileWritable(path);
+            return EncodePathBytes(path, options, operation, out password, alignEncryptedType);
+        }
+
+        private byte[] EncodePathBytes(string path, WordSaveOptions? options, string operation, out string? password, bool alignEncryptedType) {
             password = ResolveSavePassword(options);
+            byte[] bytes;
             if (IsLegacyDocPath(path)) {
                 if (password != null) throw new NotSupportedException("Password-protected DOC output is not supported.");
-                EnsureDestinationFileWritable(path);
-                byte[] legacy = CreateLegacyDocBytes(options, IsLegacyDocTemplatePath(path), operation);
-                if (options != null) OfficeBoundedDocumentSave.EnsureWithinLimit(legacy.Length, options);
-                return legacy;
+                bytes = CreateLegacyDocBytes(options, IsLegacyDocTemplatePath(path), operation);
+            } else {
+                bytes = CreateOwnedBytes(password == null || alignEncryptedType ? path : null, options, operation);
+                if (password != null) bytes = OfficeEncryption.EncryptPackage(bytes, password);
             }
-            EnsureDestinationFileWritable(path);
-            string? typePath = password == null || alignEncryptedType ? path : null;
-            byte[] bytes = CreateOwnedBytes(typePath, options, operation);
-            if (password != null) bytes = OfficeEncryption.EncryptPackage(bytes, password);
             if (options != null) OfficeBoundedDocumentSave.EnsureWithinLimit(bytes.Length, options);
+            return bytes;
+        }
+
+        /// <summary>Refuses a conversion destination whose extension Word output does not cover.</summary>
+        internal static void RequireDestination(string path) => OfficeDestinationFormat.Require(path, "Word", WordFormatCatalog.All);
+
+        /// <summary>The bytes <see cref="Save(string)"/> would write to <paramref name="path"/>, for a conversion that commits them itself.</summary>
+        internal byte[] EncodeForPath(string path, WordSaveOptions? options = null) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+            byte[] bytes = EncodePathBytes(path, WordSaveOptions.CreateEffective(options), "Save", out _, alignEncryptedType: true);
+            signatures.Complete();
             return bytes;
         }
 
@@ -397,6 +410,7 @@ namespace OfficeIMO.Word {
                 string.Equals(Path.GetExtension(filePath), ".xml", StringComparison.OrdinalIgnoreCase)) {
                 throw new NotSupportedException("Word package save requires a non-XML destination. Use ExportFlatOpc for Flat OPC XML.");
             }
+            OfficeDestinationFormat.RequireOwn(filePath, "Word", WordFormatCatalog.All, FilePath);
             if (IsWord69Source && _legacyDocSourcePath != null
                 && OfficeIMO.Internal.OfficePathIdentity.AreEquivalent(_legacyDocSourcePath, filePath)) {
                 throw new NotSupportedException("Saving would replace the Word 6/95 source. Choose a separate DOCX destination.");

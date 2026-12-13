@@ -32,7 +32,7 @@ The default profile enables OfficeIMO conveniences such as typed image blocks, c
 ## Source and round-trip behavior
 
 - `MarkdownDocument` is the semantic editing model.
-- `MarkdownParseResult.FinalSyntaxTree` is the source-oriented structural model.
+- `MarkdownParseInfo.FinalSyntaxTree` is the source-oriented structural model.
 - Normalized source slices are available for span-backed nodes.
 - `PreserveTrivia` retains original input for lossless workflows.
 - `MarkdownRoundtripWriter` preserves unchanged trivia-backed documents byte-for-byte and applies native source edits when every edit maps safely.

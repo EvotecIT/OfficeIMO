@@ -35,9 +35,9 @@ PdfOcrMergeResult recognized = review.Ocr.RequireAcceptedOcrContent();
 
 // Inspect recognized.Document.Tables and recognized.Pages before confirming the header row.
 recognized.SaveAsExcel("ledger.xlsx",
-    new PdfExcelExportOptions { UseFirstRowAsHeader = true });
+    new PdfExcelExportOptions { HeaderRow = PdfExcelHeaderRow.FirstRow });
 recognized.SaveAsWord("ledger.docx",
-    new PdfWordExportOptions { ImportImages = false, IncludeImagePlaceholders = false });
+    new PdfWordExportOptions { ImageImport = PdfWordImageImport.None });
 review.ApplyAll().Document.Save("ledger-searchable.pdf");
 string json = recognized.Document.ExportStructured(PdfStructuredExportFormat.Json);
 ```
@@ -95,7 +95,7 @@ PdfOcrMergeResult result = await pdf.ReadWithOcrAsync(
         Language = "eng+pol",
         Dpi = 180,
         MaxConcurrentPages = 2,
-        MinimumConfidence = 0.75,
+        MinConfidence = 0.75,
         ReadOptions = new PdfLoadOptions {
             LayoutOptions = new PdfTextLayoutOptions {
                 ReadingDirection = PdfReadingDirection.Auto
@@ -143,7 +143,7 @@ PdfSearchableOcrReview review = await pdf.PrepareSearchableOcrAsync(engine,
     new PdfOcrMergeOptions {
         Dpi = 300,
         DetectOrientation = true,
-        MinimumOrientationConfidence = 0.75,
+        MinOrientationConfidence = 0.75,
         ScanProcessing = new OfficeScanProcessingOptions {
             Deskew = true,
             NormalizeBackground = true,

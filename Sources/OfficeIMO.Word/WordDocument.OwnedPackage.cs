@@ -184,17 +184,20 @@ namespace OfficeIMO.Word {
             PrepareOwnedDocumentForSave(model);
             model.EnsureWithinCharacterLimit(atSave: true);
             byte[] bytes;
+            long maxOutputBytes = options?.MaxOutputBytes ?? long.MaxValue;
             if (!model.IsChanged) {
                 bytes = model.SourceBytes;
             } else {
-                // Changing the type or removing macros rewrites the package below, so only the result's size counts then.
-                long limit = options == null || changeType || removeMacros ? long.MaxValue : options.MaxOutputBytes;
+                // Removing macros can make the rewritten package much smaller, so only that result is limited. A type change
+                // alone moves the size by a few bytes, which the slack covers; the rewrite applies the exact limit.
+                long limit = removeMacros ? long.MaxValue
+                    : changeType && maxOutputBytes < long.MaxValue - 1024 ? maxOutputBytes + 1024 : maxOutputBytes;
                 using var buffer = new MemoryStream((int)Math.Min(model.SaveCapacity, limit));
                 using (var limited = new OfficeLimitedWriteStream(buffer, limit, leaveOpen: true, seekable: true)) model.Save(limited);
                 bytes = buffer.ToArray();
                 model.RecordSavedBytes(bytes);
             }
-            return changeType || removeMacros ? WordOwnedSave.CopyWithMainContentType(bytes, model.MainPartName, outputContentType!, removeMacros) : bytes;
+            return changeType || removeMacros ? WordOwnedSave.CopyWithMainContentType(bytes, model.MainPartName, outputContentType!, removeMacros, maxOutputBytes) : bytes;
         }
 
         /// <summary>Applies pending package changes before either the DOCX or the native DOC writer reads them.</summary>

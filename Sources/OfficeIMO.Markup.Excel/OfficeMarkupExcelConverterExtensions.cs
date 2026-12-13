@@ -36,6 +36,7 @@ public static class OfficeMarkupExcelConverterExtensions {
     public static OfficeConversionReport SaveAsExcel(
         this OfficeMarkupDocument document, string path, MarkupExcelExportOptions? options = null, ExcelSaveOptions? saveOptions = null,
         CancellationToken cancellationToken = default) {
+        ExcelDocument.RequireDestination(path);
         using ExcelDocument value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         OfficeConversionFailures.Run(report, () => value.Save(path, saveOptions ?? CreateDefaultSaveOptions()));
@@ -56,6 +57,7 @@ public static class OfficeMarkupExcelConverterExtensions {
     public static async Task<OfficeConversionReport> SaveAsExcelAsync(
         this OfficeMarkupDocument document, string path, MarkupExcelExportOptions? options = null, ExcelSaveOptions? saveOptions = null,
         CancellationToken cancellationToken = default) {
+        ExcelDocument.RequireDestination(path);
         using ExcelDocument value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         await OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(path, saveOptions ?? CreateDefaultSaveOptions(), cancellationToken)).ConfigureAwait(false);

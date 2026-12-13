@@ -36,7 +36,7 @@ public static class OfficeMarkupPowerPointConverterExtensions {
     /// <summary>Writes the converted presentation to a path and returns its report.</summary>
     public static OfficeConversionReport SaveAsPowerPoint(this OfficeMarkupDocument document, string path, MarkupPowerPointExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        PowerPointDocument.RequireDestination(path);
         MarkupPowerPointExportOptions effective = MarkupPowerPointExportOptions.CreateEffective(options);
         var (bytes, report) = Encode(document, path, effective, cancellationToken);
         return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
@@ -54,7 +54,7 @@ public static class OfficeMarkupPowerPointConverterExtensions {
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(this OfficeMarkupDocument document, string path,
         MarkupPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        PowerPointDocument.RequireDestination(path);
         MarkupPowerPointExportOptions effective = MarkupPowerPointExportOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => Encode(document, path, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
@@ -75,7 +75,7 @@ public static class OfficeMarkupPowerPointConverterExtensions {
         using PowerPointDocument value = document.ToPowerPoint(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var save = new PowerPointSaveOptions { MaxOutputBytes = effective.MaxOutputBytes };
-        return (OfficeConversionOutput.Encode(report, () => path == null ? value.ToBytes(save) : value.CreateUnifiedBytesForPath(path, save)), report);
+        return (OfficeConversionOutput.Encode(report, () => path == null ? value.ToBytes(save) : value.EncodeForPath(path, save)), report);
     }
 
     private static IReadOnlyList<OfficeMarkupDiagnostic> CollectDiagnostics(

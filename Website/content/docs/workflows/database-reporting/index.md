@@ -26,10 +26,7 @@ ORDER BY Department;
 $rows | Export-OfficeExcel `
     -Path '.\Monthly-Revenue.xlsx' `
     -WorksheetName 'Revenue' `
-    -TableName 'MonthlyRevenue' `
-    -BoldTopRow `
-    -FreezeTopRow `
-    -AutoFit
+    -TableName 'MonthlyRevenue'
 ```
 
 This route is useful for scheduled operational reports because the query layer stays replaceable and the workbook layer remains independently testable.
@@ -40,7 +37,7 @@ This route is useful for scheduled operational reports because the query layer s
 $table = Import-OfficeExcel `
     -Path '.\Monthly-Revenue.xlsx' `
     -WorksheetName 'Revenue' `
-    -AsDataTable
+    -As DataTable
 
 if ($table.Rows.Count -eq 0) {
     throw 'The generated workbook contains no report rows.'
@@ -62,10 +59,10 @@ Replace the Excel commands with `Export-OfficeCsv` and `Import-OfficeCsv` when a
 
 ```powershell
 $rows | Export-OfficeCsv -Path '.\Monthly-Revenue.csv'
-$table = Import-OfficeCsv -Path '.\Monthly-Revenue.csv' -AsDataTable -InferSchema
+$table = Import-OfficeCsv -Path '.\Monthly-Revenue.csv' -As DataTable -InferSchema
 ```
 
-The {{< pswriteoffice-source kind="blob" path="Examples/Csv/Example-CsvDbaClientXRoundTrip.ps1" label="CSV round-trip example" >}} verifies the same database-to-file-to-database flow. For a streaming database handoff, use `Import-OfficeCsv -AsDataReader` and pipe the reader to `Write-DbaXTableData`; dispose reader and database resources when the transfer completes.
+The {{< pswriteoffice-source kind="blob" path="Examples/Csv/Example-CsvDbaClientXRoundTrip.ps1" label="CSV round-trip example" >}} verifies the same database-to-file-to-database flow. For a streaming database handoff, use `Import-OfficeCsv -As DataReader` and pipe the reader to `Write-DbaXTableData`; dispose reader and database resources when the transfer completes.
 
 ## Production checklist
 
