@@ -100,15 +100,15 @@ public sealed class OfficeVbaProjectTests {
     [Fact]
     public void UnchangedWritesEnforceExpandedBudgetAndRetainBytesWhenWithinIt() {
         var project = OfficeVbaProject.Create();
-        Assert.Throws<InvalidDataException>(() => project.Write(new OfficeVbaWriteOptions { MaximumExpandedBytes = 1 }));
+        Assert.Throws<InvalidDataException>(() => project.Write(new OfficeVbaEditOptions { MaxExpandedBytes = 1 }));
         project.AddModule("Helpers", "'" + new string('x', 8000) + "\r\n");
         byte[] bytes = project.Write().GetBytes();
         var loaded = OfficeVbaProject.Load(bytes);
         Assert.False(loaded.HasChanges);
-        Assert.Throws<InvalidDataException>(() => loaded.Write(new OfficeVbaWriteOptions { MaximumExpandedBytes = 1000 }));
+        Assert.Throws<InvalidDataException>(() => loaded.Write(new OfficeVbaEditOptions { MaxExpandedBytes = 1000 }));
         Assert.Equal(bytes, loaded.Write().GetBytes());
         using var document = WordDocument.Create();
-        Assert.Throws<InvalidDataException>(() => document.VbaProject(loaded, new OfficeVbaWriteOptions { MaximumExpandedBytes = 1000 }));
+        Assert.Throws<InvalidDataException>(() => document.VbaProject(loaded, new OfficeVbaEditOptions { MaxExpandedBytes = 1000 }));
         Assert.Null(document.ReadVbaProject());
     }
 
@@ -264,8 +264,8 @@ public sealed class OfficeVbaProjectTests {
         var project = OfficeVbaProject.Create();
         project.AddModule("Helpers", new string('x', 5000));
         byte[] bytes = project.Write().GetBytes();
-        Assert.Throws<InvalidDataException>(() => OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaximumExpandedBytes = 1000 }));
-        Assert.Throws<InvalidDataException>(() => project.Write(new OfficeVbaWriteOptions { MaximumExpandedBytes = 1000 }));
+        Assert.Throws<InvalidDataException>(() => OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaxExpandedBytes = 1000 }));
+        Assert.Throws<InvalidDataException>(() => project.Write(new OfficeVbaEditOptions { MaxExpandedBytes = 1000 }));
         Assert.Throws<ArgumentException>(() => project.AddModule("dir", ""));
         Assert.Throws<ArgumentException>(() => project.RenameModule("Helpers", "dir"));
         Assert.Equal("Helpers", Assert.Single(project.Modules).Name);

@@ -148,7 +148,7 @@ namespace OfficeIMO.Access.Tests {
             var retained = stale.GetModule("Report_Inventory").Source;
             Assert.Throws<NotSupportedException>(() => app.Forms.Remove("Inventory"));
             Assert.Throws<InvalidDataException>(() => app.Forms.RemoveWithCodeBehind("Inventory",
-                new OfficeVbaWriteOptions { MaximumProjectBytes = 1 }));
+                new OfficeVbaEditOptions { MaxProjectBytes = 1 }));
             using (app.BeginUpdate()) {
                 app.Forms.RemoveWithCodeBehind("Inventory");
                 Assert.Empty(app.Forms);

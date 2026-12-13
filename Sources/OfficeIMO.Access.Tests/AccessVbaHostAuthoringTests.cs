@@ -1149,11 +1149,11 @@ namespace OfficeIMO.Access.Tests {
         public void CodeBehindHonorsConfiguredReadAndWriteLimitsWithoutMutationOnRejection() {
             using AccessDocument document = AccessDocument.Load(Fixture("designer-ace12.accdb")); byte[] before = Save(document);
             AccessDesigner host = document.Forms["BoundForm1"];
-            Assert.Throws<ArgumentOutOfRangeException>(() => host.CodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaWriteOptions { MaximumExpandedBytes = 0 }));
-            Assert.Throws<InvalidDataException>(() => host.CodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaWriteOptions { MaximumExpandedBytes = 1 }));
-            Assert.Throws<InvalidDataException>(() => host.CodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaWriteOptions { MaximumProjectBytes = 1 }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => host.CodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaEditOptions { MaxExpandedBytes = 0 }));
+            Assert.Throws<InvalidDataException>(() => host.CodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaEditOptions { MaxExpandedBytes = 1 }));
+            Assert.Throws<InvalidDataException>(() => host.CodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaEditOptions { MaxProjectBytes = 1 }));
             Assert.Equal(before, Save(document)); Assert.False(document.IsModified);
-            Assert.Same(host, host.CodeBehind("Public Const Inert As Long = 2\r\n", new OfficeVbaWriteOptions { MaximumExpandedBytes = 128 * 1024, MaximumProjectBytes = 128 * 1024 }));
+            Assert.Same(host, host.CodeBehind("Public Const Inert As Long = 2\r\n", new OfficeVbaEditOptions { MaxExpandedBytes = 128 * 1024, MaxProjectBytes = 128 * 1024 }));
             Assert.Contains("Inert As Long = 2", document.GetVbaProject().GetModule("Form_BoundForm1").Source);
         }
 
@@ -1290,7 +1290,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<NotSupportedException>(() => host.SetEventBinding(AccessEventKind.Click, "[Embedded Macro]", "Title1"));
             Assert.Throws<ArgumentException>(() => host.SetEventBinding(AccessEventKind.Open, "expression\0"));
             Assert.Throws<System.Text.EncoderFallbackException>(() => host.SetEventBinding(AccessEventKind.Open, "\ud800"));
-            Assert.Throws<ArgumentOutOfRangeException>(() => host.SetEventBinding(AccessEventKind.Open, "expression", options: new OfficeVbaWriteOptions { MaximumProjectBytes = 0 }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => host.SetEventBinding(AccessEventKind.Open, "expression", options: new OfficeVbaEditOptions { MaxProjectBytes = 0 }));
             Assert.Equal(before, Save(document)); Assert.False(document.IsModified);
             using AccessDocument jet = AccessDocument.Load(Fixture("designer-jet4.mdb")); byte[] jetBefore = Save(jet);
             Assert.Throws<NotSupportedException>(() => jet.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Unload, "expression"));

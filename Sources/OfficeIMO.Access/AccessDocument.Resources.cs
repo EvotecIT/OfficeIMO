@@ -18,12 +18,12 @@ namespace OfficeIMO.Access {
                     ResourceDefinition.Kind: AccessComplexKind.Attachment })
                 throw new NotSupportedException("Load a complete ACE 12 or ACE 14 database with a shared resource catalog.");
             ValidateSourceIdentity(token);
-            var options = new OfficeVbaWriteOptions();
+            var options = new OfficeVbaEditOptions();
             ValidateNativeApplicationMutation(options);
             var encoded = EncodeResourcePng(native, png, token);
             var table = native.Definition(Catalog["MSysResources"].NativeId, "MSysResources", token);
             var storage = native.ResourceAttachments();
-            long limit = Math.Min(int.MaxValue, Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes);
+            long limit = Math.Min(int.MaxValue, Math.Max(_inputLimit, native.Snapshot().Length) + options.MaxProjectBytes);
             AccessNativeWriter plan;
             int id, parent;
             using (native.PreserveMutationMetadataAllowance())
@@ -54,7 +54,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Choose a local ACE 12 or ACE 14 PNG image with unambiguous resource storage.");
 
             ValidateSourceIdentity(token);
-            var options = new OfficeVbaWriteOptions();
+            var options = new OfficeVbaEditOptions();
             ValidateNativeApplicationMutation(options);
             var encoded = EncodeResourcePng(native, png, token);
             var current = native.ResourceAttachments(data.Definition);
@@ -82,7 +82,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Expected a complete raw PNG attachment.");
             if (original.SequenceEqual(encoded)) return;
 
-            long limit = Math.Min(int.MaxValue, Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes);
+            long limit = Math.Min(int.MaxValue, Math.Max(_inputLimit, native.Snapshot().Length) + options.MaxProjectBytes);
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
                 plan = AccessNativeWriter.BuildBinaryReplacements(native, current, field,
@@ -90,9 +90,9 @@ namespace OfficeIMO.Access {
             InstallResource(plan, options, limit, resource.NativeId, encoded, token);
         }
 
-        private AccessResourceInfo InstallResource(AccessNativeWriter plan, OfficeVbaWriteOptions options, long limit,
+        private AccessResourceInfo InstallResource(AccessNativeWriter plan, OfficeVbaEditOptions options, long limit,
             int id, byte[] encoded, CancellationToken token, string? addedName = null, int parent = 0) {
-            CheckRecoveryBudget(options.MaximumRecoveryBytes, checked(2 * plan.Length + (_mutation?.ProjectBytes?.Length ?? 0)));
+            CheckRecoveryBudget(options.MaxRecoveryBytes, checked(2 * plan.Length + (_mutation?.ProjectBytes?.Length ?? 0)));
             using var candidate = OpenCandidate(plan, limit, token);
             var updated = candidate.Resources.ToDictionary(r => r.NativeId);
             var saved = updated[id];

@@ -29,7 +29,6 @@ OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions
 OfficeIMO.Markdown.MarkdownHtmlExportOptions
 OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions
 OfficeIMO.OfficeConversionOptions
-OfficeIMO.OfficeVbaWriteOptions
 OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions
 OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions
 OfficeIMO.OneNote.Html.OneNoteVisualHtmlExportOptions

@@ -77,9 +77,9 @@ namespace OfficeIMO.Access {
             }
             byte[]? payload = definitions.Count == 0 ? null : AccessNativeDataMacro.Map(definitions, native.MaxMetadataBytes);
             ValidateSourceIdentity(default);
-            var options = new OfficeVbaWriteOptions();
+            var options = new OfficeVbaEditOptions();
             ValidateNativeApplicationMutation(options);
-            long limit = Math.Min(int.MaxValue, Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes);
+            long limit = Math.Min(int.MaxValue, Math.Max(_inputLimit, native.Snapshot().Length) + options.MaxProjectBytes);
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
                 plan = AccessNativeWriter.BuildDataMacro(native, entry.NativeId, expected, payload, limit);

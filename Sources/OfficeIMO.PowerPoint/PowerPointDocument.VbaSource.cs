@@ -8,19 +8,19 @@ public sealed partial class PowerPointDocument {
     public OfficeVbaProject? ReadVbaProject(OfficeVbaReadOptions? options = null) {
         ThrowIfDisposed();
         options ??= new OfficeVbaReadOptions();
-        if (options.MaximumProjectBytes <= 0 || !TryReadPackageVbaProject(options.MaximumProjectBytes, inspectSignature: false,
+        if (options.MaxProjectBytes <= 0 || !TryReadPackageVbaProject(options.MaxProjectBytes, inspectSignature: false,
             out _, out byte[]? bytes, validateForSource: true)) {
-            ReadPackageVbaSnapshot(options.MaximumProjectBytes, inspectSignature: false, out bytes);
+            ReadPackageVbaSnapshot(options.MaxProjectBytes, inspectSignature: false, out bytes);
         }
         return bytes == null ? null : OfficeVbaProject.Load(bytes, options);
     }
 
     /// <summary>Applies a native source project, preserving non-signature child parts and requiring explicit signature removal.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal void SetVbaProject(OfficeVbaProject project, OfficeVbaWriteOptions? options = null) {
+    internal void SetVbaProject(OfficeVbaProject project, OfficeVbaEditOptions? options = null) {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(project);
-        options ??= new OfficeVbaWriteOptions();
+        options ??= new OfficeVbaEditOptions();
         if (project.Modules.Any(module => module.Kind == OfficeVbaModuleKind.Document)) {
             throw new ArgumentException("PowerPoint source projects cannot contain document modules bound to another Office host.", nameof(project));
         }

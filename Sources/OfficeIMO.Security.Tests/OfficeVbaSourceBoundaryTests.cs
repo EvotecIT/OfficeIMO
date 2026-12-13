@@ -25,9 +25,9 @@ public sealed class OfficeVbaSourceBoundaryTests {
         byte[] bytes = project.Write().GetBytes();
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? compound, out _));
         Assert.True(OfficeVbaCompression.TryDecompress(compound!.Streams["VBA/dir"], 20000, out byte[] directory, out _));
-        var loaded = OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaximumExpandedBytes = directory.Length });
-        Assert.Single(loaded.References); Assert.Equal(bytes, loaded.Write(new OfficeVbaWriteOptions { MaximumExpandedBytes = directory.Length }).GetBytes());
-        Assert.Throws<InvalidDataException>(() => OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaximumExpandedBytes = directory.Length - 1 }));
+        var loaded = OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaxExpandedBytes = directory.Length });
+        Assert.Single(loaded.References); Assert.Equal(bytes, loaded.Write(new OfficeVbaEditOptions { MaxExpandedBytes = directory.Length }).GetBytes());
+        Assert.Throws<InvalidDataException>(() => OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaxExpandedBytes = directory.Length - 1 }));
     }
 
     [Theory]
@@ -78,15 +78,15 @@ public sealed class OfficeVbaSourceBoundaryTests {
         largeBytes = OfficeCompoundFileWriter.Rewrite(compound!, new Dictionary<string, byte[]> { ["Opaque"] = new byte[limit + 1000] });
         large = OfficeVbaProject.Load(largeBytes);
         using var excel = ExcelDocument.Create(); excel.AddSheet("Data"); excel.VbaProject(large);
-        excel.VbaProject(small, new OfficeVbaWriteOptions { MaximumProjectBytes = limit });
+        excel.VbaProject(small, new OfficeVbaEditOptions { MaxProjectBytes = limit });
         Assert.Equal("Helpers", Assert.Single(excel.ReadVbaProject()!.Modules).Name);
         using var presentation = PowerPointDocument.Create(); presentation.VbaProject(large);
-        presentation.VbaProject(small, new OfficeVbaWriteOptions { MaximumProjectBytes = limit });
+        presentation.VbaProject(small, new OfficeVbaEditOptions { MaxProjectBytes = limit });
         Assert.Equal("Helpers", Assert.Single(presentation.ReadVbaProject()!.Modules).Name);
         using var word = WordDocument.Create(); word.VbaProject(large);
         var prepared = OfficeVbaProject.Create(); prepared.AddDocumentModuleWithIdentity("ThisDocument", "", "1Normal.ThisDocument"); prepared.AddModule("Helpers", "'small");
         byte[] preparedBytes = prepared.Write().GetBytes();
-        word.VbaProject(prepared, new OfficeVbaWriteOptions { MaximumProjectBytes = preparedBytes.Length });
+        word.VbaProject(prepared, new OfficeVbaEditOptions { MaxProjectBytes = preparedBytes.Length });
         Assert.Contains(word.ReadVbaProject()!.Modules, module => module.Name == "Helpers");
     }
 }

@@ -128,7 +128,7 @@ namespace OfficeIMO.Word {
                 changed = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]>(), new[] { target }, OfficeVbaProjectInfo.DefaultMaximumProjectBytes);
                 remaining = OfficeVbaProjectInspector.GetModuleNames(changed).Count;
             }
-            document.UpdateVbaBinary(remaining == 0 ? null : changed, new OfficeVbaWriteOptions());
+            document.UpdateVbaBinary(remaining == 0 ? null : changed, new OfficeVbaEditOptions());
         }
 
         /// <summary>

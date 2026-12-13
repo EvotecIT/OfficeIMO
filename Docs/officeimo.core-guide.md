@@ -264,7 +264,7 @@ or resolving a type library.
 | Preserve | An unchanged write returns the exact original bytes. Edits retain unrelated streams, storage metadata, reference records, and untouched token-compressed module stream bytes. Existing raw source chunks are normalized without changing the source or its stream prefix. |
 | Import/export | UTF-8 `.bas`/`.cls` source with an XML manifest. Import validates the entire batch before changing the model; omitted modules remain present. |
 | Protection | Protected projects are readable and support unchanged writes. Mutation is rejected; protection is never bypassed or removed. |
-| Signatures | The containing document adapter rejects a changed signed project unless `AllowSignatureRemoval` is explicit. Re-sign after editing, before signing the whole package. |
+| Signatures | The containing document adapter rejects a changed signed project unless `RemoveSignatures` is explicit. Re-sign after editing, before signing the whole package. |
 
 Modules with source changes are rewritten without compiled prefixes. Writes clear
 project compilation state and `__SRP_` caches so Office rebuilds them. Source uses
@@ -276,13 +276,13 @@ without inserting padding. Reading existing raw chunks and unchanged-byte
 preservation remain supported.
 
 Input/output compound bytes and aggregate expanded directory/source each default
-to 64 MiB. Configure `OfficeVbaReadOptions` and `OfficeVbaWriteOptions` for a
+to 64 MiB. Configure `OfficeVbaReadOptions` and `OfficeVbaEditOptions` for a
 different bounded workload. New module identifiers are ASCII VBA identifiers up
 to 31 characters; existing Unicode module identities remain readable.
 
 Document adapters retain a bounded recovery snapshot of the existing VBA payload
-and child parts while applying an update. `OfficeVbaWriteOptions.MaximumRecoveryBytes`
-controls that separate limit, which defaults to 64 MiB; `MaximumProjectBytes`
+and child parts while applying an update. `OfficeVbaEditOptions.MaxRecoveryBytes`
+controls that separate limit, which defaults to 64 MiB; `MaxProjectBytes`
 continues to bound the new output, so a smaller replacement can replace a larger
 existing project. Media data-part references in that VBA subgraph are rejected
 before mutation. Recoverable storage failures restore the prior payload and

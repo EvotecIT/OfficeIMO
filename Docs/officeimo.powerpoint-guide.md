@@ -908,7 +908,7 @@ presentation.VbaProject(project);
 Existing projects can be read, edited, and applied through the same model.
 Document modules bound to Word or Excel are rejected before the project part changes.
 Changed signed projects require explicit
-`OfficeVbaWriteOptions.AllowSignatureRemoval`; unchanged bytes retain signatures.
+`OfficeVbaEditOptions.RemoveSignatures`; unchanged bytes retain signatures.
 Save macro content only to matching macro-enabled Open XML package formats such
 as `.pptm`, `.potm`, or `.ppsm`. Source editing adds no runtime dependency and
 does not execute VBA or edit binary `.ppt` carriers.

@@ -26,14 +26,14 @@ namespace OfficeIMO.Access {
         }
 
         internal void RemoveApplicationObject(AccessApplicationObject target, CancellationToken cancellation,
-            bool removeClass = false, OfficeVbaWriteOptions? options = null) {
+            bool removeClass = false, OfficeVbaEditOptions? options = null) {
             EnsureMutationAllowed();
             cancellation.ThrowIfCancellationRequested();
             target.EnsureAttached();
             if (!SupportsApplicationRemoval() || target.StoragePath == null)
                 throw new NotSupportedException("Choose a decoded application object in an application without startup macros or desktop navigation.");
             ValidateSourceIdentity(cancellation);
-            options ??= new OfficeVbaWriteOptions();
+            options ??= new OfficeVbaEditOptions();
             ValidateNativeApplicationMutation(options);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native application.");
             // Every non-VBA payload must belong to a checked designer or action
@@ -65,7 +65,7 @@ namespace OfficeIMO.Access {
                 if (removeClass && (module == null || module.IsReadOnly))
                     throw new NotSupportedException("Choose a designer with an editable document class.");
                 var layout = ValidateLayoutReferences(designer, native, cancellation, out var validated, new OfficeVbaReadOptions {
-                    MaximumProjectBytes = options.MaximumProjectBytes, MaximumExpandedBytes = options.MaximumExpandedBytes
+                    MaxProjectBytes = options.MaxProjectBytes, MaxExpandedBytes = options.MaxExpandedBytes
                 })
                     ?? throw new InvalidOperationException("The designer is detached.");
                 bool report = Reports.Contains(designer);
@@ -81,7 +81,7 @@ namespace OfficeIMO.Access {
                     operation += "-with-code-behind";
                 }
             } else throw new NotSupportedException("Only a form, report or standalone macro can be removed.");
-            long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes));
+            long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaxProjectBytes));
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
                 plan = native.RemoveApplicationObject(target, maximumBytes, cancellation, project, compound);

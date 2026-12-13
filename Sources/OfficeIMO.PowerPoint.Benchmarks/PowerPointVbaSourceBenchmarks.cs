@@ -41,7 +41,7 @@ public class PowerPointVbaSourceBenchmarks {
     internal static void EditSource(PowerPointDocument document) {
         OfficeVbaProject project = document.ReadVbaProject()!;
         project.SetModuleSource(Module, Edited);
-        document.VbaProject(project, new OfficeVbaWriteOptions { AllowSignatureRemoval = true });
+        document.VbaProject(project, new OfficeVbaEditOptions { RemoveSignatures = true });
     }
 
     internal static byte[] CreateProject() {

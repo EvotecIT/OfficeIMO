@@ -2786,7 +2786,7 @@ Save in a macro-enabled Open XML format. Source and reference edits preserve unr
 workbook parts and follow the shared model's preservation policy.
 
 Changing a signed VBA project fails by default. Pass
-`new OfficeVbaWriteOptions { AllowSignatureRemoval = true }` to remove invalidated
+`new OfficeVbaEditOptions { RemoveSignatures = true }` to remove invalidated
 VBA signatures explicitly, then re-sign the edited project. An unchanged project
 keeps its original bytes and signatures. This source API does not edit the VBA
 carrier in binary `.xls` or `.xlsb` files.
