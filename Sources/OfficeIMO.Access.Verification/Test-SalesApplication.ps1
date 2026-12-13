@@ -336,17 +336,7 @@ function Expand-SalesModule([byte[]]$Bytes) {
 }
 
 function Test-SalesModuleSources($Sources, [bool]$Edited) {
-    $version = if ($Edited) { 2 } else { 1 }
-    $modifier = if ($Edited) { 'ByRef ' } else { '' }
-    $expected = @{
-        SalesConstants = "Public Const VersionNumber As Long = $version`r`n"
-        SalesItem = "Option Explicit`r`n"
-        Report_SalesCover = "Private Sub Report_Open($($modifier)Cancel As Integer)`r`nEnd Sub`r`n"
-        Form_CustomerEditor = "Option Explicit`r`nPrivate Sub Form_Open(ByRef Cancel As Integer)`r`nEnd Sub`r`n" +
-            "Private Sub CompanyText_BeforeUpdate(ByRef Cancel As Integer)`r`nEnd Sub`r`n" +
-            "Private Sub CityText_AfterUpdate()`r`nEnd Sub`r`n"
-    }
-    if ($Edited) { $expected.SalesItem += "Private ItemNumber As Long`r`n" }
+    $expected = Get-SalesModuleBodies $Edited
     if ($Sources.Count -ne $expected.Count) { throw 'Unexpected Sales source inventory.' }
     foreach ($name in $expected.Keys) {
         $bytes = $Sources[$name]

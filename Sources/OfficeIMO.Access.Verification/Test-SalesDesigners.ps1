@@ -1,5 +1,54 @@
 # Only the explicit supervised run uses Access. Open existing, named objects
 # in Design view, never forms in Form view or reports in Print Preview.
+function Get-SalesModuleBodies([bool]$Edited) {
+    $version = if ($Edited) { 2 } else { 1 }
+    $modifier = if ($Edited) { 'ByRef ' } else { '' }
+    $expected = @{
+        SalesConstants = "Public Const VersionNumber As Long = $version`r`n"
+        SalesItem = "Option Explicit`r`n"
+        Report_SalesCover = "Private Sub Report_Open($($modifier)Cancel As Integer)`r`nEnd Sub`r`n"
+        Form_CustomerEditor = "Option Explicit`r`nPrivate Sub Form_Open(ByRef Cancel As Integer)`r`nEnd Sub`r`n" +
+            "Private Sub CompanyText_BeforeUpdate(ByRef Cancel As Integer)`r`nEnd Sub`r`n" +
+            "Private Sub CityText_AfterUpdate()`r`nEnd Sub`r`n"
+    }
+    if ($Edited) { $expected.SalesItem += "Private ItemNumber As Long`r`n" }
+    return $expected
+}
+
+function Test-SalesSourceExport($Path, $Name, [bool]$Edited) {
+    if ((Get-Item -LiteralPath $Path).Length -lt 10) { throw "Missing export for $Name." }
+    $text = [IO.File]::ReadAllText($Path) -replace '\r?\n',"`r`n"
+    if ($Name -eq 'ReviewOrder') {
+        $message = if ($Edited) { 'Confirm the order details.' } else { 'Check the order details.' }
+        $lines = @('Version =196611','ColumnsShown =0','Begin','Action ="MsgBox"',('Argument ="' + $message + '"'),
+            'Argument ="-1"','Argument ="0"','End','Begin','Action ="StopMacro"','End')
+        $actual = $text.Trim() -split "`r`n" | ForEach-Object { $_.Trim() }
+        if (($actual -join "`n") -cne ($lines -join "`n")) { throw "Changed ReviewOrder actions in $Path." }
+        return
+    }
+
+    $modules = Get-SalesModuleBodies $Edited
+    $module = switch ($Name) {
+        'CustomerEditor' { 'Form_CustomerEditor' }
+        'SalesCover' { 'Report_SalesCover' }
+        'SalesConstants' { 'SalesConstants' }
+        'SalesItem' { 'SalesItem' }
+        default { $null }
+    }
+    $parts = $text -csplit '(?m)^CodeBehindForm\r\n'
+    if (!$module) {
+        if ($parts.Count -ne 1) { throw "Unexpected code-behind in $Path." }
+        return
+    }
+    if ($module -cne $Name) {
+        if ($parts.Count -ne 2) { throw "Missing or duplicate code-behind in $Path." }
+        $text = $parts[1] -creplace '\A(?:Attribute VB_[^\r\n]+\r\n)+',''
+    }
+    if ($text.TrimEnd("`r","`n") -cne $modules[$module].TrimEnd("`r","`n")) {
+        throw "Changed inert source for $module in $Path."
+    }
+}
+
 function Test-SalesDesignState($Designer, $Name, [bool]$Edited) {
     $event = '[Event Procedure]'
     $tabs = @{
@@ -84,7 +133,7 @@ function Test-SalesDesignerResave($Application, $Directory, $Output, $Files, $Pr
                     $kind = if ($name.EndsWith('Editor')) { 2 } else { 3 }
                     $export = Join-Path $folder "$file-$phase-$name.txt"
                     $Application.SaveAsText($kind, $name, $export)
-                    if ((Get-Item -LiteralPath $export).Length -lt 10) { throw "Missing export for $name." }
+                    Test-SalesSourceExport $export $name ($file.StartsWith('Edited'))
                     $designer = $null
                     # acDesign = 1 for both forms and reports. The object already has a name.
                     if ($kind -eq 2) { $Application.DoCmd.OpenForm($name, 1) }
@@ -102,7 +151,7 @@ function Test-SalesDesignerResave($Application, $Directory, $Output, $Files, $Pr
                             $Application.DoCmd.Save($kind, $name)
                         } elseif ($designer.Caption -cne $caption) { throw "Missing caption edit on $name in $file." }
                         [pscustomobject]@{
-                            Phase = $phase; Designer = $name; Source = $designer.RecordSource
+                            Phase = $phase; Designer = $name; ObjectName = $name; ObjectType = $kind; Source = $designer.RecordSource
                             ExportSha256 = (Get-FileHash -LiteralPath $export).Hash
                         }
                     } finally {
@@ -112,9 +161,19 @@ function Test-SalesDesignerResave($Application, $Directory, $Output, $Files, $Pr
                         }
                     }
                 }
+                foreach ($name in 'SalesConstants','SalesItem','ReviewOrder') {
+                    $kind = if ($name -eq 'ReviewOrder') { 4 } else { 5 }
+                    $export = Join-Path $folder "$file-$phase-$name.txt"
+                    $Application.SaveAsText($kind, $name, $export)
+                    Test-SalesSourceExport $export $name ($file.StartsWith('Edited'))
+                    [pscustomobject]@{
+                        Phase = $phase; ObjectName = $name; ObjectType = $kind
+                        ExportSha256 = (Get-FileHash -LiteralPath $export).Hash
+                    }
+                }
             } finally { $Application.CloseCurrentDatabase() }
         }
-        if ($exports.Count -ne 14 -or (Get-FileHash -LiteralPath $path).Hash -cne $entry[0].Sha256) {
+        if ($exports.Count -ne 20 -or (Get-FileHash -LiteralPath $path).Hash -cne $entry[0].Sha256) {
             throw "Incomplete designer verification or changed source $file."
         }
         dotnet $Probe --verify-sales-resave $path $copy | Out-Host
