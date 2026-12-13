@@ -12,6 +12,20 @@ internal static partial class DocumentReaderEngine {
         IReadOnlyList<OfficeDocumentPage> pages,
         IReadOnlyList<OfficeDocumentAsset> assets) {
         var entries = new List<OfficeDocumentMetadataEntry>();
+        if (kind == ReaderInputKind.Project) {
+            var summary = tables.FirstOrDefault(t => t.Kind == "project-project");
+            if (summary != null && summary.Rows.Count == 1) {
+                var values = summary.Rows[0];
+                for (int i = 0; i < Math.Min(summary.Columns.Count, values.Count); i++) {
+                    string key = summary.Columns[i];
+                    if (key is not ("Format" or "ProducerVersion" or "EditProfile") || string.IsNullOrWhiteSpace(values[i])) continue;
+                    entries.Add(new OfficeDocumentMetadataEntry {
+                        Id = "reader-project-" + key.ToLowerInvariant(), Category = "reader.container",
+                        Name = key, Value = values[i], ValueType = "string"
+                    });
+                }
+            }
+        }
         AddCountMetadata(entries, "reader-chunk-count", "reader.summary", "ChunkCount", chunks.Count);
         AddCountMetadata(entries, "reader-block-count", "reader.summary", "BlockCount", blocks.Count);
         AddCountMetadata(entries, "reader-table-count", "reader.summary", "TableCount", tables.Count);

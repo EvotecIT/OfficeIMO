@@ -4,9 +4,40 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNative98Tests {
     private static ProjectSaveOptions Options(bool allow = true) => new ProjectSaveOptions {
-        Format = ProjectFileFormat.Mpp8, AllowLoss = allow
+        Format = ProjectFileFormat.Mpp8, LossPolicy = allow ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail
     };
 
+    [Theory]
+    [InlineData(ProjectFileFormat.Mpp8)]
+    [InlineData(ProjectFileFormat.Mpt8)]
+    public void IndependentFlagLimitsAreReportedWithoutLosingStoredBits(ProjectFileFormat format) {
+        using var document = ProjectNativeAuthoringTests.Create();
+        var task = document.Tasks.GetByUid(2);
+        var first = task.CustomFields.Add();
+        first.FieldId = "188743752";
+        first.Value = "1";
+        var nineteenth = task.CustomFields.Add();
+        nineteenth.FieldId = "188743980";
+        nineteenth.Value = "1";
+        var options = new ProjectSaveOptions { Format = format };
+        Assert.DoesNotContain(document.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_LEGACY_FLAG");
+        var last = task.CustomFields.Add();
+        last.FieldId = "188743981";
+        last.Value = "1";
+        Assert.Contains(document.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_LEGACY_FLAG");
+        using var blocked = new MemoryStream();
+        Assert.ThrowsAny<InvalidOperationException>(() => document.Save(blocked, options));
+        Assert.Equal(0, blocked.Length);
+        options.LossPolicy = OfficeLossPolicy.Report;
+        using var copy = document.Clone(options);
+        var flags = copy.Tasks.GetByUid(2).CustomFields;
+        Assert.Equal(task.CustomFields.Select(f => (f.FieldId, f.Value)), flags.Select(f => (f.FieldId, f.Value)));
+        var cleared = flags.Single(f => f.FieldId == first.FieldId);
+        cleared.Value = null;
+        Assert.Contains(copy.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_LEGACY_FLAG");
+        flags.Remove(cleared);
+        Assert.Contains(copy.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_LEGACY_FLAG");
+    }
     [Theory]
     [InlineData(0, 100)]
     [InlineData(100, 100)]
@@ -46,7 +77,7 @@ public sealed class ProjectNative98Tests {
         using var document = ProjectNativeAuthoringTests.Create();
         document.Assignments.Single().Work = new ProjectWork(0.0001m);
         using var output = new MemoryStream();
-        Assert.Contains(document.AssessSave(Options()).NativeDiagnostics, d => d.Code == "PROJECT_NATIVE_VALUE_UNREPRESENTABLE" && d.Severity == ProjectDiagnosticSeverity.Error);
+        Assert.Contains(document.AssessSave(Options()).Diagnostics, d => d.Code == "PROJECT_NATIVE_VALUE_UNREPRESENTABLE" && d.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Throws<InvalidDataException>(() => document.Save(output, Options())); Assert.Empty(output.ToArray());
     }
 

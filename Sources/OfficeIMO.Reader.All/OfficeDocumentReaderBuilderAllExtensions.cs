@@ -23,6 +23,7 @@ using OfficeIMO.Reader.Opml;
 using OfficeIMO.Reader.OpenDocument;
 using OfficeIMO.Reader.Pdf;
 using OfficeIMO.Reader.PowerPoint;
+using OfficeIMO.Reader.Project;
 using OfficeIMO.Reader.Publisher;
 using OfficeIMO.Reader.Rtf;
 using OfficeIMO.Reader.Subtitles;
@@ -84,6 +85,7 @@ public static class OfficeDocumentReaderBuilderAllExtensions {
             .AddHandler(EpubReaderAdapter.CreateImportHandler("fb2", new[] { ".fb2", ".fb2.zip" },
                 ReaderInputKind.Fb2, Fb2Reader.MaximumInputBytes, Fb2Reader.Import, Fb2Reader.Probe))
             .AddExcelHandler(configured.Excel);
+        if (configured.IncludeProject) builder.AddProjectHandler();
         if (configured.IncludeLegacySpreadsheet) {
             builder.AddLegacySpreadsheetHandler(configured.LegacySpreadsheet, configured.Excel);
         }

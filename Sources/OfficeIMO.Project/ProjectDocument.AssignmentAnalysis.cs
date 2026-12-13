@@ -6,8 +6,8 @@ public sealed partial class ProjectDocument {
         EnsureNotDisposed();
         if (_batchDepth != 0) throw new InvalidOperationException("Finish the update scope before revision-bound analysis.");
         long revision = Revision;
-        var diagnostics = new List<ProjectDiagnostic>(); var estimates = new List<ProjectAssignmentEstimate>();
-        void Warn(string code, string message, string location) => diagnostics.Add(new ProjectDiagnostic(code, ProjectDiagnosticSeverity.Warning, message, location));
+        var diagnostics = new List<OfficeDiagnostic>(); var estimates = new List<ProjectAssignmentEstimate>();
+        void Warn(string code, string message, string location) => diagnostics.Add(ProjectDiagnostics.Create(code, OfficeDiagnosticSeverity.Warning, message, location));
         foreach (var assignment in Assignments) {
             cancellationToken.ThrowIfCancellationRequested();
             var task = assignment.Task; var resource = assignment.Resource;

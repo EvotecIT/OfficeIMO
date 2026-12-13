@@ -1,5 +1,117 @@
 [
   {
+    "file": "Xtask-dates-project2000-mpp8.mpp",
+    "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/generated/task-dates/Xtask-dates-project2000-mpp8.mpp",
+    "sha256": "32158ebc123b703713191f927ac39bbb6e2831e9443270211bfa3a3dad4402b2",
+    "repositoryLicense": "LGPL-2.1",
+    "usage": "External verification only; not redistributed in the OfficeIMO package or fixture corpus."
+  },
+  {
+    "file": "Xtask-dates-project2003-mpp8.mpp",
+    "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/generated/task-dates/Xtask-dates-project2003-mpp8.mpp",
+    "sha256": "0d09cd7d0bcf64da998ee92e34459df0e77003839d9428470fbf1665f35dd7f3",
+    "repositoryLicense": "LGPL-2.1",
+    "usage": "External verification only; not redistributed in the OfficeIMO package or fixture corpus."
+  },
+  {
+    "file": "Xtask-durations-project2003-mpp8.mpp",
+    "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/generated/task-durations/Xtask-durations-project2003-mpp8.mpp",
+    "sha256": "be69a871f9cba199041121ba4a215a2d0e42210fe5ad1c1e84b1b6374033861a",
+    "repositoryLicense": "LGPL-2.1",
+    "usage": "External verification only; not redistributed in the OfficeIMO package or fixture corpus."
+  },
+  {
+    "file": "Xtask-finishes-project2000-mpp8.mpp",
+    "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/generated/task-finishes/Xtask-finishes-project2000-mpp8.mpp",
+    "sha256": "663c13c16fea98a9d74e8de15f134c1bfbd1f274fa00a15c03590f63d72bb999",
+    "repositoryLicense": "LGPL-2.1",
+    "usage": "External verification only; not redistributed in the OfficeIMO package or fixture corpus."
+  },
+  {
+    "file": "Xtask-finishes-project2003-mpp8.mpp",
+    "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/generated/task-finishes/Xtask-finishes-project2003-mpp8.mpp",
+    "sha256": "03149fe909f466343b8ca09af06d5de1ae77bc1f3c01b65327e62ec4b578d95e",
+    "repositoryLicense": "LGPL-2.1",
+    "usage": "External verification only; not redistributed in the OfficeIMO package or fixture corpus."
+  },
+  {
+    "file": "task-finishes-project98-mpp8.mpp",
+    "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/generated/task-finishes/task-finishes-project98-mpp8.mpp",
+    "sha256": "4e2cfd1ad54fd9399a3b7235da457ab2c0e014264bcd80362bf8f9540e4fcb87",
+    "repositoryLicense": "LGPL-2.1",
+    "usage": "External verification only; not redistributed in the OfficeIMO package or fixture corpus."
+  },
+  {
+    "file": "Xtask-flags-project2003-mpp8.mpp",
+    "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/generated/task-flags/Xtask-flags-project2003-mpp8.mpp",
+    "sha256": "9bf27e9d9d83cc3f0163c2e4da1b387688689475407c06438c4f17a8b03082a3",
+    "repositoryLicense": "LGPL-2.1",
+    "usage": "External verification only; not redistributed in the OfficeIMO package or fixture corpus."
+  },
+  {
+    "file": "Xtask-flags-project98-mpp8.mpp",
+    "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/generated/task-flags/Xtask-flags-project98-mpp8.mpp",
+    "sha256": "6e06cd8e28f68d987a6a738385e14929878352e16dd9304c467ba5b0316f3385",
+    "repositoryLicense": "LGPL-2.1",
+    "usage": "External verification only; not redistributed in the OfficeIMO package or fixture corpus."
+  },
+  {
+    "file": "task-links-project2000-mpp8.mpp",
+    "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/generated/task-links/task-links-project2000-mpp8.mpp",
+    "sha256": "1aef7dce5e11aba0300db51aa15f6975f98ff462c08917d28318b654442d57b7",
+    "repositoryLicense": "LGPL-2.1",
+    "usage": "External verification only; not redistributed in the OfficeIMO package or fixture corpus."
+  },
+  {
+    "file": "task-links-project2003-mpp8.mpp",
+    "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/generated/task-links/task-links-project2003-mpp8.mpp",
+    "sha256": "5236ccd67fc282c869b5bb01fd56c597e4cf8380573e4b4474017f242aa3359a",
+    "repositoryLicense": "LGPL-2.1",
+    "usage": "External verification only; not redistributed in the OfficeIMO package or fixture corpus."
+  },
+  {
+    "file": "Xtask-numbers-project2003-mpp8.mpp",
+    "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/generated/task-numbers/Xtask-numbers-project2003-mpp8.mpp",
+    "sha256": "0ee7a45ff87be8b32d991d5039be38ce7db9f53d88abefe5b81af74c135db88a",
+    "repositoryLicense": "LGPL-2.1",
+    "usage": "External verification only; not redistributed in the OfficeIMO package or fixture corpus."
+  },
+  {
+    "file": "Xtask-starts-project2000-mpp8.mpp",
+    "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/generated/task-starts/Xtask-starts-project2000-mpp8.mpp",
+    "sha256": "3e06681199bebef02504f90082552ebbe009a180ecf8caac41e8a14bdb111fa1",
+    "repositoryLicense": "LGPL-2.1",
+    "usage": "External verification only; not redistributed in the OfficeIMO package or fixture corpus."
+  },
+  {
+    "file": "Xtask-starts-project2003-mpp8.mpp",
+    "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/generated/task-starts/Xtask-starts-project2003-mpp8.mpp",
+    "sha256": "28f708f38abc72eec1b251c879f9838681c63f22489c8b7ebe7412b806d1dc01",
+    "repositoryLicense": "LGPL-2.1",
+    "usage": "External verification only; not redistributed in the OfficeIMO package or fixture corpus."
+  },
+  {
+    "file": "task-starts-project98-mpp8.mpp",
+    "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/generated/task-starts/task-starts-project98-mpp8.mpp",
+    "sha256": "2a5925f281b5790c1adad0064b221a2859d9a44653889dffa604699a5f01b3c4",
+    "repositoryLicense": "LGPL-2.1",
+    "usage": "External verification only; not redistributed in the OfficeIMO package or fixture corpus."
+  },
+  {
+    "file": "mpp8flags1.mpp",
+    "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/legacy/mpp8flags1.mpp",
+    "sha256": "a000cda0fdea793583aeff57cb491b7c224416b4e7fa140c8ec23d5a1e03acc1",
+    "repositoryLicense": "LGPL-2.1",
+    "usage": "External verification only; not redistributed in the OfficeIMO package or fixture corpus."
+  },
+  {
+    "file": "mpp8flags2.mpp",
+    "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/legacy/mpp8flags2.mpp",
+    "sha256": "948aa1fcc250bdd6e594cbd237661a209c698dacce03e265a05789afc17140df",
+    "repositoryLicense": "LGPL-2.1",
+    "usage": "External verification only; not redistributed in the OfficeIMO package or fixture corpus."
+  },
+  {
     "file": "task-links-project2000-mpp9.mpp",
     "source": "https://raw.githubusercontent.com/joniles/mpxj/ac7aa7b8f3bc90efc08c36757bc0c39b37b2c674/junit/data/generated/task-links/task-links-project2000-mpp9.mpp",
     "sha256": "15673f1358c4f869244e62226322f730dba9f6b097f2e50108f2afae9991b758",

@@ -110,11 +110,14 @@ internal static partial class ProjectMpxCodec {
         }
         private void ResolveLinks() {
             if (ProjectMpxRecords.HasAmbiguousDependencySeparator(_listSeparator) || _values.DecimalSeparator == _listSeparator.ToString()) {
-                foreach (var link in _links) {
+                _links.RemoveAll(link => {
                     _token.ThrowIfCancellationRequested();
+                    // A single row number has no separator or lag to disambiguate.
+                    if (int.TryParse(link.Text.Trim(), System.Globalization.NumberStyles.None,
+                        System.Globalization.CultureInfo.InvariantCulture, out _)) return false;
                     Opaque("Dependency syntax with this list separator is ambiguous and remains in the original bytes.", "/Task[UID=" + link.Task.Uid + "]/Dependencies");
-                }
-                return;
+                    return true;
+                });
             }
             var resolved = new Dictionary<(int, int), ProjectDependency>();
             foreach (var link in _links) foreach (string piece in link.Text.Split(new[] { _listSeparator }, StringSplitOptions.RemoveEmptyEntries)) {

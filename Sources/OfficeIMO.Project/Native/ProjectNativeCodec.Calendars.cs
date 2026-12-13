@@ -63,12 +63,21 @@ internal static partial class ProjectNativeCodec {
             var item = calendar.Exceptions.Add();
             item.FromDate = new DateTime(1983, 12, 31).AddDays(pattern.UInt16(offset));
             item.ToDate = new DateTime(1983, 12, 31).AddDays(pattern.UInt16(offset + 2) + 1).AddMinutes(-1);
-            var times = ReadWorkingTimes(pattern.Slice(offset + 4, 60));
+            // MPP12 and MPP14 store occurrence count and entry mode before the 60-byte day.
+            // Earlier OfficeIMO output put a nonempty day directly after the dates.
+            // A count of 65,536 also looks like one legacy shift. In the older layout
+            // a single six-second shift has both duration and cumulative total equal to one.
+            int mode = pattern.Int32(offset + 8);
+            bool oldLayout = pattern.UInt16(offset + 6) != 0 &&
+                (mode > 1 || (mode == 1 && pattern.Int32(offset + 24) == 1 && pattern.Int32(offset + 44) == 1));
+            var times = ReadWorkingTimes(pattern.Slice(offset + (oldLayout ? 4 : 12), 60));
             item.IsWorking = times.Length != 0;
             foreach (var time in times) { var interval = item.WorkingTimes.Add(); interval.From = time.From; interval.To = time.To; }
             int labelLength = pattern.Int32(offset + 88);
             item.Name = pattern.Slice(checked(offset + 92), labelLength).Unicode();
-            if (pattern.Int32(offset + 72) != 1) {
+            int recurrence = pattern.Int32(offset + 72);
+            item.NativeExceptionId = pattern.Int32(offset + 80);
+            if (recurrence != 1 && !ReadCalendarRecurrence(item, pattern.Slice(offset, 92), recurrence)) {
                 calendar.HasUnqualifiedNativeRecurrence = true;
                 Warn(calendar.Document, "PROJECT_NATIVE_CALENDAR_METADATA", "Recurring native calendar exceptions remain unqualified for calculation; the date span and source bytes are retained.", "/Calendar[UID=" + calendar.Uid + "]");
             }
@@ -94,6 +103,28 @@ internal static partial class ProjectNativeCodec {
         }
         if (offset != pattern.Length) throw new NotSupportedException("Unqualified trailing native calendar metadata.");
     }
+    private static bool ReadCalendarRecurrence(ProjectCalendarException item, ProjectNativeValue record, int type) {
+        int count = record.Int32(4);
+        int period = type is 2 or 3 ? 12 : record.UInt16(78);
+        int month = type is 2 or 3 ? record.Byte(76) : 0;
+        int offset = type is 2 or 3 ? 77 : 76;
+        if (type == 6 && record.Int32(8) == 0 && period is >= 1 and <= 52) {
+            int mask = record.UInt16(76);
+            int span = (item.ToDate!.Value.Date - item.FromDate!.Value.Date).Days;
+            int firstDay = (int)item.FromDate.Value.DayOfWeek;
+            int cycle = 7 * period;
+            count = 0;
+            for (int i = 0; i < 7; i++) {
+                if ((mask & (1 << i)) == 0) continue;
+                int first = i >= firstDay ? i - firstDay : cycle + i - firstDay;
+                if (first <= span) count += 1 + (span - first) / cycle;
+            }
+        }
+        return item.AcceptPattern(ProjectCalendarPattern.Decode(item.FromDate!.Value, count, type, period,
+            type == 6 ? record.UInt16(76) : 0, month, type is 2 or 4 ? record.Byte(offset) : 0,
+            type is 3 or 5 ? record.Byte(offset) : 0, type is 3 or 5 ? record.Byte(offset + 1) : 0));
+    }
+
     private static ProjectWorkingTime[] ReadWorkingTimes(ProjectNativeValue day) {
         int count = day.UInt16(2);
         int maximum = day.Length == 40 ? 3 : 5, durationOffset = day.Length == 40 ? 16 : 20;

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using OfficeIMO;
 using OfficeIMO.Workflows;
 using OfficeIMO.Workflows.IWork;
@@ -12,7 +13,7 @@ using OfficeIMO.Workflows.IWork;
 /// </summary>
 internal static class FormatMapProjection {
     private const string PowerShellRoutesFile = "powershell-routes.json";
-    private const string PowerShellSnapshot = "Website/data/apidocs/powershell/command-metadata.json";
+    private const string PowerShellModule = "PowerShell/PSWriteOffice/PSWriteOffice.psd1";
 
     internal static string Create(string repositoryRoot) =>
         Serialize(CreateModel(repositoryRoot));
@@ -85,26 +86,31 @@ internal static class FormatMapProjection {
     /// </summary>
     private static Dictionary<string, PowerShellRoute> LoadPowerShellRoutes(string repositoryRoot) {
         string listPath = Path.Combine(repositoryRoot, "Build", "CompatibilityCatalog", PowerShellRoutesFile);
-        string snapshotPath = Path.Combine(repositoryRoot, PowerShellSnapshot.Replace('/', Path.DirectorySeparatorChar));
         PowerShellRoute[] listed = JsonSerializer.Deserialize(File.ReadAllText(listPath), FormatMapJsonContext.Default.PowerShellRouteArray)
             ?? throw new InvalidOperationException($"{PowerShellRoutesFile} is empty.");
-        using JsonDocument snapshot = JsonDocument.Parse(File.ReadAllText(snapshotPath));
-        var commands = new HashSet<string>(
-            snapshot.RootElement.GetProperty("commands").EnumerateArray().Select(static command => command.GetProperty("name").GetString()!),
-            StringComparer.OrdinalIgnoreCase);
+        HashSet<string> commands = LoadExportedCmdlets(repositoryRoot);
         var routes = new Dictionary<string, PowerShellRoute>(StringComparer.Ordinal);
         foreach (PowerShellRoute route in listed) {
             if (string.IsNullOrWhiteSpace(route.Route) || string.IsNullOrWhiteSpace(route.Cmdlet) || string.IsNullOrWhiteSpace(route.Example) || string.IsNullOrWhiteSpace(route.Evidence)) {
                 throw new InvalidOperationException($"{PowerShellRoutesFile} has an entry without a route, cmdlet, example or source evidence: {route.Route}");
             }
             if (!commands.Contains(route.Cmdlet)) {
-                throw new InvalidOperationException($"{PowerShellRoutesFile}: route '{route.Route}' uses '{route.Cmdlet}', which is not in {PowerShellSnapshot}.");
+                throw new InvalidOperationException($"{PowerShellRoutesFile}: route '{route.Route}' uses '{route.Cmdlet}', which is not exported by {PowerShellModule}.");
             }
             if (!routes.TryAdd(route.Route, route)) {
                 throw new InvalidOperationException($"{PowerShellRoutesFile} lists route '{route.Route}' twice.");
             }
         }
         return routes;
+    }
+
+    private static HashSet<string> LoadExportedCmdlets(string repositoryRoot) {
+        string manifest = File.ReadAllText(Path.Combine(repositoryRoot, PowerShellModule.Replace('/', Path.DirectorySeparatorChar)));
+        Match exports = Regex.Match(manifest, @"^\s*CmdletsToExport\s*=\s*@\((?<names>[^)]*)\)", RegexOptions.Multiline | RegexOptions.CultureInvariant);
+        if (!exports.Success) throw new InvalidOperationException($"{PowerShellModule} has no CmdletsToExport list.");
+        return new HashSet<string>(
+            Regex.Matches(exports.Groups["names"].Value, "'(?<name>[^']+)'").Select(static name => name.Groups["name"].Value),
+            StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Presentation groups for the map. A format that isn't listed lands in "other" until someone places it.</summary>

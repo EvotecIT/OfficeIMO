@@ -1,18 +1,27 @@
 namespace OfficeIMO.Project;
 
 internal static partial class ProjectNativeCodec {
-    private static void ReadTasks(ProjectDocument document, ProjectNativeTable table, ProjectLoadOptions options, CancellationToken token) {
+    private static void ReadTasks(ProjectDocument document, ProjectNativeTable table, Dictionary<uint, ProjectCustomFieldDefinition> definitions, ProjectLoadOptions options, CancellationToken token) {
         var ordered = new List<ProjectTask>();
         foreach (var record in table.Records) {
             token.ThrowIfCancellationRequested();
             record.Uid = record.Integer(0x0b400056) ?? throw new InvalidDataException("A task has no native UID.");
             if (record.Uid < 0) continue;
-            if (record.Uid == 0 && IsSyntheticProjectSummary(document, record)) continue;
-            if (document.NativeInfo!.Profile == ProjectNativeProfile.Mpp14)
-                document.NativeSource!.SchedulingProfileIssue ??= ProjectNativeSchedulingProfile.CheckTask(record);
+            if (record.Uid == 0 && IsSyntheticProjectSummary(document, record)) {
+                document.NativeSource!.HasSyntheticSummary = true;
+                continue;
+            }
+            ProjectDuration? delay = null;
+            if (document.NativeInfo!.Profile == ProjectNativeProfile.Mpp14) {
+                var issue = ProjectNativeSchedulingProfile.CheckTask(record, document, out delay);
+                document.NativeSource!.SchedulingProfileIssue ??= issue;
+            }
             CheckEntityBudget(document, options);
             if (ordered.Count >= options.MaxTasks) throw new InvalidDataException("Native task budget exceeded.");
             var task = new ProjectTask(document, record.Uid) {
+                LevelingDelay = delay,
+                IgnoreResourceCalendar = document.NativeInfo.Profile.HasExtendedRecords
+                    ? record.Boolean(ProjectNativeSchedulingProfile.IgnoreResourceCalendar) : null,
                 DisplayId = record.Integer(0x0b400017), Name = record.Text(0x0b40000e),
                 Wbs = record.Text(0x0b400010), Contact = record.Text(0x0b400070), IsNull = false,
                 PhysicalPercentComplete = record.Integer(0x0b40045f),
@@ -23,11 +32,18 @@ internal static partial class ProjectNativeCodec {
                 Start = record.Date(0x0b400023), Finish = record.Date(0x0b400024),
                 EarlyStart = record.Date(0x0b400025), EarlyFinish = record.Date(0x0b400026), LateStart = record.Date(0x0b400027), LateFinish = record.Date(0x0b400028),
                 FreeSlackMinutes = record.Integer(0x0b400015) / 10m, TotalSlackMinutes = record.Integer(0x0b400016) / 10m,
+                Stop = document.NativeInfo!.Profile.Version >= 9 ? record.Date(0x0b400064) : null,
+                Resume = document.NativeInfo.Profile.Version >= 9 ? record.Date(0x0b400063) : null,
                 ActualStart = record.Date(0x0b400029), ActualFinish = record.Date(0x0b40002a),
                 Deadline = record.Date(0x0b4001b5), ConstraintDate = record.Date(0x0b400012),
                 ConstraintType = (ProjectConstraintType?)record.Integer(0x0b400011), Type = (ProjectTaskType?)record.Integer(0x0b400080),
                 IsManual = document.NativeInfo!.Profile != ProjectNativeProfile.Mpp14 ? false : record.Boolean(0x0b400500),
                 IsActive = document.NativeInfo.Profile != ProjectNativeProfile.Mpp14 ? true : record.Boolean(0x0b4004ff), IsMilestone = record.Boolean(0x0b400018),
+                FixedCostAccrual = document.NativeInfo.Profile.HasExtendedRecords
+                    ? (ProjectCostAccrual?)record.Integer(0x0b4000c8) : null,
+                LevelingCanSplit = document.NativeInfo.Profile.HasExtendedRecords ? record.Boolean(0x0b4000fc) : null,
+                EarnedValueMethod = document.NativeInfo.Profile.HasExtendedRecords
+                    ? (ProjectEarnedValueMethod?)record.Integer(0x0b400462) : null,
                 IsCritical = record.Boolean(0x0b400013), EffortDriven = record.Boolean(0x0b400084),
                 Work = Work(record, 0x0b400000), ActualWork = Work(record, 0x0b400002), RemainingWork = Work(record, 0x0b400004),
                 Cost = record.Number(0x0b400005) / 100m, ActualCost = record.Number(0x0b400007) / 100m,
@@ -39,10 +55,9 @@ internal static partial class ProjectNativeCodec {
             int calendarId = record.Integer(0x0b400191) ?? -1;
             if (document.CalendarIndex.TryGetValue(calendarId, out var calendar)) task.Calendar = calendar;
             else if (calendarId > 0) task.SourceCalendarUid = calendarId;
-            if (record.Value(ProjectNativeTaskNotes.FieldId) is ProjectNativeValue note)
-                ProjectNativeTaskNotes.Read(document, task, note, token);
+            ProjectNativeNotes.ReadRecord(document, task, record, token);
             ReadTaskBaseline(document, record, task);
-            ReadCustomValues(document, record, task.CustomFields, true, token);
+            ReadCustomValues(document, record, definitions, task.CustomFields, true, token);
             if (document.TaskIndex.ContainsKey(task.Uid)) throw new InvalidDataException("Duplicate native task UID.");
             document.TaskIndex.Add(task.Uid, task); ordered.Add(task);
         }
@@ -73,25 +88,38 @@ internal static partial class ProjectNativeCodec {
         return document.NativeInfo!.Profile.Version <= 9 && !record.Integer(0x0b400019).HasValue && !record.Integer(0x0b400080).HasValue;
     }
 
+    private static readonly uint[] TaskBaselineStarts = { 0x1e2, 0x1ed, 0x1f8, 0x203, 0x20e, 0x220, 0x22b, 0x236, 0x241, 0x24c };
+
+    internal static (uint Work, uint Cost, uint Start, uint Finish, uint Duration, uint Format, uint FixedCost)
+        TaskBaselineFields(int number, ProjectNativeProfile profile) {
+        bool modern = profile.HasExtendedRecords;
+        if (number == 0) return (0x0b400001, 0x0b400006, 0x0b40002b, 0x0b40002c, 0x0b40001b, 0x0b4000b3,
+            modern ? 0x0b4001e0u : 0u);
+        uint first = 0x0b400000 | TaskBaselineStarts[number - 1];
+        return (first + 3, first + 2, first, first + 1, first + 5, first + 6, modern ? first + 7 : 0u);
+    }
+
     private static void ReadTaskBaseline(ProjectDocument document, ProjectNativeRecord record, ProjectTask task) {
-        var start = record.Date(0x0b40002b); var finish = record.Date(0x0b40002c); var work = Work(record, 0x0b400001);
-        var cost = record.Number(0x0b400006) / 100m;
-        var duration = Duration(record, 0x0b40001b, 0x0b4000b3, document);
-        if (start != null || finish != null || work != null || cost != null || duration != null) {
-            var baseline = task.Baselines.Add(); baseline.Number = 0; baseline.Start = start; baseline.Finish = finish;
-            baseline.Work = work; baseline.Cost = cost; baseline.Duration = duration;
-        }
-        var firstFields = new uint[] { 0x1e2, 0x1ed, 0x1f8, 0x203, 0x20e, 0x220, 0x22b, 0x236, 0x241, 0x24c };
-        for (int index = 0; index < firstFields.Length; index++) {
-            uint first = firstFields[index];
-            uint id = 0x0b400000 | first;
-            var extraStart = record.Date(id); var extraFinish = record.Date(id + 1);
-            var extraWork = Work(record, id + 3); var extraCost = record.Number(id + 2) / 100m;
-            var extraDuration = Duration(record, id + 5, id + 6, document);
-            if (extraStart == null && extraFinish == null && extraWork == null && extraCost == null && extraDuration == null) continue;
-            var item = task.Baselines.Add(); item.Number = index + 1;
-            item.Start = extraStart; item.Finish = extraFinish; item.Work = extraWork; item.Cost = extraCost;
-            item.Duration = extraDuration;
+        for (int number = 0; number <= TaskBaselineStarts.Length; number++) {
+            var ids = TaskBaselineFields(number, document.NativeInfo!.Profile);
+            var start = record.Date(ids.Start);
+            var finish = record.Date(ids.Finish);
+            var work = Work(record, ids.Work);
+            var cost = record.Number(ids.Cost) / 100m;
+            var duration = Duration(record, ids.Duration, ids.Format, document);
+            var fixedCost = ids.FixedCost == 0 ? null : record.Number(ids.FixedCost) / 100m;
+            // Slot zero has a fixed-width zero even without a baseline. Numbered slots have
+            // optional records whose presence distinguishes an explicit zero from absence.
+            if (start == null && finish == null && work == null && cost == null && duration == null &&
+                (fixedCost == null || number == 0 && fixedCost == 0m)) continue;
+            var item = task.Baselines.Add();
+            item.Number = number;
+            item.Start = start;
+            item.Finish = finish;
+            item.Work = work;
+            item.Cost = cost;
+            item.Duration = duration;
+            item.FixedCost = fixedCost;
         }
     }
 

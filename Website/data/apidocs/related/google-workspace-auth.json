@@ -1,3 +1,0 @@
-[
-  {"title":"Authenticate to Google Workspace","url":"/docs/google-workspace/authentication/","summary":"Create a GoogleWorkspaceSession in .NET from a service account, a short-lived access token, or existing Google APIs credentials.","kind":"guide","targets":["OfficeIMO.GoogleWorkspace.Auth.GoogleApis.GoogleApisCredentialSource","OfficeIMO.GoogleWorkspace.Auth.GoogleApis.GoogleInstalledApplicationAuthorization","OfficeIMO.GoogleWorkspace.Auth.GoogleApis.IGoogleWorkspaceTokenStore"]}
-]

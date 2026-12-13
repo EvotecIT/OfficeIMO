@@ -44,12 +44,16 @@ internal sealed partial class ProjectNativeTable {
         int count = meta.Int32(8);
         if (count < 0 || count > maxRecords)
             throw new InvalidDataException("Invalid native fixed record count.");
-        int stride = MetadataStride(meta, count, 9 + primaryMap.Length / 28 / 8);
-        MetadataWidth = stride;
-        if (count > 0 && (stride < 8 || stride > 4096)) throw new InvalidDataException("Native fixed metadata width is outside the qualified bounds.");
+        int primaryWidth = 9 + primaryMap.Length / 28 / 8;
+        int secondaryWidth = 9 + Fields.Values.Count(f => f.Secondary) / 8;
         byte[]? secondMetaBytes = OptionalStream("Fixed2Meta"), secondBytes = OptionalStream("Fixed2Data");
         var secondMeta = new ProjectNativeValue(secondMetaBytes ?? Array.Empty<byte>(), 0, secondMetaBytes?.Length ?? 0);
-        int secondStride = secondMetaBytes == null ? 9 + Fields.Values.Count(f => f.Secondary) / 8 : MetadataStride(secondMeta, count, 9 + Fields.Values.Count(f => f.Secondary) / 8);
+        if (_profile == ProjectNativeProfile.Mpp14 && table == "TBkndAssn" && secondMetaBytes != null)
+            TrimRepeatedAssignmentRows(ref meta, ref secondMeta, count, primaryWidth, secondaryWidth, fixedBytes.Length, secondBytes?.Length ?? 0, token);
+        int stride = MetadataStride(meta, count, primaryWidth);
+        MetadataWidth = stride;
+        if (count > 0 && (stride < 8 || stride > 4096)) throw new InvalidDataException("Native fixed metadata width is outside the qualified bounds.");
+        int secondStride = secondMetaBytes == null ? secondaryWidth : MetadataStride(secondMeta, count, secondaryWidth);
         SecondaryMetadataWidth = secondStride;
         if (secondMetaBytes != null && (secondMeta.Length < 16 || secondMeta.UInt32() != 0xfadfadba || secondMeta.Int32(8) != count || secondBytes == null ||
             (count == 0 ? secondMeta.Length != 16 : secondStride < 8 || secondStride > 4096)))
@@ -71,6 +75,41 @@ internal sealed partial class ProjectNativeTable {
             }
             Records.Add(new ProjectNativeRecord(this, index, data, recordMeta, second, secondFlags));
         }
+    }
+
+    // Project can compact the live rows on resave but leave old metadata after the declared
+    // count. Accept only repeated live offset pairs or fully identified deleted slots.
+    private static void TrimRepeatedAssignmentRows(ref ProjectNativeValue primary, ref ProjectNativeValue secondary,
+        int count, int width, int secondWidth, int primaryLength, int secondaryLength, CancellationToken token) {
+        if (count < 1 || secondary.Length < 16 || secondary.Int32(8) != count ||
+            (primary.Length - 16) % width != 0 || (secondary.Length - 16) % secondWidth != 0) return;
+        int rows = (primary.Length - 16) / width;
+        if (rows <= count || rows != (secondary.Length - 16) / secondWidth) return;
+        var live = new HashSet<(int, int)>();
+        for (int i = 0; i < rows; i++) {
+            token.ThrowIfCancellationRequested();
+            var offsets = (primary.Int32(20 + i * width), secondary.Int32(20 + i * secondWidth));
+            if (i < count) {
+                if ((primary.UInt16(16 + i * width) & 6) == 0) live.Add(offsets);
+            } else if (!live.Contains(offsets) && !IsDeletedAssignmentSlot(primary.Slice(16 + i * width, width),
+                secondary.Slice(16 + i * secondWidth, secondWidth), i, primaryLength, secondaryLength)) {
+                throw new InvalidDataException("Undeclared native assignment metadata points to additional data.");
+            }
+        }
+        primary = primary.Slice(0, 16 + count * width);
+        secondary = secondary.Slice(0, 16 + count * secondWidth);
+    }
+
+    // Project 2024 also retains deleted assignment slots in the tail. Require the exact
+    // empty bitmaps and matching physical slot in both streams before ignoring such a row.
+    private static bool IsDeletedAssignmentSlot(ProjectNativeValue first, ProjectNativeValue second, int index,
+        int primaryLength, int secondaryLength) {
+        if (first.Length != 34 || second.Length != 53 || first.Int32() != 2 || second.Int32() != 0 ||
+            first.Byte(8) != 1 || first.Int32(4) != 110L * index || second.Int32(4) != 48L * index ||
+            110L * (index + 1) > primaryLength || 48L * (index + 1) > secondaryLength) return false;
+        for (int i = 9; i < first.Length; i++) if (first.Byte(i) != 0) return false;
+        for (int i = 8; i < second.Length; i++) if (second.Byte(i) != 0) return false;
+        return true;
     }
 
     private int MetadataStride(ProjectNativeValue metadata, int count, int schemaWidth) {
