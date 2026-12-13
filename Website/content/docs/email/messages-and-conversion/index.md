@@ -10,7 +10,7 @@ cmdlets:
   - Open-OfficeEmail
   - Save-OfficeEmail
   - New-OfficeEmailReaderOptions
-  - New-OfficeEmailWriterOptions
+  - New-OfficeEmailSaveOptions
   - Convert-OfficeDocument
 commands:
   - officeimo convert
@@ -77,7 +77,7 @@ using OfficeIMO;
 using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("message.msg");
-var options = new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report };
+var options = new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report };
 EmailWriteResult converted = message.Save("message.eml", options);
 foreach (EmailDiagnostic diagnostic in converted.Diagnostics) {
     Console.WriteLine(diagnostic.Message);
@@ -102,7 +102,7 @@ await message.SaveAsync("message.msg", cancellationToken: cancellation.Token);
 ### PowerShell
 
 ```powershell
-$options = New-OfficeEmailWriterOptions -AllowLoss
+$options = New-OfficeEmailSaveOptions -AllowLoss
 $converted = Open-OfficeEmail -Path .\message.msg |
     Save-OfficeEmail -Path .\message.eml -Options $options -PassThru
 $converted.Diagnostics
@@ -152,7 +152,7 @@ using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("meeting.msg");
 
-var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 EmailWriteResult result = writer.Write(message, "meeting.eml", EmailFileFormat.Eml);
 
 foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
@@ -163,7 +163,7 @@ foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
 ### PowerShell
 
 ```powershell
-$options = New-OfficeEmailWriterOptions -AllowLoss
+$options = New-OfficeEmailSaveOptions -AllowLoss
 Open-OfficeEmail -Path .\meeting.msg | Save-OfficeEmail -Path .\meeting.eml -Options $options -PassThru
 ```
 

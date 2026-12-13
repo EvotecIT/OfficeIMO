@@ -45,7 +45,7 @@ public sealed class EmlxPartialMessageRecoveryTests {
                 outstanding = source.OpenRead();
                 Assert.Equal(first, Read(item.Document.Attachments[0]));
                 Assert.Equal(second, Read(item.Document.Attachments[1]));
-                byte[] portable = new EmailDocumentWriter(new EmailWriterOptions {
+                byte[] portable = new EmailDocumentWriter(new EmailSaveOptions {
                     LossPolicy = OfficeLossPolicy.Report
                 }).ToBytes(item.Document, EmailFileFormat.Eml);
                 using EmailReadResult exported = new EmailDocumentReader().ReadDocument(portable);

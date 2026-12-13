@@ -20,7 +20,7 @@ public sealed class BibliographyIoAndSafetyTests {
     public void EndNote_xml_declaration_matches_selected_encoding_and_reopens_from_bytes() {
         var document = new BibliographyDocument(BibliographyFormat.EndNoteXml);
         document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Unicode Łódź" });
-        var options = new BibliographyWriteOptions { Format = BibliographyFormat.EndNoteXml, Mode = BibliographyWriterMode.Canonical, Encoding = new UnicodeEncoding(false, true, true) };
+        var options = new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml, Mode = BibliographyWriterMode.Canonical, Encoding = new UnicodeEncoding(false, true, true) };
 
         BibliographyWriteResult result = document.Write(options);
         BibliographyReadResult reopened = BibliographyDocument.Load(new MemoryStream(result.Bytes), BibliographyFormat.EndNoteXml);
@@ -42,7 +42,7 @@ public sealed class BibliographyIoAndSafetyTests {
     public async Task Stream_saves_replace_seekable_contents_and_rewind() {
         var document = new BibliographyDocument(BibliographyFormat.CslJson);
         document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Replacement" });
-        var options = new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical };
+        var options = new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical };
 
         using var syncStream = new MemoryStream();
         syncStream.Write(new byte[4096], 0, 4096);
@@ -142,11 +142,11 @@ public sealed class BibliographyIoAndSafetyTests {
         var document = new BibliographyDocument(BibliographyFormat.CslJson);
         document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "invalid\u0001xml" });
 
-        BibliographyConversionLossException xml = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographyWriteOptions { Format = BibliographyFormat.EndNoteXml, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
+        BibliographyConversionLossException xml = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
         Assert.Contains(xml.Report.Diagnostics, diagnostic => diagnostic.Code == "BIBCONV210");
 
         document.Items[0].Title = "unbalanced { brace";
-        BibliographyConversionLossException bib = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographyWriteOptions { Format = BibliographyFormat.BibLatex, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
+        BibliographyConversionLossException bib = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Format = BibliographyFormat.BibLatex, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
         Assert.Contains(bib.Report.Diagnostics, diagnostic => diagnostic.Code == "BIBCONV211");
     }
 

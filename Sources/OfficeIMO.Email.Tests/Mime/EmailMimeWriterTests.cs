@@ -44,7 +44,7 @@ public sealed class EmailMimeWriterTests {
         byte[] source = Encoding.ASCII.GetBytes("Subject: raw\n\nbody\n");
         EmailReaderOptions readerOptions = new EmailReaderOptions(preserveRawSource: true);
         EmailDocument document = new EmailDocumentReader(readerOptions).ReadDocument(source).Document;
-        EmailDocumentWriter writer = new EmailDocumentWriter(new EmailWriterOptions { PreserveRawSource = true });
+        EmailDocumentWriter writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
 
         byte[] result = writer.ToBytes(document);
 
@@ -66,7 +66,7 @@ public sealed class EmailMimeWriterTests {
             Content = Encoding.UTF8.GetBytes("attachment edit"),
             Length = Encoding.UTF8.GetByteCount("attachment edit")
         });
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { PreserveRawSource = true });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
 
         byte[] result = writer.ToBytes(document, EmailFileFormat.Eml, out EmailWriteResult writeResult);
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(result).Document;
@@ -124,7 +124,7 @@ public sealed class EmailMimeWriterTests {
         var document = new EmailDocument { Subject = "line length" };
         document.Body.Text = new string('x', 120);
 
-        byte[] bytes = new EmailDocumentWriter(new EmailWriterOptions { Base64LineLength = 20 })
+        byte[] bytes = new EmailDocumentWriter(new EmailSaveOptions { Base64LineLength = 20 })
             .ToBytes(document);
         string[] lines = Encoding.ASCII.GetString(bytes).Split(new[] { "\r\n" }, StringSplitOptions.None);
         int bodyStart = Array.IndexOf(lines, string.Empty) + 1;
@@ -231,7 +231,7 @@ public sealed class EmailMimeWriterTests {
         document.Headers.Add(new EmailHeader("Received", received, received));
         document.Headers.Add(new EmailHeader("DKIM-Signature", signature, signature));
 
-        byte[] bytes = new EmailDocumentWriter(new EmailWriterOptions {
+        byte[] bytes = new EmailDocumentWriter(new EmailSaveOptions {
             SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup
         }).ToBytes(document);
         string eml = Encoding.ASCII.GetString(bytes);
@@ -295,12 +295,12 @@ public sealed class EmailMimeWriterTests {
         source.Body.Text = "body";
         source.MessageMetadata.InternetReferences = "<root@example.test> <parent@example.test>";
         source.MessageMetadata.InReplyToId = "<parent@example.test>";
-        byte[] msg = new EmailDocumentWriter(new EmailWriterOptions {
+        byte[] msg = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).ToBytes(source, EmailFileFormat.OutlookMsg);
         EmailDocument retained = new EmailDocumentReader().ReadDocument(msg).Document;
 
-        byte[] emlBytes = new EmailDocumentWriter(new EmailWriterOptions {
+        byte[] emlBytes = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).ToBytes(retained, EmailFileFormat.Eml);
         string eml = Encoding.ASCII.GetString(emlBytes);

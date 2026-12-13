@@ -47,7 +47,7 @@ internal static partial class MimeWriter {
                 if (read == 0) break;
                 total = checked(total + read);
                 if (total > maximumInputBytes) {
-                    throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes), total, maximumInputBytes);
+                    throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), total, maximumInputBytes);
                 }
                 buffer.Write(chunk, 0, read);
             }
@@ -117,7 +117,7 @@ internal static partial class MimeWriter {
                 count += read;
                 total = checked(total + read);
                 if (total > maximumInputBytes) {
-                    throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes),
+                    throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes),
                         total, maximumInputBytes);
                 }
             }

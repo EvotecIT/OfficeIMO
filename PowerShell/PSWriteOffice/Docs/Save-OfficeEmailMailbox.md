@@ -11,7 +11,7 @@ Saves a native mbox mailbox with output diagnostics.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeEmailMailbox [-Path] <string> -Document <EmailMailbox> [-Options <EmailMailboxWriterOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeEmailMailbox [-Path] <string> -Document <EmailMailbox> [-Options <EmailMailboxSaveOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,7 +21,7 @@ Saves a native mbox mailbox with output diagnostics.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeEmailMailboxWriterOptions -Variant Mboxrd
+PS> $options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
 $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -PassThru
 ```
 
@@ -48,7 +48,7 @@ Accept wildcard characters: False
 Optional mailbox variant, envelope, and output limits.
 
 ```yaml
-Type: EmailMailboxWriterOptions
+Type: EmailMailboxSaveOptions
 Parameter Sets: Document
 Aliases: None
 Possible values:

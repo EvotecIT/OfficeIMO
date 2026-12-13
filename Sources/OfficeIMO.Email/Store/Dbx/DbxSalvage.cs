@@ -414,8 +414,8 @@ internal sealed class DbxSalvage {
             try {
                 if (format == EmailFileFormat.Eml && chain.Bytes > _options.WriterOptions.MaxOutputBytes) {
                     diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_ITEM_LIMIT",
-                        "The recovered message is larger than " + nameof(EmailWriterOptions.MaxOutputBytes) + ".",
-                        EmailStoreDiagnosticSeverity.Error, id, "salvage", null, nameof(EmailWriterOptions.MaxOutputBytes),
+                        "The recovered message is larger than " + nameof(EmailSaveOptions.MaxOutputBytes) + ".",
+                        EmailStoreDiagnosticSeverity.Error, id, "salvage", null, nameof(EmailSaveOptions.MaxOutputBytes),
                         chain.Bytes, _options.WriterOptions.MaxOutputBytes, EmailDiagnosticDisposition.Skipped,
                         EmailDataLossRisk.Confirmed, "Raise MaxOutputBytes to write this message."));
                 } else if (format == EmailFileFormat.Eml) {

@@ -4,14 +4,14 @@ Module Name: PSWriteOffice
 online version: https://github.com/EvotecIT/OfficeIMO
 schema: 2.0.0
 ---
-# New-OfficeEmailMailboxWriterOptions
+# New-OfficeEmailMailboxSaveOptions
 ## SYNOPSIS
 Creates deterministic mbox writer settings through ordinary PowerShell parameters.
 
 ## SYNTAX
 ### Options (Default)
 ```powershell
-New-OfficeEmailMailboxWriterOptions [-MessageOptions <EmailWriterOptions>] [-Variant <MboxVariant>] [<CommonParameters>]
+New-OfficeEmailMailboxSaveOptions [-MessageOptions <EmailSaveOptions>] [-Variant <MboxVariant>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,8 +21,8 @@ Creates deterministic mbox writer settings through ordinary PowerShell parameter
 
 ### EXAMPLE 1
 ```powershell
-PS> $messageOptions = New-OfficeEmailWriterOptions -IncludeBccHeader
-$options = New-OfficeEmailMailboxWriterOptions -MessageOptions $messageOptions -Variant Mboxo
+PS> $messageOptions = New-OfficeEmailSaveOptions -IncludeBccHeader
+$options = New-OfficeEmailMailboxSaveOptions -MessageOptions $messageOptions -Variant Mboxo
 $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -PassThru
 ```
 
@@ -33,7 +33,7 @@ $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -PassT
 Settings for each message. Their loss and file conflict settings apply to the whole mailbox.
 
 ```yaml
-Type: EmailWriterOptions
+Type: EmailSaveOptions
 Parameter Sets: Options
 Aliases: None
 Possible values:
@@ -66,11 +66,11 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `OfficeIMO.Email.EmailWriterOptions`
+- `OfficeIMO.Email.EmailSaveOptions`
 
 ## OUTPUTS
 
-- `OfficeIMO.Email.EmailMailboxWriterOptions`
+- `OfficeIMO.Email.EmailMailboxSaveOptions`
 
 ## RELATED LINKS
 

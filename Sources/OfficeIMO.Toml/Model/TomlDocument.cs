@@ -31,11 +31,11 @@ public sealed partial class TomlDocument : IDisposable {
         _root = new TomlTable(this, TomlTableKind.Root) { _state = TomlNodeState.Loaded };
     }
 
-    /// <summary>Creates an empty document in memory. Save it with <see cref="Save(string)"/> or <see cref="Save(Stream)"/>.</summary>
+    /// <summary>Creates an empty document in memory. Save it with <see cref="Save(string, TomlSaveOptions?, System.Threading.CancellationToken)"/> or <see cref="Save(Stream, TomlSaveOptions?, System.Threading.CancellationToken)"/>.</summary>
     public static TomlDocument Create() => new TomlDocument(string.Empty, byteOrderMark: false, filePath: null);
 
     /// <summary>
-    /// Creates an empty document that <see cref="Save()"/> writes to <paramref name="path"/>. Nothing is written until
+    /// Creates an empty document that <see cref="Save(TomlSaveOptions?, System.Threading.CancellationToken)"/> writes to <paramref name="path"/>. Nothing is written until
     /// it is saved.
     /// </summary>
     /// <param name="path">The file the document saves to.</param>
@@ -45,7 +45,7 @@ public sealed partial class TomlDocument : IDisposable {
     }
 
     /// <summary>
-    /// Gets the full path of the file the document was loaded from, created for or last saved to, which <see cref="Save()"/>
+    /// Gets the full path of the file the document was loaded from, created for or last saved to, which <see cref="Save(TomlSaveOptions?, System.Threading.CancellationToken)"/>
     /// writes; <see langword="null"/> for parsed or stream documents not yet saved to a file.
     /// </summary>
     public string? FilePath { get; private set; }

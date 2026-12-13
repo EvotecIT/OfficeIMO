@@ -437,11 +437,11 @@ public sealed class EmailMimeReaderTests {
         EmailDocument source = new EmailDocumentReader().ReadDocument(eml).Document;
 
         EmailDocument stored = new EmailDocumentReader().ReadDocument(
-            new EmailDocumentWriter(new EmailWriterOptions {
+            new EmailDocumentWriter(new EmailSaveOptions {
                 LossPolicy = OfficeLossPolicy.Report
             }).ToBytes(source, EmailFileFormat.OutlookMsg)).Document;
         string regenerated = Encoding.UTF8.GetString(
-            new EmailDocumentWriter(new EmailWriterOptions {
+            new EmailDocumentWriter(new EmailSaveOptions {
                 LossPolicy = OfficeLossPolicy.Report
             }).ToBytes(stored, EmailFileFormat.Eml));
 

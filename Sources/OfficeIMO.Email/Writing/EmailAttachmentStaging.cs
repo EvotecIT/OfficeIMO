@@ -34,7 +34,7 @@ internal sealed class EmailAttachmentStaging : IDisposable {
     private async Task StageDocumentAsync(EmailDocument document, ISet<EmailDocument> visited,
         long maximumBytes, MutableLong totalBytes, CancellationToken cancellationToken, Action<int>? bytesRead,
         int depth, int maxDepth, MutableLong attachmentCount, int maxAttachments, bool includeTaskPayload) {
-        if (depth > maxDepth) throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxNestedMessageDepth), depth, maxDepth);
+        if (depth > maxDepth) throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxNestedMessageDepth), depth, maxDepth);
         if (!visited.Add(document)) return;
         IEnumerable<EmailAttachment> attachments = includeTaskPayload
             ? OutlookTaskCommunicationAttachmentProjection.GetAttachmentsForPreflight(document) : document.Attachments;
@@ -52,7 +52,7 @@ internal sealed class EmailAttachmentStaging : IDisposable {
 
             long? declaredLength = attachment.ContentSource.Length;
             if (declaredLength.HasValue && declaredLength.Value > maximumBytes - totalBytes.Value) {
-                throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes),
+                throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes),
                     checked(totalBytes.Value + declaredLength.Value), maximumBytes);
             }
 
@@ -75,7 +75,7 @@ internal sealed class EmailAttachmentStaging : IDisposable {
                     stagedLength = checked(stagedLength + read);
                     long aggregate = checked(totalBytes.Value + stagedLength);
                     if (aggregate > maximumBytes) {
-                        throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes),
+                        throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes),
                             aggregate, maximumBytes);
                     }
                     await output.WriteAsync(buffer, 0, read, cancellationToken).ConfigureAwait(false);

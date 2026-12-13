@@ -3,9 +3,9 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Bibliography;
 
 internal static class BibliographyWriter {
-    internal static BibliographyWriteResult Write(BibliographyDocument document, BibliographyWriteOptions? options, CancellationToken cancellationToken) {
+    internal static BibliographyWriteResult Write(BibliographyDocument document, BibliographySaveOptions? options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(document);
-        options = BibliographyWriteOptions.Snapshot(options);
+        options = BibliographySaveOptions.Snapshot(options);
         cancellationToken.ThrowIfCancellationRequested();
         BibliographyFormat format = options.Format ?? document.SourceFormat;
         var report = new BibliographyConversionReport();

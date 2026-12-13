@@ -8,7 +8,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <example>
 ///   <summary>Save a message and report accepted loss.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$options = New-OfficeEmailWriterOptions -AllowLoss
+///   <code>$options = New-OfficeEmailSaveOptions -AllowLoss
 /// $message | Save-OfficeEmail -Path .\Message.eml -Options $options -PassThru</code>
 /// </example>
 [Cmdlet(VerbsData.Save, "OfficeEmail", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
@@ -28,7 +28,7 @@ public sealed class SaveOfficeEmailCommand : OfficeMutationCmdlet {
 
     /// <summary>Optional preservation, projection, encoding, and output limits.</summary>
     [Parameter]
-    public EmailWriterOptions? Options { get; set; }
+    public EmailSaveOptions? Options { get; set; }
 
     private EmailStoreEmlxWriterOptions CreateEmlxOptions() {
         if (Options == null) return new EmailStoreEmlxWriterOptions();

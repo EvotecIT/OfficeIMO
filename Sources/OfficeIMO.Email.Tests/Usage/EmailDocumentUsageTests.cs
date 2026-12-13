@@ -64,7 +64,7 @@ public sealed class EmailDocumentUsageTests {
             File.WriteAllBytes(asynchronousPath, existingContent);
             var document = new EmailDocument { Subject = "Conflict policy" };
 
-            var keepExisting = new EmailWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail };
+            var keepExisting = new EmailSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail };
             Assert.Throws<IOException>(() =>
                 document.Save(synchronousPath, keepExisting));
             await Assert.ThrowsAsync<IOException>(() =>
@@ -93,7 +93,7 @@ public sealed class EmailDocumentUsageTests {
             var document = new EmailDocument { Subject = "Invalid conflict policy" };
 
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                document.Save(outputPath, new EmailWriterOptions { FileConflict = (OfficeFileConflictPolicy)42 }));
+                document.Save(outputPath, new EmailSaveOptions { FileConflict = (OfficeFileConflictPolicy)42 }));
 
             Assert.False(File.Exists(outputPath));
         } finally {
@@ -106,7 +106,7 @@ public sealed class EmailDocumentUsageTests {
         string directory = CreateTempDirectory();
         try {
             var document = new EmailDocument { Subject = "Source compatibility" };
-            var options = new EmailWriterOptions();
+            var options = new EmailSaveOptions();
             CancellationToken cancellationToken = default;
 
             Assert.Throws<NotSupportedException>(() =>

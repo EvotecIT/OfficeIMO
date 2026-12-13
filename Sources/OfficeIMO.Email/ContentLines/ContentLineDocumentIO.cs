@@ -32,7 +32,7 @@ internal static class ContentLineDocumentIO {
             nameof(ContentLineReaderOptions.MaxInputBytes), cancellationToken);
     }
 
-    internal static void Write(string filePath, Func<ContentLineWriterOptions, byte[]> serialize, ContentLineWriterOptions options) {
+    internal static void Write(string filePath, Func<ContentLineSaveOptions, byte[]> serialize, ContentLineSaveOptions options) {
         ArgumentNullException.ThrowIfNull(filePath);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(options.FileConflict, nameof(options.FileConflict), filePath);
         byte[] bytes = serialize(options);
@@ -40,7 +40,7 @@ internal static class ContentLineDocumentIO {
         ReportCompleted(options, bytes, Path.GetFullPath(filePath));
     }
 
-    internal static void Write(Stream stream, Func<ContentLineWriterOptions, byte[]> serialize, ContentLineWriterOptions options) {
+    internal static void Write(Stream stream, Func<ContentLineSaveOptions, byte[]> serialize, ContentLineSaveOptions options) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
         byte[] bytes = serialize(options);
@@ -48,8 +48,8 @@ internal static class ContentLineDocumentIO {
         ReportCompleted(options, bytes, null);
     }
 
-    internal static async Task WriteAsync(string filePath, Func<ContentLineWriterOptions, byte[]> serialize,
-        ContentLineWriterOptions options, CancellationToken cancellationToken) {
+    internal static async Task WriteAsync(string filePath, Func<ContentLineSaveOptions, byte[]> serialize,
+        ContentLineSaveOptions options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(filePath);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(options.FileConflict, nameof(options.FileConflict), filePath);
         byte[] bytes = serialize(options);
@@ -57,8 +57,8 @@ internal static class ContentLineDocumentIO {
         ReportCompleted(options, bytes, Path.GetFullPath(filePath));
     }
 
-    internal static async Task WriteAsync(Stream stream, Func<ContentLineWriterOptions, byte[]> serialize,
-        ContentLineWriterOptions options, CancellationToken cancellationToken) {
+    internal static async Task WriteAsync(Stream stream, Func<ContentLineSaveOptions, byte[]> serialize,
+        ContentLineSaveOptions options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
         byte[] bytes = serialize(options);
@@ -66,6 +66,6 @@ internal static class ContentLineDocumentIO {
         ReportCompleted(options, bytes, null);
     }
 
-    private static void ReportCompleted(ContentLineWriterOptions options, byte[] bytes, string? path) =>
+    private static void ReportCompleted(ContentLineSaveOptions options, byte[] bytes, string? path) =>
         options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, destinationPath: path, completedBytes: bytes.LongLength));
 }

@@ -394,40 +394,19 @@ public sealed partial class RtfDocument {
 
     internal string WriteRtf(RtfSaveOptions? options = null) => RtfDocumentWriter.Write(this, options ?? new RtfSaveOptions());
 
-    /// <summary>Serializes the document to encoded RTF bytes, observing cancellation while the RTF is written.</summary>
-    /// <remarks>Combine cancellation with <see cref="RtfSaveOptions.MaxCharacters"/> to bound the work spent on untrusted content.</remarks>
-    public byte[] ToBytes(RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        RtfSaveOptions effective = RtfSaveOptions.CreateEffective(options);
-        return OfficeOutputBytes.Check(Encode(effective, cancellationToken), effective);
-    }
-
     /// <summary>Serializes the document to an encoded RTF memory stream.</summary>
     public MemoryStream ToStream(RtfSaveOptions? options = null) => new MemoryStream(ToBytes(options));
 
-    /// <summary>Saves the document to an RTF file.</summary>
-    public void Save(string path, RtfSaveOptions? options = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        RtfSaveOptions effective = RtfSaveOptions.CreateEffective(options);
-        string fullPath = Path.GetFullPath(path);
-        OfficeOutputBytes.ToPath(fullPath, EncodeFile(effective, CancellationToken.None), effective);
-        FilePath = fullPath;
-    }
-
-    /// <summary>Saves the document to an RTF stream without closing the stream.</summary>
-    public void Save(Stream stream, RtfSaveOptions? options = null) {
-        RtfSaveOptions effective = RtfSaveOptions.CreateEffective(options);
-        OfficeOutputBytes.ToStream(stream, Encode(effective, CancellationToken.None), effective);
-    }
-
-    private byte[] Encode(RtfSaveOptions effective, CancellationToken cancellationToken) {
-        string text = WriteNormalized(effective, cancellationToken, out _);
+    private byte[] Encode(RtfSaveOptions effective, OfficeSaveReport saved, CancellationToken cancellationToken) {
+        string text = WriteNormalized(effective, cancellationToken, out RtfConversionReport written);
+        saved.Add(written.Diagnostics);
         cancellationToken.ThrowIfCancellationRequested();
-        return OfficeOutputBytes.Encode(text, effective.EffectiveEncoding, effective, "RTF");
+        return OfficeOutputBytes.Encode(text, effective.EffectiveEncoding, effective, "RTF", saved);
     }
 
     // A file also gets the encoding's byte-order mark.
-    private byte[] EncodeFile(RtfSaveOptions effective, CancellationToken cancellationToken) {
-        byte[] content = Encode(effective, cancellationToken);
+    private byte[] EncodeFile(RtfSaveOptions effective, OfficeSaveReport saved, CancellationToken cancellationToken) {
+        byte[] content = Encode(effective, saved, cancellationToken);
         byte[] preamble = effective.EffectiveEncoding.GetPreamble();
         if (preamble.Length == 0) return content;
 

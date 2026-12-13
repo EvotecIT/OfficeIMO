@@ -61,7 +61,7 @@ public sealed class OutlookDesktopOracleTests {
             ? Assert.Single(session.EnumerateItems().Select(reference => session.ReadItem(reference).Document),
                 item => item.Subject == Text(expected, "Subject"))
             : read.Document;
-        byte[] mime = source.ToBytes(EmailFileFormat.Eml, new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+        byte[] mime = source.ToBytes(EmailFileFormat.Eml, new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using EmailReadResult reopened = new EmailDocumentReader().ReadDocument(mime);
         Assert.Equal(Text(expected, "Subject"), reopened.Document.Subject);
         Assert.Equal(Normalize(Text(expected, "Body")), Normalize(reopened.Document.Body.Text));
@@ -83,7 +83,7 @@ public sealed class OutlookDesktopOracleTests {
         EmailStoreFolderInfo folder = Assert.Single(session.Folders, item => item.Name == folderName);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems(), item => item.FolderId == folder.Id);
         EmailDocument item = session.ReadItem(reference).Document;
-        byte[] msg = item.ToBytes(EmailFileFormat.OutlookMsg, new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+        byte[] msg = item.ToBytes(EmailFileFormat.OutlookMsg, new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using EmailReadResult reopened = new EmailDocumentReader().ReadDocument(msg);
         AssertItem(expected, reopened.Document, MailObservations(manifest));
     }

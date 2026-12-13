@@ -40,9 +40,9 @@ public sealed class ContentLineReaderOptions {
 /// <summary>Settings for writing iCalendar and vCard documents.</summary>
 /// <remarks>The document is already in content-line form, so writing it loses nothing and <see cref="OfficeOutputOptions.LossPolicy"/> has no effect.</remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class ContentLineWriterOptions : OfficeOutputOptions {
+public sealed class ContentLineSaveOptions : OfficeOutputOptions {
     /// <summary>Creates writer options with the RFC-compatible defaults: UTF-8, lines folded at 75 octets and at most 16 MiB.</summary>
-    public ContentLineWriterOptions() {
+    public ContentLineSaveOptions() {
         LossPolicy = OfficeLossPolicy.Fail;
         MaxOutputBytes = 16L * 1024L * 1024L;
     }
@@ -54,11 +54,11 @@ public sealed class ContentLineWriterOptions : OfficeOutputOptions {
     public Encoding Encoding { get; set; } = new UTF8Encoding(false);
 
     /// <summary>Creates an independent copy.</summary>
-    public ContentLineWriterOptions Clone() => (ContentLineWriterOptions)CloneCore();
+    public ContentLineSaveOptions Clone() => (ContentLineSaveOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new ContentLineWriterOptions { FoldAtOctets = FoldAtOctets, Encoding = Encoding };
+        var copy = new ContentLineSaveOptions { FoldAtOctets = FoldAtOctets, Encoding = Encoding };
         CopyOutputOptionsTo(copy);
         return copy;
     }
@@ -71,8 +71,8 @@ public sealed class ContentLineWriterOptions : OfficeOutputOptions {
     }
 
     /// <summary>The validated copy one save works with.</summary>
-    internal static ContentLineWriterOptions Snapshot(ContentLineWriterOptions? options) {
-        ContentLineWriterOptions copy = options?.Clone() ?? new ContentLineWriterOptions();
+    internal static ContentLineSaveOptions Snapshot(ContentLineSaveOptions? options) {
+        ContentLineSaveOptions copy = options?.Clone() ?? new ContentLineSaveOptions();
         copy.Validate();
         return copy;
     }

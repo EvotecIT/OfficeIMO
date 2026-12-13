@@ -39,7 +39,7 @@ public sealed class BibliographyCodecContractTests {
         BibliographyDocument document = BibliographyDocument.Load(Fixture(fileName), format).Document;
         Assert.Single(document.Items);
         document.Items[0].Title = "Edited citation title";
-        var options = new BibliographyWriteOptions { Format = format, Mode = BibliographyWriterMode.Canonical, NewLine = "\n", LossPolicy = OfficeLossPolicy.Fail };
+        var options = new BibliographySaveOptions { Format = format, Mode = BibliographyWriterMode.Canonical, NewLine = "\n", LossPolicy = OfficeLossPolicy.Fail };
 
         BibliographyWriteResult first = document.Write(options);
         BibliographyWriteResult second = document.Write(options);
@@ -64,7 +64,7 @@ public sealed class BibliographyCodecContractTests {
     public void New_document_writes_and_reopens_in_every_format(BibliographyFormat format) {
         BibliographyDocument document = CreateDocument();
 
-        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Format = format, Mode = BibliographyWriterMode.Canonical });
+        BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Format = format, Mode = BibliographyWriterMode.Canonical });
         BibliographyReadResult reopened = BibliographyDocument.Parse(written.Content, format);
 
         Assert.False(reopened.HasErrors);
@@ -78,7 +78,7 @@ public sealed class BibliographyCodecContractTests {
     [MemberData(nameof(ConversionMatrix))]
     public void Every_source_format_converts_deterministically_and_reopens(string fileName, BibliographyFormat sourceFormat, BibliographyFormat destinationFormat) {
         BibliographyDocument source = BibliographyDocument.Load(Fixture(fileName), sourceFormat).Document;
-        var options = new BibliographyWriteOptions { Format = destinationFormat, Mode = BibliographyWriterMode.Canonical };
+        var options = new BibliographySaveOptions { Format = destinationFormat, Mode = BibliographyWriterMode.Canonical };
 
         BibliographyWriteResult first = source.Write(options);
         BibliographyWriteResult second = source.Write(options);
@@ -97,7 +97,7 @@ public sealed class BibliographyCodecContractTests {
         document.Items[0].Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Submitted, Year = 2023 });
         document.Items[0].NativeFields.Add(new BibliographyNativeField(BibliographyFormat.CslJson, "x-private", "value", "{\"nested\":true}"));
 
-        BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographyWriteOptions {
+        BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions {
             Format = BibliographyFormat.Ris,
             Mode = BibliographyWriterMode.Canonical,
             LossPolicy = OfficeLossPolicy.Fail
@@ -126,7 +126,7 @@ public sealed class BibliographyCodecContractTests {
         BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"x\",\"type\":\"book\",\"author\":[{\"literal\":\"Team\",\"ORCID\":\"id\"}],\"issued\":{\"date-parts\":[[2025]],\"circa\":true},\"x-data\":{\"a\":[1,true]}}]", BibliographyFormat.CslJson).Document;
         document.Items[0].Title = "Changed";
 
-        string output = document.Write(new BibliographyWriteOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical }).Content;
+        string output = document.Write(new BibliographySaveOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical }).Content;
 
         using System.Text.Json.JsonDocument json = System.Text.Json.JsonDocument.Parse(output);
         System.Text.Json.JsonElement root = json.RootElement[0];
@@ -156,7 +156,7 @@ public sealed class BibliographyCodecContractTests {
             document.Items[0].Title = "Changed";
         }
 
-        BibliographyWriteResult result = document.Write(new BibliographyWriteOptions { Format = format, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
+        BibliographyWriteResult result = document.Write(new BibliographySaveOptions { Format = format, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = BibliographyDocument.Parse(result.Content, format).Document.Items[0];
 
         Assert.Equal(BibliographyItemType.Unknown, reopened.Type);
@@ -168,7 +168,7 @@ public sealed class BibliographyCodecContractTests {
         BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"range\",\"type\":\"book\",\"issued\":{\"date-parts\":[[2024,1,2],[2025,3,4]]}}]", BibliographyFormat.CslJson).Document;
         document.Items[0].Title = "Edited range";
 
-        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
+        BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyDate date = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items[0].Dates);
 
         Assert.Equal(2024, date.Year); Assert.Equal(1, date.Month); Assert.Equal(2, date.Day);
@@ -179,7 +179,7 @@ public sealed class BibliographyCodecContractTests {
     public void Date_range_reports_loss_for_destination_without_exact_range_contract() {
         BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"range\",\"type\":\"book\",\"issued\":{\"date-parts\":[[2024],[2025]]}}]", BibliographyFormat.CslJson).Document;
 
-        BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographyWriteOptions { Format = BibliographyFormat.BibTex, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
+        BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Format = BibliographyFormat.BibTex, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
         Assert.Contains(exception.Report.Diagnostics, diagnostic => diagnostic.Code == "BIBCONV219");
     }
@@ -196,8 +196,8 @@ public sealed class BibliographyCodecContractTests {
         document.Items.Add(new BibliographyItem { Type = BibliographyItemType.Book, Title = "First" });
         document.Items.Add(new BibliographyItem { Type = BibliographyItemType.Book, Title = "Second" });
 
-        BibliographyWriteResult first = document.Write(new BibliographyWriteOptions { Format = format, Mode = BibliographyWriterMode.Canonical });
-        BibliographyWriteResult second = document.Write(new BibliographyWriteOptions { Format = format, Mode = BibliographyWriterMode.Canonical });
+        BibliographyWriteResult first = document.Write(new BibliographySaveOptions { Format = format, Mode = BibliographyWriterMode.Canonical });
+        BibliographyWriteResult second = document.Write(new BibliographySaveOptions { Format = format, Mode = BibliographyWriterMode.Canonical });
         string[] keys = BibliographyDocument.Parse(first.Content, format).Document.Items.Select(static item => item.Key).ToArray();
 
         Assert.Equal(first.Bytes, second.Bytes);
@@ -211,7 +211,7 @@ public sealed class BibliographyCodecContractTests {
         document.Items.Add(new BibliographyItem { Key = "duplicate", Type = BibliographyItemType.Book, Title = "First" });
         document.Items.Add(new BibliographyItem { Key = "duplicate", Type = BibliographyItemType.Book, Title = "Second" });
 
-        BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
+        BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
         Assert.Equal(2, exception.Report.Diagnostics.Count(diagnostic => diagnostic.Code == "BIBCONV216"));
     }
@@ -221,7 +221,7 @@ public sealed class BibliographyCodecContractTests {
         BibliographyDocument document = BibliographyDocument.Parse("PMID- 1\nPT  - Randomized Controlled Trial\nTI  - Original\n", BibliographyFormat.Nbib).Document;
         document.Items[0].Title = "Edited";
 
-        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Format = BibliographyFormat.Nbib, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
+        BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Format = BibliographyFormat.Nbib, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Nbib).Document.Items);
 
         Assert.Contains(reopened.NativeFields, field => field.Name == "PT" && field.Value == "Randomized Controlled Trial");

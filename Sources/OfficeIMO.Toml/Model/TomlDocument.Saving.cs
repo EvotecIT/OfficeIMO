@@ -7,11 +7,12 @@ public sealed partial class TomlDocument {
     private static readonly byte[] Utf8Bom = { 0xEF, 0xBB, 0xBF };
 
     /// <summary>Saves the document to the file it was loaded from or created for.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A TOML save drops nothing.</returns>
     /// <exception cref="InvalidOperationException">The document was parsed from text or a stream and has no file path.</exception>
-    public void Save() {
-        if (FilePath is null) throw new InvalidOperationException("The document has no file path; save it with Save(path) or Save(stream).");
-        Save(FilePath);
-    }
+    public OfficeConversionReport Save(TomlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(FilePath ?? throw new InvalidOperationException("The document has no file path; pass a path or a stream."), options, cancellationToken);
 
     /// <summary>
     /// Saves the document to a file as UTF-8, with a byte-order mark when the input had one, and makes the file its
@@ -19,46 +20,95 @@ public sealed partial class TomlDocument {
     /// document reproduces the loaded bytes exactly.
     /// </summary>
     /// <param name="path">The file to create or overwrite.</param>
-    public void Save(string path) {
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A TOML save drops nothing.</returns>
+    public OfficeConversionReport Save(string path, TomlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        var saved = new OfficeSaveReport("TOML");
+        TomlSaveOptions effective = TomlSaveOptions.Snapshot(options);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(OfficeOutputOptions.FileConflict));
         string fullPath = Path.GetFullPath(path);
         List<TomlTextSegment> segments = TomlRendering.Collect(this);
-        OfficeFileCommit.Write(fullPath, stream => Write(stream, segments));
+        OfficeFileCommit.Write(fullPath, stream => {
+            using var limited = new OfficeLimitedWriteStream(stream, effective.MaxOutputBytes, leaveOpen: true);
+            Write(limited, segments);
+        }, cancellationToken, conflict);
         FilePath = fullPath;
+        return saved.ToPath(fullPath, 1);
     }
 
-    /// <summary>Saves the document to a caller-owned stream as UTF-8, with a byte-order mark when the input had one. The stream is not disposed.</summary>
-    /// <param name="stream">A writable stream.</param>
-    public void Save(Stream stream) {
+    /// <summary>Saves the document to a stream as UTF-8, with a byte-order mark when the input had one. The stream stays open.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A TOML save drops nothing.</returns>
+    public OfficeConversionReport Save(Stream stream, TomlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         RequireWritable(stream);
-        Write(stream, TomlRendering.Collect(this));
+        cancellationToken.ThrowIfCancellationRequested();
+        var saved = new OfficeSaveReport("TOML");
+        TomlSaveOptions effective = TomlSaveOptions.Snapshot(options);
+        using var limited = new OfficeLimitedWriteStream(stream, effective.MaxOutputBytes, leaveOpen: true);
+        Write(limited, TomlRendering.Collect(this));
+        return saved.ToStream("TOML", 1);
     }
 
-    /// <summary>Saves the document to the file it was loaded from or created for, asynchronously.</summary>
-    /// <param name="cancellationToken">Observed between writes.</param>
-    /// <exception cref="InvalidOperationException">The document has no file path.</exception>
-    public Task SaveAsync(CancellationToken cancellationToken = default) {
-        if (FilePath is null) throw new InvalidOperationException("The document has no file path; save it with SaveAsync(path) or SaveAsync(stream).");
-        return SaveAsync(FilePath, cancellationToken);
-    }
+    /// <summary>Asynchronously saves the document to the file it was loaded from or created for.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A TOML save drops nothing.</returns>
+    /// <exception cref="InvalidOperationException">The document was parsed from text or a stream and has no file path.</exception>
+    public Task<OfficeConversionReport> SaveAsync(TomlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(FilePath ?? throw new InvalidOperationException("The document has no file path; pass a path or a stream."), options, cancellationToken);
 
-    /// <summary>Saves the document to a file asynchronously; see <see cref="Save(string)"/>.</summary>
+    /// <summary>
+    /// Asynchronously saves the document to a file as UTF-8, with a byte-order mark when the input had one, and makes the file its
+    /// <see cref="FilePath"/>. The file is replaced atomically, so a failed save leaves the old contents. An unchanged
+    /// document reproduces the loaded bytes exactly.
+    /// </summary>
     /// <param name="path">The file to create or overwrite.</param>
-    /// <param name="cancellationToken">Observed between writes.</param>
-    public async Task SaveAsync(string path, CancellationToken cancellationToken = default) {
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A TOML save drops nothing.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, TomlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        var saved = new OfficeSaveReport("TOML");
+        TomlSaveOptions effective = TomlSaveOptions.Snapshot(options);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(OfficeOutputOptions.FileConflict));
         string fullPath = Path.GetFullPath(path);
         List<TomlTextSegment> segments = TomlRendering.Collect(this);
-        await OfficeFileCommit.WriteAsync(fullPath, (stream, token) => WriteAsync(stream, segments, token), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await OfficeFileCommit.WriteAsync(fullPath, async (stream, token) => {
+            using var limited = new OfficeLimitedWriteStream(stream, effective.MaxOutputBytes, leaveOpen: true);
+            await WriteAsync(limited, segments, token).ConfigureAwait(false);
+        }, conflict, cancellationToken).ConfigureAwait(false);
         FilePath = fullPath;
+        return saved.ToPath(fullPath, 1);
     }
 
-    /// <summary>Saves the document to a caller-owned stream asynchronously; see <see cref="Save(Stream)"/>.</summary>
-    /// <param name="stream">A writable stream. It is not disposed.</param>
-    /// <param name="cancellationToken">Observed between writes.</param>
-    public Task SaveAsync(Stream stream, CancellationToken cancellationToken = default) {
+    /// <summary>Asynchronously saves the document to a stream as UTF-8, with a byte-order mark when the input had one. The stream stays open.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A TOML save drops nothing.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(Stream stream, TomlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         RequireWritable(stream);
-        return WriteAsync(stream, TomlRendering.Collect(this), cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var saved = new OfficeSaveReport("TOML");
+        TomlSaveOptions effective = TomlSaveOptions.Snapshot(options);
+        using var limited = new OfficeLimitedWriteStream(stream, effective.MaxOutputBytes, leaveOpen: true);
+        await WriteAsync(limited, TomlRendering.Collect(this), cancellationToken).ConfigureAwait(false);
+        return saved.ToStream("TOML", 1);
+    }
+
+    /// <summary>Returns the document as UTF-8 bytes, with a byte-order mark when the input had one.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(TomlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        using var stream = new MemoryStream();
+        Save(stream, options, cancellationToken);
+        return stream.ToArray();
     }
 
     /// <summary>

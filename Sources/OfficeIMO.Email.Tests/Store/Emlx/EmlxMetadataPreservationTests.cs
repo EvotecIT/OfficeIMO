@@ -20,7 +20,7 @@ public sealed class EmlxMetadataPreservationTests {
         original.MessageMetadata.IsRead = false;
         original.Subject = "Edited subject";
         using var portable = new MemoryStream();
-        EmailWriteResult portableResult = new EmailDocumentWriter(new EmailWriterOptions {
+        EmailWriteResult portableResult = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).Write(original, portable);
         Assert.Equal(EmailConversionLossDisposition.Accepted, portableResult.LossDisposition);

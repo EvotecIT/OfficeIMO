@@ -11,7 +11,7 @@ Saves an email document as EML, EMLX, MSG, or TNEF with fidelity diagnostics.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeEmail [-Path] <string> -Document <EmailDocument> [-Format <EmailFileFormat>] [-Options <EmailWriterOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeEmail [-Path] <string> -Document <EmailDocument> [-Format <EmailFileFormat>] [-Options <EmailSaveOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,7 +21,7 @@ Saves an email document as EML, EMLX, MSG, or TNEF with fidelity diagnostics.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeEmailWriterOptions -AllowLoss
+PS> $options = New-OfficeEmailSaveOptions -AllowLoss
 $message | Save-OfficeEmail -Path .\Message.eml -Options $options -PassThru
 ```
 
@@ -64,7 +64,7 @@ Accept wildcard characters: False
 Optional preservation, projection, encoding, and output limits.
 
 ```yaml
-Type: EmailWriterOptions
+Type: EmailSaveOptions
 Parameter Sets: Document
 Aliases: None
 Possible values:

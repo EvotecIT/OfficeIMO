@@ -15,7 +15,7 @@ internal static class BibCodec {
         return parser.Parse();
     }
 
-    internal static string Write(BibliographyDocument document, BibliographyFormat format, BibliographyWriteOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
+    internal static string Write(BibliographyDocument document, BibliographyFormat format, BibliographySaveOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
         var builder = new StringBuilder();
         string[] outputKeys = CodecMappings.OutputKeys(document.Items, format, cancellationToken);
         foreach (BibliographyNativeEntry entry in document.NativeEntries.Where(entry => IsBibFamily(entry.Format) && IsBibFamily(format))) {

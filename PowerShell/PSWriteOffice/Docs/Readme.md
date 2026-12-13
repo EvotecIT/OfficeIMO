@@ -964,7 +964,7 @@ Creates common read, detection, package and folder policies for document readers
 ### [New-OfficeEmailMailboxReaderOptions](New-OfficeEmailMailboxReaderOptions.md)
 Creates bounded mbox reader settings through ordinary PowerShell parameters.
 
-### [New-OfficeEmailMailboxWriterOptions](New-OfficeEmailMailboxWriterOptions.md)
+### [New-OfficeEmailMailboxSaveOptions](New-OfficeEmailMailboxSaveOptions.md)
 Creates deterministic mbox writer settings through ordinary PowerShell parameters.
 
 ### [New-OfficeEmailReaderOptions](New-OfficeEmailReaderOptions.md)
@@ -973,7 +973,7 @@ Creates bounded EML, MSG, and TNEF reader settings through ordinary PowerShell p
 ### [New-OfficeEmailStoreReaderOptions](New-OfficeEmailStoreReaderOptions.md)
 Creates bounded email-store reader settings without requiring .NET constructor syntax.
 
-### [New-OfficeEmailWriterOptions](New-OfficeEmailWriterOptions.md)
+### [New-OfficeEmailSaveOptions](New-OfficeEmailSaveOptions.md)
 Creates deterministic email writer settings through ordinary PowerShell parameters.
 
 ### [New-OfficeEpub](New-OfficeEpub.md)

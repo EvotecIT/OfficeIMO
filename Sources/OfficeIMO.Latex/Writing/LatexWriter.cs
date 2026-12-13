@@ -16,9 +16,9 @@ public enum LatexWriterMode {
 /// and <see cref="OfficeLossPolicy.Report"/> writes the encoding's replacement character.
 /// LaTeX saves format no culture-dependent values and report no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
-public sealed class LatexWriterOptions : OfficeOutputOptions {
+public sealed class LatexSaveOptions : OfficeOutputOptions {
     /// <summary>Creates save options with the defaults.</summary>
-    public LatexWriterOptions() {
+    public LatexSaveOptions() {
         LossPolicy = OfficeLossPolicy.Fail;
     }
 
@@ -37,11 +37,11 @@ public sealed class LatexWriterOptions : OfficeOutputOptions {
     private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(false);
 
     /// <summary>Creates an independent copy.</summary>
-    public LatexWriterOptions Clone() => (LatexWriterOptions)CloneCore();
+    public LatexSaveOptions Clone() => (LatexSaveOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new LatexWriterOptions {
+        var copy = new LatexSaveOptions {
             Mode = Mode,
             NewLine = NewLine,
             Encoding = Encoding is { IsReadOnly: false } ? (Encoding)Encoding.Clone() : Encoding
@@ -59,8 +59,8 @@ public sealed class LatexWriterOptions : OfficeOutputOptions {
     }
 
     /// <summary>The validated copy one save works on.</summary>
-    internal static LatexWriterOptions Snapshot(LatexWriterOptions? options) {
-        LatexWriterOptions copy = options?.Clone() ?? new LatexWriterOptions();
+    internal static LatexSaveOptions Snapshot(LatexSaveOptions? options) {
+        LatexSaveOptions copy = options?.Clone() ?? new LatexSaveOptions();
         copy.Validate();
         return copy;
     }
@@ -69,9 +69,9 @@ public sealed class LatexWriterOptions : OfficeOutputOptions {
 /// <summary>Applies non-overlapping semantic source edits without reformatting untouched syntax.</summary>
 internal static class LatexWriter {
     /// <summary>Writes a document.</summary>
-    internal static string Write(LatexDocument document, LatexWriterOptions? options = null) {
+    internal static string Write(LatexDocument document, LatexSaveOptions? options = null) {
         ArgumentNullException.ThrowIfNull(document);
-        options = LatexWriterOptions.Snapshot(options);
+        options = LatexSaveOptions.Snapshot(options);
         string lineEnding = options.NewLine ?? document.Source.PreferredLineEnding;
         ValidateLineEnding(lineEnding);
 

@@ -78,8 +78,8 @@ public sealed class EmailMailboxTests {
         Assert.Contains(">From originally quoted", result.Mailbox.Messages[0].Document.Body.Text);
         Assert.Equal("Second", result.Mailbox.Messages[1].Document.Subject);
 
-        var writerOptions = new EmailMailboxWriterOptions {
-            MessageOptions = new EmailWriterOptions { PreserveRawSource = true },
+        var writerOptions = new EmailMailboxSaveOptions {
+            MessageOptions = new EmailSaveOptions { PreserveRawSource = true },
             Variant = MboxVariant.Mboxrd
         };
         byte[] rewritten = new EmailMailboxWriter(writerOptions).ToBytes(result.Mailbox);
@@ -123,7 +123,7 @@ public sealed class EmailMailboxTests {
 
     [Fact]
     public void BoundsAggregateMailboxOutputAcrossIndividuallyValidMessages() {
-        var messageOptions = new EmailWriterOptions { MaxOutputBytes = 220 };
+        var messageOptions = new EmailSaveOptions { MaxOutputBytes = 220 };
         var first = new EmailDocument { Subject = "first" };
         first.Body.Text = new string('a', 40);
         var second = new EmailDocument { Subject = "second" };
@@ -135,15 +135,15 @@ public sealed class EmailMailboxTests {
         mailbox.Messages.Add(new EmailMailboxEntry(second));
 
         EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
-            new EmailMailboxWriter(new EmailMailboxWriterOptions { MaxOutputBytes = 220 }).ToBytes(mailbox));
+            new EmailMailboxWriter(new EmailMailboxSaveOptions { MaxOutputBytes = 220 }).ToBytes(mailbox));
 
-        Assert.Equal(nameof(EmailWriterOptions.MaxOutputBytes), exception.LimitName);
+        Assert.Equal(nameof(EmailSaveOptions.MaxOutputBytes), exception.LimitName);
         Assert.Equal(220, exception.MaximumValue);
     }
 
     [Fact]
     public void StreamsCumulativeMailboxOutputBeyondThePerMessageLimit() {
-        var messageOptions = new EmailWriterOptions { MaxOutputBytes = 220 };
+        var messageOptions = new EmailSaveOptions { MaxOutputBytes = 220 };
         var first = new EmailDocument { Subject = "first" };
         first.Body.Text = new string('a', 40);
         var second = new EmailDocument { Subject = "second" };
@@ -151,7 +151,7 @@ public sealed class EmailMailboxTests {
         var entries = new[] { new EmailMailboxEntry(first), new EmailMailboxEntry(second) };
         using var output = new MemoryStream();
 
-        EmailWriteResult result = new EmailMailboxWriter(new EmailMailboxWriterOptions { MessageOptions = messageOptions })
+        EmailWriteResult result = new EmailMailboxWriter(new EmailMailboxSaveOptions { MessageOptions = messageOptions })
             .WriteEntries(entries, output);
 
         Assert.True(result.BytesWritten > messageOptions.MaxOutputBytes);
@@ -193,7 +193,7 @@ public sealed class EmailMailboxTests {
         mailbox.Messages.Add(new EmailMailboxEntry(document));
         using var output = new MemoryStream();
         EmailWriteResult result = new EmailMailboxWriter(
-            new EmailMailboxWriterOptions { LossPolicy = OfficeLossPolicy.Report }).Write(mailbox, output);
+            new EmailMailboxSaveOptions { LossPolicy = OfficeLossPolicy.Report }).Write(mailbox, output);
 
         EmailDiagnostic diagnostic = Assert.Single(result.Diagnostics,
             item => item.Code == "EMAIL_OUTLOOK_ITEM_EML_REPRESENTATION_MISSING");

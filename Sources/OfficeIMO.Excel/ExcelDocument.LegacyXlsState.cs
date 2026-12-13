@@ -277,13 +277,20 @@ namespace OfficeIMO.Excel {
             bool includeProjectedChartSheets = false,
             bool preserveLinkedVbaProject = false,
             bool preserveNativeRecords = false) {
-            if (EarlyBiffImportReport?.HasLoss == true && options?.ConversionLossPolicy != OfficeConversionLossPolicy.Allow) {
+            if (EarlyBiffImportReport?.HasLoss == true) {
+                if (options?.ConversionLossPolicy == OfficeConversionLossPolicy.Allow) {
+                    ReportSourceLoss();
+                    return;
+                }
                 throw new NotSupportedException("Saving the early BIFF projection would omit source features. Review the load report and set ExcelSaveOptions.LossPolicy to Report to accept that loss.");
             }
             if (SourceFormat != ExcelFileFormat.Xls
                 || !HasLossyLegacyXlsImportState(includeProjectedChartSheets, preserveLinkedVbaProject)
-                || options?.ConversionLossPolicy == OfficeConversionLossPolicy.Allow
                 || preserveNativeRecords && CanPreserveNativeLegacyXls(options)) {
+                return;
+            }
+            if (options?.ConversionLossPolicy == OfficeConversionLossPolicy.Allow) {
+                ReportSourceLoss(preserveLinkedVbaProject);
                 return;
             }
 

@@ -233,7 +233,7 @@ public sealed class MboxStoreReaderTests {
             Assert.Equal(1, report.SucceededCount);
             Assert.Contains(report.Entries, entry => entry.Diagnostics.Any(diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_EXPORT_ITEM_LIMIT" &&
-                diagnostic.Message.Contains(nameof(EmailWriterOptions.MaxOutputBytes),
+                diagnostic.Message.Contains(nameof(EmailSaveOptions.MaxOutputBytes),
                     StringComparison.Ordinal)));
             Assert.Equal("Valid", Assert.Single(EmailMailbox.Load(destination).Messages).Document.Subject);
         } finally {

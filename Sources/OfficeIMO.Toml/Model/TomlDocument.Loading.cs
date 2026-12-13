@@ -5,8 +5,8 @@ public sealed partial class TomlDocument {
     private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     /// <summary>
-    /// Loads a TOML file. TOML is UTF-8; a UTF-8 byte-order mark is accepted and recorded so <see cref="Save()"/> writes
-    /// it back. The path is remembered for <see cref="Save()"/>.
+    /// Loads a TOML file. TOML is UTF-8; a UTF-8 byte-order mark is accepted and recorded so <see cref="Save(TomlSaveOptions?, System.Threading.CancellationToken)"/> writes
+    /// it back. The path is remembered for <see cref="Save(TomlSaveOptions?, System.Threading.CancellationToken)"/>.
     /// </summary>
     /// <param name="path">The file to read.</param>
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
@@ -93,7 +93,7 @@ public sealed partial class TomlDocument {
 
     /// <summary>
     /// Parses TOML text. The text is retained as is, so <see cref="ToString"/> returns it unchanged and
-    /// <see cref="Save(Stream)"/> writes it as UTF-8 without a byte-order mark.
+    /// <see cref="Save(Stream, TomlSaveOptions?, System.Threading.CancellationToken)"/> writes it as UTF-8 without a byte-order mark.
     /// </summary>
     /// <param name="toml">The TOML text.</param>
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>

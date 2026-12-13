@@ -93,7 +93,7 @@ public sealed class EmailStoreEmlxWriter {
         try {
             EmailWriteResult result = CreateMessageWriter(metadata.Length, addSeparator).Write(document, message);
             return Complete(document, message, metadata, addSeparator, diagnostics, result);
-        } catch (EmailLimitExceededException exception) when (exception.LimitName == nameof(EmailWriterOptions.MaxOutputBytes)) {
+        } catch (EmailLimitExceededException exception) when (exception.LimitName == nameof(EmailSaveOptions.MaxOutputBytes)) {
             message.Dispose();
             throw new EmailLimitExceededException(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes),
                 exception.ActualValue, _options.MaxOutputBytes);
@@ -111,7 +111,7 @@ public sealed class EmailStoreEmlxWriter {
             EmailWriteResult result = await CreateMessageWriter(metadata.Length, addSeparator).WriteAsync(document, message,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
             return Complete(document, message, metadata, addSeparator, diagnostics, result);
-        } catch (EmailLimitExceededException exception) when (exception.LimitName == nameof(EmailWriterOptions.MaxOutputBytes)) {
+        } catch (EmailLimitExceededException exception) when (exception.LimitName == nameof(EmailSaveOptions.MaxOutputBytes)) {
             message.Dispose();
             throw new EmailLimitExceededException(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes),
                 exception.ActualValue, _options.MaxOutputBytes);
@@ -124,7 +124,7 @@ public sealed class EmailStoreEmlxWriter {
             throw new EmailLimitExceededException(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes),
                 fixedBytes + 1L, _options.MaxOutputBytes);
         }
-        EmailWriterOptions message = _options.MessageOptions.Clone();
+        EmailSaveOptions message = _options.MessageOptions.Clone();
         message.MaxOutputBytes = Math.Min(message.MaxOutputBytes, _options.MaxOutputBytes - fixedBytes);
         return new EmailDocumentWriter(message, preservesAppleMailMetadata: true);
     }
@@ -255,7 +255,7 @@ public sealed class EmailStoreEmlxWriter {
                 return output.ToArray();
             }
         } catch (EmailLimitExceededException exception) when (
-            exception.LimitName == nameof(EmailWriterOptions.MaxOutputBytes)) {
+            exception.LimitName == nameof(EmailSaveOptions.MaxOutputBytes)) {
             throw new EmailLimitExceededException(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes),
                 exception.ActualValue, maxOutputBytes);
         } catch (Exception exception) when (exception is ArgumentException || exception is XmlException) {

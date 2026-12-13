@@ -283,26 +283,26 @@ public sealed partial class MhtmlDocument {
     }
 
     /// <summary>Serializes the archive to deterministic MHTML bytes.</summary>
-    public byte[] ToBytes(EmailWriterOptions? options = null) =>
-        new EmailDocumentWriter(options ?? new EmailWriterOptions()).ToBytes(_mimeDocument, EmailFileFormat.Eml);
+    public byte[] ToBytes(EmailSaveOptions? options = null) =>
+        new EmailDocumentWriter(options ?? new EmailSaveOptions()).ToBytes(_mimeDocument, EmailFileFormat.Eml);
 
     /// <summary>Saves the archive to a file.</summary>
-    public void Save(string path, EmailWriterOptions? options = null) {
+    public void Save(string path, EmailSaveOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         _mimeDocument.Save(path, EmailFileFormat.Eml, options);
     }
 
     /// <summary>Saves the archive to a caller-owned stream.</summary>
-    public void Save(Stream stream, EmailWriterOptions? options = null) =>
+    public void Save(Stream stream, EmailSaveOptions? options = null) =>
         _mimeDocument.Save(stream, EmailFileFormat.Eml, options);
 
     /// <summary>Asynchronously saves the archive to a file.</summary>
-    public Task<EmailWriteResult> SaveAsync(string path, EmailWriterOptions? options = null,
+    public Task<EmailWriteResult> SaveAsync(string path, EmailSaveOptions? options = null,
         CancellationToken cancellationToken = default) =>
         _mimeDocument.SaveAsync(path, EmailFileFormat.Eml, options, cancellationToken);
 
     /// <summary>Asynchronously saves the archive to a caller-owned stream.</summary>
-    public Task<EmailWriteResult> SaveAsync(Stream stream, EmailWriterOptions? options = null,
+    public Task<EmailWriteResult> SaveAsync(Stream stream, EmailSaveOptions? options = null,
         CancellationToken cancellationToken = default) =>
         _mimeDocument.SaveAsync(stream, EmailFileFormat.Eml, options, cancellationToken);
 

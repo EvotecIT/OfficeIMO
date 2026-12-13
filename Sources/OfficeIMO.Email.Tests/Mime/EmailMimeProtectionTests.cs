@@ -51,7 +51,7 @@ public sealed class EmailMimeProtectionTests {
         EmailDocument document = new EmailDocumentReader().ReadDocument(
             CreateSignedMessage("application/pkcs7-signature")).Document;
         document.Subject = "Changed";
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         byte[] output = writer.ToBytes(document, EmailFileFormat.Eml, out EmailWriteResult result);
 

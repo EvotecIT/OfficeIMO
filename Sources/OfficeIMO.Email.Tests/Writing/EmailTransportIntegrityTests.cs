@@ -47,7 +47,7 @@ public sealed class EmailTransportIntegrityTests {
         string[] payloadHeaders = { "Content-Length", "Content-MD5", "Content-Digest", "Repr-Digest", "Digest" };
         foreach (string name in payloadHeaders) document.Headers.Add(new EmailHeader(name, "original"));
         int originalCount = document.Headers.Count;
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { SignatureMutationPolicy = policy });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { SignatureMutationPolicy = policy });
         byte[] bytes = writer.ToBytes(document, EmailFileFormat.Eml, out EmailWriteResult result);
         using EmailReadResult parsed = new EmailDocumentReader().ReadDocument(bytes);
         Assert.False(result.HasErrors);
@@ -64,7 +64,7 @@ public sealed class EmailTransportIntegrityTests {
     public void UnchangedRawSourceKeepsTransportEvidenceExactlyAndMutationBlocksReuse() {
         byte[] source = Encoding.ASCII.GetBytes("Subject: Original\r\nDKIM-Signature: v=1; bh=AAAA; b=BBBB\r\nContent-Length: 4\r\nContent-Type: text/plain\r\n\r\nbody");
         using EmailReadResult read = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true)).ReadDocument(source);
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { PreserveRawSource = true });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
         Assert.True(writer.AnalyzeConversion(read.Document).CanWrite);
         Assert.Equal(source, writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailWriteResult result));
         Assert.Equal(EmailArtifactSourceSelection.PreservedSource, result.SourceSelection);
@@ -82,7 +82,7 @@ public sealed class EmailTransportIntegrityTests {
         using var output = new MemoryStream();
         Assert.True((await new EmailDocumentWriter().WriteAsync(document, output)).HasErrors);
         Assert.Empty(output.ToArray());
-        var writer = new EmailDocumentWriter(new EmailWriterOptions {
+        var writer = new EmailDocumentWriter(new EmailSaveOptions {
             SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
         });
         EmailWriteResult result = await writer.WriteAsync(document, output);
@@ -107,7 +107,7 @@ public sealed class EmailTransportIntegrityTests {
         var document = Message("DKIM-Signature");
         document.Headers.Add(new EmailHeader("Content-MD5", "old-digest"));
         document.Headers.Add(new EmailHeader("Received", "from original.example.test"));
-        var writer = new EmailDocumentWriter(new EmailWriterOptions {
+        var writer = new EmailDocumentWriter(new EmailSaveOptions {
             SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
         });
         byte[] bytes = writer.ToBytes(document, format, out EmailWriteResult result);

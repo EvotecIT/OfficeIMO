@@ -13,7 +13,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
     private void WriteMailboxes(EmailStoreSession session, IReadOnlyList<ThunderbirdMailboxFolder> folders,
         ThunderbirdMigrationCheckpoint state, IProgress<EmailStoreMailboxMigrationProgress>? progress,
         CancellationToken cancellationToken) {
-        var messageOptions = new EmailWriterOptions {
+        var messageOptions = new EmailSaveOptions {
             SignatureMutationPolicy = _options.LossPolicy == OfficeLossPolicy.Fail
                 ? OfficeSignatureMutationPolicy.BlockSave
                 : OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures,
@@ -21,7 +21,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             MaxOutputBytes = EmailReaderOptions.Default.MaxInputBytes,
             RequirePortableMailboxAddresses = true
         };
-        var writer = new EmailMailboxWriter(new EmailMailboxWriterOptions {
+        var writer = new EmailMailboxWriter(new EmailMailboxSaveOptions {
             LossPolicy = _options.LossPolicy,
             MessageOptions = messageOptions
         });

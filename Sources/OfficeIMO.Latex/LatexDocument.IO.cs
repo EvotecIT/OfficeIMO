@@ -23,7 +23,9 @@ public sealed partial class LatexDocument {
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
-        return await LoadAsync(stream, options, encoding, cancellationToken).ConfigureAwait(false);
+        LatexParseResult result = await LoadAsync(stream, options, encoding, cancellationToken).ConfigureAwait(false);
+        result.Document.FilePath = Path.GetFullPath(path);
+        return result;
     }
 
     /// <summary>Asynchronously loads a LaTeX stream with syntax and recovery diagnostics.</summary>
@@ -100,44 +102,82 @@ public sealed partial class LatexDocument {
         return true;
     }
 
-    /// <summary>Encodes the current document text.</summary>
-    public byte[] ToBytes(LatexWriterOptions? options = null) {
-        options = LatexWriterOptions.Snapshot(options);
-        return OfficeOutputBytes.Check(Encode(options), options);
+    /// <summary>Gets the file this document was loaded from or last saved to, or null.</summary>
+    public string? FilePath { get; internal set; }
+
+    /// <summary>Saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(LatexSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(FilePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(string path, LatexSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = LatexSaveOptions.Snapshot(options);
+        OfficeConversionReport report = OfficeOutputBytes.SaveToPath("LaTeX", path, options, 1, saved => Encode(options, saved), cancellationToken);
+        FilePath = report.OutputPath;
+        return report;
     }
 
-    /// <summary>Saves the current document text to a file.</summary>
-    public void Save(string path, LatexWriterOptions? options = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        options = LatexWriterOptions.Snapshot(options);
-        OfficeOutputBytes.ToPath(path, Encode(options), options);
+    /// <summary>Saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(Stream stream, LatexSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = LatexSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStream("LaTeX", stream, options, 1, saved => Encode(options, saved), cancellationToken);
     }
 
-    /// <summary>Writes the current document text to a caller-owned stream.</summary>
-    public void Save(Stream stream, LatexWriterOptions? options = null) {
-        options = LatexWriterOptions.Snapshot(options);
-        OfficeOutputBytes.ToStream(stream, Encode(options), options);
+    /// <summary>Asynchronously saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(LatexSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(FilePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Asynchronously saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, LatexSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = LatexSaveOptions.Snapshot(options);
+        OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("LaTeX", path, options, 1, saved => Encode(options, saved), cancellationToken).ConfigureAwait(false);
+        FilePath = report.OutputPath;
+        return report;
     }
 
-    /// <summary>Asynchronously saves the current document text to a file.</summary>
-    public async Task SaveAsync(string path, LatexWriterOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+    /// <summary>Asynchronously saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(Stream stream, LatexSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = LatexSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStreamAsync("LaTeX", stream, options, 1, saved => Encode(options, saved), cancellationToken);
+    }
+
+    /// <summary>Returns the document as encoded bytes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(LatexSaveOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        options = LatexWriterOptions.Snapshot(options);
-        await OfficeOutputBytes.ToPathAsync(path, Encode(options), options, cancellationToken).ConfigureAwait(false);
+        options = LatexSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.Check(Encode(options, new OfficeSaveReport("LaTeX")), options);
     }
 
-    /// <summary>Asynchronously writes the current document text to a caller-owned stream.</summary>
-    public Task SaveAsync(Stream stream, LatexWriterOptions? options = null, CancellationToken cancellationToken = default) {
-        options = LatexWriterOptions.Snapshot(options);
-        return OfficeOutputBytes.ToStreamAsync(stream, Encode(options), options, cancellationToken);
-    }
-
-    private byte[] Encode(LatexWriterOptions options) => OfficeOutputBytes.Encode(ToLatex(options), options.EffectiveEncoding, options, "LaTeX");
+    private byte[] Encode(LatexSaveOptions options, OfficeSaveReport saved) =>
+        OfficeOutputBytes.Encode(ToLatex(options), options.EffectiveEncoding, options, "LaTeX", saved);
 
     /// <summary>Encodes the document and reports what the writer dropped, for a conversion that returns one report.</summary>
-    internal (byte[] Bytes, OfficeConversionReport Written) ToBytesWithReport(LatexWriterOptions? options) {
-        options = LatexWriterOptions.Snapshot(options);
+    internal (byte[] Bytes, OfficeConversionReport Written) ToBytesWithReport(LatexSaveOptions? options) {
+        options = LatexSaveOptions.Snapshot(options);
         byte[] bytes = OfficeOutputBytes.Encode(ToLatex(options), options.EffectiveEncoding, options, "LaTeX", out OfficeDiagnostic? loss);
         return (OfficeOutputBytes.Check(bytes, options), new OfficeConversionReport("LaTeX", "LaTeX", diagnostics: loss == null ? null : new[] { loss }));
     }

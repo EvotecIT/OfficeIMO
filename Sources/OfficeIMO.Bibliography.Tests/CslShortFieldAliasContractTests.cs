@@ -16,7 +16,7 @@ public sealed class CslShortFieldAliasContractTests {
         BibliographyDocument data = BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document;
         string fields = "<group delimiter=\"|\"><text variable=\"" + variable + "-short\"/><text variable=\"" + variable + "\" form=\"short\"/><text variable=\"" + variable + "\"/><choose><if variable=\"" + variable + "-short\"><text value=\"present\"/></if><else><text value=\"missing\"/></else></choose></group>";
         Assert.Equal("Brief|Brief|Full|present", WebUtility.HtmlDecode(Citation(data, fields, html)));
-        using JsonDocument saved = JsonDocument.Parse(data.Write(new BibliographyWriteOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical }).Content);
+        using JsonDocument saved = JsonDocument.Parse(data.Write(new BibliographySaveOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical }).Content);
         JsonElement item = saved.RootElement[0];
         Assert.Equal("Brief", item.GetProperty(alias).GetString());
         Assert.False(item.TryGetProperty(variable + "-short", out _));

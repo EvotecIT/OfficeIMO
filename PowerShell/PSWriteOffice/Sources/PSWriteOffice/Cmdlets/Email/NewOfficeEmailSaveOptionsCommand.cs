@@ -8,12 +8,12 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <example>
 ///   <summary>Preserve the original source when possible and keep an existing file.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$options = New-OfficeEmailWriterOptions -PreserveRawSource -FileConflict Fail
+///   <code>$options = New-OfficeEmailSaveOptions -PreserveRawSource -FileConflict Fail
 /// $message | Save-OfficeEmail -Path .\Message.eml -Options $options -PassThru</code>
 /// </example>
-[Cmdlet(VerbsCommon.New, "OfficeEmailWriterOptions", DefaultParameterSetName = "Options")]
-[OutputType(typeof(EmailWriterOptions))]
-public sealed class NewOfficeEmailWriterOptionsCommand : PSCmdlet {
+[Cmdlet(VerbsCommon.New, "OfficeEmailSaveOptions", DefaultParameterSetName = "Options")]
+[OutputType(typeof(EmailSaveOptions))]
+public sealed class NewOfficeEmailSaveOptionsCommand : PSCmdlet {
     /// <summary>Write the message and report known semantic loss instead of blocking it.</summary>
     [Parameter(ParameterSetName = "Options")] public SwitchParameter AllowLoss { get; set; }
     /// <summary>What to do when the destination file exists. Replace is the default; Fail keeps the existing file.</summary>
@@ -35,7 +35,7 @@ public sealed class NewOfficeEmailWriterOptionsCommand : PSCmdlet {
             throw new PSArgumentOutOfRangeException(nameof(Base64LineLength), Base64LineLength, "Base64 line length must be a multiple of four.");
         }
 
-        WriteObject(new EmailWriterOptions {
+        WriteObject(new EmailSaveOptions {
             LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
             FileConflict = FileConflict,
             PreserveRawSource = PreserveRawSource.IsPresent,

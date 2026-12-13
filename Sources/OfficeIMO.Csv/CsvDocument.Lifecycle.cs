@@ -20,13 +20,6 @@ public sealed partial class CsvDocument {
         return new CsvDocument { FilePath = Path.GetFullPath(path) };
     }
 
-    /// <summary>Saves to the path of the last successful path load or save.</summary>
-    public void Save(CsvSaveOptions? options = null) => Save(AssociatedPath(), options);
-
-    /// <summary>Asynchronously saves to the associated path.</summary>
-    public Task SaveAsync(CsvSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(AssociatedPath(), options, cancellationToken);
-
     private string AssociatedPath() => FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first.");
 
     /// <summary>Completes this managed document's lifetime. No file or caller-owned stream is held open.</summary>

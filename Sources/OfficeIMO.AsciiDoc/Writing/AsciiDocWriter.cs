@@ -3,9 +3,9 @@ namespace OfficeIMO.AsciiDoc;
 /// <summary>Writes source-backed AsciiDoc documents.</summary>
 internal static class AsciiDocWriter {
     /// <summary>Writes a document using preserve or canonical mode.</summary>
-    internal static string Write(AsciiDocDocument document, AsciiDocWriterOptions? options = null) {
+    internal static string Write(AsciiDocDocument document, AsciiDocSaveOptions? options = null) {
         ArgumentNullException.ThrowIfNull(document);
-        options = AsciiDocWriterOptions.Snapshot(options);
+        options = AsciiDocSaveOptions.Snapshot(options);
 
         string lineEnding = options.NewLine ?? document.Source.PreferredLineEnding;
         ValidateLineEnding(lineEnding);

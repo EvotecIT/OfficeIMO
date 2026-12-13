@@ -16,7 +16,7 @@ foreach (OfficeIMO.Email.EmailMessage message in result.Messages) {
         message.Attachments.Where(a => a.FileName?.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) == true)
             .Select(a => a.Index));
     message.Save("copies/" + message.ExportName + ".eml",
-        options: new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+        options: new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 }
 ```
 
@@ -163,7 +163,7 @@ EmailDocument message = EmailDocument.Load("message.msg");
 Console.WriteLine(message.Subject);
 Console.WriteLine(message.Body.Text);
 
-var options = new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report };
+var options = new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report };
 EmailWriteResult result = message.Save("message.eml", options);
 foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
     Console.WriteLine(diagnostic.Message);
@@ -182,7 +182,7 @@ The async API has the same shape:
 
 ```csharp
 EmailDocument message = await EmailDocument.LoadAsync("message.msg", cancellationToken: cancellationToken);
-var options = new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report };
+var options = new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report };
 await message.SaveAsync("message.eml", options, cancellationToken);
 ```
 
@@ -192,7 +192,7 @@ user-managed directory where claiming a new filename must be atomic and an exist
 ```csharp
 await message.SaveAsync(
     "message.eml",
-    new EmailWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail },
+    new EmailSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail },
     cancellationToken);
 ```
 
@@ -273,7 +273,7 @@ another message or artifact model.
 ```csharp
 EmailDocument message = EmailDocument.Load("archive.eml", new EmailReaderOptions(preserveRawSource: true));
 message.Subject = "Revised archive summary";
-EmailWriteResult edit = message.Save("archive-edited.eml", new EmailWriterOptions { PreserveRawSource = true });
+EmailWriteResult edit = message.Save("archive-edited.eml", new EmailSaveOptions { PreserveRawSource = true });
 ```
 
 With both options enabled, an eligible subject-only edit of a CRLF EML reports `PreservedSourceWithSubjectEdit`.
@@ -888,7 +888,7 @@ entries reports `EMAIL_STORE_OLM_SALVAGE_SEARCH_LIMIT` instead of rescanning the
 attachment entry is damaged is recovered without that attachment and marked partial.
 OLM items are written as MSG by default. Conversion loss is reported in each item's diagnostics rather than
 rejecting the item. To reject lossy items instead, pass
-`new EmailStoreSalvageOptions(writerOptions: new EmailWriterOptions())`.
+`new EmailStoreSalvageOptions(writerOptions: new EmailSaveOptions())`.
 
 ### Apple Mail and Outlook for Mac
 
@@ -910,7 +910,7 @@ or MAPI/TNEF metadata, including regenerated embedded messages. Regenerated embe
 undergo the same calendar, contact and protected-content loss checks as the outer message, including
 task payloads synthesized from `TaskCommunication.EmbeddedTask`.
 Exact preserved MIME attachment payloads are copied without regenerating their projected models.
-Select `new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report }` to export
+Select `new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }` to export
 the common message content with diagnostics for the omitted fields.
 
 Live EMLX, mbox and OLM sessions validate their source with a bounded SHA-256 before and after each

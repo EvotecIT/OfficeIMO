@@ -4,14 +4,14 @@ Module Name: PSWriteOffice
 online version: https://github.com/EvotecIT/OfficeIMO
 schema: 2.0.0
 ---
-# New-OfficeEmailWriterOptions
+# New-OfficeEmailSaveOptions
 ## SYNOPSIS
 Creates deterministic email writer settings through ordinary PowerShell parameters.
 
 ## SYNTAX
 ### Options (Default)
 ```powershell
-New-OfficeEmailWriterOptions [-AllowLoss] [-FileConflict <OfficeFileConflictPolicy>] [-PreserveRawSource] [-IncludeBccHeader] [-Base64LineLength <int>] [-MaxNestedMessageDepth <int>] [-MaxOutputBytes <long>] [<CommonParameters>]
+New-OfficeEmailSaveOptions [-AllowLoss] [-FileConflict <OfficeFileConflictPolicy>] [-PreserveRawSource] [-IncludeBccHeader] [-Base64LineLength <int>] [-MaxNestedMessageDepth <int>] [-MaxOutputBytes <long>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,7 +21,7 @@ Creates deterministic email writer settings through ordinary PowerShell paramete
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeEmailWriterOptions -PreserveRawSource -FileConflict Fail
+PS> $options = New-OfficeEmailSaveOptions -PreserveRawSource -FileConflict Fail
 $message | Save-OfficeEmail -Path .\Message.eml -Options $options -PassThru
 ```
 
@@ -149,7 +149,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Email.EmailWriterOptions`
+- `OfficeIMO.Email.EmailSaveOptions`
 
 ## RELATED LINKS
 

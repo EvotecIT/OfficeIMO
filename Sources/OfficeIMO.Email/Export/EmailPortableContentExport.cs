@@ -99,7 +99,7 @@ public static class EmailPortableContentExport {
             calendar = IcsDocument.Load(IcsCalendarCodec.Create(document, policy.MaxOutputBytes, cancellationToken), ReaderOptions(policy, true));
         }
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = calendar.ToBytes(new ContentLineWriterOptions { MaxOutputBytes = policy.MaxOutputBytes });
+        byte[] bytes = calendar.ToBytes(new ContentLineSaveOptions { MaxOutputBytes = policy.MaxOutputBytes });
         cancellationToken.ThrowIfCancellationRequested();
         policy.ReportCompleted(1, bytes);
         return new EmailPortableContentExportResult<IcsDocument>(calendar, bytes, retained, diagnostics.AsReadOnly());
@@ -135,7 +135,7 @@ public static class EmailPortableContentExport {
             cards = VCardDocument.Load(content, ReaderOptions(policy, true));
         }
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = cards.ToBytes(new ContentLineWriterOptions { MaxOutputBytes = policy.MaxOutputBytes });
+        byte[] bytes = cards.ToBytes(new ContentLineSaveOptions { MaxOutputBytes = policy.MaxOutputBytes });
         cancellationToken.ThrowIfCancellationRequested();
         policy.ReportCompleted(1, bytes);
         return new EmailPortableContentExportResult<VCardDocument>(cards, bytes, retained, diagnostics.AsReadOnly());
@@ -183,7 +183,7 @@ public static class EmailPortableContentExport {
     private static void RequireProjection(EmailDocument document, EmailPortableContentExportOptions policy,
         List<EmailDiagnostic> diagnostics) {
         diagnostics.AddRange(EmailConversionAnalyzer.AnalyzePortableContent(document,
-            new EmailWriterOptions { LossPolicy = policy.LossPolicy, MaxOutputBytes = policy.MaxOutputBytes }));
+            new EmailSaveOptions { LossPolicy = policy.LossPolicy, MaxOutputBytes = policy.MaxOutputBytes }));
         EmailDiagnostic? stopped = diagnostics.FirstOrDefault(diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
         if (stopped != null) throw new InvalidOperationException("Portable content export blocked: " + stopped.Code + ".");
     }

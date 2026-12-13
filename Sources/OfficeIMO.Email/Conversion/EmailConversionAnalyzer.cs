@@ -2,7 +2,7 @@ namespace OfficeIMO.Email;
 
 internal static class EmailConversionAnalyzer {
     internal static EmailConversionReport Analyze(EmailDocument document, EmailFileFormat targetFormat,
-        EmailWriterOptions options, bool preservesAppleMailMetadata = false) {
+        EmailSaveOptions options, bool preservesAppleMailMetadata = false) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(options);
 
@@ -21,7 +21,7 @@ internal static class EmailConversionAnalyzer {
     }
 
     private static void AnalyzeDocumentTree(EmailDocument root, EmailFileFormat targetFormat,
-        EmailWriterOptions options, bool preservesAppleMailMetadata,
+        EmailSaveOptions options, bool preservesAppleMailMetadata,
         IList<EmailDiagnostic> diagnostics) {
         var pending = new Stack<(EmailDocument Document, string Path, int Depth)>();
         var visited = new HashSet<EmailDocument>();
@@ -107,7 +107,7 @@ internal static class EmailConversionAnalyzer {
         }
     }
 
-    private static void AnalyzePortableEnvelope(EmailDocument document, EmailWriterOptions options,
+    private static void AnalyzePortableEnvelope(EmailDocument document, EmailSaveOptions options,
         IList<EmailDiagnostic> diagnostics) {
         bool requirePortableAddress = options.RequirePortableMailboxAddresses;
         if (!requirePortableAddress && document.OutlookItemKind is not (OutlookItemKind.Message or OutlookItemKind.Unknown)) return;
@@ -237,7 +237,7 @@ internal static class EmailConversionAnalyzer {
         return diagnostics;
     }
 
-    internal static IReadOnlyList<EmailDiagnostic> AnalyzePortableContent(EmailDocument document, EmailWriterOptions options) {
+    internal static IReadOnlyList<EmailDiagnostic> AnalyzePortableContent(EmailDocument document, EmailSaveOptions options) {
         var diagnostics = new List<EmailDiagnostic>();
         if (document.OutlookItemKind == OutlookItemKind.Appointment) {
             if ((document.Appointment == null || !document.Appointment.Start.HasValue) &&
@@ -326,7 +326,7 @@ internal static class EmailConversionAnalyzer {
         return diagnostics.AsReadOnly();
     }
 
-    private static void AddSemanticMutationDiagnostic(EmailDocument document, EmailWriterOptions options, List<EmailDiagnostic> diagnostics) {
+    private static void AddSemanticMutationDiagnostic(EmailDocument document, EmailSaveOptions options, List<EmailDiagnostic> diagnostics) {
         if (document.MimeSemanticSourceModelFingerprint != null &&
             !EmailDocumentStateFingerprint.Matches(document, document.MimeSemanticSourceModelFingerprint)) {
             diagnostics.Add(CreateLossDiagnostic(options.LossPolicy,

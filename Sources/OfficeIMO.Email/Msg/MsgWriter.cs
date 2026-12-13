@@ -8,7 +8,7 @@ internal static partial class MsgWriter {
     private static readonly DateTimeOffset FallbackCreationTime =
         new DateTimeOffset(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    internal static byte[] Write(EmailDocument document, EmailWriterOptions options,
+    internal static byte[] Write(EmailDocument document, EmailSaveOptions options,
         IList<EmailDiagnostic> diagnostics, bool asTemplate = false) {
         using (var output = new EmailBoundedMemoryStream(options.MaxOutputBytes)) {
             Write(output, document, options, diagnostics, asTemplate);
@@ -16,7 +16,7 @@ internal static partial class MsgWriter {
         }
     }
 
-    internal static void Write(Stream output, EmailDocument document, EmailWriterOptions options,
+    internal static void Write(Stream output, EmailDocument document, EmailSaveOptions options,
         IList<EmailDiagnostic> diagnostics, bool asTemplate = false) {
         var streams = new List<OfficeCompoundStream>();
         var resources = new List<IDisposable>();
@@ -27,7 +27,7 @@ internal static partial class MsgWriter {
             names.WriteStreams(streams);
             long outputLength = OfficeCompoundFileWriter.GetSerializedLength(streams);
             if (outputLength > options.MaxOutputBytes) {
-                throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes), outputLength,
+                throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), outputLength,
                     options.MaxOutputBytes);
             }
             OfficeCompoundFileWriter.Write(output, streams, MessageStorageClassId);
@@ -38,7 +38,7 @@ internal static partial class MsgWriter {
 
     private static void BuildMessage(EmailDocument document, string prefix, MsgPropertyStreamKind kind,
         MsgNamedPropertyWriter names, IList<OfficeCompoundStream> streams, IList<IDisposable> resources,
-        IList<EmailDiagnostic> diagnostics, EmailWriterOptions options, int depth, bool asTemplate = false) {
+        IList<EmailDiagnostic> diagnostics, EmailSaveOptions options, int depth, bool asTemplate = false) {
         if (depth > options.MaxNestedMessageDepth) throw new InvalidOperationException("The embedded-message write depth exceeds the configured maximum.");
         EmailRecipient[] storageRecipients = document.Recipients
             .Where(recipient => recipient.Kind != EmailRecipientKind.ReplyTo)
@@ -142,7 +142,7 @@ internal static partial class MsgWriter {
     }
 
     internal static MsgPropertyBuilder CreateMessageProperties(EmailDocument document,
-        IList<EmailDiagnostic> diagnostics, string location, EmailWriterOptions? options = null,
+        IList<EmailDiagnostic> diagnostics, string location, EmailSaveOptions? options = null,
         bool asTemplate = false) {
         var properties = new MsgPropertyBuilder(document.MapiProperties);
         int codePage = MapiStringEncodingContext.FromCodePage(document.OutlookCodePage ?? 65001).PrimaryCodePage;
@@ -248,7 +248,7 @@ internal static partial class MsgWriter {
         properties.Set(MapiKnownProperties.PidTag.ReplyRecipientNames, JoinRecipients(document, EmailRecipientKind.ReplyTo));
         properties.Set(MapiKnownProperties.PidName.Keywords,
             metadata.Categories.Count == 0 ? null : metadata.Categories.Cast<object>().ToArray());
-        string? headers = MimeWriter.CreateTransportHeaders(document, options ?? new EmailWriterOptions());
+        string? headers = MimeWriter.CreateTransportHeaders(document, options ?? new EmailSaveOptions());
         properties.Set(MapiKnownProperties.PidTag.TransportMessageHeaders, headers);
         AddTypedProperties(properties, document);
         OutlookMessageSemanticsWriter.Apply(properties, document, codePage, diagnostics, location);
@@ -390,7 +390,7 @@ internal static partial class MsgWriter {
             long? length = EmailAttachmentStreamScope.GetLength(attachment);
             if (length.HasValue) {
                 if (length.Value > maximumBytes) {
-                    throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes), length.Value,
+                    throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), length.Value,
                         maximumBytes);
                 }
                 return new AttachmentContentRegistration(new OfficeCompoundStream(streamName, length.Value,
@@ -410,7 +410,7 @@ internal static partial class MsgWriter {
                         if (read == 0) break;
                         copied = checked(copied + read);
                         if (copied > maximumBytes) {
-                            throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes), copied,
+                            throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), copied,
                                 maximumBytes);
                         }
                         output.Write(buffer, 0, read);

@@ -12,7 +12,7 @@ public sealed class AsciiDocReferenceContractTests {
         Assert.Equal(2, group.Items[0].MarkerOffsets.Count);
         Assert.Single(group.Items[1].MarkerOffsets);
         group.Items[1].Explanation.Text = "Changed explanation";
-        string written = document.ToAsciiDoc(new AsciiDocWriterOptions { Mode = AsciiDocWriterMode.Canonical });
+        string written = document.ToAsciiDoc(new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Canonical });
         Assert.Contains("<.> Changed explanation", written);
         Assert.Equal(AsciiDocListKind.Callout, AsciiDocDocument.Parse(written).Document.BlocksOfType<AsciiDocListBlock>().Single().Kind);
     }

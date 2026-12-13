@@ -57,7 +57,9 @@ public sealed partial class AsciiDocDocument {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return Load(stream, options, encoding, cancellationToken);
+        AsciiDocParseResult result = Load(stream, options, encoding, cancellationToken);
+        result.Document.FilePath = Path.GetFullPath(path);
+        return result;
     }
 
     /// <summary>Enumerates blocks of a requested semantic type.</summary>
@@ -118,11 +120,11 @@ public sealed partial class AsciiDocDocument {
 
     /// <summary>Writes this document using the requested mode.</summary>
     public string ToAsciiDoc(AsciiDocWriterMode mode) =>
-        AsciiDocWriter.Write(this, new AsciiDocWriterOptions { Mode = mode });
+        AsciiDocWriter.Write(this, new AsciiDocSaveOptions { Mode = mode });
 
     /// <summary>Writes this document with explicit options.</summary>
-    public string ToAsciiDoc(AsciiDocWriterOptions? options) {
-        options = AsciiDocWriterOptions.Snapshot(options);
+    public string ToAsciiDoc(AsciiDocSaveOptions? options) {
+        options = AsciiDocSaveOptions.Snapshot(options);
         return OfficeOutputBytes.Check(AsciiDocWriter.Write(this, options), options.EffectiveEncoding, options);
     }
 

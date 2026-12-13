@@ -51,7 +51,20 @@ namespace OfficeIMO.Excel {
             throw new NotSupportedException(GetXlsbWriteUnsupportedMessage());
         }
 
+        /// <summary>An XLSB file keeps the records this workbook doesn't show; any other file type loses them.</summary>
+        private void EnsureXlsbSaveDoesNotDropImportedContent(bool isXlsbTarget, ExcelSaveOptions? options) {
+            if (isXlsbTarget || SourceFormat != ExcelFileFormat.Xlsb) return;
+            OfficeDiagnostic? loss = Volatile.Read(ref _sourceLoadDiagnostics).FirstOrDefault(static finding => finding.LossKind != OfficeConversionLossKind.None);
+            if (loss == null) return;
+            if (options?.LossPolicy != OfficeLossPolicy.Report) {
+                throw new NotSupportedException("Saving is blocked because this workbook was loaded from an XLSB file with content that only an XLSB file can keep, such as: "
+                    + loss.Message + " Save it as .xlsb, or set ExcelSaveOptions.LossPolicy to Report when that loss is intentional.");
+            }
+            ReportSourceLoss();
+        }
+
         private void EnsureXlsbStringStorageSupported(bool isXlsbTarget, ExcelSaveOptions? options) {
+            EnsureXlsbSaveDoesNotDropImportedContent(isXlsbTarget, options);
             if (options?.XlsbUseSharedStrings == null) return;
             if (!isXlsbTarget) {
                 throw new NotSupportedException("XlsbUseSharedStrings applies only to native XLSB output.");

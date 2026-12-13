@@ -18,7 +18,7 @@ internal sealed class EmlxPartialMessageRecovery : IDisposable {
         } catch (EmailLimitExceededException exception) {
             result.Dispose();
             throw new EmailStoreLimitExceededException(
-                exception.LimitName == nameof(EmailWriterOptions.MaxOutputBytes)
+                exception.LimitName == nameof(EmailSaveOptions.MaxOutputBytes)
                     ? nameof(EmailStoreReaderOptions.MaxMessageBytes) : EmailStoreMessageReader.ConvertLimit(exception).LimitName,
                 exception.ActualValue, exception.MaximumValue);
         } catch { result.Dispose(); throw; }

@@ -7,7 +7,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <example>
 ///   <summary>Save an mboxrd mailbox and return its diagnostics.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$options = New-OfficeEmailMailboxWriterOptions -Variant Mboxrd
+///   <code>$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
 /// $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -PassThru</code>
 /// </example>
 [Cmdlet(VerbsData.Save, "OfficeEmailMailbox", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
@@ -23,7 +23,7 @@ public sealed class SaveOfficeEmailMailboxCommand : OfficeMutationCmdlet {
 
     /// <summary>Optional mailbox variant, envelope, and output limits.</summary>
     [Parameter]
-    public EmailMailboxWriterOptions? Options { get; set; }
+    public EmailMailboxSaveOptions? Options { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {

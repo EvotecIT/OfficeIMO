@@ -17,7 +17,7 @@ internal sealed class MimeRegenerationLoss {
     private EmailRecipientKind? RecipientKind { get; }
     private bool HadProjectedRecipients { get; }
 
-    internal bool AppliesTo(EmailDocument document, EmailFileFormat targetFormat, EmailWriterOptions options) {
+    internal bool AppliesTo(EmailDocument document, EmailFileFormat targetFormat, EmailSaveOptions options) {
         if (RecipientKind == EmailRecipientKind.Bcc && targetFormat == EmailFileFormat.Eml && !options.IncludeBccHeader)
             return false;
         // An empty-only group remains in the raw header when there are no projected recipients for this field.

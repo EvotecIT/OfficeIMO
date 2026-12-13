@@ -44,8 +44,8 @@ public sealed class SaveOfficeAsciiDocCommand : PSCmdlet
         if (PassThru.IsPresent) WriteObject(Document);
     }
 
-    private AsciiDocWriterOptions BuildOptions() {
-        var options = new AsciiDocWriterOptions {
+    private AsciiDocSaveOptions BuildOptions() {
+        var options = new AsciiDocSaveOptions {
             Mode = AsciiDocWriterMode.Preserve,
             NewLine = null
         };

@@ -29,7 +29,7 @@ public sealed class EmailStoreMboxExportOptions : OfficeOutputOptions {
     /// Settings for each message. The export's own loss policy, file conflict and progress settings replace the ones here, and
     /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> here limits one message.
     /// </summary>
-    public EmailWriterOptions MessageOptions { get; set; } = new EmailWriterOptions();
+    public EmailSaveOptions MessageOptions { get; set; } = new EmailSaveOptions();
 
     /// <summary>Creates an independent copy, including nested settings.</summary>
     public EmailStoreMboxExportOptions Clone() => (EmailStoreMboxExportOptions)CloneCore();
@@ -50,7 +50,7 @@ public sealed class EmailStoreMboxExportOptions : OfficeOutputOptions {
     protected override void ValidateCore() {
         RejectCulture("Mailbox");
         OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
-        EmailMailboxWriterOptions.ValidateVariant(Variant, nameof(Variant));
+        EmailMailboxSaveOptions.ValidateVariant(Variant, nameof(Variant));
         ArgumentNullException.ThrowIfNull(Selection, nameof(Selection));
         Selection.Validate();
         ArgumentNullException.ThrowIfNull(MessageOptions, nameof(MessageOptions));

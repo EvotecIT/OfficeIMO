@@ -48,10 +48,10 @@ public sealed class EmailCalendarProjectionEdgeTests {
         EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
 
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(
-            new EmailDocumentWriter(new EmailWriterOptions {
+            new EmailDocumentWriter(new EmailSaveOptions {
                 LossPolicy = OfficeLossPolicy.Report
             }).ToBytes(document, EmailFileFormat.OutlookMsg)).Document;
-        string regenerated = CalendarText(new EmailDocumentWriter(new EmailWriterOptions {
+        string regenerated = CalendarText(new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).ToBytes(roundTrip, EmailFileFormat.Eml));
 
@@ -441,10 +441,10 @@ public sealed class EmailCalendarProjectionEdgeTests {
         EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
 
         EmailDocument storeRoundTrip = new EmailDocumentReader().ReadDocument(
-            new EmailDocumentWriter(new EmailWriterOptions {
+            new EmailDocumentWriter(new EmailSaveOptions {
                 LossPolicy = OfficeLossPolicy.Report
             }).ToBytes(document, EmailFileFormat.OutlookMsg)).Document;
-        string regenerated = CalendarText(new EmailDocumentWriter(new EmailWriterOptions {
+        string regenerated = CalendarText(new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).ToBytes(storeRoundTrip, EmailFileFormat.Eml));
 

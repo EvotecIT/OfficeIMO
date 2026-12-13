@@ -3,24 +3,24 @@ namespace OfficeIMO.Email;
 
 /// <summary>Serializes <see cref="EmailDocument"/> instances into deterministic email artifacts.</summary>
 public sealed class EmailDocumentWriter {
-    private readonly EmailWriterOptions _options;
+    private readonly EmailSaveOptions _options;
     private readonly bool _preservesAppleMailMetadata;
 
     /// <summary>Creates a writer with the default deterministic policy.</summary>
-    public EmailDocumentWriter() : this(new EmailWriterOptions()) { }
+    public EmailDocumentWriter() : this(new EmailSaveOptions()) { }
 
     /// <summary>Creates a writer that works on its own validated copy of the options.</summary>
-    public EmailDocumentWriter(EmailWriterOptions options) : this(options, preservesAppleMailMetadata: false) { }
+    public EmailDocumentWriter(EmailSaveOptions options) : this(options, preservesAppleMailMetadata: false) { }
 
     // Only the EMLX envelope writer can account for its out-of-band Apple Mail metadata.
-    internal EmailDocumentWriter(EmailWriterOptions options, bool preservesAppleMailMetadata) {
+    internal EmailDocumentWriter(EmailSaveOptions options, bool preservesAppleMailMetadata) {
         ArgumentNullException.ThrowIfNull(options);
-        _options = EmailWriterOptions.Snapshot(options);
+        _options = EmailSaveOptions.Snapshot(options);
         _preservesAppleMailMetadata = preservesAppleMailMetadata;
     }
 
     /// <summary>A copy of the settings this writer uses.</summary>
-    public EmailWriterOptions Options => _options.Clone();
+    public EmailSaveOptions Options => _options.Clone();
 
     /// <summary>Writes an artifact to a file.</summary>
     public EmailWriteResult Write(EmailDocument document, string filePath, EmailFileFormat format = EmailFileFormat.Eml) {
@@ -213,7 +213,7 @@ public sealed class EmailDocumentWriter {
 
     private void EnsureOutputLimit(long length) {
         if (length > _options.MaxOutputBytes) {
-            throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes), length, _options.MaxOutputBytes);
+            throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), length, _options.MaxOutputBytes);
         }
     }
 

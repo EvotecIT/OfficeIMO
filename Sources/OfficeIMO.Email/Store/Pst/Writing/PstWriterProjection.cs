@@ -63,7 +63,7 @@ internal static class PstWriterProjection {
 
         string properties = prefix + "/mapi";
         MsgPropertyBuilder expected = MsgWriter.CreateMessageProperties(source, new List<EmailDiagnostic>(),
-            prefix, new EmailWriterOptions(), source.Format == EmailFileFormat.OutlookTemplate);
+            prefix, new EmailSaveOptions(), source.Format == EmailFileFormat.OutlookTemplate);
         PstMailboxMetadata.AddMessageState(expected, source);
         AcceptStored(accepted, properties, expected.Properties, destination.MapiProperties);
         AcceptDisplayList(MapiKnownProperties.PidTag.DisplayTo, EmailRecipientKind.To);

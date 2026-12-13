@@ -23,7 +23,7 @@ item.SetIdentifier("DOI", "10.1000/example");
 
 BibliographyWriteResult saved = read.Document.Save(
     "library-edited.bib",
-    new BibliographyWriteOptions {
+    new BibliographySaveOptions {
         Format = BibliographyFormat.BibLatex,
         Mode = BibliographyWriterMode.Canonical
     });
@@ -48,7 +48,7 @@ BibliographyWriteResult exact = read.Document.Write();
 bool reusedOriginalBytes = exact.UsedOriginalSource;
 
 BibliographyWriteResult normalized = read.Document.Write(
-    new BibliographyWriteOptions {
+    new BibliographySaveOptions {
         Mode = BibliographyWriterMode.Canonical,
         NewLine = "\n"
     });
@@ -62,7 +62,7 @@ Every write returns a `BibliographyConversionReport`. Native fields that cannot 
 using OfficeIMO;
 
 BibliographyWriteResult csl = read.Document.Write(
-    new BibliographyWriteOptions {
+    new BibliographySaveOptions {
         Format = BibliographyFormat.CslJson,
         Mode = BibliographyWriterMode.Canonical,
         LossPolicy = OfficeLossPolicy.Fail

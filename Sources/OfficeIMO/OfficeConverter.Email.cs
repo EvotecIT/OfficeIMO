@@ -28,7 +28,7 @@ public static partial class OfficeConverter {
         readReport.ThrowIfLoss();
 
         bool intoEml = target == EmailFileFormat.Eml;
-        var writer = new EmailDocumentWriter(new EmailWriterOptions {
+        var writer = new EmailDocumentWriter(new EmailSaveOptions {
             IncludeBccHeader = intoEml,
             MaxOutputBytes = settings.MaxOutputBytes
         });
@@ -39,7 +39,7 @@ public static partial class OfficeConverter {
             if (intoEml && settings.LossPolicy != OfficeLossPolicy.Fail && HasOnlySourceMetadataLoss(
                 writer.AnalyzeConversion(read.Document, target).NativeDiagnostics)) {
                 acceptsSourceMetadataLoss = true;
-                writer = new EmailDocumentWriter(new EmailWriterOptions {
+                writer = new EmailDocumentWriter(new EmailSaveOptions {
                     LossPolicy = OfficeLossPolicy.Report,
                     IncludeBccHeader = true,
                     MaxOutputBytes = settings.MaxOutputBytes

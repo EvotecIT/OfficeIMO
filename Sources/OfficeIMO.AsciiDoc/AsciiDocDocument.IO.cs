@@ -21,7 +21,9 @@ public sealed partial class AsciiDocDocument {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
-        return await LoadAsync(stream, options, encoding, cancellationToken).ConfigureAwait(false);
+        AsciiDocParseResult result = await LoadAsync(stream, options, encoding, cancellationToken).ConfigureAwait(false);
+        result.Document.FilePath = Path.GetFullPath(path);
+        return result;
     }
 
     /// <summary>Asynchronously loads an AsciiDoc stream with syntax and recovery diagnostics.</summary>
@@ -37,44 +39,82 @@ public sealed partial class AsciiDocDocument {
         return Parse(text, options, cancellationToken);
     }
 
-    /// <summary>Encodes the current document text.</summary>
-    public byte[] ToBytes(AsciiDocWriterOptions? options = null) {
-        options = AsciiDocWriterOptions.Snapshot(options);
-        return OfficeOutputBytes.Check(Encode(options), options);
+    /// <summary>Gets the file this document was loaded from or last saved to, or null.</summary>
+    public string? FilePath { get; internal set; }
+
+    /// <summary>Saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(AsciiDocSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(FilePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(string path, AsciiDocSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = AsciiDocSaveOptions.Snapshot(options);
+        OfficeConversionReport report = OfficeOutputBytes.SaveToPath("AsciiDoc", path, options, Blocks.Count, saved => Encode(options, saved), cancellationToken, requireAtomicReplacement: true);
+        FilePath = report.OutputPath;
+        return report;
     }
 
-    /// <summary>Saves the current document text to a file.</summary>
-    public void Save(string path, AsciiDocWriterOptions? options = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        options = AsciiDocWriterOptions.Snapshot(options);
-        OfficeOutputBytes.ToPath(path, Encode(options), options, requireAtomicReplacement: true);
+    /// <summary>Saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(Stream stream, AsciiDocSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = AsciiDocSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStream("AsciiDoc", stream, options, Blocks.Count, saved => Encode(options, saved), cancellationToken);
     }
 
-    /// <summary>Writes the current document text to a caller-owned stream.</summary>
-    public void Save(Stream stream, AsciiDocWriterOptions? options = null) {
-        options = AsciiDocWriterOptions.Snapshot(options);
-        OfficeOutputBytes.ToStream(stream, Encode(options), options);
+    /// <summary>Asynchronously saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(AsciiDocSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(FilePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Asynchronously saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, AsciiDocSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = AsciiDocSaveOptions.Snapshot(options);
+        OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("AsciiDoc", path, options, Blocks.Count, saved => Encode(options, saved), cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
+        FilePath = report.OutputPath;
+        return report;
     }
 
-    /// <summary>Asynchronously saves the current document text to a file.</summary>
-    public async Task SaveAsync(string path, AsciiDocWriterOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+    /// <summary>Asynchronously saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(Stream stream, AsciiDocSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = AsciiDocSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStreamAsync("AsciiDoc", stream, options, Blocks.Count, saved => Encode(options, saved), cancellationToken);
+    }
+
+    /// <summary>Returns the document as encoded bytes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(AsciiDocSaveOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        options = AsciiDocWriterOptions.Snapshot(options);
-        await OfficeOutputBytes.ToPathAsync(path, Encode(options), options, cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
+        options = AsciiDocSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.Check(Encode(options, new OfficeSaveReport("AsciiDoc")), options);
     }
 
-    /// <summary>Asynchronously writes the current document text to a caller-owned stream.</summary>
-    public Task SaveAsync(Stream stream, AsciiDocWriterOptions? options = null, CancellationToken cancellationToken = default) {
-        options = AsciiDocWriterOptions.Snapshot(options);
-        return OfficeOutputBytes.ToStreamAsync(stream, Encode(options), options, cancellationToken);
-    }
-
-    private byte[] Encode(AsciiDocWriterOptions options) => OfficeOutputBytes.Encode(ToAsciiDoc(options), options.EffectiveEncoding, options, "AsciiDoc");
+    private byte[] Encode(AsciiDocSaveOptions options, OfficeSaveReport saved) =>
+        OfficeOutputBytes.Encode(ToAsciiDoc(options), options.EffectiveEncoding, options, "AsciiDoc", saved);
 
     /// <summary>Encodes the document and reports what the writer dropped, for a conversion that returns one report.</summary>
-    internal (byte[] Bytes, OfficeConversionReport Written) ToBytesWithReport(AsciiDocWriterOptions? options) {
-        options = AsciiDocWriterOptions.Snapshot(options);
+    internal (byte[] Bytes, OfficeConversionReport Written) ToBytesWithReport(AsciiDocSaveOptions? options) {
+        options = AsciiDocSaveOptions.Snapshot(options);
         byte[] bytes = OfficeOutputBytes.Encode(ToAsciiDoc(options), options.EffectiveEncoding, options, "AsciiDoc", out OfficeDiagnostic? loss);
         return (OfficeOutputBytes.Check(bytes, options), new OfficeConversionReport("AsciiDoc", "AsciiDoc", diagnostics: loss == null ? null : new[] { loss }));
     }

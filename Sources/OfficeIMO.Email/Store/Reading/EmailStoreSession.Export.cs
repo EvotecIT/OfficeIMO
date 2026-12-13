@@ -43,7 +43,7 @@ public sealed partial class EmailStoreSession {
         try {
             using (var output = new FileStream(
                 temporary, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 64 * 1024)) {
-                var writer = new EmailMailboxWriter(new EmailMailboxWriterOptions {
+                var writer = new EmailMailboxWriter(new EmailMailboxSaveOptions {
                     LossPolicy = effective.LossPolicy,
                     MaxOutputBytes = long.MaxValue,
                     MessageOptions = effective.MessageOptions,

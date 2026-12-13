@@ -18,7 +18,7 @@ public sealed class EmailMimeEditingTests {
         using EmailReadResult read = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true)).ReadDocument(source);
         EmailDocument document = read.Document;
         document.Subject = "Revised archive summary";
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { PreserveRawSource = true });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
 
         Assert.False(writer.AnalyzeConversion(document).HasPotentialDataLoss);
         using var output = new MemoryStream();
@@ -47,7 +47,7 @@ public sealed class EmailMimeEditingTests {
         EmailDocument document = read.Document;
         document.Subject = "Edited";
         document.Body.Text = "New parent content";
-        var strict = new EmailDocumentWriter(new EmailWriterOptions { PreserveRawSource = true });
+        var strict = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
 
         EmailConversionReport report = strict.AnalyzeConversion(document);
         Assert.False(report.CanWrite);
@@ -58,7 +58,7 @@ public sealed class EmailMimeEditingTests {
         Assert.Equal(EmailConversionLossDisposition.Blocked, blocked.LossDisposition);
         Assert.Equal(0, output.Length);
 
-        var permissive = new EmailDocumentWriter(new EmailWriterOptions {
+        var permissive = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report,
             PreserveRawSource = true
         });
@@ -96,7 +96,7 @@ public sealed class EmailMimeEditingTests {
         using EmailReadResult read = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true))
             .ReadDocument(Encoding.ASCII.GetBytes(source));
         read.Document.Subject = "Revised";
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { PreserveRawSource = true });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
 
         byte[] data = writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailWriteResult result);
 

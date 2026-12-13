@@ -278,7 +278,7 @@ BibliographyItem item = read.Document.Items[0];
 item.Title = "A corrected title";
 item.SetIdentifier("DOI", "10.1000/example");
 
-BibliographyWriteResult csl = read.Document.Save("library.json", new BibliographyWriteOptions {
+BibliographyWriteResult csl = read.Document.Save("library.json", new BibliographySaveOptions {
     Format = BibliographyFormat.CslJson,
     Mode = BibliographyWriterMode.Canonical
 });

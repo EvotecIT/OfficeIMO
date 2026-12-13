@@ -371,7 +371,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             File.WriteAllText(Path.Combine(sourceRoot, "02-valid.eml"),
                 "Subject: Valid\r\n\r\nSmall body\r\n");
             using EmailStoreSession session = EmailStoreSession.Open(sourceRoot);
-            var messageOptions = new EmailWriterOptions { MaxOutputBytes = 4_096 };
+            var messageOptions = new EmailSaveOptions { MaxOutputBytes = 4_096 };
 
             EmailStoreExportReport report = session.ExportToNativeDirectory(destinationRoot,
                 new EmailStoreNativeDirectoryExportOptions {
@@ -386,7 +386,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
                     .Select(diagnostic => diagnostic.Code + ": " + diagnostic.Message)));
             Assert.Contains(report.Entries, entry => entry.Diagnostics.Any(diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_MAILDIR_EXPORT_FAILED" &&
-                diagnostic.Message.Contains(nameof(EmailWriterOptions.MaxOutputBytes),
+                diagnostic.Message.Contains(nameof(EmailSaveOptions.MaxOutputBytes),
                     StringComparison.Ordinal)));
             EmailStoreExportEntry succeeded = Assert.Single(report.Entries, entry => entry.Succeeded);
             Assert.True(File.Exists(succeeded.DestinationPath));
@@ -515,7 +515,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
                     LossPolicy = OfficeLossPolicy.Report
                 }).Write(sourceDocument, sourcePath).HasErrors);
             } else {
-                Assert.False(new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report }).Write(
+                Assert.False(new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }).Write(
                     sourceDocument, sourcePath, EmailFileFormat.Eml).HasErrors);
             }
             using EmailStoreSession session = EmailStoreSession.Open(sourceRoot,

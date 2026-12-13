@@ -11,7 +11,7 @@ public sealed class AsciiDocPreserveWriterTests {
     [Fact]
     public void Save_RefusesTextTheEncodingCannotRepresentUnlessLossIsReported() {
         AsciiDocDocument document = AsciiDocDocument.Parse("Zażółć\n").Document;
-        var options = new AsciiDocWriterOptions { Encoding = System.Text.Encoding.ASCII };
+        var options = new AsciiDocSaveOptions { Encoding = System.Text.Encoding.ASCII };
 
         Assert.Throws<OfficeConversionException>(() => document.ToBytes(options));
         options.LossPolicy = OfficeLossPolicy.Report;
@@ -97,7 +97,7 @@ public sealed class AsciiDocPreserveWriterTests {
         const string source = "= Title\r\n\r\n- item\ncustom::target[]";
         AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
 
-        string canonical = document.ToAsciiDoc(new AsciiDocWriterOptions {
+        string canonical = document.ToAsciiDoc(new AsciiDocSaveOptions {
             Mode = AsciiDocWriterMode.Canonical,
             NewLine = "\n"
         });

@@ -66,7 +66,7 @@ public sealed partial class MhtmlDocument {
             attachment.PreserveMimeHeadersOnWrite = true;
         }
         long outputLimit = Math.Min(options.Inspection.MaxInputBytes, options.Inspection.MaxExpandedPackageBytes);
-        byte[] output = document.ToBytes(new EmailWriterOptions {
+        byte[] output = document.ToBytes(new EmailSaveOptions {
             SignatureMutationPolicy = options.SignatureMutationPolicy,
             MaxOutputBytes = outputLimit
         });

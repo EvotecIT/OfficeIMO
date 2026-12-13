@@ -25,7 +25,7 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
         Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(entry.OutputPath!));
         Assert.Equal("Invoice", view.Subject);
         Assert.False(view.Save(Path.Combine(_root, "copy." + extension)).HasErrors);
-        Assert.False(view.Save(Path.Combine(_root, "portable.eml"), options: new EmailWriterOptions {
+        Assert.False(view.Save(Path.Combine(_root, "portable.eml"), options: new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).HasErrors);
     }

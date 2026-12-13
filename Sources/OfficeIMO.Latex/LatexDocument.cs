@@ -120,14 +120,16 @@ public sealed partial class LatexDocument {
     public static LatexParseResult Load(string path, LatexParseOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return Load(stream, options, encoding, cancellationToken);
+        LatexParseResult result = Load(stream, options, encoding, cancellationToken);
+        result.Document.FilePath = Path.GetFullPath(path);
+        return result;
     }
 
     /// <summary>Writes in preserve mode.</summary>
     public string ToLatex() => LatexWriter.Write(this, null);
     /// <summary>Writes using explicit options.</summary>
-    public string ToLatex(LatexWriterOptions? options) {
-        options = LatexWriterOptions.Snapshot(options);
+    public string ToLatex(LatexSaveOptions? options) {
+        options = LatexSaveOptions.Snapshot(options);
         return OfficeOutputBytes.Check(LatexWriter.Write(this, options), options.EffectiveEncoding, options);
     }
     /// <summary>Explicitly expands structurally safe simple definitions when enabled by parse options.</summary>

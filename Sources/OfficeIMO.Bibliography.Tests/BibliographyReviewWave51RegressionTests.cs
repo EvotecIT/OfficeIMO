@@ -9,7 +9,7 @@ public sealed class BibliographyReviewWave51RegressionTests {
         item.Title = "After";
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
-            read.Document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
+            read.Document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBBIB011" && diagnostic.Field == "author");
         Assert.Equal("Last, Jr, First, Extra", Assert.Single(item.NativeFields, field => field.Name == "author").Value);
@@ -47,7 +47,7 @@ public sealed class BibliographyReviewWave51RegressionTests {
 
         try {
             Assert.Throws<OperationCanceledException>(() => {
-                var options = new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical };
+                var options = new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical };
                 var report = new BibliographyConversionReport();
                 if (format == BibliographyFormat.Ris) TaggedCodec.WriteRis(document, options, report, cancellation.Token);
                 else TaggedCodec.WriteNbib(document, options, report, cancellation.Token);
@@ -73,7 +73,7 @@ public sealed class BibliographyReviewWave51RegressionTests {
         document.Items.Add(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
-            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
+            document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
         Assert.Contains(exception.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV122" && diagnostic.Field == tag);
     }

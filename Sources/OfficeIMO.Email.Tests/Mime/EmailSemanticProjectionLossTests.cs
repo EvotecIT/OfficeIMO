@@ -310,7 +310,7 @@ public sealed class EmailSemanticProjectionLossTests {
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
             document, EmailFileFormat.Eml);
-        byte[] warned = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report })
+        byte[] warned = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report })
             .ToBytes(document, EmailFileFormat.Eml);
         EmailAttachment calendar = Assert.Single(new EmailDocumentReader().ReadDocument(warned).Document.Attachments,
             attachment => string.Equals(attachment.ContentType, "text/calendar", StringComparison.OrdinalIgnoreCase));
@@ -340,7 +340,7 @@ public sealed class EmailSemanticProjectionLossTests {
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
             document, EmailFileFormat.Eml);
-        byte[] warned = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report })
+        byte[] warned = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report })
             .ToBytes(document, EmailFileFormat.Eml);
         EmailAttachment calendar = Assert.Single(new EmailDocumentReader().ReadDocument(warned).Document.Attachments,
             attachment => string.Equals(attachment.ContentType, "text/calendar", StringComparison.OrdinalIgnoreCase));

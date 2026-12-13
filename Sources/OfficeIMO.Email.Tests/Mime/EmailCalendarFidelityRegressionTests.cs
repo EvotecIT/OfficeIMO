@@ -46,15 +46,15 @@ public sealed class EmailCalendarFidelityRegressionTests {
             "ORGANIZER;CN=Owner:mailto:owner@example.com\r\nEND:VTODO\r\n", "PUBLISH");
         EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
 
-        EmailConversionReport report = new EmailDocumentWriter(new EmailWriterOptions {
+        EmailConversionReport report = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).AnalyzeConversion(
             document, EmailFileFormat.OutlookMsg);
         EmailDocument stored = new EmailDocumentReader().ReadDocument(
-            new EmailDocumentWriter(new EmailWriterOptions {
+            new EmailDocumentWriter(new EmailSaveOptions {
                 LossPolicy = OfficeLossPolicy.Report
             }).ToBytes(document, EmailFileFormat.OutlookMsg)).Document;
-        string regenerated = CalendarText(new EmailDocumentWriter(new EmailWriterOptions {
+        string regenerated = CalendarText(new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).ToBytes(stored, EmailFileFormat.Eml));
 

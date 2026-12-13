@@ -9,7 +9,7 @@ internal static partial class MimeWriter {
         return header == null ? Array.Empty<byte>() : Encoding.UTF8.GetBytes(string.Concat(header, "\r\n"));
     }
 
-    private static void WriteEnvelopeHeaders(Stream output, EmailDocument document, EmailWriterOptions options) {
+    private static void WriteEnvelopeHeaders(Stream output, EmailDocument document, EmailSaveOptions options) {
         string? subject = FormatSubjectHeader(document.Subject);
         if (subject != null) WriteLine(output, subject);
         if (options.RequirePortableMailboxAddresses) {
@@ -64,7 +64,7 @@ internal static partial class MimeWriter {
         WriteLine(output, string.Concat(name, ": ", EncodeHeaderText(header.Value)));
     }
 
-    private static void WriteProjectedMetadataHeader(Stream output, EmailHeader header, EmailWriterOptions options) {
+    private static void WriteProjectedMetadataHeader(Stream output, EmailHeader header, EmailSaveOptions options) {
         if (!MimeMessageMetadataProjection.IsReceiptHeader(header.Name)) {
             WriteLine(output, string.Concat(header.Name, ": ", EncodeHeaderText(header.Value)));
             return;

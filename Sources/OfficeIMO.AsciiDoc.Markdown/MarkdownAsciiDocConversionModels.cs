@@ -6,7 +6,7 @@ namespace OfficeIMO.AsciiDoc.Markdown;
 /// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 public sealed class MarkdownAsciiDocExportOptions : OfficeOutputOptions {
-    private AsciiDocWriterOptions _output = new AsciiDocWriterOptions();
+    private AsciiDocSaveOptions _output = new AsciiDocSaveOptions();
 
     /// <summary>Treats the first level-one heading as the AsciiDoc document title.</summary>
     public bool FirstLevelOneHeadingIsDocumentTitle { get; set; } = true;
@@ -16,10 +16,10 @@ public sealed class MarkdownAsciiDocExportOptions : OfficeOutputOptions {
 
     /// <summary>
     /// AsciiDoc writer settings, including the encoding and line break, used when the conversion saves. A null
-    /// <see cref="AsciiDocWriterOptions.NewLine"/> writes LF. The shared settings of
+    /// <see cref="AsciiDocSaveOptions.NewLine"/> writes LF. The shared settings of
     /// this object (loss policy, file conflict, output byte limit) replace the ones on this nested object for the call.
     /// </summary>
-    public AsciiDocWriterOptions Output {
+    public AsciiDocSaveOptions Output {
         get => _output;
         set => _output = value ?? throw new ArgumentNullException(nameof(value));
     }

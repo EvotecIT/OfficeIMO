@@ -45,9 +45,9 @@ public sealed partial class BibliographyDocument {
     }
 
     /// <summary>Atomically saves or converts to a path, preserving an existing file when writing fails or is cancelled before commit.</summary>
-    public BibliographyWriteResult Save(string path, BibliographyWriteOptions? options = null, CancellationToken cancellationToken = default) {
+    public BibliographyWriteResult Save(string path, BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        options = BibliographyWriteOptions.Snapshot(options);
+        options = BibliographySaveOptions.Snapshot(options);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict));
         BibliographyWriteResult result = Write(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -56,7 +56,7 @@ public sealed partial class BibliographyDocument {
     }
 
     /// <summary>Saves or converts to a stream without closing it.</summary>
-    public BibliographyWriteResult Save(Stream stream, BibliographyWriteOptions? options = null, CancellationToken cancellationToken = default) {
+    public BibliographyWriteResult Save(Stream stream, BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         BibliographyWriteResult result = Write(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -67,9 +67,9 @@ public sealed partial class BibliographyDocument {
     }
 
     /// <summary>Atomically saves or converts to a path asynchronously, preserving an existing file when writing fails or is cancelled before commit.</summary>
-    public async Task<BibliographyWriteResult> SaveAsync(string path, BibliographyWriteOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task<BibliographyWriteResult> SaveAsync(string path, BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        options = BibliographyWriteOptions.Snapshot(options);
+        options = BibliographySaveOptions.Snapshot(options);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict));
         BibliographyWriteResult result = Write(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -80,7 +80,7 @@ public sealed partial class BibliographyDocument {
     }
 
     /// <summary>Saves or converts to a stream asynchronously without closing it.</summary>
-    public async Task<BibliographyWriteResult> SaveAsync(Stream stream, BibliographyWriteOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task<BibliographyWriteResult> SaveAsync(Stream stream, BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         BibliographyWriteResult result = Write(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();

@@ -80,7 +80,7 @@ public static class EmailContactConsolidation {
         }
         ContentLineValidationIssue? invalid = document.Validate().FirstOrDefault(issue => issue.Severity == ContentLineValidationSeverity.Error);
         if (invalid != null) throw new InvalidOperationException("Selected contact fields are invalid: " + invalid.Code + ".");
-        document.ToBytes(new ContentLineWriterOptions { MaxOutputBytes = review.MaxOutputBytes });
+        document.ToBytes(new ContentLineSaveOptions { MaxOutputBytes = review.MaxOutputBytes });
         cancellationToken.ThrowIfCancellationRequested();
         return document;
     }

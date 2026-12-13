@@ -15,14 +15,14 @@ internal static class TnefWriter {
         TnefConstants.AttachData, TnefConstants.AttachmentProperties
     };
 
-    internal static byte[] Write(EmailDocument document, EmailWriterOptions options, IList<EmailDiagnostic> diagnostics) {
+    internal static byte[] Write(EmailDocument document, EmailSaveOptions options, IList<EmailDiagnostic> diagnostics) {
         using (var output = new EmailBoundedMemoryStream(options.MaxOutputBytes)) {
             Write(output, document, options, diagnostics);
             return output.ToArray();
         }
     }
 
-    internal static void Write(Stream output, EmailDocument document, EmailWriterOptions options,
+    internal static void Write(Stream output, EmailDocument document, EmailSaveOptions options,
         IList<EmailDiagnostic> diagnostics) => WriteMessage(output, document, options, diagnostics, 0);
 
     /// <summary>Returns whether raw TNEF attributes exist that only the TNEF writer can reproduce.</summary>
@@ -31,7 +31,7 @@ internal static class TnefWriter {
         document.Attachments.Any(attachment => attachment.TnefAttributes.Any(attribute =>
             !ManagedAttachmentAttributes.Contains(attribute.Tag)));
 
-    private static void WriteMessage(Stream output, EmailDocument document, EmailWriterOptions options,
+    private static void WriteMessage(Stream output, EmailDocument document, EmailSaveOptions options,
         IList<EmailDiagnostic> diagnostics, int depth) {
         if (depth > options.MaxNestedMessageDepth) throw new InvalidOperationException("The embedded-message write depth exceeds the configured maximum.");
         int codePage = MapiStringEncodingContext.FromCodePage(document.OutlookCodePage ?? 65001).PrimaryCodePage;
@@ -79,7 +79,7 @@ internal static class TnefWriter {
     }
 
     private static void WriteAttachment(Stream output, EmailAttachment attachment, int index, int codePage,
-        EmailWriterOptions options, IList<EmailDiagnostic> diagnostics, int depth) {
+        EmailSaveOptions options, IList<EmailDiagnostic> diagnostics, int depth) {
         int method = attachment.MapiAttachMethod ?? (attachment.EmbeddedDocument != null ? 5 :
             attachment.StructuredStorageStreams.Count > 0 ? 6 : 1);
         bool hasContent = attachment.Content != null || attachment.ContentSource != null ||
@@ -186,11 +186,11 @@ internal static class TnefWriter {
     private static void WriteAttribute(Stream output, TnefAttributeLevel level, uint tag, Stream input,
         long length, long maximumInputBytes) {
         if (length < 0 || length > uint.MaxValue) {
-            throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes), length,
+            throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), length,
                 Math.Min(maximumInputBytes, uint.MaxValue));
         }
         if (length > maximumInputBytes) {
-            throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes), length,
+            throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), length,
                 maximumInputBytes);
         }
         output.WriteByte((byte)level);
@@ -212,7 +212,7 @@ internal static class TnefWriter {
         WriteUInt16(output, unchecked((ushort)checksum));
     }
 
-    private static byte[] WriteMessageToBytes(EmailDocument document, EmailWriterOptions options,
+    private static byte[] WriteMessageToBytes(EmailDocument document, EmailSaveOptions options,
         IList<EmailDiagnostic> diagnostics, int depth) {
         using (var output = new EmailBoundedMemoryStream(options.MaxOutputBytes)) {
             WriteMessage(output, document, options, diagnostics, depth);
@@ -237,7 +237,7 @@ internal static class TnefWriter {
                     if (read == 0) break;
                     copied = checked(copied + read);
                     if (copied > maximumInputBytes) {
-                        throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes), copied,
+                        throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), copied,
                             maximumInputBytes);
                     }
                     output.Write(buffer, 0, read);

@@ -77,7 +77,7 @@ public sealed class HtmlPackageContentSafetyReviewWave38ContractTests {
                 new OfficeContentCleanupSelection(new[] { finding.Id }),
                 new OfficeContentCleanupOptions { Inspection = inspection }));
 
-        Assert.Equal(nameof(EmailWriterOptions.MaxOutputBytes), exception.LimitName);
+        Assert.Equal(nameof(EmailSaveOptions.MaxOutputBytes), exception.LimitName);
         Assert.Equal(input.LongLength, exception.MaximumValue);
     }
 }

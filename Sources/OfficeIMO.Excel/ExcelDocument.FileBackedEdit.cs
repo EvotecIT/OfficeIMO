@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
         /// complete source workbook and checks cancellation while copying. It does not replace the normal optimized load path.
         /// </summary>
         /// <remarks>
-        /// The source file is not changed until <see cref="Save()"/> is called, or disposal when
+        /// The source file is not changed until <see cref="Save(ExcelSaveOptions?, System.Threading.CancellationToken)"/> is called, or disposal when
         /// <see cref="DocumentPersistenceMode.SaveOnDispose"/> is selected. XLS and XLSB projection remains available through
         /// <see cref="Load(string, ExcelLoadOptions?)"/>.
         /// </remarks>

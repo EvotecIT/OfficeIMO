@@ -7,9 +7,9 @@ namespace OfficeIMO.Email;
 /// of throwing; <see cref="EmailDocument"/> saves throw. A writer works on its own validated copy of these settings.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class EmailWriterOptions : OfficeOutputOptions {
+public sealed class EmailSaveOptions : OfficeOutputOptions {
     /// <summary>Creates writer options with the defaults.</summary>
-    public EmailWriterOptions() => LossPolicy = OfficeLossPolicy.Fail;
+    public EmailSaveOptions() => LossPolicy = OfficeLossPolicy.Fail;
 
     /// <summary>Whether to reuse the preserved source for unchanged artifacts and eligible EML subject-only edits.</summary>
     public bool PreserveRawSource { get; set; }
@@ -33,11 +33,11 @@ public sealed class EmailWriterOptions : OfficeOutputOptions {
     internal bool RequirePortableMailboxAddresses { get; set; }
 
     /// <summary>Creates an independent copy.</summary>
-    public EmailWriterOptions Clone() => (EmailWriterOptions)CloneCore();
+    public EmailSaveOptions Clone() => (EmailSaveOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new EmailWriterOptions {
+        var copy = new EmailSaveOptions {
             PreserveRawSource = PreserveRawSource,
             IncludeBccHeader = IncludeBccHeader,
             Base64LineLength = Base64LineLength,
@@ -60,8 +60,8 @@ public sealed class EmailWriterOptions : OfficeOutputOptions {
     }
 
     /// <summary>The validated copy one writer works with.</summary>
-    internal static EmailWriterOptions Snapshot(EmailWriterOptions? options) {
-        EmailWriterOptions copy = options?.Clone() ?? new EmailWriterOptions();
+    internal static EmailSaveOptions Snapshot(EmailSaveOptions? options) {
+        EmailSaveOptions copy = options?.Clone() ?? new EmailSaveOptions();
         copy.Validate();
         return copy;
     }

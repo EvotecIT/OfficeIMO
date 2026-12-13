@@ -32,7 +32,7 @@ public sealed class ArchiveLossPolicyTests {
                 var root = new EmailDocument { Subject = "Root" };
                 root.Attachments.Add(new EmailAttachment { EmbeddedDocument = parent, FileName = "parent.eml" });
                 if (format == EmailFileFormat.Emlx) root.Properties["Emlx:Metadata:remote-id"] = "root";
-                var options = new EmailWriterOptions { LossPolicy = policy };
+                var options = new EmailSaveOptions { LossPolicy = policy };
                 bool blocked = policy == OfficeLossPolicy.Fail;
                 foreach (bool asynchronous in new[] { false, true }) {
                     using var output = new MemoryStream();
@@ -85,7 +85,7 @@ public sealed class ArchiveLossPolicyTests {
             else if (kind == "Olm") document.Properties["Olm:RawXml"] = "<source/>";
             else if (kind == "Mapi") document.MessageMetadata.IconIndex = 1;
             else document.Properties["Emlx:IsPartial"] = true;
-            var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = policy });
+            var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = policy });
             bool blocked = policy == OfficeLossPolicy.Fail;
             Assert.Equal(!blocked, writer.AnalyzeConversion(document, EmailFileFormat.Eml).CanWrite);
             foreach (bool asynchronous in new[] { false, true }) {

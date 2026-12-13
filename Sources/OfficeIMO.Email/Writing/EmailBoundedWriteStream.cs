@@ -101,7 +101,7 @@ internal sealed class EmailBoundedWriteStream : Stream {
 
     private void EnsureWithinLimit(long length) {
         if (length < 0 || length > _maximumLength) {
-            throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes), length, _maximumLength);
+            throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes), length, _maximumLength);
         }
     }
 }

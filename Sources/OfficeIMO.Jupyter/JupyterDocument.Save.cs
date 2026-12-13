@@ -5,47 +5,80 @@ namespace OfficeIMO.Jupyter;
 public sealed partial class JupyterDocument {
     private const int FlushThreshold = 128 * 1024;
 
-    /// <summary>Saves to the path supplied to Create or Load.</summary>
-    public void Save(JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+    /// <summary>Saves the notebook back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what nbformat 4 could not carry.</returns>
+    public OfficeConversionReport Save(JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         Save(RequirePath(), options, cancellationToken);
 
-    /// <summary>Writes a notebook file and publishes it after serialization succeeds.</summary>
-    public void Save(string path, JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Saves the notebook to a file. The file is replaced only once the whole notebook is written.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what nbformat 4 could not carry.</returns>
+    public OfficeConversionReport Save(string path, JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) {
         string destination = GetPath(path);
-        JupyterSaveOptions effective = PrepareSave(options, cancellationToken);
+        var saved = new OfficeSaveReport("Jupyter Notebook");
+        JupyterSaveOptions effective = PrepareSave(options, saved, cancellationToken);
         OfficeFileCommit.WriteAtomically(destination, output => Write(output, effective, cancellationToken), cancellationToken,
             OfficeFileCommit.ForSave(effective.FileConflict, nameof(OfficeOutputOptions.FileConflict)));
+        return saved.ToPath(destination, _cells.Count);
     }
 
-    /// <summary>Writes an nbformat 4 notebook at the stream's current position, leaving the stream open.</summary>
-    public void Save(Stream stream, JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Write(stream, PrepareSave(options, cancellationToken), cancellationToken);
+    /// <summary>Saves the notebook to a stream, which stays open.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what nbformat 4 could not carry.</returns>
+    public OfficeConversionReport Save(Stream stream, JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        var saved = new OfficeSaveReport("Jupyter Notebook");
+        Write(stream, PrepareSave(options, saved, cancellationToken), cancellationToken);
+        return saved.ToStream("IPYNB", _cells.Count);
+    }
 
-    /// <summary>Asynchronously saves to the path supplied to Create or Load.</summary>
-    public Task SaveAsync(JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+    /// <summary>Asynchronously saves the notebook back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what nbformat 4 could not carry.</returns>
+    public Task<OfficeConversionReport> SaveAsync(JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         SaveAsync(RequirePath(), options, cancellationToken);
 
-    /// <summary>Asynchronously writes a notebook file and publishes it after serialization succeeds.</summary>
-    public async Task SaveAsync(string path, JupyterSaveOptions? options = null,
-        CancellationToken cancellationToken = default) {
+    /// <summary>Asynchronously saves the notebook to a file. The file is replaced only once the whole notebook is written.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what nbformat 4 could not carry.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) {
         string destination = GetPath(path);
-        JupyterSaveOptions effective = PrepareSave(options, cancellationToken);
-        await OfficeFileCommit.WriteAtomicallyAsync(destination, (output, token) => WriteAsync(output, effective, token),
-            cancellationToken, OfficeFileCommit.ForSave(effective.FileConflict, nameof(OfficeOutputOptions.FileConflict))).ConfigureAwait(false);
+        var saved = new OfficeSaveReport("Jupyter Notebook");
+        JupyterSaveOptions effective = PrepareSave(options, saved, cancellationToken);
+        await OfficeFileCommit.WriteAtomicallyAsync(destination, (output, token) => WriteAsync(output, effective, token), cancellationToken,
+            OfficeFileCommit.ForSave(effective.FileConflict, nameof(OfficeOutputOptions.FileConflict))).ConfigureAwait(false);
+        return saved.ToPath(destination, _cells.Count);
     }
 
-    /// <summary>Asynchronously writes a notebook at the stream's current position, leaving it open.</summary>
-    public Task SaveAsync(Stream stream, JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        WriteAsync(stream, PrepareSave(options, cancellationToken), cancellationToken);
+    /// <summary>Asynchronously saves the notebook to a stream, which stays open.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what nbformat 4 could not carry.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(Stream stream, JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        var saved = new OfficeSaveReport("Jupyter Notebook");
+        await WriteAsync(stream, PrepareSave(options, saved, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return saved.ToStream("IPYNB", _cells.Count);
+    }
 
-    /// <summary>Returns the serialized notebook as UTF-8 bytes.</summary>
+    /// <summary>Returns the notebook as UTF-8 bytes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) {
         using var destination = new MemoryStream();
         Save(destination, options, cancellationToken);
         return destination.ToArray();
     }
 
-    private JupyterSaveOptions PrepareSave(JupyterSaveOptions? options, CancellationToken cancellationToken) {
+    private JupyterSaveOptions PrepareSave(JupyterSaveOptions? options, OfficeSaveReport saved, CancellationToken cancellationToken) {
         CheckDisposed();
         cancellationToken.ThrowIfCancellationRequested();
         JupyterSaveOptions effective = JupyterSaveOptions.Snapshot(options);
@@ -58,9 +91,9 @@ public sealed partial class JupyterDocument {
             cancellationToken.ThrowIfCancellationRequested();
             validation.CheckSaveCell(_cells[i], i, legacy, effective.PreserveMalformedSource, allowOpaqueMime, cancellationToken);
         }
-        if (effective.LossPolicy == OfficeLossPolicy.Fail) {
-            diagnostics.AddRange(Diagnostics.Where(static diagnostic => !JupyterStructureValidation.IsStructureFinding(diagnostic)));
-        }
+        OfficeDiagnostic[] losses = Diagnostics.Where(static diagnostic => !JupyterStructureValidation.IsStructureFinding(diagnostic)).ToArray();
+        if (effective.LossPolicy == OfficeLossPolicy.Fail) diagnostics.AddRange(losses);
+        else saved.Add(losses);
         if (diagnostics.Count != 0) {
             new OfficeConversionReport("Jupyter Notebook", "Jupyter Notebook", diagnostics: diagnostics).ThrowIfLoss();
         }

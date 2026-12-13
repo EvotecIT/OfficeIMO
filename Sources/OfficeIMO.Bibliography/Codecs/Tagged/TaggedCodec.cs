@@ -7,7 +7,7 @@ internal static class TaggedCodec {
     internal static IList<BibliographyItem> ParseNbib(string source, BibliographyReadOptions options, List<BibliographyDiagnostic> diagnostics, CancellationToken cancellationToken) =>
         Parse(source, BibliographyFormat.Nbib, options, diagnostics, cancellationToken);
 
-    internal static string WriteRis(BibliographyDocument document, BibliographyWriteOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
+    internal static string WriteRis(BibliographyDocument document, BibliographySaveOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
         var builder = new StringBuilder();
         string[] outputKeys = CodecMappings.OutputKeys(document.Items, BibliographyFormat.Ris, cancellationToken);
         for (int itemIndex = 0; itemIndex < document.Items.Count; itemIndex++) {
@@ -36,7 +36,7 @@ internal static class TaggedCodec {
         return builder.ToString();
     }
 
-    internal static string WriteNbib(BibliographyDocument document, BibliographyWriteOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
+    internal static string WriteNbib(BibliographyDocument document, BibliographySaveOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
         var builder = new StringBuilder();
         string[] outputKeys = CodecMappings.OutputKeys(document.Items, BibliographyFormat.Nbib, cancellationToken);
         for (int itemIndex = 0; itemIndex < document.Items.Count; itemIndex++) {

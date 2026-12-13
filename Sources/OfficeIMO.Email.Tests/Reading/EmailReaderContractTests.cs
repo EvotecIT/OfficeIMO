@@ -218,6 +218,6 @@ public sealed class EmailReaderContractTests {
         Assert.Throws<EmailLimitExceededException>(() => new EmailDocumentReader(
             new EmailReaderOptions(maxMapiPropertyCount: 1)).ReadDocument(msg));
         Assert.Throws<EmailLimitExceededException>(() => new EmailDocumentWriter(
-            new EmailWriterOptions { MaxOutputBytes = 10 }).ToBytes(source, EmailFileFormat.OutlookMsg));
+            new EmailSaveOptions { MaxOutputBytes = 10 }).ToBytes(source, EmailFileFormat.OutlookMsg));
     }
 }

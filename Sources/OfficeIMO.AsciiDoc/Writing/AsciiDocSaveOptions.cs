@@ -17,9 +17,9 @@ public enum AsciiDocWriterMode {
 /// and <see cref="OfficeLossPolicy.Report"/> writes the encoding's replacement character.
 /// AsciiDoc saves format no culture-dependent values and report no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
-public sealed class AsciiDocWriterOptions : OfficeOutputOptions {
+public sealed class AsciiDocSaveOptions : OfficeOutputOptions {
     /// <summary>Creates save options with the defaults.</summary>
-    public AsciiDocWriterOptions() {
+    public AsciiDocSaveOptions() {
         LossPolicy = OfficeLossPolicy.Fail;
     }
 
@@ -38,11 +38,11 @@ public sealed class AsciiDocWriterOptions : OfficeOutputOptions {
     private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(false);
 
     /// <summary>Creates an independent copy.</summary>
-    public AsciiDocWriterOptions Clone() => (AsciiDocWriterOptions)CloneCore();
+    public AsciiDocSaveOptions Clone() => (AsciiDocSaveOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new AsciiDocWriterOptions {
+        var copy = new AsciiDocSaveOptions {
             Mode = Mode,
             NewLine = NewLine,
             Encoding = Encoding is { IsReadOnly: false } ? (Encoding)Encoding.Clone() : Encoding
@@ -60,8 +60,8 @@ public sealed class AsciiDocWriterOptions : OfficeOutputOptions {
     }
 
     /// <summary>The validated copy one save works on.</summary>
-    internal static AsciiDocWriterOptions Snapshot(AsciiDocWriterOptions? options) {
-        AsciiDocWriterOptions copy = options?.Clone() ?? new AsciiDocWriterOptions();
+    internal static AsciiDocSaveOptions Snapshot(AsciiDocSaveOptions? options) {
+        AsciiDocSaveOptions copy = options?.Clone() ?? new AsciiDocSaveOptions();
         copy.Validate();
         return copy;
     }

@@ -29,7 +29,7 @@ internal static class CslJsonCodec {
         return items;
     }
 
-    internal static string Write(BibliographyDocument document, BibliographyWriteOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
+    internal static string Write(BibliographyDocument document, BibliographySaveOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
         using var stream = new MemoryStream();
         string[] outputKeys = CodecMappings.OutputKeys(document.Items, BibliographyFormat.CslJson, cancellationToken);
         using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, MaxDepth = JsonWriterMaximumDepth })) {

@@ -13,7 +13,7 @@ public static class EmailPortableContentCollection {
             foreach (ContentLineComponent calendar in item.Document.Calendars) combined.Calendars.Add(calendar);
             return (item.ToBytes().LongLength, item.RetainedSemanticSource, item.Diagnostics);
         });
-        byte[] bytes = combined.ToBytes(new ContentLineWriterOptions { MaxOutputBytes = policy.MaxOutputBytes });
+        byte[] bytes = combined.ToBytes(new ContentLineSaveOptions { MaxOutputBytes = policy.MaxOutputBytes });
         cancellationToken.ThrowIfCancellationRequested();
         return new EmailPortableContentExportResult<IcsDocument>(combined, bytes, retained, diagnostics.AsReadOnly());
     }
@@ -29,7 +29,7 @@ public static class EmailPortableContentCollection {
             foreach (ContentLineComponent card in item.Document.Cards) combined.Cards.Add(card);
             return (item.ToBytes().LongLength, item.RetainedSemanticSource, item.Diagnostics);
         });
-        byte[] bytes = combined.ToBytes(new ContentLineWriterOptions { MaxOutputBytes = policy.MaxOutputBytes });
+        byte[] bytes = combined.ToBytes(new ContentLineSaveOptions { MaxOutputBytes = policy.MaxOutputBytes });
         cancellationToken.ThrowIfCancellationRequested();
         return new EmailPortableContentExportResult<VCardDocument>(combined, bytes, retained, diagnostics.AsReadOnly());
     }

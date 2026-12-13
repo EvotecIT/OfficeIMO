@@ -18,96 +18,124 @@ internal readonly struct YamlTextSegment {
 public sealed partial class YamlDocument {
     private const int EncodeChunk = 8192;
 
-    /// <summary>
-    /// Saves the document to its <see cref="FilePath"/>, in the encoding it was loaded with. Untouched text is copied
-    /// from the source; only edited nodes are written anew.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">The document has no associated path.</exception>
-    public void Save() => Save(AssociatedPath());
+    /// <summary>Saves the document to its <see cref="FilePath"/>, in the encoding it was loaded with. Untouched text is copied exactly.</summary>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and the comments a reformat dropped.</returns>
+    public OfficeConversionReport Save(YamlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(AssociatedPath(), options, cancellationToken);
 
     /// <summary>
-    /// Saves the document to a file in the encoding it was loaded with, writing its byte-order mark when the input had one,
-    /// and makes the file its <see cref="FilePath"/>. The file is replaced atomically, so a failed save leaves the old
-    /// contents. An unchanged document reproduces the loaded bytes exactly; an edited one changes only the edited nodes' text.
+    /// Saves the document to a file in the encoding it was loaded with, and makes the file its <see cref="FilePath"/>.
+    /// The file is replaced atomically, so a failed save leaves the old contents.
     /// </summary>
     /// <param name="path">The file to create or overwrite.</param>
-    /// <param name="options">Save settings, or <see langword="null"/> for a minimal-change save.</param>
-    public void Save(string path, YamlSaveOptions? options = null) {
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and the comments a reformat dropped.</returns>
+    public OfficeConversionReport Save(string path, YamlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        var saved = new OfficeSaveReport("YAML");
         string fullPath = Path.GetFullPath(path);
         YamlSaveOptions effective = YamlSaveOptions.Snapshot(options);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(OfficeOutputOptions.FileConflict));
-        List<YamlTextSegment> segments = CollectSegments(effective);
+        List<YamlTextSegment> segments = CollectSegments(effective, saved);
         OfficeFileCommit.Write(fullPath, stream => {
             using var limited = new OfficeLimitedWriteStream(stream, effective.MaxOutputBytes, leaveOpen: true);
             Write(limited, segments);
-        }, conflict);
+        }, cancellationToken, conflict);
         _path = fullPath;
+        return saved.ToPath(fullPath, _parts.Count);
     }
 
-    /// <summary>
-    /// Saves the document to a caller-owned stream in the encoding it was loaded with, including its byte-order mark.
-    /// The stream is not disposed.
-    /// </summary>
-    /// <param name="stream">A writable stream.</param>
-    /// <param name="options">Save settings, or <see langword="null"/> for a minimal-change save.</param>
-    public void Save(Stream stream, YamlSaveOptions? options = null) {
+    /// <summary>Saves the document to a stream in the encoding it was loaded with. The stream stays open.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and the comments a reformat dropped.</returns>
+    public OfficeConversionReport Save(Stream stream, YamlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         RequireWritable(stream);
+        cancellationToken.ThrowIfCancellationRequested();
+        var saved = new OfficeSaveReport("YAML");
         YamlSaveOptions effective = YamlSaveOptions.Snapshot(options);
         if (!_partsDirty && !effective.Reformat && _utf8 is { } input) {
             OfficeBoundedDocumentSave.EnsureWithinLimit(_utf8Length, effective);
             stream.Write(input, 0, _utf8Length);
-            return;
+        } else {
+            using var limited = new OfficeLimitedWriteStream(stream, effective.MaxOutputBytes, leaveOpen: true);
+            List<YamlTextSegment> segments = CollectSegments(effective, saved);
+            cancellationToken.ThrowIfCancellationRequested();
+            Write(limited, segments);
         }
-        using var limited = new OfficeLimitedWriteStream(stream, effective.MaxOutputBytes, leaveOpen: true);
-        Write(limited, CollectSegments(effective));
+        return saved.ToStream("YAML", _parts.Count);
     }
 
-    /// <summary>Saves the document to its <see cref="FilePath"/> asynchronously; see <see cref="Save()"/>.</summary>
-    /// <param name="cancellationToken">Observed between writes.</param>
-    public Task SaveAsync(CancellationToken cancellationToken = default) => SaveAsync(AssociatedPath(), null, cancellationToken);
+    /// <summary>Asynchronously saves the document to its <see cref="FilePath"/>, in the encoding it was loaded with. Untouched text is copied exactly.</summary>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and the comments a reformat dropped.</returns>
+    public Task<OfficeConversionReport> SaveAsync(YamlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(AssociatedPath(), options, cancellationToken);
 
-    /// <summary>Saves the document to a file asynchronously; see <see cref="Save(string, YamlSaveOptions?)"/>.</summary>
+    /// <summary>
+    /// Asynchronously saves the document to a file in the encoding it was loaded with, and makes the file its <see cref="FilePath"/>.
+    /// The file is replaced atomically, so a failed save leaves the old contents.
+    /// </summary>
     /// <param name="path">The file to create or overwrite.</param>
-    /// <param name="options">Save settings, or <see langword="null"/> for a minimal-change save.</param>
-    /// <param name="cancellationToken">Observed between writes.</param>
-    public async Task SaveAsync(string path, YamlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and the comments a reformat dropped.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, YamlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        var saved = new OfficeSaveReport("YAML");
         string fullPath = Path.GetFullPath(path);
         YamlSaveOptions effective = YamlSaveOptions.Snapshot(options);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(OfficeOutputOptions.FileConflict));
-        List<YamlTextSegment> segments = CollectSegments(effective);
+        List<YamlTextSegment> segments = CollectSegments(effective, saved);
         await OfficeFileCommit.WriteAsync(fullPath, async (stream, token) => {
             using var limited = new OfficeLimitedWriteStream(stream, effective.MaxOutputBytes, leaveOpen: true);
             await WriteAsync(limited, segments, token).ConfigureAwait(false);
         }, conflict, cancellationToken).ConfigureAwait(false);
         _path = fullPath;
+        return saved.ToPath(fullPath, _parts.Count);
+    }
+
+    /// <summary>Asynchronously saves the document to a stream in the encoding it was loaded with. The stream stays open.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and the comments a reformat dropped.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(Stream stream, YamlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        RequireWritable(stream);
+        cancellationToken.ThrowIfCancellationRequested();
+        var saved = new OfficeSaveReport("YAML");
+        YamlSaveOptions effective = YamlSaveOptions.Snapshot(options);
+        if (!_partsDirty && !effective.Reformat && _utf8 is { } input) {
+            OfficeBoundedDocumentSave.EnsureWithinLimit(_utf8Length, effective);
+            await stream.WriteAsync(input, 0, _utf8Length, cancellationToken).ConfigureAwait(false);
+        } else {
+            using var limited = new OfficeLimitedWriteStream(stream, effective.MaxOutputBytes, leaveOpen: true);
+            await WriteAsync(limited, CollectSegments(effective, saved), cancellationToken).ConfigureAwait(false);
+        }
+        return saved.ToStream("YAML", _parts.Count);
+    }
+
+    /// <summary>Returns the document as bytes in the encoding it was loaded with.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(YamlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        using var stream = new MemoryStream();
+        Save(stream, options, cancellationToken);
+        return stream.ToArray();
     }
 
     private string AssociatedPath() =>
         _path ?? throw new InvalidOperationException("The document has no associated path; use Save(path) or Save(stream), or create it with Create(path).");
 
-    /// <summary>Saves the document to a caller-owned stream asynchronously; see <see cref="Save(Stream, YamlSaveOptions?)"/>.</summary>
-    /// <param name="stream">A writable stream. It is not disposed.</param>
-    /// <param name="options">Save settings, or <see langword="null"/> for a minimal-change save.</param>
-    /// <param name="cancellationToken">Observed between writes.</param>
-    public Task SaveAsync(Stream stream, YamlSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        RequireWritable(stream);
-        YamlSaveOptions effective = YamlSaveOptions.Snapshot(options);
-        if (!_partsDirty && !effective.Reformat && _utf8 is { } input) {
-            OfficeBoundedDocumentSave.EnsureWithinLimit(_utf8Length, effective);
-            return stream.WriteAsync(input, 0, _utf8Length, cancellationToken);
-        }
-        return WriteLimitedAsync(stream, CollectSegments(effective), effective, cancellationToken);
-    }
-
-    private async Task WriteLimitedAsync(Stream stream, List<YamlTextSegment> segments, YamlSaveOptions options, CancellationToken cancellationToken) {
-        using var limited = new OfficeLimitedWriteStream(stream, options.MaxOutputBytes, leaveOpen: true);
-        await WriteAsync(limited, segments, cancellationToken).ConfigureAwait(false);
-    }
-
     /// <summary>
-    /// Returns the document as YAML text, as <see cref="Save(Stream, YamlSaveOptions?)"/> would write it. An unchanged
+    /// Returns the document as YAML text, as <see cref="Save(Stream, YamlSaveOptions?, System.Threading.CancellationToken)"/> would write it. An unchanged
     /// document returns its source text: the string passed to <see cref="Parse"/>, or the decoded file or stream without
     /// its byte-order mark.
     /// </summary>
@@ -163,12 +191,16 @@ public sealed partial class YamlDocument {
     /// Lists the output text: source ranges for everything clean, and emitted text for edits. An unchanged document is
     /// one range covering the whole source; a reformat writes everything through the emitter.
     /// </summary>
-    internal List<YamlTextSegment> CollectSegments(YamlSaveOptions? options) {
+    internal List<YamlTextSegment> CollectSegments(YamlSaveOptions? options, OfficeSaveReport? saved = null) {
         if (options?.Reformat == true) {
             YamlWriterOptions layout = options.ResolveLayout(WriterOptions);
             layout.Validate();
             List<YamlTextSegment> reformatted = Reformat(layout, options.QuoteStyle);
-            if (options.LossPolicy == OfficeLossPolicy.Fail) ThrowIfCommentsLost(reformatted);
+            if (options.LossPolicy == OfficeLossPolicy.Fail || saved != null) {
+                saved ??= new OfficeSaveReport("YAML");
+                AddLostComments(reformatted, saved);
+                saved.ThrowIfRefused(options.LossPolicy, "Reformatting would drop comments, so nothing was written. Set YamlSaveOptions.LossPolicy to Report to accept that.");
+            }
             return reformatted;
         }
         if (!_partsDirty) {
@@ -193,13 +225,12 @@ public sealed partial class YamlDocument {
     }
 
     /// <summary>Blocks a reformat that writes fewer comments than a save that keeps the layout would.</summary>
-    private void ThrowIfCommentsLost(List<YamlTextSegment> reformatted) {
+    private void AddLostComments(List<YamlTextSegment> reformatted, OfficeSaveReport saved) {
         int lost = CommentCount(JoinSegments(CollectSegments(null))) - CommentCount(JoinSegments(reformatted));
         if (lost <= 0) return;
-        var diagnostic = new OfficeDiagnostic(OfficeDiagnosticCodes.ContentOmitted, OfficeDiagnosticSeverity.Warning,
+        saved.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.ContentOmitted, OfficeDiagnosticSeverity.Warning,
             "Reformatting drops " + lost.ToString(CultureInfo.InvariantCulture) + " comment(s) it has no place for, such as those inside flow collections.",
-            "Comments", "YAML", OfficeConversionLossKind.Omission);
-        new OfficeConversionReport("YAML", "YAML", diagnostics: new List<OfficeDiagnostic> { diagnostic }).ThrowIfLoss();
+            "Comments", "YAML", OfficeConversionLossKind.Omission));
     }
 
     private int CommentCount(string text) {

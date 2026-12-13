@@ -56,7 +56,7 @@ internal static class ExternalEmailCorpusHarness {
     static ExternalEmailCorpusHarness() => MsgReaderOracle.RegisterCodePages();
 
     private static readonly EmailDocumentReader Reader = new EmailDocumentReader();
-    private static readonly EmailDocumentWriter Writer = new EmailDocumentWriter(new EmailWriterOptions {
+    private static readonly EmailDocumentWriter Writer = new EmailDocumentWriter(new EmailSaveOptions {
         LossPolicy = OfficeLossPolicy.Report
     });
 
@@ -121,7 +121,7 @@ internal static class ExternalEmailCorpusHarness {
             "The recovered malformed-artifact subject differs from MimeKit.");
         Check(read.Document.RawSource != null,
             "Malformed recovery did not retain the independently produced source bytes.");
-        byte[] emitted = new EmailDocumentWriter(new EmailWriterOptions { PreserveRawSource = true }).ToBytes(
+        byte[] emitted = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true }).ToBytes(
             read.Document, EmailFileFormat.Eml, out EmailWriteResult result);
         Check(result.UsedPreservedSource,
             "An unchanged malformed artifact was regenerated instead of preserved.");
@@ -296,7 +296,7 @@ internal static class ExternalEmailCorpusHarness {
         foreach (EmailMailboxEntryReadResult entry in entries.Where(value => value.HasErrors)) {
             Check(entry.Entry.Document.RawSource != null,
                 "Malformed mailbox recovery did not retain the message source.");
-            byte[] preserved = new EmailDocumentWriter(new EmailWriterOptions {
+            byte[] preserved = new EmailDocumentWriter(new EmailSaveOptions {
                 PreserveRawSource = true
             }).ToBytes(entry.Entry.Document, EmailFileFormat.Eml,
                 out EmailWriteResult result);
@@ -308,8 +308,8 @@ internal static class ExternalEmailCorpusHarness {
 
         var mailbox = new EmailMailbox();
         foreach (EmailMailboxEntryReadResult entry in entries) mailbox.Messages.Add(entry.Entry);
-        byte[] rewritten = new EmailMailboxWriter(new EmailMailboxWriterOptions {
-            MessageOptions = new EmailWriterOptions { PreserveRawSource = true }
+        byte[] rewritten = new EmailMailboxWriter(new EmailMailboxSaveOptions {
+            MessageOptions = new EmailSaveOptions { PreserveRawSource = true }
         }).ToBytes(mailbox);
         using var stream = new MemoryStream(rewritten);
         int rewrittenCount = CountMimeKitMbox(stream);

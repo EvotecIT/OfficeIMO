@@ -18,7 +18,7 @@ internal static class EmailTransportIntegrity {
         name.Equals("Repr-Digest", StringComparison.OrdinalIgnoreCase) ||
         name.Equals("Digest", StringComparison.OrdinalIgnoreCase);
 
-    internal static bool ShouldOmit(string name, EmailWriterOptions options) => IsPayloadDependent(name) ||
+    internal static bool ShouldOmit(string name, EmailSaveOptions options) => IsPayloadDependent(name) ||
         (options.SignatureMutationPolicy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures &&
          IsSignatureChain(name));
 
@@ -27,7 +27,7 @@ internal static class EmailTransportIntegrity {
             throw new InvalidOperationException("Regeneration invalidates transport signatures. Preserve the unchanged source or explicitly choose removal or preservation of invalidated signature markup.");
     }
 
-    internal static void Analyze(EmailDocument root, EmailWriterOptions options, IList<EmailDiagnostic> diagnostics,
+    internal static void Analyze(EmailDocument root, EmailSaveOptions options, IList<EmailDiagnostic> diagnostics,
         bool writesMime = false) {
         var pending = new Stack<(EmailDocument Document, string Path, int Depth)>();
         var visited = new HashSet<EmailDocument>();

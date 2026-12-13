@@ -11,7 +11,7 @@ public sealed class BibliographyReviewWave34RegressionTests {
         stream.ArmCancellation();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            document.SaveAsync(stream, new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical }, cancellation.Token));
+            document.SaveAsync(stream, new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical }, cancellation.Token));
 
         Assert.Equal(original, stream.ToArray());
     }

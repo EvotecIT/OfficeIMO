@@ -15,7 +15,7 @@ public sealed class BibliographyReviewWave37RegressionTests {
         BibliographyDocument document = BibliographyDocument.Parse("% retained\n@book{x,title={Before}}", BibliographyFormat.BibLatex).Document;
         document.Items[0].Title = "After";
 
-        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, NewLine = "\r" });
+        BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, NewLine = "\r" });
         BibliographyReadResult reopened = BibliographyDocument.Parse(written.Content);
 
         Assert.Equal(BibliographyFormat.BibLatex, reopened.Document.SourceFormat);
@@ -47,12 +47,12 @@ public sealed class BibliographyReviewWave37RegressionTests {
             ? BibliographyDocument.Parse("@book{x,title={Exact}}", BibliographyFormat.BibLatex).Document
             : new BibliographyDocument(BibliographyFormat.BibLatex);
         var options = invalidFormat
-            ? new BibliographyWriteOptions { Format = (BibliographyFormat)99 }
-            : new BibliographyWriteOptions { Mode = (BibliographyWriterMode)99 };
+            ? new BibliographySaveOptions { Format = (BibliographyFormat)99 }
+            : new BibliographySaveOptions { Mode = (BibliographyWriterMode)99 };
 
         ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() => document.Write(options));
 
-        Assert.Equal(invalidFormat ? nameof(BibliographyWriteOptions.Format) : nameof(BibliographyWriteOptions.Mode), exception.ParamName);
+        Assert.Equal(invalidFormat ? nameof(BibliographySaveOptions.Format) : nameof(BibliographySaveOptions.Mode), exception.ParamName);
     }
 
 
@@ -70,7 +70,7 @@ public sealed class BibliographyReviewWave37RegressionTests {
         BibliographyDate date = Assert.Single(read.Document.Items[0].Dates);
         read.Document.Items[0].Title = "Edited";
 
-        BibliographyWriteResult written = read.Document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
+        BibliographyWriteResult written = read.Document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyReadResult reread = BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson);
         BibliographyDate reopened = Assert.Single(reread.Document.Items[0].Dates);
 

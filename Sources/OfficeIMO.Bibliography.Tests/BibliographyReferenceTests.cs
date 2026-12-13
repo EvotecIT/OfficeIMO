@@ -32,7 +32,7 @@ public sealed class BibliographyReferenceTests {
         Assert.Null(source.Items[0].ContainerTitle);
         Assert.False(result.Document.HasOriginalSource);
 
-        BibliographyItem reopened = Parse(result.Document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical }).Content).Items[0];
+        BibliographyItem reopened = Parse(result.Document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical }).Content).Items[0];
         Assert.Equal("Chapter", reopened.Title);
         Assert.Equal("Collected work", reopened.ContainerTitle);
     }
@@ -137,7 +137,7 @@ public sealed class BibliographyReferenceTests {
         source.Items[0].NativeFields[0].Value = "7";
         BibliographyReferenceResult result = source.ResolveReferences();
         result.Document.Items[0].Contributors[0].Name.NativeFields[0].Value = "false";
-        string content = result.Document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical }).Content;
+        string content = result.Document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical }).Content;
         using JsonDocument json = JsonDocument.Parse(content);
 
         Assert.Equal(JsonValueKind.Object, json.RootElement.ValueKind);

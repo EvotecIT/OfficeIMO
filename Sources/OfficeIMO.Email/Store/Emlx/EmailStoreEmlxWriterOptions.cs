@@ -14,7 +14,7 @@ public sealed class EmailStoreEmlxWriterOptions : OfficeOutputOptions {
     public EmailStoreEmlxWriterOptions() => LossPolicy = OfficeLossPolicy.Fail;
 
     /// <summary>EML settings for the message inside the file.</summary>
-    public EmailWriterOptions MessageOptions { get; set; } = new EmailWriterOptions();
+    public EmailSaveOptions MessageOptions { get; set; } = new EmailSaveOptions();
 
     /// <summary>Whether an Apple property-list metadata trailer is written. Defaults to true.</summary>
     public bool IncludeMetadata { get; set; } = true;

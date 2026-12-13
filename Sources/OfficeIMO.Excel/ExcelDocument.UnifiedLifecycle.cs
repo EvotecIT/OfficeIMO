@@ -117,13 +117,6 @@ public partial class ExcelDocument {
     private string? ResolveSavePassword(ExcelSaveOptions? options) =>
         options == null ? _loadedPassword : options.ResolvePassword(_loadedPassword);
 
-    /// <summary>Encodes the workbook using one native-output options bag.</summary>
-    public byte[] ToBytes(ExcelSaveOptions? options = null) {
-        using var stream = new MemoryStream();
-        Save(stream, options);
-        return stream.ToArray();
-    }
-
     private static ExcelFileFormat ResolvePathFormat(string path) =>
         ExcelDocumentLoadRouting.HasLegacyXlsExtension(path) ? ExcelFileFormat.Xls
         : ExcelDocumentLoadRouting.HasXlsbExtension(path) ? ExcelFileFormat.Xlsb : ExcelFileFormat.Xlsx;

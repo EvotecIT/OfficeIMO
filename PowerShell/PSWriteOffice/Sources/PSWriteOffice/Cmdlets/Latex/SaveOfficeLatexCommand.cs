@@ -44,8 +44,8 @@ public sealed class SaveOfficeLatexCommand : PSCmdlet
         if (PassThru.IsPresent) WriteObject(Document);
     }
 
-    private LatexWriterOptions BuildOptions() {
-        var options = new LatexWriterOptions {
+    private LatexSaveOptions BuildOptions() {
+        var options = new LatexSaveOptions {
             Mode = LatexWriterMode.Preserve,
             NewLine = null
         };

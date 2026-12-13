@@ -255,17 +255,17 @@ Describe 'Expanded OfficeIMO support' {
         $readerOptions.IncludeAttachmentContent | Should -BeFalse
         $readerOptions.PreserveRawSource | Should -BeTrue
         $readerOptions.MaxAttachmentBytes | Should -Be 25MB
-        $writerOptions = New-OfficeEmailWriterOptions -IncludeBccHeader -Base64LineLength 80
+        $writerOptions = New-OfficeEmailSaveOptions -IncludeBccHeader -Base64LineLength 80
         $writerOptions.IncludeBccHeader | Should -BeTrue
         $mailboxReaderOptions = $readerOptions | New-OfficeEmailMailboxReaderOptions -MaxMessageCount 250
         [object]::ReferenceEquals($mailboxReaderOptions.MessageOptions, $readerOptions) | Should -BeTrue
         $mailboxReaderOptions.MaxMessageCount | Should -Be 250
-        $mailboxWriterOptions = $writerOptions | New-OfficeEmailMailboxWriterOptions
+        $mailboxWriterOptions = $writerOptions | New-OfficeEmailMailboxSaveOptions
         [object]::ReferenceEquals($mailboxWriterOptions.MessageOptions, $writerOptions) | Should -BeTrue
         $storeOptions = New-OfficeEmailStoreReaderOptions -NoAttachmentContent -MaxItemCount 250
         $storeOptions.RetainAttachmentContent | Should -BeFalse
         $storeOptions.MaxItemCount | Should -Be 250
-        { New-OfficeEmailWriterOptions -Base64LineLength 78 -ErrorAction Stop } | Should -Throw '*multiple of four*'
+        { New-OfficeEmailSaveOptions -Base64LineLength 78 -ErrorAction Stop } | Should -Throw '*multiple of four*'
 
         $emailDocumentType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Email' -TypeName 'OfficeIMO.Email.EmailDocument' -CommandName 'Save-OfficeEmail'
         $emailAddressType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Email' -TypeName 'OfficeIMO.Email.EmailAddress' -CommandName 'Save-OfficeEmail'

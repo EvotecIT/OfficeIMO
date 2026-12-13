@@ -7,12 +7,12 @@ internal sealed class MimeWriterState : IDisposable {
     private string? _temporaryDirectoryPath;
     private bool _disposed;
 
-    internal MimeWriterState(EmailWriterOptions options, IList<EmailDiagnostic> diagnostics) {
+    internal MimeWriterState(EmailSaveOptions options, IList<EmailDiagnostic> diagnostics) {
         Options = options;
         Diagnostics = diagnostics;
     }
 
-    internal EmailWriterOptions Options { get; }
+    internal EmailSaveOptions Options { get; }
 
     internal IList<EmailDiagnostic> Diagnostics { get; }
 
@@ -54,7 +54,7 @@ internal sealed class MimeWriterState : IDisposable {
                     if (read == 0) break;
                     copied = checked(copied + read);
                     if (copied > Options.MaxOutputBytes) {
-                        throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes),
+                        throw new EmailLimitExceededException(nameof(EmailSaveOptions.MaxOutputBytes),
                             copied, Options.MaxOutputBytes);
                     }
                     destination.Write(buffer, 0, read);

@@ -5,7 +5,7 @@ public sealed partial class YamlDocument {
 
     /// <summary>
     /// Loads a YAML file. The encoding (UTF-8, UTF-16 or UTF-32, either byte order) is detected from a byte-order mark or
-    /// the first bytes as the YAML specification requires, and recorded so <see cref="Save(string, YamlSaveOptions?)"/> reproduces it.
+    /// the first bytes as the YAML specification requires, and recorded so <see cref="Save(string, YamlSaveOptions?, System.Threading.CancellationToken)"/> reproduces it.
     /// </summary>
     /// <param name="path">The file to read.</param>
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
@@ -91,7 +91,7 @@ public sealed partial class YamlDocument {
 
     /// <summary>
     /// Parses YAML text. The text is retained as is, so <see cref="ToString()"/> returns it unchanged and
-    /// <see cref="Save(Stream, YamlSaveOptions?)"/> writes it as UTF-8 without adding a byte-order mark.
+    /// <see cref="Save(Stream, YamlSaveOptions?, System.Threading.CancellationToken)"/> writes it as UTF-8 without adding a byte-order mark.
     /// </summary>
     /// <param name="yaml">The YAML text.</param>
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>

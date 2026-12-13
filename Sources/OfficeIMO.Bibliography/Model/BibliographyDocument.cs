@@ -68,11 +68,11 @@ public sealed partial class BibliographyDocument {
     }
 
     /// <summary>Writes or converts the document.</summary>
-    public BibliographyWriteResult Write(BibliographyWriteOptions? options = null, CancellationToken cancellationToken = default) =>
+    public BibliographyWriteResult Write(BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) =>
         BibliographyWriter.Write(this, options, cancellationToken);
 
     /// <summary>Writes or converts the document to bytes.</summary>
-    public byte[] ToBytes(BibliographyWriteOptions? options = null, CancellationToken cancellationToken = default) => Write(options, cancellationToken).Bytes;
+    public byte[] ToBytes(BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) => Write(options, cancellationToken).Bytes;
 
     /// <summary>Writes text in preserve mode using the source format.</summary>
     public override string ToString() => Write().Content;

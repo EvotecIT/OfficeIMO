@@ -22,7 +22,7 @@ public sealed class EmbeddedSemanticLossTests {
             : new[] { EmailFileFormat.Eml, EmailFileFormat.Emlx };
         foreach (EmailFileFormat format in formats) {
             if (kind == "Incomplete" && (format == EmailFileFormat.Eml || format == EmailFileFormat.Emlx)) continue;
-            var options = new EmailWriterOptions { LossPolicy = policy };
+            var options = new EmailSaveOptions { LossPolicy = policy };
             bool blocked = policy == OfficeLossPolicy.Fail;
             string code = Code(kind);
             foreach (bool asynchronous in new[] { false, true }) {
@@ -50,7 +50,7 @@ public sealed class EmbeddedSemanticLossTests {
         byte[] source = IncompleteCalendar();
         EmailDocument document = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true)).ReadDocument(source).Document;
         Assert.True(document.MimeSemanticProjectionIsIncomplete);
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { PreserveRawSource = true });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
         Assert.True(writer.AnalyzeConversion(document, EmailFileFormat.Eml).CanWrite);
         Assert.False(writer.AnalyzeConversion(document, EmailFileFormat.Eml).HasPotentialDataLoss);
         byte[] bytes = writer.ToBytes(document, EmailFileFormat.Eml, out EmailWriteResult result);

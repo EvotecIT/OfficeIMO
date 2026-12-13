@@ -66,7 +66,7 @@ internal static class ContentLineCodec {
         }
     }
 
-    internal static byte[] Serialize(IEnumerable<ContentLineComponent> components, ContentLineWriterOptions options,
+    internal static byte[] Serialize(IEnumerable<ContentLineComponent> components, ContentLineSaveOptions options,
         Func<ContentLineComponent, ContentLineParameterEncoding>? parameterEncoding = null) {
         ArgumentNullException.ThrowIfNull(components);
         ArgumentNullException.ThrowIfNull(options);
@@ -254,7 +254,7 @@ internal static class ContentLineCodec {
     }
 
     private static void WriteComponent(StringBuilder output, ContentLineComponent component,
-        ContentLineWriterOptions options, ContentLineParameterEncoding parameterEncoding,
+        ContentLineSaveOptions options, ContentLineParameterEncoding parameterEncoding,
         int depth, ISet<ContentLineComponent> active, ref long outputBytes) {
         if (component == null) throw new InvalidDataException("A null content-line component cannot be serialized.");
         if (depth > ContentLineComponent.MaximumTraversalDepth)
@@ -306,7 +306,7 @@ internal static class ContentLineCodec {
     }
 
     private static void AppendFolded(StringBuilder output, IEnumerable<string> parts,
-        ContentLineWriterOptions options, ref long outputBytes,
+        ContentLineSaveOptions options, ref long outputBytes,
         bool avoidQuotedPrintableSoftBreak = false) {
         var current = new StringBuilder();
         int octets = 0;
@@ -365,7 +365,7 @@ internal static class ContentLineCodec {
             .Any(value => string.Equals(value, "QUOTED-PRINTABLE", StringComparison.OrdinalIgnoreCase) ||
                           string.Equals(value, "QP", StringComparison.OrdinalIgnoreCase));
 
-    private static void EnsureOutputLimit(long projectedBytes, ContentLineWriterOptions options) {
+    private static void EnsureOutputLimit(long projectedBytes, ContentLineSaveOptions options) {
         if (projectedBytes > options.MaxOutputBytes)
             throw new InvalidDataException("The content-line document exceeds the configured output byte limit.");
     }

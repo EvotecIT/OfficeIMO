@@ -5,19 +5,19 @@ namespace OfficeIMO.Email;
 public sealed class EmailMailboxWriter {
     private static readonly EmailMailboxReader _thunderbirdFrameReader = new EmailMailboxReader(
         new EmailMailboxReaderOptions(variant: MboxVariant.Mboxrd, maxMessageCount: 1));
-    private readonly EmailMailboxWriterOptions _options;
+    private readonly EmailMailboxSaveOptions _options;
 
     /// <summary>Creates a writer with the default mboxrd policy.</summary>
-    public EmailMailboxWriter() : this(new EmailMailboxWriterOptions()) { }
+    public EmailMailboxWriter() : this(new EmailMailboxSaveOptions()) { }
 
     /// <summary>Creates a writer that works on its own validated copy of the options.</summary>
-    public EmailMailboxWriter(EmailMailboxWriterOptions options) {
+    public EmailMailboxWriter(EmailMailboxSaveOptions options) {
         ArgumentNullException.ThrowIfNull(options);
-        _options = EmailMailboxWriterOptions.Snapshot(options);
+        _options = EmailMailboxSaveOptions.Snapshot(options);
     }
 
     /// <summary>A copy of the settings this writer uses.</summary>
-    public EmailMailboxWriterOptions Options => _options.Clone();
+    public EmailMailboxSaveOptions Options => _options.Clone();
 
     /// <summary>Writes a mailbox to a file.</summary>
     public EmailWriteResult Write(EmailMailbox mailbox, string filePath) {
@@ -76,7 +76,7 @@ public sealed class EmailMailboxWriter {
             }
             long next = checked(bytesWritten + bytes.LongLength);
             if (next > _options.MaxOutputBytes)
-                throw new EmailLimitExceededException(nameof(EmailMailboxWriterOptions.MaxOutputBytes), next, _options.MaxOutputBytes);
+                throw new EmailLimitExceededException(nameof(EmailMailboxSaveOptions.MaxOutputBytes), next, _options.MaxOutputBytes);
             stream.Write(bytes, 0, bytes.Length);
             bytesWritten = next;
             index++;

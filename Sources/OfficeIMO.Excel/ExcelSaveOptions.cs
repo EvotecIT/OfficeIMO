@@ -1,12 +1,14 @@
 namespace OfficeIMO.Excel {
     /// <summary>
-    /// Optional behaviors applied during <see cref="ExcelDocument.Save(string, ExcelSaveOptions?)"/> and
+    /// Optional behaviors applied during <see cref="ExcelDocument.Save(string, ExcelSaveOptions?, System.Threading.CancellationToken)"/> and
     /// <see cref="ExcelDocument.SaveAsync(string, ExcelSaveOptions?, System.Threading.CancellationToken)"/> to strengthen
     /// robustness and CI validation.
     /// </summary>
     /// <remarks>
-    /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>: a save of a workbook projected
-    /// from a legacy XLS file that cannot carry its legacy-only content throws, and <see cref="OfficeLossPolicy.Report"/> writes it anyway.
+    /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>: a save throws before it writes
+    /// when the file type can't keep content of an imported XLS or XLSB file. <see cref="OfficeLossPolicy.Report"/> writes it anyway
+    /// and lists the loss in the returned <see cref="OfficeConversionReport"/>. A save to XLS always refuses features that format
+    /// doesn't have, and a save to XLSX or XLTX always refuses macros.
     /// <see cref="OfficeOutputOptions.FileConflict"/> applies to saves with a path and <see cref="OfficeOutputOptions.MaxOutputBytes"/>
     /// limits the written workbook. Excel saves report no progress and write culture-invariant values, so
     /// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.

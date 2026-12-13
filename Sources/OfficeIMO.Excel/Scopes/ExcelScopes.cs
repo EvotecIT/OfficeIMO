@@ -6,7 +6,7 @@ public partial class ExcelDocument {
     /// <summary>
     /// Creates a workbook associated with <paramref name="filePath"/> and composes its sheets with the scoped DSL.
     /// </summary>
-    /// <param name="filePath">Destination associated with the workbook, written on <see cref="Save()"/>.</param>
+    /// <param name="filePath">Destination associated with the workbook, written on <see cref="Save(ExcelSaveOptions?, System.Threading.CancellationToken)"/>.</param>
     /// <param name="compose">Builds the content through the workbook's scope: sheets, cells, ranges, tables and charts.</param>
     /// <param name="options">Creation and persistence options.</param>
     /// <returns>The composed workbook. Saving it stays a separate call, as with every other way of building a workbook.</returns>

@@ -106,7 +106,7 @@ public static class EmailAttachmentExtractor {
                                             throw new EmailLimitExceededException(nameof(effective.MaxAttachments), visitedAttachments + 1, effective.MaxAttachments);
                                         visitedAttachments++;
                                     });
-                                    var preflightWriter = new EmailDocumentWriter(new EmailWriterOptions {
+                                    var preflightWriter = new EmailDocumentWriter(new EmailSaveOptions {
                                         PreserveRawSource = true, MaxNestedMessageDepth = remainingDepth, MaxOutputBytes = maximum
                                     });
                                     EmailConversionReport conversion = preflightWriter.AnalyzeConversion(attachment.EmbeddedDocument);
@@ -119,7 +119,7 @@ public static class EmailAttachmentExtractor {
                                     using var scope = staging.EnterScope();
                                     long outputMaximum = Math.Min(effective.MaxAttachmentBytes, effective.MaxTotalBytes - consumed);
                                     if (outputMaximum <= 0) throw new EmailLimitExceededException(nameof(effective.MaxTotalBytes), consumed + 1, effective.MaxTotalBytes);
-                                    var writer = new EmailDocumentWriter(new EmailWriterOptions {
+                                    var writer = new EmailDocumentWriter(new EmailSaveOptions {
                                         PreserveRawSource = true, MaxNestedMessageDepth = remainingDepth, MaxOutputBytes = outputMaximum
                                     });
                                     using var observed = new EmailExtractionWriteStream(output, cancellationToken, count => {

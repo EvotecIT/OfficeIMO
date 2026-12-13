@@ -7,22 +7,22 @@ namespace OfficeIMO.Email;
 /// counts here: it limits one message.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class EmailMailboxWriterOptions : OfficeOutputOptions {
+public sealed class EmailMailboxSaveOptions : OfficeOutputOptions {
     /// <summary>Creates mailbox writer options with the defaults.</summary>
-    public EmailMailboxWriterOptions() => LossPolicy = OfficeLossPolicy.Fail;
+    public EmailMailboxSaveOptions() => LossPolicy = OfficeLossPolicy.Fail;
 
     /// <summary>EML settings for each message.</summary>
-    public EmailWriterOptions MessageOptions { get; set; } = new EmailWriterOptions();
+    public EmailSaveOptions MessageOptions { get; set; } = new EmailSaveOptions();
 
     /// <summary>Escaping convention to write. Defaults to <see cref="MboxVariant.Mboxrd"/>; <see cref="MboxVariant.Auto"/> is for reading only.</summary>
     public MboxVariant Variant { get; set; } = MboxVariant.Mboxrd;
 
     /// <summary>Creates an independent copy, including the message settings.</summary>
-    public EmailMailboxWriterOptions Clone() => (EmailMailboxWriterOptions)CloneCore();
+    public EmailMailboxSaveOptions Clone() => (EmailMailboxSaveOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new EmailMailboxWriterOptions { MessageOptions = MessageOptions?.Clone()!, Variant = Variant };
+        var copy = new EmailMailboxSaveOptions { MessageOptions = MessageOptions?.Clone()!, Variant = Variant };
         CopyOutputOptionsTo(copy);
         return copy;
     }
@@ -41,8 +41,8 @@ public sealed class EmailMailboxWriterOptions : OfficeOutputOptions {
     }
 
     /// <summary>The validated copy one writer works with.</summary>
-    internal static EmailMailboxWriterOptions Snapshot(EmailMailboxWriterOptions? options) {
-        EmailMailboxWriterOptions copy = options?.Clone() ?? new EmailMailboxWriterOptions();
+    internal static EmailMailboxSaveOptions Snapshot(EmailMailboxSaveOptions? options) {
+        EmailMailboxSaveOptions copy = options?.Clone() ?? new EmailMailboxSaveOptions();
         copy.Validate();
         copy.MessageOptions.UseContainer(copy);
         return copy;

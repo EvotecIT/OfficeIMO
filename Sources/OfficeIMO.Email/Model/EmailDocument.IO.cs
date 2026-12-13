@@ -53,13 +53,13 @@ public sealed partial class EmailDocument {
     /// Saves the document as EML, MSG, OFT, or TNEF, inferred from the destination filename. The file is replaced only after the
     /// message was written completely; <see cref="OfficeOutputOptions.FileConflict"/> refuses to replace an existing file.
     /// </summary>
-    public EmailWriteResult Save(string filePath, EmailWriterOptions? options = null) =>
+    public EmailWriteResult Save(string filePath, EmailSaveOptions? options = null) =>
         Save(filePath, InferOutputFormat(filePath), options);
 
     /// <summary>Saves the document in the explicitly selected artifact format.</summary>
-    public EmailWriteResult Save(string filePath, EmailFileFormat format, EmailWriterOptions? options = null) {
+    public EmailWriteResult Save(string filePath, EmailFileFormat format, EmailSaveOptions? options = null) {
         ArgumentNullException.ThrowIfNull(filePath);
-        EmailWriterOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
+        EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), filePath);
         string stagingPath = string.Empty;
         try {
@@ -79,10 +79,10 @@ public sealed partial class EmailDocument {
 
     /// <summary>Saves the document to a stream without closing it.</summary>
     public EmailWriteResult Save(Stream stream, EmailFileFormat format = EmailFileFormat.Eml,
-        EmailWriterOptions? options = null) {
+        EmailSaveOptions? options = null) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
-        EmailWriterOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
+        EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
         using FileStream staging = OfficeTemporaryFile.Create(
             "officeimo-email-write-", ".tmp", FileOptions.SequentialScan, out _);
         EmailWriteResult result = new EmailDocumentWriter(effective).Write(this, staging, format);
@@ -92,15 +92,15 @@ public sealed partial class EmailDocument {
     }
 
     /// <summary>Asynchronously saves the document, inferring the format from the destination filename.</summary>
-    public Task<EmailWriteResult> SaveAsync(string filePath, EmailWriterOptions? options = null,
+    public Task<EmailWriteResult> SaveAsync(string filePath, EmailSaveOptions? options = null,
         CancellationToken cancellationToken = default) =>
         SaveAsync(filePath, InferOutputFormat(filePath), options, cancellationToken);
 
     /// <summary>Asynchronously saves the document in the explicitly selected artifact format.</summary>
     public async Task<EmailWriteResult> SaveAsync(string filePath, EmailFileFormat format,
-        EmailWriterOptions? options = null, CancellationToken cancellationToken = default) {
+        EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(filePath);
-        EmailWriterOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
+        EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), filePath);
         cancellationToken.ThrowIfCancellationRequested();
         string stagingPath = string.Empty;
@@ -123,10 +123,10 @@ public sealed partial class EmailDocument {
 
     /// <summary>Asynchronously saves the document to a stream without closing it.</summary>
     public async Task<EmailWriteResult> SaveAsync(Stream stream, EmailFileFormat format = EmailFileFormat.Eml,
-        EmailWriterOptions? options = null, CancellationToken cancellationToken = default) {
+        EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
-        EmailWriterOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
+        EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
         cancellationToken.ThrowIfCancellationRequested();
         using FileStream staging = OfficeTemporaryFile.Create(
             "officeimo-email-write-", ".tmp",
@@ -141,20 +141,20 @@ public sealed partial class EmailDocument {
     }
 
     /// <summary>Serializes the document to memory.</summary>
-    public byte[] ToBytes(EmailFileFormat format = EmailFileFormat.Eml, EmailWriterOptions? options = null) {
-        EmailDocumentWriter writer = new EmailDocumentWriter(options ?? new EmailWriterOptions());
+    public byte[] ToBytes(EmailFileFormat format = EmailFileFormat.Eml, EmailSaveOptions? options = null) {
+        EmailDocumentWriter writer = new EmailDocumentWriter(options ?? new EmailSaveOptions());
         byte[] data = writer.ToBytes(this, format, out EmailWriteResult result);
         EnsureWriteSucceeded(result);
         return data;
     }
 
     /// <summary>Serializes the document to a new writable memory stream positioned at the beginning.</summary>
-    public MemoryStream ToStream(EmailFileFormat format = EmailFileFormat.Eml, EmailWriterOptions? options = null) =>
+    public MemoryStream ToStream(EmailFileFormat format = EmailFileFormat.Eml, EmailSaveOptions? options = null) =>
         new MemoryStream(ToBytes(format, options));
 
     // The writer fills a staging file here, so the save reports completion itself once the destination holds the message.
-    private static EmailWriterOptions PrepareSave(EmailWriterOptions? options, out IProgress<OfficeProgress>? progress) {
-        EmailWriterOptions effective = EmailWriterOptions.Snapshot(options);
+    private static EmailSaveOptions PrepareSave(EmailSaveOptions? options, out IProgress<OfficeProgress>? progress) {
+        EmailSaveOptions effective = EmailSaveOptions.Snapshot(options);
         progress = effective.Progress;
         effective.Progress = null;
         return effective;

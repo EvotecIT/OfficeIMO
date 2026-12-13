@@ -47,7 +47,7 @@ public sealed class BibliographyReviewWave60RegressionTests {
         document.Items[0].Title = "After";
 
         BibliographyCancellationTest.AssertObserved(token =>
-            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical }, token));
+            document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical }, token));
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed class BibliographyReviewWave60RegressionTests {
         BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson).Document;
         document.Items[0].Title = "After";
 
-        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
+        BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
         Assert.Contains("{ \"a\" : 1 }", written.Content, StringComparison.Ordinal);
         Assert.Equal("{ \"a\" : 1 }", Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items[0].NativeFields).RawValue);

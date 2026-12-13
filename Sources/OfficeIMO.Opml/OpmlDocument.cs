@@ -276,53 +276,77 @@ public sealed partial class OpmlDocument {
         return Encoding.UTF8.GetString(OfficeOutputBytes.Check(Serialize(options), options));
     }
 
-    /// <summary>Writes OPML to a caller-owned stream and rewinds a seekable destination.</summary>
-    public void Save(Stream destination, OpmlSaveOptions? options = null) {
+    /// <summary>Saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(_filePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(string path, OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         options = OpmlSaveOptions.Snapshot(options);
-        OfficeOutputBytes.ToStream(destination, Encode(options), options);
+        OfficeConversionReport report = OfficeOutputBytes.SaveToPath("OPML", path, options, BodyElement.Descendants("outline").Count(), saved => Encode(options), cancellationToken);
+        _filePath = report.OutputPath;
+        return report;
     }
 
-    /// <summary>Writes OPML asynchronously to a caller-owned stream.</summary>
-    public Task SaveAsync(Stream destination, OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(Stream stream, OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         options = OpmlSaveOptions.Snapshot(options);
-        return OfficeOutputBytes.ToStreamAsync(destination, Encode(options), options, cancellationToken);
+        return OfficeOutputBytes.SaveToStream("OPML", stream, options, BodyElement.Descendants("outline").Count(), saved => Encode(options), cancellationToken);
     }
 
-    /// <summary>Saves to the associated path, failing when no destination is associated.</summary>
-    public void Save(OpmlSaveOptions? options = null) =>
-        Save(_filePath ?? throw new InvalidOperationException("The document has no associated path."), options);
+    /// <summary>Asynchronously saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
 
-    /// <summary>Atomically saves native output and associates the successfully written path.</summary>
-    public void Save(string path, OpmlSaveOptions? options = null) {
-        string fullPath = Path.GetFullPath(path);
+    /// <summary>Asynchronously saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         options = OpmlSaveOptions.Snapshot(options);
-        OfficeOutputBytes.ToPath(fullPath, Encode(options), options);
-        _filePath = fullPath;
+        OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("OPML", path, options, BodyElement.Descendants("outline").Count(), saved => Encode(options), cancellationToken).ConfigureAwait(false);
+        _filePath = report.OutputPath;
+        return report;
     }
 
-    /// <summary>Asynchronously saves to the associated path.</summary>
-    public Task SaveAsync(OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated path."), options, cancellationToken);
+    /// <summary>Asynchronously saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(Stream stream, OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = OpmlSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStreamAsync("OPML", stream, options, BodyElement.Descendants("outline").Count(), saved => Encode(options), cancellationToken);
+    }
 
-    /// <summary>Atomically saves native output asynchronously and associates the successfully written path.</summary>
-    public async Task SaveAsync(string path, OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        string fullPath = Path.GetFullPath(path);
+    /// <summary>Returns the document as encoded bytes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         options = OpmlSaveOptions.Snapshot(options);
-        await OfficeOutputBytes.ToPathAsync(fullPath, Encode(options), options, cancellationToken).ConfigureAwait(false);
-        _filePath = fullPath;
+        return OfficeOutputBytes.Check(Encode(options), options);
     }
 
     internal void MarkModified() => _modified = true;
 
     internal IEnumerable<OpmlOutline> Descendants() =>
         BodyElement.Descendants("outline").Select(e => new OpmlOutline(this, e));
-
-    /// <summary>Serializes native bytes, preserving an unchanged source when requested.</summary>
-    public byte[] ToBytes(OpmlSaveOptions? options = null) {
-        options = OpmlSaveOptions.Snapshot(options);
-        return OfficeOutputBytes.Check(Encode(options), options);
-    }
 
     private byte[] Encode(OpmlSaveOptions options) =>
         !HasChanges && options.PreserveUnchangedSource && _originalBytes != null ? (byte[])_originalBytes.Clone() : Serialize(options);
