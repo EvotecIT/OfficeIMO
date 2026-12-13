@@ -26,7 +26,7 @@ public abstract class OfficeEmailMigrationSourceCmdlet : OfficeCmdlet, IDisposab
     [ValidateNotNullOrEmpty]
     public string OutputDirectory { get; set; } = string.Empty;
 
-    /// <summary>Fail blocks known loss and is the default. Report publishes the messages and lists each loss in the result.</summary>
+    /// <summary>Fail blocks known loss and is the default. Report publishes the messages with their losses. The result lists up to 256 warnings; the manifest in the output directory holds the loss codes of every message.</summary>
     [Parameter]
     public OfficeLossPolicy LossPolicy { get; set; } = OfficeLossPolicy.Fail;
 

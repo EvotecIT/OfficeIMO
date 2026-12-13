@@ -257,6 +257,12 @@ public sealed partial class DbxStoreReaderTests {
                 .Any(diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_RECEIVED_TIME_OMITTED"));
             // The default policy leaves out a message whose received time would be lost.
             Assert.Equal(hasMimeReceived, withoutManifest.Entries.Last().Succeeded);
+            // An older manifest that has to stay cannot hold the time either.
+            string kept = Path.Combine(root, "kept-manifest");
+            Directory.CreateDirectory(kept);
+            File.WriteAllText(Path.Combine(kept, "officeimo-email-store-export.tsv"), "older");
+            EmailStoreExportReport beside = session.ExportToDirectory(kept, new EmailStoreExportOptions { FileConflict = OfficeFileConflictPolicy.Fail });
+            Assert.Equal(hasMimeReceived, beside.Entries.Last().Succeeded);
 
             // mbox carries the exact native time in its own header.
             EmailStoreMboxExportReport mbox = session.ExportToMbox(Path.Combine(root, "Inbox.mbox"));

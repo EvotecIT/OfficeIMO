@@ -7,7 +7,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
     private void Index(CancellationToken cancellationToken) {
         List<MailboxCandidate> candidates = ScanCatalog(cancellationToken, true, out HashSet<string> folders);
         _catalogFolderPaths.UnionWith(folders);
-        Dictionary<string, string> manifestFlags = ReadMaildirManifestFlags(candidates);
+        Dictionary<string, string> manifestFlags = ReadMaildirManifestFlags(candidates, cancellationToken);
         var folderCounts = folders.ToDictionary(path => path, _ => 0, StringComparer.Ordinal);
         foreach (MailboxCandidate candidate in candidates.OrderBy(item => item.RelativePath, StringComparer.Ordinal)) {
             cancellationToken.ThrowIfCancellationRequested();

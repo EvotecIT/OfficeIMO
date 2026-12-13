@@ -14,6 +14,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
             cancellationToken.ThrowIfCancellationRequested();
             var info = new FileInfo(file.Path);
             AppendFingerprint(fingerprint, file.RelativePath);
+            AppendManifestState(fingerprint, file);
             try {
                 info.Refresh();
                 AppendFingerprint(fingerprint, info.Exists
@@ -46,6 +47,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         foreach (MailboxFile file in _files) {
             cancellationToken.ThrowIfCancellationRequested();
             AppendFingerprint(fingerprint, file.RelativePath);
+            AppendManifestState(fingerprint, file);
             var info = new FileInfo(file.Path);
             info.Refresh();
             if (!info.Exists || (info.Attributes & FileAttributes.ReparsePoint) != 0) {
