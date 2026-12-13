@@ -23,7 +23,7 @@ public sealed class OfficeBatchOptionsTests {
         Assert.True(restored.JupyterMarkdown!.IncludeCode);
         Assert.Equal(defaults.MaxImageBytes, restored.JupyterMarkdown.MaxImageBytes);
         Assert.Equal(defaults.MaxImageBytes, restored.JupyterHtml!.ProjectionOptions.MaxImageBytes);
-        Assert.Equal(new OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions().Style, restored.JupyterHtml.Style);
+        Assert.Equal(new OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions().HtmlOptions.Style, restored.JupyterHtml.HtmlOptions.Style);
     }
 
     [Fact]
