@@ -7,6 +7,9 @@ namespace OfficeIMO.Access {
         private readonly List<Action> _undo = new List<Action>();
         private readonly List<AccessChange> _changes = new List<AccessChange>();
         private string? _path;
+
+        /// <summary>Gets the associated file path, or null for a document without one.</summary>
+        public string? FilePath => _path;
         private Stream? _destination;
         private long _inputLimit;
         private int _pageLimit;

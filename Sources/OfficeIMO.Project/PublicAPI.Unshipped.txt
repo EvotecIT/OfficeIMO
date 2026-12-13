@@ -632,3 +632,4 @@ OfficeIMO.Project.ProjectDocument.Save(string! path, OfficeIMO.Project.ProjectSa
 OfficeIMO.Project.ProjectDocument.SaveAsync(OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 OfficeIMO.Project.ProjectDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 OfficeIMO.Project.ProjectDocument.SaveAsync(string! path, OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Project.ProjectDocument.FilePath.get -> string?
