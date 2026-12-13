@@ -489,7 +489,12 @@ namespace OfficeIMO.Word {
                     continue;
                 }
                 FlushText();
-                run.Append(ImportWordDiffElement(run, token.Element));
+                // Keep the paired picture identifiable when its run is split.
+                if (!deleted && PictureRunContent.Contains(token.Element.LocalName)) {
+                    run.Tree!.MoveWithLeadingMarkup(token.Element.Node, run.Node, OfficeXmlTree.NoNode);
+                } else {
+                    run.Append(ImportWordDiffElement(run, token.Element));
+                }
             }
             FlushText();
             return run;

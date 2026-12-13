@@ -12,7 +12,7 @@ namespace OfficeIMO.Word {
         /// since then aren't part of the target the comparison numbered, so they're left out of its image indices.
         /// Pictures carried by whole source paragraphs are restored with their owning block.
         /// </summary>
-        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetOwnRemovals, List<(OfficeXmlNode Row, Func<bool> Insert)> rowObjects, BoxMoves moves, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph,
+        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetOwnRemovals, BoxMoves moves, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph,
             Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies) {
             List<RedlineImageContainer> targetContainers = GetRedlineImageContainers(targetDocument);
             List<RedlineImageEntry> sourceImages = GetRedlineImageEntries(sourceDocument);
@@ -151,22 +151,14 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            // Defer a deleted picture until the cell has been rebuilt. A whole
-            // deleted block can carry it in place. When a picture survives in
-            // the edit, the image pass owns the pictures of that block.
-            var deletedIndexes = new HashSet<int>(imageFindings.Where(f => f.ChangeKind == WordComparisonChangeKind.Deleted)
-                .Select(GetSourceImageIndex));
-            static OfficeXmlNode CellPictureOwner(RedlineImageEntry picture) {
-                var paragraph = AncestorW(picture.Run, "p");
-                for (var node = paragraph.Parent; node.Exists; node = node.Parent) {
-                    if (node.Is(W, "sdt") && node.Parent.Is(W, "tc")) return node;
-                }
-                var cell = paragraph.Parent;
-                return cell.Is(W, "tc") && (cell.Child(W, "tbl").Exists || HasDescendant(cell, W, "sdt")) ? paragraph : default;
-            }
-            for (int i = 0; i < sourceImages.Count; i++) {
-                if (!deletedIndexes.Contains(i) && CellPictureOwner(sourceImages[i]) is { Exists: true } owner) {
-                    RedlineStories.Active?.BlocksWithPairedPictures.Add(owner);
+            // The paragraph or row that holds the other copy can itself be
+            // inserted. Decide which pictures survive once all revisions are in.
+            if (RedlineStories.Active is { } activeStories && RedlineStories.TracksImages(options)) {
+                foreach (var pair in RedlinePairs(result, WordComparisonScope.Image, sourceImages.Count, targetImages.Count)) {
+                    var original = sourceImages[pair.SourceIndex];
+                    var edited = targetImages[pair.TargetIndex];
+                    if (moves.Restores(original.ImageElement) || InsertedBoxHolder(edited.Run, moves.Runs).Exists) continue;
+                    activeStories.PairPicture(original, edited);
                 }
             }
 
@@ -180,14 +172,11 @@ namespace OfficeIMO.Word {
                 if (moves.Restores(deletedImage.ImageElement)) continue;
                 if (RedlineStories.Active?.KeepsPictureInDeletedBlockControlTable(deletedImage.Run) == true) continue;
                 bool InsertDeleted() => RestoreCaptionedPicture(deletedImage) || InsertDeletedImageRun(sourceImages, deletedImage, targetContainers, targetImages, targetDocument, options, insertedBeforeImageAnchors, insertedAfterImageAnchors);
-                // A source header, footer or note the target lacks is written whole, its pictures with it.
-                if (RedlineStories.Active is { } stories && stories.WritesSourceStory(deletedImage.PartKey)) {
-                    stories.DeferDeletedImage(deletedImage.Run, () => InsertDeleted());
-                } else if (RedlineStories.Active is { } active && CellPictureOwner(deletedImage) is { Exists: true } block &&
-                    !active.BlocksWithPairedPictures.Contains(block)) {
-                    active.DeferDeletedImage(block, () => InsertDeleted());
-                } else if (deletedImage.ImageElement.Is(W, "object") && AncestorW(deletedImage.Run, "tr") is { Exists: true } row) {
-                    rowObjects.Add((row, InsertDeleted));
+                // A table, cell control or removed story can bring this very
+                // picture back. Wait for the structural copy before placing it.
+                if (RedlineStories.Active is { } stories &&
+                    (stories.WritesSourceStory(deletedImage.PartKey) || HasAncestorW(deletedImage.Run, "tc"))) {
+                    stories.DeferDeletedImage(deletedImage.ImageElement, () => InsertDeleted());
                 } else if (InsertDeleted()) {
                     insertedSourceImages.Add(deletedSourceIndex);
                 }
@@ -424,7 +413,7 @@ namespace OfficeIMO.Word {
 
             // Like Word's compare, the new picture comes before the one it replaces.
             parent.InsertBefore(WrapRunAsInserted(parent, CloneImageOnlyRun(parent, targetEntry), options), targetRun);
-            parent.InsertBefore(WrapRunAsDeleted(parent, deletedRun, options), targetRun);
+            targetEntry.SourceCopy = parent.InsertBefore(WrapRunAsDeleted(parent, deletedRun, options), targetRun);
             RemoveImageElementFromRun(targetEntry);
             return true;
         }
@@ -1005,6 +994,19 @@ namespace OfficeIMO.Word {
             internal OfficeXmlNode ImageElement { get; }
 
             internal OfficeXmlNode Restored { get; set; }
+            internal OfficeXmlNode SourceCopy { get; set; }
+
+            internal bool KeepsSourcePicture() => SurvivesRejection(SourceCopy.Exists ? SourceCopy : ImageElement);
+
+            internal static bool SurvivesRejection(OfficeXmlNode picture) {
+                if (!picture.IsAttached) return false;
+                for (var node = picture; node.Exists; node = node.Parent) {
+                    if (node.Is(W, "ins") || node.Is(W, "moveTo") ||
+                        node.Is(W, "tr") && node.Child(W, "trPr").Child(W, "ins").Exists ||
+                        node.Is(W, "tc") && node.Child(W, "tcPr").Child(W, "cellIns").Exists) return false;
+                }
+                return true;
+            }
         }
     }
 }

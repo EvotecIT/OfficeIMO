@@ -86,7 +86,8 @@ namespace OfficeIMO.Word {
                     child.LocalName is not ("bookmarkStart" or "bookmarkEnd" or "commentRangeStart" or "commentRangeEnd")) {
                     continue;
                 }
-                holder.Append(ImportWordDiffElement(holder, child));
+                var copy = holder.Append(ImportWordDiffElement(holder, child));
+                if (keepPictures) RedlineStories.Active?.TrackPictureCopies(child, copy);
             }
 
             PrepareDeletedCopy(holder, sourcePart, targetPart, deletedText: revisionName == "del", RedlineStories.Active, keepPictures, moved ? boxes?.Permissions : null);

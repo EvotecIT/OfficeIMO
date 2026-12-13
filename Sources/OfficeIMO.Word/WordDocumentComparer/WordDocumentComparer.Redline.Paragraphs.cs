@@ -528,7 +528,7 @@ namespace OfficeIMO.Word {
                         removed = run;
                     }
                     // A retained box may follow the removed group in the same paragraph.
-                    var before = sourceHolder.DescendantElements(W, "txbxContent").SkipWhile(item => item != box).Skip(1).Any()
+                    var before = sourceHolder.DescendantElements(W, "txbxContent").SkipWhile(item => item != box).Skip(1).Any(item => !item.IsInside(drawing))
                         ? ChildrenW(target, "r").FirstOrDefault(run => HasDescendant(run, W, "txbxContent")) : default;
                     foreach (OfficeXmlNode copy in CreateDeletedCopies(new[] { removed }, sourceHolder, target, options,
                         options.RevisionDate ?? DateTime.Now, "del", keepPictures: true)) {

@@ -259,8 +259,7 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            var rowObjects = new List<(OfficeXmlNode Row, Func<bool> Insert)>();
-            ApplyImageFindings(source, target, result, options, targetOwnRemovals, rowObjects, stories.Boxes, TargetForSourceParagraph, deletedParagraphCopies);
+            ApplyImageFindings(source, target, result, options, targetOwnRemovals, stories.Boxes, TargetForSourceParagraph, deletedParagraphCopies);
 
             sourceTables ??= GetRedlineTableEntries(source);
             targetTables ??= GetRedlineTableEntries(target);
@@ -268,10 +267,6 @@ namespace OfficeIMO.Word {
             // alternatives. Rewriting cells again would discard edited markers.
             ApplyTableCellFindings(target, sourceTables, targetTables, result, options, stories.Boxes);
             var trackedRows = ApplyTableRowFindings(sourceTables, targetTables, result, options, stories.Boxes);
-            // Rebuilding a deleted row already restored its embedded objects and their previews.
-            foreach (var item in rowObjects) {
-                if (!trackedRows.Contains(item.Row)) item.Insert();
-            }
             ApplyTableFindings(sourceTables, targetTables, trackedRows, target, result, options, TargetForSourceParagraph, stories.Boxes);
             foreach (var picture in stories.Boxes.PendingPictures) {
                 if (!InRestoredRow(picture.Source) && !stories.KeepsPictureInDeletedBlockControlTable(picture.Source)) picture.Restore();

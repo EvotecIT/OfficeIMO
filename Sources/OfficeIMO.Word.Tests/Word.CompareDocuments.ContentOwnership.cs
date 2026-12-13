@@ -15,6 +15,13 @@ namespace OfficeIMO.Tests {
         [InlineData("groupPicture")]
         [InlineData("groupBesideBox")]
         [InlineData("cellDrawing")]
+        [InlineData("drawingFallback")]
+        [InlineData("rowPicture")]
+        [InlineData("rowPictureReverse")]
+        [InlineData("controlToRow")]
+        [InlineData("rowToControl")]
+        [InlineData("twoCellPictures")]
+        [InlineData("removedNestedLogo")]
         [InlineData("block")]
         [InlineData("nestedPicture")]
         [InlineData("nestedLast")]
@@ -84,6 +91,7 @@ namespace OfficeIMO.Tests {
                         if (!edited && scenario == "groupBesideBox") body.Elements<Paragraph>().Single().Append(end.FirstChild!.CloneNode(true));
                         else body.Append(end);
                         break;
+                    case "drawingFallback":
                     case "cellDrawing":
                         using (var seed = WordDocument.Create(prefix + "_seed.docx")) {
                             seed.AddParagraph().AddTextBox("Address", WordImageTextWrapping.Square);
@@ -95,7 +103,11 @@ namespace OfficeIMO.Tests {
                             alternate.RemoveAllChildren<DocumentFormat.OpenXml.AlternateContentFallback>();
                             alternate.Append(new DocumentFormat.OpenXml.AlternateContentFallback(new Picture(
                                 new V.Shape(new V.TextBox(new TextBoxContent(Line("Address")))) { Id = "Address", Style = "width:90pt;height:24pt" })));
-                            body.Append(Grid(Row(edited ? Line("City") : line.CloneNode(true))));
+                            if (scenario == "drawingFallback") {
+                                var retained = new Run(new Picture(new V.Shape(new V.TextBox(new TextBoxContent(Grid(Row(Line("Office"))))))
+                                    { Id = "Office", Style = "width:90pt;height:24pt" }));
+                                body.Append(new Paragraph(retained, edited ? new Run(new Text("City")) : alternate.Parent!.CloneNode(true)));
+                            } else body.Append(Grid(Row(edited ? Line("City") : line.CloneNode(true))));
                         }
                         break;
                     case "block":
@@ -116,7 +128,17 @@ namespace OfficeIMO.Tests {
                     case "cellPicture":
                     case "inlineBesidePicture":
                     case "keptPicture":
+                    case "rowPicture":
+                    case "rowPictureReverse":
+                    case "controlToRow":
+                    case "rowToControl":
+                    case "twoCellPictures":
+                    case "removedNestedLogo":
                     case "mixedPicture":
+                        if (scenario == "removedNestedLogo" && edited) {
+                            body.Append(Line("End"));
+                            break;
+                        }
                         if (scenario == "nestedPicture" && edited) {
                             body.Append(Grid(Row(Line("Start"), Grid(Row(Line("Phone"))), Line("Address"))));
                             break;
@@ -130,7 +152,22 @@ namespace OfficeIMO.Tests {
                         var picture = new Picture(new V.Shape(new V.ImageData { RelationshipId = package.MainDocumentPart.GetIdOfPart(picturePart) })
                             { Id = "OfficeLogo", Style = "width:100pt;height:40pt" });
                         var logo = new Paragraph(new Run(picture, new Text(edited ? "Updated" : "Original")));
-                        if (scenario == "mixedPicture") body.Append(Grid(Row(logo, Grid(Row(Line("Phone"))), Line("Email"))));
+                        if (scenario == "removedNestedLogo") {
+                            body.Append(Grid(Row(Grid(Row(logo)), Line("Details"))), Line("End"));
+                        } else if (scenario is "controlToRow" or "rowToControl") {
+                            if (edited == (scenario == "controlToRow")) body.Append(Grid(Row(logo), Row(Line("Anchor"))));
+                            else body.Append(Grid(Row(Line("Anchor"))), Group(logo));
+                        } else if (scenario == "twoCellPictures") {
+                            var anchor = Row(Line("Anchor"));
+                            var contact = Line("Contact");
+                            var secondLogo = picture.CloneNode(true);
+                            secondLogo.Elements<V.Shape>().Single().Id = "ContactLogo";
+                            contact.Append(new Run(secondLogo));
+                            body.Append(edited ? Grid(Row(contact), Row(logo), anchor) : Grid(Row(Group(contact, logo)), anchor));
+                        } else if (scenario is "rowPicture" or "rowPictureReverse") {
+                            var anchor = Row(Line("Anchor"));
+                            body.Append(edited == (scenario == "rowPicture") ? Grid(Row(logo), anchor) : Grid(anchor, Row(Group(logo))));
+                        } else if (scenario == "mixedPicture") body.Append(Grid(Row(logo, Grid(Row(Line("Phone"))), Line("Email"))));
                         else if (scenario == "nestedPicture") body.Append(Grid(Row(Line("Start"), Grid(Row(Line("Phone"))),
                             Line("Address"), Line("Website"), logo, Line("Email"))));
                         else if (scenario == "inlineBesidePicture" && !edited) {
@@ -272,7 +309,17 @@ namespace OfficeIMO.Tests {
                     if (accept) Assert.Empty(actual.Descendants<SdtRun>());
                     else Assert.Equal("Website", actual.Descendants<SdtRun>().Single().InnerText);
                 }
-                if (scenario is "mixedPicture" or "nestedPicture" or "cellPicture" or "keptPicture" or "inlineBesidePicture") {
+                if (scenario is "controlToRow" or "rowToControl" or "twoCellPictures" or "removedNestedLogo") {
+                    static (bool Control, int CellDepth, string Text)[] Owners(Body body) => body.Descendants<V.ImageData>()
+                        .Select(image => (image.Ancestors<SdtBlock>().Any(), image.Ancestors<TableCell>().Count(),
+                            image.Ancestors<Paragraph>().First().InnerText)).ToArray();
+                    Assert.Equal(Owners(original), Owners(actual));
+                    foreach (var image in actual.Descendants<V.ImageData>()) {
+                        var id = image.RelationshipId!.Value!;
+                        Assert.IsType<ImagePart>(resolved.MainDocumentPart.GetPartById(id));
+                    }
+                }
+                if (scenario is "rowPicture" or "rowPictureReverse" or "mixedPicture" or "nestedPicture" or "cellPicture" or "keptPicture" or "inlineBesidePicture") {
                     static byte[] Logo(MainDocumentPart main) {
                         var id = main.Document.Descendants<V.ImageData>().Single().RelationshipId!.Value!;
                         using var data = main.GetPartById(id).GetStream();
@@ -285,6 +332,11 @@ namespace OfficeIMO.Tests {
                         Assert.Equal(Logo(expected.MainDocumentPart), Logo(resolved.MainDocumentPart));
                         var image = actual.Descendants<V.ImageData>().Single();
                         Assert.NotEmpty(image.Ancestors<TableCell>());
+                        if (scenario is "rowPicture" or "rowPictureReverse") {
+                            var expectedImage = original.Descendants<V.ImageData>().Single();
+                            Assert.Equal(expectedImage.Ancestors<TableRow>().Single().InnerText, image.Ancestors<TableRow>().Single().InnerText);
+                            Assert.Equal(expectedImage.Ancestors<SdtBlock>().Any(), image.Ancestors<SdtBlock>().Any());
+                        }
                         if (scenario == "cellPicture") Assert.NotEmpty(image.Ancestors<SdtBlock>());
                     }
                 }
