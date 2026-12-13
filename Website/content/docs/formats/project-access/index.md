@@ -33,7 +33,7 @@ Start with these types: [`ProjectDocument`](/api/project/officeimo-project-proje
 
 ## PowerShell cmdlets
 
-39 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+43 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 ### Project
 
@@ -50,14 +50,18 @@ Start with these types: [`ProjectDocument`](/api/project/officeimo-project-proje
 | Read and inspect | [`Get-OfficeProjectAssignment`](/api/powershell/get-officeprojectassignment/) | Returns project assignments. |
 | Read and inspect | [`Get-OfficeProjectDependency`](/api/powershell/get-officeprojectdependency/) | Returns project dependencies. |
 | Read and inspect | [`Get-OfficeProjectResource`](/api/powershell/get-officeprojectresource/) | Returns project resources. |
-| Read and inspect | [`Get-OfficeProjectTable`](/api/powershell/get-officeprojecttable/) | Returns mapped project tables and explicit projection-loss notices. |
+| Read and inspect | [`Get-OfficeProjectTable`](/api/powershell/get-officeprojecttable/) | Returns a project's tasks, resources, assignments and calendars as tables. |
 | Read and inspect | [`Get-OfficeProjectTask`](/api/powershell/get-officeprojecttask/) | Returns project tasks as pipeline objects. |
-| Read and inspect | [`Get-OfficeProjectView`](/api/powershell/get-officeprojectview/) | Captures a portable report from a current calculated schedule. |
+| Read and inspect | [`Get-OfficeProjectView`](/api/powershell/get-officeprojectview/) | Captures a Gantt chart, timeline, network, usage view or table of a project for Export-OfficeProjectReport. |
 | Read and inspect | [`Import-OfficeProjectTable`](/api/powershell/import-officeprojecttable/) | Imports explicitly mapped tables into a new project without changing existing documents. |
+| Edit and organize | [`Invoke-OfficeProjectLeveling`](/api/powershell/invoke-officeprojectleveling/) | Delays tasks until no work resource is booked beyond its available units. |
 | Edit and organize | [`Invoke-OfficeProjectSchedule`](/api/powershell/invoke-officeprojectschedule/) | Explicitly calculates a schedule and optionally applies its dates. |
+| Edit and organize | [`Set-OfficeProjectBaseline`](/api/powershell/set-officeprojectbaseline/) | Stores the current schedule as a baseline, so later progress can be compared with it. |
 | Edit and organize | [`Set-OfficeProjectTask`](/api/powershell/set-officeprojecttask/) | Updates selected task fields without implicitly recalculating its schedule. |
 | Convert, export and publish | [`ConvertTo-OfficeProjectTable`](/api/powershell/convertto-officeprojecttable/) | Maps PowerShell rows to a bounded project entity table. |
-| Convert, export and publish | [`Export-OfficeProjectReport`](/api/powershell/export-officeprojectreport/) | Exports a captured Project report through the shared PDF, HTML, Word, Excel or PowerPoint adapters. |
+| Convert, export and publish | [`Export-OfficeProjectReport`](/api/powershell/export-officeprojectreport/) | Saves a project view as a PDF, HTML, Word, Excel or PowerPoint report. |
+| Validate, protect and compare | [`Compare-OfficeProject`](/api/powershell/compare-officeproject/) | Lists what changed between two revisions of a project. |
+| Validate, protect and compare | [`Test-OfficeProjectScenario`](/api/powershell/test-officeprojectscenario/) | Shows how an edit would move the schedule without changing the project. |
 | Settings for other commands | [`New-OfficeProjectViewOptions`](/api/powershell/new-officeprojectviewoptions/) | Creates selection, timescale and page settings for Get-OfficeProjectView -Options. |
 
 ### Access

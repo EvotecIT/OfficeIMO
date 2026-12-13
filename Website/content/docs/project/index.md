@@ -1,5 +1,5 @@
 ---
-title: "Create Project plans and reports in C# and PowerShell"
+title: "Project plans in C# and PowerShell"
 description: "Build typed Project plans, calculate schedules, and export Gantt charts, dependency networks, and timelines with C# and PowerShell examples."
 order: 53
 verified: 2026-12-13
