@@ -107,7 +107,7 @@ using OfficeIMO.Printing;
 using OfficeIMO.Workflows;
 
 var printers = new PrintService();
-PrintResult result = await printers.PrintAsync("proposal.docx", new OfficeConversionOptions { FailOnLoss = true });
+PrintResult result = await printers.PrintAsync("proposal.docx", new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail });
 foreach (OfficeDiagnostic note in result.Conversion?.Diagnostics ?? []) Console.WriteLine(note.Message);
 ```
 

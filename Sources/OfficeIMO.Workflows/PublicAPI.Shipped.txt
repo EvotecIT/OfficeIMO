@@ -1,30 +1,30 @@
 #nullable enable
-OfficeIMO.Workflows.AccessDataWorkflow
-OfficeIMO.Workflows.AccessReportImageOptions
-OfficeIMO.Workflows.AccessReportImageOptions.AccessReportImageOptions() -> void
-OfficeIMO.Workflows.AccessReportImageOptions.Clone() -> OfficeIMO.Workflows.AccessReportImageOptions!
-OfficeIMO.Workflows.AccessReportImageOptions.FontFamily.get -> string!
-OfficeIMO.Workflows.AccessReportImageOptions.FontFamily.set -> void
-OfficeIMO.Workflows.AccessReportWorkflow
-OfficeIMO.Workflows.AccessTableExportReport
-OfficeIMO.Workflows.AccessTableExportReport.<Clone>$() -> OfficeIMO.Workflows.AccessTableExportReport!
-OfficeIMO.Workflows.AccessTableExportReport.AccessTableExportReport(int SchemaVersion, string? SourceSha256, string! Table, string! Format, string! OutputFile, long RowsWritten, System.Collections.Generic.IReadOnlyList<string!>! Notes) -> void
-OfficeIMO.Workflows.AccessTableExportReport.Deconstruct(out int SchemaVersion, out string? SourceSha256, out string! Table, out string! Format, out string! OutputFile, out long RowsWritten, out System.Collections.Generic.IReadOnlyList<string!>! Notes) -> void
-OfficeIMO.Workflows.AccessTableExportReport.Equals(OfficeIMO.Workflows.AccessTableExportReport? other) -> bool
-OfficeIMO.Workflows.AccessTableExportReport.Format.get -> string!
-OfficeIMO.Workflows.AccessTableExportReport.Format.init -> void
-OfficeIMO.Workflows.AccessTableExportReport.Notes.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Workflows.AccessTableExportReport.Notes.init -> void
-OfficeIMO.Workflows.AccessTableExportReport.OutputFile.get -> string!
-OfficeIMO.Workflows.AccessTableExportReport.OutputFile.init -> void
-OfficeIMO.Workflows.AccessTableExportReport.RowsWritten.get -> long
-OfficeIMO.Workflows.AccessTableExportReport.RowsWritten.init -> void
-OfficeIMO.Workflows.AccessTableExportReport.SchemaVersion.get -> int
-OfficeIMO.Workflows.AccessTableExportReport.SchemaVersion.init -> void
-OfficeIMO.Workflows.AccessTableExportReport.SourceSha256.get -> string?
-OfficeIMO.Workflows.AccessTableExportReport.SourceSha256.init -> void
-OfficeIMO.Workflows.AccessTableExportReport.Table.get -> string!
-OfficeIMO.Workflows.AccessTableExportReport.Table.init -> void
+OfficeIMO.Workflows.AccessHtmlExportOptions
+OfficeIMO.Workflows.AccessHtmlExportOptions.AccessHtmlExportOptions() -> void
+OfficeIMO.Workflows.AccessHtmlExportOptions.Clone() -> OfficeIMO.Workflows.AccessHtmlExportOptions!
+OfficeIMO.Workflows.AccessHtmlExportOptions.MaxPages.get -> int?
+OfficeIMO.Workflows.AccessHtmlExportOptions.MaxPages.set -> void
+OfficeIMO.Workflows.AccessHtmlExportOptions.Title.get -> string!
+OfficeIMO.Workflows.AccessHtmlExportOptions.Title.set -> void
+OfficeIMO.Workflows.AccessImageExportOptions
+OfficeIMO.Workflows.AccessImageExportOptions.AccessImageExportOptions() -> void
+OfficeIMO.Workflows.AccessImageExportOptions.Clone() -> OfficeIMO.Workflows.AccessImageExportOptions!
+OfficeIMO.Workflows.AccessImageExportOptions.FontFamily.get -> string?
+OfficeIMO.Workflows.AccessImageExportOptions.FontFamily.set -> void
+OfficeIMO.Workflows.AccessPdfExportOptions
+OfficeIMO.Workflows.AccessPdfExportOptions.AccessPdfExportOptions() -> void
+OfficeIMO.Workflows.AccessPdfExportOptions.Clone() -> OfficeIMO.Workflows.AccessPdfExportOptions!
+OfficeIMO.Workflows.AccessPdfExportOptions.Font.get -> OfficeIMO.Pdf.PdfEmbeddedFontFamily?
+OfficeIMO.Workflows.AccessPdfExportOptions.Font.set -> void
+OfficeIMO.Workflows.AccessPdfExportOptions.MaxPages.get -> int?
+OfficeIMO.Workflows.AccessPdfExportOptions.MaxPages.set -> void
+OfficeIMO.Workflows.AccessReportExtensions
+OfficeIMO.Workflows.AccessTableExportOptions
+OfficeIMO.Workflows.AccessTableExportOptions.AccessTableExportOptions() -> void
+OfficeIMO.Workflows.AccessTableExportOptions.Clone() -> OfficeIMO.Workflows.AccessTableExportOptions!
+OfficeIMO.Workflows.AccessTableExportOptions.MaxRows.get -> long
+OfficeIMO.Workflows.AccessTableExportOptions.MaxRows.set -> void
+OfficeIMO.Workflows.AccessTableExtensions
 OfficeIMO.Workflows.BookManuscriptImporter
 OfficeIMO.Workflows.BookOnixAccessibilityCertification
 OfficeIMO.Workflows.BookOnixAccessibilityCertification.<Clone>$() -> OfficeIMO.Workflows.BookOnixAccessibilityCertification!
@@ -612,56 +612,6 @@ OfficeIMO.Workflows.BookOnixEpubAccessibility11Conformance.Level.get -> OfficeIM
 OfficeIMO.Workflows.BookOnixEpubAccessibility11Conformance.Level.init -> void
 OfficeIMO.Workflows.BookOnixEpubAccessibility11Conformance.Version.get -> OfficeIMO.Workflows.BookOnixWcagVersion
 OfficeIMO.Workflows.BookOnixEpubAccessibility11Conformance.Version.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions
-OfficeIMO.Workflows.BookOnixExportOptions.<Clone>$() -> OfficeIMO.Workflows.BookOnixExportOptions!
-OfficeIMO.Workflows.BookOnixExportOptions.Accessibility.get -> OfficeIMO.Workflows.BookOnixAccessibilityMetadata?
-OfficeIMO.Workflows.BookOnixExportOptions.Accessibility.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.AlternativeTitles.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.BookOnixAlternativeTitle!>!
-OfficeIMO.Workflows.BookOnixExportOptions.AlternativeTitles.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.Audience.get -> OfficeIMO.Workflows.BookOnixAudienceMetadata?
-OfficeIMO.Workflows.BookOnixExportOptions.Audience.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.BookOnixExportOptions() -> void
-OfficeIMO.Workflows.BookOnixExportOptions.CollateralTexts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.BookOnixCollateralText!>!
-OfficeIMO.Workflows.BookOnixExportOptions.CollateralTexts.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.Collections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.BookOnixCollection!>!
-OfficeIMO.Workflows.BookOnixExportOptions.Collections.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.Commercial.get -> OfficeIMO.Workflows.BookOnixCommercialMetadata?
-OfficeIMO.Workflows.BookOnixExportOptions.Commercial.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.Contributors.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.BookOnixContributor!>!
-OfficeIMO.Workflows.BookOnixExportOptions.Contributors.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.Edition.get -> OfficeIMO.Workflows.BookOnixEdition?
-OfficeIMO.Workflows.BookOnixExportOptions.Edition.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.Equals(OfficeIMO.Workflows.BookOnixExportOptions? other) -> bool
-OfficeIMO.Workflows.BookOnixExportOptions.IdentifierId.get -> string!
-OfficeIMO.Workflows.BookOnixExportOptions.IdentifierId.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.LanguageCode.get -> string!
-OfficeIMO.Workflows.BookOnixExportOptions.LanguageCode.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.NoCollection.get -> bool
-OfficeIMO.Workflows.BookOnixExportOptions.NoCollection.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.NoContributors.get -> bool
-OfficeIMO.Workflows.BookOnixExportOptions.NoContributors.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.Notification.get -> OfficeIMO.Workflows.BookOnixNotification
-OfficeIMO.Workflows.BookOnixExportOptions.Notification.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.PublicationDate.get -> System.DateTime?
-OfficeIMO.Workflows.BookOnixExportOptions.PublicationDate.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.PublisherName.get -> string!
-OfficeIMO.Workflows.BookOnixExportOptions.PublisherName.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.RecordReference.get -> string!
-OfficeIMO.Workflows.BookOnixExportOptions.RecordReference.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.SenderName.get -> string!
-OfficeIMO.Workflows.BookOnixExportOptions.SenderName.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.SentAt.get -> System.DateTimeOffset
-OfficeIMO.Workflows.BookOnixExportOptions.SentAt.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.Subjects.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.BookOnixSubject!>!
-OfficeIMO.Workflows.BookOnixExportOptions.Subjects.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.Subtitle.get -> string?
-OfficeIMO.Workflows.BookOnixExportOptions.Subtitle.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.SupportingResources.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.BookOnixSupportingResource!>!
-OfficeIMO.Workflows.BookOnixExportOptions.SupportingResources.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.TitleId.get -> string?
-OfficeIMO.Workflows.BookOnixExportOptions.TitleId.init -> void
-OfficeIMO.Workflows.BookOnixExportOptions.TitleSorting.get -> OfficeIMO.Workflows.BookOnixTitleSorting?
-OfficeIMO.Workflows.BookOnixExportOptions.TitleSorting.init -> void
 OfficeIMO.Workflows.BookOnixExportResult
 OfficeIMO.Workflows.BookOnixExportResult.Bytes.get -> byte[]!
 OfficeIMO.Workflows.BookOnixExportResult.ImportDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
@@ -794,6 +744,56 @@ OfficeIMO.Workflows.BookOnixPriceKind.PublisherRetailIncludingTax = 6 -> OfficeI
 OfficeIMO.Workflows.BookOnixPriceKind.RecommendedExcludingTax = 0 -> OfficeIMO.Workflows.BookOnixPriceKind
 OfficeIMO.Workflows.BookOnixPriceKind.RecommendedIncludingTax = 1 -> OfficeIMO.Workflows.BookOnixPriceKind
 OfficeIMO.Workflows.BookOnixPriceKind.SupplierNetExcludingTax = 4 -> OfficeIMO.Workflows.BookOnixPriceKind
+OfficeIMO.Workflows.BookOnixProductMetadata
+OfficeIMO.Workflows.BookOnixProductMetadata.<Clone>$() -> OfficeIMO.Workflows.BookOnixProductMetadata!
+OfficeIMO.Workflows.BookOnixProductMetadata.Accessibility.get -> OfficeIMO.Workflows.BookOnixAccessibilityMetadata?
+OfficeIMO.Workflows.BookOnixProductMetadata.Accessibility.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.AlternativeTitles.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.BookOnixAlternativeTitle!>!
+OfficeIMO.Workflows.BookOnixProductMetadata.AlternativeTitles.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.Audience.get -> OfficeIMO.Workflows.BookOnixAudienceMetadata?
+OfficeIMO.Workflows.BookOnixProductMetadata.Audience.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.BookOnixProductMetadata() -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.CollateralTexts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.BookOnixCollateralText!>!
+OfficeIMO.Workflows.BookOnixProductMetadata.CollateralTexts.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.Collections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.BookOnixCollection!>!
+OfficeIMO.Workflows.BookOnixProductMetadata.Collections.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.Commercial.get -> OfficeIMO.Workflows.BookOnixCommercialMetadata?
+OfficeIMO.Workflows.BookOnixProductMetadata.Commercial.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.Contributors.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.BookOnixContributor!>!
+OfficeIMO.Workflows.BookOnixProductMetadata.Contributors.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.Edition.get -> OfficeIMO.Workflows.BookOnixEdition?
+OfficeIMO.Workflows.BookOnixProductMetadata.Edition.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.Equals(OfficeIMO.Workflows.BookOnixProductMetadata? other) -> bool
+OfficeIMO.Workflows.BookOnixProductMetadata.IdentifierId.get -> string!
+OfficeIMO.Workflows.BookOnixProductMetadata.IdentifierId.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.LanguageCode.get -> string!
+OfficeIMO.Workflows.BookOnixProductMetadata.LanguageCode.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.NoCollection.get -> bool
+OfficeIMO.Workflows.BookOnixProductMetadata.NoCollection.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.NoContributors.get -> bool
+OfficeIMO.Workflows.BookOnixProductMetadata.NoContributors.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.Notification.get -> OfficeIMO.Workflows.BookOnixNotification
+OfficeIMO.Workflows.BookOnixProductMetadata.Notification.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.PublicationDate.get -> System.DateTime?
+OfficeIMO.Workflows.BookOnixProductMetadata.PublicationDate.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.PublisherName.get -> string!
+OfficeIMO.Workflows.BookOnixProductMetadata.PublisherName.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.RecordReference.get -> string!
+OfficeIMO.Workflows.BookOnixProductMetadata.RecordReference.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.SenderName.get -> string!
+OfficeIMO.Workflows.BookOnixProductMetadata.SenderName.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.SentAt.get -> System.DateTimeOffset
+OfficeIMO.Workflows.BookOnixProductMetadata.SentAt.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.Subjects.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.BookOnixSubject!>!
+OfficeIMO.Workflows.BookOnixProductMetadata.Subjects.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.Subtitle.get -> string?
+OfficeIMO.Workflows.BookOnixProductMetadata.Subtitle.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.SupportingResources.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.BookOnixSupportingResource!>!
+OfficeIMO.Workflows.BookOnixProductMetadata.SupportingResources.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.TitleId.get -> string?
+OfficeIMO.Workflows.BookOnixProductMetadata.TitleId.init -> void
+OfficeIMO.Workflows.BookOnixProductMetadata.TitleSorting.get -> OfficeIMO.Workflows.BookOnixTitleSorting?
+OfficeIMO.Workflows.BookOnixProductMetadata.TitleSorting.init -> void
 OfficeIMO.Workflows.BookOnixPublishingStatus
 OfficeIMO.Workflows.BookOnixPublishingStatus.Active = 3 -> OfficeIMO.Workflows.BookOnixPublishingStatus
 OfficeIMO.Workflows.BookOnixPublishingStatus.Cancelled = 0 -> OfficeIMO.Workflows.BookOnixPublishingStatus
@@ -1277,7 +1277,7 @@ OfficeIMO.Workflows.BookProject.CompareRevision(string! revisionId, System.Threa
 OfficeIMO.Workflows.BookProject.CreateRevision(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Workflows.BookProjectRevision!
 OfficeIMO.Workflows.BookProject.Export(OfficeIMO.Epub.EpubSaveOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubWriteResult!
 OfficeIMO.Workflows.BookProject.Export(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubWriteResult!
-OfficeIMO.Workflows.BookProject.ExportOnix(OfficeIMO.Workflows.BookOnixExportOptions! options, System.Xml.Schema.XmlSchemaSet! schemas, OfficeIMO.Epub.EpubSaveOptions? epubOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Workflows.BookOnixExportResult!
+OfficeIMO.Workflows.BookProject.ExportOnix(OfficeIMO.Workflows.BookOnixProductMetadata! metadata, System.Xml.Schema.XmlSchemaSet! schemas, OfficeIMO.Epub.EpubSaveOptions? epubOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Workflows.BookOnixExportResult!
 OfficeIMO.Workflows.BookProject.ImportDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
 OfficeIMO.Workflows.BookProject.ImportLossAcknowledged.get -> bool
 OfficeIMO.Workflows.BookProject.MergeChapters(string! firstManifestId, string! secondManifestId, string! boundaryId, OfficeIMO.Epub.EpubChapterMergeOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
@@ -1521,43 +1521,32 @@ OfficeIMO.Workflows.ImageOcrWorkflowReview.Recognition.get -> OfficeIMO.Reader.O
 OfficeIMO.Workflows.ImageOcrWorkflowReview.SourceName.get -> string!
 OfficeIMO.Workflows.ImageOcrWorkflowReview.Text.get -> string!
 OfficeIMO.Workflows.MarkdownPowerPointConverterExtensions
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.BaseDirectory.get -> string?
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.BaseDirectory.set -> void
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.BlockquotesAsNotes.get -> bool
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.BlockquotesAsNotes.set -> void
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.Clone() -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.ImageSources.get -> OfficeIMO.OfficeImageSourcePolicy!
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.ImageSources.set -> void
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.IncludeFrontMatter.get -> bool
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.IncludeFrontMatter.set -> void
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.MarkdownPowerPointExportOptions() -> void
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.ReaderOptions.get -> OfficeIMO.Markdown.MarkdownLoadOptions!
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.ReaderOptions.set -> void
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.SlideBreak.get -> OfficeIMO.Workflows.MarkdownSlideBreak
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.SlideBreak.set -> void
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.SlideSize.get -> OfficeIMO.PowerPoint.PowerPointSlideSizePreset?
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.SlideSize.set -> void
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.Theme.get -> OfficeIMO.OfficeTheme?
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.Theme.set -> void
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.TitleHeadingLevel.get -> int
+OfficeIMO.Workflows.MarkdownPowerPointExportOptions.TitleHeadingLevel.set -> void
+OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent
 OfficeIMO.Workflows.MarkdownSlideBreak
 OfficeIMO.Workflows.MarkdownSlideBreak.Heading = 2 -> OfficeIMO.Workflows.MarkdownSlideBreak
 OfficeIMO.Workflows.MarkdownSlideBreak.ThematicBreak = 1 -> OfficeIMO.Workflows.MarkdownSlideBreak
 OfficeIMO.Workflows.MarkdownSlideBreak.ThematicBreakOrHeading = 0 -> OfficeIMO.Workflows.MarkdownSlideBreak
-OfficeIMO.Workflows.MarkdownToPowerPointOptions
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.AllowDataUriImages.get -> bool
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.AllowDataUriImages.set -> void
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.AllowLocalImages.get -> bool
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.AllowLocalImages.set -> void
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.AllowRemoteImages.get -> bool
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.AllowRemoteImages.set -> void
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.AllowedImageDirectories.get -> System.Collections.Generic.ISet<string!>!
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.BaseDirectory.get -> string?
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.BaseDirectory.set -> void
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.BlockquotesAsNotes.get -> bool
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.BlockquotesAsNotes.set -> void
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.Clone() -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.FailOnLoss.get -> bool
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.FailOnLoss.set -> void
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.MarkdownToPowerPointOptions() -> void
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.MaximumDataUriImageBytes.get -> long
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.MaximumDataUriImageBytes.set -> void
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.ReaderOptions.get -> OfficeIMO.Markdown.MarkdownLoadOptions?
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.ReaderOptions.set -> void
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.RemoteImageLoadOptions.get -> OfficeIMO.Drawing.OfficeRemoteImageLoadOptions?
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.RemoteImageLoadOptions.set -> void
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.RenderFrontMatter.get -> bool
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.RenderFrontMatter.set -> void
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.SlideBreak.get -> OfficeIMO.Workflows.MarkdownSlideBreak
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.SlideBreak.set -> void
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.SlideSize.get -> OfficeIMO.PowerPoint.PowerPointSlideSizePreset?
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.SlideSize.set -> void
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.Theme.get -> OfficeIMO.OfficeTheme?
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.Theme.set -> void
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.TitleHeadingLevel.get -> int
-OfficeIMO.Workflows.MarkdownToPowerPointOptions.TitleHeadingLevel.set -> void
-OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent
 OfficeIMO.Workflows.OfficeHiddenDataReportDocument
 OfficeIMO.Workflows.OfficeHiddenDataReportDocument.<Clone>$() -> OfficeIMO.Workflows.OfficeHiddenDataReportDocument!
 OfficeIMO.Workflows.OfficeHiddenDataReportDocument.Changed.get -> bool
@@ -2439,7 +2428,7 @@ OfficeIMO.Workflows.OfficeWorkflowRouteOptions.MarkdownLatex.get -> OfficeIMO.La
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.MarkdownLatex.set -> void
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.MarkdownLoad.get -> OfficeIMO.Markdown.MarkdownLoadOptions?
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.MarkdownLoad.set -> void
-OfficeIMO.Workflows.OfficeWorkflowRouteOptions.MarkdownPowerPoint.get -> OfficeIMO.Workflows.MarkdownToPowerPointOptions?
+OfficeIMO.Workflows.OfficeWorkflowRouteOptions.MarkdownPowerPoint.get -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions?
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.MarkdownPowerPoint.set -> void
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.MarkdownRtf.get -> OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions?
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.MarkdownRtf.set -> void
@@ -2452,8 +2441,6 @@ OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OdtPdf.set -> void
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OfficeWorkflowRouteOptions() -> void
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteHtml.get -> OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions?
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteHtml.set -> void
-OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteHtmlRendering.get -> OfficeIMO.Markdown.MarkdownHtmlExportOptions?
-OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteHtmlRendering.set -> void
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteLoad.get -> OfficeIMO.OneNote.OneNoteLoadOptions?
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteLoad.set -> void
 OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteMarkdown.get -> OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions?
@@ -3261,9 +3248,6 @@ const OfficeIMO.Workflows.PdfRedactionDecisionManifest.CurrentSchema = "officeim
 const OfficeIMO.Workflows.PdfRedactionRecipe.CurrentSchema = "officeimo.pdf.redaction.recipe.v1" -> string!
 const OfficeIMO.Workflows.PdfRedactionWorkflowResult.CurrentSchema = "officeimo.pdf.redaction.result.v1" -> string!
 const OfficeIMO.Workflows.PdfRedactionWorkflowResult.PlanSchema = "officeimo.pdf.redaction.plan.v1" -> string!
-override OfficeIMO.Workflows.AccessTableExportReport.Equals(object? obj) -> bool
-override OfficeIMO.Workflows.AccessTableExportReport.GetHashCode() -> int
-override OfficeIMO.Workflows.AccessTableExportReport.ToString() -> string!
 override OfficeIMO.Workflows.BookOnixAccessibilityCertification.Equals(object? obj) -> bool
 override OfficeIMO.Workflows.BookOnixAccessibilityCertification.GetHashCode() -> int
 override OfficeIMO.Workflows.BookOnixAccessibilityCertification.ToString() -> string!
@@ -3348,9 +3332,6 @@ override OfficeIMO.Workflows.BookOnixEditionStatement.ToString() -> string!
 override OfficeIMO.Workflows.BookOnixEpubAccessibility11Conformance.Equals(object? obj) -> bool
 override OfficeIMO.Workflows.BookOnixEpubAccessibility11Conformance.GetHashCode() -> int
 override OfficeIMO.Workflows.BookOnixEpubAccessibility11Conformance.ToString() -> string!
-override OfficeIMO.Workflows.BookOnixExportOptions.Equals(object? obj) -> bool
-override OfficeIMO.Workflows.BookOnixExportOptions.GetHashCode() -> int
-override OfficeIMO.Workflows.BookOnixExportOptions.ToString() -> string!
 override OfficeIMO.Workflows.BookOnixGradeRange.Equals(object? obj) -> bool
 override OfficeIMO.Workflows.BookOnixGradeRange.GetHashCode() -> int
 override OfficeIMO.Workflows.BookOnixGradeRange.ToString() -> string!
@@ -3369,6 +3350,9 @@ override OfficeIMO.Workflows.BookOnixMarketSegment.ToString() -> string!
 override OfficeIMO.Workflows.BookOnixPrice.Equals(object? obj) -> bool
 override OfficeIMO.Workflows.BookOnixPrice.GetHashCode() -> int
 override OfficeIMO.Workflows.BookOnixPrice.ToString() -> string!
+override OfficeIMO.Workflows.BookOnixProductMetadata.Equals(object? obj) -> bool
+override OfficeIMO.Workflows.BookOnixProductMetadata.GetHashCode() -> int
+override OfficeIMO.Workflows.BookOnixProductMetadata.ToString() -> string!
 override OfficeIMO.Workflows.BookOnixRatingUnit.Equals(object? obj) -> bool
 override OfficeIMO.Workflows.BookOnixRatingUnit.GetHashCode() -> int
 override OfficeIMO.Workflows.BookOnixRatingUnit.ToString() -> string!
@@ -3523,18 +3507,28 @@ override OfficeIMO.Workflows.WebArticleMetadata.ToString() -> string!
 override OfficeIMO.Workflows.WebArticleSource.Equals(object? obj) -> bool
 override OfficeIMO.Workflows.WebArticleSource.GetHashCode() -> int
 override OfficeIMO.Workflows.WebArticleSource.ToString() -> string!
-static OfficeIMO.Workflows.AccessDataWorkflow.ExportAttachments(OfficeIMO.Access.AccessDocument! document, string! tableName, string! columnName, string! outputDirectory, long maxRows = 1000000, long maxAttachmentBytes = 268435456, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessAttachmentExportReport!
-static OfficeIMO.Workflows.AccessDataWorkflow.ExportTable(OfficeIMO.Access.AccessDocument! document, string! tableName, string! destination, long maxRows = 1000000, long maxCsvBytes = 1073741824, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Workflows.AccessTableExportReport!
-static OfficeIMO.Workflows.AccessReportWorkflow.CreatePdf(System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Pdf.PdfEmbeddedFontFamily! font, int? maxPages = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
-static OfficeIMO.Workflows.AccessReportWorkflow.SaveAsImages(System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessReportPage!>! pages, string! folderPath, OfficeIMO.Workflows.AccessReportImageOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.Workflows.AccessReportWorkflow.SaveAsImagesAsync(System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessReportPage!>! pages, string! folderPath, OfficeIMO.Workflows.AccessReportImageOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-static OfficeIMO.Workflows.AccessReportWorkflow.ToFixedHtml(System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, int? maxPages = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
-static OfficeIMO.Workflows.AccessReportWorkflow.ToImages(System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Drawing.OfficeImageExportConsumer! consumer, OfficeIMO.Workflows.AccessReportImageOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-static OfficeIMO.Workflows.AccessReportWorkflow.ToImages(System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessReportImageOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!
-static OfficeIMO.Workflows.AccessReportWorkflow.ToImagesAsync(System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Drawing.OfficeImageExportAsyncConsumer! consumer, OfficeIMO.Workflows.AccessReportImageOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static OfficeIMO.Workflows.AccessReportWorkflow.ToImagesAsync(System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessReportImageOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!>!
-static OfficeIMO.Workflows.AccessTableExportReport.operator !=(OfficeIMO.Workflows.AccessTableExportReport? left, OfficeIMO.Workflows.AccessTableExportReport? right) -> bool
-static OfficeIMO.Workflows.AccessTableExportReport.operator ==(OfficeIMO.Workflows.AccessTableExportReport? left, OfficeIMO.Workflows.AccessTableExportReport? right) -> bool
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsHtml(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, System.IO.Stream! stream, OfficeIMO.Workflows.AccessHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsHtml(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, string! path, OfficeIMO.Workflows.AccessHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsHtmlAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, System.IO.Stream! stream, OfficeIMO.Workflows.AccessHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsHtmlAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, string! path, OfficeIMO.Workflows.AccessHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsImages(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, string! folderPath, OfficeIMO.Workflows.AccessImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsImagesAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, string! folderPath, OfficeIMO.Workflows.AccessImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsPdf(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, System.IO.Stream! stream, OfficeIMO.Workflows.AccessPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsPdf(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, string! path, OfficeIMO.Workflows.AccessPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsPdfAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, System.IO.Stream! stream, OfficeIMO.Workflows.AccessPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Workflows.AccessReportExtensions.SaveAsPdfAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, string! path, OfficeIMO.Workflows.AccessPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Workflows.AccessReportExtensions.ToHtml(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Workflows.AccessReportExtensions.ToHtml(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessHtmlExportOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Workflows.AccessReportExtensions.ToHtmlAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<string!>!>!
+static OfficeIMO.Workflows.AccessReportExtensions.ToImages(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Drawing.OfficeImageExportConsumer! consumer, OfficeIMO.Workflows.AccessImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+static OfficeIMO.Workflows.AccessReportExtensions.ToImages(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!
+static OfficeIMO.Workflows.AccessReportExtensions.ToImagesAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Drawing.OfficeImageExportAsyncConsumer! consumer, OfficeIMO.Workflows.AccessImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static OfficeIMO.Workflows.AccessReportExtensions.ToImagesAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!>!
+static OfficeIMO.Workflows.AccessReportExtensions.ToPdf(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Workflows.AccessReportExtensions.ToPdf(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessPdfExportOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Workflows.AccessReportExtensions.ToPdfAsync(this System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>! pages, OfficeIMO.Workflows.AccessPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+static OfficeIMO.Workflows.AccessTableExtensions.SaveAsCsv(this OfficeIMO.Access.AccessTable! table, string! path, OfficeIMO.Workflows.AccessTableExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Workflows.AccessTableExtensions.SaveAsExcel(this OfficeIMO.Access.AccessTable! table, string! path, OfficeIMO.Workflows.AccessTableExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 static OfficeIMO.Workflows.BookManuscriptImporter.CreateLocalResourceResolver(string! manuscriptPath, long maximumResourceBytes = 10485760) -> OfficeIMO.Html.HtmlRenderResourceResolver!
 static OfficeIMO.Workflows.BookManuscriptImporter.ImportBytesAsync(byte[]! bytes, string! extension, OfficeIMO.Epub.EpubManuscriptOptions! options, OfficeIMO.Html.HtmlConversionDocumentOptions? htmlOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Epub.EpubManuscriptResult!>!
 static OfficeIMO.Workflows.BookManuscriptImporter.ImportFileAsync(string! path, OfficeIMO.Epub.EpubManuscriptOptions? options = null, long maximumInputBytes = 67108864, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Epub.EpubManuscriptResult!>!
@@ -3596,8 +3590,6 @@ static OfficeIMO.Workflows.BookOnixEditionStatement.operator !=(OfficeIMO.Workfl
 static OfficeIMO.Workflows.BookOnixEditionStatement.operator ==(OfficeIMO.Workflows.BookOnixEditionStatement? left, OfficeIMO.Workflows.BookOnixEditionStatement? right) -> bool
 static OfficeIMO.Workflows.BookOnixEpubAccessibility11Conformance.operator !=(OfficeIMO.Workflows.BookOnixEpubAccessibility11Conformance? left, OfficeIMO.Workflows.BookOnixEpubAccessibility11Conformance? right) -> bool
 static OfficeIMO.Workflows.BookOnixEpubAccessibility11Conformance.operator ==(OfficeIMO.Workflows.BookOnixEpubAccessibility11Conformance? left, OfficeIMO.Workflows.BookOnixEpubAccessibility11Conformance? right) -> bool
-static OfficeIMO.Workflows.BookOnixExportOptions.operator !=(OfficeIMO.Workflows.BookOnixExportOptions? left, OfficeIMO.Workflows.BookOnixExportOptions? right) -> bool
-static OfficeIMO.Workflows.BookOnixExportOptions.operator ==(OfficeIMO.Workflows.BookOnixExportOptions? left, OfficeIMO.Workflows.BookOnixExportOptions? right) -> bool
 static OfficeIMO.Workflows.BookOnixGradeRange.operator !=(OfficeIMO.Workflows.BookOnixGradeRange? left, OfficeIMO.Workflows.BookOnixGradeRange? right) -> bool
 static OfficeIMO.Workflows.BookOnixGradeRange.operator ==(OfficeIMO.Workflows.BookOnixGradeRange? left, OfficeIMO.Workflows.BookOnixGradeRange? right) -> bool
 static OfficeIMO.Workflows.BookOnixLicense.operator !=(OfficeIMO.Workflows.BookOnixLicense? left, OfficeIMO.Workflows.BookOnixLicense? right) -> bool
@@ -3613,6 +3605,8 @@ static OfficeIMO.Workflows.BookOnixMessage.CreateBlockUpdates(System.Collections
 static OfficeIMO.Workflows.BookOnixMessage.CreateDeletions(System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.BookOnixDeletion!>! deletions, System.Xml.Schema.XmlSchemaSet! schemas, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Workflows.BookOnixMessage!
 static OfficeIMO.Workflows.BookOnixPrice.operator !=(OfficeIMO.Workflows.BookOnixPrice? left, OfficeIMO.Workflows.BookOnixPrice? right) -> bool
 static OfficeIMO.Workflows.BookOnixPrice.operator ==(OfficeIMO.Workflows.BookOnixPrice? left, OfficeIMO.Workflows.BookOnixPrice? right) -> bool
+static OfficeIMO.Workflows.BookOnixProductMetadata.operator !=(OfficeIMO.Workflows.BookOnixProductMetadata? left, OfficeIMO.Workflows.BookOnixProductMetadata? right) -> bool
+static OfficeIMO.Workflows.BookOnixProductMetadata.operator ==(OfficeIMO.Workflows.BookOnixProductMetadata? left, OfficeIMO.Workflows.BookOnixProductMetadata? right) -> bool
 static OfficeIMO.Workflows.BookOnixRatingUnit.operator !=(OfficeIMO.Workflows.BookOnixRatingUnit? left, OfficeIMO.Workflows.BookOnixRatingUnit? right) -> bool
 static OfficeIMO.Workflows.BookOnixRatingUnit.operator ==(OfficeIMO.Workflows.BookOnixRatingUnit? left, OfficeIMO.Workflows.BookOnixRatingUnit? right) -> bool
 static OfficeIMO.Workflows.BookOnixResourceLink.operator !=(OfficeIMO.Workflows.BookOnixResourceLink? left, OfficeIMO.Workflows.BookOnixResourceLink? right) -> bool
@@ -3695,31 +3689,30 @@ static OfficeIMO.Workflows.ImageOcrWorkflowRequestFluent.Ocr(this OfficeIMO.Work
 static OfficeIMO.Workflows.ImageOcrWorkflowRequestFluent.OutputPath(this OfficeIMO.Workflows.ImageOcrWorkflowRequest! imageOcrWorkflowRequest, string! value) -> OfficeIMO.Workflows.ImageOcrWorkflowRequest!
 static OfficeIMO.Workflows.ImageOcrWorkflowRequestFluent.OutputStream(this OfficeIMO.Workflows.ImageOcrWorkflowRequest! imageOcrWorkflowRequest, OfficeIMO.Workflows.OfficeWorkflowStreamOutput? value) -> OfficeIMO.Workflows.ImageOcrWorkflowRequest!
 static OfficeIMO.Workflows.ImageOcrWorkflowRequestFluent.PublicationGuard(this OfficeIMO.Workflows.ImageOcrWorkflowRequest! imageOcrWorkflowRequest, OfficeIMO.IOfficePublicationGuard? value) -> OfficeIMO.Workflows.ImageOcrWorkflowRequest!
-static OfficeIMO.Workflows.MarkdownPowerPointConverterExtensions.SaveAsPowerPoint(this OfficeIMO.Markdown.MarkdownDocument! document, System.IO.Stream! stream, OfficeIMO.Workflows.MarkdownToPowerPointOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.Workflows.MarkdownPowerPointConverterExtensions.SaveAsPowerPoint(this OfficeIMO.Markdown.MarkdownDocument! document, string! path, OfficeIMO.Workflows.MarkdownToPowerPointOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.Workflows.MarkdownPowerPointConverterExtensions.SaveAsPowerPointAsync(this OfficeIMO.Markdown.MarkdownDocument! document, System.IO.Stream! stream, OfficeIMO.Workflows.MarkdownToPowerPointOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-static OfficeIMO.Workflows.MarkdownPowerPointConverterExtensions.SaveAsPowerPointAsync(this OfficeIMO.Markdown.MarkdownDocument! document, string! path, OfficeIMO.Workflows.MarkdownToPowerPointOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-static OfficeIMO.Workflows.MarkdownPowerPointConverterExtensions.ToPowerPoint(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Workflows.MarkdownToPowerPointOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.PowerPoint.PowerPointDocument!
-static OfficeIMO.Workflows.MarkdownPowerPointConverterExtensions.ToPowerPoint(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Workflows.MarkdownToPowerPointOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.PowerPoint.PowerPointDocument!
-static OfficeIMO.Workflows.MarkdownPowerPointConverterExtensions.ToPowerPointAsync(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Workflows.MarkdownToPowerPointOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.PowerPoint.PowerPointDocument!>!>!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.AllowDataUriImages(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, bool value = true) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.AllowLocalImages(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, bool value = true) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.AllowRemoteImages(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, bool value = true) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.AllowedImageDirectories(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.AllowedImageDirectory(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, string! item) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.BaseDirectory(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, string? value) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.BlockquotesAsNotes(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, bool value = true) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.FailOnLoss(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, bool value = true) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.MaximumDataUriImageBytes(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, long value) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.ReaderOptions(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, OfficeIMO.Markdown.MarkdownLoadOptions? value) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.ReaderOptions(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, System.Action<OfficeIMO.Markdown.MarkdownLoadOptions!>! configure) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.RemoteImageLoadOptions(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, OfficeIMO.Drawing.OfficeRemoteImageLoadOptions? value) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.RemoteImageLoadOptions(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, System.Action<OfficeIMO.Drawing.OfficeRemoteImageLoadOptions!>! configure) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.RenderFrontMatter(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, bool value = true) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.SlideBreak(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, OfficeIMO.Workflows.MarkdownSlideBreak value) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.SlideSize(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, OfficeIMO.PowerPoint.PowerPointSlideSizePreset? value) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.Theme(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, OfficeIMO.OfficeTheme? value) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
-static OfficeIMO.Workflows.MarkdownToPowerPointOptionsFluent.TitleHeadingLevel(this OfficeIMO.Workflows.MarkdownToPowerPointOptions! markdownToPowerPointOptions, int value) -> OfficeIMO.Workflows.MarkdownToPowerPointOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointConverterExtensions.SaveAsPowerPoint(this OfficeIMO.Markdown.MarkdownDocument! document, System.IO.Stream! stream, OfficeIMO.Workflows.MarkdownPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Workflows.MarkdownPowerPointConverterExtensions.SaveAsPowerPoint(this OfficeIMO.Markdown.MarkdownDocument! document, string! path, OfficeIMO.Workflows.MarkdownPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Workflows.MarkdownPowerPointConverterExtensions.SaveAsPowerPointAsync(this OfficeIMO.Markdown.MarkdownDocument! document, System.IO.Stream! stream, OfficeIMO.Workflows.MarkdownPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Workflows.MarkdownPowerPointConverterExtensions.SaveAsPowerPointAsync(this OfficeIMO.Markdown.MarkdownDocument! document, string! path, OfficeIMO.Workflows.MarkdownPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Workflows.MarkdownPowerPointConverterExtensions.ToPowerPoint(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Workflows.MarkdownPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.PowerPoint.PowerPointDocument!
+static OfficeIMO.Workflows.MarkdownPowerPointConverterExtensions.ToPowerPoint(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Workflows.MarkdownPowerPointExportOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.PowerPoint.PowerPointDocument!
+static OfficeIMO.Workflows.MarkdownPowerPointConverterExtensions.ToPowerPointAsync(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Workflows.MarkdownPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.PowerPoint.PowerPointDocument!>!>!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.BaseDirectory(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, string? value) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.BlockquotesAsNotes(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, bool value = true) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.Culture(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.Culture(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.FileConflict(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.ImageSources(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, OfficeIMO.OfficeImageSourcePolicy! value) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.ImageSources(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, System.Action<OfficeIMO.OfficeImageSourcePolicy!>! configure) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.IncludeFrontMatter(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, bool value = true) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.LossPolicy(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, long value) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.Progress(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.ReaderOptions(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, OfficeIMO.Markdown.MarkdownLoadOptions! value) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.ReaderOptions(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, System.Action<OfficeIMO.Markdown.MarkdownLoadOptions!>! configure) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.SlideBreak(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, OfficeIMO.Workflows.MarkdownSlideBreak value) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.SlideSize(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, OfficeIMO.PowerPoint.PowerPointSlideSizePreset? value) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.Theme(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, OfficeIMO.OfficeTheme? value) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
+static OfficeIMO.Workflows.MarkdownPowerPointExportOptionsFluent.TitleHeadingLevel(this OfficeIMO.Workflows.MarkdownPowerPointExportOptions! markdownPowerPointExportOptions, int value) -> OfficeIMO.Workflows.MarkdownPowerPointExportOptions!
 static OfficeIMO.Workflows.OfficeHiddenDataReportDocument.Finding.operator !=(OfficeIMO.Workflows.OfficeHiddenDataReportDocument.Finding? left, OfficeIMO.Workflows.OfficeHiddenDataReportDocument.Finding? right) -> bool
 static OfficeIMO.Workflows.OfficeHiddenDataReportDocument.Finding.operator ==(OfficeIMO.Workflows.OfficeHiddenDataReportDocument.Finding? left, OfficeIMO.Workflows.OfficeHiddenDataReportDocument.Finding? right) -> bool
 static OfficeIMO.Workflows.OfficeHiddenDataReportDocument.operator !=(OfficeIMO.Workflows.OfficeHiddenDataReportDocument? left, OfficeIMO.Workflows.OfficeHiddenDataReportDocument? right) -> bool
@@ -3958,8 +3951,8 @@ static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.MarkdownLatex(this O
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.MarkdownLatex(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.MarkdownLoad(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.Markdown.MarkdownLoadOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.MarkdownLoad(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Markdown.MarkdownLoadOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
-static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.MarkdownPowerPoint(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.Workflows.MarkdownToPowerPointOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
-static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.MarkdownPowerPoint(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Workflows.MarkdownToPowerPointOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.MarkdownPowerPoint(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.Workflows.MarkdownPowerPointExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.MarkdownPowerPoint(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Workflows.MarkdownPowerPointExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.MarkdownRtf(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.MarkdownRtf(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OdpPdf(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.OpenDocument.Odp.Pdf.OdpPdfExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
@@ -3970,8 +3963,6 @@ static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OdtPdf(this OfficeIM
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OdtPdf(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.OpenDocument.Odt.Pdf.OdtPdfExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteHtml(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteHtml(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
-static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteHtmlRendering(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.Markdown.MarkdownHtmlExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
-static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteHtmlRendering(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.Markdown.MarkdownHtmlExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteLoad(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.OneNote.OneNoteLoadOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteLoad(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.OneNote.OneNoteLoadOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteMarkdown(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!

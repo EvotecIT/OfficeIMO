@@ -14,7 +14,7 @@ public static class PrintConversionExtensions {
     /// <summary>Converts the document to PDF and prints it. PDF and image files print without conversion.</summary>
     /// <param name="printers">Printer service that delivers the job.</param>
     /// <param name="path">File to print.</param>
-    /// <param name="conversion">Conversion options, such as <see cref="OfficeConversionOptions.FailOnLoss"/>.</param>
+    /// <param name="conversion">Conversion options, such as <see cref="OfficeOutputOptions.LossPolicy"/>.</param>
     /// <param name="printerName">Installed queue name or printer URI, or null for the default printer.</param>
     /// <param name="cancellationToken">Cancels conversion, composition or submission.</param>
     /// <exception cref="PrinterException">The document could not be printed.</exception>
@@ -44,7 +44,7 @@ public static class PrintConversionExtensions {
     /// <summary>Prints an open Word document with its unsaved changes. Keep it open and unchanged until preparation completes.</summary>
     /// <param name="document">Open document; it stays open and editable.</param>
     /// <param name="printerName">Installed queue name or printer URI, or null for the default printer.</param>
-    /// <param name="conversion">Uses <see cref="OfficeConversionOptions.Word"/> and <see cref="OfficeConversionOptions.FailOnLoss"/>.</param>
+    /// <param name="conversion">Uses <see cref="OfficeConversionOptions.Word"/> and <see cref="OfficeOutputOptions.LossPolicy"/>.</param>
     public static PrintRequest ToPrintRequest(this WordDocument document, string? printerName = null, OfficeConversionOptions? conversion = null) {
         ArgumentNullException.ThrowIfNull(document);
         return Render(document.FilePath, printerName, conversion, (options, token) => document.ToPdfAsync(options.Word, token));
@@ -53,7 +53,7 @@ public static class PrintConversionExtensions {
     /// <summary>Prints an open workbook with its unsaved changes. Keep it open and unchanged until preparation completes.</summary>
     /// <param name="document">Open workbook; it stays open and editable.</param>
     /// <param name="printerName">Installed queue name or printer URI, or null for the default printer.</param>
-    /// <param name="conversion">Uses <see cref="OfficeConversionOptions.Excel"/> and <see cref="OfficeConversionOptions.FailOnLoss"/>.</param>
+    /// <param name="conversion">Uses <see cref="OfficeConversionOptions.Excel"/> and <see cref="OfficeOutputOptions.LossPolicy"/>.</param>
     public static PrintRequest ToPrintRequest(this ExcelDocument document, string? printerName = null, OfficeConversionOptions? conversion = null) {
         ArgumentNullException.ThrowIfNull(document);
         return Render(document.FilePath, printerName, conversion, (options, token) => document.ToPdfAsync(options.Excel, token));
@@ -62,7 +62,7 @@ public static class PrintConversionExtensions {
     /// <summary>Prints an open presentation with its unsaved changes. Keep it open and unchanged until preparation completes.</summary>
     /// <param name="document">Open presentation; it stays open and editable.</param>
     /// <param name="printerName">Installed queue name or printer URI, or null for the default printer.</param>
-    /// <param name="conversion">Uses <see cref="OfficeConversionOptions.PowerPoint"/> and <see cref="OfficeConversionOptions.FailOnLoss"/>.</param>
+    /// <param name="conversion">Uses <see cref="OfficeConversionOptions.PowerPoint"/> and <see cref="OfficeOutputOptions.LossPolicy"/>.</param>
     public static PrintRequest ToPrintRequest(this PowerPointDocument document, string? printerName = null, OfficeConversionOptions? conversion = null) {
         ArgumentNullException.ThrowIfNull(document);
         return Render(document.FilePath, printerName, conversion, (options, token) => document.ToPdfAsync(options.PowerPoint, token));
@@ -75,7 +75,7 @@ public static class PrintConversionExtensions {
         string? name = request.Input.Name;
         // A named PDF is loaded as one, so its password and print permission still apply.
         bool always = format is not (null or OfficeDocumentFormat.Pdf);
-        request.Input = request.Input.WithConverter((path, content, token) => ConvertAsync(path, content, format, name, options, token), always, options.MaximumInputBytes);
+        request.Input = request.Input.WithConverter((path, content, token) => ConvertAsync(path, content, format, name, options, token), always, options.MaxInputBytes);
         return request;
     }
 
@@ -107,7 +107,7 @@ public static class PrintConversionExtensions {
         return new PrintRequest(PrintInput.FromRenderer(path, async token => {
             OfficeConversionResult<PdfDocument> rendered = await render(options, token).ConfigureAwait(false);
             try {
-                if (options.FailOnLoss) rendered.ThrowIfLoss();
+                if (options.LossPolicy == OfficeLossPolicy.Fail) rendered.ThrowIfLoss();
                 return (rendered.Value, rendered.Report);
             } catch {
                 rendered.Value.Dispose();

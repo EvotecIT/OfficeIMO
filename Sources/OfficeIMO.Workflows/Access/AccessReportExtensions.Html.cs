@@ -1,3 +1,4 @@
+#pragma warning disable RS0026 // The required path or stream keeps the save overloads unambiguous.
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
