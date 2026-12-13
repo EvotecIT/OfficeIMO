@@ -24,7 +24,7 @@ public sealed class WordMarkdownExportOptions : OfficeOutputOptions {
 
     /// <summary>
     /// How images are written. <see cref="OfficeImageExportMode.Auto"/>, the default, writes files beside a Markdown file saved to a
-    /// path and embeds data URIs everywhere else; <see cref="OfficeImageExportMode.Embedded"/> and
+    /// path and embeds data URIs everywhere else, including a save with <see cref="OfficeFileConflictPolicy.Rename"/>; <see cref="OfficeImageExportMode.Embedded"/> and
     /// <see cref="OfficeImageExportMode.Files"/> choose one for every call. Other values are rejected.
     /// </summary>
     public OfficeImageExportMode ImageExportMode { get; set; }

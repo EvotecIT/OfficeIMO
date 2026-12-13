@@ -4,7 +4,7 @@ namespace OfficeIMO.Word {
     public static partial class WordDocumentComparer {
         private static void ApplyTableFindings(IReadOnlyList<RedlineTableEntry> sourceTables, IReadOnlyList<RedlineTableEntry> targetTables,
             HashSet<OfficeXmlNode> trackedRows, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options,
-            Func<OfficeXmlNode, OfficeXmlNode>? targetForSourceParagraph) {
+            Func<OfficeXmlNode, OfficeXmlNode>? targetForSourceParagraph, BoxMoves moves) {
             var allDeletedTables = new HashSet<OfficeXmlNode>();
             var deletedSourceTables = new HashSet<OfficeXmlNode>();
             var insertedTables = new HashSet<OfficeXmlNode>();
@@ -25,16 +25,43 @@ namespace OfficeIMO.Word {
                 if (!HasTrackedText(finding) && (!options.TrackTextFindings || (!inserted && !HasDescendant(table, W, "tbl")))) continue;
                 if ((inserted ? insertedTables : deletedSourceTables).Add(table)) changes.Add((finding.ChangeKind, index));
             }
+            var paragraphAnchors = new DeletedTableParagraphAnchors(targetForSourceParagraph, allDeletedTables);
+            var anchors = targetTables;
+            if (moves.BoxedTables.Count != 0) {
+                // Keep the original indices for findings. Neither a boxed table nor any
+                // of its nested tables survives rejection to anchor a deleted copy.
+                anchors = targetTables.Where(entry => entry.Table.IsAttached && !moves.BoxedTables.Contains(entry.Table)).ToList();
+            }
+            if (moves.TablePairs.Count != 0) {
+                bool restored = false;
+                foreach (var pair in moves.TablePairs) {
+                    var original = sourceTables[pair.SourceIndex].Table;
+                    var edited = targetTables[pair.TargetIndex].Table;
+                    if (BlockContainer(edited).Is(W, "body")) {
+                        paragraphAnchors.KeptTables[original] = edited;
+                        continue;
+                    }
+                    if (!moves.MovedTables.Contains(original)) continue;
+                    var holder = InsertedBoxHolder(edited, moves.Runs);
+                    if (holder.Exists) moves.StandaloneHolders.Add(holder);
+                    restored = true;
+                    allDeletedTables.Add(original);
+                    if (deletedSourceTables.Add(original)) changes.Add((WordComparisonChangeKind.Deleted, pair.SourceIndex));
+                }
+                if (restored) {
+                    // Ordinary deletions and moves can share the same surviving anchor.
+                    changes = changes.OrderBy(change => change.Kind == WordComparisonChangeKind.Deleted ? change.Index : -1).ToList();
+                }
+            }
             // A whole outer table carries its nested tables in their original cells.
             bool CoveredByAncestor(OfficeXmlNode table, HashSet<OfficeXmlNode> changed, bool inserted = false) {
                 for (OfficeXmlNode node = table.Parent; node.Exists; node = node.Parent) {
                     if (node.Is(W, "tr") && trackedRows.Contains(node)) return true;
-                    if (node.Is(W, "tbl") && changed.Contains(node) && !IsNestedTable(node) && (inserted || CanRebuildDeletedRows(node))) return true;
+                    if (node.Is(W, "tbl") && changed.Contains(node) && (inserted || CanRebuildDeletedRows(node))) return true;
                 }
                 return false;
             }
 
-            var paragraphAnchors = new DeletedTableParagraphAnchors(targetForSourceParagraph, allDeletedTables);
             var insertedBeforeTableAnchors = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             var insertedAfterTableAnchors = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             var appendedDeletedTables = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
@@ -44,7 +71,7 @@ namespace OfficeIMO.Word {
                     OfficeXmlNode table = targetTables[tableIndex].Table;
                     if (CoveredByAncestor(table, insertedTables, inserted: true)) continue;
                     // Tracking rows in place keeps nested tables even beside unsupported cell content.
-                    if (!IsNestedTable(table) && (CanRebuildDeletedRows(table) || HasDescendant(table, W, "tbl"))) {
+                    if (CanRebuildDeletedRows(table) || HasDescendant(table, W, "tbl")) {
                         TrackInsertedRows(TableRows(table), options);
                     } else {
                         RewriteTableWithTrackedText(table, trackInserted: true, options);
@@ -53,7 +80,7 @@ namespace OfficeIMO.Word {
                 } else {
                     OfficeXmlNode table = sourceTables[tableIndex].Table;
                     if (CoveredByAncestor(table, deletedSourceTables) || RedlineStories.Active?.IsInDeletedBlockControl(table) == true) continue;
-                    if (InsertDeletedTable(targetDocument, sourceTables, targetTables, sourceTables[tableIndex], options,
+                    if (InsertDeletedTable(targetDocument, sourceTables, anchors, sourceTables[tableIndex], options,
                         insertedBeforeTableAnchors, insertedAfterTableAnchors, appendedDeletedTables, paragraphAnchors)) {
                         trackedRows.UnionWith(TableRows(table));
                     }
@@ -107,7 +134,9 @@ namespace OfficeIMO.Word {
             WordPackageView.CopyGridNormalizationState(sourceEntry.Table, deletedTable);
             // A table of plain rows is placed with empty cells and filled once it is in the target part, so the deleted
             // copies of its paragraphs can take their relationships and comments there.
-            rebuild = !IsNestedTable(sourceEntry.Table) && CanRebuildDeletedRows(sourceEntry.Table);
+            var moves = RedlineStories.Active?.Boxes;
+            bool nestedMove = IsNestedTable(sourceEntry.Table) && moves?.MovedTables.Contains(sourceEntry.Table) == true;
+            rebuild = CanRebuildDeletedRows(sourceEntry.Table);
             if (rebuild) {
                 foreach (OfficeXmlNode cell in TableRows(deletedTable).SelectMany(RowCells)) {
                     foreach (OfficeXmlNode child in cell.Children().ToList()) {
@@ -118,8 +147,16 @@ namespace OfficeIMO.Word {
                 RewriteTableWithTrackedText(deletedTable, trackInserted: false, options, targetDocument.Main);
             }
             RemoveEmptyWordColorAttributes(deletedTable);
-            OfficeXmlNode placed = PlaceDeletedTableCopy(targetDocument, sourceTables, targetTables, sourceEntry, deletedTable,
-                insertedBeforeTableAnchors, insertedAfterTableAnchors, appendedDeletedTables, paragraphAnchors);
+            OfficeXmlNode placed;
+            if (nestedMove) {
+                var target = moves!.NearestContainer(sourceEntry.Table, BodyOf(targetDocument.Main));
+                placed = target.Is(W, "tc") ? InsertNestedTableIntoCell(target, deletedTable)
+                    : target.Is(W, "tbl") ? InsertRedlineCopy(target.Parent, deletedTable, target.NextSibling)
+                    : AppendRedlineTable(target, deletedTable);
+            } else {
+                placed = PlaceDeletedTableCopy(targetDocument, sourceTables, targetTables, sourceEntry, deletedTable,
+                    insertedBeforeTableAnchors, insertedAfterTableAnchors, appendedDeletedTables, paragraphAnchors);
+            }
             if (rebuild && placed.Exists) RebuildDeletedRows(targetDocument, TableRows(placed), TableRows(sourceEntry.Table), options);
             return placed;
         }
@@ -135,8 +172,13 @@ namespace OfficeIMO.Word {
             Dictionary<string, OfficeXmlNode> appendedDeletedTables,
             DeletedTableParagraphAnchors paragraphAnchors) {
 
-            if (TryInsertDeletedNestedTable(sourceTables, targetTables, sourceEntry, deletedTable)) {
-                return default;
+            // The aligned cell is authoritative even when none of its old text survives.
+            // A second similarity search could put a nested deletion in a different cell or the body.
+            if (RedlineStories.Active?.TargetCell(sourceEntry.Table) is { Exists: true } owner) {
+                return PlaceInCell(AncestorW(sourceEntry.Table, "tc"), owner, sourceEntry.Table, deletedTable);
+            }
+            if (InsertDeletedNestedTable(sourceTables, targetTables, sourceEntry, deletedTable) is { Exists: true } nested) {
+                return nested;
             }
 
             if (!IsNestedTable(sourceEntry.Table) &&
@@ -185,7 +227,7 @@ namespace OfficeIMO.Word {
         private static bool CanRebuildDeletedRow(OfficeXmlNode row) =>
             row.Children().ToList().All(child => child.NamespaceId == W && child.LocalName is "tblPrEx" or "trPr" or "tc" or "customXml" or "sdt" or "bookmarkStart" or "bookmarkEnd") &&
             RowCells(row).All(cell => cell.Children().ToList().All(content => (content.NamespaceId == W && content.LocalName is "tcPr" or "p" or "bookmarkStart" or "bookmarkEnd") ||
-                (content.Is(W, "tbl") && CanRebuildDeletedRows(content))));
+                content.Is(W, "sdt") || (content.Is(W, "tbl") && CanRebuildDeletedRows(content))));
 
         /// <summary>
         /// Fills placed copies of deleted source rows as Word's compare writes them: each row is marked deleted, and each
@@ -210,6 +252,10 @@ namespace OfficeIMO.Word {
                                 if (CarryDeletedBookmark(marker, WordPackageView.OwnedPartContaining(block), WordPackageView.OwnedPartContaining(cell))) {
                                     cell.Append(marker);
                                 }
+                                continue;
+                            }
+                            if (block.Is(W, "sdt") && RedlineStories.Active is { } stories) {
+                                stories.RestoreCellControl(cell, block);
                                 continue;
                             }
                             if (block.Is(W, "tbl")) {
@@ -240,7 +286,7 @@ namespace OfficeIMO.Word {
                     foreach (OfficeXmlNode nested in ChildrenW(cell, "tbl")) {
                         TrackInsertedRows(TableRows(nested), options);
                     }
-                    foreach (OfficeXmlNode paragraph in ChildrenW(cell, "p")) {
+                    foreach (OfficeXmlNode paragraph in BlocksIn(cell, "p").ToList()) {
                         TrackInsertedParagraph(paragraph, GetParagraphText(paragraph), options);
                     }
                 }
@@ -393,14 +439,14 @@ namespace OfficeIMO.Word {
             return default;
         }
 
-        private static bool TryInsertDeletedNestedTable(IReadOnlyList<RedlineTableEntry> sourceTables, IReadOnlyList<RedlineTableEntry> targetTables, RedlineTableEntry sourceEntry, OfficeXmlNode deletedTable) {
+        private static OfficeXmlNode InsertDeletedNestedTable(IReadOnlyList<RedlineTableEntry> sourceTables, IReadOnlyList<RedlineTableEntry> targetTables, RedlineTableEntry sourceEntry, OfficeXmlNode deletedTable) {
             if (!TryGetNestedTablePlacement(sourceTables, sourceEntry.Table, out NestedTablePlacement placement)) {
-                return false;
+                return default;
             }
 
             RedlineTableEntry? targetParentEntry = FindTargetParentTableForNestedDeletion(sourceTables, targetTables, sourceEntry, placement);
             if (targetParentEntry == null) {
-                return false;
+                return default;
             }
 
             OfficeXmlNode targetParentTable = targetParentEntry.Table;
@@ -409,18 +455,24 @@ namespace OfficeIMO.Word {
             List<OfficeXmlNode> sourceRows = TableRows(sourceParentEntry.Table);
             int targetRowIndex = FindBestTargetBySimilarity(sourceRows, targetRows, placement.RowIndex, GetOpenXmlRowText, GetOpenXmlRowText);
             if (targetRowIndex < 0 || targetRowIndex >= targetRows.Count || placement.RowIndex < 0 || placement.RowIndex >= sourceRows.Count) {
-                return false;
+                return default;
             }
 
             List<OfficeXmlNode> sourceCells = RowCells(sourceRows[placement.RowIndex]);
             List<OfficeXmlNode> targetCells = RowCells(targetRows[targetRowIndex]);
             int targetCellIndex = FindBestTargetBySimilarity(sourceCells, targetCells, placement.CellIndex, GetOpenXmlCellText, GetOpenXmlCellText);
             if (targetCellIndex < 0 || targetCellIndex >= targetCells.Count) {
-                return false;
+                return default;
             }
 
-            InsertNestedTableIntoCell(targetCells[targetCellIndex], deletedTable);
-            return true;
+            return PlaceInCell(sourceCells[placement.CellIndex], targetCells[targetCellIndex], sourceEntry.Table, deletedTable);
+        }
+
+        private static OfficeXmlNode PlaceInCell(OfficeXmlNode sourceCell, OfficeXmlNode targetCell, OfficeXmlNode table, OfficeXmlNode deletedTable) {
+            var block = TopLevelChild(sourceCell, table);
+            int preceding = sourceCell.Children().ToList().TakeWhile(child => child != block).Count(child => child.Is(W, "p"));
+            var before = ChildrenW(targetCell, "p").ElementAtOrDefault(preceding);
+            return before.Exists ? InsertRedlineCopy(targetCell, deletedTable, before) : InsertNestedTableIntoCell(targetCell, deletedTable);
         }
 
         private static int FindBestTargetBySimilarity<TSource, TTarget>(
@@ -520,17 +572,16 @@ namespace OfficeIMO.Word {
             return -1;
         }
 
-        private static void InsertNestedTableIntoCell(OfficeXmlNode targetCell, OfficeXmlNode deletedTable) {
+        private static OfficeXmlNode InsertNestedTableIntoCell(OfficeXmlNode targetCell, OfficeXmlNode deletedTable) {
             OfficeXmlNode trailingParagraph = targetCell.Children(W, "p").Last();
-            if (!trailingParagraph.IsNone && string.IsNullOrWhiteSpace(InnerText(trailingParagraph))) {
-                InsertRedlineCopy(targetCell, deletedTable, trailingParagraph);
-            } else {
-                InsertRedlineCopy(targetCell, deletedTable);
-            }
+            var placed = !trailingParagraph.IsNone && string.IsNullOrWhiteSpace(InnerText(trailingParagraph))
+                ? InsertRedlineCopy(targetCell, deletedTable, trailingParagraph)
+                : InsertRedlineCopy(targetCell, deletedTable);
 
             if (!targetCell.LastChild.Is(W, "p")) {
                 targetCell.Append(targetCell.CreateElement(W, "p"));
             }
+            return placed;
         }
 
         private static void RemoveEmptyWordColorAttributes(OfficeXmlNode root) {
@@ -587,6 +638,8 @@ namespace OfficeIMO.Word {
             private readonly HashSet<OfficeXmlNode> _deletedTables;
             private readonly Dictionary<OfficeXmlNode, OfficeXmlNode> _lastAppended = new();
 
+            internal Dictionary<OfficeXmlNode, OfficeXmlNode> KeptTables { get; } = new();
+
             internal DeletedTableParagraphAnchors(Func<OfficeXmlNode, OfficeXmlNode>? targetForSourceParagraph, HashSet<OfficeXmlNode> deletedTables) {
                 _targetForSourceParagraph = targetForSourceParagraph;
                 _deletedTables = deletedTables;
@@ -596,16 +649,18 @@ namespace OfficeIMO.Word {
                 placed = default;
                 if (_targetForSourceParagraph == null) return false;
 
-                // Deleted tables in between are passed over and go before the same paragraph, in source order. A table the
-                // target keeps is left to the table anchors.
+                // Pass over other deletions. Prefer a known pair to a text match,
+                // since identical tables can stand on both sides of a moved group.
                 for (OfficeXmlNode next = NeighbourBlock(sourceTable, forward: true); next.Exists; next = NeighbourBlock(next, forward: true)) {
                     if (next.Is(W, "tbl")) {
                         if (_deletedTables.Contains(next)) continue;
-                        return false;
+                        if (!KeptTables.TryGetValue(next, out var kept) || !kept.IsAttached) return false;
+                        placed = InsertRedlineCopy(kept.Parent, deletedTable, kept);
+                        return true;
                     }
                     OfficeXmlNode before = _targetForSourceParagraph(next);
-                    if (before.IsNone || before.Parent.IsNone) continue;
-                    before = OutsideTextBoxesOf(before, next);
+                    if (before.IsNone || !before.IsAttached || before.Parent.IsNone) continue;
+                    before = RestorationAnchor(before, block: true, next);
                     placed = InsertRedlineCopy(before.Parent, deletedTable, before);
                     return true;
                 }

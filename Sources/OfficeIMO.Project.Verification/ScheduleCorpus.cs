@@ -1,3 +1,4 @@
+using OfficeIMO;
 using System.Globalization;
 using System.Text.Json;
 using System.Xml;
@@ -17,7 +18,10 @@ internal static class ScheduleCorpus {
             ["Project2024"] = (BaseScheduleScenarios, BaseNonScheduleScenarios),
             ["Project2024Mpp12"] = (BaseScheduleScenarios, BaseNonScheduleScenarios),
             ["Project2024Semantics"] = (["constraints", "backward", "work-cost", "rich-fields"], []),
-            ["Project2024WorkWeeks"] = (["working-weeks"], [])
+            ["Project2024WorkWeeks"] = (["working-weeks"], []),
+            ["Project2024Rotation"] = (["Boundary", "Boundary12", "Daily", "Ends", "Ends12", "Months", "Months12",
+                "Multi", "Rotation", "Rotation12", "Shift", "Shift12"], []),
+            ["Project2024Interactions"] = (["mixed", "span", "external"], [])
         };
 
     private readonly record struct FixturePair(string Name, string XmlPath, string NativePath);
@@ -145,7 +149,7 @@ internal static class ScheduleCorpus {
             var document = nativeDocument ?? expectedDocument;
             long revision = document.Revision;
             var result = document.CalculateSchedule();
-            foreach (var diagnostic in result.Report.NativeDiagnostics.Where(d => d.Severity == ProjectDiagnosticSeverity.Error))
+            foreach (var diagnostic in result.Report.Diagnostics.Where(d => d.Severity == OfficeDiagnosticSeverity.Error))
                 differences.Add(new { fixture, format, code = diagnostic.Code, location = diagnostic.Location, message = diagnostic.Message });
 
             var seen = new HashSet<int>();

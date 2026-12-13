@@ -800,7 +800,7 @@ The milestones below are ordered product outcomes. Each remains open until its a
 | Capability | Owner and adopted boundary |
 | --- | --- |
 | Project semantics | `OfficeIMO.Project`: tasks, resources, assignments, calendars, dependencies, baselines, custom fields, presentation, scheduling, and diagnostics |
-| Public API | `ProjectDocument` and typed `ProjectTask`/resource/assignment objects; `AsFluent()` wraps the same operations and `End()` returns the document |
+| Public API | `ProjectDocument` and typed `ProjectTask`/resource/assignment objects; chainable methods operate on the same objects |
 | Format codecs | Version-specific MSPDI, MPP14, MPP12, MPP9, MPP8, MPT, and MPX implementation inside the Project owner; field/record mappings stay out of public objects |
 | Shared infrastructure | Reuse `OfficeIMO.Core` compound-file, OLE, drawing, security, and compatibility primitives; improve their owner when a missing primitive is reusable |
 | Dependencies | No new external runtime dependencies. Reuse existing dependencies only when needed and declared directly; optional output adapters must not enlarge the base package's dependency graph |
@@ -819,14 +819,13 @@ Read, create, field edit, structural edit, same-generation save, generation conv
 | P04 | Modern MPP read and preservation | [P00 feasibility evidence](../Sources/OfficeIMO.Project/SUPPORT.md#native-format-feasibility), current XML model |
 | P05 | Modern MPP editing, new-file writing, and templates | P03, P04 |
 | P06 | Legacy MPP and MPX lifecycle and conversion | P05 |
-| P09 | Explainable analysis, scenarios, comparison, and merge | [Advanced calculation](../Sources/OfficeIMO.Project/SUPPORT.md#advanced-calculation-profile) and [portable reports](../Sources/OfficeIMO.Project/SUPPORT.md#portable-reports-and-mapped-data-exchange) |
-| P10 | Qualified package and integrated delivery | Current baseline, remaining P03-P06 profiles, P09, and all cross-cutting acceptance criteria |
+| P10 | Qualified package and integrated delivery | Current baseline, remaining P03-P06 profiles, [P09 analysis](../Sources/OfficeIMO.Project/SUPPORT.md#advanced-calculation-profile), and all cross-cutting acceptance criteria |
 
 P02 is the first useful XML product, P05 the first native modern-MPP product, and P06 the legacy-format milestone. Each may ship independently with accurate coverage. P10 is the completion gate for this adopted baseline. No fixed completion date is promised before P00 establishes the writer and fixture risks.
 
 ### P03 — Calendar and scheduling foundation
 
-- [ ] Extend the implemented calendar profile to recurring exceptions.
+- [ ] Qualify [calendar exceptions](../Sources/OfficeIMO.Project/SUPPORT.md) for remaining native profiles and XML recurrence mirrors with extensions.
 - [ ] Expand interaction evidence beyond the supported FS/SS/FF/SF, forward/backward, constraint/deadline, summary, manual-task, and float fixtures; qualify remaining combinations before removing their diagnostics.
 - [ ] Decode remaining native scheduling inputs so opaque splits, contours, leveling, and external-task records can be rejected or calculated explicitly rather than treated as a supported-model projection.
 
@@ -834,16 +833,16 @@ Acceptance: independently prepared schedule fixtures agree with Microsoft Projec
 
 ### P04 — Modern MPP read and preservation
 
-- [ ] Extend the [MPP14 remaining-work profile](../Sources/OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates) to additional native timephased layouts, and decode rate tables, enterprise/custom lookup and formula metadata, and remaining fields outside the scalar reader profile.
+- [ ] Extend the [MPP14 remaining-work profile](../Sources/OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates) to additional native timephased layouts, and decode other rate layouts, enterprise/custom lookup and formula metadata, and remaining fields outside the scalar reader profile.
 - [ ] Broaden producer/build and malformed-input fixtures beyond Project 2024, retaining explicit source-versus-export observations and whole-file preservation tests.
-- [ ] Extend the inert stream inventory to typed presentation, embedded-content, macro, and signature metadata. Qualify protection variants beyond the read-password/write-reservation rejection fixtures without executing content.
-- [ ] Add metadata-only/selective inspection where it measurably improves real workloads. Keep timephased series compact and bounded rather than eagerly expanding every interval into daily records.
+- [ ] Extend the [inert inventory](../Sources/OfficeIMO.Project/SUPPORT.md) beyond storage names to presentation records, additional producer-specific embedded object layouts, Project-authored VBA directories and signature envelopes. Qualify protection variants beyond the read-password/write-reservation rejection fixtures without executing content.
+- [ ] Keep timephased series compact and bounded as new native layouts are decoded.
 
 Acceptance: producer-specific read comparisons and unchanged-save tests pass for the declared operation matrix. Distinguish whole-file identity, stream-content preservation, and semantic fidelity. All unsupported records and protection states have actionable diagnostics.
 
 ### P05 — Modern MPP editing, new-file writing, and templates
 
-- [ ] Extend the qualified native writer to notes, remaining baseline values, rate profiles, curves, lookup/formula metadata, and other modeled fields currently rejected or reported as omissions.
+- [ ] Extend writing to remaining baseline values, other rate profiles, curves, lookup/formula metadata, and other modeled fields currently rejected or reported as omissions.
 - [ ] Decode and update opaque presentation, auxiliary references, and calculation caches so more structural/schedule edits can satisfy strict loss policy. Preserve current conservative diagnostics until independent readback proves those contracts.
 - [ ] Broaden native new-file, template, and XML conversion evidence to additional producer builds and richer documents; qualify application-wide `Global.mpt` separately from document templates.
 
@@ -852,27 +851,16 @@ Acceptance: Microsoft Project opens edited and newly created files without repai
 ### P06 — Legacy MPP and MPX lifecycle and conversion
 
 - [ ] Broaden the qualified native profiles with additional producer builds, Project 98 external variable-storage layouts, and generation-specific timephased records.
-- [ ] Add legacy-application readback for MPP8/MPT8 and MPX; expand localized MPX field-value vocabularies and additional dialects through named fixtures.
+- [ ] Add legacy-application readback for MPP8/MPT8 and MPX; extend [localized MPX](../Sources/OfficeIMO.Project.Tests/Fixtures/MpxLocalized/README.md) to additional units and dialects with independent files.
 - [ ] Extend conversion fidelity as native notes, rates, formulas, lookups, and curves gain typed ownership. Preserve explicit pre-write loss reports until independent reopen evidence proves each target mapping.
 
 Acceptance: every claimed generation/operation has independent-producer and reopen evidence. Unsupported profiles remain visible in the matrix. Narrowing native legacy writing requires an explicit scope decision; it cannot disappear during implementation.
-
-### P09 — Explainable analysis, scenarios, comparison, and merge
-
-- [ ] Project fixed and variable material consumption onto changed task durations in mixed work/material schedules, with producer fixtures for actual consumption, stored curves, calendars, and backward scheduling.
-- [ ] Explain calculated task dates and changes using responsible constraints, dependencies, calendar intervals, and resource/leveling decisions. Explanations refer to the calculation revision and actual rule results.
-- [ ] Add isolated scenarios for calendars, resources, dependencies, and constraints, with schedule/cost/critical-path comparisons that leave the original project unchanged.
-- [ ] Add semantic project diff and three-way merge using stable identities. Expose task/calendar/resource/assignment/baseline/custom-field conflicts, deletion versus modification, and unresolved external references; never silently match duplicate task names.
-- [ ] Generate reusable analysis reports for schedule health, resource bottlenecks, baseline variance, and change impact from the same calculation and diff results.
-
-Acceptance: scenario isolation, explanation accuracy, repeatable diffs, and conflict-preserving merge pass realistic fixtures. Evaluate product improvements using named executable workflows and evidence, not feature counts or unmeasured superiority claims.
 
 ### P10 — Qualified package and integrated delivery
 
 - [ ] Extend the Project 2024 corpus with sanitized realistic schedules, presentation, enterprise lookup/formula data, and external-project references; add independently produced fixtures and application oracles for the other declared producer generations.
 
-- [ ] Integrate `OfficeIMO.Reader.Project` and existing capability/conversion discovery with truthful operation/version/profile claims. Wire inspect/convert/report operations into the existing CLI/MCP surfaces without duplicating the engine.
-- [ ] Add Project opening, inspection, supported editing, conversion, and diagnostics to existing Studio/browser workflows where the host supports them. Clearly distinguish .NET engine support from host availability and qualify each UI interaction with runtime evidence.
+- [ ] Qualify Linux desktop portals and exercise actual provider storage on each host. Qualify interactive file selection, cancellation and save-copy behavior on Mac and physical iPad and iPhone devices. Extend iOS simulator checks beyond local MPP14. Extend [workbench and browser inspector evidence](../Sources/OfficeIMO.Project/SUPPORT.md#runtime-and-scale). Clearly distinguish .NET engine support from host availability and qualify each UI interaction with runtime evidence.
 - [ ] Validate packed consumers on supported frameworks and operating systems, trimming/NativeAOT smoke consumers, and a browser smoke workflow where supported. Check the full dependency graph and package contents; use the shared build/release owner.
 - [ ] Extend the [Project workload evidence](../Build/Project/README.md) with reproducible correctness, deterministic-output, throughput, memory, output-size, and cancellation results for native and scheduling operations. Keep equivalent-work comparison dependencies in opt-in verification projects and retain failed or slower cases.
 - [ ] Complete package examples, operation-level matrices, generated discovery, security limits, and conversion diagnostics. Validate install examples against actually published versions when release is authorized; keep source, packed, published, and installed proof distinct.
@@ -1064,6 +1052,7 @@ Current routes and limits: [PDF to EPUB](officeimo.workflows-guide.md#pdf-to-epu
 - [ ] Add PDF-to-EPUB OCR controls and editable chapter previews to Studio using the shared workflow options and chapter plan.
 - [ ] Qualify the EPUB reader output profiles on named physical Kobo, Kindle and other e-ink devices and reader apps. Record sideloading or transfer results, navigation, reading position, typography, and image rendering.
 - [ ] Qualify [standalone AZW3 output](../Sources/OfficeIMO.Mobi/SUPPORT.md#azw3-export) in Kindle Previewer and over USB on named physical Kindle devices. Check cover and thumbnail display, chapter and intra-chapter navigation, embedded fonts and stylesheet rendering.
+- [ ] Write FictionBook 2 from an EPUB publication in [OfficeIMO.Fb2](../Sources/OfficeIMO.Fb2/README.md), as `.fb2` and as `.fb2.zip`, covering the title and author metadata, sections, notes, links and images that the reader already understands. Report content the format cannot hold. Validate the output against the FictionBook 2.0 schema and open it in independent readers.
 - [ ] Expose the ebook operations on every surface: CLI flags for OCR, profile and layout plus `epub preflight` and book, KDP and ONIX commands; matching PSWriteOffice cmdlets; an MCP tool that builds an EPUB from files or URLs and returns the preflight report; Studio chapter preview, OCR controls, output profiles and KDP export; and browser tools for the ebook routes once they run in WebAssembly.
 - [ ] After web capture ships, add one Chrome and Edge extension that saves pages or a reading list to EPUB by running the browser engine bundle locally, and that also carries the [Open in Studio companion](#phase-6-optional-desktop-integrations). Keep extraction in the engine, not in extension script.
 
@@ -1090,6 +1079,7 @@ Completion evidence: one provenance-recorded corpus of text, scanned and mixed P
   - [ ] Establish a provenance-recorded cross-producer corpus for every structured spreadsheet profile, including malformed/truncated records, formula-bomb limits, code pages, workbook bounds, active content, and external links; add semantic, reopen, and rendered conversion evidence for XLSX, ODS, CSV, HTML, and PDF before promoting each profile beyond its documented maturity.
 - [ ] Add HWP binary and HWPX readers with safe text, structure, metadata, embedded-resource, and security inspection plus DOCX, ODT, HTML, Markdown, PDF, and plain-text conversion. Keep binary HWP read/convert-only; consider bounded HWPX authoring later only when schema-version and producer-interoperability evidence justify it.
 - [ ] Widen the [DbaClientX-backed DBF/xBase integration](../Sources/OfficeIMO.Reader.Dbf/README.md) with native dBASE/FoxPro application acceptance and independent fixtures for Visual FoxPro `31`/`32`, broader memo/field profiles and code pages. Qualify any additional HTML/PDF projections through the existing table/rendering owners; keep DBF parsing, memo handling and typed streaming in DbaClientX.
+- [ ] Export tables to DBF, with dBASE III and FoxPro 2 as the first profiles. The writer, including memo files, code pages and field-size limits, belongs in DbaClientX next to its reader; OfficeIMO adds the conversion from CSV and Excel. Report shortened field names and reject values that do not fit a field. Open the results in LibreOffice and a native xBase application.
 - [ ] Broaden the [CHM read-and-convert profile](../Sources/OfficeIMO.Chm/SUPPORT.md) with additional independently compiled multilingual archives and rendered-output qualification; improve CSS scope and identifier rebasing for reflowable exports, and add preserved tagged structure and cross-topic destinations through the shared PDF owner before extending multi-topic PDF guarantees.
 
 ### Publisher publication recovery

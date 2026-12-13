@@ -11,5 +11,4 @@ OfficeIMO.OfficeVbaWriteOptions
 OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions
 OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions
 OfficeIMO.OneNote.Html.OneNoteVisualHtmlExportOptions
-OfficeIMO.Project.ProjectSaveOptions
 OfficeIMO.Rtf.RtfSaveOptions

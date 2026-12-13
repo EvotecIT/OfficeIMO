@@ -2,35 +2,48 @@ namespace OfficeIMO.Project;
 
 /// <summary>Recognizes native records that fall outside the qualified MPP14 date-only calculation profile.</summary>
 internal static partial class ProjectNativeSchedulingProfile {
-    private const uint CriticalSlackLimit = 0x02400014;
-    private const uint MultipleCriticalPaths = 0x02400039;
-    private const uint SubprojectCount = 0x02400084;
-    private const uint SubprojectData = 0x024000a2;
-    private const uint SubprojectTaskCount = 0x024000a4;
-    private const uint TaskLevelingDelay = 0x0b400014;
+    internal const uint CriticalSlackLimit = 0x02400014;
+    internal const uint MultipleCriticalPaths = 0x02400039;
+    internal const uint SubprojectCount = 0x02400084;
+    internal const uint SubprojectData = 0x024000a2;
+    internal const uint SubprojectTaskCount = 0x024000a4;
+    internal const uint TaskLevelingDelay = 0x0b400014;
+    internal const uint TaskLevelingDelayFormat = 0x0b4000b2;
+
     private const uint RecurringTaskData = 0x0b4000cb;
-    private const uint IgnoreResourceCalendar = 0x0b40018f;
-    private const uint AssignmentDelay = 0x0f400019;
-    private const uint AssignmentContourFlag = 0x0f400028;
-    private const uint RemainingWorkCurve = 0x0f400031;
-    private const uint ActualWorkCurve = 0x0f400032;
+    internal const uint IgnoreResourceCalendar = 0x0b40018f;
+    internal const uint AssignmentDelay = 0x0f400019;
+    internal const uint AssignmentContourFlag = 0x0f400028;
+    internal const uint RemainingWorkCurve = 0x0f400031;
+    internal const uint HasActualWorkCurve = 0x0f400029;
+    internal const uint ActualWorkCurve = 0x0f400032;
     private const uint AssignmentLevelingDelay = 0x0f400091;
 
-    internal static ProjectDiagnostic? CheckProperties(Dictionary<uint, ProjectNativeValue> properties) {
-        if (IsNonDefault(Get(CriticalSlackLimit), 4) || IsNonDefault(Get(MultipleCriticalPaths), 2))
-            return Issue("PROJECT_NATIVE_CRITICAL_PATH_PROFILE", "Native critical-path settings fall outside the default profile.", "/Project/Settings");
-        if (IsNonDefault(Get(SubprojectCount), 4) || IsNonDefault(Get(SubprojectTaskCount), 4)
-            || Get(SubprojectData) is ProjectNativeValue subprojects && !IsEmptySubprojectCatalog(subprojects))
+    internal static bool SupportsCriticalLimit(int days) => days is >= 0 and <= 2;
+    internal static bool SupportsDelayFormat(int? format) => format is 4 or 6 or 8 or 10;
+
+    internal static OfficeDiagnostic? CheckProperties(Dictionary<uint, ProjectNativeValue> properties) {
+        if (Get(CriticalSlackLimit) is ProjectNativeValue limit && (limit.Length != 4 || !SupportsCriticalLimit(limit.Int32())) ||
+            Get(MultipleCriticalPaths) is ProjectNativeValue paths && (paths.Length != 2 || paths.UInt16() > 1))
+            return Issue("PROJECT_NATIVE_CRITICAL_PATH_PROFILE", "Native critical paths require a threshold of zero to two days and a valid multiple-path flag.", "/Project/Settings");
+        if (HasSubprojects(properties))
             return Issue("PROJECT_NATIVE_SUBPROJECT_PROFILE", "The native subproject catalog is outside the empty profile.", "/Project/Subprojects");
         return null;
 
         ProjectNativeValue? Get(uint key) => properties.TryGetValue(key, out var value) ? value : null;
     }
 
-    internal static ProjectDiagnostic? CheckTask(ProjectNativeRecord task) {
+    internal static OfficeDiagnostic? CheckTask(ProjectNativeRecord task, ProjectDocument document, out ProjectDuration? delay) {
+        delay = null;
         try {
-            if (IsNonDefault(task.Value(TaskLevelingDelay), 4))
-                return Issue("PROJECT_NATIVE_LEVELING_PROFILE", "The task has a non-default native leveling delay.", TaskLocation(task) + "/LevelingDelay");
+            if (task.Value(TaskLevelingDelay) is ProjectNativeValue stored) {
+                if (stored.Length == 4 && stored.Int32() >= 0 && task.Value(TaskLevelingDelayFormat)?.Length == 2 &&
+                    SupportsDelayFormat(task.Integer(TaskLevelingDelayFormat))) {
+                    delay = ProjectNativeCodec.Duration(task, TaskLevelingDelay, TaskLevelingDelayFormat, document);
+                } else if (IsNonDefault(stored, 4)) {
+                    return Issue("PROJECT_NATIVE_LEVELING_PROFILE", "The native task delay requires nonnegative elapsed minutes, hours, days or weeks.", TaskLocation(task) + "/LevelingDelay");
+                }
+            }
             if (task.Value(RecurringTaskData) is ProjectNativeValue recurrence && recurrence.Length != 0)
                 return Issue("PROJECT_NATIVE_RECURRENCE_PROFILE", "The task has a native recurrence record.", TaskLocation(task) + "/Recurrence");
             if (task.Boolean(IgnoreResourceCalendar) == true)
@@ -41,7 +54,7 @@ internal static partial class ProjectNativeSchedulingProfile {
         }
     }
 
-    internal static ProjectDiagnostic? CheckAssignment(ProjectNativeRecord assignment) {
+    internal static OfficeDiagnostic? CheckAssignment(ProjectNativeRecord assignment) {
         try {
             if (IsNonDefault(assignment.Value(AssignmentDelay), 4) || IsNonDefault(assignment.Value(AssignmentLevelingDelay), 4))
                 return Issue("PROJECT_NATIVE_ASSIGNMENT_DELAY_PROFILE", "The assignment has a non-default native delay or leveling delay.", AssignmentLocation(assignment) + "/Delay");
@@ -60,6 +73,11 @@ internal static partial class ProjectNativeSchedulingProfile {
     private static string TaskLocation(ProjectNativeRecord task) => "/Task[UID=" + task.Uid + "]";
     private static string AssignmentLocation(ProjectNativeRecord assignment) => "/Assignment[UID=" + assignment.Uid + "]";
 
+    internal static bool HasSubprojects(Dictionary<uint, ProjectNativeValue> properties) =>
+        properties.TryGetValue(SubprojectCount, out var count) && IsNonDefault(count, 4) ||
+        properties.TryGetValue(SubprojectTaskCount, out var tasks) && IsNonDefault(tasks, 4) ||
+        properties.TryGetValue(SubprojectData, out var data) && !IsEmptySubprojectCatalog(data);
+
     // The Project 2024 producer fixtures store a four-word empty catalog even when there are no subprojects.
     private static bool IsEmptySubprojectCatalog(ProjectNativeValue value) =>
         value.Length == 16 && value.UInt32(0) == 16 && value.UInt32(4) == 1 && value.UInt32(8) == 12 && value.UInt32(12) == 0;
@@ -76,6 +94,6 @@ internal static partial class ProjectNativeSchedulingProfile {
         return expectedWidth == 2 ? field.UInt16() != 0 : field.UInt32() != 0;
     }
 
-    private static ProjectDiagnostic Issue(string code, string message, string location) =>
-        new ProjectDiagnostic(code, ProjectDiagnosticSeverity.Error, message + " Export MSPDI XML or explicitly select native projection.", location);
+    private static OfficeDiagnostic Issue(string code, string message, string location) =>
+        ProjectDiagnostics.Create(code, OfficeDiagnosticSeverity.Error, message + " Export MSPDI XML or explicitly select native projection.", location);
 }

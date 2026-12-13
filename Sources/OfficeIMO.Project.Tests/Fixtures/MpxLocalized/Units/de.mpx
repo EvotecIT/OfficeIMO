@@ -1,0 +1,33 @@
+MPX;Microsoft Project for Windows;4.0;ANSI
+10;€;2;2;.;,
+11;2;0;1;8,00;40,00;0,00 €/h;0,00 €/h;1;1
+12;1;1;480;.;:;;;9;9
+20;Standard;0;1;1;1;1;1;0
+25;1
+25;2;08:00;12:00;13:00;17:00
+25;3;08:00;12:00;13:00;17:00
+25;4;08:00;12:00;13:00;17:00
+25;5;08:00;12:00;13:00;17:00
+25;6;08:00;12:00;13:00;17:00
+25;7
+20;Used for Microsoft Project 98 Baseline Calendar;0;1;1;1;1;1;0
+25;1
+25;2;08:00;12:00;13:00;17:00
+25;3;08:00;12:00;13:00;17:00
+25;4;08:00;12:00;13:00;17:00
+25;5;08:00;12:00;13:00;17:00
+25;6;08:00;12:00;13:00;17:00
+25;7
+30;OfficeIMO constraints;;;Standard;Mo 05.10.26;Mi 14.10.26;0;Do 10.09.26
+60;Name;PSP-Code;Gliederungsebene;Dauer;Anfang;Ende;Fest;Nr.;Einschränkungsart;Einmalige Nr.
+61;1;2;3;40;50;51;80;90;91;98
+70;Time3;1;1;2400m;Do 08.10.26;Mi 14.10.26;Nein;3;So früh wie möglich;3
+70;Time4;2;1;2400fm;Mi 14.10.26;Mi 14.10.26;Nein;4;So früh wie möglich;4
+70;Time5;3;1;40h;Mo 05.10.26;Mo 05.10.26;Nein;5;So früh wie möglich;5
+70;Time6;4;1;40fh;Mi 14.10.26;Mi 14.10.26;Nein;6;So früh wie möglich;6
+70;Time7;5;1;5t;Fr 09.10.26;Fr 09.10.26;Nein;7;So früh wie möglich;7
+70;Time8;6;1;1,67ft;Fr 09.10.26;Fr 09.10.26;Nein;8;So früh wie möglich;8
+70;Time9;7;1;1w;Mo 12.10.26;Mo 12.10.26;Nein;9;So früh wie möglich;9
+70;Time10;8;1;0,24fw;Mo 05.10.26;Mo 05.10.26;Nein;10;So früh wie möglich;10
+70;Time11;9;1;0,25mon;Fr 09.10.26;Fr 09.10.26;Nein;11;So früh wie möglich;11
+70;Time12;10;1;0,06fmon;Mo 05.10.26;Mo 05.10.26;Nein;12;So früh wie möglich;12

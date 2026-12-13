@@ -33,7 +33,7 @@ public sealed partial class ProjectDocument {
         foreach (var link in links) Dependencies.Remove(link);
         foreach (var assignment in assignments) Assignments.Remove(assignment);
         (task.Parent?.Children ?? Tasks).Items.Remove(task);
-        foreach (var item in subtree) { item.Attached = false; TaskIndex.Remove(item.Uid); }
+        foreach (var item in subtree) { item.Attached = false; Retire(TaskIndex, item.Uid); }
         Touch(true, true);
     }
 
@@ -44,7 +44,7 @@ public sealed partial class ProjectDocument {
         if (mode == ProjectRemovalMode.RejectIfReferenced && assignments.Length != 0)
             throw new InvalidOperationException("The resource has assignments. Use explicit cascade removal.");
         foreach (var assignment in assignments) Assignments.Remove(assignment);
-        resource.Attached = false; Resources.Items.Remove(resource); ResourceIndex.Remove(resource.Uid);
+        resource.Attached = false; Resources.Items.Remove(resource); Retire(ResourceIndex, resource.Uid);
         Touch(true, true); return true;
     }
 
@@ -53,7 +53,7 @@ public sealed partial class ProjectDocument {
         if (!Calendars.Items.Contains(calendar)) return false;
         if (Calendar == calendar || Calendars.Any(c => c.BaseCalendar == calendar) || AllTasks.Any(t => t.Calendar == calendar) || Resources.Any(r => r.Calendar == calendar))
             throw new InvalidOperationException("The calendar is still referenced.");
-        calendar.Attached = false; Calendars.Items.Remove(calendar); CalendarIndex.Remove(calendar.Uid);
+        calendar.Attached = false; Calendars.Items.Remove(calendar); Retire(CalendarIndex, calendar.Uid);
         Touch(true, true); return true;
     }
 
@@ -62,12 +62,14 @@ public sealed partial class ProjectDocument {
     }
 
     /// <summary>Clones the current model through the selected format's validation and preservation contract, without an associated destination.</summary>
-    public ProjectDocument Clone(ProjectSaveOptions? options = null, CancellationToken cancellationToken = default, ProjectLoadOptions? loadOptions = null) {
-        EnsureNotDisposed(); options ??= new ProjectSaveOptions(); options.Validate();
+    public ProjectDocument Clone(ProjectSaveOptions? options = null, ProjectLoadOptions? loadOptions = null, CancellationToken cancellationToken = default) {
+        EnsureNotDisposed(); options = PrepareSave(options);
         loadOptions ??= new ProjectLoadOptions(); loadOptions.ValidateLimits();
         if (loadOptions.PersistenceMode == DocumentPersistenceMode.SaveOnDispose) throw new ArgumentException("A clone has no associated destination.", nameof(loadOptions));
         var prepared = Serialize(options, cancellationToken);
         if (prepared.Bytes.Length > loadOptions.MaxInputBytes) throw new InvalidDataException("Project clone exceeds its input budget.");
-        return ReadBytes((byte[])prepared.Bytes.Clone(), loadOptions, cancellationToken);
+        var copy = ReadBytes((byte[])prepared.Bytes.Clone(), loadOptions, cancellationToken);
+        copy._retiredUids.UnionWith(_retiredUids);
+        return copy;
     }
 }

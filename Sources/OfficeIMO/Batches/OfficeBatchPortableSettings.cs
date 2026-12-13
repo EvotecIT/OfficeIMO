@@ -148,8 +148,9 @@ internal sealed class OfficeBatchPortableSettings {
         JsonSerializer.Serialize(value ?? new T(), type) == JsonSerializer.Serialize(baseline ?? new T(), type);
 }
 
-internal sealed record PortableJupyterPdfSettings(bool IncludeCode, bool IncludeOutputs, bool IncludeExecutionCounts,
-    string? Title, string? Author, bool FailOnLoss) {
+// A saved job may leave out settings, so each parameter carries the default of the options it restores.
+internal sealed record PortableJupyterPdfSettings(bool IncludeCode = true, bool IncludeOutputs = true, bool IncludeExecutionCounts = true,
+    string? Title = null, string? Author = null, bool FailOnLoss = false) {
     internal JupyterPdfExportOptions CreateOptions() {
         var options = new JupyterPdfExportOptions {
             IncludeCode = IncludeCode, IncludeOutputs = IncludeOutputs, IncludeExecutionCounts = IncludeExecutionCounts,
@@ -161,8 +162,8 @@ internal sealed record PortableJupyterPdfSettings(bool IncludeCode, bool Include
     }
 }
 
-internal sealed record PortableJupyterWordSettings(bool IncludeCode, bool IncludeOutputs, bool IncludeExecutionCounts,
-    string? Title, string? Author, bool FailOnLoss) {
+internal sealed record PortableJupyterWordSettings(bool IncludeCode = true, bool IncludeOutputs = true, bool IncludeExecutionCounts = true,
+    string? Title = null, string? Author = null, bool FailOnLoss = false) {
     internal static PortableJupyterWordSettings? Capture(JupyterWordExportOptions? options) {
         if (options == null) return null;
         OfficeBatchPortableSettings.RequireDefaultOutput(options);
@@ -176,8 +177,8 @@ internal sealed record PortableJupyterWordSettings(bool IncludeCode, bool Includ
     };
 }
 
-internal sealed record PortableJupyterMarkdownSettings(bool IncludeCode, bool IncludeOutputs, bool IncludeExecutionCounts,
-    bool PreserveMarkdownSource, string? Title, string? Author, bool FailOnLoss, int MaxImageBytes) {
+internal sealed record PortableJupyterMarkdownSettings(bool IncludeCode = true, bool IncludeOutputs = true, bool IncludeExecutionCounts = true,
+    bool PreserveMarkdownSource = false, string? Title = null, string? Author = null, bool FailOnLoss = false, int MaxImageBytes = 5 * 1024 * 1024) {
     internal static PortableJupyterMarkdownSettings? Capture(JupyterMarkdownExportOptions? options) {
         if (options == null) return null;
         OfficeBatchPortableSettings.RequireDefaultOutput(options);
@@ -192,14 +193,15 @@ internal sealed record PortableJupyterMarkdownSettings(bool IncludeCode, bool In
     };
 }
 
-internal sealed record PortableJupyterHtmlSettings(PortableJupyterMarkdownSettings ProjectionOptions, bool Fragment,
-    OfficeIMO.Markdown.MarkdownHtmlStyle Style, bool IncludeInteractiveWidgets, bool IncludeInteractiveCharts, bool FailOnLoss) {
+internal sealed record PortableJupyterHtmlSettings(PortableJupyterMarkdownSettings? ProjectionOptions = null, bool Fragment = false,
+    OfficeIMO.Markdown.MarkdownHtmlStyle Style = OfficeIMO.Markdown.MarkdownHtmlStyle.Clean, bool IncludeInteractiveWidgets = false,
+    bool IncludeInteractiveCharts = false, bool FailOnLoss = false) {
     internal static PortableJupyterHtmlSettings? Capture(JupyterHtmlExportOptions? options) => options == null ? null :
-        new PortableJupyterHtmlSettings(PortableJupyterMarkdownSettings.Capture(options.ProjectionOptions)!, options.Fragment, options.Style,
+        new PortableJupyterHtmlSettings(PortableJupyterMarkdownSettings.Capture(options.ProjectionOptions), options.Fragment, options.Style,
             options.IncludeInteractiveWidgets, options.IncludeInteractiveCharts, options.FailOnLoss);
 
     internal JupyterHtmlExportOptions CreateOptions() => new JupyterHtmlExportOptions {
-        ProjectionOptions = ProjectionOptions.CreateOptions(), Fragment = Fragment, Style = Style,
+        ProjectionOptions = ProjectionOptions?.CreateOptions() ?? new(), Fragment = Fragment, Style = Style,
         IncludeInteractiveWidgets = IncludeInteractiveWidgets, IncludeInteractiveCharts = IncludeInteractiveCharts, FailOnLoss = FailOnLoss
     };
 }

@@ -1,6 +1,8 @@
 namespace OfficeIMO.Project;
 
 public sealed partial class ProjectDocument {
+    internal DateTime?[] BaselineSavedAt { get; } = new DateTime?[11];
+
     private sealed class BaselineUpdate {
         internal ProjectCollection<ProjectBaseline> Baselines = null!;
         internal ProjectCollection<ProjectTimephasedValue> Timephased = null!;
@@ -118,6 +120,11 @@ public sealed partial class ProjectDocument {
         cancellationToken.ThrowIfCancellationRequested();
         if (schedule.ModelRevision != Revision) throw new InvalidOperationException("The document changed during baseline capture.");
         foreach (var source in schedule.ExternalSources) source.ValidateCurrent();
+        var stale = (IsScheduleStale, AreWorkCostTotalsStale);
         using (BeginUpdate()) foreach (var update in updates) update.Apply();
+        // Capturing historical values leaves the current dates and totals unchanged.
+        (IsScheduleStale, AreWorkCostTotalsStale) = stale;
+        var now = DateTime.Now;
+        BaselineSavedAt[baselineNumber] = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0);
     }
 }

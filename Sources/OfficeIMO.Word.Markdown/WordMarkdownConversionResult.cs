@@ -56,7 +56,7 @@ internal sealed class WordMarkdownConversionReport : OfficeConversionReport {
     public bool Succeeded => !NativeDiagnostics.Any(static diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
 
     /// <summary>Whether any source content was approximated, omitted, or failed.</summary>
-    public override bool HasLoss => NativeDiagnostics.Any(static diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None);
+    public override bool HasLoss => base.HasLoss || NativeDiagnostics.Any(static diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None);
 
     /// <summary>Throws when the report contains fidelity loss.</summary>
     protected override OfficeConversionException CreateLossException() => new WordMarkdownConversionException(this);

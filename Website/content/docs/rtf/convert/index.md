@@ -24,7 +24,7 @@ related:
   - /docs/rtf/
   - /docs/rtf/read/
   - /docs/html/render-and-convert/
-limits: Paragraph frames become ordinary text flow in Word and PDF, and Markdown output omits headers, footers and annotations; each case is reported, and LossPolicy = Fail turns it into an error.
+limits: Paragraph frames become ordinary text flow in Word and PDF, and Markdown output omits headers, footers and annotations; each case is reported, and the Fail loss policy turns it into an error.
 verified: 2026-11-14
 ---
 

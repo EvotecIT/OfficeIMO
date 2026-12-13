@@ -1,7 +1,7 @@
 namespace OfficeIMO.Project;
 
 /// <summary>A work, material, or cost resource; imported rates and actuals are retained without calculation.</summary>
-public sealed partial class ProjectResource : ProjectNamedEntity {
+public sealed partial class ProjectResource : ProjectNamedEntity, IProjectNoteOwner {
     internal ProjectResource(ProjectDocument document, int uid) : base(document, uid) {
         TimephasedData = new ProjectCollection<ProjectTimephasedValue>(document, () => new ProjectTimephasedValue(document), true, this);
         Baselines = new ProjectCollection<ProjectBaseline>(document, () => new ProjectBaseline(document), owner: this);
@@ -28,8 +28,25 @@ public sealed partial class ProjectResource : ProjectNamedEntity {
     internal int? SourceCalendarUid;
 
     private int? _displayId;
+    private bool _generatedDisplayId;
     /// <summary>Display row identifier, separate from the stable UID.</summary>
-    public int? DisplayId { get => _displayId; set => Set(ref _displayId, value); }
+    public int? DisplayId {
+        get => _displayId;
+        set {
+            bool explicitChange = _generatedDisplayId && _displayId == value;
+            Set(ref _displayId, value);
+            if (explicitChange) Document.Touch(false);
+            _generatedDisplayId = false;
+        }
+    }
+
+    internal bool HasExplicitDisplayId => !_generatedDisplayId && DisplayId.HasValue;
+
+    internal void AssignDisplayId(int id, bool overwrite) {
+        if (!overwrite && HasExplicitDisplayId) return;
+        Set(ref _displayId, (int?)id);
+        _generatedDisplayId = true;
+    }
 
     private ProjectResourceType? _type;
     /// <summary>Stored type; null represents an absent source value.</summary>
@@ -91,9 +108,20 @@ public sealed partial class ProjectResource : ProjectNamedEntity {
     /// <summary>Stored remaining work; null represents an absent source value.</summary>
     public ProjectWork? RemainingWork { get => _remainingWork; set => Set(ref _remainingWork, value, true); }
 
-    private string? _notes;
-    /// <summary>Stored notes; null represents an absent source value.</summary>
-    public string? Notes { get => _notes; set => Set(ref _notes, value); }
+    private ProjectNote _note;
+    ref ProjectNote IProjectNoteOwner.Note => ref _note;
+    /// <summary>Stored notes. Null represents an absent source value.</summary>
+    public string? Notes { get => _note.Text; set => _note.SetText(this, value); }
+
+    /// <summary>Copies formatted text paragraphs into the note and updates Notes. Use Notes = null to clear.
+    /// The caller retains ownership of the RTF document. Plain-text exports report formatting loss.</summary>
+    public void SetRichNotes(OfficeIMO.Rtf.RtfDocument notes, CancellationToken cancellationToken = default) =>
+        _note.SetRich(this, notes, cancellationToken);
+
+    /// <summary>Reads the original rich note into an independent RTF document.</summary>
+    /// <returns>Null for a plain-text source or if the original native note is unavailable or has been replaced.</returns>
+    public OfficeIMO.Rtf.RtfDocument? ReadRichNotes(CancellationToken cancellationToken = default) =>
+        _note.ReadRich(cancellationToken);
 
     private bool? _isNull;
     /// <summary>Stored is null; null represents an absent source value.</summary>

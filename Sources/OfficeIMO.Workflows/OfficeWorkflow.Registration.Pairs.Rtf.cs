@@ -33,7 +33,7 @@ public static partial class OfficeWorkflow {
                 RtfWordExportOptions word = settings.RtfWord ?? new();
                 if (options.FailOnLoss) word.LossPolicy = OfficeLossPolicy.Fail;
                 return await SaveModelAsync(await read.ToWordAsync(word, token).ConfigureAwait(false),
-                    model => model.SaveAsync(output, null, token), token).ConfigureAwait(false);
+                    model => model.SaveAsync(output, new WordSaveOptions { MaxOutputBytes = word.MaxOutputBytes }, token), token).ConfigureAwait(false);
             }
             if (Id == "docx-rtf") {
                 WordLoadOptions load = OfficeConverter.WordInputOptions(options);
