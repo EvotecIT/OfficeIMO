@@ -61,7 +61,7 @@ public sealed partial class IWorkBoundaryTests {
             : ConflictingMergeTestOwner();
         using MemoryStream package = MergeTestPackage(kind, owner);
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind);
-        var options = new IWorkConversionOptions { AllowPartialEditableReconstruction = true };
+        var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
             using var automatic = source.ToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });

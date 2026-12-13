@@ -15,7 +15,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(manifest.RootElement.GetProperty("source").GetProperty("sha256").GetString(),
             Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant());
         IWorkSourceDocument source = IWorkSourceDocument.Load(path);
-        using var result = source.ToExcel(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var result = source.ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         IWorkTable[] tables = result.Projection.Sheets.SelectMany(sheet => sheet.Tables).ToArray();
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = OfficeIMO.Excel.ExcelDocument.Load(saved);

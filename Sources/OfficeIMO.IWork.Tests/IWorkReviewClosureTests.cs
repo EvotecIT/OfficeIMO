@@ -32,7 +32,7 @@ public sealed partial class IWorkBoundaryTests {
                 hasFormula: true, duplicateFormula: true)
         });
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new() { AllowPartialEditableReconstruction = true });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new() { KeepPartialEditableContent = true });
         IWorkTableCell cell = Assert.Single(Assert.Single(
             Assert.Single(result.Projection.Sheets).Tables).Cells);
 

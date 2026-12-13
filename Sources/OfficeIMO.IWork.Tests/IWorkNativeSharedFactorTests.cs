@@ -15,7 +15,7 @@ public sealed partial class IWorkBoundaryTests {
         using var source = IWorkSourceDocument.Load(sourcePath);
         Assert.Throws<InvalidDataException>(() => source.ToExcel(new() { Mode = IWorkConversionMode.EditableOnly }));
         using var result = source.ToExcel(new() {
-            Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true
+            Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true
         });
         Assert.True(result.Report.IsPartialEditableReconstruction);
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_TABLE_FORMULA_PARTIAL"

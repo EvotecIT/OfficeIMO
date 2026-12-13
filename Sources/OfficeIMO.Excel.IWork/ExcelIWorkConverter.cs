@@ -9,7 +9,7 @@ public static partial class ExcelIWorkConverter {
         IWorkConversionOptions? options = null, bool renderSourcePadding = false) {
         CancellationToken cancellationToken = source.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
-        IWorkConversionOptions settings = (options ?? new IWorkConversionOptions()).Snapshot();
+        IWorkConversionOptions settings = IWorkConversionOptions.CreateEffective(options);
         IWorkConversionMode mode = settings.Mode;
         IWorkPreviewAsset? preview = mode == IWorkConversionMode.VisualOnly
             ? source.PreferredRasterPreview
@@ -22,9 +22,9 @@ public static partial class ExcelIWorkConverter {
         string? destinationLimitation = mode == IWorkConversionMode.VisualOnly
             ? null
             : FindExcelProjectionLimitation(projection, settings.NormalizeWorksheetNames,
-                settings.AllowPartialEditableReconstruction, cancellationToken);
+                settings.KeepPartialEditableContent, cancellationToken);
         bool hasEditableContent = projection.HasEditableContent
-            || settings.AllowPartialEditableReconstruction && projection.HasRecoverableContent;
+            || settings.KeepPartialEditableContent && projection.HasRecoverableContent;
         bool editable = mode != IWorkConversionMode.VisualOnly && hasEditableContent
             && destinationLimitation == null;
         IReadOnlyList<IWorkDiagnostic> destinationDiagnostics = !hasEditableContent
@@ -105,7 +105,7 @@ public static partial class ExcelIWorkConverter {
             destinationLimitation = omission;
             editable = false;
         }
-        if (editable && settings.AllowPartialEditableReconstruction &&
+        if (editable && settings.KeepPartialEditableContent &&
             (!projection.HasEditableContent || projection.Diagnostics.Any(diagnostic =>
                 diagnostic.Severity != IWorkDiagnosticSeverity.Information)
                 || destinationDiagnostics.Any(diagnostic => diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission))) {
@@ -138,9 +138,9 @@ public static partial class ExcelIWorkConverter {
             Dictionary<IWorkTableCell, string>? preparedFormulas = null;
             if (editable) {
                 preparedTables = CreateTableWorksheets(document, projection, worksheetMappings, nameMode, cancellationToken);
-                preparedFormulas = BindExcelFormulas(projection, preparedTables, settings.AllowPartialEditableReconstruction,
+                preparedFormulas = BindExcelFormulas(projection, preparedTables, settings.KeepPartialEditableContent,
                     cancellationToken, out string? formulaLimitation, out int omittedExpressions, out long boundedBodyFormulaCount);
-                if (formulaLimitation != null && !settings.AllowPartialEditableReconstruction) {
+                if (formulaLimitation != null && !settings.KeepPartialEditableContent) {
                     if (mode == IWorkConversionMode.EditableOnly) throw new NotSupportedException(formulaLimitation);
                     preview = source.PreferredRasterPreview;
                     if (preview == null) throw new NotSupportedException(formulaLimitation + " The source has no raster preview.");
@@ -306,7 +306,7 @@ public static partial class ExcelIWorkConverter {
             cancellationToken.ThrowIfCancellationRequested();
             return new NumbersToExcelResult(document, source, projection,
                 projection.CreateConversionReport(kind, preview, destinationDiagnostics,
-                    settings.AllowPartialEditableReconstruction), worksheetMappings);
+                    settings.KeepPartialEditableContent), worksheetMappings);
         } catch {
             document.Dispose();
             throw;

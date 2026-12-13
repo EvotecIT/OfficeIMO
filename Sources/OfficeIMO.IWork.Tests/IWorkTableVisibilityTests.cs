@@ -96,7 +96,7 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package);
         using var automatic = source.ToExcel(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(automatic.IsVisualFallback);
-        using var partial = source.ToExcel(new IWorkConversionOptions { AllowPartialEditableReconstruction = true });
+        using var partial = source.ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.True(partial.Report.IsPartialEditableReconstruction);
         using var saved = new MemoryStream(); partial.Value.Save(saved); saved.Position = 0;
         using var reopened = OfficeIMO.Excel.ExcelDocument.Load(saved);

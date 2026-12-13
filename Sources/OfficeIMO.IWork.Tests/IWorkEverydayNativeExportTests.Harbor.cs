@@ -18,7 +18,7 @@ public sealed partial class IWorkEverydayNativeExportTests {
             .Prepend("Harbor register"), expected);
         foreach (var source in Containers("flow.pages")) {
             using var result = source.ToWord(new IWorkConversionOptions {
-                Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true
+                Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true
             });
             Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_PAGES_TABLE_LAYOUT_APPROXIMATED");
             using var saved = new MemoryStream();

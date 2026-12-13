@@ -32,7 +32,7 @@ internal static class NativePdfScenarios {
         missingFont.PagesPdfOptions.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
         missingFont.PagesPdfOptions.PdfOptions.TextFallbacks = PdfTextFallbackFeatures.None;
         await RejectAsync(root, Body, "missing-font", missingFont, "font", requireStages: true);
-        IWorkWorkflowOptions partial = PortableSettings(); partial.ConversionOptions.AllowPartialEditableReconstruction = true;
+        IWorkWorkflowOptions partial = PortableSettings(); partial.ConversionOptions.KeepPartialEditableContent = true;
         await RejectAsync(root, Body, "partial-policy", partial, "complete editable");
         IWorkWorkflowOptions preview = PortableSettings(); preview.ConversionOptions.Mode = OfficeIMO.IWork.IWorkConversionMode.VisualOnly;
         await RejectAsync(root, Body, "preview-policy", preview, "complete editable");
