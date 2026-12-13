@@ -106,7 +106,7 @@ namespace OfficeIMO.Access {
                 ValidateEvents(host, node, purpose == Purpose.Edit || storedLayout, handlers);
                 CheckProperties(node, codes);
             }
-            bool desktopReport = purpose == Purpose.Report && root.Children.FirstOrDefault()?.NativeKind == 109;
+            bool desktopReport = purpose == Purpose.Report && AccessNativeDesigner.HasReportTextBoxTemplate(root);
             if (desktopReport) root = AccessNativeDesigner.ReadExpandedReportLayout(host, root);
             ValidateStorage(host, handlers != null, desktopReport);
             var table = host.Document.Tables.SingleOrDefault(t => t.Name.Equals(root.RecordSource, StringComparison.OrdinalIgnoreCase));

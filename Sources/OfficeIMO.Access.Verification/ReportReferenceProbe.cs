@@ -34,8 +34,60 @@ namespace OfficeIMO.Access.Verification {
                             Math.Round((double)w * 20) != actual.Width || Math.Round((double)h * 20) != actual.Height)
                             throw new InvalidDataException($"Saved report dimensions differ from the Access PDF for {name}.");
                     }
+                    VerifyPrintEdits(document, actual, count);
                 }
             }
+        }
+
+        private static void VerifyPrintEdits(AccessDocument document, AccessReportPageSettings original, int count) {
+            var report = document.Reports.Single();
+            var streams = report.Streams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            void Change() {
+                report.SetPageOrientation(OfficePageOrientation.Landscape);
+                report.SetPaperSize(AccessPaperSize.A3);
+                var sheet = report.ReadPageSettings();
+                var grid = new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross, 180);
+                report.SetPageSettings(new AccessReportPageSettings(sheet.Width, sheet.Height, 420, 480, 540, 600, grid));
+            }
+            using (document.BeginUpdate()) Change();
+            if (document.IsModified || report.ReadPageSettings().Width != original.Width ||
+                report.Streams.Any(s => !streams[s.Path].SequenceEqual(s.Payload.GetBytes())))
+                throw new InvalidDataException("Report settings rollback changed the original designer.");
+
+            using (var update = document.BeginUpdate()) {
+                Change();
+                update.Commit();
+            }
+            using var buffer = new MemoryStream();
+            document.Save(buffer);
+            buffer.Position = 0;
+            using var reopened = AccessDocument.Load(buffer);
+            var saved = reopened.Reports.Single();
+            var settings = saved.ReadPageSettings();
+            if (settings.Width != 23811 || settings.Height != 16838 ||
+                settings.LeftMargin != 420 || settings.TopMargin != 480 || settings.RightMargin != 540 ||
+                settings.BottomMargin != 600 || settings.Columns is not {
+                    Count: 2, Order: AccessReportColumnOrder.DownThenAcross, ColumnSpacing: 180 })
+                throw new InvalidDataException("A3 landscape report settings changed during save.");
+            var plan = saved.PrepareReport();
+            var records = new List<AccessRowValues>();
+            using (var reader = reopened.Tables[plan.RecordSource].OpenDataReader()) {
+                while (reader.Read()) {
+                    if (records.Count >= count) throw new InvalidDataException("Unexpected Inventory record.");
+                    var row = new AccessRowValues();
+                    foreach (var field in plan.RequiredFields.Keys) row[field] = reader[field];
+                    records.Add(row);
+                }
+            }
+            var ordered = records.OrderBy(r => plan.GroupField == null ? null : r[plan.GroupField])
+                .ThenBy(r => plan.OrderField == null ? null : r[plan.OrderField]);
+            var pages = plan.Paginate(plan.RecordSource, ordered, CultureInfo.CurrentCulture, new DateTime(2025, 1, 23), settings);
+            var details = pages.SelectMany(p => p.Sections).Where(p => p.Content.Section == AccessSection.Detail).ToArray();
+            if (!details.Select(p => p.Content.Values["Quantity"]).SequenceEqual(Enumerable.Range(11, count).Cast<object>()) ||
+                details.Any(p => p.Left != settings.LeftMargin && p.Left != settings.LeftMargin + saved.Definition!.Width + 180) ||
+                details.Any(p => p.Top + p.Height > settings.Height - settings.BottomMargin) ||
+                count >= 72 && details.All(p => p.Left == settings.LeftMargin))
+                throw new InvalidDataException("A3 columns lost, reordered or misplaced Inventory rows.");
         }
 
         internal static void Create(string directory, ReportOutputProbe? probe = null) {

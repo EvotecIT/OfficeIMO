@@ -107,11 +107,11 @@ namespace OfficeIMO.Access {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             var report = ReportForPrintSettings();
             Document.EditGeometry(this, "designer.page-settings", (bytes, _, limit) =>
-                AccessNativeDesigner.SetPageSettings(bytes, report, settings, limit, cancellationToken), cancellationToken,
+                AccessNativeDesigner.SetPageSettings(this, bytes, report, settings, limit, cancellationToken), cancellationToken,
                 report.IncludesDelta ? AccessNativeDatabase.CompactEdit.AdditivePageSettings : AccessNativeDatabase.CompactEdit.Property);
         }
 
-        /// <summary>Changes the sheet orientation of a supported desktop label report.</summary>
+        /// <summary>Changes the sheet orientation of a supported desktop report.</summary>
         /// <remarks>Preserves the paper code, margins, grid and printer-specific data. The layout must fit the new sheet.</remarks>
         public void SetPageOrientation(OfficePageOrientation orientation, CancellationToken cancellationToken = default) {
             if (orientation is not (OfficePageOrientation.Portrait or OfficePageOrientation.Landscape))
@@ -120,7 +120,7 @@ namespace OfficeIMO.Access {
                 AccessNativeReportSettings.SetOrientation(blob, delta, report, orientation), cancellationToken);
         }
 
-        /// <summary>Changes the standard paper size of a qualified desktop label report.</summary>
+        /// <summary>Changes the standard paper size of a qualified desktop report.</summary>
         /// <remarks>Retains the orientation, margins and column layout. The report must fit the new sheet.
         /// Explicit paper dimensions and nonstandard printer form names are unsupported.</remarks>
         public void SetPaperSize(AccessPaperSize size, CancellationToken cancellationToken = default) {
@@ -132,7 +132,8 @@ namespace OfficeIMO.Access {
         private void EditReportModes(string operation, Func<byte[], byte[]?, AccessDesignerNode, byte[]> edit,
             CancellationToken cancellationToken) {
             var report = ReportForPrintSettings();
-            if (report is { ExtendedCompact: true, IncludesDelta: false, RecordSource: not null } && CanEditCompactProperties) {
+            if (AccessNativeDesigner.HasReportTextBoxTemplate(report) ||
+                report is { ExtendedCompact: true, IncludesDelta: false, RecordSource: not null } && CanEditCompactProperties) {
                 Document.EditGeometry(this, operation, (blob, _, limit) =>
                     AccessNativeDesigner.EditBoundReportModes(this, blob, edit, limit, cancellationToken), cancellationToken);
                 return;

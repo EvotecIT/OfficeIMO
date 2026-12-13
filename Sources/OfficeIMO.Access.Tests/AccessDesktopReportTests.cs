@@ -35,6 +35,45 @@ namespace OfficeIMO.Access.Tests {
             Assert.False(document.IsModified);
         }
 
+        [Theory]
+        [InlineData(AccessReportColumnOrder.AcrossThenDown)]
+        [InlineData(AccessReportColumnOrder.DownThenAcross)]
+        public void PrintEditsCheckColumnFitAndPersistBothPrinterModes(AccessReportColumnOrder order) {
+            using var document = OpenReport();
+            var report = document.Reports["Listing"];
+            var original = report.ReadPageSettings();
+            var grid = new AccessReportColumns(2, order, 200, 80, 1200, 400);
+            Assert.Throws<ArgumentException>(() => report.SetPageSettings(new AccessReportPageSettings(
+                original.Width, original.Height, 100, 100, 9400, 100, grid)));
+            Assert.Throws<ArgumentException>(() => report.SetPageSettings(new AccessReportPageSettings(
+                original.Width, original.Height, 100, 100, 100, original.Height - 499, grid)));
+            Assert.False(document.IsModified);
+            using (document.BeginUpdate()) {
+                report.SetPageOrientation(OfficePageOrientation.Landscape);
+                Assert.Equal(original.Height, report.ReadPageSettings().Width);
+            }
+            Assert.False(document.IsModified);
+            report.SetPageOrientation(OfficePageOrientation.Landscape);
+            report.SetPaperSize(AccessPaperSize.Letter);
+            report.SetPageSettings(new AccessReportPageSettings(15840, 12240, 420, 480, 540, 600, grid));
+            using var output = new MemoryStream();
+            document.Save(output);
+            output.Position = 0;
+            using var reloaded = AccessDocument.Load(output);
+            var saved = reloaded.Reports["Listing"];
+            var settings = saved.ReadPageSettings();
+            Assert.Equal((15840, 12240), (settings.Width, settings.Height));
+            Assert.Equal((420, 480, 540, 600), (settings.LeftMargin, settings.TopMargin, settings.RightMargin, settings.BottomMargin));
+            Assert.Equal(order, settings.Columns!.Order);
+            Assert.Equal(2, settings.Columns.Count);
+            var pages = saved.PrepareReport().Paginate("Items", new[] { Row(11), Row(22) },
+                CultureInfo.InvariantCulture, new DateTime(2026, 1, 1), settings);
+            var placements = Assert.Single(pages).Sections;
+            Assert.Equal(2, placements.Count);
+            Assert.Equal(order == AccessReportColumnOrder.AcrossThenDown ? 1820 : 420, placements[1].Left);
+            Assert.Equal(order == AccessReportColumnOrder.AcrossThenDown ? 480 : 960, placements[1].Top);
+        }
+
         private static AccessRowValues Row(int value) => new AccessRowValues { ["Units"] = value };
 
         // Minimal expanded Access layout. Use synthetic printer and name-map bytes so the
@@ -73,12 +112,22 @@ namespace OfficeIMO.Access.Tests {
             Record(209, 377, 11, 4, new byte[252]);
             Root(156);
             Root(17);
-            Record(234, 189, 11, 0, new byte[56]);
-            Record(235, 190, 11, 0, new byte[5364]);
+            var margins = new byte[56];
+            margins[28] = margins[32] = 1;
+            Record(234, 189, 11, 0, margins);
+            byte[] Mode(int offset, byte length) {
+                var mode = new byte[length];
+                mode[offset + 4] = length;
+                mode[offset + 8] = 3;
+                mode[offset + 12] = 1;
+                mode[offset + 14] = 9;
+                return mode;
+            }
+            Record(235, 190, 11, 0, Mode(32, 156));
             Record(236, 191, 11, 0, new byte[66]);
             Record(305, 452, 1, 1, new byte[1]);
             Record(395, 564, 1, 1, new byte[1]);
-            Record(419, 679, 11, 0, new byte[5428]);
+            Record(419, 679, 11, 0, Mode(64, 220));
             Record(420, 680, 11, 0, new byte[124]);
             writer.Write(255);
             writer.Write((short)2);

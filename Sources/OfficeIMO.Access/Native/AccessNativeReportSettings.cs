@@ -126,7 +126,7 @@ namespace OfficeIMO.Access {
             var unicode = Property(report, 419, 679);
             bool compactBound = report is { ExtendedCompact: true, IncludesDelta: false, RecordSource: not null };
             if (ansi == null || (compactBound ? unicode != null : unicode == null))
-                throw new NotSupportedException("Expected one ANSI mode on a bound compact report or paired modes on an unbound report.");
+                throw new NotSupportedException("Expected one ANSI mode on a bound compact report or paired modes on a supported desktop report.");
 
             // Merged properties retain offsets relative to their original streams.
             var result = (byte[])blob.Clone();

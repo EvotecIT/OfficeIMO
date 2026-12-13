@@ -10,6 +10,16 @@ namespace OfficeIMO.Access {
             CultureInfo culture, DateTime asOf, AccessReportPageSettings settings, CancellationToken cancellationToken = default) {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             var sections = Evaluate(recordSource, rows, culture, asOf, cancellationToken);
+            var (capacity, width, height) = MeasurePage(settings);
+            var inputs = new AccessExpressionContext(culture, asOf);
+            var bodies = settings.Columns is AccessReportColumns columns
+                ? PlaceColumns(MeasureGroups(sections, capacity, columns), settings, columns, width, height, cancellationToken)
+                : Place(MeasureGroups(sections, capacity), settings, cancellationToken);
+            return CompletePages(bodies, settings, inputs, cancellationToken);
+        }
+
+        // Validate print edits and pagination against the same section and cell bounds.
+        internal (int Capacity, int Width, int Height) MeasurePage(AccessReportPageSettings settings) {
             if (Definition.Width!.Value > settings.Width - settings.LeftMargin - settings.RightMargin)
                 throw new ArgumentException("The report is wider than the printable area.", nameof(settings));
             int capacity = settings.Height - settings.TopMargin - settings.BottomMargin -
@@ -18,11 +28,14 @@ namespace OfficeIMO.Access {
                 (settings.Columns == null || pair.Key != AccessSection.Detail) && pair.Value.Height!.Value > capacity))
                 throw new ArgumentException("Each report section must fit between the page header and footer.", nameof(settings));
 
-            var inputs = new AccessExpressionContext(culture, asOf);
-            var bodies = settings.Columns is AccessReportColumns columns
-                ? PaginateColumns(sections, settings, columns, capacity, cancellationToken)
-                : Place(MeasureGroups(sections, capacity), settings, cancellationToken);
-            return CompletePages(bodies, settings, inputs, cancellationToken);
+            if (settings.Columns is not AccessReportColumns columns)
+                return (capacity, Definition.Width.Value, _sections[AccessSection.Detail].Height!.Value);
+            var (width, height) = columns.Measure(_sections[AccessSection.Detail], Definition.Width!.Value, settings, capacity);
+            if (columns.Order == AccessReportColumnOrder.DownThenAcross &&
+                _sections.Where(p => p.Key is AccessSection.GroupHeader or AccessSection.GroupFooter)
+                    .Any(p => p.Value.Children.Any(c => c.Left + c.Width > width)))
+                throw new ArgumentException("Group controls must fit within a column.", nameof(settings));
+            return (capacity, width, height);
         }
 
         // Fixed-height page bands reserve space during layout. Resolve their values

@@ -599,9 +599,9 @@ The parameterless `report.ReadPageSettings()` also reads the saved grid. The ove
 
 ### Save margins and columns
 
-Use `report.SetPaperSize(AccessPaperSize.Letter)` to switch a supported desktop label report to US Letter. This changes the paper code and any active standard printer form name together. It keeps the orientation, margins and column layout. The report must fit the new sheet. A custom printer form or explicit dimensions prevent the change.
+Use `report.SetPaperSize(AccessPaperSize.Letter)` to switch a supported desktop report to US Letter. This changes the paper code and any active standard printer form name together. It keeps the orientation, margins and column layout. The report must fit the new sheet. A custom printer form or explicit dimensions prevent the change.
 
-Use `SetPageOrientation` on an unbound Jet 4 or ACE 12 desktop label report with both saved printer modes. A compact Jet 4 label report bound to a local table can also use its single ANSI printer mode, including when its class has [supported handlers](SUPPORT.md#native-vba-persistence). The method keeps the paper size, named margins and column settings. It rejects a change that would clip a section. Read the updated dimensions before making further layout changes.
+Use `SetPageOrientation` on an unbound Jet 4 or ACE 12 desktop label report or a supported table-bound report with an expanded text box template and both saved printer modes. A compact Jet 4 label report bound to a local table can also use its single ANSI printer mode, including when its class has [supported handlers](SUPPORT.md#native-vba-persistence). The method keeps the paper size, named margins and column settings. It rejects a change that would clip a section. Read the updated dimensions before making further layout changes.
 
 ```csharp
 using var database = AccessDocument.Load("objects-ace12.accdb");
@@ -611,7 +611,7 @@ var page = report.CreateUnboundReportPage(report.ReadPageSettings());
 database.Save("landscape.accdb");
 ```
 
-On a Jet 4 or ACE 12 desktop report with an existing print record, paired page sections and static labels, `SetPageSettings` updates margins and columns while retaining the saved printer, paper size and orientation. For example, the Jet 4 designer sample fits two columns with explicit cell dimensions.
+On a supported Jet 4 or ACE 12 desktop report, `SetPageSettings` updates margins and columns while retaining the saved printer, paper size and orientation. This includes [expanded table-bound layouts](SUPPORT.md#report-section-evaluation) with text boxes and grouped totals. For example, the Jet 4 designer sample fits two columns with explicit cell dimensions.
 
 ```csharp
 using var database = AccessDocument.Load("designer-jet4.mdb");

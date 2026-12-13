@@ -1,15 +1,5 @@
 namespace OfficeIMO.Access {
     public sealed partial class AccessReportPlan {
-        private IEnumerable<PageContents> PaginateColumns(IEnumerable<AccessReportSection> sections,
-            AccessReportPageSettings settings, AccessReportColumns columns, int capacity, CancellationToken cancellation) {
-            var (width, height) = columns.Measure(_sections[AccessSection.Detail], Definition.Width!.Value, settings, capacity);
-            if (columns.Order == AccessReportColumnOrder.DownThenAcross &&
-                _sections.Where(p => p.Key is AccessSection.GroupHeader or AccessSection.GroupFooter)
-                    .Any(p => p.Value.Children.Any(c => c.Left + c.Width > width)))
-                throw new ArgumentException("Group controls must fit within a column.", nameof(settings));
-            return PlaceColumns(MeasureGroups(sections, capacity, columns), settings, columns, width, height, cancellation);
-        }
-
         private IEnumerable<PageContents> PlaceColumns(
             IEnumerable<(AccessReportSection Section, int Required)> sections, AccessReportPageSettings settings,
             AccessReportColumns columns, int width, int height, CancellationToken cancellation) {

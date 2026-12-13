@@ -1,6 +1,10 @@
 namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
-        internal static byte[] SetPageSettings(byte[] blob, AccessDesignerNode definition, AccessReportPageSettings settings,
+        internal static bool HasReportTextBoxTemplate(AccessDesignerNode report) =>
+            report is { NativeKind: 151, ExtendedCompact: false, RecordSource: not null } &&
+            report.Children.FirstOrDefault()?.NativeKind == 109;
+
+        internal static byte[] SetPageSettings(AccessDesigner host, byte[] blob, AccessDesignerNode definition, AccessReportPageSettings settings,
             int limit, CancellationToken cancellation) {
             // Validate both printer modes on the complete tree. The Unicode mode can live in
             // BlobDelta, whose payload offsets must never be used to write the base stream.
@@ -8,7 +12,9 @@ namespace OfficeIMO.Access {
             var report = ReadReport(blob, limit, cancellation);
             if (settings.Width != saved.Width || settings.Height != saved.Height)
                 throw new NotSupportedException("Retain the saved paper size and orientation when editing margins or columns.");
-            ValidatePrintLayout(report, settings);
+            if (HasReportTextBoxTemplate(report))
+                host.PrepareReport(cancellationToken: cancellation).MeasurePage(settings);
+            else ValidatePrintLayout(report, settings);
             var result = (byte[])blob.Clone();
             AccessNativeReportSettings.Write(result, report, settings);
             return result;
@@ -18,11 +24,14 @@ namespace OfficeIMO.Access {
             int limit, CancellationToken cancellation) {
             // Validate the local source and retained control identities separately
             // from the print bounds. A bound report may carry class event bindings.
-            ReadDesktopLayout(host);
             var report = ReadReport(blob, limit, cancellation);
+            var plan = HasReportTextBoxTemplate(report) ? host.PrepareReport(cancellationToken: cancellation) : null;
+            if (plan == null) ReadDesktopLayout(host);
             var result = edit(blob, null, report);
             var updated = ReadReport(result, limit, cancellation);
-            ValidatePrintLayout(updated, AccessNativeReportSettings.Read(updated));
+            var settings = AccessNativeReportSettings.Read(updated);
+            if (plan != null) plan.MeasurePage(settings);
+            else ValidatePrintLayout(updated, settings);
             return result;
         }
 
