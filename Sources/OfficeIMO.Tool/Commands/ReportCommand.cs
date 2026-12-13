@@ -40,10 +40,10 @@ internal static class ReportCommand {
             if (options.DataPath != null && !File.Exists(options.DataPath)) throw new FileNotFoundException("The data file was not found.");
             if (keyFile != null) {
                 if (!File.Exists(keyFile)) throw new FileNotFoundException("The format key file was not found.");
-                options.CrystalFormatKey = OfficeReportExportResult.ReadFormatKey(keyFile);
+                options.Crystal.FormatKey = OfficeReportExportResult.ReadFormatKey(keyFile);
             }
             if (!export) {
-                var inspection = OfficeReportInspection.Inspect(input, options.CrystalFormatKey, cancellationToken: token);
+                var inspection = OfficeReportInspection.Inspect(input, options.Crystal.FormatKey, cancellationToken: token);
                 await output.WriteLineAsync(AgentJson.Serialize(inspection)).ConfigureAwait(false);
                 return (int)OfficeImoToolExitCode.Success;
             }
@@ -81,7 +81,7 @@ internal static class ReportCommand {
         for (int index = 0; index < args.Length; index++) {
             string name = args[index];
             if (!export && name != "--format-key-file") return false;
-            if (name == "--saved-data") { options.UseSavedData = true; continue; }
+            if (name == "--saved-data") { options.Crystal.UseSavedData = true; continue; }
             if (name == "--require-no-loss") { options.LossPolicy = OfficeLossPolicy.Fail; continue; }
             if (name == "--force") { options.FileConflict = OfficeFileConflictPolicy.Replace; continue; }
             if (++index >= args.Length) return false;

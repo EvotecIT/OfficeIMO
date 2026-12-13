@@ -1,12 +1,15 @@
+using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Html;
 
 namespace OfficeIMO.Workflows;
 
 /// <summary>The rows, parameter values and output choices for exporting a report file.</summary>
-public sealed class OfficeReportExportOptions {
+public sealed class OfficeReportExportOptions : OfficeOutputOptions {
     /// <summary>New settings with lower size limits for reports and data from outside sources. Change them freely.</summary>
-    public static OfficeReportExportOptions UntrustedDefaults => new() { UseUntrustedLimits = true };
+    public static OfficeReportExportOptions UntrustedDefaults => new() {
+        Crystal = CrystalReportLoadOptions.UntrustedDefaults, UseUntrustedLimits = true
+    };
 
     /// <summary>Gets or sets a JSON file with the rows, and optionally the parameter values.</summary>
     /// <remarks>
@@ -22,11 +25,8 @@ public sealed class OfficeReportExportOptions {
     /// <summary>Gets or sets the parameter values by name. Text is converted to the parameter type with invariant formatting.</summary>
     public IReadOnlyDictionary<string, object?>? Parameters { get; set; }
 
-    /// <summary>Gets or sets whether a Crystal report uses the rows saved in the file. Needs <see cref="CrystalFormatKey"/>.</summary>
-    public bool UseSavedData { get; set; }
-
-    /// <summary>Gets or sets the 16-byte key that decrypts encrypted Crystal reports. OfficeIMO does not include it.</summary>
-    public byte[]? CrystalFormatKey { get; set; }
+    /// <summary>Gets the settings for Crystal reports, including the format key and whether to use the saved rows. RDL and RDLC files accept only the defaults for those two.</summary>
+    public CrystalReportLoadOptions Crystal { get; private set; } = new();
 
     /// <summary>Gets or sets the dataset written to a CSV file. Required when the report has several.</summary>
     public string? DatasetName { get; set; }
@@ -37,14 +37,33 @@ public sealed class OfficeReportExportOptions {
     /// <summary>Gets or sets whether an HTML file keeps the report pages or adapts to the window.</summary>
     public ReportHtmlLayout HtmlLayout { get; set; }
 
-    /// <summary>Gets or sets whether differences from the report fail the export or are listed in the result.</summary>
-    public OfficeLossPolicy LossPolicy { get; set; } = OfficeLossPolicy.Report;
-
-    /// <summary>Gets or sets what happens when the destination exists.</summary>
-    public OfficeFileConflictPolicy FileConflict { get; set; }
-
     /// <summary>Gets or sets a check that runs before rendering and again before the file is published.</summary>
     public IOfficePublicationGuard? PublicationGuard { get; set; }
 
     internal bool UseUntrustedLimits { get; private set; }
+
+    /// <summary>Creates an independent copy of these settings. The rows and parameter values are shared, not copied.</summary>
+    public OfficeReportExportOptions Clone() => (OfficeReportExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new OfficeReportExportOptions {
+            DataPath = DataPath, Data = Data, Parameters = Parameters, Crystal = Crystal.Clone(), DatasetName = DatasetName,
+            ExcelLayout = ExcelLayout, HtmlLayout = HtmlLayout, PublicationGuard = PublicationGuard, UseUntrustedLimits = UseUntrustedLimits
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        if (!Enum.IsDefined(ExcelLayout)) throw new ArgumentOutOfRangeException(nameof(ExcelLayout));
+        if (!Enum.IsDefined(HtmlLayout)) throw new ArgumentOutOfRangeException(nameof(HtmlLayout));
+    }
+
+    internal static OfficeReportExportOptions CreateEffective(OfficeReportExportOptions? options) {
+        var effective = options?.Clone() ?? new OfficeReportExportOptions();
+        effective.Validate();
+        return effective;
+    }
 }

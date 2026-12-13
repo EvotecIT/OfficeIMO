@@ -64,7 +64,7 @@ The JSON file holds one array of rows per dataset, with the report's own field n
 }
 ```
 
-Write numbers with a decimal point and dates as `2026-01-31` or `2026-01-31T18:30:00`. A date keeps the time as written, whatever its offset. Set `Data` to pass rows from code, and `Parameters` for report parameters. For a Crystal report, `UseSavedData` uses the rows stored in the file and `CrystalFormatKey` decrypts it; [the Crystal README](../OfficeIMO.Reporting.Crystal/README.md#the-format-key) explains the key. No query ever runs.
+Write numbers with a decimal point and dates as `2026-01-31` or `2026-01-31T18:30:00`. A date keeps the time as written, whatever its offset. Set `Data` to pass rows from code, and `Parameters` for report parameters. For a Crystal report, `Crystal.UseSavedData` uses the rows stored in the file and `Crystal.FormatKey` decrypts it; [the Crystal README](../OfficeIMO.Reporting.Crystal/README.md#the-format-key) explains the key. No query ever runs.
 
 `OfficeReportInspection.Inspect` checks which outputs a report supports without running it:
 

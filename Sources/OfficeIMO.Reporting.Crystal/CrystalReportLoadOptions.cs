@@ -52,6 +52,12 @@ public sealed class CrystalReportLoadOptions {
     /// <summary>Gets or sets whether fonts built into a printer may be replaced with similar ones. Each replacement is reported as a difference.</summary>
     public bool SubstitutePrinterFonts { get; set; }
 
+    /// <summary>Creates an independent copy of these settings, including <see cref="Limits"/>.</summary>
+    public CrystalReportLoadOptions Clone() => new() {
+        FormatKey = _formatKey, UseSavedData = UseSavedData, Limits = Limits?.Clone(), DefaultMargin = DefaultMargin,
+        DefaultPaperSize = DefaultPaperSize, SubstitutePrinterFonts = SubstitutePrinterFonts
+    };
+
     internal int MarginTwips => checked((int)DefaultMargin.ToTwips());
 
     internal (int Width, int Height)? PaperTwips => DefaultPaperSize is { } size

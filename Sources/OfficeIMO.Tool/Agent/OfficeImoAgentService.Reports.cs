@@ -17,10 +17,10 @@ internal sealed partial class OfficeImoAgentService {
         var sources = new List<string> { _pathPolicy.ResolveInput(path) };
         var options = OfficeReportExportOptions.UntrustedDefaults;
         if (dataPath != null) sources.Add(options.DataPath = _pathPolicy.ResolveInput(dataPath));
-        options.CrystalFormatKey = ReadCrystalFormatKey(sources[0]);
+        options.Crystal.FormatKey = ReadCrystalFormatKey(sources[0]);
         options.Parameters = parameters?.ToDictionary(pair => pair.Key, pair => (object?)pair.Value, StringComparer.Ordinal);
         options.DatasetName = datasetName;
-        options.UseSavedData = useSavedData;
+        options.Crystal.UseSavedData = useSavedData;
         options.FileConflict = overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail;
         options.PublicationGuard = new ReportPublicationGuard(sources.ConvertAll(source => new AgentConversionPublicationGuard(_pathPolicy, source)));
         string output = _pathPolicy.ResolveOutput(outputPath);

@@ -17,7 +17,7 @@ internal static class OfficeReportInput {
         // The export happens now, with rows supplied for it. Saved rows keep their own unknown age.
         data.PrintDate = DateTimeOffset.Now;
         data.TimeZone = TimeZoneInfo.Local;
-        if (!options.UseSavedData) data.RefreshedAt = data.PrintDate;
+        if (!options.Crystal.UseSavedData) data.RefreshedAt = data.PrintDate;
         var budget = new Budget(data.MaxRows, data.MaxCells);
         if (options.DataPath is { } path) {
             if (!string.Equals(Path.GetExtension(path), ".json", StringComparison.OrdinalIgnoreCase))

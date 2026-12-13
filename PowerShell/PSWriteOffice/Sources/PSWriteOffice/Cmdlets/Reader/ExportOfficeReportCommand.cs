@@ -104,7 +104,7 @@ public sealed class ExportOfficeReportCommand : OfficeInputCmdlet {
         if (_inputs.Count == 0) return;
         if (OutputPath != null && _inputs.Count != 1) throw new PSArgumentException("OutputPath names one file. Use OutputDirectory for several reports.");
         var options = new OfficeReportExportOptions {
-            Data = Data == null ? null : ReadDatasets(Data), Parameters = ReadParameters(), UseSavedData = UseSavedData, CrystalFormatKey = FormatKey,
+            Data = Data == null ? null : ReadDatasets(Data), Parameters = ReadParameters(), Crystal = { UseSavedData = UseSavedData, FormatKey = FormatKey },
             DatasetName = DatasetName, ExcelLayout = ExcelLayout, HtmlLayout = HtmlLayout,
             LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report,
             FileConflict = NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace

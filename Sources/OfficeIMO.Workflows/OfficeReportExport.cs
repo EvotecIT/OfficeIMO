@@ -22,7 +22,8 @@ public static class OfficeReportExport {
     public static Task<OfficeConversionReport> ExportAsync(string reportPath, string destination, OfficeReportExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         if (!SupportsOutput(destination)) throw UnsupportedOutput();
-        foreach (string? source in new[] { reportPath, options?.DataPath }) {
+        options = OfficeReportExportOptions.CreateEffective(options);
+        foreach (string? source in new[] { reportPath, options.DataPath }) {
             if (source != null && OfficePathIdentity.AreEquivalent(source, destination))
                 throw new ArgumentException("The destination is also an input file. Choose another name.", nameof(destination));
         }
@@ -31,25 +32,18 @@ public static class OfficeReportExport {
 
     /// <summary>Loads a report and attaches its rows and parameter values, for a preview or for several exports.</summary>
     public static ReportDocument Load(string reportPath, OfficeReportExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options ??= new OfficeReportExportOptions();
+        options = OfficeReportExportOptions.CreateEffective(options);
         if (options.DataPath != null && options.Data != null)
             throw new ArgumentException("Use either a data file or rows, not both.", nameof(options));
         if (!OfficeReportInspection.Supports(reportPath)) throw new NotSupportedException("Expected an RPT, RDL or RDLC file.");
         bool crystal = OfficeReportInspection.IsCrystal(reportPath);
-        if (!crystal && (options.UseSavedData || options.CrystalFormatKey != null))
+        if (!crystal && (options.Crystal.UseSavedData || options.Crystal.FormatKey != null))
             throw new ArgumentException("Saved data and the format key apply to Crystal reports only.", nameof(options));
-        if (options.UseSavedData && (options.DataPath != null || options.Data != null))
+        if (options.Crystal.UseSavedData && (options.DataPath != null || options.Data != null))
             throw new ArgumentException("Use either the saved data or your own rows, not both.", nameof(options));
 
-        ReportDocument report;
-        if (crystal) {
-            var load = options.UseUntrustedLimits ? CrystalReportLoadOptions.UntrustedDefaults : new CrystalReportLoadOptions();
-            load.FormatKey = options.CrystalFormatKey;
-            load.UseSavedData = options.UseSavedData;
-            report = CrystalReport.Load(reportPath, load, cancellationToken);
-        } else {
-            report = RdlReport.Load(reportPath, options.UseUntrustedLimits ? RdlReportLoadOptions.UntrustedDefaults : null, cancellationToken);
-        }
+        var report = crystal ? CrystalReport.Load(reportPath, options.Crystal, cancellationToken)
+            : RdlReport.Load(reportPath, options.UseUntrustedLimits ? RdlReportLoadOptions.UntrustedDefaults : null, cancellationToken);
         return report.WithData(OfficeReportInput.Read(report, options, cancellationToken));
     }
 
@@ -57,7 +51,7 @@ public static class OfficeReportExport {
     public static async Task<OfficeConversionReport> SaveAsync(ReportDocument report, string destination, OfficeReportExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(report);
-        options ??= new OfficeReportExportOptions();
+        options = OfficeReportExportOptions.CreateEffective(options);
         if (!SupportsOutput(destination)) throw UnsupportedOutput();
         string path = Path.GetFullPath(destination);
         cancellationToken.ThrowIfCancellationRequested();
@@ -72,6 +66,8 @@ public static class OfficeReportExport {
             var conversion = await WriteAsync(report, temporary, FormatOf(path), options, cancellationToken).ConfigureAwait(false);
             string published = await OfficeFilePublisher.PublishAsync(temporary, path, options.FileConflict, options.PublicationGuard,
                 cancellationToken).ConfigureAwait(false);
+            options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, destinationPath: published,
+                completedBytes: new FileInfo(published).Length));
             return conversion.WithOutputPath(published);
         } finally {
             if (File.Exists(temporary)) File.Delete(temporary);
@@ -80,21 +76,30 @@ public static class OfficeReportExport {
 
     private static Task<OfficeConversionReport> WriteAsync(ReportDocument report, string path, string format, OfficeReportExportOptions options,
         CancellationToken token) => format switch {
-            "pdf" => report.SaveAsPdfAsync(path, options: new ReportPdfExportOptions { LossPolicy = options.LossPolicy }, cancellationToken: token),
-            "xlsx" => report.SaveAsExcelAsync(path, options: new ReportExcelExportOptions {
-                LossPolicy = options.LossPolicy, Layout = options.ExcelLayout
-            }, cancellationToken: token),
-            "docx" => report.SaveAsWordAsync(path, options: new ReportWordExportOptions { LossPolicy = options.LossPolicy }, cancellationToken: token),
-            "html" => report.SaveAsHtmlAsync(path, options: new ReportHtmlExportOptions {
-                LossPolicy = options.LossPolicy, Layout = options.HtmlLayout
-            }, cancellationToken: token),
-            "rtf" => report.SaveAsRtfAsync(path, options: new ReportRtfExportOptions { LossPolicy = options.LossPolicy }, cancellationToken: token),
-            "csv" => report.SaveAsCsvAsync(path, options: new ReportCsvExportOptions {
-                LossPolicy = options.LossPolicy, DatasetName = options.DatasetName
-            }, cancellationToken: token),
-            "json" => report.SaveAsJsonAsync(path, options: new ReportDataExportOptions { LossPolicy = options.LossPolicy }, cancellationToken: token),
-            _ => report.SaveAsXmlAsync(path, options: new ReportDataExportOptions { LossPolicy = options.LossPolicy }, cancellationToken: token)
+            "pdf" => report.SaveAsPdfAsync(path, options: Shared(new ReportPdfExportOptions(), options), cancellationToken: token),
+            "xlsx" => report.SaveAsExcelAsync(path, options: Shared(new ReportExcelExportOptions { Layout = options.ExcelLayout }, options), cancellationToken: token),
+            "docx" => report.SaveAsWordAsync(path, options: Shared(new ReportWordExportOptions(), options), cancellationToken: token),
+            "html" => report.SaveAsHtmlAsync(path, options: Shared(new ReportHtmlExportOptions { Layout = options.HtmlLayout }, options), cancellationToken: token),
+            "rtf" => report.SaveAsRtfAsync(path, options: Shared(new ReportRtfExportOptions(), options), cancellationToken: token),
+            "csv" => report.SaveAsCsvAsync(path, options: Shared(new ReportCsvExportOptions { DatasetName = options.DatasetName }, options), cancellationToken: token),
+            "json" => report.SaveAsJsonAsync(path, options: Shared(new ReportDataExportOptions(), options), cancellationToken: token),
+            _ => report.SaveAsXmlAsync(path, options: Shared(new ReportDataExportOptions(), options), cancellationToken: token)
         };
+
+    // The format writes a temporary file, so only its rendering step is reported; the published file is reported by SaveAsync.
+    private static T Shared<T>(T target, OfficeReportExportOptions source) where T : OfficeOutputOptions {
+        target.LossPolicy = source.LossPolicy;
+        target.Culture = source.Culture;
+        target.MaxOutputBytes = source.MaxOutputBytes;
+        target.Progress = source.Progress == null ? null : new RenderingProgress(source.Progress);
+        return target;
+    }
+
+    private sealed class RenderingProgress(IProgress<OfficeProgress> target) : IProgress<OfficeProgress> {
+        public void Report(OfficeProgress value) {
+            if (value.Stage == OfficeProgressStage.Rendering) target.Report(value);
+        }
+    }
 
     private static string FormatOf(string path) {
         string extension = Path.GetExtension(path).TrimStart('.').ToLowerInvariant();

@@ -5,6 +5,7 @@ OfficeIMO.Reporting.Crystal.CrystalFormula.Expression.get -> string!
 OfficeIMO.Reporting.Crystal.CrystalFormula.Name.get -> string!
 OfficeIMO.Reporting.Crystal.CrystalReport
 OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.Clone() -> OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions!
 OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.CrystalReportLoadOptions() -> void
 OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.DefaultMargin.get -> OfficeIMO.OfficeLength
 OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.DefaultMargin.set -> void
