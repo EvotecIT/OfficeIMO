@@ -33,7 +33,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         CancellationToken cancellationToken = default) {
         ExcelOpenDocumentConversionOptions effective = ExcelOpenDocumentConversionOptions.CreateEffective(options);
         using OdsDocument value = source.ToOpenDocument(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, value.ToBytes(), effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.ToBytes(new OdfSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
     }
 
     /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
@@ -41,7 +41,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         CancellationToken cancellationToken = default) {
         ExcelOpenDocumentConversionOptions effective = ExcelOpenDocumentConversionOptions.CreateEffective(options);
         using OdsDocument value = source.ToOpenDocument(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, value.ToBytes(), effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Encode(report, () => value.ToBytes(new OdfSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the converted output to a path and returns the conversion report.</summary>
@@ -51,7 +51,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         ExcelOpenDocumentConversionOptions effective = ExcelOpenDocumentConversionOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
             using OdsDocument value = source.ToOpenDocument(effective, out OfficeConversionReport converted, cancellationToken);
-            return (value.ToBytes(), converted);
+            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes(new OdfSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), converted);
         }, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
@@ -63,7 +63,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         ExcelOpenDocumentConversionOptions effective = ExcelOpenDocumentConversionOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
             using OdsDocument value = source.ToOpenDocument(effective, out OfficeConversionReport converted, cancellationToken);
-            return (value.ToBytes(), converted);
+            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes(new OdfSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), converted);
         }, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
@@ -96,7 +96,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         CancellationToken cancellationToken = default) {
         ExcelOpenDocumentConversionOptions effective = ExcelOpenDocumentConversionOptions.CreateEffective(options);
         using ExcelDocument value = source.ToExcel(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, value.ToBytes(), effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.ToBytes(new ExcelSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
     }
 
     /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
@@ -104,7 +104,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         CancellationToken cancellationToken = default) {
         ExcelOpenDocumentConversionOptions effective = ExcelOpenDocumentConversionOptions.CreateEffective(options);
         using ExcelDocument value = source.ToExcel(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, value.ToBytes(), effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Encode(report, () => value.ToBytes(new ExcelSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the converted output to a path and returns the conversion report.</summary>
@@ -114,7 +114,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         ExcelOpenDocumentConversionOptions effective = ExcelOpenDocumentConversionOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
             using ExcelDocument value = source.ToExcel(effective, out OfficeConversionReport converted, cancellationToken);
-            return (value.ToBytes(), converted);
+            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes(new ExcelSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), converted);
         }, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
@@ -126,7 +126,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         ExcelOpenDocumentConversionOptions effective = ExcelOpenDocumentConversionOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
             using ExcelDocument value = source.ToExcel(effective, out OfficeConversionReport converted, cancellationToken);
-            return (value.ToBytes(), converted);
+            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes(new ExcelSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), converted);
         }, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }

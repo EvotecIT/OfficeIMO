@@ -37,17 +37,24 @@ internal static class OfficeOutputBytes {
     /// Encodes <paramref name="text"/>. Under <see cref="OfficeLossPolicy.Fail"/> a character the encoding cannot represent
     /// throws instead of becoming a replacement character.
     /// </summary>
-    internal static byte[] Encode(string text, System.Text.Encoding encoding, OfficeOutputOptions options, string format) {
-        if (options.LossPolicy != OfficeLossPolicy.Fail) return encoding.GetBytes(text);
+    internal static byte[] Encode(string text, System.Text.Encoding encoding, OfficeOutputOptions options, string format) =>
+        Encode(text, encoding, options, format, out _);
+
+    /// <summary>
+    /// Encodes <paramref name="text"/> and returns the finding for characters the encoding replaced, or null when it wrote them all.
+    /// </summary>
+    internal static byte[] Encode(string text, System.Text.Encoding encoding, OfficeOutputOptions options, string format, out OfficeDiagnostic? loss) {
+        loss = null;
         var strict = (System.Text.Encoding)encoding.Clone();
         strict.EncoderFallback = System.Text.EncoderFallback.ExceptionFallback;
         try {
             return strict.GetBytes(text);
         } catch (System.Text.EncoderFallbackException) {
-            var diagnostic = new OfficeDiagnostic(OfficeDiagnosticCodes.ContentOmitted, OfficeDiagnosticSeverity.Warning,
+            loss = new OfficeDiagnostic(OfficeDiagnosticCodes.ContentOmitted, OfficeDiagnosticSeverity.Warning,
                 "The " + encoding.WebName + " encoding cannot represent every character of the document.", "Encoding", format, OfficeConversionLossKind.Omission);
-            new OfficeConversionReport(format, format, diagnostics: new List<OfficeDiagnostic> { diagnostic }).ThrowIfLoss();
-            throw;
+            if (options.LossPolicy == OfficeLossPolicy.Fail)
+                new OfficeConversionReport(format, format, diagnostics: new List<OfficeDiagnostic> { loss }).ThrowIfLoss();
+            return encoding.GetBytes(text);
         }
     }
 

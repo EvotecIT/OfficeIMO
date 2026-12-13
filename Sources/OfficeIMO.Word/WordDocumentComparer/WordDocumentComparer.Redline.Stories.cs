@@ -121,6 +121,19 @@ namespace OfficeIMO.Word {
             }
 
             internal static RedlineStories? Active => ActiveStories.Value;
+            internal BoxMoves Boxes { get; } = new();
+
+            // The word diff may already have reserved a deleted note inside the
+            // new shape. Its only reference must live on the restored body text.
+            internal void ReleaseBoxNotes(List<OfficeXmlNode> boxes) {
+                foreach (var box in boxes) {
+                    foreach (var reference in box.DescendantElements(excludeUnknownContent: false).ToList()) {
+                        if (reference.NamespaceId != W || !_notes.TryGetValue(reference.LocalName, out var notes) ||
+                            !HasAncestorW(reference, "del") || !notes.Release(GetNoteId(reference))) continue;
+                        reference.Remove();
+                    }
+                }
+            }
 
             /// <summary>The redline being written.</summary>
             internal WordPackageView Target => _target;
@@ -932,6 +945,13 @@ namespace OfficeIMO.Word {
                     _nextId = highest + 1;
                 }
 
+                internal bool Release(long? reservedId) {
+                    int index = _reserved.FindIndex(item => item.Id == reservedId);
+                    if (index < 0 || GetNoteId(_reserved[index].Note) is not long id) return false;
+                    _reserved.RemoveAt(index);
+                    return _reservedSourceIds.Remove(id);
+                }
+
                 internal string? Reserve(long? sourceId) {
                     if (_targetMain == null || sourceId is not long id || _targetNotes.Contains(id) ||
                         !_sourceNotes.TryGetValue(id, out OfficeXmlNode note) || !_reservedSourceIds.Add(id)) {
@@ -968,7 +988,7 @@ namespace OfficeIMO.Word {
         /// <summary>The section properties of a document in order: each section break's, then the body's last.</summary>
         private static List<OfficeXmlNode> GetSections(WordPartView mainPart) =>
             DescendantsW(DocumentRoot(mainPart), "sectPr")
-                .Where(section => section.Parent.Is(W, "body") || section.Parent.Is(W, "pPr") && section.Parent.Parent.Is(W, "p"))
+                .Where(section => IsBodySibling(section) || section.Parent.Is(W, "pPr") && section.Parent.Parent.Is(W, "p"))
                 .ToList();
 
         /// <summary>The header or footer part of a type that a section references itself, or null when it shows an earlier section's.</summary>

@@ -36,8 +36,9 @@ public static class OfficeMarkupPowerPointConverterExtensions {
     /// <summary>Writes the converted presentation to a path and returns its report.</summary>
     public static OfficeConversionReport SaveAsPowerPoint(this OfficeMarkupDocument document, string path, MarkupPowerPointExportOptions? options = null,
         CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         MarkupPowerPointExportOptions effective = MarkupPowerPointExportOptions.CreateEffective(options);
-        var (bytes, report) = Encode(document, effective, cancellationToken);
+        var (bytes, report) = Encode(document, path, effective, cancellationToken);
         return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
     }
 
@@ -45,7 +46,7 @@ public static class OfficeMarkupPowerPointConverterExtensions {
     public static OfficeConversionReport SaveAsPowerPoint(this OfficeMarkupDocument document, Stream stream, MarkupPowerPointExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         MarkupPowerPointExportOptions effective = MarkupPowerPointExportOptions.CreateEffective(options);
-        var (bytes, report) = Encode(document, effective, cancellationToken);
+        var (bytes, report) = Encode(document, null, effective, cancellationToken);
         return OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
     }
 
@@ -53,8 +54,9 @@ public static class OfficeMarkupPowerPointConverterExtensions {
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(this OfficeMarkupDocument document, string path,
         MarkupPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         MarkupPowerPointExportOptions effective = MarkupPowerPointExportOptions.CreateEffective(options);
-        var (bytes, report) = await Task.Run(() => Encode(document, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        var (bytes, report) = await Task.Run(() => Encode(document, path, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
@@ -63,15 +65,17 @@ public static class OfficeMarkupPowerPointConverterExtensions {
     public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(this OfficeMarkupDocument document, Stream stream,
         MarkupPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) {
         MarkupPowerPointExportOptions effective = MarkupPowerPointExportOptions.CreateEffective(options);
-        var (bytes, report) = await Task.Run(() => Encode(document, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        var (bytes, report) = await Task.Run(() => Encode(document, null, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
-    private static (byte[] Bytes, OfficeConversionReport Report) Encode(OfficeMarkupDocument document, MarkupPowerPointExportOptions effective,
-        CancellationToken cancellationToken) {
+    // A path selects the presentation type by its extension, as a PowerPoint save does; a stream receives a PPTX.
+    private static (byte[] Bytes, OfficeConversionReport Report) Encode(OfficeMarkupDocument document, string? path,
+        MarkupPowerPointExportOptions effective, CancellationToken cancellationToken) {
         using PowerPointDocument value = document.ToPowerPoint(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        return (OfficeConversionOutput.Encode(report, () => value.ToBytes()), report);
+        var save = new PowerPointSaveOptions { MaxOutputBytes = effective.MaxOutputBytes };
+        return (OfficeConversionOutput.Encode(report, () => path == null ? value.ToBytes(save) : value.CreateUnifiedBytesForPath(path, save)), report);
     }
 
     private static IReadOnlyList<OfficeMarkupDiagnostic> CollectDiagnostics(

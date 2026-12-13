@@ -265,7 +265,7 @@ document.Save(path, new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Rep
 
 `WordOpenDocumentConversionOptions`, `ExcelOpenDocumentConversionOptions` and `PowerPointOpenDocumentConversionOptions` derive from `OfficeOutputOptions`, so saves honour `FileConflict` and `MaxOutputBytes`.
 
-- `OfficeLossPolicy.Report` stays the default. `Fail` rejects approximations too, as `ThrowOnAnyLoss` did. For the old `ThrowOnSkippedOrUnsupported`, keep `Report` and call `RequireNoSkippedOrUnsupported()` on the conversion report.
+- `OfficeLossPolicy.Report` stays the default. `Fail` rejects approximations too, as `ThrowOnAnyLoss` did. For the old `ThrowOnSkippedOrUnsupported`, keep `Report` and check the report the conversion returned: `(report as OdfConversionReport)?.RequireNoSkippedOrUnsupported()`.
 - A failed Draw conversion reports the losses of every page, not only the first page with a loss.
 
 | Before | After |

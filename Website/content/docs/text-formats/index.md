@@ -264,7 +264,7 @@ Limits: Mermaid diagrams in PowerPoint export need a caller-installed Mermaid CL
 
 ## Bibliography
 
-`OfficeIMO.Bibliography` holds citation data in one editable model with codecs for BibTeX, BibLaTeX, CSL JSON, RIS, PubMed NBIB/MEDLINE, and EndNote XML. An unchanged document writes back its original bytes; edited documents are written in deterministic canonical syntax. Every write returns a conversion report that marks fields as approximated or omitted, and `FailOnLoss` rejects lossy output. A managed CSL processor renders citations and bibliographies as text or HTML from styles you supply.
+`OfficeIMO.Bibliography` holds citation data in one editable model with codecs for BibTeX, BibLaTeX, CSL JSON, RIS, PubMed NBIB/MEDLINE, and EndNote XML. An unchanged document writes back its original bytes; edited documents are written in deterministic canonical syntax. Every write returns a conversion report that marks fields as approximated or omitted, and `LossPolicy = OfficeLossPolicy.Fail` rejects lossy output. A managed CSL processor renders citations and bibliographies as text or HTML from styles you supply.
 
 ```shell
 dotnet add package OfficeIMO.Bibliography

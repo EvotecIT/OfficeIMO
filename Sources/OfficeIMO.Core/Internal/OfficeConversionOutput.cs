@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Core.Internal;
 
@@ -16,11 +17,45 @@ internal static class OfficeConversionOutput {
         return value;
     }
 
+    /// <summary>Applies the call's loss policy and returns the value; a rejected disposable value is disposed.</summary>
+    internal static T Complete<T>(T value, OfficeConversionReport source, OfficeOutputOptions options, out OfficeConversionReport report) =>
+        Complete(value, source, options.LossPolicy == OfficeLossPolicy.Fail, out report);
+
+    /// <summary>Applies the loss policy and the output limit to converted text.</summary>
+    internal static string CompleteText(string value, OfficeConversionReport source, OfficeOutputOptions options, Encoding? encoding,
+        out OfficeConversionReport report) {
+        report = source;
+        if (options.LossPolicy == OfficeLossPolicy.Fail) source.ThrowIfLoss();
+        OfficeConversionFailures.Run(source, () => OfficeOutputBytes.Check(value, encoding, options));
+        return value;
+    }
+
     /// <summary>Encodes a converted value; when the writer refuses it, the exception keeps the conversion's own report.</summary>
     internal static byte[] Encode(OfficeConversionReport report, Func<byte[]> encode) {
         byte[] bytes = Array.Empty<byte>();
         OfficeConversionFailures.Run(report, () => bytes = encode());
         return bytes;
+    }
+
+    /// <summary>
+    /// Encodes a converted value and adds what the writer itself dropped, such as characters the encoding cannot represent,
+    /// to the conversion's report.
+    /// </summary>
+    internal static byte[] Encode(ref OfficeConversionReport report, Func<(byte[] Bytes, OfficeConversionReport Written)> encode) {
+        byte[] bytes = Array.Empty<byte>();
+        IReadOnlyList<OfficeDiagnostic> added = Array.Empty<OfficeDiagnostic>();
+        OfficeConversionFailures.Run(report, () => {
+            (bytes, OfficeConversionReport written) = encode();
+            added = written.Diagnostics;
+        });
+        report = report.WithAddedDiagnostics(added);
+        return bytes;
+    }
+
+    /// <summary>Lowers a save's output limit to the conversion's own, for a conversion whose result is saved by its format.</summary>
+    internal static T WithinLimit<T>(T save, OfficeOutputOptions conversion) where T : OfficeOutputOptions {
+        save.MaxOutputBytes = Math.Min(save.MaxOutputBytes, conversion.MaxOutputBytes);
+        return save;
     }
 
     internal static byte[] Text(string text, Encoding? encoding = null) => (encoding ?? Utf8NoBom).GetBytes(text);
@@ -58,12 +93,23 @@ internal static class OfficeConversionOutput {
         return report;
     }
 
-    /// <summary>Saves to a path within the call's output limit and file conflict policy.</summary>
+    /// <summary>
+    /// Saves to a path within the call's output limit and file conflict policy. The report names the written file, which under
+    /// <see cref="OfficeFileConflictPolicy.Rename"/> can be a numbered name.
+    /// </summary>
     internal static OfficeConversionReport Save(OfficeConversionReport report, string path, byte[] bytes, OfficeOutputOptions options,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string fullPath = Path.GetFullPath(path);
-        OfficeConversionFailures.Run(report, () => OfficeOutputBytes.ToPath(fullPath, bytes, options, cancellationToken));
+        OfficeConversionFailures.Run(report, () => {
+            if (options.FileConflict != OfficeFileConflictPolicy.Rename) {
+                OfficeOutputBytes.ToPath(fullPath, bytes, options, cancellationToken);
+                return;
+            }
+            OfficeOutputBytes.Check(bytes, options);
+            cancellationToken.ThrowIfCancellationRequested();
+            fullPath = OfficeImageExportPath.CommitAllBytes(fullPath, bytes, options.FileConflict);
+        });
         return WithPath(report, fullPath);
     }
 
@@ -79,7 +125,14 @@ internal static class OfficeConversionOutput {
         CancellationToken cancellationToken) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string fullPath = Path.GetFullPath(path);
-        await OfficeConversionFailures.RunAsync(report, () => OfficeOutputBytes.ToPathAsync(fullPath, bytes, options, cancellationToken)).ConfigureAwait(false);
+        await OfficeConversionFailures.RunAsync(report, async () => {
+            if (options.FileConflict != OfficeFileConflictPolicy.Rename) {
+                await OfficeOutputBytes.ToPathAsync(fullPath, bytes, options, cancellationToken).ConfigureAwait(false);
+                return;
+            }
+            OfficeOutputBytes.Check(bytes, options);
+            fullPath = await OfficeImageExportPath.CommitAllBytesAsync(fullPath, bytes, options.FileConflict, cancellationToken).ConfigureAwait(false);
+        }).ConfigureAwait(false);
         return WithPath(report, fullPath);
     }
 
