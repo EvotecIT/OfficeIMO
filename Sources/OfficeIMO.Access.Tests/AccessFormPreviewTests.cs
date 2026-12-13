@@ -254,7 +254,8 @@ namespace OfficeIMO.Access.Tests {
                 .CalculatedTextBox("Suffix", AccessExpression.Parse("=IIf(IsNull([Title]),\"missing\",Mid([Title],2))"), 2600, 0, 3600, 360);
             app.Forms.Add("Entry", layout);
             app.Reports.Add("Listing", layout.ReportSections(420, 420)
-                .CalculatedTextBox("Letters", AccessExpression.Parse("=Sum(Len(Trim([Title])))"), 0, 0, 2400, 360, AccessSection.ReportFooter));
+                .CalculatedTextBox("Letters", AccessExpression.Parse("=Sum(Len(Mid(Trim([Title]),2,3)))"), 0, 0, 2400, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("Ending", AccessExpression.Parse("=Max(Right([Title],2))"), 2600, 0, 2400, 360, AccessSection.ReportFooter));
             using var stream = new MemoryStream();
             app.Save(stream);
             stream.Position = 0;
@@ -263,7 +264,9 @@ namespace OfficeIMO.Access.Tests {
             var culture = CultureInfo.InvariantCulture;
             var sections = copy.Reports["Listing"].PrepareReport()
                 .Evaluate("Samples", new[] { row, new AccessRowValues { ["Title"] = null } }, culture, Clock).ToArray();
-            Assert.Equal(5d, sections.Single(section => section.Section == AccessSection.ReportFooter).Values["Letters"]);
+            var footer = sections.Single(section => section.Section == AccessSection.ReportFooter).Values;
+            Assert.Equal(3d, footer["Letters"]);
+            Assert.Equal("er", footer["Ending"]);
             var details = sections.Where(section => section.Section == AccessSection.Detail).ToArray();
             Assert.Equal("PAP", details[0].Values["Prefix"]);
             Assert.Equal("paper", details[0].Values["Suffix"]);

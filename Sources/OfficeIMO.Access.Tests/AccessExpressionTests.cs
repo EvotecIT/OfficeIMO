@@ -458,6 +458,11 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<NotSupportedException>(() => Evaluate("Min", "A", "Ł"));
             Assert.Equal(2, Evaluate("Count", "A", "Ł"));
             Assert.Equal("Ł", Evaluate("Last", "A", "Ł"));
+            Assert.Equal(2, Evaluate("Count", "", " "));
+            Assert.Equal(" ", Evaluate("Min", "", " "));
+            Assert.Null(Evaluate("Max", "", null));
+            Assert.Null(Evaluate("First", "", "x"));
+            Assert.Null(Evaluate("Last", "x", ""));
         }
 
         [Fact]
@@ -582,6 +587,8 @@ namespace OfficeIMO.Access.Tests {
         [Fact]
         public void CalculatedAggregatesFailOnMissingOrUnsafeInputs() {
             foreach (var invalid in new[] { "=Sum(Len(UCase([Title])))", "=Sum(Len(HostCall()))", "=Sum(Len(First([Title])))",
+                "=Sum(Left([Title],1))", "=Min(Mid([Title],0))", "=Last(Right([Title],-1))",
+                "=Count(Left([Title],[Width]))", "=Max(Mid([Title],1,2147483648))", "=Avg(Trim([Title]))",
                 "=Sum(DateDiff([Interval],[A],[B]))", "=Max(DatePart(\"invalid\",[A]))", "=Avg(Weekday([A],0))",
                 "=Sum(DateDiff(\"d\",[A],Now()))", "=Max(DatePart(\"ww\",[A],2,4))", "=Min(Weekday([A],[Rule]))",
                 "=Sum(Year(Now()))", "=Sum(Year(First([RecordedAt])))", "=Sum(Day([RecordedAt]+1))" })

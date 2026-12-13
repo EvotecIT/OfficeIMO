@@ -223,7 +223,7 @@ namespace OfficeIMO.Access {
             internal void Add(object? value) {
                 // Capture before skipping nulls. Never retain arbitrary objects supplied for Count.
                 _last = value switch {
-                    null or DBNull => null,
+                    null or DBNull or "" => null,
                     byte b => (int)b,
                     short n => (int)n,
                     bool flag => flag ? -1 : 0,
@@ -259,8 +259,10 @@ namespace OfficeIMO.Access {
                 if (value is not (int or byte or short or decimal)) {
                     Numeric = false;
                     if (TrackText && value is string textValue && AccessNativeWriter.SupportsReportText(textValue)) {
-                        var key = AccessNativeWriter.ReportTextKey(textValue);
+                        // DAO counts empty text but excludes it from both extrema.
                         TextCount++;
+                        if (textValue.Length == 0) return;
+                        var key = AccessNativeWriter.ReportTextKey(textValue);
                         if (_minimumKey == null || AccessNativeWriter.CompareBytes(key, _minimumKey) < 0) {
                             _minimumKey = key;
                             TextMinimum = textValue;

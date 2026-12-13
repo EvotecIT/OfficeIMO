@@ -174,7 +174,9 @@ namespace OfficeIMO.Access {
                         int argumentStart = _position;
                         var references = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         _argumentFields = references;
-                        var operand = Expression(1, depth + 1);
+                        bool text = StartsTextProjection();
+                        if (text && (statistic || function is "SUM" or "AVG")) throw Invalid();
+                        var operand = text ? AggregateText(depth + 1, function is "MIN" or "MAX") : Expression(1, depth + 1);
                         _argumentFields = null;
                         AggregateFields.UnionWith(references);
                         string argument = _source.Substring(argumentStart, _position - argumentStart).Trim();
@@ -220,8 +222,8 @@ namespace OfficeIMO.Access {
                 return _source.Substring(start, _position - start);
             }
 
-            // The aggregate consumes the numeric projection, not the underlying field.
-            private EvaluateNode AggregateInput(int depth, HashSet<string> requiredType) {
+            // Bind the input separately from the type of the projected result.
+            private EvaluateNode AggregateInput(int depth, HashSet<string> requiredType, bool ordered = false) {
                 CheckLimits(depth);
                 Require('[');
                 int start = _position;
@@ -229,6 +231,7 @@ namespace OfficeIMO.Access {
                 _reference?.Invoke(start, field);
                 AggregateFields.Add(field);
                 requiredType.Add(field);
+                if (ordered) OrderedFields.Add(field);
                 return context => context.Resolve(field);
             }
 
@@ -269,15 +272,41 @@ namespace OfficeIMO.Access {
                 }
             }
 
-            private EvaluateNode AggregateText(int depth) {
-                if (Peek() == '[') return AggregateInput(depth, TextFields);
+            private static bool IsTextProjection(string name) =>
+                name is "TRIM" or "LTRIM" or "RTRIM" or "LEFT" or "RIGHT" or "MID";
+
+            private bool StartsTextProjection() {
+                if (Peek() is not (>= 'a' and <= 'z' or >= 'A' and <= 'Z')) return false;
+                int start = _position;
+                string name = ReadName().ToUpperInvariant();
+                _position = start;
+                return IsTextProjection(name);
+            }
+
+            private EvaluateNode AggregateText(int depth, bool ordered = false) {
+                if (Peek() == '[') return AggregateInput(depth, TextFields, ordered);
                 CheckLimits(depth);
                 string name = ReadName().ToUpperInvariant();
-                if (name is not ("TRIM" or "LTRIM" or "RTRIM")) throw Invalid();
+                if (!IsTextProjection(name)) throw Invalid();
                 Require('(');
-                var value = AggregateText(depth + 1);
+                var arguments = new List<EvaluateNode> { AggregateText(depth + 1, ordered) };
+                if (name is "LEFT" or "RIGHT" or "MID") {
+                    Require(',');
+                    arguments.Add(SliceLiteral(depth + 1, name == "MID" ? 1 : 0));
+                    if (name == "MID" && Take(',')) arguments.Add(SliceLiteral(depth + 1, 0));
+                }
                 Require(')');
-                return Function(name, new List<EvaluateNode> { value });
+                return Function(name, arguments);
+            }
+
+            private EvaluateNode SliceLiteral(int depth, int minimum) {
+                CheckLimits(depth);
+                if (Peek() is not (>= '0' and <= '9')) throw Invalid();
+                int start = _position;
+                while (_position < _source.Length && _source[_position] is >= '0' and <= '9') _position++;
+                if (!int.TryParse(_source.Substring(start, _position - start), NumberStyles.None,
+                    CultureInfo.InvariantCulture, out int value) || value < minimum) throw Invalid();
+                return _ => value;
             }
 
             private string FieldName() {

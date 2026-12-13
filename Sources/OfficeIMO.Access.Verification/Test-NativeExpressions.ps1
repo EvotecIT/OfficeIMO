@@ -208,10 +208,15 @@ try {
         'Left(Trim([Title]),1) & "-" & [RowId]'
     )
     $textValues = Get-Content -LiteralPath (Join-Path $root 'text.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-    $lengthColumns = @(
+    $summaryColumns = @(
         'Sum(Len([Title]))', 'Avg(Len(Trim([Title])))', 'Count(Len([Title]))',
         'Min(Len([Title]))', 'Max(Len([Title]))', 'Sum(Len([Title])*[RowId])',
-        'Sum(Len(LTrim([Title])))', 'Sum(Len(RTrim([Title])))'
+        'Sum(Len(LTrim([Title])))', 'Sum(Len(RTrim([Title])))',
+        'Sum(Len(Mid(Trim([Title]),2,3)))', 'Avg(Len(Left([Title],3)))',
+        'Max(Len(Right([Title],3)))', 'Count(Mid([Title],2))',
+        'First(LTrim([Title]))', 'Last(Right(Trim([Title]),1))',
+        'Min(Left(Trim([Title]),0))', 'Max(Mid([Title],256))',
+        'Min(Mid([Title],8,1))', 'Max(Mid([Title],8,1))', 'Last([Title])'
     )
     $totals = Get-Content -LiteralPath (Join-Path $root 'text-totals.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     if (($totals.limit -join ',') -ne '0,1,2,12') { throw 'Incomplete text summary cases.' }
@@ -237,17 +242,21 @@ try {
             } finally { $cursor.Close() }
             foreach ($case in $totals) {
                 $limit = [int]$case.limit
-                $cursor = $database.OpenRecordset("SELECT $($lengthColumns -join ',') FROM TextSamples WHERE RowId <= $limit", 4)
+                $cursor = $database.OpenRecordset("SELECT $($summaryColumns -join ',') FROM TextSamples WHERE RowId <= $limit", 4)
                 try {
-                    if ($cursor.EOF -or $case.values.Count -ne $lengthColumns.Count -or $cursor.Fields.Count -ne $lengthColumns.Count) {
+                    if ($cursor.EOF -or $case.values.Count -ne $summaryColumns.Count -or $cursor.Fields.Count -ne $summaryColumns.Count) {
                         throw 'Incomplete text summaries.'
                     }
-                    for ($i = 0; $i -lt $lengthColumns.Count; $i++) {
+                    for ($i = 0; $i -lt $summaryColumns.Count; $i++) {
                         $observed = $cursor.Fields.Item($i).Value
                         $expected = $case.values[$i]
                         $matchesValue = if ($null -eq $expected.value) { $observed -is [DBNull] }
-                            else { $observed.GetType().Name -eq $expected.type -and $observed -eq $expected.value }
-                        if (!$matchesValue) { throw "$name limit $limit $($lengthColumns[$i]) differs from its expected value." }
+                            elseif ($expected.type -eq 'Double') {
+                                $observed -is [double] -and [BitConverter]::DoubleToInt64Bits($observed).ToString('X16') -ceq $expected.bits
+                            } elseif ($expected.type -eq 'String') {
+                                $observed -is [string] -and [string]::Equals($observed, $expected.value, [StringComparison]::Ordinal)
+                            } else { $observed.GetType().Name -eq $expected.type -and $observed -eq $expected.value }
+                        if (!$matchesValue) { throw "$name limit $limit $($summaryColumns[$i]) differs from its expected value." }
                     }
                 } finally { $cursor.Close() }
             }
@@ -269,7 +278,7 @@ try {
                     $cursor.MoveNext()
                 }
                 if (!$index -or $index -ne $textValues.Count) { throw 'Incomplete text comparison.' }
-                [ordered]@{ file = $name; rows = $index; expressions = $textColumns; values = $index * $textColumns.Count; summaries = $totals.Count * $lengthColumns.Count }
+                [ordered]@{ file = $name; rows = $index; expressions = $textColumns; values = $index * $textColumns.Count; summaries = $totals.Count * $summaryColumns.Count }
             } finally { $cursor.Close() }
         } finally { $database.Close() }
     }
