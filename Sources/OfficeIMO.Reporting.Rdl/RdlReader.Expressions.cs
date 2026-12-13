@@ -334,6 +334,8 @@ internal sealed partial class RdlReader {
             string pattern = ReadString();
             Expect(")");
             if (NamedFormats.Contains(pattern)) throw Unsupported();
+            // A precision such as D999999999 would produce that many characters.
+            if (pattern.Length > 3 && char.IsLetter(pattern[0]) && pattern.Skip(1).All(char.IsDigit)) throw Unsupported();
             return new RdlOperation(source, RdlOperator.Format, new[] { input }, pattern);
         }
 

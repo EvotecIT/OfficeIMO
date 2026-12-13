@@ -114,7 +114,22 @@ public sealed class ReportData {
         };
         var resolved = Resolve(datasets, requireAll: false).Tables;
         foreach (var dataset in datasets) {
-            if (dataset.SavedRows is null && resolved.TryGetValue(dataset.Name, out var table)) copy.Tables.Add(dataset.Name, table.Copy());
+            if (dataset.SavedRows is null && resolved.TryGetValue(dataset.Name, out var table)) copy.Tables.Add(dataset.Name, CopyRows(table, dataset));
+        }
+        return copy;
+    }
+
+    // Rows often carry more columns than the report reads, and the cell limit counts only the ones it does.
+    private static DataTable CopyRows(DataTable source, ReportDataset dataset) {
+        var read = new HashSet<string>(dataset.Fields.Values, StringComparer.Ordinal);
+        var columns = source.Columns.Cast<DataColumn>().Where(column => read.Contains(column.ColumnName)).ToArray();
+        var copy = new DataTable(source.TableName);
+        foreach (var column in columns) {
+            var added = copy.Columns.Add(column.ColumnName, column.DataType);
+            if (column.DataType == typeof(DateTime)) added.DateTimeMode = column.DateTimeMode;
+        }
+        foreach (DataRow row in source.Rows) {
+            if (row.RowState != DataRowState.Deleted) copy.Rows.Add(Array.ConvertAll(columns, column => row[column]));
         }
         return copy;
     }

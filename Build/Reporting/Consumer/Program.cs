@@ -28,8 +28,8 @@ using var rows = definition.CreateDataTable("Sales", new[] {
 });
 var culture = CultureInfo.GetCultureInfo("en-US");
 var report = definition.WithData(new ReportData(rows));
-if (report.CountPages() != 1) throw new InvalidDataException("Expected one regional sales page.");
-report.SaveAsPdf(sales + ".pdf", options: new ReportPdfExportOptions { Culture = culture });
+var pdf = report.SaveAsPdf(sales + ".pdf", options: new ReportPdfExportOptions { Culture = culture });
+if (pdf.ItemsWritten != 1) throw new InvalidDataException("Expected one regional sales page.");
 report.SaveAsExcel(sales + ".xlsx", options: new ReportExcelExportOptions { Culture = culture });
 report.SaveAsExcel(sales + ".layout.xlsx", options: new ReportExcelExportOptions { Culture = culture, Layout = ReportExcelLayout.Pages });
 report.SaveAsCsv(sales + ".csv", options: new ReportCsvExportOptions { Culture = culture });

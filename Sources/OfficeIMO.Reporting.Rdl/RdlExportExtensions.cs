@@ -62,6 +62,7 @@ public static class RdlExportExtensions {
         if (effective.LossPolicy == OfficeLossPolicy.Fail) conversion.ThrowIfLoss();
         OfficeBoundedDocumentSave.EnsureWithinLimit(bytes.LongLength, effective);
         effective.Progress?.Report(new OfficeProgress(OfficeProgressStage.Saving, 0, 1, destinationPath: path));
+        token.ThrowIfCancellationRequested();
         return (bytes, conversion, effective);
     }
 

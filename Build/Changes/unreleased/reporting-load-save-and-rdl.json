@@ -5,7 +5,7 @@
     "OfficeIMO.Reporting",
     "OfficeIMO.Reporting.Rdl"
   ],
-  "description": "RDL and RDLC reports render report parameters, page headers and footers, embedded pictures, and expressions with `IIf`, `&`, comparisons, `Format` and page numbers.",
+  "description": "Reports load and save in two calls, which replaces the preview compile, prepare and run steps. RDL and RDLC reports render report parameters, page headers and footers, embedded pictures, and expressions with `IIf`, `&`, comparisons, `Format` and page numbers.",
   "breaking": [
     "reporting/reporting-load-and-save"
   ]

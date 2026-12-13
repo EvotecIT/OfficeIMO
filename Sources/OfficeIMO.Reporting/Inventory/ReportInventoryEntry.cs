@@ -13,7 +13,7 @@ public enum ReportInventoryStatus {
     /// <summary>The report can be saved as this output with differences that the export reports.</summary>
     Approximate,
 
-    /// <summary>The report layout is fully supported for this output. Problems in the data itself can still stop an export.</summary>
+    /// <summary>The report uses only features this output supports. Data problems, or items that don't fit the page, can still stop an export.</summary>
     Supported
 }
 

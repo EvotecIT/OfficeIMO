@@ -16,6 +16,7 @@ internal static class ReportExporter {
         string destination = Path.GetFullPath(path);
         var (bytes, conversion) = Build(report, data, options, output, target, write, token);
         Saving(options, destination);
+        token.ThrowIfCancellationRequested();
         string written = OfficeImageExportPath.CommitAllBytes(destination, bytes, options.FileConflict);
         return Complete(options, conversion.WithOutputPath(written), bytes);
     }

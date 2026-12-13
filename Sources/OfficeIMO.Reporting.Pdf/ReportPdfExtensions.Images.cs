@@ -54,7 +54,7 @@ public static partial class ReportPdfExtensions {
         var pages = report.Pages;
         if (source.PageSelector is { } selector) {
             // Pages that are not exported stay in place but empty, so the selected ones keep their numbers.
-            var selected = new HashSet<int>(selector.Resolve(pages.Count));
+            var selected = new HashSet<int>(selector.Resolve(pages.Count, source.MaxOutputs));
             pages = pages.Select((page, index) => selected.Contains(index + 1) ? page
                 : page with { Items = Array.Empty<PlacedReportItem>() }).ToArray();
         }
@@ -83,6 +83,8 @@ public static partial class ReportPdfExtensions {
         bool needsItalic = text.Any(item => !item.Bold && item.Appearance.Italic);
         bool needsBoldItalic = text.Any(item => item.Bold && item.Appearance.Italic);
 
+        // Faces the caller registered for this family win over the installed ones.
+        if (options.Fonts.Faces.Any(face => string.Equals(face.FamilyName, "Helvetica", StringComparison.OrdinalIgnoreCase))) return true;
         foreach (string name in new[] { "Arial", "Liberation Sans", "Arimo" }) {
             token.ThrowIfCancellationRequested();
             if (!PdfEmbeddedFontFamily.TryFromSystem(name, out var family) || family is null) continue;

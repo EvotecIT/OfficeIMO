@@ -37,11 +37,22 @@ public sealed class RdlPageAndParameterTests {
     [InlineData("=\"open")]
     [InlineData("=9223372036854775808")]
     [InlineData("=Format(Parameters!From.Value, \"Short Date\")")]
+    [InlineData("=Format(1, \"D999999999\")")]
     public void AnExpressionOutsideTheProfileBlocksTheLayoutOnly(string expression) {
         var report = Load(body: Textbox("Text", expression));
 
         Assert.Equal("RDL_UNSUPPORTED", Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf)).Code);
         report.Compile(ReportOutputs.Csv);
+    }
+
+    [Fact]
+    public void AFooterHiddenOnTheFirstPageGrowsOnLaterPages() {
+        string lines = string.Join(" & vbCrLf & ", Enumerable.Repeat("\"x\"", 12));
+        var report = Load(Rows(), Band("PageFooter", Textbox("F", "=IIf(Globals!PageNumber = 1, \"x\", " + lines + ")", "<CanGrow>true</CanGrow>"), false, true));
+        var pages = Pages(report, Data(Enumerable.Range(0, 60).Cast<object>().ToArray()));
+
+        Assert.DoesNotContain(pages[0], text => text.Contains('x'));
+        Assert.Equal(12, Assert.Single(pages[1], text => text.Contains('x')).Count(letter => letter == 'x'));
     }
 
     [Fact]

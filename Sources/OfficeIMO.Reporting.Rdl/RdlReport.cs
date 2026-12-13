@@ -60,8 +60,8 @@ public static partial class RdlReport {
         ArgumentNullException.ThrowIfNull(source);
         options ??= new RdlReportLoadOptions();
         options.Validate();
-        // No supported encoding needs more than four bytes per character.
-        byte[] bytes = await OfficeStreamReader.ReadRemainingBytesAsync(source, cancellationToken, 4L * options.MaxInputCharacters).ConfigureAwait(false);
+        // No supported encoding needs more than four bytes per character, and none has a longer byte order mark.
+        byte[] bytes = await OfficeStreamReader.ReadRemainingBytesAsync(source, cancellationToken, 4L * options.MaxInputCharacters + 4).ConfigureAwait(false);
         using var buffer = new MemoryStream(bytes, writable: false);
         return Load(buffer, options, cancellationToken);
     }

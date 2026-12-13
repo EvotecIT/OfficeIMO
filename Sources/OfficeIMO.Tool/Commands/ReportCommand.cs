@@ -8,17 +8,22 @@ namespace OfficeIMO.Tool.Commands;
 
 internal static class ReportCommand {
     internal const string Usage = """
-        officeimo report inspect <input.rpt|rdl|rdlc> [--format-key-file <file>]
-        officeimo report export <input.rpt|rdl|rdlc> <output.pdf|xlsx|docx|html|rtf|csv|json|xml> [options]
-          --data <file.json>             Rows by dataset name, and optionally parameter values.
-          --parameter <name>=<value>     A report parameter. Repeat it for more parameters or more values.
-          --saved-data                   Use the rows saved in a Crystal report.
-          --format-key-file <file>       The 16-byte key for encrypted Crystal reports, as raw bytes or 32 hex digits.
-          --dataset <name>               The dataset written to a CSV file.
-          --excel-layout <data|pages>    Rows as tables (default) or one worksheet per page.
-          --html-layout <pages|responsive>
-          --require-no-loss              Fail instead of listing differences from the report.
-          --force                        Replace an existing output.
+        Usage:
+          officeimo report inspect <input.rpt|rdl|rdlc> [--format-key-file <file>]
+          officeimo report export <input.rpt|rdl|rdlc> <output.pdf|xlsx|docx|html|rtf|csv|json|xml>
+              [--data <file.json>] [--parameter <name>=<value>] [--saved-data] [--format-key-file <file>] [--dataset <name>]
+              [--excel-layout <data|pages>] [--html-layout <pages|responsive>] [--require-no-loss] [--force]
+
+        Options:
+          --data <file.json>                Rows by dataset name, and optionally parameter values.
+          --parameter <name>=<value>        A report parameter. Repeat it for more parameters or more values.
+          --saved-data                      Use the rows saved in a Crystal report.
+          --format-key-file <file>          The 16-byte key for encrypted Crystal reports, as raw bytes or 32 hex digits.
+          --dataset <name>                  The dataset written to a CSV file.
+          --excel-layout <data|pages>       Rows as tables (default) or one worksheet per page.
+          --html-layout <pages|responsive>  Report pages, or a layout that adapts to the window.
+          --require-no-loss                 Fail instead of listing differences from the report.
+          --force                           Replace an existing output.
         """;
 
     internal static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error, CancellationToken token) {

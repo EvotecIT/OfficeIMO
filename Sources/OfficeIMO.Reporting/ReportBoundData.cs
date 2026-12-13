@@ -17,6 +17,7 @@ internal sealed class ReportBoundData(ReportData data) {
         var evaluated = (output & ReportDocument.PaginatedOutputs) != 0 ? ReportDocument.PaginatedOutputs
             : (output & ReportDocument.FlowOutputs) != 0 ? ReportDocument.FlowOutputs : inputs;
         lock (_gate) {
+            token.ThrowIfCancellationRequested();
             if (!Equals(culture, _culture)) {
                 _prepared.Clear();
                 _results.Clear();
