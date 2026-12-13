@@ -141,6 +141,34 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void NumericReportControlsBindAndSummarizeReopenedCurrencyRows(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var table = model.Tables.Add("Adjustments");
+            table.Columns.Add("Amount", AccessDataType.Currency);
+            table.Columns.Add("Posted", AccessDataType.DateTime);
+            using var app = model.BuildApplication();
+            AccessDesign Layout() => new AccessDesign("Totals", 7200, 420).Bind(app.Tables["Adjustments"]);
+            var invalid = Layout().CalculatedTextBox("Bad", AccessExpression.Parse("=Int([Posted])"), 0, 0, 2000, 360);
+            Assert.Throws<NotSupportedException>(() => app.Reports.Add("Invalid", invalid));
+            app.Reports.Add("Listing", Layout().ReportSections(420, 420)
+                .CalculatedTextBox("Whole", AccessExpression.Parse("=Fix([Amount])"), 0, 0, 2000, 360)
+                .CalculatedTextBox("Gross", AccessExpression.Parse("=Sum(Abs([Amount]))"), 0, 0, 2000, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("Direction", AccessExpression.Parse("=Sum(Sgn(Int([Amount])))"), 2200, 0, 2000, 360, AccessSection.ReportFooter));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            var rows = new[] { new AccessRowValues { ["Amount"] = -0.75m }, new AccessRowValues { ["Amount"] = 2.5m } };
+            var sections = copy.Reports["Listing"].PrepareReport().Evaluate("Adjustments", rows, CultureInfo.InvariantCulture, Clock).ToArray();
+            Assert.Equal(new object?[] { 0m, 2m }, sections.Where(s => s.Section == AccessSection.Detail).Select(s => s.Values["Whole"]));
+            var footer = sections.Single(s => s.Section == AccessSection.ReportFooter);
+            Assert.Equal(3.25d, footer.Values["Gross"]);
+            Assert.Equal(0d, footer.Values["Direction"]);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void DatePartsBindToDateFieldsAndSummarizeReopenedReportRows(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var table = model.Tables.Add("Samples");

@@ -544,6 +544,42 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void NumericFunctionsPreserveCurrencyAndDistinguishFloorFromTruncation() {
+            var context = new AccessExpressionContext(CultureInfo.InvariantCulture, Clock, new AccessRowValues {
+                ["Cost"] = -2.125m, ["Reading"] = -1.75f, ["Flag"] = true, ["Missing"] = null,
+                ["Low"] = int.MinValue, ["Title"] = "2", ["Limit"] = -922337203685477.5808m
+            });
+            object? Evaluate(string source) => AccessExpression.Parse(source).Evaluate(context);
+            Assert.Equal(2.125d, Evaluate("=Abs([Cost])"));
+            Assert.Equal(2147483648d, Evaluate("=Abs([Low])"));
+            Assert.Equal(-2m, Evaluate("=Fix([Cost])"));
+            Assert.Equal(-3m, Evaluate("=Int([Cost])"));
+            Assert.Equal(-1d, Evaluate("=Fix([Reading])"));
+            Assert.Equal(-2d, Evaluate("=Int([Reading])"));
+            Assert.Equal(-1, Evaluate("=Sgn([Flag])"));
+            Assert.Equal(0, Evaluate("=Sgn(0)"));
+            Assert.Null(Evaluate("=Sgn(Abs(Int(Fix([Missing]))))"));
+            Assert.Throws<OverflowException>(() => Evaluate("=Int([Limit])"));
+            Assert.Throws<NotSupportedException>(() => Evaluate("=Abs([Title])"));
+        }
+
+        [Fact]
+        public void AggregateProjectionsSkipNullsAndCancelOppositeSignsToPositiveZero() {
+            var rows = new[] { new AccessRowValues { ["N"] = -2 }, new AccessRowValues { ["N"] = null },
+                new AccessRowValues { ["N"] = 8 } };
+            var expressions = new[] { "=Sum(Sgn([N]-5))", "=Avg(Sgn([N]-5))", "=Sum(Abs(Int([N]/3)))", "=Count(Fix([N]))" }
+                .Select(s => AccessExpression.Parse(s)).ToArray();
+            var scope = AccessAggregateScope.ForExpressions(expressions, rows);
+            var context = new AccessExpressionContext(CultureInfo.InvariantCulture, Clock, scope: scope);
+            foreach (var expression in expressions.Take(2))
+                Assert.Equal(0L, BitConverter.DoubleToInt64Bits(Assert.IsType<double>(expression.Evaluate(context))));
+            Assert.Equal(3d, expressions[2].Evaluate(context));
+            Assert.Equal(2, expressions[3].Evaluate(context));
+            Assert.Throws<FormatException>(() => AccessExpression.Parse("=Sum(Abs(First([N])))"));
+            Assert.Throws<FormatException>(() => AccessExpression.Parse("=Sum(Sgn(HostCall()))"));
+        }
+
+        [Fact]
         public void CalculatedAggregatesFailOnMissingOrUnsafeInputs() {
             foreach (var invalid in new[] { "=Sum(Len(UCase([Title])))", "=Sum(Len(HostCall()))", "=Sum(Len(First([Title])))",
                 "=Sum(DateDiff([Interval],[A],[B]))", "=Max(DatePart(\"invalid\",[A]))", "=Avg(Weekday([A],0))",

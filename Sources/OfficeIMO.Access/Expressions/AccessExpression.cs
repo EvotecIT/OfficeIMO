@@ -187,8 +187,23 @@ namespace OfficeIMO.Access {
             _ => throw new NotSupportedException("Format dates explicitly before concatenating.")
         };
 
+        private static object? NumericFunction(string function, object? operand) {
+            if (operand == null) return null;
+            var value = NumericOperand(operand);
+            if (value is not (int or double or decimal))
+                throw new NotSupportedException("Supply a number or Yes/No value.");
+            // DAO promotes Abs to Double even for Currency. Fix and Int preserve Currency.
+            if (function == "ABS") return Math.Abs(Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture));
+            if (function == "SGN") return value is double d ? Math.Sign(d) : Math.Sign(Amount(value));
+            if (value is int) return value;
+            if (value is double number) return function == "FIX" ? Math.Truncate(number) : Math.Floor(number);
+            return AccessCurrency.Require(function == "FIX" ? decimal.Truncate((decimal)value) : decimal.Floor((decimal)value));
+        }
+
         private static EvaluateNode Function(string name, List<EvaluateNode> args) {
-            switch (name.ToUpperInvariant(), args.Count) {
+            string function = name.ToUpperInvariant();
+            switch (function, args.Count) {
+                case ("ABS" or "FIX" or "INT" or "SGN", 1): return c => NumericFunction(function, args[0](c));
                 case ("DATE", 0): return c => c.AsOf.Date;
                 case ("NOW", 0): return c => c.AsOf;
                 case ("ISNULL", 1): return c => args[0](c) == null;

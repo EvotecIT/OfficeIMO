@@ -155,9 +155,12 @@ namespace OfficeIMO.Access {
                 "MAX" => summary.Maximum,
                 _ => throw new NotSupportedException()
             };
+            // Decimal can retain a negative sign after cancelling integer terms.
+            // DAO returns positive zero for both the sum and the average.
+            double integerTotal = summary.Total == 0 ? 0d : (double)summary.Total;
             return function switch {
-                "SUM" => (double)summary.Total,
-                "AVG" => (double)summary.Total / summary.Count,
+                "SUM" => integerTotal,
+                "AVG" => integerTotal / summary.Count,
                 "MIN" => (object)(int)summary.Minimum,
                 "MAX" => (int)summary.Maximum,
                 _ => throw new NotSupportedException()

@@ -568,6 +568,8 @@ var spread = AccessExpression.Parse("=StDevP([Units])").Evaluate(footer); // 3.5
 
 `First` and `Last` use the supplied row order and preserve Null at either end of a group or report. `Count(*)` includes the row containing Null. An aggregate without a supplied scope fails. An explicitly empty scope returns zero counts and Null for the other summaries. Use `=Min([RecordedAt])` and `=Max([RecordedAt])` for the lowest and highest Date/Time values in Access serial order, including the time of day. Pass wall-clock values with `DateTimeKind.Unspecified`. In reports, `=Count([ItemName])` skips Null text and `=Count([InStock])` counts both Yes and No.
 
+Use `=Sum(Abs([Actual]-[Target]))` to total absolute deviations across rows, or `=Sum(Sgn([Actual]-[Target]))` to count increases minus decreases. `Int` rounds down and `Fix` truncates toward zero, so `Int(-7/2)` returns -4 and `Fix(-7/2)` returns -3.
+
 Use `=Sum(DateDiff("n",[Departure],[Arrival]))` to total minute boundaries crossed on completed trips. Rows with either date missing contribute Null. For Monday-based weeks, `=Max(DatePart("ww",[Arrival],2,2))` returns the highest week number using the first four-day week rule. `=Sum(Weekday([Departure],2))` adds the weekday numbers from Monday (1) through Sunday (7). Supply these expressions to `AccessAggregateScope.ForExpressions` for standalone evaluation. Report plans build the scopes from the bound fields.
 
 Use `Var` and `StDev` for a sample, or `VarP` and `StDevP` for the whole population. All four skip Null. With one value the sample functions return Null. The population functions return zero except for possible Single rounding residuals. Like Access, these calculations can lose precision when large values are close together.

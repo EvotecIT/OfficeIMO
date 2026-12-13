@@ -148,7 +148,14 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         "=Sum(Weekday([RecordedAt],2))",
         "=First(Weekday([RecordedAt]))",
         "=Sum(DateDiff(\"d\",[RecordedAt],[CompletedAt])*[Units])",
-        "=Min([ItemName])", "=Max([ItemName])"
+        "=Min([ItemName])", "=Max([ItemName])",
+        "=First(Abs([Units]))", "=First(Abs([Price]))", "=First(Abs([Distance]))", "=First(Abs([Reading]))",
+        "=First(Abs([InStock]))", "=First(Fix([Units]))", "=First(Fix([Price]))", "=First(Fix([Distance]))",
+        "=First(Fix([Reading]))", "=First(Fix([InStock]))", "=First(Int([Units]))", "=First(Int([Price]))",
+        "=First(Int([Distance]))", "=First(Int([Reading]))", "=First(Int([InStock]))", "=First(Sgn([Units]))",
+        "=First(Sgn([Price]))", "=First(Sgn([Distance]))", "=First(Sgn([Reading]))", "=First(Sgn([InStock]))",
+        "=Sum(Abs([Units]-10))", "=Avg(Fix([Distance]))", "=Max(Int([Price]))", "=Sum(Sgn([Units]-5))", "=Avg(Sgn([Units]-5))",
+        "=Min(Abs(Int([Distance])))", "=Count(Fix([Price]))"
     }
         .Select(AccessExpression.Parse).ToArray();
     var results = new List<object>();

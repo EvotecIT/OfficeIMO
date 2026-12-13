@@ -117,6 +117,7 @@ namespace OfficeIMO.Access {
                     if (projection is "DATEPART" or "DATEDIFF" or "WEEKDAY")
                         return AggregateCalendar(projection, depth + 1);
                     var operand = projection switch {
+                        "ABS" or "FIX" or "INT" or "SGN" => Expression(1, depth + 1),
                         "LEN" => AggregateText(depth + 1),
                         "YEAR" or "MONTH" or "DAY" or "HOUR" or "MINUTE" or "SECOND" =>
                             AggregateInput(depth + 1, DateFields),
@@ -199,6 +200,7 @@ namespace OfficeIMO.Access {
                         if (field == null || function == "ISNULL" || (function == "IIF" && args.Count > 1)) continue;
                         if (args.Count == 1 && function is "LEN" or "TRIM" or "LTRIM" or "RTRIM" or "UCASE" or "LCASE" or "LEFT" or "RIGHT" or "MID")
                             TextFields.Add(field);
+                        else if (function is "ABS" or "FIX" or "INT" or "SGN") NumericFields.Add(field);
                         else NonTextFields.Add(field);
                     } while (Take(','));
                     Require(')');
