@@ -15,7 +15,7 @@ public sealed class OfficeProvenanceWorkflowResult {
         long outputBytes,
         TimeSpan duration,
         string summary,
-        IReadOnlyList<OfficeWorkflowDiagnostic> diagnostics,
+        IReadOnlyList<OfficeDiagnostic> diagnostics,
         OfficeProvenanceReport? inspection = null,
         OfficeProvenanceAssessmentReport? assessment = null,
         OfficeProvenanceReport? before = null,
@@ -79,7 +79,7 @@ public sealed class OfficeProvenanceWorkflowResult {
     /// <summary>User-facing outcome.</summary>
     public string Summary { get; }
     /// <summary>Structured orchestration diagnostics.</summary>
-    public IReadOnlyList<OfficeWorkflowDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
     /// <summary>Structural report for an inspect operation.</summary>
     public OfficeProvenanceReport? Inspection { get; }
     /// <summary>Combined evidence for an assess operation.</summary>

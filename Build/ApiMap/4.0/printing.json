@@ -2,472 +2,313 @@
   "$schema": "../upgrade.schema.json",
   "version": "4.0",
   "id": "printing",
-  "title": "OfficeIMO.Workflows printing",
+  "title": "Printing",
   "packages": [
+    "OfficeIMO.Printing",
     "OfficeIMO.Workflows"
   ],
   "entries": [
     {
-      "id": "ipdf-printer-service",
-      "title": "IPdfPrinterService",
+      "id": "printing-package",
+      "title": "OfficeIMO.Printing",
+      "action": "package",
+      "replacement": "Printing moved from `OfficeIMO.Workflows` to the `OfficeIMO.Printing` package and namespace. Add `using OfficeIMO.Printing;`. Reference `OfficeIMO.Printing` alone to print PDF, XPS and images. Keep `OfficeIMO.Workflows` to print Word, Excel, PowerPoint and the other formats it converts to PDF."
+    },
+    {
+      "id": "printing-type-names",
+      "title": "Printing type names",
       "action": "rename",
+      "old": [
+        "IPdfPrinterService",
+        "OfficePrintRequest",
+        "OfficePrintResult",
+        "PdfPaperSourceInfo",
+        "PdfPrintAlignment",
+        "PdfPrintColorMode",
+        "PdfPrintContentKind",
+        "PdfPrintDeliveryOptions",
+        "PdfPrintDuplex",
+        "PdfPrintJob",
+        "PdfPrintJobOptions",
+        "PdfPrintJobState",
+        "PdfPrintJobStatus",
+        "PdfPrintOrientation",
+        "PdfPrintPageSubset",
+        "PdfPrintPlacement",
+        "PdfPrintPlan",
+        "PdfPrintPlanRequest",
+        "PdfPrintPlanner",
+        "PdfPrintScaleMode",
+        "PdfPrintSheet",
+        "PdfPrintSheetImage",
+        "PdfPrintSubmission",
+        "PdfPrinterCapabilities",
+        "PdfPrinterInfo",
+        "PdfPrinterMedia",
+        "PdfPrinterResolution",
+        "PdfPrinterService",
+        "PdfPrinterServiceExtensions"
+      ],
+      "new": [
+        "IPrintService",
+        "PrintRequest",
+        "PrintResult",
+        "PrinterPaperSource",
+        "PrintAlignment",
+        "PrintColorMode",
+        "PrintContentKind",
+        "PrintDeliveryOptions",
+        "PrintDuplex",
+        "PrintJob",
+        "PrintJobOptions",
+        "PrintJobState",
+        "PrintJobStatus",
+        "PrintOrientation",
+        "PrintPageSubset",
+        "PrintPlacement",
+        "PrintPlan",
+        "PrintLayoutOptions",
+        "PrintScaleMode",
+        "PrintSheet",
+        "PrintSheetImage",
+        "PrintSubmission",
+        "PrinterCapabilities",
+        "PrinterInfo",
+        "PrinterMedia",
+        "PrinterDpi",
+        "PrintService",
+        "PrintServiceExtensions"
+      ],
+      "replacement": "Printing types drop the `Pdf` and `Office` prefixes.",
+      "renames": [
+        {
+          "old": "IPdfPrinterService",
+          "new": "IPrintService"
+        },
+        {
+          "old": "OfficePrintRequest",
+          "new": "PrintRequest"
+        },
+        {
+          "old": "OfficePrintResult",
+          "new": "PrintResult"
+        },
+        {
+          "old": "PdfPaperSourceInfo",
+          "new": "PrinterPaperSource"
+        },
+        {
+          "old": "PdfPrintAlignment",
+          "new": "PrintAlignment"
+        },
+        {
+          "old": "PdfPrintColorMode",
+          "new": "PrintColorMode"
+        },
+        {
+          "old": "PdfPrintContentKind",
+          "new": "PrintContentKind"
+        },
+        {
+          "old": "PdfPrintDeliveryOptions",
+          "new": "PrintDeliveryOptions"
+        },
+        {
+          "old": "PdfPrintDuplex",
+          "new": "PrintDuplex"
+        },
+        {
+          "old": "PdfPrintJob",
+          "new": "PrintJob"
+        },
+        {
+          "old": "PdfPrintJobOptions",
+          "new": "PrintJobOptions"
+        },
+        {
+          "old": "PdfPrintJobState",
+          "new": "PrintJobState"
+        },
+        {
+          "old": "PdfPrintJobStatus",
+          "new": "PrintJobStatus"
+        },
+        {
+          "old": "PdfPrintOrientation",
+          "new": "PrintOrientation"
+        },
+        {
+          "old": "PdfPrintPageSubset",
+          "new": "PrintPageSubset"
+        },
+        {
+          "old": "PdfPrintPlacement",
+          "new": "PrintPlacement"
+        },
+        {
+          "old": "PdfPrintPlan",
+          "new": "PrintPlan"
+        },
+        {
+          "old": "PdfPrintPlanRequest",
+          "new": "PrintLayoutOptions"
+        },
+        {
+          "old": "PdfPrintPlanner",
+          "new": "PrintPlan"
+        },
+        {
+          "old": "PdfPrintScaleMode",
+          "new": "PrintScaleMode"
+        },
+        {
+          "old": "PdfPrintSheet",
+          "new": "PrintSheet"
+        },
+        {
+          "old": "PdfPrintSheetImage",
+          "new": "PrintSheetImage"
+        },
+        {
+          "old": "PdfPrintSubmission",
+          "new": "PrintSubmission"
+        },
+        {
+          "old": "PdfPrinterCapabilities",
+          "new": "PrinterCapabilities"
+        },
+        {
+          "old": "PdfPrinterInfo",
+          "new": "PrinterInfo"
+        },
+        {
+          "old": "PdfPrinterMedia",
+          "new": "PrinterMedia"
+        },
+        {
+          "old": "PdfPrinterResolution",
+          "new": "PrinterDpi"
+        },
+        {
+          "old": "PdfPrinterService",
+          "new": "PrintService"
+        },
+        {
+          "old": "PdfPrinterServiceExtensions",
+          "new": "PrintServiceExtensions"
+        }
+      ]
+    },
+    {
+      "id": "print-request",
+      "title": "`PrintRequest`",
+      "action": "change",
+      "old": [
+        "OfficePrintRequest"
+      ],
+      "new": [
+        "PrintRequest.FromFile",
+        "PrintRequest.FromStream",
+        "PrintRequest.FromDocument"
+      ],
+      "replacement": "A request is created from a file, a stream or an open document, and the printer name is optional. `PrintAsync(path)` prints a file in one call. The request holds the PDF password and permission policy. Call `WithConversion()` from `OfficeIMO.Workflows` for formats other than PDF, XPS, PNG and JPEG.",
+      "example": {
+        "language": "csharp",
+        "before": "await new PdfPrinterService().PrintAsync(new OfficePrintRequest {\n    Layout = new PdfPrintPlanRequest { InputPath = \"proposal.docx\", PagesPerSheet = 2 },\n    UsePrinterPaper = true,\n    Delivery = new PdfPrintDeliveryOptions { PrinterName = \"Office printer\" }\n});",
+        "after": "PrintRequest request = PrintRequest.FromFile(\"proposal.docx\", \"Office printer\").WithConversion();\nrequest.Layout.PagesPerSheet = 2;\nawait new PrintService().PrintAsync(request);"
+      }
+    },
+    {
+      "id": "print-layout",
+      "title": "Sheet layout",
+      "action": "change",
+      "old": [
+        "PdfPrintPlanRequest",
+        "PdfPrintPlanner.Create",
+        "PdfPrintPlanner.CreateAsync"
+      ],
+      "new": [
+        "PrintLayoutOptions",
+        "PrintPlan.Create",
+        "PrintJob.Create"
+      ],
+      "replacement": "Layout options describe only the sheets. Without a paper size, the job uses the printer's own paper instead of A4.",
+      "renames": [
+        {
+          "old": "PdfPrintPlanRequest.InputPath",
+          "new": "PrintRequest.FromFile"
+        },
+        {
+          "old": "PdfPrintPlanRequest.Pages",
+          "new": "PrintLayoutOptions.Pages",
+          "note": "An `OfficePageSelector`, for example `OfficePageSelector.Parse(\"1-3\")`."
+        },
+        {
+          "old": "PdfPrintPlanRequest.Margin",
+          "new": "PrintLayoutOptions.Margin",
+          "note": "An `OfficeLength`, for example `OfficeLength.Points(18)`. The same applies to the margins of single edges."
+        },
+        {
+          "old": "PdfPrintPlanRequest.PdfPassword",
+          "new": "PrintRequest.PdfPassword"
+        },
+        {
+          "old": "PdfPrintPlanRequest.PermissionPolicy",
+          "new": "PrintRequest.PermissionPolicy"
+        },
+        {
+          "old": "OfficePrintRequest.UsePrinterPaper",
+          "new": "PrintLayoutOptions.PaperSize",
+          "note": "Leave it null."
+        },
+        {
+          "old": "PdfPrintPlanner.Create",
+          "new": "PrintPlan.Create",
+          "note": "Takes an open `PdfDocument` and the layout."
+        },
+        {
+          "old": "PdfPrintSheetImage.GetPng",
+          "new": "PrintSheetImage.ToBytes"
+        }
+      ]
+    },
+    {
+      "id": "print-ignored-settings",
+      "title": "Settings a printer does not support",
+      "action": "behavior",
+      "old": [
+        "PdfPrintSubmission.IgnoredAttributes"
+      ],
+      "new": [
+        "PrintSubmission.IgnoredSettings",
+        "PrintDeliveryOptions.RequireExactSettings"
+      ],
+      "replacement": "Windows, CUPS and IPP printers now behave the same: the job prints without an unsupported setting and `IgnoredSettings` lists it. Windows queues refused such a job before. Set `RequireExactSettings` to refuse it everywhere before anything is sent."
+    },
+    {
+      "id": "printer-exception",
+      "title": "`PrinterException`",
+      "action": "merge",
+      "old": [
+        "PdfPrintDeliveryException",
+        "IppException"
+      ],
+      "new": [
+        "PrinterException"
+      ],
+      "replacement": "Every printer failure is a `PrinterException` with a `Reason`. `PrinterFailureReason.DeliveryUncertain` replaces `PdfPrintDeliveryException`: check the queue before printing again. `IppStatusCode` replaces `IppException.StatusCode`."
+    },
+    {
+      "id": "print-service-preflight",
+      "title": "`IPrintService`",
+      "action": "change",
       "old": [
         "IPdfPrinterService"
       ],
       "new": [
         "IPrintService"
       ],
-      "replacement": "Use `IPrintService` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "office-print-request",
-      "title": "OfficePrintRequest",
-      "action": "rename",
-      "old": [
-        "OfficePrintRequest"
-      ],
-      "new": [
-        "PrintRequest"
-      ],
-      "replacement": "Use `PrintRequest` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "office-print-result",
-      "title": "OfficePrintResult",
-      "action": "rename",
-      "old": [
-        "OfficePrintResult"
-      ],
-      "new": [
-        "PrintResult"
-      ],
-      "replacement": "Use `PrintResult` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-paper-source-info",
-      "title": "PdfPaperSourceInfo",
-      "action": "rename",
-      "old": [
-        "PdfPaperSourceInfo"
-      ],
-      "new": [
-        "PrintPaperSourceInfo"
-      ],
-      "replacement": "Use `PrintPaperSourceInfo` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-alignment",
-      "title": "PdfPrintAlignment",
-      "action": "rename",
-      "old": [
-        "PdfPrintAlignment"
-      ],
-      "new": [
-        "PrintAlignment"
-      ],
-      "replacement": "Use `PrintAlignment` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-color-mode",
-      "title": "PdfPrintColorMode",
-      "action": "rename",
-      "old": [
-        "PdfPrintColorMode"
-      ],
-      "new": [
-        "PrintColorMode"
-      ],
-      "replacement": "Use `PrintColorMode` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-content-kind",
-      "title": "PdfPrintContentKind",
-      "action": "rename",
-      "old": [
-        "PdfPrintContentKind"
-      ],
-      "new": [
-        "PrintContentKind"
-      ],
-      "replacement": "Use `PrintContentKind` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-delivery-exception",
-      "title": "PdfPrintDeliveryException",
-      "action": "rename",
-      "old": [
-        "PdfPrintDeliveryException"
-      ],
-      "new": [
-        "PrintDeliveryException"
-      ],
-      "replacement": "Use `PrintDeliveryException` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-delivery-options",
-      "title": "PdfPrintDeliveryOptions",
-      "action": "rename",
-      "old": [
-        "PdfPrintDeliveryOptions"
-      ],
-      "new": [
-        "PrintDeliveryOptions"
-      ],
-      "replacement": "Use `PrintDeliveryOptions` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-duplex",
-      "title": "PdfPrintDuplex",
-      "action": "rename",
-      "old": [
-        "PdfPrintDuplex"
-      ],
-      "new": [
-        "PrintDuplex"
-      ],
-      "replacement": "Use `PrintDuplex` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-finishing",
-      "title": "PdfPrintFinishing",
-      "action": "rename",
-      "old": [
-        "PdfPrintFinishing"
-      ],
-      "new": [
-        "PrintFinishing"
-      ],
-      "replacement": "Use `PrintFinishing` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-job",
-      "title": "PdfPrintJob",
-      "action": "rename",
-      "old": [
-        "PdfPrintJob"
-      ],
-      "new": [
-        "PrintJob"
-      ],
-      "replacement": "Use `PrintJob` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-job-options",
-      "title": "PdfPrintJobOptions",
-      "action": "rename",
-      "old": [
-        "PdfPrintJobOptions"
-      ],
-      "new": [
-        "PrintJobOptions"
-      ],
-      "replacement": "Use `PrintJobOptions` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-job-state",
-      "title": "PdfPrintJobState",
-      "action": "rename",
-      "old": [
-        "PdfPrintJobState"
-      ],
-      "new": [
-        "PrintJobState"
-      ],
-      "replacement": "Use `PrintJobState` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-job-status",
-      "title": "PdfPrintJobStatus",
-      "action": "rename",
-      "old": [
-        "PdfPrintJobStatus"
-      ],
-      "new": [
-        "PrintJobSnapshot"
-      ],
-      "replacement": "Use `PrintJobSnapshot` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-orientation",
-      "title": "PdfPrintOrientation",
-      "action": "rename",
-      "old": [
-        "PdfPrintOrientation"
-      ],
-      "new": [
-        "PrintOrientation"
-      ],
-      "replacement": "Use `PrintOrientation` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-page-subset",
-      "title": "PdfPrintPageSubset",
-      "action": "rename",
-      "old": [
-        "PdfPrintPageSubset"
-      ],
-      "new": [
-        "PrintPageSubset"
-      ],
-      "replacement": "Use `PrintPageSubset` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-placement",
-      "title": "PdfPrintPlacement",
-      "action": "rename",
-      "old": [
-        "PdfPrintPlacement"
-      ],
-      "new": [
-        "PrintPlacement"
-      ],
-      "replacement": "Use `PrintPlacement` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-plan",
-      "title": "PdfPrintPlan",
-      "action": "rename",
-      "old": [
-        "PdfPrintPlan"
-      ],
-      "new": [
-        "PrintPlan"
-      ],
-      "replacement": "Use `PrintPlan` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-plan-request",
-      "title": "PdfPrintPlanRequest",
-      "action": "rename",
-      "old": [
-        "PdfPrintPlanRequest"
-      ],
-      "new": [
-        "PrintPlanRequest"
-      ],
-      "replacement": "Use `PrintPlanRequest` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-planner",
-      "title": "PdfPrintPlanner",
-      "action": "rename",
-      "old": [
-        "PdfPrintPlanner"
-      ],
-      "new": [
-        "PrintPlanner"
-      ],
-      "replacement": "Use `PrintPlanner` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-quality",
-      "title": "PdfPrintQuality",
-      "action": "rename",
-      "old": [
-        "PdfPrintQuality"
-      ],
-      "new": [
-        "PrintQuality"
-      ],
-      "replacement": "Use `PrintQuality` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-route",
-      "title": "PdfPrintRoute",
-      "action": "rename",
-      "old": [
-        "PdfPrintRoute"
-      ],
-      "new": [
-        "PrintRoute"
-      ],
-      "replacement": "Use `PrintRoute` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-scale-mode",
-      "title": "PdfPrintScaleMode",
-      "action": "rename",
-      "old": [
-        "PdfPrintScaleMode"
-      ],
-      "new": [
-        "PrintScaleMode"
-      ],
-      "replacement": "Use `PrintScaleMode` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-sheet",
-      "title": "PdfPrintSheet",
-      "action": "rename",
-      "old": [
-        "PdfPrintSheet"
-      ],
-      "new": [
-        "PrintSheet"
-      ],
-      "replacement": "Use `PrintSheet` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-sheet-image",
-      "title": "PdfPrintSheetImage",
-      "action": "rename",
-      "old": [
-        "PdfPrintSheetImage"
-      ],
-      "new": [
-        "PrintSheetImage"
-      ],
-      "replacement": "Use `PrintSheetImage` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-print-submission",
-      "title": "PdfPrintSubmission",
-      "action": "rename",
-      "old": [
-        "PdfPrintSubmission"
-      ],
-      "new": [
-        "PrintSubmission"
-      ],
-      "replacement": "Use `PrintSubmission` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-printer-capabilities",
-      "title": "PdfPrinterCapabilities",
-      "action": "rename",
-      "old": [
-        "PdfPrinterCapabilities"
-      ],
-      "new": [
-        "PrinterCapabilities"
-      ],
-      "replacement": "Use `PrinterCapabilities` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-printer-custom-media-range",
-      "title": "PdfPrinterCustomMediaRange",
-      "action": "rename",
-      "old": [
-        "PdfPrinterCustomMediaRange"
-      ],
-      "new": [
-        "PrinterCustomMediaRange"
-      ],
-      "replacement": "Use `PrinterCustomMediaRange` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-printer-info",
-      "title": "PdfPrinterInfo",
-      "action": "rename",
-      "old": [
-        "PdfPrinterInfo"
-      ],
-      "new": [
-        "PrinterInfo"
-      ],
-      "replacement": "Use `PrinterInfo` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-printer-media",
-      "title": "PdfPrinterMedia",
-      "action": "rename",
-      "old": [
-        "PdfPrinterMedia"
-      ],
-      "new": [
-        "PrinterMedia"
-      ],
-      "replacement": "Use `PrinterMedia` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-printer-media-type",
-      "title": "PdfPrinterMediaType",
-      "action": "rename",
-      "old": [
-        "PdfPrinterMediaType"
-      ],
-      "new": [
-        "PrinterMediaType"
-      ],
-      "replacement": "Use `PrinterMediaType` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-printer-resolution",
-      "title": "PdfPrinterResolution",
-      "action": "rename",
-      "old": [
-        "PdfPrinterResolution"
-      ],
-      "new": [
-        "PrinterDpi"
-      ],
-      "replacement": "Use `PrinterDpi` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-printer-service",
-      "title": "PdfPrinterService",
-      "action": "rename",
-      "old": [
-        "PdfPrinterService"
-      ],
-      "new": [
-        "PrintService"
-      ],
-      "replacement": "Use `PrintService` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-printer-service-extensions",
-      "title": "PdfPrinterServiceExtensions",
-      "action": "rename",
-      "old": [
-        "PdfPrinterServiceExtensions"
-      ],
-      "new": [
-        "PrintServiceExtensions"
-      ],
-      "replacement": "Use `PrintServiceExtensions` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-printer-service-options",
-      "title": "PdfPrinterServiceOptions",
-      "action": "rename",
-      "old": [
-        "PdfPrinterServiceOptions"
-      ],
-      "new": [
-        "PrintServiceOptions"
-      ],
-      "replacement": "Use `PrintServiceOptions` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-printer-state",
-      "title": "PdfPrinterState",
-      "action": "rename",
-      "old": [
-        "PdfPrinterState"
-      ],
-      "new": [
-        "PrinterState"
-      ],
-      "replacement": "Use `PrinterState` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "pdf-printer-status",
-      "title": "PdfPrinterStatus",
-      "action": "rename",
-      "old": [
-        "PdfPrinterStatus"
-      ],
-      "new": [
-        "PrinterStatus"
-      ],
-      "replacement": "Use `PrinterStatus` in `OfficeIMO.Workflows`."
-    },
-    {
-      "id": "windows-queue-default",
-      "title": "Windows queue delivery",
-      "action": "behavior",
-      "replacement": "Named Windows printers use the installed queue by default. Select PrintRoute.Automatic, --prefer-direct or -PreferDirect to try encrypted direct PDF delivery first. Explicit printer URIs keep their transport."
+      "replacement": "Implementations of the interface also provide `PreflightAsync` and `GetPrinterStatusAsync`."
     }
   ]
 }

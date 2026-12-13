@@ -132,7 +132,7 @@ public sealed class DrawPdfWorkflowTests {
             Assert.True(evidence.HasLoss);
             Assert.Equal("1", evidence.Facts["sourcePages"]);
             Assert.Contains(evidence.Diagnostics, d => d.Location == "document-metadata");
-            Assert.Contains(result.Diagnostics, d => d.Code == "ODF_SKIPPED" && d.Details!["location"] == "document-metadata");
+            Assert.Contains(result.Diagnostics, d => d.Code == "ODF_SKIPPED" && d.Location == "document-metadata");
             Assert.Equal(original, File.ReadAllBytes(output));
         } finally { Directory.Delete(directory, true); }
     }

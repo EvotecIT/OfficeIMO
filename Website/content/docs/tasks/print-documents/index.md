@@ -3,11 +3,12 @@ title: "Print documents"
 description: "Preview PDFs, images and Office files, check printer settings and print through Windows, CUPS or IPP. Cmdlets and .NET APIs with PowerShell and C# examples."
 meta.seo_title: "Print documents in PowerShell and C# | OfficeIMO"
 packages:
+  - "OfficeIMO.Printing"
   - "OfficeIMO.Workflows"
 cmdlets:
   - "Get-OfficePrinter"
   - "Test-OfficePrintJob"
-  - "Send-OfficePrinter"
+  - "Send-OfficePrintJob"
   - "Get-OfficePrintJob"
   - "Stop-OfficePrintJob"
 search_terms:
@@ -20,12 +21,12 @@ search_terms:
   - "IPP"
   - "Get-OfficePrinter"
   - "Test-OfficePrintJob"
-  - "Send-OfficePrinter"
+  - "Send-OfficePrintJob"
   - "Get-OfficePrintJob"
   - "Stop-OfficePrintJob"
   - "PrintService.GetPrintersAsync"
   - "PreparedPrint.PreflightAsync"
-  - "PreparedPrint.SubmitAsync"
+  - "PrintServiceExtensions.PrintAsync"
   - "PrintService.GetJobAsync"
   - "PrintService.CancelJobAsync"
 ---
@@ -36,22 +37,25 @@ search_terms:
 
 | Step | PowerShell (PSWriteOffice) | .NET |
 | --- | --- | --- |
-| List printers | [`Get-OfficePrinter`](/api/powershell/get-officeprinter/) | [`PrintService.GetPrintersAsync`](/api/workflows/officeimo-workflows-printservice/#method-getprintersasync-threading-cancellationtoken) |
-| Check the print settings | [`Test-OfficePrintJob`](/api/powershell/test-officeprintjob/) | [`PreparedPrint.PreflightAsync`](/api/workflows/officeimo-workflows-preparedprint/#method-preflightasync-threading-cancellationtoken) |
-| Print | [`Send-OfficePrinter`](/api/powershell/send-officeprinter/) | [`PreparedPrint.SubmitAsync`](/api/workflows/officeimo-workflows-preparedprint/#method-submitasync-threading-cancellationtoken) |
-| Track or cancel the job | [`Get-OfficePrintJob`](/api/powershell/get-officeprintjob/), [`Stop-OfficePrintJob`](/api/powershell/stop-officeprintjob/) | [`PrintService.GetJobAsync`](/api/workflows/officeimo-workflows-printservice/#method-getjobasync-string-string-threading-cancellationtoken), [`PrintService.CancelJobAsync`](/api/workflows/officeimo-workflows-printservice/#method-canceljobasync-string-string-threading-cancellationtoken) |
+| List printers | [`Get-OfficePrinter`](/api/powershell/get-officeprinter/) | [`PrintService.GetPrintersAsync`](/api/printing/officeimo-printing-printservice/#method-getprintersasync-threading-cancellationtoken) |
+| Check the print settings | [`Test-OfficePrintJob`](/api/powershell/test-officeprintjob/) | [`PreparedPrint.PreflightAsync`](/api/printing/officeimo-printing-preparedprint/#method-preflightasync-threading-cancellationtoken) |
+| Print | [`Send-OfficePrintJob`](/api/powershell/send-officeprintjob/) | [`PrintServiceExtensions.PrintAsync`](/api/printing/officeimo-printing-printserviceextensions/#method-printasync-officeimo-printing-iprintservice-officeimo-printing-printrequest-threading-cancellationtoken) |
+| Track or cancel the job | [`Get-OfficePrintJob`](/api/powershell/get-officeprintjob/), [`Stop-OfficePrintJob`](/api/powershell/stop-officeprintjob/) | [`PrintService.GetJobAsync`](/api/printing/officeimo-printing-printservice/#method-getjobasync-string-string-threading-cancellationtoken), [`PrintService.CancelJobAsync`](/api/printing/officeimo-printing-printservice/#method-canceljobasync-string-string-threading-cancellationtoken) |
 
 ## Example
 
 ### PowerShell
 
 ```powershell
-Get-OfficePrinter
-
 New-OfficePdf -Path .\Report.pdf { Add-OfficePdfHeading -Text 'Quarterly report' }
 
-# Replace 'Office printer' with a Name from the Get-OfficePrinter list.
-Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -Page '1' -Duplex LongEdge
+# Print on the default printer.
+Send-OfficePrintJob -Path .\Report.pdf
+
+# Pick a printer from the list, check the settings, then print.
+Get-OfficePrinter
+Test-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Page '1' -Duplex LongEdge
+Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Page '1' -Duplex LongEdge
 ```
 
 Source: [PowerShell/PSWriteOffice/Examples/Tasks/Print-Documents.ps1](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Examples/Tasks/Print-Documents.ps1)
@@ -59,21 +63,24 @@ Source: [PowerShell/PSWriteOffice/Examples/Tasks/Print-Documents.ps1](https://gi
 ### C#
 
 ```csharp
-using OfficeIMO.Pdf;
-using OfficeIMO.Workflows;
+using OfficeIMO.Printing;
 
 var printers = new PrintService();
-var request = PrintRequest.FromFile("Offer-Northwind.pdf", args.Length == 1 ? args[0] : "Office printer");
-request.Layout.PagesPerSheet = 2;
-request.Layout.PaperSize = PdfPageSizes.A4;
-var prepared = await printers.PrepareAsync(request);
-File.WriteAllBytes("Offer-sheet-1.png", prepared.Job.RenderSheet(1, dpi: 96).GetPng());
 
-// Only submit when the caller supplied a printer name.
-if (args.Length == 1) {
-    var check = await prepared.PreflightAsync();
-    if (!check.CanSubmit) throw new InvalidOperationException("Check the printer settings.");
-    var result = await prepared.SubmitAsync();
+// Print on the default printer.
+await printers.PrintAsync("Offer-Northwind.pdf");
+
+// Choose a printer and layout, look at the first sheet and check the settings, then print.
+PrintRequest request = PrintRequest.FromFile("Offer-Northwind.pdf", "Office printer");
+request.Layout.PagesPerSheet = 2;
+request.Delivery.Duplex = PrintDuplex.LongEdge;
+
+PreparedPrint prepared = await printers.PrepareAsync(request);
+File.WriteAllBytes("Offer-sheet-1.png", prepared.Job.RenderSheet(1, dpi: 96).ToBytes());
+
+PrintPreflight check = await prepared.PreflightAsync();
+if (check.CanSubmit) {
+    PrintResult result = await prepared.SubmitAsync();
     Console.WriteLine($"Submitted job {result.Submission.JobId}");
 }
 ```

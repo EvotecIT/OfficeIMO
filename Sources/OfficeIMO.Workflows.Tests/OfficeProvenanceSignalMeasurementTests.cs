@@ -6,7 +6,7 @@ namespace OfficeIMO.Workflows.Tests;
 public sealed class OfficeProvenanceSignalMeasurementTests {
     [Fact]
     public void ExistingSignalDtoJsonStillDeserializes() {
-        var signal = JsonSerializer.Deserialize<ProvenanceSignalDto>("""
+        var signal = JsonSerializer.Deserialize<OfficeProvenanceReportDocument.Signal>("""
             {"ProviderName":"legacy","SignalKind":"StatisticalTextWatermark","Status":"Inconclusive","Findings":[]}
             """);
         Assert.NotNull(signal);
@@ -30,7 +30,7 @@ public sealed class OfficeProvenanceSignalMeasurementTests {
         } finally { File.Delete(path); }
         Assert.True(result.Succeeded, result.Summary);
         string json = OfficeProvenanceReportSerializer.Serialize(result);
-        var roundTrip = JsonSerializer.Deserialize<ProvenanceResultDto>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        var roundTrip = JsonSerializer.Deserialize<OfficeProvenanceReportDocument>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         Assert.Equal(measurement.Score, Assert.Single(roundTrip!.Assessment!.ProviderSignals).Measurement!.Score);
         using JsonDocument document = JsonDocument.Parse(json);
         JsonElement evidence = document.RootElement.GetProperty("assessment").GetProperty("providerSignals")[0].GetProperty("measurement");

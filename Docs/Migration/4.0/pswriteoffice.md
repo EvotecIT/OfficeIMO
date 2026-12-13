@@ -19,6 +19,18 @@ These commands are removed because another command already does the same job. Us
 | `Get-OfficeWordText` | `Get-OfficeWordParagraph -Run` | Or `$paragraph.GetRuns()` for one paragraph. |
 | `Set-OfficePowerPointPlaceholder` | `Set-OfficePowerPointShapeText -Slide $slide -Type Title -Text '...'` | `-Index`, `-Content`, `-IgnoreMissing` and `-PassThru` work as before. `-Slide` is no longer taken from the pipeline. |
 
+## `Send-OfficePrintJob`
+
+`Send-OfficePrinter` is now `Send-OfficePrintJob`. `-PrinterName` is optional and defaults to the default printer. Without `-PaperSize`, the job uses the printer's own paper instead of A4. The parameter aliases `-Pages` and `-OutputFilePath` are gone; use `-Page` and `-OutputPath`.
+
+```powershell
+# Before
+Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -Pages '1-3'
+
+# After
+Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Page '1-3'
+```
+
 ## PSWriteOffice parameters
 
 These parameters are removed; use the command, property or default behaviour in the table instead.
@@ -67,7 +79,7 @@ Aliases stay only on `Add-` DSL commands. Replace each of these aliases with the
 | `PdfPageBorder` | `Set-OfficePdfPageBorder` |
 | `PdfPageSetup` | `Set-OfficePdfPageSetup` |
 | `PdfTableCell` | `New-OfficePdfTableCell` |
-| `Send-OfficePdfPrinter` | `Send-OfficePrinter` |
+| `Send-OfficePdfPrinter` | `Send-OfficePrintJob` |
 | `WordBackground` | `Set-OfficeWordBackground` |
 | `WordPageSetup` | `Set-OfficeWordPageSetup` |
 | `PowerPointNotes` | `Set-OfficePowerPointNotes` |

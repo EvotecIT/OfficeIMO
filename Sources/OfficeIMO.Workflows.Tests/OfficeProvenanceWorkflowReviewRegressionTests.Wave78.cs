@@ -211,7 +211,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             Assert.Equal(Path.GetFullPath(output), result.OutputPath);
             Assert.True(File.Exists(output));
             Assert.Contains(result.Diagnostics, diagnostic =>
-                diagnostic.Code == "ProvenanceSnapshotCleanupFailed" && diagnostic.Stage == "cleanup");
+                diagnostic.Code == "ProvenanceSnapshotCleanupFailed" && diagnostic.Details["stage"] == "cleanup");
         } finally {
             if (progress.SnapshotDirectory is { } retainedDirectory && Directory.Exists(retainedDirectory)) {
                 Directory.Delete(retainedDirectory, recursive: true);

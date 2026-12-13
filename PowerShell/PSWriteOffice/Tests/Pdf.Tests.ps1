@@ -1604,9 +1604,9 @@ Describe 'PDF printer submission' -Skip:($PSVersionTable.PSVersion -lt [version]
     It 'rejects a plain IPP destination before preflight or submission when encryption is required' {
         $pdf = Join-Path $TestDrive 'transport.pdf'
         New-OfficePdf -Path $pdf { PdfParagraph 'Check printer' } | Out-Null
-        $parameters = @{ Path = $pdf; PrinterName = 'ipp://127.0.0.1:1/ipp/print'; RequireEncryptedIpp = $true; ErrorAction = 'Stop' }
-        { Test-OfficePrintJob @parameters } | Should -Throw '*requires an ipps://*'
-        { Send-OfficePrinter @parameters -Confirm:$false } | Should -Throw '*requires an ipps://*'
+        $parameters = @{ Path = $pdf; PrinterName = 'ipp://127.0.0.1:1/ipp/print'; RequireEncryption = $true; ErrorAction = 'Stop' }
+        { Test-OfficePrintJob @parameters } | Should -Throw '*ipps://*'
+        { Send-OfficePrintJob @parameters -Confirm:$false } | Should -Throw '*ipps://*'
     }
 
     It 'rejects a password for non-PDF input before submitting any document' {
@@ -1615,13 +1615,13 @@ Describe 'PDF printer submission' -Skip:($PSVersionTable.PSVersion -lt [version]
         $docx = Join-Path $TestDrive 'second.docx'
         Set-Content -LiteralPath $docx -Value 'not opened'
         # The PDF comes first; validation must fail before any document is considered for submission.
-        { Send-OfficePrinter -Path $pdf, $docx -PrinterName 'officeimo-unused-queue' -Password (ConvertTo-SecureString 'secret' -AsPlainText -Force) -WhatIf } |
+        { Send-OfficePrintJob -Path $pdf, $docx -PrinterName 'officeimo-unused-queue' -Password (ConvertTo-SecureString 'secret' -AsPlainText -Force) -WhatIf } |
             Should -Throw '*Password applies only to PDF documents*'
     }
 
-    It 'binds the 3.5 parameter names of Send-OfficePrinter' {
-        $pdf = Join-Path $TestDrive 'aliases.pdf'
-        New-OfficePdf -Path $pdf { PdfParagraph 'Aliases' } | Out-Null
-        { Send-OfficePrinter -Path $pdf -PrinterName 'officeimo-unused-queue' -Pages '1' -OutputFilePath (Join-Path $TestDrive 'out.prn') -WhatIf } | Should -Not -Throw
+    It 'needs neither a printer name nor a paper size' {
+        $pdf = Join-Path $TestDrive 'default-printer.pdf'
+        New-OfficePdf -Path $pdf { PdfParagraph 'Default printer' } | Out-Null
+        { Send-OfficePrintJob -Path $pdf -WhatIf } | Should -Not -Throw
     }
 }

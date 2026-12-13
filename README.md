@@ -143,7 +143,8 @@ Each format has its own package. Most conversions live in an adapter named `Offi
 | RTF | [OfficeIMO.Rtf](Sources/OfficeIMO.Rtf/README.md) | `RtfDocument` |
 | CSV, YAML, TOML | [OfficeIMO.Csv](Sources/OfficeIMO.Csv/README.md), [OfficeIMO.Yaml](Sources/OfficeIMO.Yaml/README.md), [OfficeIMO.Toml](Sources/OfficeIMO.Toml/README.md) | |
 | Archives (ZIP, 7z, CAB, MSI, TAR, gzip) | [OfficeIMO.Archives](Sources/OfficeIMO.Archives/README.md) | |
-| File and folder conversion, printing | [OfficeIMO](Sources/OfficeIMO/README.md), [OfficeIMO.Workflows](Sources/OfficeIMO.Workflows/README.md) | `OfficeConverter` |
+| File and folder conversion | [OfficeIMO](Sources/OfficeIMO/README.md), [OfficeIMO.Workflows](Sources/OfficeIMO.Workflows/README.md) | `OfficeConverter` |
+| Printing | [OfficeIMO.Printing](Sources/OfficeIMO.Printing/README.md) | `PrintService` |
 
 The [package catalog](Docs/officeimo.package-catalog.md) lists every package, from Publisher, XPS and DjVu to Google Workspace, Confluence and electronic invoices, with its dependencies. The [operation contract](Docs/Compatibility/generated/package-operations.md) shows what each package can create, read, edit and convert.
 

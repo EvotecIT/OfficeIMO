@@ -26,7 +26,7 @@ internal static class ProvenanceOutput {
         TextWriter writer,
         OfficeProvenanceWorkflowResult result,
         ProvenanceOutputFormat format) {
-        ProvenanceResultDto dto = OfficeProvenanceReportSerializer.Create(result);
+        OfficeProvenanceReportDocument dto = OfficeProvenanceReportSerializer.Create(result);
         if (format == ProvenanceOutputFormat.Json) {
             await writer.WriteLineAsync(OfficeProvenanceReportSerializer.Serialize(result)).ConfigureAwait(false);
             return;
@@ -42,42 +42,42 @@ internal static class ProvenanceOutput {
             await writer.WriteLineAsync(OfficeProvenanceReportSerializer.SerializeBatch(results)).ConfigureAwait(false);
             return;
         }
-        foreach (ProvenanceResultDto result in results.Select(OfficeProvenanceReportSerializer.Create)) {
+        foreach (OfficeProvenanceReportDocument result in results.Select(OfficeProvenanceReportSerializer.Create)) {
             await WriteTextResultAsync(writer, result).ConfigureAwait(false);
         }
     }
 
-    private static async Task WriteTextResultAsync(TextWriter writer, ProvenanceResultDto result) {
+    private static async Task WriteTextResultAsync(TextWriter writer, OfficeProvenanceReportDocument result) {
         await writer.WriteLineAsync(result.Status + " | " + result.Operation + " | " + result.Summary).ConfigureAwait(false);
         await writer.WriteLineAsync("Owner: " + result.OwnerPackage).ConfigureAwait(false);
         await writer.WriteLineAsync("Checks: structural=" + result.Checks.Structural + "; text integrity=" + result.Checks.TextIntegrity +
             "; verification=" + result.Checks.Verification + "; provider signals=" + result.Checks.ProviderSignals).ConfigureAwait(false);
         if (result.OutputPath is not null) await writer.WriteLineAsync("Output: " + result.OutputPath).ConfigureAwait(false);
-        ProvenanceReportDto? report = result.Inspection ?? result.Assessment?.Structural ?? result.After ?? result.Before;
+        OfficeProvenanceReportDocument.InspectionReport? report = result.Inspection ?? result.Assessment?.Structural ?? result.After ?? result.Before;
         if (report is not null) {
             await writer.WriteLineAsync("Format: " + report.Format + "; carriers: " + report.Evidence.Count).ConfigureAwait(false);
-            foreach (ProvenanceEvidenceDto evidence in report.Evidence) {
+            foreach (OfficeProvenanceReportDocument.EvidenceItem evidence in report.Evidence) {
                 await writer.WriteLineAsync("  " + evidence.Carrier + " | " + evidence.Location + " | valid=" + evidence.IsStructurallyValid.ToString().ToLowerInvariant()).ConfigureAwait(false);
             }
         }
         if (result.Assessment is not null) {
             await writer.WriteLineAsync("Verification check: " + result.Assessment.VerificationStatus + "; provider checks: " + result.Assessment.ProviderSignalsStatus).ConfigureAwait(false);
             if (result.Assessment.Verification is not null) {
-                ProvenanceVerificationDto verification = result.Assessment.Verification;
+                OfficeProvenanceReportDocument.VerificationSummary verification = result.Assessment.Verification;
                 await writer.WriteLineAsync("Verification: " + verification.ProviderName + " | status=" + verification.Status).ConfigureAwait(false);
                 foreach (string finding in verification.Findings) {
                     await writer.WriteLineAsync("  Verification finding: " + finding).ConfigureAwait(false);
                 }
             }
-            IReadOnlyList<ProvenanceTextFindingDto> textFindings = result.Assessment.TextIntegrity ?? Array.Empty<ProvenanceTextFindingDto>();
+            IReadOnlyList<OfficeProvenanceReportDocument.TextFinding> textFindings = result.Assessment.TextIntegrity ?? Array.Empty<OfficeProvenanceReportDocument.TextFinding>();
             await writer.WriteLineAsync("Text integrity: " + result.Assessment.TextIntegrityStatus +
                 (result.Assessment.TextIntegrity is null ? "" : " | " + textFindings.Count + " finding(s)")).ConfigureAwait(false);
-            foreach (ProvenanceTextFindingDto finding in textFindings) {
+            foreach (OfficeProvenanceReportDocument.TextFinding finding in textFindings) {
                 await writer.WriteLineAsync(
                     "  " + finding.Risk + " | " + finding.Kind + " | " + finding.UnicodeNotation +
                     " | offset=" + finding.TextOffset + " | " + finding.Location).ConfigureAwait(false);
             }
-            foreach (ProvenanceSignalDto signal in result.Assessment.ProviderSignals) {
+            foreach (OfficeProvenanceReportDocument.Signal signal in result.Assessment.ProviderSignals) {
                 await writer.WriteLineAsync(
                     "Provider signal: " + signal.ProviderName + " | " + signal.SignalKind + " | status=" + signal.Status).ConfigureAwait(false);
                 if (signal.Measurement is { } measurement) {
@@ -89,7 +89,7 @@ internal static class ProvenanceOutput {
                 }
             }
         }
-        foreach (ProvenanceDiagnosticDto diagnostic in result.Diagnostics) {
+        foreach (OfficeProvenanceReportDocument.DiagnosticEntry diagnostic in result.Diagnostics) {
             string stage = diagnostic.Stage is null ? string.Empty : " | stage=" + diagnostic.Stage;
             await writer.WriteLineAsync(
                 "Diagnostic: " + diagnostic.Severity + " | " + diagnostic.Code + stage + " | " + diagnostic.Message).ConfigureAwait(false);

@@ -42,7 +42,7 @@ public sealed class PdfSearchableWorkflowRequest {
 public sealed class PdfSearchableWorkflowResult {
     internal PdfSearchableWorkflowResult(OfficeWorkflowStatus status, string? outputPath, string summary,
         int addedWordCount, IReadOnlyList<int> modifiedPages, string? provider,
-        IReadOnlyList<OfficeWorkflowDiagnostic> diagnostics, OfficeWorkflowOutputRecovery? recovery = null,
+        IReadOnlyList<OfficeDiagnostic> diagnostics, OfficeWorkflowOutputRecovery? recovery = null,
         long outputBytes = 0) {
         Status = status;
         OutputPath = outputPath;
@@ -69,7 +69,7 @@ public sealed class PdfSearchableWorkflowResult {
     /// <summary>Provider reported by recognition.</summary>
     public string? Provider { get; }
     /// <summary>Validation, publication, and cleanup diagnostics.</summary>
-    public IReadOnlyList<OfficeWorkflowDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
     /// <summary>Retained artifact when provider publication needs attention.</summary>
     public OfficeWorkflowOutputRecovery? Recovery { get; }
 }

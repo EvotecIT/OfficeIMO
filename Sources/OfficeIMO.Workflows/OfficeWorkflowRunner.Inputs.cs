@@ -143,20 +143,15 @@ public sealed partial class OfficeWorkflowRunner {
         if (scanCleanup != null && request.OutputProfile != OfficeConversionProfile.Faithful)
             throw new ArgumentException("Scan preparation does not support conversion output profiles.", nameof(request));
 
-        if (request.PageNumbers is { Length: > 100000 })
-            throw new ArgumentException("Page extraction is limited to 100,000 selected pages.", nameof(request));
-        int[]? pages = request.PageNumbers?.ToArray();
         if (request.Operation == OfficeWorkflowOperation.ExtractPages) {
             if (request.MaximumExtractedPages is < 1 or > 100000)
                 throw new ArgumentOutOfRangeException(nameof(request.MaximumExtractedPages));
-            if (request.PageSelector is not null && pages is not null)
-                throw new ArgumentException("Choose a page selector or page numbers, not both.", nameof(request));
-            if (request.PageSelector is null && (pages is not { Length: > 0 } || pages.Length > request.MaximumExtractedPages || pages.Any(page => page <= 0)))
-                throw new ArgumentException("Extraction requires positive one-based pages within the selected page limit.", nameof(request));
+            if (request.PageSelector is null)
+                throw new ArgumentException("Page extraction requires a page selector.", nameof(request));
             if (request.OutputProfile != OfficeConversionProfile.Faithful)
                 throw new ArgumentException("Page extraction supports only the Faithful output profile.", nameof(request));
-        } else if (pages is not null || request.PageSelector is not null) {
-            throw new ArgumentException("Page numbers are valid only for page extraction.", nameof(request));
+        } else if (request.PageSelector is not null) {
+            throw new ArgumentException("A page selector is valid only for page extraction.", nameof(request));
         }
 
         var encryption = request.OutputEncryption?.Clone();
@@ -232,7 +227,7 @@ public sealed partial class OfficeWorkflowRunner {
             CreatePdfLoadOptions(request.ComparisonPdfPassword ?? request.PdfPassword, limits.MaximumInputBytes),
             outputOptions,
             request.PublicationGuard,
-            inputStream, request.ComparisonStream, request.OutputStream, pages, encryption, request.PdfOwnerPassword ?? request.PdfPassword,
+            inputStream, request.ComparisonStream, request.OutputStream, encryption, request.PdfOwnerPassword ?? request.PdfPassword,
             request.OutputSigner, signatureOptions, request.OutputSignatureValidator, conversionOptions, scanCleanup, registration, registeredSettings, wordImageOptimization, providerPackage,
             request.PageSelector, request.MaximumExtractedPages, request.ComparisonExpectedPages, request.ComparisonActualPages, unifiedOptions,
             pdfAConversion);
@@ -253,11 +248,11 @@ public sealed partial class OfficeWorkflowRunner {
     private static string ValidateLocalOutput(string location) => OfficeStorageIdentity.GetLocalPath(location)
         ?? throw new NotSupportedException("This workflow requires a filesystem output destination. Choose a local destination.");
 
-    private static void ReportInputStagingCleanupFailure(Exception error, List<OfficeWorkflowDiagnostic> diagnostics) {
+    private static void ReportInputStagingCleanupFailure(Exception error, List<OfficeDiagnostic> diagnostics) {
         if (error.Data[OfficeStreamFileSnapshot.CleanupFailureDataKey] is string directory) {
-            diagnostics.Add(new OfficeWorkflowDiagnostic("InputStagingCleanupFailed",
+            diagnostics.Add(WorkflowDiagnostics.Create("InputStagingCleanupFailed",
                 "Private input staging could not be removed: " + directory,
-                OfficeWorkflowDiagnosticSeverity.Warning, "cleanup"));
+                OfficeDiagnosticSeverity.Warning, "cleanup"));
         }
     }
 
@@ -328,9 +323,9 @@ public sealed partial class OfficeWorkflowRunner {
             return fingerprints.Length == 0 ? host : new VerifiedProviderPublicationGuard(host, fingerprints, maximumBytes);
         }
 
-        internal void ReportSourceCapture(List<OfficeWorkflowDiagnostic> diagnostics) {
+        internal void ReportSourceCapture(List<OfficeDiagnostic> diagnostics) {
             foreach (var item in _snapshots.Select(item => (item.Snapshot, item.Source)).Concat(_packageSnapshots)) {
-                diagnostics.Add(new OfficeWorkflowDiagnostic("SourceSnapshot", "Conversion used one bounded source snapshot. Source identity checks are required before publication.",
+                diagnostics.Add(WorkflowDiagnostics.Create("SourceSnapshot", "Conversion used one bounded source snapshot. Source identity checks are required before publication.",
                     stage: "validate", details: new Dictionary<string, string>(StringComparer.Ordinal) {
                         ["sourceName"] = item.Source.Name,
                         ["snapshotKind"] = item.Source.SnapshotKind.ToString(),
@@ -354,10 +349,10 @@ public sealed partial class OfficeWorkflowRunner {
             foreach (var item in _snapshots) await item.Snapshot.VerifySourceAsync(item.Source.OpenRead, maximumBytes, token).ConfigureAwait(false);
         }
 
-        internal void Cleanup(List<OfficeWorkflowDiagnostic> diagnostics) {
+        internal void Cleanup(List<OfficeDiagnostic> diagnostics) {
             try { Dispose(); } catch (IOException error) {
-                diagnostics.Add(new OfficeWorkflowDiagnostic("InputStagingCleanupFailed", error.Message,
-                    OfficeWorkflowDiagnosticSeverity.Warning, "cleanup"));
+                diagnostics.Add(WorkflowDiagnostics.Create("InputStagingCleanupFailed", error.Message,
+                    OfficeDiagnosticSeverity.Warning, "cleanup"));
             }
         }
 

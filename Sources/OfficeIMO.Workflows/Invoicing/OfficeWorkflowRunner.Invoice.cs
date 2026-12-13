@@ -23,7 +23,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeInvoiceWorkflowRunner 
         InvoiceValidator? validator,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(request);
-        var diagnostics = new List<OfficeWorkflowDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var inputs = new WorkflowInputSnapshots();
         OfficeInvoiceWorkflowResult? workflow = null;
         string? staging = null, providerDirectory = null;
@@ -94,14 +94,14 @@ public sealed partial class OfficeWorkflowRunner : IOfficeInvoiceWorkflowRunner 
             }
             string published = await PublishAsync(staging, output!, policy, guard, cancellationToken).ConfigureAwait(false);
             staging = null;
-            diagnostics.Add(new OfficeWorkflowDiagnostic("AtomicPublication", "The invoice artifact was published with one filesystem move.", stage: "publish"));
+            diagnostics.Add(WorkflowDiagnostics.Create("AtomicPublication", "The invoice artifact was published with one filesystem move.", stage: "publish"));
             return Result(OfficeWorkflowStatus.Completed, published, "Invoice artifact created.");
         } catch (OperationCanceledException error) when (cancellationToken.IsCancellationRequested) {
             ReportInputStagingCleanupFailure(error, diagnostics);
             return Result(OfficeWorkflowStatus.Cancelled, null, "Invoice operation cancelled before publication.");
         } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             ReportInputStagingCleanupFailure(error, diagnostics);
-            diagnostics.Add(new OfficeWorkflowDiagnostic("InvoiceStorageWorkflowFailed", error.Message, OfficeWorkflowDiagnosticSeverity.Error));
+            diagnostics.Add(WorkflowDiagnostics.Create("InvoiceStorageWorkflowFailed", error.Message, OfficeDiagnosticSeverity.Error));
             return Result(OfficeWorkflowStatus.Failed, null, error.Message);
         } finally {
             inputs.Cleanup(diagnostics);

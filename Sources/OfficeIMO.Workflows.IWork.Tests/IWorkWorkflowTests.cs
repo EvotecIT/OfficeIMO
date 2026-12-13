@@ -239,8 +239,8 @@ public sealed partial class IWorkWorkflowTests {
             Assert.Matches("^[a-f0-9]{64}$", evidence.Facts["packageContentSha256"]);
             Assert.True(int.Parse(evidence.Facts["totalRecordCount"], System.Globalization.CultureInfo.InvariantCulture) > 0);
             foreach (var finding in evidence.Diagnostics)
-                Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == finding.Code && diagnostic.Details["source"] == finding.Format
-                    && diagnostic.Details["lossKind"] == finding.LossKind.ToString());
+                Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == finding.Code && diagnostic.Format == finding.Format
+                    && diagnostic.LossKind == finding.LossKind);
         }
     }
 
@@ -253,13 +253,15 @@ public sealed partial class IWorkWorkflowTests {
             document.AddParagraph("Completed registered conversion");
             document.SaveAsync(output, cancellationToken: token).GetAwaiter().GetResult();
             cancellation.Cancel();
-            return new(new EmptyReport(), new Dictionary<string, string> { ["producer"] = "registered-converter" });
+            return new(new EmptyReport(), new Dictionary<string, string> { ["producer"] = "registered-converter", ["stage"] = "decode" });
         });
         var request = files.Request("pages-docx"); request.RouteOptions = null;
         var result = await new OfficeWorkflowRunner(null, null, conversions: [converter]).RunAsync(request, cancellationToken: cancellation.Token);
         Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
         var evidence = Assert.IsType<OfficeWorkflowConversionEvidence>(result.ConversionEvidence);
         Assert.Equal("registered-converter", evidence.Facts["producer"]);
+        OfficeDiagnostic finding = Assert.Single(result.Diagnostics, item => item.Code == "ConversionEvidence");
+        Assert.Equal(("convert", "decode"), (finding.Details["stage"], finding.Details["reportedStage"]));
         Assert.False(File.Exists(files.Output));
     }
 

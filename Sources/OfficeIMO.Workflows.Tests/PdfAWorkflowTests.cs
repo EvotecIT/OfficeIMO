@@ -22,14 +22,14 @@ public sealed class PdfAWorkflowTests {
             Assert.True(result.Succeeded, result.Summary);
             Assert.Equal(2, PdfReadDocument.Open(File.ReadAllBytes(converted)).XmpMetadata?.PdfAPart);
             Assert.Equal("PDF/A-2b", result.ConversionEvidence!.Facts["profile"]);
-            OfficeWorkflowDiagnostic removed = Assert.Single(result.Diagnostics, item => item.Code == "PdfA.EmbeddedFileRemoved" &&
+            OfficeDiagnostic removed = Assert.Single(result.Diagnostics, item => item.Code == "PdfA.EmbeddedFileRemoved" &&
                 item.Details.TryGetValue("objectNumber", out string? number) && number == "5");
-            Assert.Equal(OfficeWorkflowDiagnosticSeverity.Warning, removed.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, removed.Severity);
 
             Assert.Equal(OfficeWorkflowStatus.Failed, refusal.Status);
             Assert.Equal(OfficeWorkflowFailureKind.UnsupportedInput, refusal.FailureKind);
-            OfficeWorkflowDiagnostic violation = Assert.Single(refusal.Diagnostics, item => item.Code == "PdfA.EmbeddedFileNotAllowed");
-            Assert.Equal(OfficeWorkflowDiagnosticSeverity.Error, violation.Severity);
+            OfficeDiagnostic violation = Assert.Single(refusal.Diagnostics, item => item.Code == "PdfA.EmbeddedFileNotAllowed");
+            Assert.Equal(OfficeDiagnosticSeverity.Error, violation.Severity);
             Assert.False(File.Exists(refused));
             Assert.Equal(["archive.pdf", "source.pdf"], Directory.GetFiles(root).Select(path => Path.GetFileName(path)!).Order().ToArray());
             Assert.Equal(original, File.ReadAllBytes(source));

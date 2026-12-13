@@ -46,13 +46,8 @@ public static partial class OfficeWorkflow {
                 OfficeConversionReport report = PdfConversionEvidence.CreateReport(options.SourceName!,
                     result.ConversionEvidence == null ? Array.Empty<OfficeConversionReport>() : new OfficeConversionReport[] { result.ConversionEvidence },
                     elapsed: result.Duration, itemsWritten: result.Succeeded ? 1 : 0, target: options.TargetName!);
-                var additional = result.Diagnostics.Where(d => d.Details.ContainsKey("lossKind") &&
-                    !report.Diagnostics.Any(existing => existing.Code == d.Code && existing.Message == d.Message)).Select(d =>
-                    new OfficeDiagnostic(d.Code, d.Severity == OfficeWorkflowDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error :
-                        d.Severity == OfficeWorkflowDiagnosticSeverity.Information ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
-                        d.Message, d.Details.TryGetValue("location", out string? location) ? location : null,
-                        d.Details.TryGetValue("source", out string? producer) ? producer : Id,
-                        Enum.TryParse(d.Details["lossKind"], out OfficeConversionLossKind loss) ? loss : OfficeConversionLossKind.None));
+                var additional = result.Diagnostics.Where(d => d.Format != null &&
+                    !report.Diagnostics.Any(existing => existing.Code == d.Code && existing.Message == d.Message));
                 report = new OfficeConversionReport(report.Source, report.Target, itemsWritten: report.ItemsWritten,
                     elapsed: report.Elapsed, diagnostics: report.Diagnostics.Concat(additional));
                 if (result.Succeeded && result.Diagnostics.Any(finding => finding.Code == global::OfficeIMO.OfficeDiagnosticCodes.ConversionOutputReopened))

@@ -44,7 +44,7 @@ public sealed class OfficeProvenanceManifestReportTests {
         Assert.Equal("Unverified issuer", summary.GetProperty("certificateIssuer").GetString());
         Assert.Equal(1, summary.GetProperty("manifestCount").GetInt32());
         Assert.Equal("NotRequested", json.RootElement.GetProperty("checks").GetProperty("verification").GetString());
-        var roundTrip = JsonSerializer.Deserialize<ProvenanceResultDto>(json.RootElement.GetRawText(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        var roundTrip = JsonSerializer.Deserialize<OfficeProvenanceReportDocument>(json.RootElement.GetRawText(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         Assert.Equal("urn:uuid:active", roundTrip!.Inspection!.Evidence[0].Manifest!.Label);
         using var batch = JsonDocument.Parse(OfficeProvenanceReportSerializer.SerializeBatch([result]));
         Assert.Equal(12, batch.RootElement.GetProperty("results")[0].GetProperty("inspection").GetProperty("evidence")[0].GetProperty("manifest").GetProperty("actions").GetArrayLength());

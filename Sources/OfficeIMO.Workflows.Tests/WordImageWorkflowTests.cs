@@ -22,7 +22,7 @@ public class WordImageWorkflowTests {
             });
             Assert.True(result.Succeeded, result.Summary);
             var diagnostic = Assert.Single(result.Diagnostics, item => item.Code == (allowLoss ? "WordImageOptimized" : "WordImageMetadataLoss"));
-            Assert.Equal(OfficeWorkflowDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
             Assert.Contains("Xmp", diagnostic.Details["candidateMetadataStripped"]);
             Assert.Equal((allowLoss && !analyze).ToString(), diagnostic.Details["applied"]);
             Assert.Equal("400", diagnostic.Details["originalWidth"]);
@@ -63,8 +63,8 @@ public class WordImageWorkflowTests {
                 var evidence = Assert.IsType<OfficeWorkflowConversionEvidence>(result.ConversionEvidence);
                 foreach (var finding in evidence.Diagnostics)
                     Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == finding.Code && diagnostic.Message == finding.Message
-                        && diagnostic.Details["source"] == finding.Format
-                        && diagnostic.Details["lossKind"] == finding.LossKind.ToString());
+                        && diagnostic.Format == finding.Format
+                        && diagnostic.LossKind == finding.LossKind);
             }
         });
     }

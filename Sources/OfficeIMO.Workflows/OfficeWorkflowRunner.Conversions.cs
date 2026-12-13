@@ -54,7 +54,7 @@ public sealed partial class OfficeWorkflowRunner {
 
     private static OperationArtifact Convert(
         ValidatedRequest request,
-        List<OfficeWorkflowDiagnostic> diagnostics,
+        List<OfficeDiagnostic> diagnostics,
         CancellationToken cancellationToken) {
         if (request.Registration is null && OfficeWorkflow.IsDiskBackedComicRoute(request.Route?.Id))
             return ConvertDiskBackedComic(request, diagnostics, cancellationToken);
@@ -68,7 +68,7 @@ public sealed partial class OfficeWorkflowRunner {
     private static OperationArtifact Convert(
         ValidatedRequest request,
         byte[] input,
-        List<OfficeWorkflowDiagnostic> diagnostics,
+        List<OfficeDiagnostic> diagnostics,
         CancellationToken cancellationToken,
         bool emitHtmlTaggedStructure = true,
         IReadOnlyDictionary<string, byte[]>? htmlResourceSnapshots = null) {
@@ -173,10 +173,10 @@ public sealed partial class OfficeWorkflowRunner {
             }
             case "rtf-pdf": {
                 RtfReadResult imported = RtfDocument.Load(input, cancellationToken: cancellationToken);
-                foreach (var finding in imported.Diagnostics) diagnostics.Add(new OfficeWorkflowDiagnostic(finding.Code, finding.Message,
-                    finding.Severity == OfficeIMO.Rtf.Diagnostics.RtfDiagnosticSeverity.Info ? OfficeWorkflowDiagnosticSeverity.Information :
-                    finding.Severity == OfficeIMO.Rtf.Diagnostics.RtfDiagnosticSeverity.Error ? OfficeWorkflowDiagnosticSeverity.Error : OfficeWorkflowDiagnosticSeverity.Warning,
-                    "import", new Dictionary<string, string> { ["source"] = "RTF", ["position"] = finding.Position.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
+                foreach (var finding in imported.Diagnostics) diagnostics.Add(WorkflowDiagnostics.Create(finding.Code, finding.Message,
+                    finding.Severity == OfficeIMO.Rtf.Diagnostics.RtfDiagnosticSeverity.Info ? OfficeDiagnosticSeverity.Information :
+                    finding.Severity == OfficeIMO.Rtf.Diagnostics.RtfDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
+                    "import", new Dictionary<string, string> { ["position"] = finding.Position.ToString(System.Globalization.CultureInfo.InvariantCulture) }, format: "RTF"));
                 if (imported.Diagnostics.Any(finding => finding.Severity == OfficeIMO.Rtf.Diagnostics.RtfDiagnosticSeverity.Error))
                     throw new InvalidDataException("RTF import reported invalid or unsupported content that prevents conversion.");
                 if (request.UnifiedConversionOptions?.Theme is { } theme) imported.Document.ApplyTheme(theme);
@@ -207,10 +207,10 @@ public sealed partial class OfficeWorkflowRunner {
                     throw new InvalidOperationException("PDF encryption did not preserve the converted document.");
                 bytes = encrypted.Pdf;
             }
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "RouteContract",
                 route.Description,
-                OfficeWorkflowDiagnosticSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 "convert",
                 new Dictionary<string, string>(StringComparer.Ordinal) {
                     ["route"] = route.Id,
@@ -234,15 +234,13 @@ public sealed partial class OfficeWorkflowRunner {
 
     }
 
-    private static void AddConversionDiagnostics(OfficeWorkflowConversionEvidence evidence, List<OfficeWorkflowDiagnostic> diagnostics,
+    private static void AddConversionDiagnostics(OfficeWorkflowConversionEvidence evidence, List<OfficeDiagnostic> diagnostics,
         ISet<string>? importDiagnosticSources = null) {
         foreach (OfficeDiagnostic finding in evidence.Diagnostics) {
-            var details = new Dictionary<string, string> { ["source"] = finding.Format ?? string.Empty, ["lossKind"] = finding.LossKind.ToString() };
-            if (finding.Location != null) details["location"] = finding.Location;
-            diagnostics.Add(new OfficeWorkflowDiagnostic(finding.Code, finding.Message,
-                finding.LossKind == OfficeConversionLossKind.Failure ? OfficeWorkflowDiagnosticSeverity.Error
-                    : finding.LossKind == OfficeConversionLossKind.None ? OfficeWorkflowDiagnosticSeverity.Information : OfficeWorkflowDiagnosticSeverity.Warning,
-                importDiagnosticSources?.Contains(finding.Format ?? string.Empty) == true ? "import" : "convert", details));
+            diagnostics.Add(WorkflowDiagnostics.From(finding,
+                finding.LossKind == OfficeConversionLossKind.Failure ? OfficeDiagnosticSeverity.Error
+                    : finding.LossKind == OfficeConversionLossKind.None ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
+                importDiagnosticSources?.Contains(finding.Format ?? string.Empty) == true ? "import" : "convert"));
         }
     }
 
@@ -269,11 +267,11 @@ public sealed partial class OfficeWorkflowRunner {
     }
 
     private static byte[] CompressConvertedPdfOutput(byte[] bytes, ValidatedRequest request,
-        List<OfficeWorkflowDiagnostic> diagnostics, CancellationToken cancellationToken) {
+        List<OfficeDiagnostic> diagnostics, CancellationToken cancellationToken) {
         PdfOptimizationActionResult optimized = OfficeConverter.CompressPdfBytes(bytes, request.Limits.MaximumOutputBytes,
             request.OutputPdfLoadOptions, cancellationToken);
-        diagnostics.Add(new OfficeWorkflowDiagnostic(global::OfficeIMO.OfficeDiagnosticCodes.PdfOutputCompressed, "Verified lossless PDF compression completed; saved " + optimized.SavedBytes + " bytes.",
-            OfficeWorkflowDiagnosticSeverity.Information, "convert"));
+        diagnostics.Add(WorkflowDiagnostics.Create(global::OfficeIMO.OfficeDiagnosticCodes.PdfOutputCompressed, "Verified lossless PDF compression completed; saved " + optimized.SavedBytes + " bytes.",
+            OfficeDiagnosticSeverity.Information, "convert"));
         return optimized.Bytes;
     }
 

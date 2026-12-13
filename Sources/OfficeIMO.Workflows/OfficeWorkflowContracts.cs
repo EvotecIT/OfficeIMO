@@ -65,47 +65,6 @@ public enum OfficeWorkflowFailureKind {
     OperationFailed
 }
 
-/// <summary>Severity of one structured workflow diagnostic.</summary>
-public enum OfficeWorkflowDiagnosticSeverity {
-    /// <summary>Informational evidence.</summary>
-    Information,
-    /// <summary>A fidelity limitation or review item.</summary>
-    Warning,
-    /// <summary>A failure that prevented completion.</summary>
-    Error
-}
-
-/// <summary>One immutable structured workflow diagnostic.</summary>
-public sealed class OfficeWorkflowDiagnostic {
-    /// <summary>Creates a workflow diagnostic.</summary>
-    public OfficeWorkflowDiagnostic(
-        string code,
-        string message,
-        OfficeWorkflowDiagnosticSeverity severity = OfficeWorkflowDiagnosticSeverity.Information,
-        string? stage = null,
-        IReadOnlyDictionary<string, string>? details = null) {
-        if ((code == null || string.IsNullOrWhiteSpace(code))) throw new ArgumentException("Diagnostic code cannot be empty.", nameof(code));
-        if ((message == null || string.IsNullOrWhiteSpace(message))) throw new ArgumentException("Diagnostic message cannot be empty.", nameof(message));
-        Code = code;
-        Message = message;
-        Severity = severity;
-        Stage = stage;
-        Details = new ReadOnlyDictionary<string, string>(
-            (details ?? new Dictionary<string, string>()).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
-    }
-
-    /// <summary>Stable machine-readable code.</summary>
-    public string Code { get; }
-    /// <summary>Human-readable explanation.</summary>
-    public string Message { get; }
-    /// <summary>Diagnostic severity.</summary>
-    public OfficeWorkflowDiagnosticSeverity Severity { get; }
-    /// <summary>Workflow stage that produced the diagnostic.</summary>
-    public string? Stage { get; }
-    /// <summary>Additional machine-readable evidence.</summary>
-    public IReadOnlyDictionary<string, string> Details { get; }
-}
-
 /// <summary>Progress update for one workflow request.</summary>
 public sealed class OfficeWorkflowProgress {
     /// <summary>Creates a progress update.</summary>
@@ -147,10 +106,7 @@ public sealed class OfficeWorkflowRequest {
     /// <summary>Optional provider directory package for a registered conversion route. Mutually exclusive with InputStream; requires an explicit output.</summary>
     public OfficeWorkflowDirectoryPackageInput? InputDirectoryPackage { get; set; }
 
-    /// <summary>Ordered one-based pages for ExtractPages, including intentional repeats. Limited to 100,000 entries.</summary>
-    public int[]? PageNumbers { get; set; }
-
-    /// <summary>Document-relative ordered selection for ExtractPages, resolved against the captured input. Cannot be combined with PageNumbers.</summary>
+    /// <summary>Pages for ExtractPages in output order, including intentional repeats such as <c>5,1-2,5</c>, resolved against the captured input.</summary>
     public OfficeIMO.OfficePageSelector? PageSelector { get; set; }
 
     /// <summary>Maximum selected pages for ExtractPages, including repeats. Must be 1 through 100,000.</summary>

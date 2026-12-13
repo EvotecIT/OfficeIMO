@@ -89,8 +89,7 @@ public sealed class ChmWorkflowTests {
             Assert.Equal("ITSF", evidence.Facts["sourceContainer"]);
             Assert.Equal("1", evidence.Facts["topicCount"]);
             Assert.Contains(evidence.Diagnostics, item => item.LossKind == OfficeConversionLossKind.Failure);
-            Assert.Contains(result.Diagnostics, item => item.Details.TryGetValue("lossKind", out string? kind)
-                && kind == OfficeConversionLossKind.Failure.ToString() && item.Severity == OfficeWorkflowDiagnosticSeverity.Error);
+            Assert.Contains(result.Diagnostics, item => item.LossKind == OfficeConversionLossKind.Failure && item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(source, File.ReadAllBytes(input));
             Assert.Empty(Directory.GetFiles(root, ".*.tmp"));
         } finally { Directory.Delete(root, true); }

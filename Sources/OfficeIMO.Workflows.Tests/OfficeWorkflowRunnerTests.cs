@@ -260,7 +260,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         Assert.Equal(output, result.OutputPath);
         Assert.True(File.Exists(output));
         Assert.True(result.OutputBytes > 0);
-        OfficeWorkflowDiagnostic reopened = Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "conversion-output-reopened");
+        OfficeDiagnostic reopened = Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "conversion-output-reopened");
         Assert.Equal(result.OutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture), reopened.Details["stagedBytes"]);
         Assert.Equal(NormalizeExtension(route.TargetExtension), reopened.Details["format"]);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "AtomicPublication");
@@ -1140,11 +1140,11 @@ public sealed partial class OfficeWorkflowRunnerTests {
 
         foreach (OfficeWorkflowRequest request in requests) {
             OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(request);
-            OfficeWorkflowDiagnostic failure = Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "WorkflowFailed");
+            OfficeDiagnostic failure = Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "WorkflowFailed");
 
             Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
             Assert.Equal(OfficeWorkflowFailureKind.ValidationFailed, result.FailureKind);
-            Assert.Equal("validate", failure.Stage);
+            Assert.Equal("validate", failure.Details["stage"]);
         }
     }
 
@@ -1161,10 +1161,10 @@ public sealed partial class OfficeWorkflowRunnerTests {
             OutputPath = output,
             FileConflict = OfficeFileConflictPolicy.Fail
         });
-        OfficeWorkflowDiagnostic failure = Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "WorkflowFailed");
+        OfficeDiagnostic failure = Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "WorkflowFailed");
 
         Assert.Equal(OfficeWorkflowFailureKind.OutputFailed, result.FailureKind);
-        Assert.Equal("output", failure.Stage);
+        Assert.Equal("output", failure.Details["stage"]);
     }
 
     [Fact]

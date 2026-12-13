@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text.Json;
 using OfficeIMO.Email;
 using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
@@ -40,6 +41,11 @@ public sealed class HostConversionRouteTests {
             var service = new OfficeImoAgentService();
             var result = await service.ConvertAsync(source, agent, "mpp", projectFormat: generation);
             Assert.True(result.Workflow?.Succeeded, result.Workflow?.Summary);
+            // The result keeps its published findings, with the stage in its own field.
+            JsonElement finding = AgentJson.SerializeToElement(result).GetProperty("workflow").GetProperty("diagnostics")[0];
+            Assert.Equal("convert", finding.GetProperty("stage").GetString());
+            Assert.False(finding.GetProperty("details").TryGetProperty("stage", out _));
+            Assert.Equal(JsonValueKind.Number, finding.GetProperty("severity").ValueKind);
             foreach (string output in new[] { cli, agent }) {
                 using var restored = ProjectDocument.Load(output);
                 Assert.Equal(expected, restored.Inspect().DefaultSaveFormat);

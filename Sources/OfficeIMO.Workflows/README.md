@@ -33,7 +33,7 @@ Conversions run in process through the OfficeIMO format packages; no office suit
 ## What it does
 
 - **Convert** single files and batches, with saved, versioned job definitions that Studio, the CLI and PSWriteOffice run the same way, run reports and optional checkpoints to resume.
-- **Print** any convertible document to installed or IPP printers on Windows, macOS and Linux, with sheet layout, preview, finishing, quality and media-type options, authenticated and pinned `ipps://` printers, and job and printer status tracking.
+- **Print** Word, Excel, PowerPoint, HTML, Markdown and every other format OfficeIMO converts to PDF, through [OfficeIMO.Printing](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Printing/README.md).
 - **PDF jobs**: protected or unencrypted copies, PDF/A conversion, page extraction and splitting, certificate-signed copies, form value review and redaction with review.
 - **Book publishing**: import DOCX, Markdown, HTML, TXT, RTF and ODT into reflowable EPUB, or capture static web articles with `WebArticleEpubCapture`. Export EPUB to static HTML or editable DOCX with fidelity diagnostics. Book projects also support EPUB and PDF editions, delivery bundles, offline KDP delivery and ONIX bibliographic export. See the [web article capture guide](../../Docs/officeimo.workflows-guide.md#web-articles-to-epub).
 - **Evidence and dossiers** from email conversations, and invoice inspection, conversion and rendering.
@@ -125,34 +125,26 @@ Each export accepts up to 100,000 controls and four million text characters acro
 ## Print a document
 
 ```csharp
+using OfficeIMO;
+using OfficeIMO.Printing;
 using OfficeIMO.Workflows;
 
-var printers = new PrintService();
-PrintResult printed = await printers.PrintAsync(new PrintRequest {
-    Layout = new PrintPlanRequest { InputPath = "proposal.docx", PagesPerSheet = 2 },
-    UsePrinterPaper = true,
-    Delivery = new PrintDeliveryOptions { PrinterName = "ipp://printer.local/ipp/print", Duplex = PrintDuplex.LongEdge }
-});
+await new PrintService().PrintAsync("proposal.docx", new OfficeConversionOptions());
 ```
 
-For a caller-owned stream, choose the configured default printer and keep the acceptance receipt. A missing default returns `null`.
+This converts the document and prints it on the default printer. Choose the layout and printer settings on a request:
 
 ```csharp
-var printer = await printers.GetDefaultPrinterAsync()
-    ?? throw new InvalidOperationException("Choose a printer.");
-using var input = File.OpenRead("invoice.pdf");
-var request = PrintRequest.FromPdf(input, printer.Name);
+using OfficeIMO.Printing;
+using OfficeIMO.Workflows;
+
+PrintRequest request = PrintRequest.FromFile("proposal.docx", "Office printer").WithConversion();
+request.Layout.PagesPerSheet = 2;
 request.Delivery.Duplex = PrintDuplex.LongEdge;
-var prepared = await printers.PrepareAsync(request);
-var check = await prepared.PreflightAsync();
-if (check.CanSubmit) {
-    var result = await prepared.SubmitAsync();
-    var state = await printers.WaitForJobAsync(result.Submission, TimeSpan.FromMinutes(2));
-    Console.WriteLine(state.State);
-}
+PrintResult result = await new PrintService().PrintAsync(request);
 ```
 
-Use `FromFile` for paths, `FromImage` for a PNG or JPEG stream, `FromText` for plain text and `FromDocument` for an open PDF, Word document, Excel workbook or PowerPoint presentation. For other document streams, pass the format explicitly, for example `PrintRequest.FromStream(input, OfficeDocumentFormat.Word, printer.Name)`. Each factory returns a configurable `PrintRequest`. The [print section of the guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.workflows-guide.md#print-a-document) covers composing, previewing, job options, authentication and tracking jobs and printer state.
+`ToPrintRequest()` prints an open Word document, workbook or presentation with its unsaved changes. The [OfficeIMO.Printing](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Printing/README.md) package does the printing. Reference it alone to print PDF, XPS and images.
 
 ## Limits
 

@@ -1050,7 +1050,7 @@
             "Get-OfficePrinter"
           ],
           "dotnet": [
-            "OfficeIMO.Workflows.PrintService.GetPrintersAsync"
+            "OfficeIMO.Printing.PrintService.GetPrintersAsync"
           ]
         },
         {
@@ -1059,16 +1059,16 @@
             "Test-OfficePrintJob"
           ],
           "dotnet": [
-            "OfficeIMO.Workflows.PreparedPrint.PreflightAsync"
+            "OfficeIMO.Printing.PreparedPrint.PreflightAsync"
           ]
         },
         {
           "does": "Print",
           "powershell": [
-            "Send-OfficePrinter"
+            "Send-OfficePrintJob"
           ],
           "dotnet": [
-            "OfficeIMO.Workflows.PreparedPrint.SubmitAsync"
+            "OfficeIMO.Printing.PrintServiceExtensions.PrintAsync"
           ]
         },
         {
@@ -1078,12 +1078,13 @@
             "Stop-OfficePrintJob"
           ],
           "dotnet": [
-            "OfficeIMO.Workflows.PrintService.GetJobAsync",
-            "OfficeIMO.Workflows.PrintService.CancelJobAsync"
+            "OfficeIMO.Printing.PrintService.GetJobAsync",
+            "OfficeIMO.Printing.PrintService.CancelJobAsync"
           ]
         }
       ],
       "packages": [
+        "OfficeIMO.Printing",
         "OfficeIMO.Workflows"
       ],
       "powershellRequires": "PowerShell 7.6 or newer on Windows, Linux and macOS. The printing cmdlets are not available in Windows PowerShell 5.1.",
@@ -1330,13 +1331,13 @@
         "OfficeIMO.Pdf.Word",
         "OfficeIMO.Pdf.Excel",
         "OfficeIMO.Pdf.PowerPoint",
-        "OfficeIMO.Workflows"
+        "OfficeIMO.Printing"
       ],
       "entryTypes": [
         "OfficeIMO.Pdf.PdfDocument",
         "OfficeIMO.Pdf.PdfDocumentBuilder",
-        "OfficeIMO.Workflows.PrintJob",
-        "OfficeIMO.Workflows.PrintService"
+        "OfficeIMO.Printing.PrintJob",
+        "OfficeIMO.Printing.PrintService"
       ]
     },
     {

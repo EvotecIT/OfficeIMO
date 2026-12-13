@@ -366,7 +366,7 @@ public sealed partial class DocumentHealthViewModel : ObservableObject, IDisposa
             Summary = result.Summary;
             OutputPath = result.OutputPath;
             Status = _localizer.GetOrDefault($"Workflow.Status.{result.Status}", result.Status.ToString());
-            foreach (OfficeWorkflowDiagnostic diagnostic in result.Diagnostics) {
+            foreach (OfficeDiagnostic diagnostic in result.Diagnostics) {
                 Diagnostics.Add(_localizer.FormatOrDefault(
                     $"Workflow.Diagnostic.{diagnostic.Severity}",
                     "{0}: {1}",

@@ -429,9 +429,9 @@ Print any document OfficeIMO can turn into PDF on a named printer queue or IPP p
 | --- | --- | --- | --- |
 | Read and inspect | [`Get-OfficePrinter`](/api/powershell/get-officeprinter/) |  | Lists system printer queues, or the current state of a named queue. Requires PowerShell 7.6 or newer. |
 | Read and inspect | [`Get-OfficePrinterCapability`](/api/powershell/get-officeprintercapability/) |  | Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.6 or newer. |
-| Read and inspect | [`Get-OfficePrintJob`](/api/powershell/get-officeprintjob/) |  | Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.6 or newer. |
-| Edit and organize | [`Stop-OfficePrintJob`](/api/powershell/stop-officeprintjob/) |  | Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.6 or newer. |
-| Convert, export and publish | [`Send-OfficePrinter`](/api/powershell/send-officeprinter/) |  | Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer. |
+| Read and inspect | [`Get-OfficePrintJob`](/api/powershell/get-officeprintjob/) |  | Reports the state of a print job submitted with Send-OfficePrintJob, optionally waiting until it finishes. Requires PowerShell 7.6 or newer. |
+| Edit and organize | [`Stop-OfficePrintJob`](/api/powershell/stop-officeprintjob/) |  | Cancels a print job submitted with Send-OfficePrintJob and returns its state afterwards. Requires PowerShell 7.6 or newer. |
+| Convert, export and publish | [`Send-OfficePrintJob`](/api/powershell/send-officeprintjob/) |  | Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer. |
 | Validate, protect and compare | [`Test-OfficePrintJob`](/api/powershell/test-officeprintjob/) |  | Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer. |
 
 ## Notebooks

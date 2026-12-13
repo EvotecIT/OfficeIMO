@@ -53,9 +53,9 @@ public sealed class LegacyDocPdfStageTests {
             Assert.NotEmpty(imports);
             foreach (var finding in imports)
                 Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == finding.Code && diagnostic.Message == finding.Message
-                    && diagnostic.Stage == "import" && diagnostic.Details["source"] == finding.Format
-                    && diagnostic.Details["lossKind"] == finding.LossKind.ToString()
-                    && (diagnostic.Details.TryGetValue("location", out string? location) ? location : null) == finding.Location);
+                    && diagnostic.Details["stage"] == "import" && diagnostic.Format == finding.Format
+                    && diagnostic.LossKind == finding.LossKind
+                    && diagnostic.Location == finding.Location);
         } finally { Directory.Delete(root, true); }
     }
 

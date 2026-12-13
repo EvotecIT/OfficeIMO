@@ -7,7 +7,7 @@ namespace OfficeIMO.Workflows;
 public sealed partial class OfficeWorkflowRunner {
     private static async Task<PdfPageImageExportResult> PublishProviderImagesAsync(ValidatedImageExportRequest request,
         OfficeImageExportBatchSaveResult saved, int[] pageNumbers, long inputBytes, Stopwatch stopwatch,
-        List<OfficeWorkflowDiagnostic> diagnostics, CancellationToken token) {
+        List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         var batch = await PublishProviderFilesAsync(saved.Files.Select(file => file.Path).ToArray(),
             request.DirectoryOutput!, request.Limits.MaximumOutputBytes, request.PublicationGuard, diagnostics, token).ConfigureAwait(false);
         var files = batch.Files.Select((file, index) => new PdfPageImageFile(pageNumbers[index], file.Path,

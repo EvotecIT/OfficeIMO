@@ -14,7 +14,7 @@ public sealed partial class OfficeWorkflowRunner {
         IOcrEngine engine, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(engine);
-        var diagnostics = new List<OfficeWorkflowDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var inputs = new WorkflowInputSnapshots();
         string? stagingPath = null;
         string? providerDirectory = null;
@@ -63,12 +63,12 @@ public sealed partial class OfficeWorkflowRunner {
             PdfSearchableOcrReview review = await source.PrepareSearchableOcrAsync(engine, options, cancellationToken).ConfigureAwait(false);
             foreach (var page in review.Ocr.Pages) {
                 foreach (var diagnostic in page.ProviderDiagnostics) {
-                    diagnostics.Add(new OfficeWorkflowDiagnostic((diagnostic.Code == null || string.IsNullOrWhiteSpace(diagnostic.Code)) ? "OcrProviderDiagnostic" : diagnostic.Code,
+                    diagnostics.Add(WorkflowDiagnostics.Create((diagnostic.Code == null || string.IsNullOrWhiteSpace(diagnostic.Code)) ? "OcrProviderDiagnostic" : diagnostic.Code,
                         (diagnostic.Message == null || string.IsNullOrWhiteSpace(diagnostic.Message)) ? "The OCR provider reported a recognition condition." : diagnostic.Message,
                         diagnostic.Severity switch {
-                            OcrDiagnosticSeverity.Error => OfficeWorkflowDiagnosticSeverity.Error,
-                            OcrDiagnosticSeverity.Warning => OfficeWorkflowDiagnosticSeverity.Warning,
-                            _ => OfficeWorkflowDiagnosticSeverity.Information
+                            OcrDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                            OcrDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                            _ => OfficeDiagnosticSeverity.Information
                         },
                         "recognize", new Dictionary<string, string> {
                             ["page"] = page.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -77,7 +77,7 @@ public sealed partial class OfficeWorkflowRunner {
                 }
                 var providerMessages = page.ProviderDiagnostics.Select(item => (item.Code == null || string.IsNullOrWhiteSpace(item.Code)) ? item.Message : item.Code + ": " + item.Message).ToHashSet();
                 foreach (string message in page.Diagnostics.Where(item => !(item == null || string.IsNullOrWhiteSpace(item)) && !providerMessages.Contains(item)))
-                    diagnostics.Add(new OfficeWorkflowDiagnostic("OcrPageDiagnostic", message, OfficeWorkflowDiagnosticSeverity.Warning, "recognize",
+                    diagnostics.Add(WorkflowDiagnostics.Create("OcrPageDiagnostic", message, OfficeDiagnosticSeverity.Warning, "recognize",
                         new Dictionary<string, string> { ["page"] = page.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
             }
             if (review.Ocr.AcceptedWordCount == 0 && (review.Ocr.NativeDocument.Text == null || string.IsNullOrWhiteSpace(review.Ocr.NativeDocument.Text)))
@@ -110,7 +110,7 @@ public sealed partial class OfficeWorkflowRunner {
             PdfDocument reopened = await PdfDocument.LoadAsync(stagingPath, outputLoadOptions, cancellationToken).ConfigureAwait(false);
             if (reopened.Inspect(outputLoadOptions, cancellationToken).PageCount != source.Inspect(loadOptions, cancellationToken).PageCount)
                 throw new InvalidDataException("The searchable PDF did not preserve the source page count.");
-            diagnostics.Add(new OfficeWorkflowDiagnostic("SearchablePdfReopened", "The staged searchable PDF was reopened and its page count verified.", stage: "validate-output"));
+            diagnostics.Add(WorkflowDiagnostics.Create("SearchablePdfReopened", "The staged searchable PDF was reopened and its page count verified.", stage: "validate-output"));
             long outputBytes = new FileInfo(stagingPath).Length;
             inputs.Dispose();
             if (outputStream is not null) {
@@ -135,7 +135,7 @@ public sealed partial class OfficeWorkflowRunner {
         } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             ReportInputStagingCleanupFailure(error, diagnostics);
             inputs.Cleanup(diagnostics);
-            diagnostics.Add(new OfficeWorkflowDiagnostic("SearchablePdfFailed", error.Message, OfficeWorkflowDiagnosticSeverity.Error));
+            diagnostics.Add(WorkflowDiagnostics.Create("SearchablePdfFailed", error.Message, OfficeDiagnosticSeverity.Error));
             return new PdfSearchableWorkflowResult(OfficeWorkflowStatus.Failed, null, error.Message, words, pages, providerName, diagnostics);
         } finally {
             inputs.Cleanup(diagnostics);
@@ -144,8 +144,8 @@ public sealed partial class OfficeWorkflowRunner {
         }
     }
 
-    private static string PdfOcrPublicationSummary(int words, IReadOnlyList<OfficeWorkflowDiagnostic> diagnostics) =>
-        words == 0 ? "PDF saved; no OCR text was added." : diagnostics.Any(item => item.Severity == OfficeWorkflowDiagnosticSeverity.Warning)
+    private static string PdfOcrPublicationSummary(int words, IReadOnlyList<OfficeDiagnostic> diagnostics) =>
+        words == 0 ? "PDF saved; no OCR text was added." : diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Warning)
             ? "Searchable PDF created with recognition warnings; review the diagnostics." : "Searchable PDF created.";
 
     private static PdfLoadOptions ResolveOcrReadSelection(PdfLoadOptions snapshot, OfficePageSelector selector, int pageCount, int maximumPages) => new() {

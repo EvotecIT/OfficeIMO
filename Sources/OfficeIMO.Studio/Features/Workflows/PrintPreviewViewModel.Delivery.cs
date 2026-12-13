@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using OfficeIMO.Printing;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Studio.Features.Workflows;
@@ -35,12 +36,13 @@ public sealed partial class PrintPreviewViewModel {
     public bool CanPrint => CanChangePrintSettings && !IsDiscoveringPrinters && !IsDiscoveringPaperSources && _preparedPrint is not null && SelectedPrinter is not null &&
         (!RequiresPrintOutput || !string.IsNullOrWhiteSpace(PrintOutputPath));
 
-    private string SettingName(string attribute) => attribute switch {
-        "sides" => T("Duplex"),
-        "copies" => T("Copies"),
-        "print-color-mode" => T("Color"),
-        "media-source" => T("PaperSource"),
-        _ => attribute
+    private string SettingName(PrintSetting setting) => setting.Kind switch {
+        PrintSettingKind.Duplex => T("Duplex"),
+        PrintSettingKind.Copies => T("Copies"),
+        PrintSettingKind.Color => T("Color"),
+        PrintSettingKind.PaperSource => T("PaperSource"),
+        PrintSettingKind.Paper => _localizer.Get("OutputIntakeWorkbench.Paper"),
+        _ => setting.Attribute ?? setting.Requested
     };
 
     private PrintDeliveryOptions DeliveryOptions(PrinterInfo printer) => new PrintDeliveryOptions {
@@ -131,11 +133,11 @@ public sealed partial class PrintPreviewViewModel {
             PrintSubmission receipt = await _printers.SubmitAsync(prepared, options, operation.Token).ConfigureAwait(true);
             Status = _localizer.Format("PrintPreview.Accepted",
                 receipt.JobId, receipt.SheetCount, receipt.Copies);
-            if (receipt.IgnoredAttributes.Count > 0)
-                Status += " " + _localizer.Format("PrintPreview.Ignored", string.Join(", ", receipt.IgnoredAttributes.Select(SettingName)));
+            if (receipt.IgnoredSettings.Count > 0)
+                Status += " " + _localizer.Format("PrintPreview.Ignored", string.Join(", ", receipt.IgnoredSettings.Select(SettingName)));
             if (!string.IsNullOrWhiteSpace(receipt.CleanupWarning)) Status += " " + receipt.CleanupWarning;
-            job?.PrinterAccepted(Status, receipt.IgnoredAttributes.Count > 0 || !string.IsNullOrWhiteSpace(receipt.CleanupWarning));
-        } catch (PrintDeliveryException error) {
+            job?.PrinterAccepted(Status, receipt.IgnoredSettings.Count > 0 || !string.IsNullOrWhiteSpace(receipt.CleanupWarning));
+        } catch (PrinterException error) when (error.Reason == PrinterFailureReason.DeliveryUncertain) {
             Status = Infrastructure.StudioMessages.Describe(error);
             job?.Complete(OfficeWorkflowStatus.Unconfirmed, null, Status);
         } catch (OperationCanceledException) when (operation.IsCancellationRequested) {

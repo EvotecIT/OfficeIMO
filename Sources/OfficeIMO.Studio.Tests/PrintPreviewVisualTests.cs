@@ -6,6 +6,7 @@ using Avalonia.VisualTree;
 using OfficeIMO.Pdf;
 using OfficeIMO.Studio.Features.Shell;
 using OfficeIMO.Studio.Infrastructure.Preferences;
+using OfficeIMO.Printing;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Studio.Tests;

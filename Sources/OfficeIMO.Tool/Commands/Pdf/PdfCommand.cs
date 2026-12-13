@@ -72,7 +72,7 @@ for non-secret scalar configuration; provider secrets should be referenced throu
                 await output.WriteLineAsync(JsonSerializer.Serialize(batchResult, PdfRedactionCliJsonContext.Default.PdfRedactionBatchResult)).ConfigureAwait(false);
                 if (batchResult.Status == OfficeWorkflowStatus.Completed) return (int)OfficeImoToolExitCode.Success;
                 foreach (PdfRedactionWorkflowResult item in batchResult.Items) {
-                    foreach (OfficeWorkflowDiagnostic diagnostic in item.Diagnostics) await error.WriteLineAsync(diagnostic.Code + ": " + diagnostic.Message).ConfigureAwait(false);
+                    foreach (OfficeDiagnostic diagnostic in item.Diagnostics) await error.WriteLineAsync(diagnostic.Code + ": " + diagnostic.Message).ConfigureAwait(false);
                 }
                 return batchResult.Status == OfficeWorkflowStatus.Cancelled ? (int)OfficeImoToolExitCode.Cancelled : (int)OfficeImoToolExitCode.OperationFailed;
             }
@@ -98,7 +98,7 @@ for non-secret scalar configuration; provider secrets should be referenced throu
             PdfRedactionWorkflowResult result = await workflowRunner.RunRedactionAsync(request, cancellationToken: cancellationToken).ConfigureAwait(false);
             await output.WriteLineAsync(JsonSerializer.Serialize(result, PdfRedactionCliJsonContext.Default.PdfRedactionWorkflowResult)).ConfigureAwait(false);
             if (result.Succeeded) return (int)OfficeImoToolExitCode.Success;
-            foreach (OfficeWorkflowDiagnostic diagnostic in result.Diagnostics) await error.WriteLineAsync(diagnostic.Code + ": " + diagnostic.Message).ConfigureAwait(false);
+            foreach (OfficeDiagnostic diagnostic in result.Diagnostics) await error.WriteLineAsync(diagnostic.Code + ": " + diagnostic.Message).ConfigureAwait(false);
             return result.Status == OfficeWorkflowStatus.Cancelled ? (int)OfficeImoToolExitCode.Cancelled : (int)OfficeImoToolExitCode.OperationFailed;
         } catch (PdfUsageException exception) {
             await error.WriteLineAsync(exception.Message).ConfigureAwait(false);
@@ -258,7 +258,7 @@ internal sealed class PdfArguments {
 internal sealed class PdfUsageException : Exception { internal PdfUsageException(string message) : base(message) { } }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, UseStringEnumConverter = true, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-    Converters = [typeof(FileConflictNameConverter)])]
+    Converters = [typeof(FileConflictNameConverter), typeof(WorkflowDiagnosticJsonConverter)])]
 [JsonSerializable(typeof(PdfRedactionRecipe))]
 [JsonSerializable(typeof(PdfRedactionDecisionManifest))]
 [JsonSerializable(typeof(PdfRedactionWorkflowResult))]

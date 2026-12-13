@@ -6,12 +6,12 @@ schema: 2.0.0
 ---
 # Get-OfficePrintJob
 ## SYNOPSIS
-Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.6 or newer.
+Reports the state of a print job submitted with Send-OfficePrintJob, optionally waiting until it finishes. Requires PowerShell 7.6 or newer.
 
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Get-OfficePrintJob [-PrinterName] <string> [-JobId] <string> [-Wait] [-TimeoutSeconds <int>] [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [<CommonParameters>]
+Get-OfficePrintJob [-PrinterName] <string> [-JobId] <string> [-Wait] [-TimeoutSeconds <int>] [-Credential <pscredential>] [-AllowUnencryptedCredentials] [-RequireEncryption] [-TrustedCertificateFingerprint <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,7 +21,7 @@ States are the same for every transport: Pending, Held, Processing, Stopped, Can
 
 ### EXAMPLE 1
 ```powershell
-PS> $receipt = Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer'
+PS> $receipt = Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer'
 $receipt | Get-OfficePrintJob -Wait -TimeoutSeconds 120
 ```
 
@@ -34,8 +34,24 @@ PS> Get-OfficePrintJob -PrinterName 'Office printer' -JobId 'Office_printer-42'
 
 ## PARAMETERS
 
+### -AllowUnencryptedCredentials
+Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Credential
-User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.
+User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.
 
 ```yaml
 Type: PSCredential
@@ -79,6 +95,22 @@ Required: True
 Position: 0
 Default value: None
 Accept pipeline input: True (ByPropertyName)
+Accept wildcard characters: False
+```
+
+### -RequireEncryption
+Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -139,7 +171,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Workflows.PrintJobSnapshot`
+- `OfficeIMO.Printing.PrintJobStatus`
 
 ## RELATED LINKS
 

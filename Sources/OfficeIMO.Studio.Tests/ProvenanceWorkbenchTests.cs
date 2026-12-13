@@ -35,9 +35,9 @@ public sealed class ProvenanceWorkbenchTests {
             StudioLocalization.Configure(services.Localizer);
             using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null), services: services);
             model.ShowProvenanceCommand.Execute(null);
-            var actions = Enumerable.Range(0, 64).Select(index => new ProvenanceActionDto("c2pa.edited", "Editor " + index,
+            var actions = Enumerable.Range(0, 64).Select(index => new OfficeProvenanceReportDocument.ManifestAction("c2pa.edited", "Editor " + index,
                 null, "DigitalCapture", null)).ToArray();
-            model.ProvenanceWorkbench.Credentials.Add(new("PNG/caBX", new ProvenanceManifestDto("active", "Generator", "image.png", "image/png",
+            model.ProvenanceWorkbench.Credentials.Add(new("PNG/caBX", new OfficeProvenanceReportDocument.Manifest("active", "Generator", "image.png", "image/png",
                 actions, [], null, null, 1, true)));
             var view = new ProvenanceWorkbenchView { DataContext = model };
             var window = new Window { Width = width, Height = height, Content = view };

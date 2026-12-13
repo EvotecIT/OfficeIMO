@@ -1,7 +1,6 @@
 using System.Management.Automation;
 #if !FRAMEWORK
-using OfficeIMO.Workflows;
-using PSWriteOffice.Services.Pdf;
+using OfficeIMO.Printing;
 #endif
 
 namespace PSWriteOffice.Cmdlets.Pdf;
@@ -18,7 +17,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 #if !FRAMEWORK
 [OutputType(typeof(PrinterInfo), typeof(PrinterStatus))]
 #endif
-public sealed class GetOfficePrinterCommand : AsyncPSCmdlet {
+public sealed class GetOfficePrinterCommand : OfficePrinterCommandBase {
     /// <summary>Printer name patterns for the printer list; Status takes one exact printer name or IPP printer URI, without wildcards.</summary>
     [Parameter(Position = 0, ParameterSetName = "Printer")]
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Status")]
@@ -38,21 +37,13 @@ public sealed class GetOfficePrinterCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Status")] [ValidateRange(1, 3600)]
     public int PollSeconds { get; set; } = 5;
 
-    /// <summary>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</summary>
-    [Parameter(ParameterSetName = "Status")] [System.Management.Automation.Credential]
-    public PSCredential? Credential { get; set; }
-
-    /// <summary>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</summary>
-    [Parameter(ParameterSetName = "Status")]
-    public string[]? TrustedCertificateFingerprint { get; set; }
-
     /// <inheritdoc />
     protected override async Task ProcessRecordAsync() {
 #if FRAMEWORK
         await Task.CompletedTask;
         throw new PlatformNotSupportedException("Printer discovery requires PowerShell 7.6 or newer.");
 #else
-        var service = PdfPrinterServices.Create(Credential, TrustedCertificateFingerprint);
+        var service = CreatePrintService();
         if (Status && (Name.Length != 1 || WildcardPattern.ContainsWildcardCharacters(Name[0])))
             throw new PSArgumentException("Status requires one exact printer name.", nameof(Name));
         if (Status) {

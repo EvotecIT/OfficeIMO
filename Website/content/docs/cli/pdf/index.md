@@ -148,12 +148,13 @@ Choose a queue and check the requested settings before sending a job. Preflight 
 ```shell
 officeimo workflow printers
 officeimo workflow printers --capabilities "Office printer"
+officeimo workflow print report.pdf
 officeimo workflow print report.pdf --printer "Office printer" --pages 1-3 --pages-per-sheet 2 --copies 1 --duplex long --preflight
 officeimo workflow print report.pdf --printer "Office printer" --pages 1-3 --pages-per-sheet 2 --copies 1 --duplex long
 officeimo workflow print-job wait --printer "Office printer" --job Office_printer-42
 ```
 
-`printers` returns the queues as JSON, with `name`, `isDefault` and `requiresOutputFile` for each. `--capabilities` returns the printer's media, default media, trays, duplex, color, collation, copies and resolutions, and `--paper-sources` returns only the `id` and `name` of each tray. `print` returns the queue receipt with `printer`, `jobId`, `sheetCount`, `copies` and any `ignoredAttributes`. `print-job status|wait|cancel` returns the job's `state`, `isTerminal` and `stateReasons`. Add `--format text` to any of them for plain lines:
+`printers` returns the queues as JSON, with `name`, `isDefault` and `requiresOutputFile` for each. `--capabilities` returns the printer's media, default media, trays, duplex, color, collation, copies and resolutions, and `--paper-sources` returns only the `id` and `name` of each tray. `print` uses the default printer unless `--printer` names one, and returns the queue receipt with `printer`, `jobId`, `sheetCount`, `copies`, `deliveryFormat` and `ignoredSettings`. `print-job status|wait|cancel` returns the job's `state`, `isTerminal` and `stateReasons`. Add `--format text` to any of them for plain lines:
 
 ```shell
 officeimo workflow printers | jq -r '.printers[] | select(.isDefault) | .name'
@@ -161,7 +162,7 @@ officeimo workflow printers | jq -r '.printers[] | select(.isDefault) | .name'
 
 The returned job identifier confirms that the queue accepted the job, not that it printed. After an interrupted submission, check the queue before retrying. Windows file printers need `--output-file` naming a new local file. Windows uses the installed queue by default. Use `--prefer-direct` to try encrypted direct delivery first. On macOS and Linux the service uses CUPS, with command-line tools as a fallback.
 
-`workflow print` also accepts JPEG and PNG files and documents that OfficeIMO converts to PDF. Use `--require-exact` to reject unverified or substituted settings. Use `--require-encrypted-ipp` to reject an explicit plain `ipp://` address. Discovery never retries a failed secure probe over plain IPP.
+`workflow print` also accepts JPEG and PNG files and documents that OfficeIMO converts to PDF. A setting the printer doesn't support is left out and reported; use `--require-exact` to refuse the job instead. Use `--require-encryption` to refuse unencrypted printer connections. Printer credentials are sent only over `ipps://` unless you add `--allow-unencrypted-credentials`.
 
 ## Redaction
 

@@ -29,7 +29,7 @@ public sealed partial class IWorkWorkflowTests {
         var result = await IWorkWorkflow.CreateRunner().RunAsync(request);
         Assert.False(result.Succeeded);
         Assert.Contains("encryption", result.Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal("validate", Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "WorkflowFailed").Stage);
+        Assert.Equal("validate", Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "WorkflowFailed").Details["stage"]);
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "SourceSnapshot");
         Assert.Equal("keep existing", File.ReadAllText(files.Output));
         Assert.Empty(Directory.GetFiles(files.Root, "*.tmp"));
@@ -55,6 +55,6 @@ public sealed partial class IWorkWorkflowTests {
         OfficeWorkflowRequest request = files.Request("pages-docx");
         request.RouteOptions = settings;
         var result = await IWorkWorkflow.CreateRunner().RunAsync(request);
-        Assert.Equal("validate", Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "WorkflowFailed").Stage);
+        Assert.Equal("validate", Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "WorkflowFailed").Details["stage"]);
     }
 }

@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using OfficeIMO.Workflows;
+using OfficeIMO.Printing;
 
 namespace OfficeIMO.Studio.Features.Workflows;
 
@@ -21,7 +21,7 @@ public sealed partial class PrintPreviewViewModel {
     }
 
     private void UpdateLabels() {
-        string? effective = _check?.Settings.FirstOrDefault(x => x.Attribute == "sides")?.Effective;
+        string? effective = _check?.Settings.FirstOrDefault(x => x.Kind == PrintSettingKind.Duplex)?.Effective;
         bool duplex = _check == null ? SelectedDuplex?.Value is PrintDuplex.LongEdge or PrintDuplex.ShortEdge
             : effective is nameof(PrintDuplex.LongEdge) or nameof(PrintDuplex.ShortEdge);
         foreach (var sheet in Sheets) {
@@ -68,12 +68,12 @@ public sealed partial class PrintPreviewViewModel {
             _check = result;
             string unknown = T("Unknown");
             string Duplex(string? value) => DuplexChoices.FirstOrDefault(c => c.Value.ToString() == value)?.Label ?? unknown;
-            var sides = result.Settings.First(x => x.Attribute == "sides");
+            var sides = result.Settings.First(x => x.Kind == PrintSettingKind.Duplex);
             string counts = result.TotalPhysicalSheets?.ToString("N0") ?? unknown;
             PrinterCheck = $"{T("Destination")} · {result.Destination}\n{T("PhysicalSheets")} · {counts}\n" +
                 $"{T("Requested")} · {Duplex(sides.Requested)}\n{T("Expected")} · {Duplex(sides.Effective)}";
-            if (result.Settings.Any(x => x.Ignored))
-                PrinterCheck += "\n" + _localizer.Format("PrintPreview.Ignored", string.Join(", ", result.Settings.Where(x => x.Ignored).Select(x => SettingName(x.Attribute))));
+            if (result.Settings.Any(x => x.IsIgnored))
+                PrinterCheck += "\n" + _localizer.Format("PrintPreview.Ignored", string.Join(", ", result.Settings.Where(x => x.IsIgnored).Select(SettingName)));
             UpdateLabels();
         } catch (OperationCanceledException) when (operation.IsCancellationRequested) {
             if (!_disposed && revision == _revision) PrinterCheck = T("Status.Cancelled");
