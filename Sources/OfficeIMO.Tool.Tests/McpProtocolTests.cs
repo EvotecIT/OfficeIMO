@@ -199,7 +199,7 @@ public sealed class McpProtocolTests {
         Assert.False(inspection.IsError);
         Assert.NotNull(inspection.StructuredContent);
         var report = inspection.StructuredContent.Value;
-        Assert.Equal("REPORT_ESTATE_DEFINITION_COMPILED", report.GetProperty("outputCodes").GetProperty("Pdf").GetString());
+        Assert.Equal("REPORT_DEFINITION_SUPPORTED", report.GetProperty("outputCodes").GetProperty("Pdf").GetString());
         Assert.Equal(2, report.GetProperty("features").GetProperty("Tablix").GetInt32());
         Assert.DoesNotContain("RegionalSales", report.GetRawText(), StringComparison.Ordinal);
 

@@ -1,10 +1,22 @@
 #nullable enable
+OfficeIMO.Reporting.Rdl.RdlExportExtensions
+OfficeIMO.Reporting.Rdl.RdlExportOptions
+OfficeIMO.Reporting.Rdl.RdlExportOptions.Clone() -> OfficeIMO.Reporting.Rdl.RdlExportOptions!
+OfficeIMO.Reporting.Rdl.RdlExportOptions.Package.get -> bool
+OfficeIMO.Reporting.Rdl.RdlExportOptions.Package.set -> void
+OfficeIMO.Reporting.Rdl.RdlExportOptions.RdlExportOptions() -> void
 OfficeIMO.Reporting.Rdl.RdlReport
-static OfficeIMO.Reporting.Rdl.RdlReport.EstateFormat.get -> OfficeIMO.Reporting.ReportEstateFormat!
-static OfficeIMO.Reporting.Rdl.RdlReport.ExchangeEstateFormat.get -> OfficeIMO.Reporting.ReportEstateFormat!
-static OfficeIMO.Reporting.Rdl.RdlReport.Load(System.IO.Stream! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportDefinition!
-static OfficeIMO.Reporting.Rdl.RdlReport.Load(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportDefinition!
-static OfficeIMO.Reporting.Rdl.RdlReport.Save(OfficeIMO.Reporting.ReportDefinition! definition, System.IO.Stream! destination, OfficeIMO.OfficeConversionLossPolicy lossPolicy = OfficeIMO.OfficeConversionLossPolicy.Block, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.Reporting.Rdl.RdlReport.Save(OfficeIMO.Reporting.ReportDefinition! definition, string! path, OfficeIMO.OfficeConversionLossPolicy lossPolicy = OfficeIMO.OfficeConversionLossPolicy.Block, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.Reporting.Rdl.RdlReport.SavePackage(OfficeIMO.Reporting.ReportDefinition! definition, System.IO.Stream! destination, OfficeIMO.OfficeConversionLossPolicy lossPolicy = OfficeIMO.OfficeConversionLossPolicy.Block, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.Reporting.Rdl.RdlReport.SavePackage(OfficeIMO.Reporting.ReportDefinition! definition, string! path, OfficeIMO.OfficeConversionLossPolicy lossPolicy = OfficeIMO.OfficeConversionLossPolicy.Block, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Reporting.Rdl.RdlReportLoadOptions
+OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.MaxInputCharacters.get -> int
+OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.MaxInputCharacters.set -> void
+OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.RdlReportLoadOptions() -> void
+static OfficeIMO.Reporting.Rdl.RdlExportExtensions.SaveAsRdl(this OfficeIMO.Reporting.ReportDocument! report, System.IO.Stream! destination, OfficeIMO.Reporting.Rdl.RdlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Rdl.RdlExportExtensions.SaveAsRdl(this OfficeIMO.Reporting.ReportDocument! report, string! path, OfficeIMO.Reporting.Rdl.RdlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Rdl.RdlExportExtensions.SaveAsRdlAsync(this OfficeIMO.Reporting.ReportDocument! report, System.IO.Stream! destination, OfficeIMO.Reporting.Rdl.RdlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Reporting.Rdl.RdlExportExtensions.SaveAsRdlAsync(this OfficeIMO.Reporting.ReportDocument! report, string! path, OfficeIMO.Reporting.Rdl.RdlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Reporting.Rdl.RdlReport.Format.get -> OfficeIMO.Reporting.ReportFormat!
+static OfficeIMO.Reporting.Rdl.RdlReport.Load(System.IO.Stream! source, OfficeIMO.Reporting.Rdl.RdlReportLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportDocument!
+static OfficeIMO.Reporting.Rdl.RdlReport.Load(string! path, OfficeIMO.Reporting.Rdl.RdlReportLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportDocument!
+static OfficeIMO.Reporting.Rdl.RdlReport.LoadAsync(System.IO.Stream! source, OfficeIMO.Reporting.Rdl.RdlReportLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reporting.ReportDocument!>!
+static OfficeIMO.Reporting.Rdl.RdlReport.LoadAsync(string! path, OfficeIMO.Reporting.Rdl.RdlReportLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reporting.ReportDocument!>!
+static OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.UntrustedDefaults.get -> OfficeIMO.Reporting.Rdl.RdlReportLoadOptions!

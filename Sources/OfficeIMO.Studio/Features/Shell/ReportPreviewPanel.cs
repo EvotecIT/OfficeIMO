@@ -4,6 +4,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using OfficeIMO.Internal;
 using OfficeIMO.Reporting;
+using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Pdf;
 using OfficeIMO.Studio.Infrastructure;
 using OfficeIMO.Studio.Infrastructure.Localization;
@@ -28,11 +29,11 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
     private readonly IStudioLocalizer _localizer;
     private readonly IStudioFileDialogs _dialogs;
     private readonly IOfficePublicationGuard _publicationGuard;
-    private readonly ReportOutputs _outputs;
     private readonly Button _previous;
     private readonly Button _next;
     private readonly List<Button> _save = [];
-    private ReportResult? _report;
+    private ReportDocument? _report;
+    private int _pageCount;
     private int _page;
     private bool _disposed;
 
@@ -42,15 +43,13 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
         _definition = path;
         _localizer = localizer;
         _dialogs = dialogs;
-        _outputs = ReportOutputs.Png;
         Spacing = 6;
         AddAction("ReportOpenData", localizer.Get("Common.Open") + " JSON…", OpenAsync);
         _previous = AddAction("ReportPrevious", localizer.Get("DocumentWorkspace.Previous"), token => ShowAsync(_page - 1, token));
         _actions.Children.Add(_counter);
         _next = AddAction("ReportNext", localizer.Get("DocumentWorkspace.Next"), token => ShowAsync(_page + 1, token));
-        foreach (var (output, extension) in new[] { (ReportOutputs.Pdf, "pdf"), (ReportOutputs.LayoutXlsx, "xlsx") }) {
-            if (!inspection.OutputCodes.TryGetValue(output.ToString(), out var code) || code != "REPORT_ESTATE_DEFINITION_COMPILED") continue;
-            _outputs |= output;
+        foreach (var (output, extension) in new[] { (ReportOutputs.Pdf, "pdf"), (ReportOutputs.ExcelPages, "xlsx") }) {
+            if (!inspection.OutputCodes.TryGetValue(output.ToString(), out var code) || code != "REPORT_DEFINITION_SUPPORTED") continue;
             _save.Add(AddAction("ReportSave" + extension, localizer.Get("Export.Title") + " " + extension.ToUpperInvariant() + "…",
                 token => SaveAsync(extension, token)));
         }
@@ -91,8 +90,8 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
         _zoomIn.IsEnabled = _page > 0 && _zoom < 200;
         _magnification.Text = _page == 0 ? null : $"{_zoom}%";
         _previous.IsEnabled = _page > 1;
-        _next.IsEnabled = _report is not null && _page < _report.PageCount;
-        _counter.Text = _report is null ? null : $"{_page} / {_report.PageCount}";
+        _next.IsEnabled = _report is not null && _page < _pageCount;
+        _counter.Text = _report is null ? null : $"{_page} / {_pageCount}";
         foreach (var save in _save) save.IsEnabled = _report is not null && _page > 0;
     }
 
@@ -101,17 +100,26 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
             new StudioFileType("JSON", ["json"]), token).ConfigureAwait(true);
         if (file is null) return;
         var path = OfficeStorageIdentity.GetLocalPath(file) ?? throw new IOException(_localizer.Get("Provenance.Status.SelectFile"));
-        var result = await Task.Run(() => OfficeReportExport.Prepare(_definition, path, _outputs, token), token).ConfigureAwait(true);
+        var options = OfficeReportExportOptions.UntrustedDefaults;
+        options.DataPath = path;
+        var (report, pages) = await Task.Run(() => {
+            var loaded = OfficeReportExport.Load(_definition, options, token);
+            return (loaded, loaded.CountPages(cancellationToken: token));
+        }, token).ConfigureAwait(true);
         token.ThrowIfCancellationRequested();
-        await ShowAsync(1, token, result).ConfigureAwait(true);
+        await ShowAsync(1, token, report).ConfigureAwait(true);
+        _pageCount = pages;
     }
 
-    private async Task ShowAsync(int page, CancellationToken token, ReportResult? replacement = null) {
+    private async Task ShowAsync(int page, CancellationToken token, ReportDocument? replacement = null) {
         var snapshot = replacement ?? _report!;
-        using var buffer = new MemoryStream();
-        await Task.Run(() => snapshot.SavePageAsPng(page, buffer, cancellationToken: token), token).ConfigureAwait(true);
+        var options = new ReportImageExportOptions {
+            LossPolicy = OfficeLossPolicy.Report,
+            PageSelector = OfficePageSelector.Parse(page.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        };
+        var images = await Task.Run(() => snapshot.ToImages(options: options, cancellationToken: token), token).ConfigureAwait(true);
         token.ThrowIfCancellationRequested();
-        buffer.Position = 0;
+        using var buffer = new MemoryStream(images[0].Bytes, writable: false);
         var bitmap = new Bitmap(buffer);
         _report = snapshot;
         (_image.Source as Bitmap)?.Dispose();
@@ -137,13 +145,16 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
         var path = OfficeStorageIdentity.GetLocalPath(file) ?? throw new IOException(_localizer.Get("Provenance.Status.SelectFile"));
         if (!string.Equals(System.IO.Path.GetExtension(path), "." + extension, StringComparison.OrdinalIgnoreCase))
             throw new IOException(_localizer.Get("Provenance.Status.SelectFile"));
-        await Task.Run(() => OfficeReportExport.SaveAsync(snapshot, path, _publicationGuard, token), token).ConfigureAwait(true);
+        var options = new OfficeReportExportOptions {
+            ExcelLayout = ReportExcelLayout.Pages, FileConflict = OfficeFileConflictPolicy.Fail, PublicationGuard = _publicationGuard
+        };
+        await Task.Run(() => OfficeReportExport.SaveAsync(snapshot, path, options, token), token).ConfigureAwait(true);
         if (!_disposed) _status.Text = System.IO.Path.GetFileName(path);
     }
 
     private void ClearPreview() {
         _report = null;
-        _page = 0;
+        _page = _pageCount = 0;
         (_image.Source as Bitmap)?.Dispose();
         _image.Source = null;
         _viewport.IsVisible = false;
