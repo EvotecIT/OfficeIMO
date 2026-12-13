@@ -25,8 +25,8 @@ public sealed class MarkdownCancellationTests {
         ChmDocument book = ChmDocument.Load(ChmFixture.Book());
         using var cancelled = new CancellationTokenSource();
         int calls = 0;
-        var options = new HtmlMarkdownExportOptions { MarkdownWriteOptions = new MarkdownSaveOptions() };
-        options.MarkdownWriteOptions.BlockRenderExtensions.Add(MarkdownBlockMarkdownRenderExtension.CreateContextual(
+        var options = new HtmlMarkdownExportOptions { Output = new MarkdownSaveOptions() };
+        options.Output.BlockRenderExtensions.Add(MarkdownBlockMarkdownRenderExtension.CreateContextual(
             "cancel-serialization", typeof(ParagraphBlock), (_, context) => {
                 Assert.Equal(cancelled.Token, context.CancellationToken);
                 calls++; cancelled.Cancel(); return "Cancelled paragraph";

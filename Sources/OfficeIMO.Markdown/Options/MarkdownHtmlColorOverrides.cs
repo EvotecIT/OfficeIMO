@@ -49,7 +49,8 @@ public sealed class MarkdownHtmlColorOverrides {
     /// </summary>
     public string? ActiveLinkDark { get; set; } = null;
 
-    internal MarkdownHtmlColorOverrides CloneForRender() => new MarkdownHtmlColorOverrides {
+    /// <summary>Creates an independent copy.</summary>
+    public MarkdownHtmlColorOverrides Clone() => new MarkdownHtmlColorOverrides {
         AccentLight = AccentLight,
         AccentDark = AccentDark,
         HeadingLight = HeadingLight,

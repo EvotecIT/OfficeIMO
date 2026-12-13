@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using OfficeIMO;
 using OfficeIMO.Markdown;
 using OfficeIMO.Markdown.Html;
 using PSWriteOffice.Foundation;
@@ -28,21 +29,21 @@ public sealed class NewOfficeHtmlMarkdownOptionsCommand : OfficeCmdlet, IMarkdow
     /// <summary>Retain script and style elements in the generated Markdown.</summary>
     [Parameter]
     public SwitchParameter PreserveScriptsAndStyles { get; set; }
-    /// <summary>Convert unsupported block elements to their child content instead of retaining raw HTML.</summary>
+    /// <summary>Block elements without a Markdown form: Preserve their HTML, the default, Drop them, Bypass to keep only their content, or Raise an error.</summary>
     [Parameter]
-    public SwitchParameter DropUnsupportedBlocks { get; set; }
-    /// <summary>Convert unsupported inline elements instead of retaining raw HTML.</summary>
+    public MarkdownHtmlUnknownTagHandling? UnknownBlockHandling { get; set; }
+    /// <summary>Inline elements without a Markdown form: Preserve their HTML, the default, Drop them, Bypass to keep only their content, or Raise an error.</summary>
     [Parameter]
-    public SwitchParameter DropUnsupportedInlineHtml { get; set; }
+    public MarkdownHtmlUnknownTagHandling? UnknownInlineHandling { get; set; }
     /// <summary>Maximum accepted HTML input characters; null removes a copied limit.</summary>
     [Parameter]
     public int? MaxInputCharacters { get; set; }
-    /// <summary>How data URI images are represented in Markdown.</summary>
+    /// <summary>What to do with data URI images: keep them Embedded, the default, write Files to -ImageDirectory, or None to drop them.</summary>
     [Parameter]
-    public MarkdownHtmlBase64ImageHandling? Base64ImageHandling { get; set; }
-    /// <summary>Literal image extraction directory; creating options does not create it.</summary>
+    public OfficeImageExportMode? ImageExportMode { get; set; }
+    /// <summary>Literal directory for image files; creating options does not create it.</summary>
     [Parameter, ValidateNotNullOrEmpty]
-    public string? Base64ImageOutputDirectory { get; set; }
+    public string? ImageDirectory { get; set; }
     /// <summary>Preserve or suppress repeated listing-card metadata.</summary>
     [Parameter]
     public MarkdownHtmlListingCardMetadataMode? ListingCardMetadataMode { get; set; }
@@ -72,18 +73,18 @@ public sealed class NewOfficeHtmlMarkdownOptionsCommand : OfficeCmdlet, IMarkdow
         if (MaxInputCharacters is <= 0) throw new PSArgumentException("MaxInputCharacters must be positive or null.");
         HtmlMarkdownExportOptions options = BaseOptions?.Clone() ?? (Portable
             ? HtmlMarkdownExportOptions.CreatePortableProfile() : HtmlMarkdownExportOptions.CreateOfficeIMOProfile());
-        if (BoundSwitch(nameof(IncludeDocumentChrome)) is bool chrome) options.UseBodyContentsOnly = !chrome;
+        if (BoundSwitch(nameof(IncludeDocumentChrome)) is bool chrome) options.BodyContentsOnly = !chrome;
         if (BoundSwitch(nameof(PreserveScriptsAndStyles)) is bool scripts) options.RemoveScriptsAndStyles = !scripts;
-        if (BoundSwitch(nameof(DropUnsupportedBlocks)) is bool blocks) options.PreserveUnsupportedBlocks = !blocks;
-        if (BoundSwitch(nameof(DropUnsupportedInlineHtml)) is bool inline) options.PreserveUnsupportedInlineHtml = !inline;
+        if (UnknownBlockHandling.HasValue) options.UnknownBlockHandling = UnknownBlockHandling.Value;
+        if (UnknownInlineHandling.HasValue) options.UnknownInlineHandling = UnknownInlineHandling.Value;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxInputCharacters))) options.MaxInputCharacters = MaxInputCharacters;
         if (BaseUri != null) options.BaseUri = new Uri(BaseUri, UriKind.Absolute);
-        if (Base64ImageHandling.HasValue) options.Base64Images = Base64ImageHandling.Value;
-        if (Base64ImageOutputDirectory != null) options.Base64ImageOutputDirectory = ResolveOutputDirectory(Base64ImageOutputDirectory);
+        if (ImageExportMode.HasValue) options.ImageExportMode = ImageExportMode.Value;
+        if (ImageDirectory != null) options.ImageDirectory = ResolveOutputDirectory(ImageDirectory);
         if (ListingCardMetadataMode.HasValue) options.ListingCardMetadataMode = ListingCardMetadataMode.Value;
         if (MaxTableExpandedColumns.HasValue) options.MaxTableExpandedColumns = MaxTableExpandedColumns.Value;
-        MarkdownSaveOptions? writer = MarkdownOptionUtilities.BuildWriteOptions(this, options.MarkdownWriteOptions);
-        if (writer != null) options.MarkdownWriteOptions = writer;
+        MarkdownSaveOptions? writer = MarkdownOptionUtilities.BuildWriteOptions(this, options.Output);
+        if (writer != null) options.Output = writer;
         WriteObject(options);
     }
 }

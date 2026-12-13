@@ -32,7 +32,7 @@ public sealed class JupyterInteractiveChartExportTests {
             ["application/vnd.plotly.v1+json"] = spec.RootElement
         }));
 
-        string html = notebook.ToHtml(new JupyterHtmlExportOptions { IncludeInteractiveCharts = true, Fragment = true });
+        string html = notebook.ToHtml(new JupyterHtmlExportOptions { IncludeInteractiveCharts = true, HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } } });
 
         Assert.Contains("aria-label=\"A &quot;station&quot; &amp; B\"", html, StringComparison.Ordinal);
         Match markData = Regex.Match(html, "<template data-officeimo-chart-marks>([^<]+)</template>");

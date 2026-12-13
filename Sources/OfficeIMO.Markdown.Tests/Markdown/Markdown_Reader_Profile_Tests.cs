@@ -117,8 +117,8 @@ public class Markdown_Reader_Profile_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         };
 
         var commonMark = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile()).ToHtml(htmlOptions);
@@ -138,10 +138,8 @@ public class Markdown_Reader_Profile_Tests {
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         });
 
         Assert.Equal("<p>Use <del>this</del></p>", html);
@@ -163,11 +161,9 @@ public class Markdown_Reader_Profile_Tests {
             document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             }));
     }
 
@@ -180,10 +176,8 @@ public class Markdown_Reader_Profile_Tests {
             document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             }));
     }
 
@@ -221,8 +215,8 @@ Beta
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
 
@@ -286,10 +280,8 @@ beta
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         });
 
         Assert.Equal("<p>alpha<br/>beta</p>", html);
@@ -323,10 +315,8 @@ beta
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Contains("alpha<br/>beta", html);
@@ -372,10 +362,8 @@ Lead[^1]
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<p><a href=\"/docs/start\" title=\"Docs title\">foo</a></p>", html);
@@ -393,10 +381,8 @@ Lead[^1]
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<p><a href=\"/url\">Foo</a></p>", html);
@@ -414,10 +400,8 @@ Lead[^1]
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<p><a href=\"/%CF%86%CE%BF%CF%85\">foo</a></p>", html);
@@ -431,10 +415,8 @@ Lead[^1]
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<p><a href=\"http://foo.bar.baz\">http://foo.bar.baz</a></p>", html);
@@ -453,10 +435,8 @@ Lead[^1]
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<p><a href=\"/url\">Baz</a></p>", html);
@@ -473,10 +453,8 @@ Lead[^1]
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<p><a href=\"/url\">ẞ</a></p>", html);
@@ -494,10 +472,8 @@ Lead[^1]
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<p><a href=\"/url1\">foo</a>(not a link)</p>", html);
@@ -515,10 +491,8 @@ Lead[^1]
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<p>[foo]<a href=\"/url\">bar</a></p>", html);
@@ -534,10 +508,8 @@ Lead ![foo *bar*](train.jpg "train & tracks")
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<p>Lead <img src=\"train.jpg\" alt=\"foo bar\" title=\"train &amp; tracks\" /></p>", html);
@@ -553,10 +525,8 @@ Lead ![foo ![bar](/url)](/url2) and ![foo [bar](/url)](/url2)
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<p>Lead <img src=\"/url2\" alt=\"foo bar\" /> and <img src=\"/url2\" alt=\"foo bar\" /></p>", html);
@@ -596,10 +566,8 @@ Lead ![foo ![bar](/url)](/url2) and ![foo [bar](/url)](/url2)
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<ol><li><pre><code>indented code\n</code></pre><p>paragraph</p><pre><code>more code\n</code></pre></li></ol>", html);
@@ -618,10 +586,8 @@ Lead ![foo ![bar](/url)](/url2) and ![foo [bar](/url)](/url2)
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<ol><li><pre><code> indented code\n</code></pre><p>paragraph</p><pre><code>more code\n</code></pre></li></ol>", html);
@@ -654,10 +620,8 @@ Lead ![foo ![bar](/url)](/url2) and ![foo [bar](/url)](/url2)
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal(
@@ -679,10 +643,8 @@ foo
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<p>foo *</p><p>foo 1.</p>", html);
@@ -702,10 +664,8 @@ foo
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<ul><li><p>a</p></li><li><p>b</p></li><li><p>d</p></li></ul>", html);
@@ -726,10 +686,8 @@ foo
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<ul><li>a</li><li><pre><code>b\n\n</code></pre></li><li>c</li></ul>", html);
@@ -749,10 +707,8 @@ foo
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<ol><li><pre><code>foo\n</code></pre><p>bar</p></li></ol>", html);
@@ -769,10 +725,8 @@ foo
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<ol start=\"10\"><li>foo</li></ol><ul><li>bar</li></ul>", html);
@@ -791,10 +745,8 @@ foo
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<ul><li>foo</li><li>bar</li><li>baz</li><li>boo</li></ul>", html);
@@ -812,10 +764,8 @@ foo
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<ul><li><ul><li>foo</li></ul></li></ul><ol><li><ul><li><ol start=\"2\"><li>foo</li></ol></li></ul></li></ol>", html);
@@ -834,10 +784,8 @@ foo
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<ul><li><h1 id=\"foo\">Foo</h1></li><li><h2 id=\"bar\">Bar</h2>baz</li></ul>", html);
@@ -855,10 +803,8 @@ foo
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<ul><li>foo</li><li>bar</li></ul><ul><li>baz</li></ul>", html);
@@ -876,10 +822,8 @@ foo
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<ol><li>foo</li><li>bar</li></ol><ol start=\"3\"><li>baz</li></ol>", html);
@@ -899,10 +843,8 @@ foo
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<ul><li><p>foo</p></li><li><p>bar</p></li><li><p>baz</p></li></ul>", html);
@@ -972,10 +914,8 @@ Lead[^1]
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         });
         var written = result.Document.ToMarkdown();
         var reparsed = OfficeIMO.Markdown.MarkdownDocument.Parse(written, options);
@@ -997,19 +937,15 @@ Lead[^1]
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
         var commonMarkHtml = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreateCommonMarkProfile())
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
         Assert.Equal("<p>A proper <del>strikethrough</del>.</p>", gfmHtml);
@@ -1023,11 +959,9 @@ Lead[^1]
         var html = doc.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            GitHubTaskListHtml = true,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            GitHubTaskListHtml = true
         });
 
         Assert.Equal(
@@ -1052,11 +986,9 @@ Missing[^nope].
         var html = doc.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            GitHubFootnoteHtml = true,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            GitHubFootnoteHtml = true
         });
 
         Assert.Contains(

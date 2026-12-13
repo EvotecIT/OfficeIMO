@@ -4,7 +4,7 @@ $markdown = @(
     [PSCustomObject]@{ Name = 'Beta'; Value = 2 }
 ) | ConvertTo-OfficeMarkdown
 
-$html = Convert-OfficeDocument -To Html -From Markdown -Text $markdown -Options (New-OfficeMarkdownHtmlOptions -DocumentMode) -AsString
+$html = Convert-OfficeDocument -To Html -From Markdown -Text $markdown -Options (New-OfficeMarkdownHtmlOptions -Shell Document) -AsString
 
 Write-Host "Markdown:"
 Write-Host $markdown

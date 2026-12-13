@@ -107,16 +107,16 @@ public sealed class ReaderHtmlModularTests {
     }
 
     [Theory]
-    [InlineData(MarkdownHtmlBase64ImageHandling.Skip)]
-    [InlineData(MarkdownHtmlBase64ImageHandling.SaveToFile)]
-    public void DocumentReaderHtml_RichDispatch_RespectsBase64ImageHandling(MarkdownHtmlBase64ImageHandling handling) {
+    [InlineData(OfficeImageExportMode.None)]
+    [InlineData(OfficeImageExportMode.Files)]
+    public void DocumentReaderHtml_RichDispatch_RespectsBase64ImageHandling(OfficeImageExportMode handling) {
         const string html = "<img alt=\"Inline\" src=\"data:image/gif;base64,R0lGODlhAQABAJAAAAAAAP///ywAAAAAAQABAAACAkwBADs=\"/>";
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-reader-html-images-" + Guid.NewGuid().ToString("N"));
         try {
             var options = new ReaderHtmlOptions {
                 HtmlToMarkdownOptions = new HtmlMarkdownExportOptions {
-                    Base64Images = handling,
-                    Base64ImageOutputDirectory = directory
+                    ImageExportMode = handling,
+                    ImageDirectory = directory
                 }
             };
 
@@ -127,7 +127,7 @@ public sealed class ReaderHtmlModularTests {
 
             Assert.Empty(result.Assets);
             Assert.Empty(result.Visuals);
-            if (handling == MarkdownHtmlBase64ImageHandling.SaveToFile) Assert.Single(Directory.EnumerateFiles(directory));
+            if (handling == OfficeImageExportMode.Files) Assert.Single(Directory.EnumerateFiles(directory));
         } finally {
             if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
         }
@@ -501,17 +501,17 @@ public sealed class ReaderHtmlModularTests {
     public void ReaderHtmlOptions_ProfilesExposeExpectedMarkdownOptions() {
         var officeProfile = ReaderHtmlOptions.CreateOfficeIMOProfile();
         Assert.NotNull(officeProfile.HtmlToMarkdownOptions);
-        Assert.Null(officeProfile.HtmlToMarkdownOptions.MarkdownWriteOptions);
+        Assert.Null(officeProfile.HtmlToMarkdownOptions.Output);
         Assert.Null(officeProfile.HtmlToMarkdownOptions.MaxInputCharacters);
 
         var portableProfile = ReaderHtmlOptions.CreatePortableProfile();
         Assert.NotNull(portableProfile.HtmlToMarkdownOptions);
-        Assert.NotNull(portableProfile.HtmlToMarkdownOptions.MarkdownWriteOptions);
+        Assert.NotNull(portableProfile.HtmlToMarkdownOptions.Output);
         Assert.Null(portableProfile.HtmlToMarkdownOptions.MaxInputCharacters);
 
         var untrustedProfile = ReaderHtmlOptions.CreateUntrustedHtmlProfile(64);
         Assert.NotNull(untrustedProfile.HtmlToMarkdownOptions);
-        Assert.NotNull(untrustedProfile.HtmlToMarkdownOptions.MarkdownWriteOptions);
+        Assert.NotNull(untrustedProfile.HtmlToMarkdownOptions.Output);
         Assert.Equal(64, untrustedProfile.HtmlToMarkdownOptions.MaxInputCharacters);
         Assert.NotNull(untrustedProfile.ConversionOptions);
         Assert.Equal(64, untrustedProfile.ConversionOptions.Limits.MaxInputCharacters);
@@ -552,8 +552,8 @@ public sealed class ReaderHtmlModularTests {
         Assert.Equal(options.HtmlToMarkdownOptions.BaseUri, clone.HtmlToMarkdownOptions.BaseUri);
         Assert.Equal(options.HtmlToMarkdownOptions.MaxInputCharacters, clone.HtmlToMarkdownOptions.MaxInputCharacters);
         Assert.Same(options.InputEncoding, clone.InputEncoding);
-        Assert.NotNull(clone.HtmlToMarkdownOptions.MarkdownWriteOptions);
-        Assert.NotSame(options.HtmlToMarkdownOptions.MarkdownWriteOptions, clone.HtmlToMarkdownOptions.MarkdownWriteOptions);
+        Assert.NotNull(clone.HtmlToMarkdownOptions.Output);
+        Assert.NotSame(options.HtmlToMarkdownOptions.Output, clone.HtmlToMarkdownOptions.Output);
         Assert.NotNull(clone.ConversionOptions);
         Assert.NotSame(options.ConversionOptions, clone.ConversionOptions);
         Assert.NotSame(options.ConversionOptions!.Limits, clone.ConversionOptions.Limits);

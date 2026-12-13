@@ -411,7 +411,7 @@ internal static class OneNoteSemanticHtmlRenderer {
 
     private static HtmlUrlPolicy CreateLinkPolicy() {
         HtmlUrlPolicy policy = HtmlUrlPolicy.CreateHyperlinkProfile();
-        policy.AllowedUrlSchemes.Add(OneNoteHtmlConverterExtensions.OneNoteLinkScheme);
+        policy.AllowedUrlSchemes.Add(OneNoteHtmlExportOptions.OneNoteLinkScheme);
         return policy;
     }
     internal static string ResolveResourceUri(string? value) =>

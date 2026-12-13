@@ -103,7 +103,7 @@ internal static partial class HtmlReaderAdapter {
         }
         string markdown = hasProjectionFilters
             ? HtmlMarkdownConverterExtensions.ToMarkdownPreparedDocument(conversionDocument, filtered, projectionOptions, cancellationToken)
-            : conversionDocument.ToMarkdown(projectionOptions, cancellationToken).ToMarkdown(projectionOptions.MarkdownWriteOptions);
+            : conversionDocument.ToMarkdown(projectionOptions, cancellationToken).ToMarkdown(projectionOptions.Output);
         // Raw-source Markdown resolves its authored base against the source fallback.
         // Rich references instead use the base already normalized in the projected DOM.
         projectionOptions.BaseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(filtered, projectionOptions.BaseUri);
@@ -296,7 +296,7 @@ internal static partial class HtmlReaderAdapter {
         string? mediaType = null;
         string? extension = null;
         if (HtmlImageDataUri.TryParse(resolvedSource, out HtmlImageDataUri dataUri)) {
-            if (dataUri.IsBase64 && htmlOptions.Base64Images != MarkdownHtmlBase64ImageHandling.Include) return null;
+            if (dataUri.IsBase64 && htmlOptions.ImageExportMode is OfficeImageExportMode.Files or OfficeImageExportMode.None) return null;
             if (!dataUri.TryDecodeBytes(out byte[] bytes)) return null;
             payload = bytes;
             mediaType = dataUri.MediaType;

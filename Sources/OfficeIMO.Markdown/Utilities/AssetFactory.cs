@@ -4,7 +4,6 @@ internal static class AssetFactory {
     internal static System.Collections.Generic.IEnumerable<MarkdownHtmlAsset> PrismAssets(
         MarkdownPrismOptions po,
         MarkdownAssetMode mode,
-        MarkdownCssDelivery cssDelivery,
         string? scopeSelector,
         MarkdownExternalTextResolver? resolver) {
         // Build URLs
@@ -14,7 +13,7 @@ internal static class AssetFactory {
 
         // Theme CSS handling
         if (po.Theme == MarkdownPrismTheme.GithubAuto) {
-            if (cssDelivery == MarkdownCssDelivery.LinkHref && mode == MarkdownAssetMode.Online) {
+            if (mode == MarkdownAssetMode.Online) {
                 var light = new MarkdownHtmlAsset("prism-theme:light", MarkdownHtmlAssetKind.Css, prismLightCss, null) { Media = "(prefers-color-scheme: light)" };
                 var dark = new MarkdownHtmlAsset("prism-theme:dark", MarkdownHtmlAssetKind.Css, prismDarkCss, null) { Media = "(prefers-color-scheme: dark)" };
                 yield return light; yield return dark;
@@ -31,7 +30,7 @@ internal static class AssetFactory {
                 MarkdownPrismTheme.GithubDark => prismDarkCss,
                 _ => prismLightCss
             };
-            if (cssDelivery == MarkdownCssDelivery.LinkHref && mode == MarkdownAssetMode.Online) {
+            if (mode == MarkdownAssetMode.Online) {
                 yield return new MarkdownHtmlAsset($"prism-theme:{po.Theme}", MarkdownHtmlAssetKind.Css, themeCss, null);
             } else {
                 var css = HtmlRenderer.ResolveExternalText(themeCss, resolver);
@@ -55,7 +54,7 @@ internal static class AssetFactory {
         foreach (var plugin in po.Plugins) {
             string js = po.CdnBase.TrimEnd('/') + "/plugins/" + plugin + "/prism-" + plugin + ".min.js";
             string css = po.CdnBase.TrimEnd('/') + "/plugins/" + plugin + "/prism-" + plugin + ".min.css";
-            if (cssDelivery == MarkdownCssDelivery.LinkHref && mode == MarkdownAssetMode.Online) yield return new MarkdownHtmlAsset($"prism-plugin-css:{plugin}", MarkdownHtmlAssetKind.Css, css, null);
+            if (mode == MarkdownAssetMode.Online) yield return new MarkdownHtmlAsset($"prism-plugin-css:{plugin}", MarkdownHtmlAssetKind.Css, css, null);
             else yield return new MarkdownHtmlAsset($"prism-plugin-css:{plugin}", MarkdownHtmlAssetKind.Css, null, HtmlRenderer.ScopeCss(HtmlRenderer.ResolveExternalText(css, resolver), scopeSelector));
             if (mode == MarkdownAssetMode.Online) yield return new MarkdownHtmlAsset($"prism-plugin:{plugin}", MarkdownHtmlAssetKind.Js, js, null);
             else yield return new MarkdownHtmlAsset($"prism-plugin:{plugin}", MarkdownHtmlAssetKind.Js, null, HtmlRenderer.ResolveExternalText(js, resolver));

@@ -144,7 +144,7 @@ internal sealed class OfficeBatchPortableSettings {
 
     private static double? Dpi(PdfImageExportOptions? images) => images == null ? null : images.Scale * 96D;
 
-    private static bool Same<T>(T? value, T? baseline, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type) where T : class, new() =>
+    internal static bool Same<T>(T? value, T? baseline, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type) where T : class, new() =>
         JsonSerializer.Serialize(value ?? new T(), type) == JsonSerializer.Serialize(baseline ?? new T(), type);
 }
 
@@ -194,12 +194,24 @@ internal sealed record PortableJupyterMarkdownSettings(bool IncludeCode, bool In
 
 internal sealed record PortableJupyterHtmlSettings(PortableJupyterMarkdownSettings ProjectionOptions, bool Fragment,
     OfficeIMO.Markdown.MarkdownHtmlStyle Style, bool IncludeInteractiveWidgets, bool IncludeInteractiveCharts, bool FailOnLoss) {
-    internal static PortableJupyterHtmlSettings? Capture(JupyterHtmlExportOptions? options) => options == null ? null :
-        new PortableJupyterHtmlSettings(PortableJupyterMarkdownSettings.Capture(options.ProjectionOptions)!, options.Fragment, options.Style,
-            options.IncludeInteractiveWidgets, options.IncludeInteractiveCharts, options.FailOnLoss);
+    internal static PortableJupyterHtmlSettings? Capture(JupyterHtmlExportOptions? options) {
+        if (options == null) return null;
+        OfficeBatchPortableSettings.RequireDefaultOutput(options);
+        bool fragment = options.HtmlOptions.DocumentOutput.Shell == OfficeHtmlShell.Fragment;
+        OfficeIMO.Markdown.MarkdownHtmlStyle style = options.HtmlOptions.Style;
+        // The shell and style are saved; every other HTML setting must keep its default.
+        var defaults = new JupyterHtmlExportOptions { HtmlOptions = { DocumentOutput = { Shell = options.HtmlOptions.DocumentOutput.Shell }, Style = style } };
+        if (options.HtmlOptions.HasCallerRenderHooks || options.HtmlOptions.ExternalTextResolver != null ||
+            !OfficeBatchPortableSettings.Same(options.HtmlOptions, defaults.HtmlOptions, OfficeBatchConfigurationJsonContext.Default.MarkdownHtmlExportOptions))
+            throw new NotSupportedException("Saved notebook HTML jobs retain content settings, the shell and the style. Other HTML settings remain execution-only.");
+        return new PortableJupyterHtmlSettings(PortableJupyterMarkdownSettings.Capture(options.ProjectionOptions)!, fragment, style,
+            options.IncludeInteractiveWidgets, options.IncludeInteractiveCharts, options.LossPolicy == OfficeLossPolicy.Fail);
+    }
 
     internal JupyterHtmlExportOptions CreateOptions() => new JupyterHtmlExportOptions {
-        ProjectionOptions = ProjectionOptions.CreateOptions(), Fragment = Fragment, Style = Style,
-        IncludeInteractiveWidgets = IncludeInteractiveWidgets, IncludeInteractiveCharts = IncludeInteractiveCharts, FailOnLoss = FailOnLoss
+        ProjectionOptions = ProjectionOptions.CreateOptions(),
+        HtmlOptions = { DocumentOutput = { Shell = Fragment ? OfficeHtmlShell.Fragment : OfficeHtmlShell.Document }, Style = Style },
+        IncludeInteractiveWidgets = IncludeInteractiveWidgets, IncludeInteractiveCharts = IncludeInteractiveCharts,
+        LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
     };
 }

@@ -13,56 +13,59 @@ public static partial class OneNoteHtmlConverterExtensions {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(section);
         cancellationToken.ThrowIfCancellationRequested();
-        HtmlTextConversionResult result = section.ConvertToHtmlWithEvidence(options);
+        OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options);
+        HtmlTextConversionResult result = section.ConvertToHtmlWithEvidence(effective);
         string value = result.RequireValue();
         OfficeConversionReport source = HtmlConversionEvidence.CreateReport("OneNote", "Html", result.Report.NativeDiagnostics);
-        return OfficeConversionOutput.Complete(value, source, options?.FailOnLoss == true, out report);
+        return OfficeConversionOutput.CompleteText(value, source, effective, null, out report);
     }
 
     /// <summary>Converts a section to semantic HTML through the shared Markdown model, returning the value and report together.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
     public static Task<OfficeConversionResult<string>> ToHtmlAsync(this OneNoteSection section, OneNoteHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
-        return OfficeConversionOutput.RunAsync(() => (section.ToHtml(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
+        OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options);
+        return OfficeConversionOutput.RunAsync(() => (section.ToHtml(effective, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
     }
 
     /// <summary>Writes the converted output to a path and returns the conversion report.</summary>
     public static OfficeConversionReport SaveAsHtml(this OneNoteSection section, string path, OneNoteHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        string value = section.ToHtml(options, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Text(value));
+        OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options, path);
+        string value = section.ToHtml(effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.SaveHtml(report, path, OfficeConversionOutput.Text(value), effective.HtmlOptions.DocumentOutput, effective, cancellationToken);
     }
 
     /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
     public static OfficeConversionReport SaveAsHtml(this OneNoteSection section, Stream stream, OneNoteHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        string value = section.ToHtml(options, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(value));
+        OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options);
+        string value = section.ToHtml(effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(value), effective, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the converted output to a path and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this OneNoteSection section, string path, OneNoteHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
+        OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options, path);
         var (bytes, report) = await Task.Run(() => {
-            string value = section.ToHtml(options, out OfficeConversionReport converted, cancellationToken);
+            string value = section.ToHtml(effective, out OfficeConversionReport converted, cancellationToken);
             return (OfficeConversionOutput.Text(value), converted);
         }, cancellationToken).ConfigureAwait(false);
-        return await OfficeConversionOutput.SaveAsync(report, path, bytes, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveHtmlAsync(report, path, bytes, effective.HtmlOptions.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes the converted output to a caller-owned stream and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this OneNoteSection section, Stream stream, OneNoteHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
+        OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
-            string value = section.ToHtml(options, out OfficeConversionReport converted, cancellationToken);
+            string value = section.ToHtml(effective, out OfficeConversionReport converted, cancellationToken);
             return (OfficeConversionOutput.Text(value), converted);
         }, cancellationToken).ConfigureAwait(false);
-        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Converts a notebook to semantic HTML through the shared Markdown model.</summary>
@@ -74,56 +77,59 @@ public static partial class OneNoteHtmlConverterExtensions {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(notebook);
         cancellationToken.ThrowIfCancellationRequested();
-        HtmlTextConversionResult result = notebook.ConvertToHtmlWithEvidence(options);
+        OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options);
+        HtmlTextConversionResult result = notebook.ConvertToHtmlWithEvidence(effective);
         string value = result.RequireValue();
         OfficeConversionReport source = HtmlConversionEvidence.CreateReport("OneNote", "Html", result.Report.NativeDiagnostics);
-        return OfficeConversionOutput.Complete(value, source, options?.FailOnLoss == true, out report);
+        return OfficeConversionOutput.CompleteText(value, source, effective, null, out report);
     }
 
     /// <summary>Converts a notebook to semantic HTML through the shared Markdown model, returning the value and report together.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
     public static Task<OfficeConversionResult<string>> ToHtmlAsync(this OneNoteNotebook notebook, OneNoteHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
-        return OfficeConversionOutput.RunAsync(() => (notebook.ToHtml(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
+        OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options);
+        return OfficeConversionOutput.RunAsync(() => (notebook.ToHtml(effective, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
     }
 
     /// <summary>Writes the converted output to a path and returns the conversion report.</summary>
     public static OfficeConversionReport SaveAsHtml(this OneNoteNotebook notebook, string path, OneNoteHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        string value = notebook.ToHtml(options, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Text(value));
+        OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options, path);
+        string value = notebook.ToHtml(effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.SaveHtml(report, path, OfficeConversionOutput.Text(value), effective.HtmlOptions.DocumentOutput, effective, cancellationToken);
     }
 
     /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
     public static OfficeConversionReport SaveAsHtml(this OneNoteNotebook notebook, Stream stream, OneNoteHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        string value = notebook.ToHtml(options, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(value));
+        OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options);
+        string value = notebook.ToHtml(effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(value), effective, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the converted output to a path and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this OneNoteNotebook notebook, string path, OneNoteHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
+        OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options, path);
         var (bytes, report) = await Task.Run(() => {
-            string value = notebook.ToHtml(options, out OfficeConversionReport converted, cancellationToken);
+            string value = notebook.ToHtml(effective, out OfficeConversionReport converted, cancellationToken);
             return (OfficeConversionOutput.Text(value), converted);
         }, cancellationToken).ConfigureAwait(false);
-        return await OfficeConversionOutput.SaveAsync(report, path, bytes, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveHtmlAsync(report, path, bytes, effective.HtmlOptions.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes the converted output to a caller-owned stream and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this OneNoteNotebook notebook, Stream stream, OneNoteHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
+        OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
-            string value = notebook.ToHtml(options, out OfficeConversionReport converted, cancellationToken);
+            string value = notebook.ToHtml(effective, out OfficeConversionReport converted, cancellationToken);
             return (OfficeConversionOutput.Text(value), converted);
         }, cancellationToken).ConfigureAwait(false);
-        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
 }

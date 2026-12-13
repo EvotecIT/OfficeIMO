@@ -105,7 +105,7 @@ public sealed class OfficeConverterConversionTests {
         using var destination = new MemoryStream(new byte[] { 1, 2, 3 }, writable: true);
         OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => OfficeConverter.Convert(source,
             OfficeDocumentFormat.Markdown, destination, OfficeDocumentFormat.Html,
-            new OfficeConversionOptions { MarkdownHtml = new MarkdownHtmlExportOptions { RawHtmlHandling = MarkdownRawHtmlHandling.Strip, FailOnLoss = true } }));
+            new OfficeConversionOptions { MarkdownHtml = new MarkdownHtmlExportOptions { RawHtmlHandling = MarkdownRawHtmlHandling.Strip, LossPolicy = OfficeLossPolicy.Fail } }));
         var report = Assert.IsType<OfficeConversionReport>(error.Report);
         Assert.True(report.HasLoss);
         Assert.Contains(report.Diagnostics, finding => finding.Code == OfficeDiagnosticCodes.ContentOmitted && finding.LossKind == OfficeConversionLossKind.Omission);

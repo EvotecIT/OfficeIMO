@@ -13,17 +13,18 @@ public static partial class HtmlOneNoteConverterExtensions {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
-        var result = document.ConvertToOneNoteSectionWithEvidence(options);
+        HtmlOneNoteExportOptions effective = HtmlOneNoteExportOptions.CreateEffective(options);
+        var result = document.ConvertToOneNoteSectionWithEvidence(effective);
         OneNoteSection value = Require(result);
         OfficeConversionReport source = HtmlConversionEvidence.CreateReport("Html", "OneNote", result.Report.NativeDiagnostics);
-        return OfficeConversionOutput.Complete(value, source, options?.FailOnLoss == true, out report);
+        return OfficeConversionOutput.Complete(value, source, effective, out report);
     }
 
     /// <summary>Converts prepared HTML into a OneNote section, returning the value and report together.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
     public static Task<OfficeConversionResult<OneNoteSection>> ToOneNoteSectionAsync(this HtmlConversionDocument document, HtmlOneNoteExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
+        options = HtmlOneNoteExportOptions.CreateEffective(options);
         return OfficeConversionOutput.RunAsync(() => (document.ToOneNoteSection(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
     }
 
@@ -36,17 +37,18 @@ public static partial class HtmlOneNoteConverterExtensions {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
-        var result = document.ConvertToOneNoteNotebookWithEvidence(options);
+        HtmlOneNoteExportOptions effective = HtmlOneNoteExportOptions.CreateEffective(options);
+        var result = document.ConvertToOneNoteNotebookWithEvidence(effective);
         OneNoteNotebook value = Require(result);
         OfficeConversionReport source = HtmlConversionEvidence.CreateReport("Html", "OneNote", result.Report.NativeDiagnostics);
-        return OfficeConversionOutput.Complete(value, source, options?.FailOnLoss == true, out report);
+        return OfficeConversionOutput.Complete(value, source, effective, out report);
     }
 
     /// <summary>Converts prepared HTML into a single-section OneNote notebook, returning the value and report together.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
     public static Task<OfficeConversionResult<OneNoteNotebook>> ToOneNoteNotebookAsync(this HtmlConversionDocument document, HtmlOneNoteExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
+        options = HtmlOneNoteExportOptions.CreateEffective(options);
         return OfficeConversionOutput.RunAsync(() => (document.ToOneNoteNotebook(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
     }
 

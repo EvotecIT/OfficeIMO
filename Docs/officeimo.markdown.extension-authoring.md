@@ -188,7 +188,7 @@ public sealed class VendorChartBlock :
         $"<pre><code class=\"language-{System.Net.WebUtility.HtmlEncode(Language)}\">{System.Net.WebUtility.HtmlEncode(Payload)}</code></pre>";
 
     string IContextualHtmlMarkdownBlock.RenderHtml(MarkdownBodyRenderContext context) =>
-        $"<div data-vendor-chart=\"true\" data-title=\"{System.Net.WebUtility.HtmlEncode(context.Options.Title)}\">{System.Net.WebUtility.HtmlEncode(Payload)}</div>";
+        $"<div data-vendor-chart=\"true\" data-title=\"{System.Net.WebUtility.HtmlEncode(context.Options.DocumentOutput.Title)}\">{System.Net.WebUtility.HtmlEncode(Payload)}</div>";
 
     public MarkdownSyntaxNode BuildSyntaxNode(MarkdownBlockSyntaxBuilderContext context, MarkdownSourceSpan? span) {
         var payloadNode = context.BuildInlineContainerNode(

@@ -191,7 +191,7 @@ public static partial class OfficeConverter {
             case "markdown-pdf":
             case "markdown-docx":
             case "markdown-html": {
-                MarkdownLoadOptions? callerLoad = id == "markdown-html" ? settings.MarkdownHtml?.ReaderOptions
+                MarkdownLoadOptions? callerLoad = id == "markdown-html" ? settings.MarkdownHtml?.AssignedReaderOptions
                     : id == "markdown-docx" ? settings.MarkdownWord?.AssignedReaderOptions : null;
                 MarkdownLoadOptions load = id == "markdown-html" ? callerLoad?.Clone() ?? new()
                     : id == "markdown-docx" ? (settings.MarkdownWord ?? new()).CreateReaderOptions() : new();
@@ -214,7 +214,7 @@ public static partial class OfficeConverter {
                     result = await SaveConvertedAsync(await document.ToWordAsync(options, token).ConfigureAwait(false),
                         model => model.SaveAsync(output, settings.WordSave, token)).ConfigureAwait(false);
                 } else {
-                    MarkdownHtmlExportOptions options = ConfigureThemedMarkdownHtml(settings); options.FailOnLoss |= settings.FailOnLoss;
+                    MarkdownHtmlExportOptions options = ConfigureThemedMarkdownHtml(settings); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await document.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
                 }
                 break;
@@ -234,7 +234,7 @@ public static partial class OfficeConverter {
                     result = await SaveConvertedAsync(await document.ToWordAsync(options, token).ConfigureAwait(false),
                         model => model.SaveAsync(output, settings.WordSave, token)).ConfigureAwait(false);
                 } else if (id == "html-markdown") {
-                    HtmlMarkdownExportOptions options = settings.HtmlMarkdown ?? new(); options.FailOnLoss |= settings.FailOnLoss;
+                    HtmlMarkdownExportOptions options = settings.HtmlMarkdown ?? new(); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await document.SaveAsMarkdownAsync(output, options, token).ConfigureAwait(false);
                 } else {
                     HtmlPdfExportOptions? rendering = settings.ResourceDirectory == null ? settings.Html

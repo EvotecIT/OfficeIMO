@@ -136,7 +136,7 @@ public static class OfficeIMOMarkdownStages {
 
     // The converter's Markdown route parses without a syntax tree and renders an HTML fragment.
     private static MarkdownLoadOptions Load() => new MarkdownLoadOptions { CaptureSyntaxTree = false };
-    private static MarkdownHtmlExportOptions Fragment() => new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment };
+    private static MarkdownHtmlExportOptions Fragment() => new MarkdownHtmlExportOptions();
 
     public static string[] Names => new[] { "Converter call (stream in, stream out)", "Parser setup (empty input)", "Parse", "Render HTML fragment", "Render to stream (HTML wrapper)", "Markdig ToHtml, advanced extensions" };
 

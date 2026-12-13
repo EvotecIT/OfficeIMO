@@ -104,11 +104,11 @@ using OfficeIMO.Word.Markdown;
 using var source = OfficeIMO.Word.WordDocument.Load("report.docx");
 using var markdown = source.ToMarkdown();
 string html = markdown.ToHtml(new MarkdownHtmlExportOptions {
-    Kind = MarkdownHtmlKind.Document,
+    DocumentOutput = { Shell = OfficeHtmlShell.Document },
     Style = MarkdownHtmlStyle.Word
 });
 markdown.SaveAsHtml("report.html", new MarkdownHtmlExportOptions {
-    Kind = MarkdownHtmlKind.Document,
+    DocumentOutput = { Shell = OfficeHtmlShell.Document },
     Style = MarkdownHtmlStyle.GithubAuto
 });
 ```

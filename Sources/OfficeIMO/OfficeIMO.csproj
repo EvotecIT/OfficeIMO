@@ -9,6 +9,8 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- Batch fingerprints include reader settings with an Encoding; its span property has no JSON form and does not identify it. -->
+    <NoWarn>$(NoWarn);SYSLIB1225</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../OfficeIMO.Core/OfficeIMO.Core.csproj" />

@@ -34,7 +34,7 @@ public static partial class OfficeConverter {
                 return await SaveNotebookPdfAsync(notebook, output, settings, token).ConfigureAwait(false);
             case "notebook-html": {
                 JupyterHtmlExportOptions options = settings.JupyterHtml ?? new();
-                options.FailOnLoss |= settings.FailOnLoss;
+                if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                 return await notebook.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
             }
             case "notebook-docx": {

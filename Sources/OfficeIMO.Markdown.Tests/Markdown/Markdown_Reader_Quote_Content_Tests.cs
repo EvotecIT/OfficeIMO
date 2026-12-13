@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var list = Assert.IsType<UnorderedListBlock>(inner.ChildBlocks[1]);
             Assert.Equal(2, list.Items.Count);
 
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("<blockquote><p>Outer</p><blockquote><p>Inner</p><ul><li>a</li><li>b\nAfter</li></ul></blockquote></blockquote>", html, StringComparison.Ordinal);
         }
 
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var list = Assert.IsType<UnorderedListBlock>(qb.ChildBlocks.First());
             Assert.Single(list.Items);
 
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("<blockquote><ul><li>item continuation</li></ul></blockquote>", html, StringComparison.Ordinal);
         }
 
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var list = Assert.IsType<OrderedListBlock>(qb.ChildBlocks.First());
             Assert.Single(list.Items);
 
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("<blockquote><ol><li>item continuation</li></ol></blockquote>", html, StringComparison.Ordinal);
         }
 
@@ -175,7 +175,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var list = Assert.IsType<OrderedListBlock>(qb.ChildBlocks.First());
             Assert.Single(list.Items);
 
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("<blockquote><ol><li>item continuation</li></ol></blockquote>", html, StringComparison.Ordinal);
         }
 
@@ -205,14 +205,14 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var paragraph = Assert.IsType<ParagraphBlock>(qb.ChildBlocks.First());
             Assert.Equal("quote code\ncontinuation", paragraph.Inlines.RenderMarkdown());
 
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("<blockquote><p>quote code\ncontinuation</p></blockquote>", html, StringComparison.Ordinal);
         }
 
         private static MarkdownHtmlExportOptions CreatePlainHtmlOptions() => new() {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             AutoHeadingIdentifiers = false
         };
 

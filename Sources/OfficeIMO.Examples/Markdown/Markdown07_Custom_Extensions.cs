@@ -22,8 +22,7 @@ Lead {{**Bold** core}} tail
             var options = CreateReaderOptions();
             var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
             var html = result.Document.ToHtml(new MarkdownHtmlExportOptions {
-                Kind = MarkdownHtmlKind.Fragment,
-                Title = "Custom extension sample",
+                DocumentOutput = { Title = "Custom extension sample" },
                 Style = MarkdownHtmlStyle.GithubAuto
             });
 
@@ -130,7 +129,7 @@ Lead {{**Bold** core}} tail
 
             string IContextualHtmlMarkdownInline.RenderHtml(MarkdownHtmlExportOptions options) =>
                 "<span data-inline=\"double-brace\" data-title=\""
-                + System.Net.WebUtility.HtmlEncode(options.Title)
+                + System.Net.WebUtility.HtmlEncode(options.DocumentOutput.Title)
                 + "\">"
                 + ((IRenderableMarkdownInline)Inlines).RenderHtml()
                 + "</span>";
@@ -161,7 +160,7 @@ Lead {{**Bold** core}} tail
                 $"<pre><code class=\"language-{System.Net.WebUtility.HtmlEncode(Language)}\">{System.Net.WebUtility.HtmlEncode(Payload)}</code></pre>";
 
             string IContextualHtmlMarkdownBlock.RenderHtml(MarkdownBodyRenderContext context) =>
-                $"<div data-vendor-chart=\"true\" data-title=\"{System.Net.WebUtility.HtmlEncode(context.Options.Title)}\" data-block-count=\"{context.Blocks.Count}\">{System.Net.WebUtility.HtmlEncode(Payload)}</div>";
+                $"<div data-vendor-chart=\"true\" data-title=\"{System.Net.WebUtility.HtmlEncode(context.Options.DocumentOutput.Title)}\" data-block-count=\"{context.Blocks.Count}\">{System.Net.WebUtility.HtmlEncode(Payload)}</div>";
 
             public MarkdownSyntaxNode BuildSyntaxNode(MarkdownBlockSyntaxBuilderContext context, MarkdownSourceSpan? span) {
                 var payloadNode = context.BuildInlineContainerNode(

@@ -54,9 +54,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(OfficeIMO.OfficeLength.Inches(1), image.Width);
                     Assert.Equal(OfficeIMO.OfficeLength.Inches(0.5), image.Height);
                     Assert.Contains("{width=96 height=48}", sized.ToMarkdown(), StringComparison.Ordinal);
-                    string html = sized.ToHtml(new OfficeIMO.Markdown.MarkdownHtmlExportOptions {
-                        Kind = OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
-                    });
+                    string html = sized.ToHtml(new OfficeIMO.Markdown.MarkdownHtmlExportOptions());
                     Assert.Contains("width=\"96\"", html, StringComparison.Ordinal);
                     Assert.Contains("height=\"48\"", html, StringComparison.Ordinal);
                     var native = OfficeIMO.Markdown.MarkdownNativeDocument.Parse(sized.ToMarkdown());
@@ -87,7 +85,6 @@ namespace OfficeIMO.Tests {
                 OfficeIMO.Markdown.MarkdownRawHtmlHandling.Strip
             }) {
                 string fractionalHtml = fractional.ToHtml(new OfficeIMO.Markdown.MarkdownHtmlExportOptions {
-                    Kind = OfficeIMO.Markdown.MarkdownHtmlKind.Fragment,
                     RawHtmlHandling = rawHtmlHandling
                 });
                 Assert.Contains("style=\"", fractionalHtml, StringComparison.Ordinal);

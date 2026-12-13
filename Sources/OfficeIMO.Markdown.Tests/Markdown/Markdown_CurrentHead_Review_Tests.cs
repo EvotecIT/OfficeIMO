@@ -287,8 +287,8 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         options.HtmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         options.HtmlOptions.SyntaxInlineRenderExtensions.Add(MarkdownSyntaxInlineHtmlRenderExtension.CreateContextual(
@@ -368,10 +368,8 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            EscapeNonAsciiText = false
         });
 
         Assert.Contains("<ins", html);
@@ -486,10 +484,8 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         });
 
         Assert.Contains("href=\"#setup\"", html);
@@ -509,10 +505,8 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         });
 
         Assert.Contains("id=\"code\"", html);
@@ -549,11 +543,9 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            EscapeNonAsciiText = false
         });
 
         Assert.Equal("<custom>\nok\n</custom>\n", html);
@@ -569,11 +561,9 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            EscapeNonAsciiText = false
         });
 
         Assert.Contains("Call tel:+123 now.", html, StringComparison.Ordinal);
@@ -595,11 +585,9 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            EscapeNonAsciiText = false
         });
 
         Assert.Contains("(<abbr title=\"Hyper Text Markup Language\">HTML</abbr>)", html, StringComparison.Ordinal);
@@ -622,10 +610,8 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         });
 
         Assert.Contains("Text {.}", html, StringComparison.Ordinal);
@@ -682,10 +668,8 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         });
 
         Assert.DoesNotContain("href=\"/url\"", html, StringComparison.Ordinal);
@@ -714,11 +698,9 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            EscapeNonAsciiText = false
         });
 
         Assert.DoesNotContain("*[HTML]", html);
@@ -742,11 +724,9 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            EscapeNonAsciiText = false
         });
 
         Assert.Contains("<a href=\"https://example.com\">https://example.com</a>", html);
@@ -772,11 +752,9 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            EscapeNonAsciiText = false
         });
 
         Assert.Contains("<abbr title=\"Hyper Text Markup Language\">HTML</abbr>", html);
@@ -839,11 +817,9 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            EscapeNonAsciiText = false
         });
 
         Assert.DoesNotContain("{#para", html);
@@ -1139,11 +1115,9 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            EscapeNonAsciiText = false
         });
 
         Assert.Equal("lead", Assert.Single(paragraph.Attributes.Classes));
@@ -1186,11 +1160,9 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            EscapeNonAsciiText = false
         });
 
         Assert.Contains("<code>a|b</code>", html, StringComparison.Ordinal);
@@ -1262,11 +1234,9 @@ public sealed class Markdown_CurrentHead_Review_Tests {
             .ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             });
 
         Assert.DoesNotContain("href=\"https://first.last@localhost/path\"", html, StringComparison.Ordinal);

@@ -15,10 +15,8 @@ public sealed class MarkdownAllSeverityBatch17SecurityTests {
         string html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         });
 
         Assert.DoesNotContain("<a ", html, StringComparison.OrdinalIgnoreCase);
@@ -36,10 +34,8 @@ public sealed class MarkdownAllSeverityBatch17SecurityTests {
         string html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         });
 
         Assert.Contains("<a ", html, StringComparison.OrdinalIgnoreCase);
@@ -52,8 +48,8 @@ public sealed class MarkdownAllSeverityBatch17SecurityTests {
         var defaultOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         };
 
         string defaultHtml = document.ToHtml(defaultOptions);
@@ -62,8 +58,8 @@ public sealed class MarkdownAllSeverityBatch17SecurityTests {
         var configuredOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         };
         configuredOptions.AdditionalAllowedLinkSchemes.Add("acme-safe");
 
@@ -78,10 +74,8 @@ public sealed class MarkdownAllSeverityBatch17SecurityTests {
         string html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         });
 
         Assert.Contains("href=\"foo):\"", html, StringComparison.Ordinal);

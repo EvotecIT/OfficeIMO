@@ -6,7 +6,7 @@ public sealed class MarkdownHtmlParts {
     public string Head { get; set; } = string.Empty;
     /// <summary>Rendered content inside &lt;body&gt; (excluding outer tag). For fragments, this is the whole HTML.</summary>
     public string Body { get; set; } = string.Empty;
-    /// <summary>CSS content (inline text) that was used/generated. Useful when <see cref="MarkdownCssDelivery.ExternalFile"/>.</summary>
+    /// <summary>CSS content (inline text) that was used/generated. Write it where the host page loads its styles from.</summary>
     public string Css { get; set; } = string.Empty;
     /// <summary>Inline scripts emitted by the renderer, if any.</summary>
     public string Scripts { get; set; } = string.Empty;

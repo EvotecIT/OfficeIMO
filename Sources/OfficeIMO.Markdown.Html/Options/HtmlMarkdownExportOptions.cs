@@ -6,15 +6,13 @@ using OfficeIMO.Html;
 /// <summary>
 /// Options controlling HTML to Markdown conversion.
 /// </summary>
+/// <remarks>
+/// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
+/// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class HtmlMarkdownExportOptions {
-    /// <summary>Rejects converted content when its report contains fidelity loss.</summary>
-    public bool FailOnLoss { get; set; }
-    /// <summary>Text encoding used by Markdown file and stream exports.</summary>
-    public System.Text.Encoding Encoding { get; set; } = new System.Text.UTF8Encoding(false);
-
-    private int _maxTableExpandedColumns = TableBlock.MaxEffectiveColumnCount;
-    private int _maxDefinitionListEntryExpansions = 10_000;
+public sealed class HtmlMarkdownExportOptions : OfficeOutputOptions {
+    private MarkdownSaveOptions _output = new MarkdownSaveOptions();
     private readonly HashSet<string> _appliedPluginIds = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _appliedFeaturePackIds = new(StringComparer.OrdinalIgnoreCase);
 
@@ -37,7 +35,7 @@ public sealed class HtmlMarkdownExportOptions {
     /// </summary>
     public static HtmlMarkdownExportOptions CreateCommonMarkProfile() => new HtmlMarkdownExportOptions {
         EscapeMarkdownLineStarts = true,
-        MarkdownWriteOptions = MarkdownSaveOptions.CreateCommonMarkProfile()
+        Output = MarkdownSaveOptions.CreateCommonMarkProfile()
     };
 
     /// <summary>
@@ -45,14 +43,14 @@ public sealed class HtmlMarkdownExportOptions {
     /// </summary>
     public static HtmlMarkdownExportOptions CreateGitHubFlavoredMarkdownProfile() => new HtmlMarkdownExportOptions {
         SmartHref = true,
-        MarkdownWriteOptions = MarkdownSaveOptions.CreateGitHubFlavoredMarkdownProfile()
+        Output = MarkdownSaveOptions.CreateGitHubFlavoredMarkdownProfile()
     };
 
     /// <summary>
     /// Creates a portable conversion profile that serializes the converted document with portable markdown fallbacks.
     /// </summary>
     public static HtmlMarkdownExportOptions CreatePortableProfile() => new HtmlMarkdownExportOptions {
-        MarkdownWriteOptions = MarkdownSaveOptions.CreatePortableProfile()
+        Output = MarkdownSaveOptions.CreatePortableProfile()
     };
 
     /// <summary>
@@ -63,22 +61,12 @@ public sealed class HtmlMarkdownExportOptions {
     /// <summary>
     /// When true, only the body contents are converted when a body element is present.
     /// </summary>
-    public bool UseBodyContentsOnly { get; set; } = true;
+    public bool BodyContentsOnly { get; set; } = true;
 
     /// <summary>
     /// When true, script/style/noscript/template elements are ignored.
     /// </summary>
     public bool RemoveScriptsAndStyles { get; set; } = true;
-
-    /// <summary>
-    /// When true, unsupported block elements are emitted as raw HTML blocks instead of being dropped.
-    /// </summary>
-    public bool PreserveUnsupportedBlocks { get; set; } = true;
-
-    /// <summary>
-    /// When true, unsupported inline elements are emitted as raw HTML inside inline Markdown.
-    /// </summary>
-    public bool PreserveUnsupportedInlineHtml { get; set; } = true;
 
     /// <summary>
     /// When true, links whose label already represents the target are emitted as plain text.
@@ -112,19 +100,22 @@ public sealed class HtmlMarkdownExportOptions {
     public HtmlUrlPolicy? ResourceUrlPolicy { get; set; }
 
     /// <summary>
-    /// Controls how base64 data-URI images are represented in the converted image model.
+    /// What to do with base64 <c>data:</c> images in the HTML. <see cref="OfficeImageExportMode.Embedded"/>, the default, and
+    /// <see cref="OfficeImageExportMode.Auto"/> keep them in the Markdown, <see cref="OfficeImageExportMode.Files"/> writes them to
+    /// <see cref="ImageDirectory"/>, and <see cref="OfficeImageExportMode.None"/> drops them.
+    /// <see cref="OfficeImageExportMode.Placeholder"/> is rejected. Images with a normal address always keep it.
     /// </summary>
-    public MarkdownHtmlBase64ImageHandling Base64Images { get; set; } = MarkdownHtmlBase64ImageHandling.Include;
+    public OfficeImageExportMode ImageExportMode { get; set; } = OfficeImageExportMode.Embedded;
 
     /// <summary>
-    /// Output directory used when <see cref="Base64Images"/> is <see cref="MarkdownHtmlBase64ImageHandling.SaveToFile"/>.
+    /// Directory that receives image files. Required when <see cref="ImageExportMode"/> is <see cref="OfficeImageExportMode.Files"/>.
     /// </summary>
-    public string? Base64ImageOutputDirectory { get; set; }
+    public string? ImageDirectory { get; set; }
 
     /// <summary>
-    /// Optional file name factory used when saving base64 image data. Arguments are the zero-based image index and MIME type.
+    /// Optional file name factory for image files. Arguments are the zero-based image index and MIME type.
     /// </summary>
-    public Func<int, string, string>? Base64ImageFileNameGenerator { get; set; }
+    public Func<int, string, string>? ImageFileNameGenerator { get; set; }
 
     /// <summary>
     /// Controls whether low-value metadata inside repeated listing cards should be preserved or suppressed.
@@ -132,10 +123,13 @@ public sealed class HtmlMarkdownExportOptions {
     public MarkdownHtmlListingCardMetadataMode ListingCardMetadataMode { get; set; } = MarkdownHtmlListingCardMetadataMode.Preserve;
 
     /// <summary>
-    /// Optional markdown writer options used when the converter serializes the intermediate
-    /// <see cref="MarkdownDocument"/> back to markdown text.
+    /// How the Markdown text is written: flavor, encoding, line endings. The loss policy, file conflict and output limit of these
+    /// conversion options apply to it.
     /// </summary>
-    public MarkdownSaveOptions? MarkdownWriteOptions { get; set; }
+    public MarkdownSaveOptions Output {
+        get => _output;
+        set => _output = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>
     /// Optional maximum input length, in characters, accepted by HTML-to-markdown conversion.
@@ -147,31 +141,13 @@ public sealed class HtmlMarkdownExportOptions {
     /// Maximum logical columns produced by expanding HTML table colspan attributes.
     /// Values must be between 1 and 4096.
     /// </summary>
-    public int MaxTableExpandedColumns {
-        get => _maxTableExpandedColumns;
-        set {
-            if (value < 1 || value > TableBlock.MaxEffectiveColumnCount) {
-                throw new ArgumentOutOfRangeException(nameof(MaxTableExpandedColumns), value, "MaxTableExpandedColumns must be between 1 and 4096.");
-            }
-
-            _maxTableExpandedColumns = value;
-        }
-    }
+    public int MaxTableExpandedColumns { get; set; } = TableBlock.MaxEffectiveColumnCount;
 
     /// <summary>
     /// Maximum number of term/definition entry pairs materialized while converting HTML definition lists.
     /// Values must be between 1 and 1,000,000.
     /// </summary>
-    public int MaxDefinitionListEntryExpansions {
-        get => _maxDefinitionListEntryExpansions;
-        set {
-            if (value < 1 || value > 1_000_000) {
-                throw new ArgumentOutOfRangeException(nameof(MaxDefinitionListEntryExpansions), value, "MaxDefinitionListEntryExpansions must be between 1 and 1,000,000.");
-            }
-
-            _maxDefinitionListEntryExpansions = value;
-        }
-    }
+    public int MaxDefinitionListEntryExpansions { get; set; } = 10_000;
 
     /// <summary>
     /// Optional ordered post-conversion document transforms applied to the intermediate <see cref="MarkdownDocument"/>.
@@ -267,26 +243,25 @@ public sealed class HtmlMarkdownExportOptions {
     /// Creates a copy of the current options instance so callers can reuse option templates safely.
     /// </summary>
     /// <returns>A new <see cref="HtmlMarkdownExportOptions"/> with the same option values.</returns>
-    public HtmlMarkdownExportOptions Clone() {
+    public HtmlMarkdownExportOptions Clone() => (HtmlMarkdownExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
         var clone = new HtmlMarkdownExportOptions {
-            FailOnLoss = FailOnLoss,
-            Encoding = Encoding,
             BaseUri = BaseUri,
-            UseBodyContentsOnly = UseBodyContentsOnly,
+            BodyContentsOnly = BodyContentsOnly,
             RemoveScriptsAndStyles = RemoveScriptsAndStyles,
-            PreserveUnsupportedBlocks = PreserveUnsupportedBlocks,
-            PreserveUnsupportedInlineHtml = PreserveUnsupportedInlineHtml,
             SmartHref = SmartHref,
             UnknownBlockHandling = UnknownBlockHandling,
             UnknownInlineHandling = UnknownInlineHandling,
             EscapeMarkdownLineStarts = EscapeMarkdownLineStarts,
             UrlPolicy = UrlPolicy?.Clone() ?? HtmlUrlPolicy.CreateOfficeIMOProfile(),
             ResourceUrlPolicy = ResourceUrlPolicy?.Clone(),
-            Base64Images = Base64Images,
-            Base64ImageOutputDirectory = Base64ImageOutputDirectory,
-            Base64ImageFileNameGenerator = Base64ImageFileNameGenerator,
+            ImageExportMode = ImageExportMode,
+            ImageDirectory = ImageDirectory,
+            ImageFileNameGenerator = ImageFileNameGenerator,
             ListingCardMetadataMode = ListingCardMetadataMode,
-            MarkdownWriteOptions = MarkdownWriteOptions?.Clone(),
+            Output = _output.Clone(),
             MaxInputCharacters = MaxInputCharacters,
             MaxTableExpandedColumns = MaxTableExpandedColumns,
             MaxDefinitionListEntryExpansions = MaxDefinitionListEntryExpansions
@@ -353,6 +328,41 @@ public sealed class HtmlMarkdownExportOptions {
             clone._appliedFeaturePackIds.Add(featurePackId);
         }
 
+        CopyOutputOptionsTo(clone);
         return clone;
     }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Markdown");
+        if (Progress != null) throw new ArgumentException("HTML to Markdown reports no progress, so Progress must stay null.", nameof(Progress));
+        if (ImageExportMode is not (OfficeImageExportMode.Auto or OfficeImageExportMode.Embedded or OfficeImageExportMode.Files or OfficeImageExportMode.None)) {
+            throw new ArgumentOutOfRangeException(nameof(ImageExportMode), "HTML to Markdown embeds images, writes files or drops them.");
+        }
+        if (ImageExportMode == OfficeImageExportMode.Files && string.IsNullOrWhiteSpace(ImageDirectory)) {
+            throw new ArgumentException("ImageDirectory is required when ImageExportMode is Files.", nameof(ImageDirectory));
+        }
+        if (!Enum.IsDefined(typeof(MarkdownHtmlUnknownTagHandling), UnknownBlockHandling)) throw new ArgumentOutOfRangeException(nameof(UnknownBlockHandling));
+        if (!Enum.IsDefined(typeof(MarkdownHtmlUnknownTagHandling), UnknownInlineHandling)) throw new ArgumentOutOfRangeException(nameof(UnknownInlineHandling));
+        if (!Enum.IsDefined(typeof(MarkdownHtmlListingCardMetadataMode), ListingCardMetadataMode)) throw new ArgumentOutOfRangeException(nameof(ListingCardMetadataMode));
+        if (MaxTableExpandedColumns < 1 || MaxTableExpandedColumns > TableBlock.MaxEffectiveColumnCount) {
+            throw new ArgumentOutOfRangeException(nameof(MaxTableExpandedColumns), MaxTableExpandedColumns, "MaxTableExpandedColumns must be between 1 and 4096.");
+        }
+        if (MaxDefinitionListEntryExpansions < 1 || MaxDefinitionListEntryExpansions > 1_000_000) {
+            throw new ArgumentOutOfRangeException(nameof(MaxDefinitionListEntryExpansions), MaxDefinitionListEntryExpansions, "MaxDefinitionListEntryExpansions must be between 1 and 1,000,000.");
+        }
+        _output.Validate();
+    }
+
+    /// <summary>The validated copy an entry point works on, with the shared output settings applied to <see cref="Output"/>.</summary>
+    internal static HtmlMarkdownExportOptions CreateEffective(HtmlMarkdownExportOptions? options) {
+        HtmlMarkdownExportOptions effective = options?.Clone() ?? new HtmlMarkdownExportOptions();
+        effective.CopyOutputOptionsTo(effective._output);
+        effective.Validate();
+        return effective;
+    }
+
+    internal bool EmbedsImages => ImageExportMode is OfficeImageExportMode.Auto or OfficeImageExportMode.Embedded;
+    internal bool PreservesUnknownBlocks => UnknownBlockHandling == MarkdownHtmlUnknownTagHandling.Preserve;
+    internal bool PreservesUnknownInlines => UnknownInlineHandling == MarkdownHtmlUnknownTagHandling.Preserve;
 }

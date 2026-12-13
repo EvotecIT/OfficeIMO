@@ -4,9 +4,21 @@ using OfficeIMO.Jupyter.Markdown;
 namespace OfficeIMO.Jupyter.Html;
 
 /// <summary>Controls the presentation of stored notebook content in offline HTML.</summary>
+/// <remarks>
+/// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
+/// and <see cref="OfficeOutputOptions.Progress"/> must stay null. The loss policy, file conflict and output
+/// limit of these options apply to the whole conversion and replace the ones on the nested options.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class JupyterHtmlExportOptions {
+public sealed class JupyterHtmlExportOptions : OfficeOutputOptions {
     private JupyterMarkdownExportOptions _projectionOptions = new JupyterMarkdownExportOptions();
+    private MarkdownHtmlExportOptions _htmlOptions = new MarkdownHtmlExportOptions {
+        DocumentOutput = { Shell = OfficeHtmlShell.Document },
+        Style = MarkdownHtmlStyle.Clean,
+        AssetMode = MarkdownAssetMode.Offline,
+        RawHtmlHandling = MarkdownRawHtmlHandling.Escape,
+        BlockExternalHttpImages = true
+    };
 
     /// <summary>Notebook content selection, titles, and image limits.</summary>
     public JupyterMarkdownExportOptions ProjectionOptions {
@@ -14,28 +26,54 @@ public sealed class JupyterHtmlExportOptions {
         set => _projectionOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    /// <summary>Produces an HTML fragment without a document envelope.</summary>
-    public bool Fragment { get; set; }
-
-    /// <summary>Built-in presentation style. Standalone documents embed the stylesheet.</summary>
-    public MarkdownHtmlStyle Style { get; set; } = MarkdownHtmlStyle.Clean;
+    /// <summary>
+    /// How the HTML is written. New options write a complete offline page in the clean style, escape raw HTML from the notebook and
+    /// block images from the web. Change these settings in place to keep the others; an object assigned here replaces them all.
+    /// </summary>
+    public MarkdownHtmlExportOptions HtmlOptions {
+        get => _htmlOptions;
+        set => _htmlOptions = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>Renders supported saved Jupyter widgets as offline browser controls.</summary>
     public bool IncludeInteractiveWidgets { get; set; }
 
-    /// <summary>Enables offline zoom, pan and inspection of values in supported saved chart specifications.</summary>
+    /// <summary>Adds offline zoom, pan and inspection of values to supported saved chart specifications.</summary>
     public bool IncludeInteractiveCharts { get; set; }
 
-    /// <summary>Rejects the result if a completed stage reports fidelity loss.</summary>
-    public bool FailOnLoss { get; set; }
+    /// <summary>Creates an independent copy. Callbacks and render extensions are shared.</summary>
+    public JupyterHtmlExportOptions Clone() => (JupyterHtmlExportOptions)CloneCore();
 
-    /// <summary>Creates an independent snapshot of the conversion options.</summary>
-    public JupyterHtmlExportOptions Clone() => new JupyterHtmlExportOptions {
-        ProjectionOptions = ProjectionOptions.Clone(),
-        Fragment = Fragment,
-        Style = Style,
-        IncludeInteractiveWidgets = IncludeInteractiveWidgets,
-        IncludeInteractiveCharts = IncludeInteractiveCharts,
-        FailOnLoss = FailOnLoss
-    };
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new JupyterHtmlExportOptions {
+            ProjectionOptions = _projectionOptions.Clone(),
+            HtmlOptions = _htmlOptions.Clone(),
+            IncludeInteractiveWidgets = IncludeInteractiveWidgets,
+            IncludeInteractiveCharts = IncludeInteractiveCharts
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("HTML");
+        if (Progress != null) throw new ArgumentException("Jupyter to HTML reports no progress, so Progress must stay null.", nameof(Progress));
+        _projectionOptions.Validate();
+        _htmlOptions.Validate();
+    }
+
+    /// <summary>The validated copy an entry point works on. <paramref name="path"/> is the HTML file of a path save.</summary>
+    internal static JupyterHtmlExportOptions CreateEffective(JupyterHtmlExportOptions? options, string? path = null) {
+        JupyterHtmlExportOptions effective = options?.Clone() ?? new JupyterHtmlExportOptions();
+        effective.CopyOutputOptionsTo(effective._projectionOptions);
+        effective.CopyOutputOptionsTo(effective._htmlOptions);
+        effective.Validate();
+        // The loss policy applies to the findings of every stage together.
+        effective._projectionOptions.LossPolicy = OfficeLossPolicy.Report;
+        effective._htmlOptions.LossPolicy = OfficeLossPolicy.Report;
+        OfficeHtmlStylesheetFile.Bind(effective._htmlOptions.DocumentOutput, path, effective.FileConflict);
+        return effective;
+    }
 }

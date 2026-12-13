@@ -162,7 +162,7 @@ public sealed class ExportOfficeNotebookCommand : AsyncPSCmdlet {
             ".html" or ".htm" => (stream, token) => document.SaveAsHtmlAsync(stream,
                 new JupyterHtmlExportOptions {
                     ProjectionOptions = projection,
-                    FailOnLoss = failOnLoss,
+                    LossPolicy = projection.LossPolicy,
                     IncludeInteractiveWidgets = includeInteractiveWidgets,
                     IncludeInteractiveCharts = includeInteractiveCharts
                 }, token),

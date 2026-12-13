@@ -267,7 +267,7 @@ layout:
                 "---\n" + NormalizeMarkdown(expectedRawYaml) + "\n---",
                 frontMatter.Render().Replace("\r\n", "\n"));
 
-            var html = parsed.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, AutoHeadingIdentifiers = false, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment }).Replace("\r\n", "\n");
+            var html = parsed.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null, AutoHeadingIdentifiers = false }).Replace("\r\n", "\n");
             Assert.Equal("<h1>Demo</h1>", html.Trim());
 
             var roundtrip = parsed.ToMarkdown().Replace("\r\n", "\n");

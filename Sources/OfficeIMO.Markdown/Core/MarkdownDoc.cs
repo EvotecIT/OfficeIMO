@@ -496,37 +496,9 @@ public partial class MarkdownDocument : MarkdownObject {
     /// <summary>Adds a numbered list from item values. Shortcut for <see cref="AddOrderedList{T}(IEnumerable{T}, int)"/>.</summary>
     public MarkdownDocument NumberedList<T>(System.Collections.Generic.IEnumerable<T> items, int start = 1) { AddOrderedList(items, start); return this; }
 
-    /// <summary>Renders an embeddable HTML fragment. Wraps in &lt;article class="markdown-body"&gt; by default.</summary>
-    internal string RenderHtmlFragment(MarkdownHtmlExportOptions? options = null) {
-        MarkdownHtmlExportOptions operation = (options ?? new MarkdownHtmlExportOptions()).CloneForRender(MarkdownHtmlKind.Fragment);
-        return HtmlRenderer.Render(this, operation);
-    }
-
-    /// <summary>
-    /// Renders an embeddable HTML fragment and inlines the computed CSS and tiny scripts at the top/bottom
-    /// of the fragment. Useful when you want a single self-contained chunk without a full HTML document.
-    /// </summary>
-    internal string RenderHtmlFragmentWithCss(MarkdownHtmlExportOptions? options = null) {
-        MarkdownHtmlExportOptions operation = (options ?? new MarkdownHtmlExportOptions()).CloneForRender(MarkdownHtmlKind.Fragment);
-        var parts = HtmlRenderer.RenderParts(this, operation);
-        var sb = new StringBuilder();
-        if (!string.IsNullOrEmpty(parts.Css)) sb.Append("<style>\n").Append(parts.Css).Append("\n</style>");
-        sb.Append(parts.Body);
-        if (!string.IsNullOrEmpty(parts.Scripts)) sb.Append("<script>\n").Append(parts.Scripts).Append("\n</script>");
-        return sb.ToString();
-    }
-
-    /// <summary>Renders a standalone HTML5 document with optional CSS/JS assets.</summary>
-    internal string RenderHtmlDocument(MarkdownHtmlExportOptions? options = null) {
-        MarkdownHtmlExportOptions operation = (options ?? new MarkdownHtmlExportOptions()).CloneForRender(MarkdownHtmlKind.Document);
-        return HtmlRenderer.Render(this, operation);
-    }
-
     /// <summary>Returns rendered parts for advanced embedding (Head, Body, Css, Scripts).</summary>
-    public MarkdownHtmlParts ToHtmlParts(MarkdownHtmlExportOptions? options = null) {
-        MarkdownHtmlExportOptions operation = (options ?? new MarkdownHtmlExportOptions()).CloneForRender();
-        return HtmlRenderer.RenderParts(this, operation);
-    }
+    public MarkdownHtmlParts ToHtmlParts(MarkdownHtmlExportOptions? options = null) =>
+        HtmlRenderer.RenderParts(this, MarkdownHtmlExportOptions.CreateEffective(options));
 
     internal (IReadOnlyList<IMarkdownBlock> Blocks, MarkdownHeadingCatalog HeadingCatalog) GetBlocksAndHeadingSlugs(
         MarkdownHeadingIdentifierStyle headingIdentifierStyle = MarkdownHeadingIdentifierStyle.OfficeIMO,

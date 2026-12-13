@@ -1246,8 +1246,7 @@ baz*
         var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options);
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Kind = MarkdownHtmlKind.Fragment,
-            Title = "inline-title"
+            DocumentOutput = { Title = "inline-title" }
         });
 
         Assert.Contains("data-inline=\"double-brace\"", html, StringComparison.Ordinal);
@@ -1264,8 +1263,7 @@ baz*
         var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options);
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Kind = MarkdownHtmlKind.Fragment,
-            Title = "inline-extension-title"
+            DocumentOutput = { Title = "inline-extension-title" }
         };
         htmlOptions.InlineRenderExtensions.Add(new MarkdownInlineHtmlRenderExtension(
             "double-brace-html",
@@ -1276,7 +1274,7 @@ baz*
                 }
 
                 return "<mark data-inline-extension=\"double-brace\" data-title=\""
-                    + System.Net.WebUtility.HtmlEncode(html.Title)
+                    + System.Net.WebUtility.HtmlEncode(html.DocumentOutput.Title)
                     + "\">"
                     + System.Net.WebUtility.HtmlEncode(InlinePlainText.Extract(custom.Inlines))
                     + "</mark>";
@@ -1303,8 +1301,7 @@ Lead {{core}} tail
         var document = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options).Document;
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Kind = MarkdownHtmlKind.Fragment,
-            Title = "inline-context-title"
+            DocumentOutput = { Title = "inline-context-title" }
         };
         htmlOptions.InlineRenderExtensions.Add(MarkdownInlineHtmlRenderExtension.CreateContextual(
             "double-brace-contextual-html",
@@ -1318,7 +1315,7 @@ Lead {{core}} tail
                 var syntax = context.FindSyntaxNode(custom);
                 var hasSourceSlice = context.TryCreateSourceSlice(custom, out var sourceSlice);
                 return "<mark data-inline-context=\"true\" data-title=\""
-                    + System.Net.WebUtility.HtmlEncode(context.Options.Title)
+                    + System.Net.WebUtility.HtmlEncode(context.Options.DocumentOutput.Title)
                     + "\" data-block-index=\""
                     + context.GetBlockIndex(paragraph)
                     + "\" data-kind=\""
@@ -1347,10 +1344,7 @@ Lead {{core}} tail
         options.InlineParserExtensions.Add(new MarkdownInlineParserExtension("double-brace", TryParseDoubleBraceInline));
 
         var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options);
-        var htmlOptions = new MarkdownHtmlExportOptions
-        {
-            Kind = MarkdownHtmlKind.Fragment
-        };
+        var htmlOptions = new MarkdownHtmlExportOptions();
         htmlOptions.InlineRenderExtensions.Add(new MarkdownInlineHtmlRenderExtension(
             "first-double-brace-html",
             typeof(DoubleBraceInline),
@@ -1385,8 +1379,7 @@ Lead {{core}} tail
         var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options);
         var htmlOptions = new MarkdownHtmlExportOptions
         {
-            Kind = MarkdownHtmlKind.Fragment,
-            Title = "fallback-title"
+            DocumentOutput = { Title = "fallback-title" }
         };
         htmlOptions.InlineRenderExtensions.Add(new MarkdownInlineHtmlRenderExtension(
             "noop-double-brace-html",
@@ -2172,10 +2165,8 @@ Lead {{core}} tail
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         });
 
         Assert.Equal("<p>Lead <img src=\"train.jpg\" alt=\"foo bar\" title=\"train &amp; tracks\" /></p>", html);
@@ -6295,7 +6286,7 @@ Term: Definition
 
         string IContextualHtmlMarkdownInline.RenderHtml(MarkdownHtmlExportOptions options) =>
             "<span data-inline=\"double-brace\" data-title=\""
-            + System.Net.WebUtility.HtmlEncode(options.Title)
+            + System.Net.WebUtility.HtmlEncode(options.DocumentOutput.Title)
             + "\">"
             + Inlines.RenderHtml()
             + "</span>";

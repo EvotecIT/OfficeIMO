@@ -56,11 +56,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             }));
     }
 
@@ -130,11 +128,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            AutoHeadingIdentifiers = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            AutoHeadingIdentifiers = false
         });
 
         Assert.Contains("<h1", html, StringComparison.Ordinal);
@@ -273,11 +269,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             }));
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
@@ -399,11 +393,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             }));
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
@@ -500,11 +492,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             }));
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
@@ -726,11 +716,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             }));
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
@@ -791,11 +779,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             }));
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
@@ -859,11 +845,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             }));
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
@@ -931,11 +915,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             }));
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
@@ -1013,11 +995,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             }));
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
@@ -1076,11 +1056,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             }));
 
         var native = MarkdownNativeDocument.Parse(markdown, options);
@@ -1134,11 +1112,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             }));
 
         var native = MarkdownNativeDocument.Parse(markdown, options);
@@ -1192,11 +1168,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             }));
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
@@ -1734,10 +1708,8 @@ public class Markdown_GenericAttributes_Syntax_Tests {
         Assert.Equal(expectedHtml, result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         }));
     }
 
@@ -1781,10 +1753,8 @@ public class Markdown_GenericAttributes_Syntax_Tests {
         Assert.Equal("<p><em><strong id=\"both\" class=\"mix\">both</strong></em> tail</p>", result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         }));
     }
 
@@ -1858,11 +1828,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             result.Document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                GitHubFootnoteHtml = true,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                GitHubFootnoteHtml = true
             }),
             StringComparison.Ordinal);
     }
@@ -1916,10 +1884,8 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             result.Document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             }));
     }
 
@@ -1970,10 +1936,8 @@ public class Markdown_GenericAttributes_Syntax_Tests {
             result.Document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             }));
     }
 
@@ -2011,12 +1975,10 @@ public class Markdown_GenericAttributes_Syntax_Tests {
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false,
-            GitHubFootnoteHtml = true,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            GitHubFootnoteHtml = true
         });
         Assert.DoesNotContain("{#fn .wide}", html, StringComparison.Ordinal);
         Assert.DoesNotContain("id=\"fn\" class=\"wide\"", html, StringComparison.Ordinal);
@@ -2077,11 +2039,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            EscapeNonAsciiText = false
         });
 
         Assert.Contains("quote {#q .lead}", html, StringComparison.Ordinal);
@@ -2123,11 +2083,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            EscapeNonAsciiText = false
         });
 
         Assert.Equal("<p>{#q .wide}</p><blockquote><p>quote</p></blockquote>", html);
@@ -2163,11 +2121,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            EscapeNonAsciiText = false
         });
         Assert.Contains("<blockquote id=\"notice\" class=\"callout note wide\"", html, StringComparison.Ordinal);
         Assert.Contains("<div id=\"panel\" class=\"note framed\">", html, StringComparison.Ordinal);
@@ -2213,11 +2169,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            EscapeNonAsciiText = false
         });
 
         Assert.Equal("<div>raw</div>\n", html);
@@ -2382,11 +2336,9 @@ public class Markdown_GenericAttributes_Syntax_Tests {
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            EscapeNonAsciiText = false
         });
 
         Assert.Contains("<h1>Heading {#h .wide}</h1>", html, StringComparison.Ordinal);
@@ -2477,10 +2429,8 @@ public class Markdown_GenericAttributes_Syntax_Tests {
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         });
 
         Assert.Contains("<dl id=\"glossary\" class=\"wide\">", html, StringComparison.Ordinal);

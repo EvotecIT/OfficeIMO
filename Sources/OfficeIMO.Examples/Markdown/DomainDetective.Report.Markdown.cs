@@ -224,10 +224,8 @@ namespace OfficeIMO.Examples.Markdown {
             File.WriteAllText(mdPath, md.ToMarkdown(), Encoding.UTF8);
 
             var htmlOptions = new MarkdownHtmlExportOptions {
-                Kind = MarkdownHtmlKind.Document,
-                Title = "Domain Detective — Mail Classification",
+                DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Domain Detective — Mail Classification" },
                 Style = MarkdownHtmlStyle.Word,
-                CssDelivery = MarkdownCssDelivery.Inline,
                 IncludeAnchorLinks = false,
                 ShowAnchorIcons = true,
                 AnchorIcon = "🔗",
@@ -245,7 +243,7 @@ namespace OfficeIMO.Examples.Markdown {
                 var v = MarkdownDocument.Create();
                 v.Toc(configureToc, placeAtTop: true);
                 foreach (var b in md.Blocks) v.Add(b);
-                var h = new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Document, Title = $"Domain Detective — {suffix}", Style = MarkdownHtmlStyle.Word, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true };
+                var h = new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = $"Domain Detective — {suffix}" }, Style = MarkdownHtmlStyle.Word, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true };
                 configureHtml?.Invoke(h);
                 var path = Path.Combine(mdFolder, $"DomainDetective.Report.{suffix.Replace(' ', '.').Replace('/', '-')}.html");
                 v.SaveAsHtml(path, h);
@@ -271,7 +269,7 @@ namespace OfficeIMO.Examples.Markdown {
                 vMd.Add(b);
             }
             var htmlPathCollapsible = Path.Combine(mdFolder, "DomainDetective.Report.Top.Collapsible.html");
-            vMd.SaveAsHtml(htmlPathCollapsible, new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Document, Title = "Domain Detective — Top Collapsible", Style = MarkdownHtmlStyle.Word, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true });
+            vMd.SaveAsHtml(htmlPathCollapsible, new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Domain Detective — Top Collapsible" }, Style = MarkdownHtmlStyle.Word, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true });
 
             Console.WriteLine($"✓ Markdown saved: {mdPath}");
             Console.WriteLine($"✓ HTML saved:     {htmlPath}");

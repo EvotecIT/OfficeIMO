@@ -225,8 +225,8 @@ var document = MarkdownDocument.Create()
         .Row("API", "Green", "42")
         .Row("Jobs", "Yellow", "210"));
 
-string fragment = document.ToHtml(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment });
-string fullPage = document.ToHtml(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Document });
+string fragment = document.ToHtml(new MarkdownHtmlExportOptions());
+string fullPage = document.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document } });
 MarkdownHtmlParts parts = document.ToHtmlParts();
 
 // Without options, SaveAsHtml writes a complete, unstyled page.

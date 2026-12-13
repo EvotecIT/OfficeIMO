@@ -295,11 +295,9 @@ public class Markdown_Reader_Abbreviations_Tests {
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options).ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            EscapeNonAsciiText = false
         });
 
         Assert.Contains("<abbr title=\"Unicode\">åbc</abbr> ÅBC", html, StringComparison.Ordinal);
@@ -509,8 +507,8 @@ public class Markdown_Reader_Abbreviations_Tests {
         new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         };
 
     private static string NormalizeMarkdown(string markdown) =>

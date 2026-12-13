@@ -18,7 +18,7 @@ public class Markdown_Reader_LinkLabelInlines_Tests {
     public void BareAutolinksStayTextInsideEveryKindOfLinkLabel(string source, string label) {
         var options = new MarkdownLoadOptions { AutolinkBareSchemeUrls = true };
         var document = MarkdownDocument.Parse(source, options);
-        var html = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+        var html = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = System.Xml.Linq.XElement.Parse(html.Trim());
         var link = Assert.Single(paragraph.Descendants("a"));
         Assert.Equal("https://outer.example", (string?)link.Attribute("href"));
@@ -47,7 +47,7 @@ public class Markdown_Reader_LinkLabelInlines_Tests {
     [InlineData("[<ins><https://inner.example></ins>][ref]\n\n[ref]: https://outer.example", 2)]
     public void AngleAutolinkDeactivatesTheContainingLink(string source, int expectedLinks) {
         var document = MarkdownDocument.Parse(source, MarkdownLoadOptions.CreateCommonMarkProfile());
-        var html = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+        var html = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         var paragraph = System.Xml.Linq.XElement.Parse(html.Trim());
         var links = paragraph.Descendants("a").ToArray();
         Assert.Equal(expectedLinks, links.Length); // [ref] remains an independent shortcut reference.
@@ -76,7 +76,7 @@ public class Markdown_Reader_LinkLabelInlines_Tests {
         var md = "[*x*](https://example.com)";
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md);
 
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<a href=\"https://example.com\"><em>x</em></a>", html, StringComparison.Ordinal);
 
         var round = doc.ToMarkdown().Trim();
@@ -91,7 +91,7 @@ public class Markdown_Reader_LinkLabelInlines_Tests {
 [r]: https://example.com
 """;
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<a href=\"https://example.com\"><em>x</em></a>", html, StringComparison.Ordinal);
     }
 
@@ -100,7 +100,7 @@ public class Markdown_Reader_LinkLabelInlines_Tests {
         const string md = "**[Installation](/docs/installation/)**";
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md);
 
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<strong><a href=\"/docs/installation/\">Installation</a></strong>", html, StringComparison.Ordinal);
 
         var round = doc.ToMarkdown().Trim();
@@ -116,7 +116,7 @@ public class Markdown_Reader_LinkLabelInlines_Tests {
 """;
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md);
 
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<strong><a href=\"/docs/installation/\">Installation</a></strong>", html, StringComparison.Ordinal);
     }
 
@@ -134,7 +134,7 @@ bar>)
         var rawHtml = Assert.Single(paragraph.Inlines.Nodes.OfType<HtmlRawInline>());
         Assert.Equal("<foo\nbar>", rawHtml.Html);
 
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("[link](<foo\nbar>)", html, StringComparison.Ordinal);
     }
 
@@ -146,7 +146,7 @@ bar>)
 
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md, options);
         var paragraph = Assert.IsType<ParagraphBlock>(Assert.Single(doc.Blocks));
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         var link = Assert.Single(paragraph.Inlines.Nodes.OfType<LinkInline>());
         Assert.Equal("</u>", link.Text);

@@ -252,14 +252,14 @@ internal sealed partial class HtmlToMarkdownConverter {
     private static string ConvertInlineInputToMarkdown(IElement element, ConversionContext? context) {
         string? type = element.GetAttribute("type");
         if (string.Equals(type, "checkbox", StringComparison.OrdinalIgnoreCase)) {
-            if (context != null && context.Options.PreserveUnsupportedInlineHtml) {
+            if (context != null && context.Options.PreservesUnknownInlines) {
                 return NormalizeRawElement(element, context);
             }
 
             return element.HasAttribute("checked") ? "[x]" : "[ ]";
         }
 
-        if (context != null && context.Options.PreserveUnsupportedInlineHtml) {
+        if (context != null && context.Options.PreservesUnknownInlines) {
             return NormalizeRawElement(element, context);
         }
 
@@ -401,7 +401,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         if (context != null
-            && context.Options.Base64Images != MarkdownHtmlBase64ImageHandling.Include
+            && !context.Options.EmbedsImages
             && ResolveImageSourceCandidates(element, context).Any(IsBase64ImageDataUri)) {
             string? accessibleName = GetAccessibleImageName(element);
             return (string.Empty, accessibleName, element.GetAttribute("title"), accessibleName);
@@ -561,7 +561,7 @@ internal sealed partial class HtmlToMarkdownConverter {
     private static void AppendInlineInput(InlineSequence sequence, IElement element, ConversionContext? context) {
         string? type = element.GetAttribute("type");
         if (string.Equals(type, "checkbox", StringComparison.OrdinalIgnoreCase)) {
-            if (context != null && context.Options.PreserveUnsupportedInlineHtml) {
+            if (context != null && context.Options.PreservesUnknownInlines) {
                 sequence.AddRaw(new HtmlRawInline(NormalizeRawElement(element, context)));
                 return;
             }
@@ -570,7 +570,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             return;
         }
 
-        if (context != null && context.Options.PreserveUnsupportedInlineHtml) {
+        if (context != null && context.Options.PreservesUnknownInlines) {
             sequence.AddRaw(new HtmlRawInline(NormalizeRawElement(element, context)));
         }
     }

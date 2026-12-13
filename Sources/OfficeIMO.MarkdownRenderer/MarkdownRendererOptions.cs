@@ -35,11 +35,8 @@ public sealed class MarkdownRendererOptions {
     /// HTML rendering options. These control the CSS preset and optional Prism support.
     /// </summary>
     public MarkdownHtmlExportOptions HtmlOptions { get; set; } = new MarkdownHtmlExportOptions {
-        Kind = MarkdownHtmlKind.Fragment,
         Style = MarkdownHtmlStyle.GithubAuto,
-        CssDelivery = MarkdownCssDelivery.Inline,
         AssetMode = MarkdownAssetMode.Online,
-        BodyClass = "markdown-body",
         RawHtmlHandling = MarkdownRawHtmlHandling.Strip,
         ExternalLinksTargetBlank = true,
         ExternalLinksRel = "noopener noreferrer nofollow ugc",

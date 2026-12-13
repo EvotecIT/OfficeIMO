@@ -13,7 +13,7 @@ public static partial class OfficeWorkflow {
             if (Id == "html-onenote") {
                 HtmlConversionDocument document = await HtmlConversionDocument.LoadAsync(input, options.HtmlLoad, cancellationToken: token).ConfigureAwait(false);
                 HtmlOneNoteExportOptions conversion = settings.HtmlOneNote ?? new();
-                conversion.FailOnLoss |= options.FailOnLoss;
+                if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
                 return await SaveModelAsync(await document.ToOneNoteSectionAsync(conversion, token).ConfigureAwait(false), model => {
                     token.ThrowIfCancellationRequested();
                     model.Save(output, settings.OneNoteSave);
@@ -67,17 +67,15 @@ public static partial class OfficeWorkflow {
             }
             if (Id == "onenote-html") {
                 if (settings.OneNoteVisualHtml != null) {
-                    if (settings.OneNoteHtml != null || settings.OneNoteMarkdown != null || settings.OneNoteHtmlRendering != null)
+                    if (settings.OneNoteHtml != null)
                         throw new ArgumentException("Choose semantic or visual OneNote HTML options.");
-                    settings.OneNoteVisualHtml.FailOnLoss |= options.FailOnLoss;
+                    if (options.FailOnLoss) settings.OneNoteVisualHtml.LossPolicy = OfficeLossPolicy.Fail;
                     return await (source is OneNoteSection visualHtmlSection
                         ? visualHtmlSection.SaveAsVisualHtmlAsync(output, settings.OneNoteVisualHtml, token)
                         : ((OneNoteNotebook)source).SaveAsVisualHtmlAsync(output, settings.OneNoteVisualHtml, token)).ConfigureAwait(false);
                 }
                 OneNoteHtmlExportOptions conversion = settings.OneNoteHtml ?? new();
-                conversion.FailOnLoss |= options.FailOnLoss;
-                if (settings.OneNoteMarkdown != null) conversion.ProjectionOptions = settings.OneNoteMarkdown;
-                if (settings.OneNoteHtmlRendering != null) conversion.HtmlOptions = settings.OneNoteHtmlRendering;
+                if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
                 return await (source is OneNoteSection htmlSection
                     ? htmlSection.SaveAsHtmlAsync(output, conversion, token)
                     : ((OneNoteNotebook)source).SaveAsHtmlAsync(output, conversion, token)).ConfigureAwait(false);

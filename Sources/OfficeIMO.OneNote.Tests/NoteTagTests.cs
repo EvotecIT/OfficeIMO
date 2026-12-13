@@ -39,7 +39,7 @@ public sealed class NoteTagTests {
 
     [Fact]
     public void HtmlCarriesCheckboxesTagAttributesSymbolsAndHighlights() {
-        string html = LoadFixture().ToHtml(new OneNoteHtmlExportOptions { Fragment = true });
+        string html = LoadFixture().ToHtml(new OneNoteHtmlExportOptions { HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } } });
 
         Assert.Equal(2, Count(html, "<span class=\"officeimo-onenote-tag\" data-onenote-tag=\"to-do\" data-onenote-tag-name=\"To Do\" data-onenote-tag-checked=\"false\""));
         Assert.Equal(2, Count(html, "<input type=\"checkbox\" disabled aria-label=\"To Do\"></span> Todo"));
@@ -124,7 +124,7 @@ public sealed class NoteTagTests {
         Assert.Equal(new[] { "First", "Second" }, readCell.Content.OfType<OneNoteParagraph>().Select(Text));
         Assert.False(Assert.Single(readCell.Content[0].Tags).IsCompleted);
 
-        string html = roundTrip.ToHtml(new OneNoteHtmlExportOptions { Fragment = true });
+        string html = roundTrip.ToHtml(new OneNoteHtmlExportOptions { HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } } });
         Assert.Contains("data-onenote-tag=\"custom\" data-onenote-tag-name=\"Follow up\" data-onenote-tag-shape=\"21\"", html);
         Assert.Contains("<td><p><span class=\"officeimo-onenote-tag\" data-onenote-tag=\"to-do\"", html);
         Assert.Contains("</span> First</p><p>Second</p></td>", html);

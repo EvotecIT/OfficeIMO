@@ -261,8 +261,7 @@ Paragraph line
 
         var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, CreateOptions());
         var html = document.ToHtml(new MarkdownHtmlExportOptions {
-            Kind = MarkdownHtmlKind.Fragment,
-            Title = "panel-title"
+            DocumentOutput = { Title = "panel-title" }
         });
 
         Assert.Contains("data-title=\"panel-title\"", html, StringComparison.Ordinal);
@@ -286,8 +285,7 @@ Paragraph line
 
         var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, CreateOptions());
         var htmlOptions = new MarkdownHtmlExportOptions {
-            Kind = MarkdownHtmlKind.Fragment,
-            Title = "override-title"
+            DocumentOutput = { Title = "override-title" }
         };
         htmlOptions.BlockRenderExtensions.Add(MarkdownBlockHtmlRenderExtension.CreateContextual(
             "panel-override",
@@ -304,7 +302,7 @@ Paragraph line
                     MinLevel = 2,
                     MaxLevel = 6
                 });
-                return $"<aside data-panel-override=\"true\" data-title=\"{System.Net.WebUtility.HtmlEncode(context.Options.Title)}\" data-block-index=\"{blockIndex}\" data-parent-anchor=\"{System.Net.WebUtility.HtmlEncode(titleAnchor)}\">{System.Net.WebUtility.HtmlEncode(panel.Title)}</aside>";
+                return $"<aside data-panel-override=\"true\" data-title=\"{System.Net.WebUtility.HtmlEncode(context.Options.DocumentOutput.Title)}\" data-block-index=\"{blockIndex}\" data-parent-anchor=\"{System.Net.WebUtility.HtmlEncode(titleAnchor)}\">{System.Net.WebUtility.HtmlEncode(panel.Title)}</aside>";
             }));
 
         var html = document.ToHtml(htmlOptions);
@@ -328,9 +326,7 @@ Paragraph line
         var normalizedOk = false;
         var originalOk = false;
 
-        var htmlOptions = new MarkdownHtmlExportOptions {
-            Kind = MarkdownHtmlKind.Fragment
-        };
+        var htmlOptions = new MarkdownHtmlExportOptions();
         htmlOptions.BlockRenderExtensions.Add(MarkdownBlockHtmlRenderExtension.CreateContextual(
             "panel-source-aware",
             typeof(PanelBlock),
@@ -370,8 +366,7 @@ Paragraph line
 
         var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, CreateOptions());
         var htmlOptions = new MarkdownHtmlExportOptions {
-            Kind = MarkdownHtmlKind.Fragment,
-            Title = "legacy-title"
+            DocumentOutput = { Title = "legacy-title" }
         };
         htmlOptions.BlockRenderExtensions.Add(new MarkdownBlockHtmlRenderExtension(
             "panel-legacy-override",
@@ -381,7 +376,7 @@ Paragraph line
                     return null;
                 }
 
-                return $"<aside data-legacy-panel=\"true\" data-title=\"{System.Net.WebUtility.HtmlEncode(options.Title)}\">{System.Net.WebUtility.HtmlEncode(panel.Title)}</aside>";
+                return $"<aside data-legacy-panel=\"true\" data-title=\"{System.Net.WebUtility.HtmlEncode(options.DocumentOutput.Title)}\">{System.Net.WebUtility.HtmlEncode(panel.Title)}</aside>";
             }));
 
         var html = document.ToHtml(htmlOptions);
@@ -667,7 +662,7 @@ Paragraph line
             var entries = context.BuildTocEntries(blockIndex, tocOptions, titleAnchor);
             var nav = string.Concat(entries.Select(entry =>
                 $"<a href=\"#{System.Net.WebUtility.HtmlEncode(entry.Anchor)}\">{System.Net.WebUtility.HtmlEncode(entry.Text)}</a>"));
-            return $"<section data-panel=\"true\" data-title=\"{System.Net.WebUtility.HtmlEncode(context.Options.Title)}\" data-block-index=\"{blockIndex}\" data-parent-anchor=\"{System.Net.WebUtility.HtmlEncode(titleAnchor)}\"><h2>{System.Net.WebUtility.HtmlEncode(Title)}</h2>{nav}{body}</section>";
+            return $"<section data-panel=\"true\" data-title=\"{System.Net.WebUtility.HtmlEncode(context.Options.DocumentOutput.Title)}\" data-block-index=\"{blockIndex}\" data-parent-anchor=\"{System.Net.WebUtility.HtmlEncode(titleAnchor)}\"><h2>{System.Net.WebUtility.HtmlEncode(Title)}</h2>{nav}{body}</section>";
         }
 
         public MarkdownSyntaxNode BuildSyntaxNode(MarkdownBlockSyntaxBuilderContext context, MarkdownSourceSpan? span) {

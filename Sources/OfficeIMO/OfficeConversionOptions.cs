@@ -189,7 +189,7 @@ public sealed partial class OfficeConversionOptions {
         copy.MarkdownWord = MarkdownWord?.Clone();
         copy.WordHtml = WordHtml?.Clone(); copy.HtmlWord = HtmlWord?.Clone();
         copy.PowerPointHtml = PowerPointHtml?.Clone();
-        copy.MarkdownHtml = MarkdownHtml?.CloneForRender(); copy.HtmlMarkdown = HtmlMarkdown?.Clone();
+        copy.MarkdownHtml = MarkdownHtml?.Clone(); copy.HtmlMarkdown = HtmlMarkdown?.Clone();
         copy.RouteOptions = RouteOptions?.Clone();
         return copy;
     }

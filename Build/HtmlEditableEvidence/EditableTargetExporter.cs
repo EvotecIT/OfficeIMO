@@ -61,7 +61,7 @@ internal static class EditableTargetExporter {
                 source.ToOneNoteSection(null, out OfficeConversionReport report).Save(artifact);
                 OneNoteSection loaded = OneNoteSection.Load(artifact);
                 int imageIndex = 0;
-                return new EditableExport(report, artifact, loaded.ToHtml(new OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions { ProjectionOptions = new OneNoteMarkdownExportOptions {
+                return new EditableExport(report, artifact, loaded.ToHtml(new OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions { ProjectionOptions = {
                     AssetUriResolver = element => {
                         if (element is not OneNoteImage { Payload: not null } image) return null;
                         string? extension = image.MediaType switch {

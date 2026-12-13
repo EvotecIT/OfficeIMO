@@ -120,7 +120,7 @@ public sealed class ConverterTests {
         string fragment = section.ConvertToHtmlWithEvidence(htmlOptions: new MarkdownHtmlExportOptions { AssetMode = MarkdownAssetMode.Offline }, fragment: true).RequireValue();
         byte[] bytes = System.Text.Encoding.UTF8.GetBytes(section.ConvertToHtmlWithEvidence(htmlOptions: new MarkdownHtmlExportOptions { AssetMode = MarkdownAssetMode.Offline }).RequireValue());
         using var stream = new MemoryStream();
-        await section.SaveAsHtmlAsync(stream, new OneNoteHtmlExportOptions { HtmlOptions = new MarkdownHtmlExportOptions { AssetMode = MarkdownAssetMode.Offline } });
+        await section.SaveAsHtmlAsync(stream, new OneNoteHtmlExportOptions { HtmlOptions = { AssetMode = MarkdownAssetMode.Offline } });
 
         Assert.Contains("<!DOCTYPE html>", document, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Current page", document);
@@ -239,7 +239,7 @@ public sealed class ConverterTests {
         OneNoteSection section = CreateNotebook().SectionGroups[0].Sections[0];
         section.Pages[0].Title = "Visual <script>title</script>";
         var options = new OneNoteVisualHtmlExportOptions {
-            DocumentTitle = "Canvas export",
+            DocumentOutput = { Title = "Canvas export" },
             PageRendering = new OneNotePageRenderingOptions { Scale = 0.5D }
         };
 
@@ -272,11 +272,9 @@ public sealed class ConverterTests {
             Payload = OneNoteBinaryPayload.FromBytes(sourceTiff)
         });
         section.Pages.Add(page);
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        string html = section.ToVisualHtml(null, out OfficeConversionReport report);
 
-        string html = section.ToVisualHtml(new OneNoteVisualHtmlExportOptions { DiagnosticSink = diagnostics });
-
-        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
+        Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
         Assert.Contains("data:image/png;base64,", html, StringComparison.Ordinal);
         Assert.Contains("<image", html, StringComparison.Ordinal);
     }
@@ -364,7 +362,7 @@ public sealed class ConverterTests {
         section.Pages.Add(page);
 
         OneNoteSection roundTrip = OneNoteSection.Load(new System.IO.MemoryStream(section.ToBytes()));
-        string html = roundTrip.ToHtml(new OneNoteHtmlExportOptions { Fragment = true });
+        string html = roundTrip.ToHtml(new OneNoteHtmlExportOptions { HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } } });
         string markdown = roundTrip.ToMarkdown().ToMarkdown();
 
         Assert.Equal(target, Assert.Single(Assert.Single(roundTrip.Pages).Outlines).Children.OfType<OneNoteParagraph>().Single().Runs[0].Hyperlink);
@@ -869,7 +867,7 @@ public sealed class ConverterTests {
 
     private static OneNoteVisualHtmlExportOptions FragmentOptions(OneNoteVisualHtmlExportOptions? options = null) {
         OneNoteVisualHtmlExportOptions copy = options?.Clone() ?? new OneNoteVisualHtmlExportOptions();
-        copy.Fragment = true;
+        copy.DocumentOutput.Shell = OfficeHtmlShell.Fragment;
         return copy;
     }
 

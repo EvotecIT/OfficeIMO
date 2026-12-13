@@ -227,7 +227,7 @@ public sealed class Markdown_Golden_Fixture_Tests {
         string officeMarkdown = document.ToMarkdown(MarkdownSaveOptions.CreateOfficeIMOProfile());
         string portableMarkdown = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown(new HtmlMarkdownExportOptions {
             BaseUri = new Uri("https://example.com/visuals/archive.html"),
-            MarkdownWriteOptions = MarkdownSaveOptions.CreatePortableProfile()
+            Output = MarkdownSaveOptions.CreatePortableProfile()
         }).ToMarkdown();
         string renderedHtml = document.ToHtml(CreatePlainHtmlOptions());
 
@@ -346,8 +346,8 @@ public sealed class Markdown_Golden_Fixture_Tests {
     private static MarkdownHtmlExportOptions CreatePlainHtmlOptions() {
         return new MarkdownHtmlExportOptions {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         };
     }
 

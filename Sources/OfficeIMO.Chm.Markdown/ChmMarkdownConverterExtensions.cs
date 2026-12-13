@@ -96,7 +96,7 @@ public static class ChmMarkdownConverterExtensions {
         conversion.MaxInputCharacters = Math.Min(conversion.MaxInputCharacters ?? int.MaxValue, (int)Math.Min(configured.MaxOutputBytes, int.MaxValue));
         var converted = HtmlMarkdownConverterExtensions.ConvertToMarkdownWithEvidence(projected.Value, conversion, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        string markdown = converted.Value.ToMarkdown(conversion.MarkdownWriteOptions, cancellationToken);
+        string markdown = converted.Value.ToMarkdown(conversion.Output, cancellationToken);
         ChmDocument.EnforceOutput(Encoding.UTF8.GetByteCount(markdown), configured);
         cancellationToken.ThrowIfCancellationRequested();
         var report = new ChmConversionReport(projected.Report.TopicPaths,

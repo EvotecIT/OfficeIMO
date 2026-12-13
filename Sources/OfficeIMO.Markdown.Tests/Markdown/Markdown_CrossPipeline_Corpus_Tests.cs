@@ -131,9 +131,8 @@ Water H<sub>2</sub>O plus x<sup>2</sup> and <u>important</u>.
                     ReaderOptions = MarkdownLoadOptions.CreateOfficeIMOProfile(),
                     HtmlOptions = new MarkdownHtmlExportOptions {
                         Style = MarkdownHtmlStyle.Plain,
-                        CssDelivery = MarkdownCssDelivery.None,
-                        BodyClass = null,
-                        Kind = MarkdownHtmlKind.Fragment
+                        DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                        ArticleClass = null
                     }
                 },
                 useSourceMarkdownAsPipelineInput: true)
@@ -146,9 +145,8 @@ Water H<sub>2</sub>O plus x<sup>2</sup> and <u>important</u>.
         CrossPipelineFixture fixture) {
         var htmlOptions = new MarkdownHtmlExportOptions {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            Kind = MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         };
 
         var readerOptions = fixture.CreateReaderOptions?.Invoke() ?? MarkdownLoadOptions.CreateOfficeIMOProfile();
@@ -160,9 +158,8 @@ Water H<sub>2</sub>O plus x<sup>2</sup> and <u>important</u>.
         var rendererOptions = fixture.CreateRendererOptions?.Invoke() ?? new MarkdownRendererOptions {
             HtmlOptions = new MarkdownHtmlExportOptions {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                Kind = MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             }
         };
         var renderedHtml = OmdRenderer.RenderBodyHtml(pipelineMarkdown, rendererOptions);

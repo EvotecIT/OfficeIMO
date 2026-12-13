@@ -143,8 +143,6 @@ internal sealed partial class JupyterMarkdownProjection {
             HtmlConversionDocument html = HtmlConversionDocument.Parse(value, settings, _cancellationToken);
             using MarkdownDocument converted = html.ToMarkdown(new HtmlMarkdownExportOptions {
                 RemoveScriptsAndStyles = true,
-                PreserveUnsupportedBlocks = false,
-                PreserveUnsupportedInlineHtml = false,
                 UnknownBlockHandling = MarkdownHtmlUnknownTagHandling.Bypass,
                 UnknownInlineHandling = MarkdownHtmlUnknownTagHandling.Bypass,
                 UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),

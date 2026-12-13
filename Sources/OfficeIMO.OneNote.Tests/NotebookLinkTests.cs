@@ -15,7 +15,7 @@ public sealed class NotebookLinkTests {
         AddLink(notebook.Sections.Single(section => section.Name == "Work").Pages[0], "by id", byId);
 
         string markdown = notebook.ToMarkdown().ToMarkdown().Replace("\r\n", "\n");
-        string html = notebook.ToHtml(new OneNoteHtmlExportOptions { Fragment = true });
+        string html = notebook.ToHtml(new OneNoteHtmlExportOptions { HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } } });
 
         Assert.Contains("<a id=\"onenote-section-1\"></a>\n\n## Plans\n\n<a id=\"onenote-page-1\"></a>\n\n### Roadmap", markdown);
         Assert.Contains("[by title](#onenote-page-1)", markdown);
@@ -55,7 +55,7 @@ public sealed class NotebookLinkTests {
         var options = new OneNoteMarkdownExportOptions { IncludeConflictPages = true, IncludeVersionHistory = true };
 
         string markdown = notebook.ToMarkdown(options).ToMarkdown();
-        string html = notebook.ToHtml(new OneNoteHtmlExportOptions { Fragment = true, ProjectionOptions = options });
+        string html = notebook.ToHtml(new OneNoteHtmlExportOptions { HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }, ProjectionOptions = options });
 
         Assert.Contains("[old link](#onenote-page-1)", markdown);
         Assert.Contains("[to conflict](#onenote-page-2)", markdown);

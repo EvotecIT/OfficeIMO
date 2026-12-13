@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void HtmlStyle_ChatAuto_EmitsChatMarkerAndAutoThemeCss() {
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Hello");
-            var parts = doc.ToHtmlParts(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment, Style = MarkdownHtmlStyle.ChatAuto });
+            var parts = doc.ToHtmlParts(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.ChatAuto });
 
             Assert.Contains("omd-chat", parts.Css);
             Assert.Contains("prefers-color-scheme", parts.Css);
@@ -1019,7 +1019,7 @@ Dataview preview:
         [Fact]
         public void HtmlStyle_ChatAuto_Includes_Bubble_Css_Classes() {
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("Hello");
-            var parts = doc.ToHtmlParts(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment, Style = MarkdownHtmlStyle.ChatAuto });
+            var parts = doc.ToHtmlParts(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.ChatAuto });
 
             Assert.Contains(".omd-chat-bubble", parts.Css, StringComparison.Ordinal);
             Assert.Contains(".omd-chat-row", parts.Css, StringComparison.Ordinal);

@@ -13,7 +13,7 @@ public sealed class AssetProjectionTests {
         OneNotePage page = section.Pages[0];
         Assert.Equal(62, page.DirectContent.OfType<OneNoteInk>().Count());
 
-        string html = section.ToHtml(new OneNoteHtmlExportOptions { Fragment = true }, out OfficeConversionReport report);
+        string html = section.ToHtml(new OneNoteHtmlExportOptions { HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } } }, out OfficeConversionReport report);
 
         Assert.Contains("<img src=\"data:image/jpeg;base64,/9j/", html);
         Assert.Equal(1, Count(html, "<img class=\"officeimo-onenote-ink\" src=\"data:image/svg+xml;base64,"));
@@ -25,7 +25,7 @@ public sealed class AssetProjectionTests {
     public void HtmlCanKeepPlaceholdersAndMarkdownEmbedsOnRequest() {
         OneNoteSection section = LoadFixture();
 
-        string html = section.ToHtml(new OneNoteHtmlExportOptions { Fragment = true, EmbedImages = false }, out OfficeConversionReport htmlReport);
+        string html = section.ToHtml(new OneNoteHtmlExportOptions { ProjectionOptions = { ImageExportMode = OfficeImageExportMode.Placeholder }, HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } } }, out OfficeConversionReport htmlReport);
         string plain = section.ToMarkdown().ToMarkdown();
         string embedded = section.ToMarkdown(new OneNoteMarkdownExportOptions { ImageExportMode = OfficeImageExportMode.Embedded }, out OfficeConversionReport markdownReport).ToMarkdown();
 

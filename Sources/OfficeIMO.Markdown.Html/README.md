@@ -45,9 +45,9 @@ using OfficeIMO.Markdown.Html;
 
 var options = new HtmlMarkdownExportOptions {
     BaseUri = new Uri("https://example.com/docs/"),
-    UseBodyContentsOnly = true,
-    PreserveUnsupportedBlocks = true,
-    PreserveUnsupportedInlineHtml = true,
+    BodyContentsOnly = true,
+    UnknownBlockHandling = MarkdownHtmlUnknownTagHandling.Preserve,
+    UnknownInlineHandling = MarkdownHtmlUnknownTagHandling.Preserve,
     SmartHref = true
 };
 

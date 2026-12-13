@@ -37,7 +37,7 @@ public sealed class JupyterHtmlExportTests {
         notebook.AddMarkdownCell(@"$2\left(x+\sin{y}\right)$ $\left[a\mathpunct{,}b\right]$" +
             @" $\begin{bmatrix}1&2\\3\end{bmatrix}$ $\begin{cases}1&x\\2&y\end{cases}$");
 
-        string html = notebook.ToHtml(new JupyterHtmlExportOptions { FailOnLoss = true }, out _);
+        string html = notebook.ToHtml(new JupyterHtmlExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out _);
 
         Assert.DoesNotContain("<mfenced", html, StringComparison.Ordinal);
         Assert.Contains("<mo fence=\"true\" stretchy=\"true\" form=\"prefix\">(</mo><mrow><mi>x</mi>", html, StringComparison.Ordinal);
@@ -79,7 +79,7 @@ public sealed class JupyterHtmlExportTests {
         Assert.Contains("<mfrac>", html, StringComparison.Ordinal);
         Assert.Contains("<code>" + WebUtility.HtmlEncode(source) + "</code>", html, StringComparison.Ordinal);
         Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == "notebook-html-math-unsupported");
-        Assert.Throws<OfficeConversionException>(() => notebook.ToHtml(new JupyterHtmlExportOptions { FailOnLoss = true }, out _));
+        Assert.Throws<OfficeConversionException>(() => notebook.ToHtml(new JupyterHtmlExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out _));
     }
 
     [Theory]

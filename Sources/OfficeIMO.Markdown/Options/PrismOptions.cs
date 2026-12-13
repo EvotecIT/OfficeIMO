@@ -16,7 +16,8 @@ public sealed class MarkdownPrismOptions {
     /// <summary>CDN base URL. Default: jsDelivr.</summary>
     public string CdnBase { get; set; } = "https://cdn.jsdelivr.net/npm/prismjs@1.29.0";
 
-    internal MarkdownPrismOptions CloneForRender() {
+    /// <summary>Creates an independent copy.</summary>
+    public MarkdownPrismOptions Clone() {
         var clone = new MarkdownPrismOptions {
             Enabled = Enabled,
             Theme = Theme,

@@ -59,7 +59,7 @@ internal static class MarkdownBenchmarkValidation {
 
     internal static MarkdownHtmlExportOptions CreateOfficeCommonMarkHtmlOptions() => new MarkdownHtmlExportOptions {
         AutoHeadingIdentifiers = false,
-        BodyClass = null
+        ArticleClass = null
     };
 
     private static string NormalizeCollapsibleWhitespace(string html) {

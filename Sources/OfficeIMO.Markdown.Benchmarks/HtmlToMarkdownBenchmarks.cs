@@ -103,8 +103,8 @@ public class HtmlToMarkdownLargeArticleStageBenchmarks {
     public MarkdownDocument ConvertModel() => _document.ToMarkdown(_options);
 
     [Benchmark]
-    public string RenderModel() => _markdownDocument.ToMarkdown(_options.MarkdownWriteOptions);
+    public string RenderModel() => _markdownDocument.ToMarkdown(_options.Output);
 
     [Benchmark]
-    public string FullConversion() => HtmlConversionDocument.Parse(_html).ToMarkdown(_options).ToMarkdown(_options.MarkdownWriteOptions);
+    public string FullConversion() => HtmlConversionDocument.Parse(_html).ToMarkdown(_options).ToMarkdown(_options.Output);
 }

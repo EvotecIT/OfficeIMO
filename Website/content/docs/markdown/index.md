@@ -101,12 +101,10 @@ MarkdownDocument document = MarkdownDocument.Create()
     .H1("Hello")
     .Paragraph("World");
 
-string fragment = document.ToHtml(new MarkdownHtmlExportOptions {
-    Kind = MarkdownHtmlKind.Fragment
-});
+string fragment = document.ToHtml(new MarkdownHtmlExportOptions());
 
 document.TocAtTop().SaveAsHtml("hello.html", new MarkdownHtmlExportOptions {
-    Kind = MarkdownHtmlKind.Document,
+    DocumentOutput = { Shell = OfficeHtmlShell.Document },
     Style = MarkdownHtmlStyle.GithubAuto
 });
 

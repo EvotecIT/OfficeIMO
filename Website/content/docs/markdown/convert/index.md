@@ -49,9 +49,8 @@ File.WriteAllText("status.md", "# Status\n\n| Service | State |\n| --- | --- |\n
 
 MarkdownDocument document = MarkdownDocument.Load("status.md");
 OfficeConversionReport report = document.SaveAsHtml("status.html", new MarkdownHtmlExportOptions {
-    Kind = MarkdownHtmlKind.Document,
-    Style = MarkdownHtmlStyle.Clean,
-    Title = "Service status"
+    DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Service status" },
+    Style = MarkdownHtmlStyle.Clean
 });
 
 Console.WriteLine($"{report.Target}: {report.OutputPath}");
@@ -215,7 +214,7 @@ MarkdownVisualTheme theme = MarkdownVisualTheme.FromOfficeTheme(OfficeTheme.Boar
 
 using MarkdownDocument document = MarkdownDocument.Parse("# Quarterly report\n\n| Region | Sales |\n| --- | ---: |\n| North | 120 |\n");
 
-document.SaveAsHtml("report.html", new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Document, Theme = theme });
+document.SaveAsHtml("report.html", new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, Theme = theme });
 document.SaveAsPdf("report.pdf", new MarkdownPdfExportOptions { Theme = theme });
 
 using WordDocument word = document.ToWord(new MarkdownWordExportOptions { Theme = theme });

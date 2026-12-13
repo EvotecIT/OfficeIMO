@@ -222,11 +222,10 @@ internal sealed partial class HtmlToMarkdownConverter {
             return true;
         }
 
-        return context.Options.Base64Images switch {
-            MarkdownHtmlBase64ImageHandling.Include => true,
-            MarkdownHtmlBase64ImageHandling.Skip => false,
-            MarkdownHtmlBase64ImageHandling.SaveToFile => dataUri.TryDecodeBytes(out _),
-            _ => throw new ArgumentOutOfRangeException(nameof(context.Options.Base64Images), context.Options.Base64Images, "Unknown base64 image handling mode.")
+        return context.Options.ImageExportMode switch {
+            OfficeImageExportMode.Files => dataUri.TryDecodeBytes(out _),
+            OfficeImageExportMode.None => false,
+            _ => true
         };
     }
 
@@ -435,7 +434,7 @@ internal sealed partial class HtmlToMarkdownConverter {
     }
 
     private static string EncodeSavedSrcSetSource(string originalSource, string source, ConversionContext context) {
-        if (context.Options.Base64Images != MarkdownHtmlBase64ImageHandling.SaveToFile
+        if (context.Options.ImageExportMode != OfficeImageExportMode.Files
             || !IsBase64ImageDataUri(originalSource)
             || string.Equals(originalSource, source, StringComparison.Ordinal)) {
             return source;

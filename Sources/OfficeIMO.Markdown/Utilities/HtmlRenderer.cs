@@ -5,33 +5,42 @@ namespace OfficeIMO.Markdown;
 /// </summary>
 internal static class HtmlRenderer {
     internal static string Render(MarkdownDocument doc, MarkdownHtmlExportOptions options) {
-        // A fragment returns only the body. Styles, head links and scripts are still built when the
-        // stylesheet goes to a sidecar file, because saving writes that file.
-        if (options.Kind == MarkdownHtmlKind.Fragment && options.CssDelivery != MarkdownCssDelivery.ExternalFile) {
-            var (fragmentBlocks, fragmentHeadings) = doc.GetBlocksAndHeadingSlugs(options.HeadingIdentifierStyle);
-            var fragmentFootnotes = options.GitHubFootnoteHtml
-                ? HtmlFootnoteRenderState.Create(fragmentBlocks)
-                : null;
-            using var _fragmentContext = HtmlRenderContext.Push(options, fragmentFootnotes);
-            return RenderBodyContent(doc, options, fragmentHeadings);
+        OfficeHtmlDocumentOptions output = options.DocumentOutput;
+        MarkdownHtmlParts parts = RenderParts(doc, options);
+        if (output.Shell == OfficeHtmlShell.Fragment && parts.Css.Length == 0 && parts.Head.Length == 0 && parts.Scripts.Length == 0) {
+            return ApplyNewLine(parts.Body, output.NewLine);
         }
 
-        var parts = RenderParts(doc, options);
-        if (options.Kind == MarkdownHtmlKind.Fragment) {
-            return parts.Body; // Body already wrapped if requested
-        }
-        // Full document
+        bool document = output.Shell == OfficeHtmlShell.Document;
         var sb = new StringBuilder();
-        sb.Append("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
-        sb.Append("<title>").Append(HtmlTextEncoder.Encode(options.Title ?? "Document", options)).Append("</title>");
-        if (!string.IsNullOrEmpty(parts.Css)) sb.Append("<style>\n").Append(parts.Css).Append("\n</style>");
-        if (!string.IsNullOrEmpty(parts.Head)) sb.Append(parts.Head);
-        sb.Append("</head><body>");
+        if (document) {
+            sb.Append("<!DOCTYPE html><html lang=\"").Append(HtmlTextEncoder.Encode(output.Language ?? "en", options))
+                .Append("\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
+            sb.Append("<title>").Append(HtmlTextEncoder.Encode(output.Title ?? doc.ResolveHtmlTitle(output.TitleFallback), options)).Append("</title>");
+        }
+        if (parts.Css.Length > 0) sb.Append("<style>\n").Append(parts.Css).Append("\n</style>");
+        sb.Append(parts.Head);
+        if (document) {
+            sb.Append("</head><body");
+            if (output.BodyClass.Length > 0) sb.Append(" class=\"").Append(HtmlTextEncoder.Encode(output.BodyClass, options)).Append('"');
+            sb.Append('>');
+        }
         sb.Append(parts.Body);
-        if (!string.IsNullOrEmpty(parts.Scripts)) sb.Append("<script>\n").Append(parts.Scripts).Append("\n</script>");
-        sb.Append("</body></html>");
-        return sb.ToString();
+        if (parts.Scripts.Length > 0) sb.Append("<script>\n").Append(parts.Scripts).Append("\n</script>");
+        if (document) sb.Append("</body></html>");
+        return ApplyNewLine(sb.ToString(), output.NewLine);
     }
+
+    /// <summary>Renders only the content, without the styles and scripts, for a host page that already carries them.</summary>
+    internal static string RenderBody(MarkdownDocument doc, MarkdownHtmlExportOptions options) {
+        var (blocks, headings) = doc.GetBlocksAndHeadingSlugs(options.HeadingIdentifierStyle);
+        var footnotes = options.GitHubFootnoteHtml ? HtmlFootnoteRenderState.Create(blocks) : null;
+        using var _context = HtmlRenderContext.Push(options, footnotes);
+        return RenderBodyContent(doc, options, headings);
+    }
+
+    private static string ApplyNewLine(string html, string newLine) =>
+        newLine == "\n" ? html : html.Replace("\r\n", "\n").Replace('\r', '\n').Replace("\n", newLine);
 
     internal static MarkdownHtmlParts RenderParts(MarkdownDocument doc, MarkdownHtmlExportOptions options) {
         var (realizedBlocks, headingCatalog) = doc.GetBlocksAndHeadingSlugs(options.HeadingIdentifierStyle);
@@ -40,7 +49,6 @@ internal static class HtmlRenderer {
             : null;
         using var _ctx = HtmlRenderContext.Push(options, footnoteState);
         var css = BuildCss(options, out string? cssLinkTag, out string? cssToWrite, out string? extraHeadLinks);
-        options._externalCssContentToWrite = cssToWrite; // pass back for SaveAsHtml
 
         string bodyContent = RenderBodyContent(doc, options, headingCatalog);
 
@@ -73,29 +81,23 @@ internal static class HtmlRenderer {
         var parts = new MarkdownHtmlParts();
 
         // Prism assets (manifest + optional emission)
-        if (options.Prism?.Enabled == true) {
-            // For Prism in Online mode, prefer link-based CSS for GithubAuto theme to expose media attributes
-            // so hosts can dedupe/merge correctly (tests expect media queries present in <link> tags).
-            var prismCssDelivery = (options.AssetMode == MarkdownAssetMode.Online && options.Prism.Theme == MarkdownPrismTheme.GithubAuto)
-                ? MarkdownCssDelivery.LinkHref
-                : options.CssDelivery;
+        if (options.EnabledPrism is { } prism) {
             var assets = AssetFactory.PrismAssets(
-                options.Prism,
+                prism,
                 options.AssetMode,
-                prismCssDelivery,
                 options.CssScopeSelector,
                 options.ExternalTextResolver);
             parts.Assets = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(parts.Assets, assets));
-            if (options.EmitMode == MarkdownAssetEmitMode.Emit) {
+            if (options.AssetOutputMode == MarkdownAssetOutputMode.Include) {
                 foreach (var a in parts.Assets) {
                     if (a.Kind == MarkdownHtmlAssetKind.Css) {
                         if (!string.IsNullOrEmpty(a.Href)) {
                             var media = string.IsNullOrEmpty(a.Media) ? string.Empty : $" media=\"{HtmlTextEncoder.Encode(a.Media, options)}\"";
                             head.Append($"<link rel=\"stylesheet\" data-asset-id=\"{HtmlTextEncoder.Encode(a.Id, options)}\" href=\"{HtmlAttributeUrlEncoder.Encode(a.Href, options)}\"{media}>\n");
                         } else if (!string.IsNullOrEmpty(a.Inline)) {
-                            if (options.CssDelivery == MarkdownCssDelivery.ExternalFile) {
-                                // When writing CSS to a sidecar file, ensure Prism inline CSS is included there too.
-                                options._externalCssContentToWrite = (options._externalCssContentToWrite?.Length > 0 ? (options._externalCssContentToWrite + "\n") : (options._externalCssContentToWrite ?? string.Empty)) + a.Inline;
+                            if (cssToWrite != null) {
+                                // When writing CSS to a file, ensure Prism inline CSS is included there too.
+                                cssToWrite = (cssToWrite.Length > 0 ? cssToWrite + "\n" : string.Empty) + a.Inline;
                             } else {
                                 css = (css?.Length > 0 ? (css + "\n") : (css ?? string.Empty)) + a.Inline;
                             }
@@ -107,6 +109,8 @@ internal static class HtmlRenderer {
                 }
             }
         }
+
+        if (cssToWrite != null && options.DocumentOutput.StylesheetFile is { } stylesheet) stylesheet.Content = cssToWrite;
 
         // Capture final strings after optional asset emission.
         parts.Head = head.ToString();
@@ -130,9 +134,9 @@ internal static class HtmlRenderer {
     // top anchor for back-to-top links, then the blocks.
     private static string RenderBodyContent(MarkdownDocument doc, MarkdownHtmlExportOptions options, MarkdownHeadingCatalog headingCatalog) {
         var body = RentBodyBuilder();
-        bool wrapInArticle = !string.IsNullOrEmpty(options.BodyClass);
+        bool wrapInArticle = !string.IsNullOrEmpty(options.ArticleClass);
         if (wrapInArticle) {
-            body.Append("<article class=\"").Append(HtmlTextEncoder.Encode(options.BodyClass, options)).Append("\">");
+            body.Append("<article class=\"").Append(HtmlTextEncoder.Encode(options.ArticleClass, options)).Append("\">");
         }
         if (options.ThemeToggle) {
             const string toggle = "<button class=\"theme-toggle\" data-theme-toggle title=\"Toggle theme\" aria-label=\"Toggle theme\">🌓</button>";
@@ -398,75 +402,53 @@ internal static class HtmlRenderer {
         // Additional CSS/JS URLs may be included in head as link/script or inlined depending on AssetMode
         StringBuilder headLinks = new StringBuilder();
 
-        // Primary stylesheet selection
-        if (options.CssDelivery == MarkdownCssDelivery.None) {
-            // Still emit links for additional CSS if Online
-            if (options.AssetMode == MarkdownAssetMode.Online) {
-                foreach (var href in (options.AdditionalCssHrefsIfAny ?? Enumerable.Empty<string>()).Where(u => !string.IsNullOrWhiteSpace(u)))
-                    headLinks.Append($"<link rel=\"stylesheet\" href=\"{HtmlAttributeUrlEncoder.Encode(href, options)}\">\n");
-            }
-            // AdditionalJs handled later in head (scripts in body for full doc)
-            extraHeadLinks = headLinks.ToString();
-            return string.Empty;
-        }
-
-        bool linkPrimary = false;
-        if (options.CssDelivery == MarkdownCssDelivery.LinkHref && !string.IsNullOrWhiteSpace(options.CssHref) && options.AssetMode == MarkdownAssetMode.Online) {
-            linkPrimary = true;
-            cssLinkTag = $"<link rel=\"stylesheet\" href=\"{HtmlAttributeUrlEncoder.Encode(options.CssHref, options)}\">\n";
-            foreach (var href in (options.AdditionalCssHrefsIfAny ?? Enumerable.Empty<string>()).Where(u => !string.IsNullOrWhiteSpace(u)))
-                headLinks.Append($"<link rel=\"stylesheet\" href=\"{HtmlAttributeUrlEncoder.Encode(href, options)}\">\n");
-            extraHeadLinks = headLinks.ToString();
-            // Do not return; we may inline small theme overrides below
-        }
-
-        // Inline or ExternalFile, or LinkHref with Offline mode
+        OfficeHtmlStyleDelivery delivery = options.DocumentOutput.DefaultStyles;
+        string? stylesheetHref = options.DocumentOutput.StylesheetHref;
+        bool online = options.AssetMode == MarkdownAssetMode.Online;
+        bool builtInStyles = delivery is OfficeHtmlStyleDelivery.Inline or OfficeHtmlStyleDelivery.ExternalFile;
         var cssBuilder = new StringBuilder();
-        if (!linkPrimary && !string.IsNullOrEmpty(baseCss)) cssBuilder.Append(baseCss).Append('\n');
-        if (nativeThemeDefaults) {
+
+        // The built-in stylesheet, or the caller's own in its place: linked online, inlined offline.
+        if (builtInStyles) {
+            if (!string.IsNullOrEmpty(baseCss)) cssBuilder.Append(baseCss).Append('\n');
+        } else if (delivery == OfficeHtmlStyleDelivery.Link) {
+            if (online) cssLinkTag = $"<link rel=\"stylesheet\" href=\"{HtmlAttributeUrlEncoder.Encode(stylesheetHref, options)}\">\n";
+        }
+        if (nativeThemeDefaults && delivery != OfficeHtmlStyleDelivery.None) {
             cssBuilder.Append(BuildNativeThemeDefaults(options, effectiveVisualTheme!));
         }
-
-        if (options.CssDelivery == MarkdownCssDelivery.LinkHref && !string.IsNullOrWhiteSpace(options.CssHref) && options.AssetMode == MarkdownAssetMode.Offline) {
-            // Attempt to download provided CSS and inline
-            var downloaded = ResolveExternalText(options.CssHref!, options.ExternalTextResolver);
-            if (!string.IsNullOrEmpty(downloaded)) cssBuilder.Append(downloaded).Append('\n');
+        if (delivery == OfficeHtmlStyleDelivery.Link && !online) {
+            var resolved = ResolveExternalText(stylesheetHref!, options.ExternalTextResolver);
+            if (!string.IsNullOrEmpty(resolved)) cssBuilder.Append(resolved).Append('\n');
         }
-        // Additional CSS URLs
+
+        // Additional stylesheets the caller asked for, whatever happens to the built-in one.
         foreach (var href in (options.AdditionalCssHrefsIfAny ?? Enumerable.Empty<string>()).Where(u => !string.IsNullOrWhiteSpace(u))) {
-            if (options.AssetMode == MarkdownAssetMode.Online && options.CssDelivery == MarkdownCssDelivery.LinkHref) {
+            if (online) {
                 headLinks.Append($"<link rel=\"stylesheet\" href=\"{HtmlAttributeUrlEncoder.Encode(href, options)}\">\n");
             } else {
-                var downloaded = ResolveExternalText(href, options.ExternalTextResolver);
-                if (!string.IsNullOrEmpty(downloaded)) cssBuilder.Append(downloaded).Append('\n');
+                var resolved = ResolveExternalText(href, options.ExternalTextResolver);
+                if (!string.IsNullOrEmpty(resolved)) cssBuilder.Append(resolved).Append('\n');
             }
         }
         extraHeadLinks = headLinks.ToString();
+        if (delivery == OfficeHtmlStyleDelivery.None) return cssBuilder.ToString();
 
         // Explicit Markdown color overrides retain priority over the common native-theme fallback.
         var overrides = BuildThemeOverrides(options, nativeThemeDefaults ? null : effectiveVisualTheme);
         if (!string.IsNullOrEmpty(overrides)) cssBuilder.Append(overrides);
         var aggregatedCss = cssBuilder.ToString();
-        if (options.CssDelivery == MarkdownCssDelivery.ExternalFile) {
-            // Renderer expects caller to write this CSS; return empty inline CSS but set writable content
+        if (options.DocumentOutput.StylesheetFile is { } stylesheet) {
+            // The path save writes this CSS beside the page.
             cssToWrite = aggregatedCss;
-            var fileName = options.ExternalCssOutputPath != null ? System.IO.Path.GetFileName(options.ExternalCssOutputPath) : "styles.css";
             var styleId = $"omd-style:{effectiveStyle}";
-            cssLinkTag = $"<link rel=\"stylesheet\" data-asset-id=\"{HtmlTextEncoder.Encode(styleId, options)}\" href=\"{HtmlAttributeUrlEncoder.Encode(fileName, options)}\">\n";
+            cssLinkTag = $"<link rel=\"stylesheet\" data-asset-id=\"{HtmlTextEncoder.Encode(styleId, options)}\" href=\"{HtmlAttributeUrlEncoder.Encode(stylesheet.Href, options)}\">\n";
             return string.Empty;
         }
         return aggregatedCss;
     }
 
-    private static MarkdownVisualTheme? ResolveVisualTheme(MarkdownHtmlExportOptions options) {
-        if (options.Theme != null) {
-            return options.Theme.Clone();
-        }
-
-        bool useDefaultTheme = options.ApplyDefaultTheme &&
-            (options.Style == MarkdownHtmlStyle.Plain || options.Style == MarkdownHtmlStyle.Word);
-        return MarkdownVisualTheme.ResolveOrDefault(null, useDefaultTheme);
-    }
+    private static MarkdownVisualTheme? ResolveVisualTheme(MarkdownHtmlExportOptions options) => options.Theme?.Clone();
 
     private static MarkdownHtmlStyle GetEffectiveStyle(MarkdownHtmlExportOptions options, MarkdownVisualTheme? visualTheme) {
         // Plain output acquires a stylesheet only through an explicit theme opt-in.
@@ -566,7 +548,7 @@ internal static class HtmlRenderer {
         string css = global::OfficeIMO.Internal.OfficeThemeCssTokens.Build(source, ":where(" + scope + ")");
         css += ":where(" + scope + ") { --office-table-cell-padding-x: " + theme.TableSnapshot.CellPaddingX.ToPoints().ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "pt; --md-code-background: " + theme.PaletteSnapshot.CodeBackground.Resolve(source).ToCssColor() + "; }\n";
         css += ":where(" + scope + ") { --md-heading: var(--office-heading-color); --md-accent: var(--office-link); --md-toc-bg: var(--office-surface); --md-toc-border: var(--office-rule); --md-active: var(--office-link); }\n";
-        if (options.Kind == MarkdownHtmlKind.Document) {
+        if (options.DocumentOutput.Shell == OfficeHtmlShell.Document) {
             css += global::OfficeIMO.Internal.OfficeThemeCssTokens.ResolveReferences(":where(body) { background-color: var(--office-bg); }\n", source);
             // Paged consumers resolve document defaults without inheriting body variables.
             string page = "@page { margin: var(--office-page-top) var(--office-page-right) var(--office-page-bottom) var(--office-page-left); }\n";

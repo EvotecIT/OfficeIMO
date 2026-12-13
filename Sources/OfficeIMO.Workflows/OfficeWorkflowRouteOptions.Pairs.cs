@@ -82,19 +82,16 @@ public sealed partial class OfficeWorkflowRouteOptions {
     /// <summary>OneNote notebook hierarchy, package budgets and section-error policy.</summary>
     public OfficeIMO.OneNote.OneNoteNotebookReaderOptions? OneNoteNotebookLoad { get; set; }
 
-    /// <summary>HTML layout applied to the semantic OneNote projection.</summary>
-    public OfficeIMO.Markdown.MarkdownHtmlExportOptions? OneNoteHtmlRendering { get; set; }
-
     /// <summary>OneNote native section output settings.</summary>
     public OfficeIMO.OneNote.OneNoteSaveOptions? OneNoteSave { get; set; }
 
-    /// <summary>OneNote semantic HTML projection settings.</summary>
+    /// <summary>OneNote semantic HTML settings, including the projection and the HTML output.</summary>
     public OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions? OneNoteHtml { get; set; }
 
     /// <summary>HTML import into a native OneNote section.</summary>
     public OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions? HtmlOneNote { get; set; }
 
-    /// <summary>OneNote semantic Markdown projection settings.</summary>
+    /// <summary>OneNote projection settings for Markdown and semantic PDF. HTML takes them from <see cref="OneNoteHtml"/>.</summary>
     public OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions? OneNoteMarkdown { get; set; }
 
     /// <summary>OneNote semantic PDF projection settings.</summary>
@@ -170,7 +167,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
             "ods-xlsx" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, ExcelOpenDocument = copy.ExcelOpenDocument },
             "pptx-odp" => new OfficeWorkflowRouteOptions { PowerPointOpenDocument = copy.PowerPointOpenDocument, OpenDocumentSave = copy.OpenDocumentSave },
             "odp-pptx" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, PowerPointOpenDocument = copy.PowerPointOpenDocument },
-            "onenote-html" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteMarkdown = copy.OneNoteMarkdown, OneNoteHtml = copy.OneNoteHtml, OneNoteHtmlRendering = copy.OneNoteHtmlRendering, OneNoteVisualHtml = copy.OneNoteVisualHtml },
+            "onenote-html" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteHtml = copy.OneNoteHtml, OneNoteVisualHtml = copy.OneNoteVisualHtml },
             "html-onenote" => new OfficeWorkflowRouteOptions { HtmlOneNote = copy.HtmlOneNote, OneNoteSave = copy.OneNoteSave },
             "onenote-markdown" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteMarkdown = copy.OneNoteMarkdown },
             "onenote-pdf" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteMarkdown = copy.OneNoteMarkdown, OneNotePdf = copy.OneNotePdf, OneNoteVisualPdf = copy.OneNoteVisualPdf },
@@ -216,7 +213,6 @@ public sealed partial class OfficeWorkflowRouteOptions {
         copy.PowerPointOpenDocument = PowerPointOpenDocument?.Clone();
         copy.OneNoteLoad = Snapshot(OneNoteLoad);
         copy.OneNoteNotebookLoad = Snapshot(OneNoteNotebookLoad);
-        copy.OneNoteHtmlRendering = OneNoteHtmlRendering == null ? null : new OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions { HtmlOptions = OneNoteHtmlRendering }.Clone().HtmlOptions;
         copy.OneNoteSave = Snapshot(OneNoteSave);
         copy.OneNoteHtml = OneNoteHtml?.Clone();
         copy.HtmlOneNote = HtmlOneNote?.Clone();

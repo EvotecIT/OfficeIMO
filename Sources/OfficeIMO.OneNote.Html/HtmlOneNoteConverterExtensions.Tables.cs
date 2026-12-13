@@ -43,7 +43,7 @@ public static partial class HtmlOneNoteConverterExtensions {
                     OneNoteParagraph? paragraph = CreateParagraph(cellElement.Text, cellElement.Runs, 0, cellElement.Style, result, budget);
                     if (paragraph != null) cell.Content.Add(paragraph);
                 }
-                if (cellElement != null && options.ImportImages) {
+                if (cellElement != null && options.IncludeImages) {
                     foreach (HtmlSemanticResource resource in cellElement.Resources.Where(item => item.Kind == HtmlResourceKind.Image)) {
                         ImportImage(resource, cell.Content, result, budget);
                     }

@@ -23,8 +23,7 @@ This custom block uses the delegate-based block parser API.
             var options = CreateReaderOptions();
             var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
             var html = result.Document.ToHtml(new MarkdownHtmlExportOptions {
-                Kind = MarkdownHtmlKind.Fragment,
-                Title = "Custom block parser sample",
+                DocumentOutput = { Title = "Custom block parser sample" },
                 Style = MarkdownHtmlStyle.GithubAuto
             });
 
@@ -165,7 +164,7 @@ This custom block uses the delegate-based block parser API.
                 var entries = context.BuildTocEntries(blockIndex, tocOptions, titleAnchor);
                 var nav = string.Concat(entries.Select(entry =>
                     $"<a href=\"#{System.Net.WebUtility.HtmlEncode(entry.Anchor)}\">{System.Net.WebUtility.HtmlEncode(entry.Text)}</a>"));
-                return $"<section data-panel=\"true\" data-title=\"{System.Net.WebUtility.HtmlEncode(context.Options.Title)}\" data-block-index=\"{blockIndex}\" data-parent-anchor=\"{System.Net.WebUtility.HtmlEncode(titleAnchor)}\"><h2>{System.Net.WebUtility.HtmlEncode(Title)}</h2>{nav}{body}</section>";
+                return $"<section data-panel=\"true\" data-title=\"{System.Net.WebUtility.HtmlEncode(context.Options.DocumentOutput.Title)}\" data-block-index=\"{blockIndex}\" data-parent-anchor=\"{System.Net.WebUtility.HtmlEncode(titleAnchor)}\"><h2>{System.Net.WebUtility.HtmlEncode(Title)}</h2>{nav}{body}</section>";
             }
 
             public MarkdownSyntaxNode BuildSyntaxNode(MarkdownBlockSyntaxBuilderContext context, MarkdownSourceSpan? span) {

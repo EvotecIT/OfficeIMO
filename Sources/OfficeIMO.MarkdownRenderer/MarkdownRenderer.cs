@@ -94,7 +94,7 @@ public static partial class MarkdownRenderer {
     /// </summary>
     public static string RenderBodyHtml(string markdown, MarkdownRendererOptions? options = null) {
         options ??= new MarkdownRendererOptions();
-        var htmlOptions = options.HtmlOptions ?? new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment };
+        var htmlOptions = options.HtmlOptions ?? new MarkdownHtmlExportOptions();
         var readerOptions = CreateEffectiveReaderOptions(options);
         try {
             markdown = PrepareMarkdown(markdown, options, renderErrorAsException: false, htmlOptions);
@@ -158,7 +158,7 @@ public static partial class MarkdownRenderer {
 
         string html;
         try {
-            html = doc.ToHtml(htmlOptions) ?? string.Empty;
+            html = doc.ToHtmlBody(htmlOptions);
         } finally {
             htmlOptions.BaseUri = priorBaseUri;
             htmlOptions.CodeBlockHtmlRenderer = priorCodeBlockHtmlRenderer;

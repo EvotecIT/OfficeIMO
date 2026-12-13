@@ -32,51 +32,51 @@ namespace OfficeIMO.Examples.Markdown {
             // Clean (light)
             var (md1, html1) = Paths(folderPath, "Markdown_Theme_Clean");
             File.WriteAllText(md1, baseDoc.ToMarkdown(), Encoding.UTF8);
-            File.WriteAllText(html1, baseDoc.ToHtml(new MarkdownHtmlExportOptions { Title = "Theme: Clean", Style = MarkdownHtmlStyle.Clean, Kind = MarkdownHtmlKind.Document, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true }), Encoding.UTF8);
+            File.WriteAllText(html1, baseDoc.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Theme: Clean" }, Style = MarkdownHtmlStyle.Clean, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true }), Encoding.UTF8);
 
             // Word (document-centric)
             var (md1b, html1b) = Paths(folderPath, "Markdown_Theme_Word");
             File.WriteAllText(md1b, baseDoc.ToMarkdown(), Encoding.UTF8);
-            File.WriteAllText(html1b, baseDoc.ToHtml(new MarkdownHtmlExportOptions { Title = "Theme: Word", Style = MarkdownHtmlStyle.Word, Kind = MarkdownHtmlKind.Document, ThemeToggle = false, IncludeAnchorLinks = true, BackToTopLinks = true }), Encoding.UTF8);
+            File.WriteAllText(html1b, baseDoc.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Theme: Word" }, Style = MarkdownHtmlStyle.Word, ThemeToggle = false, IncludeAnchorLinks = true, BackToTopLinks = true }), Encoding.UTF8);
 
             // GitHub Light (static) — theme toggle off to avoid confusion
             var (md2, html2) = Paths(folderPath, "Markdown_Theme_GithubLight");
             File.WriteAllText(md2, baseDoc.ToMarkdown(), Encoding.UTF8);
-            File.WriteAllText(html2, baseDoc.ToHtml(new MarkdownHtmlExportOptions { Title = "Theme: GitHub Light", Style = MarkdownHtmlStyle.GithubLight, Kind = MarkdownHtmlKind.Document, ThemeToggle = false, IncludeAnchorLinks = true, BackToTopLinks = true }), Encoding.UTF8);
+            File.WriteAllText(html2, baseDoc.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Theme: GitHub Light" }, Style = MarkdownHtmlStyle.GithubLight, ThemeToggle = false, IncludeAnchorLinks = true, BackToTopLinks = true }), Encoding.UTF8);
 
             // GitHub Dark (static) — theme toggle off to avoid confusion
             var (md3, html3) = Paths(folderPath, "Markdown_Theme_GithubDark");
             File.WriteAllText(md3, baseDoc.ToMarkdown(), Encoding.UTF8);
-            File.WriteAllText(html3, baseDoc.ToHtml(new MarkdownHtmlExportOptions { Title = "Theme: GitHub Dark", Style = MarkdownHtmlStyle.GithubDark, Kind = MarkdownHtmlKind.Document, ThemeToggle = false, IncludeAnchorLinks = true, BackToTopLinks = true }), Encoding.UTF8);
+            File.WriteAllText(html3, baseDoc.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Theme: GitHub Dark" }, Style = MarkdownHtmlStyle.GithubDark, ThemeToggle = false, IncludeAnchorLinks = true, BackToTopLinks = true }), Encoding.UTF8);
 
             // GitHub Auto
             var (md4, html4) = Paths(folderPath, "Markdown_Theme_GithubAuto");
             File.WriteAllText(md4, baseDoc.ToMarkdown(), Encoding.UTF8);
-            File.WriteAllText(html4, baseDoc.ToHtml(new MarkdownHtmlExportOptions { Title = "Theme: GitHub Auto", Style = MarkdownHtmlStyle.GithubAuto, Kind = MarkdownHtmlKind.Document, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true }), Encoding.UTF8);
+            File.WriteAllText(html4, baseDoc.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Theme: GitHub Auto" }, Style = MarkdownHtmlStyle.GithubAuto, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true }), Encoding.UTF8);
 
             // Shared Indigo accents (toggle enabled)
             var (md5, html5) = Paths(folderPath, "Markdown_Theme_Indigo");
             var indigo = MarkdownVisualTheme.Report().WithColorScheme(MarkdownColorSchemeKind.Indigo);
             File.WriteAllText(md5, baseDoc.ToMarkdown(), Encoding.UTF8);
-            File.WriteAllText(html5, baseDoc.ToHtml(new MarkdownHtmlExportOptions { Title = "Theme: Indigo", Kind = MarkdownHtmlKind.Document, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true, Theme = indigo }), Encoding.UTF8);
+            File.WriteAllText(html5, baseDoc.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Theme: Indigo" }, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true, Theme = indigo }), Encoding.UTF8);
 
             // Shared Blue accents
             var (md6, html6) = Paths(folderPath, "Markdown_Theme_Blue");
             var blue = MarkdownVisualTheme.Report().WithColorScheme(MarkdownColorSchemeKind.Blue);
             File.WriteAllText(md6, baseDoc.ToMarkdown(), Encoding.UTF8);
-            File.WriteAllText(html6, baseDoc.ToHtml(new MarkdownHtmlExportOptions { Title = "Theme: Blue", Kind = MarkdownHtmlKind.Document, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true, Theme = blue }), Encoding.UTF8);
+            File.WriteAllText(html6, baseDoc.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Theme: Blue" }, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true, Theme = blue }), Encoding.UTF8);
 
             // Shared Emerald accents
             var (md7, html7) = Paths(folderPath, "Markdown_Theme_Emerald");
             var emerald = MarkdownVisualTheme.Report().WithColorScheme(MarkdownColorSchemeKind.Emerald);
             File.WriteAllText(md7, baseDoc.ToMarkdown(), Encoding.UTF8);
-            File.WriteAllText(html7, baseDoc.ToHtml(new MarkdownHtmlExportOptions { Title = "Theme: Emerald", Kind = MarkdownHtmlKind.Document, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true, Theme = emerald }), Encoding.UTF8);
+            File.WriteAllText(html7, baseDoc.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Theme: Emerald" }, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true, Theme = emerald }), Encoding.UTF8);
 
             // Shared Rose accents
             var (md8, html8) = Paths(folderPath, "Markdown_Theme_Rose");
             var rose = MarkdownVisualTheme.Report().WithColorScheme(MarkdownColorSchemeKind.Rose);
             File.WriteAllText(md8, baseDoc.ToMarkdown(), Encoding.UTF8);
-            File.WriteAllText(html8, baseDoc.ToHtml(new MarkdownHtmlExportOptions { Title = "Theme: Rose", Kind = MarkdownHtmlKind.Document, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true, Theme = rose }), Encoding.UTF8);
+            File.WriteAllText(html8, baseDoc.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Theme: Rose" }, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true, Theme = rose }), Encoding.UTF8);
 
             Console.WriteLine($"✓ HTML (Clean):        {html1}");
             Console.WriteLine($"✓ HTML (Word):        {html1b}");

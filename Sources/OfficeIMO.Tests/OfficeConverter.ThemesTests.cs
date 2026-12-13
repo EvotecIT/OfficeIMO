@@ -115,11 +115,11 @@ public sealed class OfficeConverterThemesTests {
         Assert.Contains("docx-markdown", error.Message, StringComparison.Ordinal);
         Assert.Equal("Keep destination", Encoding.UTF8.GetString(output.ToArray()));
         using var markdown = new MemoryStream(Encoding.UTF8.GetBytes("# Fragment"));
-        settings.MarkdownHtml = new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment };
+        settings.MarkdownHtml = new MarkdownHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } };
         await Assert.ThrowsAsync<NotSupportedException>(() => OfficeConverter.ConvertAsync(markdown,
             OfficeDocumentFormat.Markdown, output, OfficeDocumentFormat.Html, settings));
         Assert.Equal("Keep destination", Encoding.UTF8.GetString(output.ToArray()));
-        settings.MarkdownHtml.IncludeCssInFragment = true;
+        settings.MarkdownHtml.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.Inline;
         byte[] fragment = await Convert(markdown.ToArray(), OfficeDocumentFormat.Markdown, OfficeDocumentFormat.Html, settings);
         Assert.Contains("<style", Encoding.UTF8.GetString(fragment), StringComparison.Ordinal);
         Assert.DoesNotContain("<!DOCTYPE", Encoding.UTF8.GetString(fragment), StringComparison.OrdinalIgnoreCase);

@@ -161,9 +161,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 Style = MarkdownHtmlStyle.Clean,
                 IncludeAnchorLinks = true,
                 BackToTopLinks = true,
-                BackToTopMinLevel = 2,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                BackToTopMinLevel = 2
             });
 
             Assert.Contains("class=\"heading-anchor\"", html);
