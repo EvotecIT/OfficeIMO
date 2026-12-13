@@ -7,13 +7,20 @@ internal sealed partial class ProjectNativeWriter {
         var owners = _document.Resources.Where(r => r.Calendar != null).GroupBy(r => r.Calendar!).ToDictionary(g => g.Key, g => g.ToArray());
         if (_new) for (int i = 0; i < 4; i++) editor.AddReserved(i);
         Removed(editor, "Calendar", _document.CalendarIndex.Keys);
+        int lastId = 0;
+        if (_profile.HasExtendedRecords) {
+            foreach (var exception in _document.Calendars.SelectMany(c => c.Exceptions)) {
+                _token.ThrowIfCancellationRequested();
+                lastId = Math.Max(lastId, exception.NativeExceptionId);
+            }
+        }
         foreach (var calendar in _document.Calendars) {
             _token.ThrowIfCancellationRequested(); string path = Path(calendar, "Calendar"); bool added = !editor.Contains(calendar.Uid);
             bool derived = calendar.BaseCalendar != null || calendar.IsBaseCalendar == false;
             owners.TryGetValue(calendar, out var resources);
             var owner = resources?.Length == 1 ? resources[0] : null;
             if (derived && owner == null) {
-                AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_CALENDAR_OWNER", ProjectDiagnosticSeverity.Error,
+                AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CALENDAR_OWNER", OfficeDiagnosticSeverity.Error,
                     "Each native derived calendar must belong to exactly one resource.", path)); continue;
             }
             if (added) { editor.Add(calendar.Uid); editor.Integer(calendar.Uid, 0x0d400009, calendar.Uid);
@@ -36,16 +43,16 @@ internal sealed partial class ProjectNativeWriter {
             if (added || _calendarBindingsChanged || _resourceGuidsChanged) Identity(editor, calendar.Uid, 0x0d40001c, owner == null ? Guid.Empty : EntityGuid(owner, 2));
             bool patternChanged = ChangedTree(path + "/Day") || ChangedTree(path + "/Exception") || ChangedTree(path + "/Week");
             if (!added && !patternChanged && !(_profile.Version <= 9 && (HasWorkWeeks(calendar) || CalendarProjectionChanged(calendar)))) continue;
-            if (calendar.HasUnqualifiedNativeRecurrence) {
-                AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_CALENDAR_RECURRENCE", ProjectDiagnosticSeverity.Error,
+            if (calendar.HasUnqualifiedNativeRecurrence || calendar.Exceptions.Any(e => e.Pattern != null ? !_profile.HasExtendedRecords || e.IsRotationEdited : e.HasUnqualifiedRecurrence)) {
+                AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CALENDAR_RECURRENCE", OfficeDiagnosticSeverity.Error,
                     "This calendar contains unmodeled recurring exceptions. Its working pattern cannot be replaced safely.", path)); continue;
             }
             try {
                 ReportCalendarDateNormalization(calendar, path);
-                editor.Set(calendar.Uid, 0x0d400008, CalendarPattern(calendar));
+                editor.Set(calendar.Uid, 0x0d400008, CalendarPattern(calendar, ref lastId));
                 HandleTree(path + "/Day"); HandleTree(path + "/Exception"); HandleTree(path + "/Week");
             } catch (Exception ex) when (ex is ArgumentException || ex is OverflowException || ex is NotSupportedException) {
-                AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_CALENDAR_VALUE", ProjectDiagnosticSeverity.Error, ex.Message, path));
+                AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CALENDAR_VALUE", OfficeDiagnosticSeverity.Error, ex.Message, path));
             }
         }
         editor.Export(_replacements);
@@ -64,7 +71,7 @@ internal sealed partial class ProjectNativeWriter {
             Loss("PROJECT_NATIVE_CALENDAR_DATE_NORMALIZATION",
                 _profile.Generation + " stores calendar range ends at 23:59; the time component is normalized.", path + "/ToDate");
     }
-    private byte[] CalendarPattern(ProjectCalendar calendar) {
+    private byte[] CalendarPattern(ProjectCalendar calendar, ref int lastId) {
         if (_profile.Version <= 9) return CalendarPattern9(calendar);
         using var buffer = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(_options.MaxOutputBytes);
         using var writer = new BinaryWriter(buffer);
@@ -73,8 +80,27 @@ internal sealed partial class ProjectNativeWriter {
         foreach (var exception in calendar.Exceptions) {
             _token.ThrowIfCancellationRequested(); var record = new byte[92];
             Put(record, 0, CalendarDay(exception.FromDate)); Put(record, 2, CalendarDay(exception.ToDate));
-            Buffer.BlockCopy(CalendarDayPattern(exception.IsWorking, exception.WorkingTimes), 0, record, 4, 60);
-            Put(record, 72, 1); byte[] label = Text(exception.Name ?? string.Empty); Put(record, 88, label.Length);
+            Buffer.BlockCopy(CalendarDayPattern(exception.IsWorking, exception.WorkingTimes), 0, record, 12, 60);
+            int id = exception.NativeExceptionId > 0 ? exception.NativeExceptionId : checked(++lastId);
+            Put(record, 80, id);
+            if (_saveState != null) _saveState.ExceptionIds[exception] = id;
+            if (exception.Pattern is { } pattern) {
+                Put(record, 4, pattern.Count);
+                Put(record, 8, 1);
+                Put(record, 72, pattern.Type);
+                int start = 76;
+                if (pattern.Type is 2 or 3) record[start++] = (byte)pattern.Month;
+                else Put(record, 78, (ushort)pattern.Period);
+                if (pattern.Type == 6) Put(record, start, (ushort)pattern.Mask);
+                else if (pattern.Type is 2 or 4) record[start] = (byte)pattern.Day;
+                else {
+                    record[start] = (byte)pattern.Position;
+                    record[start + 1] = (byte)pattern.Item;
+                }
+            } else {
+                Put(record, 72, 1);
+            }
+            byte[] label = Text(exception.Name ?? string.Empty); Put(record, 88, label.Length);
             writer.Write(record); writer.Write(label); Pad(writer);
             if (exception.Name == null) Loss("PROJECT_NATIVE_CALENDAR_LABEL_DEFAULT",
                 "Native output stores an absent calendar-exception label as an empty label.", Path(calendar, "Calendar") + "/Exception[" + exceptionIndex + "]/Name");

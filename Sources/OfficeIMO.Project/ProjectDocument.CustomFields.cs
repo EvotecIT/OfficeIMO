@@ -1,6 +1,9 @@
 namespace OfficeIMO.Project;
 
 public sealed partial class ProjectDocument {
+    private HashSet<ProjectCustomFieldValue>? _appliedFormulaValues;
+    internal bool IsAppliedFormulaValue(ProjectCustomFieldValue value) => _appliedFormulaValues?.Contains(value) == true;
+
     /// <summary>Evaluates supported task and resource formulas against stored model values. Calculate schedules first when formula inputs depend on changed dates, work, or cost.</summary>
     public ProjectCustomFieldCalculationResult CalculateCustomFields(ProjectCustomFieldCalculationOptions? options = null, CancellationToken cancellationToken = default) {
         EnsureNotDisposed();
@@ -24,9 +27,16 @@ public sealed partial class ProjectDocument {
             updates.Add((fields, fields.SingleOrDefault(f => ProjectCustomFieldIdentity.SameId(f.FieldId, value.FieldId)), value));
         }
         cancellationToken.ThrowIfCancellationRequested();
+        var applied = new HashSet<ProjectCustomFieldValue>();
+        var stale = (IsScheduleStale, AreWorkCostTotalsStale);
         using (BeginUpdate()) foreach (var update in updates) {
             var field = update.Existing ?? update.Fields.Add();
             field.FieldId = update.Value.FieldId; field.Value = update.Value.Value; field.ValueId = null; field.ValueGuid = null;
+            applied.Add(field);
         }
+        // Formula results are outputs. Applying them changes the model revision
+        // without changing the schedule inputs or refreshing already stale dates.
+        (IsScheduleStale, AreWorkCostTotalsStale) = stale;
+        _appliedFormulaValues = applied;
     }
 }

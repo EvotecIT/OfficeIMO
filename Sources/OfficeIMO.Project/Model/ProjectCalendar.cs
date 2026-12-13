@@ -103,7 +103,7 @@ public sealed class ProjectWeekDay : ProjectObject {
 }
 
 /// <summary>A date-range calendar exception. Additional recurrence metadata is preserved by XML save.</summary>
-public sealed class ProjectCalendarException : ProjectObject {
+public sealed partial class ProjectCalendarException : ProjectObject {
     internal ProjectCalendarException(ProjectDocument document) : base(document) {
         WorkingTimes = new ProjectCollection<ProjectWorkingInterval>(document, () => new ProjectWorkingInterval(document), true, owner: this);
     }

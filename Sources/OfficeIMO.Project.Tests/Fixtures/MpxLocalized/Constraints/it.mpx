@@ -1,0 +1,44 @@
+MPX;Microsoft Project for Windows;4.0;ANSI
+10;;1;2;.;,
+11;2;0;1;8,00;40,00;0,00/o;0,00/o;1;1
+12;1;1;480;/;:;;;20;20
+20;Standard;0;1;1;1;1;1;0
+25;1
+25;2;08:00;12:00;13:00;17:00
+25;3;08:00;12:00;13:00;17:00
+25;4;08:00;12:00;13:00;17:00
+25;5;08:00;12:00;13:00;17:00
+25;6;08:00;12:00;13:00;17:00
+25;7
+20;Used for Microsoft Project 98 Baseline Calendar;0;1;1;1;1;1;0
+25;1
+25;2;08:00;12:00;13:00;17:00
+25;3;08:00;12:00;13:00;17:00
+25;4;08:00;12:00;13:00;17:00
+25;5;08:00;12:00;13:00;17:00
+25;6;08:00;12:00;13:00;17:00
+25;7
+30;OfficeIMO constraints;;;Standard;05/10/2026;14/10/2026;0;10/09/2026;;5000,00;5000,00;0,00;5g;40o;0g;;8g;8g;0g;0%;05/10/2026;14/10/2026;;;0g;0g
+40;Nome;Iniziali;Lavoro;Lavoro Pianificato;Lavoro Restante;% Lavoro completato;Costo;Costo Pianificato;Costo Restante;ID;Unita' Massime;Tasse Standard;Aumentare a;Pointe;ID Unico
+41;1;2;20;21;23;26;30;31;33;40;41;42;45;47;49
+50;;;0g;;0g;0%;0,00;;0,00;0;1;0,00/o;Proporzione;0;0
+50;Engineer;E;5g;40o;5g;0%;5000,00;5000,00;5000,00;1;1;125,00/o;Proporzione;1;1
+55;Standard;2;2;2;2;2;2;2
+60;Nome;WBS;Livello Esterno;Testo1;Lavoro;Lavoro Normale;Lavoro Restante;% lavoro completo;Costo;Costo Pianificato;Costo Restante;Durata;Durata Pianificata;Durata Restante;% Completa;Inizio;Fine;Minimo Inizio;Minima Fine;Inizio Massimo;Fine Massimo;Inizio Pianificato;Fine Pianificata;Data Vincolante;Predecessori;Fissato;Jalon;Critico;Rollup;ID;Tipo di Vincolo;Margine Libero;Margine Totale;Priorita';ID Unico;Numero Esterno;Indice;Creato
+61;1;2;3;4;20;21;23;25;30;31;33;40;41;43;44;50;51;52;53;54;55;56;57;68;70;80;81;82;84;90;91;93;94;95;98;99;120;125
+70;OfficeIMO constraints;0;0;;5g;40o;5g;0%;5000,00;5000,00;5000,00;8g;8g;8g;0%;05/10/2026;14/10/2026;05/10/2026;14/10/2026;02/10/2026;14/10/2026;05/10/2026;14/10/2026;;;Si;No;Si;No;0;Appena Possibile;0r;-480r;Medio;0;0;Si;10/09/2026
+70;Delivery;1;1;;5g;40o;5g;0%;5000,00;5000,00;5000,00;8g;8g;8g;0%;05/10/2026;14/10/2026;05/10/2026;14/10/2026;02/10/2026;14/10/2026;05/10/2026;14/10/2026;;;Si;No;Si;Si;1;Appena Possibile;0r;-480r;Il minimo;1;1;Si;10/09/2026
+70;Design;1.1;2;;0g;;0g;0%;0,00;;0,00;3g;3g;3g;0%;05/10/2026;07/10/2026;05/10/2026;07/10/2026;02/10/2026;06/10/2026;05/10/2026;07/10/2026;;;No;No;Si;No;2;Appena Possibile;0r;-480r;Molto Basso;2;1.1;;10/09/2026
+70;Build;1.2;2;Platform;5g;40o;5g;0%;5000,00;5000,00;5000,00;5g;5g;5g;0%;08/10/2026;14/10/2026;08/10/2026;14/10/2026;07/10/2026;13/10/2026;08/10/2026;14/10/2026;;2;No;No;Si;No;3;Appena Possibile;0r;-480r;Piu' Basso;3;1.2;;10/09/2026
+71;Synthetic notes: café / ?ód? / ???
+75;1;1;40o;40o;0o;0o;5000,00;5000,00;0,00;08/10/2026;14/10/2026;0r;1
+76;;0;0;NA;NA
+70;Release;1.3;2;;0g;;0g;0%;0,00;;0,00;0g;;0g;0%;14/10/2026;14/10/2026;14/10/2026;14/10/2026;14/10/2026;14/10/2026;14/10/2026;14/10/2026;;3;No;Si;Si;No;4;Appena Possibile;0r;0r;Basso;4;1.3;;10/09/2026
+70;Constraint 0;1.4;2;;0g;;0g;0%;0,00;;0,00;1g;;1g;0%;05/10/2026;05/10/2026;05/10/2026;05/10/2026;14/10/2026;14/10/2026;;;;;No;No;No;No;5;Appena Possibile;3360r;3360r;Medio;5;1.4;;10/09/2026
+70;Constraint 1;1.5;2;;0g;;0g;0%;0,00;;0,00;1g;;1g;0%;14/10/2026;14/10/2026;05/10/2026;05/10/2026;14/10/2026;14/10/2026;;;;;No;No;Si;No;6;Piu' Tardi Possibile;0r;0r;Alto;6;1.5;;10/09/2026
+70;Constraint 2;1.6;2;;0g;;0g;0%;0,00;;0,00;1g;;1g;0%;09/10/2026;09/10/2026;09/10/2026;09/10/2026;09/10/2026;09/10/2026;;;09/10/2026;;No;No;Si;No;7;Deve Cominciare il;0r;0r;Piu' Alto;7;1.6;;10/09/2026
+70;Constraint 3;1.7;2;;0g;;0g;0%;0,00;;0,00;1g;;1g;0%;09/10/2026;09/10/2026;09/10/2026;09/10/2026;09/10/2026;09/10/2026;;;09/10/2026;;No;No;Si;No;8;Deve Finire il;0r;0r;Molto Alto;8;1.7;;10/09/2026
+70;Constraint 4;1.8;2;;0g;;0g;0%;0,00;;0,00;1g;;1g;0%;12/10/2026;12/10/2026;12/10/2026;12/10/2026;14/10/2026;14/10/2026;;;09/10/2026;;No;No;No;No;9;Non iniziare prima di;960r;960r;Il maggiore;9;1.8;;10/09/2026
+70;Constraint 5;1.9;2;;0g;;0g;0%;0,00;;0,00;1g;;1g;0%;05/10/2026;05/10/2026;05/10/2026;05/10/2026;09/10/2026;12/10/2026;;;09/10/2026;;No;No;No;No;10;Non iniziare piu' tardi di;2400r;2400r;Non livellare;10;1.9;;10/09/2026
+70;Constraint 6;1.10;2;;0g;;0g;0%;0,00;;0,00;1g;;1g;0%;09/10/2026;09/10/2026;09/10/2026;09/10/2026;14/10/2026;14/10/2026;;;09/10/2026;;No;No;No;No;11;Finire non prima;1440r;1440r;Medio;11;1.10;;10/09/2026
+70;Constraint 7;1.11;2;;0g;;0g;0%;0,00;;0,00;1g;;1g;0%;05/10/2026;05/10/2026;05/10/2026;05/10/2026;09/10/2026;09/10/2026;;;09/10/2026;;No;No;No;No;12;Finire entro;1920r;1920r;Medio;12;1.11;;10/09/2026

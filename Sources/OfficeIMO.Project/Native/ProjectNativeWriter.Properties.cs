@@ -11,7 +11,7 @@ internal sealed partial class ProjectNativeWriter {
             if (value == null) props.Remove(id);
             else try { props.Set(id, type, encode(value)); }
                 catch (Exception ex) when (ex is ArgumentException || ex is OverflowException) {
-                    AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_PROPERTY_VALUE", ProjectDiagnosticSeverity.Error, ex.Message, path));
+                    AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_PROPERTY_VALUE", OfficeDiagnosticSeverity.Error, ex.Message, path));
                 }
         }
         byte[] Integer(object value) => BitConverter.GetBytes((int)value);
@@ -26,21 +26,32 @@ internal sealed partial class ProjectNativeWriter {
         Property("/Settings/StartDate", 0x02400002, 4, Date); Property("/Settings/FinishDate", 0x02400003, 4, Date);
         Property("/Settings/StatusDate", 0x0240003e, 4, Date);
         Property("/Settings/ScheduleFromStart", 0x02400004, 2, value => BitConverter.GetBytes((short)((bool)value ? 1 : 0)));
-        // A newly created container uses the default zero threshold. Existing native properties remain opaque.
-        if (_new && _document.Settings.CriticalSlackLimitDays == 0) Handle("/Settings/CriticalSlackLimitDays");
+        if (_profile == ProjectNativeProfile.Mpp14)
+            Property("/Settings/MultipleCriticalPaths", ProjectNativeSchedulingProfile.MultipleCriticalPaths, 2,
+                value => BitConverter.GetBytes((short)((bool)value ? 1 : 0)));
+        else if (_new && _document.Settings.MultipleCriticalPaths == false) Handle("/Settings/MultipleCriticalPaths");
+        int? threshold = _document.Settings.CriticalSlackLimitDays;
+        if (_profile == ProjectNativeProfile.Mpp14 &&
+            (!threshold.HasValue || ProjectNativeSchedulingProfile.SupportsCriticalLimit(threshold.Value)))
+            Property("/Settings/CriticalSlackLimitDays", ProjectNativeSchedulingProfile.CriticalSlackLimit, 4, Integer);
+        else if (_new && threshold == 0) Handle("/Settings/CriticalSlackLimitDays");
         Property("/Settings/MinutesPerDay", 0x0240001d, 4, Integer); Property("/Settings/MinutesPerWeek", 0x0240001e, 4, Integer);
         Property("/Settings/DaysPerMonth", 0x0240138f, 2, Short); Property("/Settings/CurrencyDigits", 0x02400012, 2, Short);
         Property("/Settings/CurrencyCode", 0x024013bb, 0, String); Property("/Settings/CurrencySymbol", 0x02400010, 0, String);
         Property("/Settings/DefaultStartTime", 0x0240001c, 2, value => BitConverter.GetBytes(checked((ushort)Exact(((TimeSpan)value).Ticks / (decimal)(TimeSpan.TicksPerMinute / 10)))));
         Property("/Settings/DefaultFinishTime", 0x02400021, 2, value => BitConverter.GetBytes(checked((ushort)Exact(((TimeSpan)value).Ticks / (decimal)(TimeSpan.TicksPerMinute / 10)))));
         Handle("/Settings/Calendar");
+        // Project hides the timephased series when its slot has no save date.
+        foreach (int slot in _writtenBaselineSlots)
+            props.Set(0x02401395u + (uint)slot, 4, Date(_document.BaselineSavedAt[slot]!.Value));
         if (_document.Calendar != null && _document.Calendar.IsBaseCalendar == true && !string.IsNullOrWhiteSpace(_document.Calendar.Name)) {
-            props.Set(0x0240000e, 0, Text(_document.Calendar.Name ?? string.Empty));
+            if (_new || Changed("/Settings/Calendar") || Changed(Path(_document.Calendar, "Calendar") + "/Name"))
+                props.Set(0x0240000e, 0, Text(_document.Calendar.Name ?? string.Empty));
             if (_profile.HasExtendedRecords) props.Set(0x024013c2, 0, EntityGuid(_document.Calendar, 5).ToByteArray());
         }
-        else AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_CALENDAR_REQUIRED", ProjectDiagnosticSeverity.Error, "Native output requires an explicit named base calendar.", "/Settings/Calendar"));
-        if (_new && !_document.Settings.StartDate.HasValue) AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_START_REQUIRED", ProjectDiagnosticSeverity.Error, "Set an explicit project start date before creating native output.", "/Settings/StartDate"));
-        foreach (var table in new[] { ("Task", 1u), ("Rsc", 2u), ("Cal", 3u), ("Assn", 4u), ("Cons", 5u) }) {
+        else AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CALENDAR_REQUIRED", OfficeDiagnosticSeverity.Error, "Native output requires an explicit named base calendar.", "/Settings/Calendar"));
+        if (_new && !_document.Settings.StartDate.HasValue) AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_START_REQUIRED", OfficeDiagnosticSeverity.Error, "Set an explicit project start date before creating native output.", "/Settings/StartDate"));
+        foreach (var table in new[] { ("Task", 1u), ("Rsc", 2u), ("Cal", 3u), ("Assn", 4u), ("Cons", 5u), ("OutlCode", 8u) }) {
             string prefix = _profile.DataRoot + "/TBknd" + table.Item1 + "/";
             if (_profile == ProjectNativeProfile.Mpp8) {
                 if (_replacements.TryGetValue(prefix + "FixFix   0", out var rows)) {
@@ -55,6 +66,10 @@ internal sealed partial class ProjectNativeWriter {
             for (int i = 0; i < count; i++) if ((meta[16 + i * width] & 2) != 0) deleted++;
             props.Set(0x00800000 | table.Item2, 4, BitConverter.GetBytes(deleted));
             props.Set(0x00010000 | table.Item2, 4, BitConverter.GetBytes(_replacements[prefix + "Var2Data"].Length));
+        }
+        if (_profile == ProjectNativeProfile.Mpp14 && ChangedTree("/Definition")) {
+            if (_new) CreateFormulas(props);
+            else WriteFormulas(props);
         }
         _replacements[_profile.Properties] = props.Serialize(_options.MaxOutputBytes, _token);
         bool template = ProjectNativeProfile.IsTemplate(_options.Format);
@@ -76,7 +91,7 @@ internal sealed partial class ProjectNativeWriter {
             _current.TryGetValue(path, out var value);
             if (value is string text) {
                 try { _ = Text(text); }
-                catch (ArgumentException ex) { AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_METADATA_VALUE", ProjectDiagnosticSeverity.Error, ex.Message, path)); continue; }
+                catch (ArgumentException ex) { AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_METADATA_VALUE", OfficeDiagnosticSeverity.Error, ex.Message, path)); continue; }
             }
             changes.Add(field.Id, (string?)value);
         }

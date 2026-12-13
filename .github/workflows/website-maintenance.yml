@@ -31,7 +31,7 @@ jobs:
       actions: write
       contents: read
       packages: read
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-maintenance.yml@34edcdbb84469b623bb225cc16835106886da170
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-maintenance.yml@060357dc22e450db53716477e2487d8ad3192199
     with:
       website_root: Website
       pipeline_config: Website/pipeline.maintenance.json

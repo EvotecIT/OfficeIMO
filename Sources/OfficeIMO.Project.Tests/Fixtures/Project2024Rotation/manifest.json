@@ -1,0 +1,130 @@
+{
+  "producer": "Microsoft Project",
+  "version": "16.0",
+  "build": "16.0.20625.20206",
+  "provenance": "Synthetic OfficeIMO calendar recurrence schedules.",
+  "redistribution": "MIT repository license. Microsoft Project is not redistributed.",
+  "formatFamily": "MPP12, MPP14 and Project XML",
+  "files": [
+    {
+      "file": "Boundary.mpp",
+      "sha256": "e0ad4045dedeb2e8a42d3f2208f6452949b6d77e52287f20936991a9f8296185",
+      "bytes": 244736
+    },
+    {
+      "file": "Boundary.xml",
+      "sha256": "7c5a7faf8a0b47eb5c9d07c9583d0b39aaf6a1fd585c8a32394f9833462841d0",
+      "bytes": 116427
+    },
+    {
+      "file": "Boundary12.mpp",
+      "sha256": "697ba2788c46bb7e3b55edc2005a790ef3292fce786b155aa80078b0914ec7d9",
+      "bytes": 258048
+    },
+    {
+      "file": "Boundary12.xml",
+      "sha256": "b2b7fc84c55203af91fd274f3ef22a19e3fefedc70ef27c8c377e5d4aae5f8e6",
+      "bytes": 116429
+    },
+    {
+      "file": "Daily.mpp",
+      "sha256": "aed4b6e55f94392e257d613f024bff83027f4741c95e1300fe95fa044352f770",
+      "bytes": 235520
+    },
+    {
+      "file": "Daily.xml",
+      "sha256": "6a6cc4b8f6f908622cc3356aaa9d89f9efa27d1fa3eb3d8f440c5331720b8c62",
+      "bytes": 22698
+    },
+    {
+      "file": "Ends.mpp",
+      "sha256": "d69d635d35e30ee249fbfc4aedb9575913ac8a0379d22fe0a9bd07f9806b639a",
+      "bytes": 237056
+    },
+    {
+      "file": "Ends.xml",
+      "sha256": "dcb56dd492593a7e2e46b68fcd829d1c471efdf322d2a111ee3544e56b9b12a8",
+      "bytes": 333386
+    },
+    {
+      "file": "Ends12.mpp",
+      "sha256": "e6321ef554147aef600fe9b78dd15e9a76e6f1fdd1ae9af6ea51c8ec0e57f45b",
+      "bytes": 250880
+    },
+    {
+      "file": "Ends12.xml",
+      "sha256": "e6b06d8ea132c280950ff1740a18b3e29c6ea48e89ac0783bf81697fc3f121ee",
+      "bytes": 333384
+    },
+    {
+      "file": "Months.mpp",
+      "sha256": "894fac16584db8d768d69fb7cbabf5744b7f1a1e29135fd11e9e5de4bdc939f7",
+      "bytes": 241152
+    },
+    {
+      "file": "Months.xml",
+      "sha256": "14ca47559d03f2bd0a06c25f360adca99fb6ec5f6a6921249e60780d7a8b9703",
+      "bytes": 338049
+    },
+    {
+      "file": "Months12.mpp",
+      "sha256": "db9cd44ffc064906a7902ff043e557bc3ccf401d8041edd7378b3f2b48336536",
+      "bytes": 254976
+    },
+    {
+      "file": "Months12.xml",
+      "sha256": "9ad402683bbfad61aae3cca72b2684644426515a05324dd3112f56e16c4a8e81",
+      "bytes": 338049
+    },
+    {
+      "file": "Multi.mpp",
+      "sha256": "43f67a1458376e9eee65edd848c01cf493139af609ab3de1ccbb2a24ca9d7b55",
+      "bytes": 235520
+    },
+    {
+      "file": "Multi.xml",
+      "sha256": "5037eb077b160d90140a1ba10c7a54a687f8b72ea239e96486db31ad84c66e87",
+      "bytes": 22491
+    },
+    {
+      "file": "Rotation.mpp",
+      "sha256": "6dc81ed6190a77bf866c200d5acc59a3d22b7d27c462501f457bf2cc33da9e15",
+      "bytes": 237568
+    },
+    {
+      "file": "Rotation.xml",
+      "sha256": "07d46339f2f08a6c5b82c7881559de5e1d5ce4b6708c6b5b7c9de40bb6d2e6ca",
+      "bytes": 32212
+    },
+    {
+      "file": "Rotation12.mpp",
+      "sha256": "fbb022a92814cb111c6014b131e553f63425ddba4571f9dca690abd63a3b4fea",
+      "bytes": 250880
+    },
+    {
+      "file": "Rotation12.xml",
+      "sha256": "8c092cb61e693e3ebfed85f704c466dc319c7cd3fe5ef47d642c22254f0400c0",
+      "bytes": 32214
+    },
+    {
+      "file": "Shift.mpp",
+      "sha256": "f23ae2603c684f74329428e55eab63ab2a1ba0ae7ebd89174fcad1eb295d8e0f",
+      "bytes": 235520
+    },
+    {
+      "file": "Shift.xml",
+      "sha256": "07aea479c72180dfe347df7b5c3e0b029342fded820da6296163e2f6e12d134a",
+      "bytes": 23809
+    },
+    {
+      "file": "Shift12.mpp",
+      "sha256": "81bb30dc2169debbf85070a0d83809fba5337ce7d89005b95ddbd388642cfa4c",
+      "bytes": 249344
+    },
+    {
+      "file": "Shift12.xml",
+      "sha256": "9dedcb385f6dafca1a6b1e882d24dd8014c4991e99ef5235e477d155b987f8aa",
+      "bytes": 23808
+    }
+  ]
+}

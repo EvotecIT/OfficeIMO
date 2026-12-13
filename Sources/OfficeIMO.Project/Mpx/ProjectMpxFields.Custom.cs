@@ -52,8 +52,8 @@ internal static partial class ProjectMpxFields {
                 "Flag" when task && field.Number <= 10 => field.Number + 109,
                 "Cost" when task && field.Number <= 3 => field.Number + 35,
                 "Duration" when task && field.Number <= 3 => field.Number + 45,
-                "Date" when task && field.Name.StartsWith("Start", StringComparison.Ordinal) => field.Number <= 3 ? 58 + field.Number * 2 : 118 + field.Number * 2,
-                "Date" when task && field.Name.StartsWith("Finish", StringComparison.Ordinal) => field.Number <= 3 ? 59 + field.Number * 2 : 119 + field.Number * 2,
+                "Date" when task && field.Number <= 5 && field.Name.StartsWith("Start", StringComparison.Ordinal) => field.Number <= 3 ? 58 + field.Number * 2 : 118 + field.Number * 2,
+                "Date" when task && field.Number <= 5 && field.Name.StartsWith("Finish", StringComparison.Ordinal) => field.Number <= 3 ? 59 + field.Number * 2 : 119 + field.Number * 2,
                 _ => -1
             };
             if (id >= 0) result.Add(new CustomMapping(id, field));

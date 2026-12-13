@@ -45,6 +45,12 @@ public sealed class ProjectResourceCollection : IReadOnlyList<ProjectResource> {
         ArgumentNullException.ThrowIfNull(name);
         _document.EnsureMutable();
         var result = new ProjectResource(_document, _document.NextResourceUid()) { Name = name, Type = type };
+        if (_document.NativeSource != null) {
+            // An appended native row has a known display position. An explicit
+            // caller override (including null) still takes precedence.
+            result.IsNull = false;
+            result.AssignDisplayId(Items.Count + (_document.ResourceIndex.ContainsKey(0) ? 0 : 1), false);
+        }
         Items.Add(result); _document.ResourceIndex.Add(result.Uid, result);
         _document.Touch(true, true); return result;
     }

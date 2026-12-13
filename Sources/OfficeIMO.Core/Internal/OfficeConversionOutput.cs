@@ -107,8 +107,7 @@ internal static class OfficeConversionOutput {
                 return;
             }
             OfficeOutputBytes.Check(bytes, options);
-            cancellationToken.ThrowIfCancellationRequested();
-            fullPath = OfficeImageExportPath.CommitAllBytes(fullPath, bytes, options.FileConflict);
+            fullPath = OfficeImageExportPath.CommitAllBytes(fullPath, bytes, options.FileConflict, cancellationToken);
         });
         return WithPath(report, fullPath);
     }

@@ -28,6 +28,10 @@ public sealed class ProjectSettings : ProjectObject {
     /// <summary>Stored schedule from start; null represents an absent source value.</summary>
     public bool? ScheduleFromStart { get => _scheduleFromStart; set => Set(ref _scheduleFromStart, value, true); }
 
+    private bool? _multipleCriticalPaths;
+    /// <summary>Use each terminal task's finish as its path boundary when calculating slack.</summary>
+    public bool? MultipleCriticalPaths { get => _multipleCriticalPaths; set => Set(ref _multipleCriticalPaths, value, true); }
+
     private int? _criticalSlackLimitDays;
     /// <summary>Stored critical slack threshold in working days; null represents an absent source value.</summary>
     public int? CriticalSlackLimitDays { get => _criticalSlackLimitDays; set => Set(ref _criticalSlackLimitDays, value, true); }
