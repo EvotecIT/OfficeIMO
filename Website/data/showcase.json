@@ -166,6 +166,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-project-charter.ps1",
+        "source_sha256": "23a37748ecfc6d02939dc5e83163e28edbe016418d2c899060c5e2416fe41e71",
         "file_name": "project-charter.docx",
         "artifact_url": "/downloads/showcase/workflows/word-project-charter/powershell.docx",
         "artifact_label": "Download Word",
@@ -264,6 +265,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-budget-scenarios.ps1",
+        "source_sha256": "1181d0f56c317fc2e6adf1128ecd8cae2330258ec68bb8c1db61b2ff7d94e968",
         "file_name": "budget-scenarios.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-budget-scenarios/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -372,6 +374,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/powerpoint-project-roadmap.ps1",
+        "source_sha256": "cf48a4015ee21d5f21b6bcf37971e8d11d96ecfbb650ee684df6714922b21fac",
         "file_name": "project-roadmap.pptx",
         "artifact_url": "/downloads/showcase/workflows/powerpoint-project-roadmap/powershell.pptx",
         "artifact_label": "Download PowerPoint",
@@ -474,6 +477,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-workshop-pack.ps1",
+        "source_sha256": "ba32ff1258d1b04a5f65723515bfa9cfa8fce1ad47a98893c971c5f4364c2567",
         "file_name": "workshop-pack.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-workshop-pack/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -576,6 +580,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/markdown-incident-runbook.ps1",
+        "source_sha256": "7f28ed3a06a151be75c981ae6406f7ce1344ba803b22a990aa4d2e7176073ad5",
         "file_name": "incident-runbook.md",
         "artifact_url": "/downloads/showcase/workflows/markdown-incident-runbook/powershell.md",
         "artifact_label": "Download Markdown",
@@ -678,6 +683,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-meeting-minutes.ps1",
+        "source_sha256": "1aea5e8ab50c0ed61f6a816a3ab75c93d3371472045c6a110c7aabba9cf2e665",
         "file_name": "meeting-minutes.docx",
         "artifact_url": "/downloads/showcase/workflows/word-meeting-minutes/powershell.docx",
         "artifact_label": "Download Word",
@@ -780,6 +786,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-onboarding-checklist.ps1",
+        "source_sha256": "a7d8be1a28126aa23905fa854cb6fe111396519fd21f1daf43b5666a82cd337a",
         "file_name": "onboarding-checklist.docx",
         "artifact_url": "/downloads/showcase/workflows/word-onboarding-checklist/powershell.docx",
         "artifact_label": "Download Word",
@@ -882,6 +889,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-policy-brief.ps1",
+        "source_sha256": "925f9b82d9638f6b020678372d484ec960354dd5a695fc10ee70a913912a5f3a",
         "file_name": "policy-brief.docx",
         "artifact_url": "/downloads/showcase/workflows/word-policy-brief/powershell.docx",
         "artifact_label": "Download Word",
@@ -984,6 +992,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-decision-record.ps1",
+        "source_sha256": "fd7fd918e60b84a79680e6b5e541cceb201a04a0d82c8cdea906254b833a84d1",
         "file_name": "decision-record.docx",
         "artifact_url": "/downloads/showcase/workflows/word-decision-record/powershell.docx",
         "artifact_label": "Download Word",
@@ -1082,6 +1091,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-named-range-pricing.ps1",
+        "source_sha256": "2de92dfa6fbb5dfa0041702cc87d39db837fe9df66e6acbd5921f09e29c2b5a4",
         "file_name": "named-range-pricing.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-named-range-pricing/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -1187,7 +1197,8 @@
         "image_width": 804,
         "image_height": 728,
         "image_alt": "A project workbook with a summary, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/excel/"
+        "guide_url": "/docs/pswriteoffice/excel/",
+        "source_sha256": "d49d939a444de33d1616b333e926cbe7cc2175eae0bc214e7fe06f5393f8fa52"
       },
       "languages": [
         "csharp",
@@ -1278,6 +1289,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-expense-register.ps1",
+        "source_sha256": "f9ed8130ee6da3b74134ec44c0a7c40ced4f66653e889b132da3f8b773e6d1f2",
         "file_name": "expense-register.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-expense-register/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -1376,6 +1388,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-object-export.ps1",
+        "source_sha256": "147265d3dc5c7e5a79bdcd92626eb48750d91bc2f312caac77af0eb3f75cb69b",
         "file_name": "object-export.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-object-export/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -1569,6 +1582,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-dispatch-note.ps1",
+        "source_sha256": "233b68062bfbf54ea67927e9a732c2c2ef2b60d4dac43071a2d58a8a7f8671e1",
         "file_name": "dispatch-note.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-dispatch-note/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -1665,6 +1679,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-service-catalog.ps1",
+        "source_sha256": "e05bd4f839f533269dfa86fe641df3b4ca3a0ef0f7e4c30ba7fb296007747b0a",
         "file_name": "service-catalog.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-service-catalog/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -1761,6 +1776,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-weekly-brief.ps1",
+        "source_sha256": "5629fa810f4f0c1f9c323429fbd44aedd46d76215035a29eb0e7da788323babf",
         "file_name": "weekly-brief.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-weekly-brief/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -1875,6 +1891,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/powerpoint-training-quiz.ps1",
+        "source_sha256": "fe5eaf20866fdc6a8623e115679e27040d8196d3de68d142ce9ae46a66763439",
         "file_name": "training-quiz.pptx",
         "artifact_url": "/downloads/showcase/workflows/powerpoint-training-quiz/powershell.pptx",
         "artifact_label": "Download PowerPoint",
@@ -1989,6 +2006,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/powerpoint-service-overview.ps1",
+        "source_sha256": "2896d3c8a4c05d9648b0853c98344f100bcf4aa3ec3efd921ae588f5825a85f2",
         "file_name": "service-overview.pptx",
         "artifact_url": "/downloads/showcase/workflows/powerpoint-service-overview/powershell.pptx",
         "artifact_label": "Download PowerPoint",
@@ -2091,6 +2109,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/markdown-decision-record.ps1",
+        "source_sha256": "54ea3c9ffedddb8929405089211f143eec2d3b0f8ee728114f3a737ea7e2566e",
         "file_name": "decision-record.md",
         "artifact_url": "/downloads/showcase/workflows/markdown-decision-record/powershell.md",
         "artifact_label": "Download Markdown",
@@ -2199,6 +2218,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/markdown-api-handover.ps1",
+        "source_sha256": "2dc558073ba959af3f8e227a3d7cf0914e50acdf935faae79ec8b397976a9068",
         "file_name": "api-handover.md",
         "artifact_url": "/downloads/showcase/workflows/markdown-api-handover/powershell.md",
         "artifact_label": "Download Markdown",
@@ -4779,6 +4799,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-research-brief.ps1",
+        "source_sha256": "a205013c35b88bac1d8156855035c4e9f46f3e41ba1caf8a102862a34266ddec",
         "file_name": "research-brief.docx",
         "artifact_url": "/downloads/showcase/workflows/word-research-brief/powershell.docx",
         "artifact_label": "Download Word",
@@ -4976,6 +4997,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-mixed-orientation-report.ps1",
+        "source_sha256": "cd05144133ea009e917465599bc67475916272b0cba0f6ab3084de13910bbf22",
         "file_name": "supplier-evaluation.docx",
         "artifact_url": "/downloads/showcase/workflows/word-mixed-orientation-report/powershell.docx",
         "artifact_label": "Download Word",
@@ -5073,6 +5095,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-inventory-reorder.ps1",
+        "source_sha256": "4608b4a9b86b0e0a2d12b728c83ad437d0ad0f99a658be5cc593d4e3af4ec5de",
         "file_name": "inventory-reorder.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-inventory-reorder/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -5170,6 +5193,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-training-matrix.ps1",
+        "source_sha256": "cd7689b8a9c05b1a5867a471fa854cb6fbd3880393e01fd4c981e3e8bc136c95",
         "file_name": "training-matrix.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-training-matrix/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -5274,7 +5298,8 @@
         "image_width": 768,
         "image_height": 818,
         "image_alt": "Six-week workload trend, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/excel/"
+        "guide_url": "/docs/pswriteoffice/excel/",
+        "source_sha256": "6514baad0c9deab8a04cae12d49833ba34019ce14df274e93c69130f9513354f"
       },
       "languages": [
         "csharp",
@@ -5362,6 +5387,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-equipment-inspection.ps1",
+        "source_sha256": "33751f4194bfd1ffbdf466425919b2541f63108c28772bc52dbd366595e5c127",
         "file_name": "equipment-inspection.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-equipment-inspection/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -5457,6 +5483,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-linked-resource-guide.ps1",
+        "source_sha256": "960260818c587b56a6fcb6c219d9e9382fcfbb60b984338574292e2ba9d661e2",
         "file_name": "reading-list.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-linked-resource-guide/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -5558,6 +5585,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-navigable-handbook.ps1",
+        "source_sha256": "6aa4d8e9dc56106527ad7cdf9a1a09a16eeb5340e7af16e5251c7c44c2b895c4",
         "file_name": "workshop-handbook.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-navigable-handbook/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -5665,6 +5693,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/powerpoint-results-briefing.ps1",
+        "source_sha256": "4e4469dde60272ae3a8e9fde5e29a6f66c218f3e967b303d5e3ee686d4c34def",
         "file_name": "results-briefing.pptx",
         "artifact_url": "/downloads/showcase/workflows/powerpoint-results-briefing/powershell.pptx",
         "artifact_label": "Download PowerPoint",
@@ -5864,6 +5893,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/markdown-migration-guide.ps1",
+        "source_sha256": "0e0b52f16f369acb2b97ea56dee273424651f147d20a6f047f05ca0b66c1e57e",
         "file_name": "migration-guide.md",
         "artifact_url": "/downloads/showcase/workflows/markdown-migration-guide/powershell.md",
         "artifact_label": "Download Markdown",
@@ -5965,6 +5995,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/markdown-data-dictionary.ps1",
+        "source_sha256": "e494b3571c5bc2b253ca3a1d83be67a363c580b71b40e6522beae7e4063bbd47",
         "file_name": "data-dictionary.md",
         "artifact_url": "/downloads/showcase/workflows/markdown-data-dictionary/powershell.md",
         "artifact_label": "Download Markdown",
@@ -6066,6 +6097,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/html-course-certificate.ps1",
+        "source_sha256": "08b96e5a21cf913f7e070899b074293074870ee0aad80fbb4a44f96180dfab55",
         "file_name": "course-certificate.html",
         "artifact_url": "/downloads/showcase/workflows/html-course-certificate/powershell.html",
         "artifact_label": "Download HTML",
@@ -6167,6 +6199,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/html-service-level-report.ps1",
+        "source_sha256": "aceda24ec1e0049678975e7c1a2b39aed7cb606cd4c0a4cdcf18d4c668ca1a6f",
         "file_name": "service-review.html",
         "artifact_url": "/downloads/showcase/workflows/html-service-level-report/powershell.html",
         "artifact_label": "Download HTML",
@@ -6268,6 +6301,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/opendocument-service-proposal.ps1",
+        "source_sha256": "740ff5f996457318602d174242be4b8416e507836a43f4c0d5925d1fc58376e3",
         "file_name": "service-proposal.odt",
         "artifact_url": "/downloads/showcase/workflows/opendocument-service-proposal/powershell.odt",
         "artifact_label": "Download ODT",
@@ -6373,6 +6407,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/opendocument-workshop-agenda.ps1",
+        "source_sha256": "35fc8f4348efb99bb28987b32c9fbf4b80efae016fb33ab9b5968338a325fd75",
         "file_name": "workshop-agenda.odt",
         "artifact_url": "/downloads/showcase/workflows/opendocument-workshop-agenda/powershell.odt",
         "artifact_label": "Download ODT",
@@ -6474,6 +6509,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/rtf-support-bulletin.ps1",
+        "source_sha256": "a0c774def77183ca8525c6794f794db78284e7f1162a91e1b1e9e759cd8e29ff",
         "file_name": "support-bulletin.rtf",
         "artifact_url": "/downloads/showcase/workflows/rtf-support-bulletin/powershell.rtf",
         "artifact_label": "Download RTF",
@@ -6661,6 +6697,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/visio-team-organisation.ps1",
+        "source_sha256": "2ff5ea593b8fe7f280ba96b09454ce1916d458d5a1ccd0d7449b3e5fdaf8dddc",
         "file_name": "service-team.vsdx",
         "artifact_url": "/downloads/showcase/workflows/visio-team-organisation/powershell.vsdx",
         "artifact_label": "Download Visio",
@@ -7056,6 +7093,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-business-case.ps1",
+        "source_sha256": "65eb2f397f5a0eba3e5a2f381ff64738488b38c86c63c3ac4814d7ffbe9ca685",
         "file_name": "business-case.docx",
         "artifact_url": "/downloads/showcase/workflows/word-business-case/powershell.docx",
         "artifact_label": "Download Word",
@@ -7157,6 +7195,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-renewal-proposal.ps1",
+        "source_sha256": "dabbb968f6bd1870d82a00c2b25e9f3ffe0c298949dfa8945055afe53d786bc8",
         "file_name": "renewal-proposal.docx",
         "artifact_url": "/downloads/showcase/workflows/word-renewal-proposal/powershell.docx",
         "artifact_label": "Download Word",
@@ -7258,6 +7297,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-post-incident-review.ps1",
+        "source_sha256": "fe9f22d7398898d5c8921c31dddc520e0f4e1e4b91ffafd372e36dfa6a05abbb",
         "file_name": "post-incident-review.docx",
         "artifact_url": "/downloads/showcase/workflows/word-post-incident-review/powershell.docx",
         "artifact_label": "Download Word",
@@ -7359,6 +7399,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-statement-of-work.ps1",
+        "source_sha256": "3d2be7040700426df939eda7852e58347cf538846fd314594ac45aeeb8dc6733",
         "file_name": "statement-of-work.docx",
         "artifact_url": "/downloads/showcase/workflows/word-statement-of-work/powershell.docx",
         "artifact_label": "Download Word",
@@ -7456,6 +7497,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-cash-flow-forecast.ps1",
+        "source_sha256": "09a8e37c3a4b286bb1aa30f318dad54be8ce2ff30b0f3763746a08333865076e",
         "file_name": "cash-flow-forecast.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-cash-flow-forecast/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -7553,6 +7595,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-asset-depreciation.ps1",
+        "source_sha256": "41f4ed7fb7b2082863a9af544799e15416b6ebe40c4cfa2e490b07af7b1aa34c",
         "file_name": "asset-depreciation.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-asset-depreciation/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -7650,6 +7693,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-vendor-comparison.ps1",
+        "source_sha256": "26c56b30713c1690c608c3586cf16c4d214bc37e57ca809b806e67747a3ee693",
         "file_name": "vendor-comparison.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-vendor-comparison/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -7747,6 +7791,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-workforce-rota.ps1",
+        "source_sha256": "9239545839e0dbdd28f135d64c119dd3369edcba2a90199aa11d2327c30ca226",
         "file_name": "workforce-rota.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-workforce-rota/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -7842,6 +7887,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-travel-itinerary.ps1",
+        "source_sha256": "63cf40b3c13742869d9b2e2e0c9da98c842c09dd273ac35afb004eed21f89a60",
         "file_name": "travel-itinerary.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-travel-itinerary/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -7947,6 +7993,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-event-badges.ps1",
+        "source_sha256": "c6344a94e222c8a58bef71e99fcfb20e1890116a510ca6f7f2b40eecaba4efdd",
         "file_name": "event-badges.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-event-badges/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -8042,6 +8089,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-maintenance-job-card.ps1",
+        "source_sha256": "39e8464e9cbbcc2b88b60d287e2db26fdce0064ab8fe8b03c8db40a76212974e",
         "file_name": "maintenance-job-card.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-maintenance-job-card/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -8137,6 +8185,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-risk-assessment.ps1",
+        "source_sha256": "57d451213569e40d7dba33d46c1d73fdcf280b4a0d72252f58e37786e481c8f8",
         "file_name": "risk-review.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-risk-assessment/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -8248,6 +8297,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/powerpoint-board-decision.ps1",
+        "source_sha256": "8c0232a396a3ef75540e5638e6ae447b50325841d1c8ab7ca6a0bbaf5aa3578e",
         "file_name": "board-decision.pptx",
         "artifact_url": "/downloads/showcase/workflows/powerpoint-board-decision/powershell.pptx",
         "artifact_label": "Download PowerPoint",
@@ -8359,6 +8409,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/powerpoint-sales-pipeline.ps1",
+        "source_sha256": "5d73a618cd8e64a3e269c8a09dbc261e030d50c83cf7576b70f615b60d6ab735",
         "file_name": "sales-pipeline.pptx",
         "artifact_url": "/downloads/showcase/workflows/powerpoint-sales-pipeline/powershell.pptx",
         "artifact_label": "Download PowerPoint",
@@ -8470,6 +8521,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/powerpoint-retrospective.ps1",
+        "source_sha256": "bf8375bdd6bff128deed65b0fe74c6bdcf585bcbad71a8dd07ad217af65aaf23",
         "file_name": "retrospective.pptx",
         "artifact_url": "/downloads/showcase/workflows/powerpoint-retrospective/powershell.pptx",
         "artifact_label": "Download PowerPoint",
@@ -8571,6 +8623,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/visio-triage-flow.ps1",
+        "source_sha256": "383d2910ceb52207d2c872e21e675512007de2b456ca2370bd1f4f8dd6750c2e",
         "file_name": "support-triage.vsdx",
         "artifact_url": "/downloads/showcase/workflows/visio-triage-flow/powershell.vsdx",
         "artifact_label": "Download Visio",
@@ -8758,6 +8811,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/markdown-release-checklist.ps1",
+        "source_sha256": "08305a2ccc1a02c3cc62bf2383df46a6a6b94805bf0308dce2bb99ee33901b99",
         "file_name": "release-checklist.md",
         "artifact_url": "/downloads/showcase/workflows/markdown-release-checklist/powershell.md",
         "artifact_label": "Download Markdown",
@@ -8859,6 +8913,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/opendocument-client-letter.ps1",
+        "source_sha256": "2679f2ff7a91956870c3ce180f9d74c30b070dd3af9d410def4f7a12caf16fd0",
         "file_name": "client-letter.odt",
         "artifact_url": "/downloads/showcase/workflows/opendocument-client-letter/powershell.odt",
         "artifact_label": "Download ODT",
@@ -8959,6 +9014,7 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/rtf-desk-reference.ps1",
+        "source_sha256": "61d8f8354fb36674186b499b9741e11f43b8a30db85546095f5446fffc4b9665",
         "file_name": "desk-reference.rtf",
         "artifact_url": "/downloads/showcase/workflows/rtf-desk-reference/powershell.rtf",
         "artifact_label": "Download RTF",

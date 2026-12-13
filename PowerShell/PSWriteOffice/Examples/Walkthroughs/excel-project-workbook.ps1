@@ -17,7 +17,7 @@ New-OfficeExcel -Path .\project-workbook.xlsx -Theme Modern -SaveOptions @{ Eval
         }
         Set-OfficeExcelColumn A -Width 22
         foreach ($column in 'B', 'C', 'D') { Set-OfficeExcelColumn $column -Width 15 -Alignment Right }
-        ExcelChart -Range A4:C8 -Type BarClustered -Address A11 -Title 'Planned and used days' -Width 520px -Height 260px
+        ExcelChart -Range A4:C8 -Type BarClustered -Address A11 -Title 'Planned and used days' -Width 460px -Height 260px
     }
 
     ExcelSheet 'Summary' {

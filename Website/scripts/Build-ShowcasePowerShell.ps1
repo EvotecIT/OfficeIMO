@@ -4,8 +4,8 @@ Runs the PowerShell version of each C# showcase walkthrough and publishes its do
 .DESCRIPTION
 A card in data/showcase.json names its script under `powershell.source_path`. The script runs unchanged in an empty
 folder with the PSWriteOffice module of this checkout, and the picture is rendered from the file it wrote, so the code,
-the download and the picture on a walkthrough always belong together. Run it after changing a script, then review the
-pictures and run Sync-ShowcaseWalkthroughs.ps1.
+the download and the picture on a walkthrough always belong together. Sync-ShowcaseWalkthroughs.ps1 runs it for every
+script that changed. Review the pictures afterwards.
 .PARAMETER ExampleId
 Limits the run to these cards.
 .PARAMETER OutputRoot
@@ -25,6 +25,7 @@ $ErrorActionPreference = 'Stop'
 $websiteRoot = Split-Path -Parent $PSScriptRoot
 $repoRoot = Split-Path -Parent $websiteRoot
 . (Join-Path $PSScriptRoot 'ShowcaseEvidence.Helpers.ps1')
+. (Join-Path $PSScriptRoot 'ShowcasePowerShell.Helpers.ps1')
 $publish = -not $OutputRoot
 if ($publish) { $OutputRoot = Join-Path $websiteRoot 'static/downloads/showcase/workflows' }
 $OutputRoot = [IO.Path]::GetFullPath($OutputRoot, $PWD.Path)
@@ -32,7 +33,8 @@ Invoke-ShowcaseDotNet @('build', (Join-Path $repoRoot 'PowerShell/PSWriteOffice/
 $env:PSWRITEOFFICE_DEVELOPMENT_CONFIGURATION = $Configuration
 Import-Module (Join-Path $repoRoot 'PowerShell/PSWriteOffice/PSWriteOffice.psd1') -Force
 
-$catalog = Get-Content -LiteralPath (Join-Path $websiteRoot 'data/showcase.json') -Raw | ConvertFrom-Json -Depth 40
+$catalogPath = Join-Path $websiteRoot 'data/showcase.json'
+$catalog = Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json -Depth 40
 $cards = @($catalog.cards | Where-Object powershell | Where-Object { -not $ExampleId.Count -or $_.id -cin $ExampleId })
 $unknown = @($ExampleId | Where-Object { $_ -cnotin $cards.id })
 if ($unknown.Count) { throw "No PowerShell version is declared for: $($unknown -join ', ')" }
@@ -64,6 +66,7 @@ try {
         }
         $null = Export-OfficeDocumentImage @picture
         Copy-Item -LiteralPath $document -Destination (Join-Path $target "powershell$([IO.Path]::GetExtension($document))") -Force
+        $card.powershell | Add-Member -NotePropertyName source_sha256 -NotePropertyValue (Get-ShowcaseScriptHash $script) -Force
         Write-Host "$($card.id): $([math]::Round((Get-Item -LiteralPath $picture.OutputPath).Length / 1KB)) KB"
     }
 } finally {
@@ -71,5 +74,6 @@ try {
 }
 
 if ($publish) {
+    [IO.File]::WriteAllText($catalogPath, ($catalog | ConvertTo-Json -Depth 40).Replace("`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
     & (Join-Path $PSScriptRoot 'Build-ShowcaseEvidence.ps1') -ManifestOnly
 }

@@ -31,7 +31,7 @@ internal static class ProjectWorkbook {
         for (int column = 2; column <= 4; column++) delivery.ColumnWidth(column, ExcelColumnWidth.Characters(15));
         delivery.Range("B4:D8").HorizontalAlignment(ExcelHorizontalAlignment.Right);
         delivery.AddChart(OfficeChartType.BarClustered, "A4:C8", new ExcelChartOptions {
-            Row = 11, Column = 1, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(260), Title = "Planned and used days"
+            Row = 11, Column = 1, Width = OfficeLength.Pixels(460), Height = OfficeLength.Pixels(260), Title = "Planned and used days"
         });
 
         ExcelSheet summary = document.AddSheet("Summary");

@@ -5,8 +5,21 @@ $ErrorActionPreference = 'Stop'
 $websiteRoot = Split-Path -Parent $PSScriptRoot
 $repoRoot = Split-Path -Parent $websiteRoot
 . (Join-Path $PSScriptRoot 'ShowcaseEvidence.Helpers.ps1')
+. (Join-Path $PSScriptRoot 'ShowcasePowerShell.Helpers.ps1')
 $catalogPath = Join-Path $websiteRoot 'data/showcase.json'
 $catalog = Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json -Depth 40
+
+# A changed PowerShell walkthrough needs a new document and picture, or its page would show code that did not write them.
+$changed = @($catalog.cards | Where-Object powershell | Where-Object {
+    $_.powershell.source_sha256 -cne (Get-ShowcaseScriptHash (Resolve-ShowcasePath $repoRoot $_.powershell.source_path))
+})
+if ($changed.Count) {
+    if ($Check) { throw "These PowerShell walkthroughs changed after their document was written: $($changed.id -join ', '). Run Sync-ShowcaseWalkthroughs.ps1." }
+    # The build publishes both files, updates the evidence and runs this script again.
+    & (Join-Path $PSScriptRoot 'Build-ShowcasePowerShell.ps1') -ExampleId $changed.id
+    return
+}
+
 $cards = @($catalog.cards | Where-Object walkthrough_url)
 $sources = [ordered]@{}
 $browserCatalog = Get-Content -LiteralPath (Join-Path $websiteRoot 'data/browser_tools.json') -Raw | ConvertFrom-Json -Depth 40
