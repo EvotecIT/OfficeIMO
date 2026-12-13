@@ -2,41 +2,42 @@ using OfficeIMO.PowerPoint;
 
 namespace OfficeIMO.Examples.Showcase.Workflows;
 
-/// <summary>Creates a short question-and-answer deck from structured training content.</summary>
+/// <summary>Builds a short training deck with a question, its answer and a team exercise.</summary>
 internal static class TrainingQuiz {
     internal static void Create(string folder) {
-        using PowerPointDocument deck = PowerPointDocument.Create(Path.Combine(folder, "example.pptx"));
-        AddSlide("What should happen first?",
-            "A user reports that a shared service is unavailable.",
-            new[] { "A / Restart every component", "B / Confirm impact and name the incident owner", "C / Wait for more reports" },
-            "DISCUSS / 60 SECONDS", "EAF1FB");
-        AddSlide("Confirm impact. Establish ownership.",
-            "The incident owner coordinates the response and keeps communication consistent.",
-            new[] { "Identify who and what is affected.", "Record the time and the observed symptoms.", "Choose the next check before making changes." },
-            "ANSWER / B", "E7F6ED");
-        AddSlide("Put the lesson into practice",
-            "Use a recent example from your own service.",
-            new[] { "Who would take ownership?", "Where would you record impact?", "How would the team communicate updates?" },
-            "TEAM EXERCISE / 5 MINUTES", "F7EEDC");
-        deck.Save();
+        // The plan holds the content; the theme and the brief decide how each slide is laid out.
+        PowerPointDeckPlan plan = new PowerPointDeckPlan()
+            .Add(new PowerPointContentPlanSlide("What should happen first?", [
+                new PowerPointLayoutCard("Restart everything", items: ["Bring every component back up", "See what still fails", "Tell users once it works again"]),
+                new PowerPointLayoutCard("Confirm impact", items: ["Find out who is affected", "Name the incident owner", "Write down the first observations"]),
+                new PowerPointLayoutCard("Wait for reports", items: ["Leave the service as it is", "Count the tickets that arrive", "Act when a pattern appears"])
+            ], subtitle: "A shared service is unavailable. Discuss for 60 seconds.") {
+                Notes = "Take one argument for each answer before moving on."
+            })
+            .Add(new PowerPointContentPlanSlide("Answer 2: confirm impact first", [
+                new PowerPointLayoutStep("Scope", "Identify who and what is affected."),
+                new PowerPointLayoutStep("Record", "Note the time and the observed symptoms."),
+                new PowerPointLayoutStep("Check", "Choose the next check before making changes.")
+            ], subtitle: "One owner coordinates the response") {
+                Notes = "Restarting first destroys evidence. Waiting leaves users without an update."
+            })
+            .Add(new PowerPointContentPlanSlide("Put it into practice", [
+                new PowerPointLayoutColumn("Discuss", [new PowerPointLayoutList(["Who would take ownership?", "Where would you record the impact?", "How would the team communicate updates?"])]),
+                new PowerPointLayoutColumn("Write down", [new PowerPointLayoutList(["The owner and a deputy", "The first message to users", "The time of the next update"])])
+            ], subtitle: "Five minutes, with a recent example from your own service") {
+                Notes = "Ask two teams to share their answers."
+            });
 
-        void AddSlide(string title, string description, string[] points, string label, string fill) {
-            PowerPointSlide slide = deck.AddSlide();
-            slide.AddRectangle(OfficeIMO.OfficeLength.Centimeters(0), OfficeIMO.OfficeLength.Centimeters(0), OfficeIMO.OfficeLength.Centimeters(33.866), OfficeIMO.OfficeLength.Centimeters(19.05), "Background").Fill(OfficeColor.Parse(fill)).Stroke(OfficeColor.Parse(fill), global::OfficeIMO.OfficeLength.Points(0));
-            var eyebrow = slide.AddTextBox(label,global::OfficeIMO.OfficeLength.Centimeters(1.6),global::OfficeIMO.OfficeLength.Centimeters(1.2),global::OfficeIMO.OfficeLength.Centimeters(29),global::OfficeIMO.OfficeLength.Centimeters(1));
-            eyebrow.FontSize = global::OfficeIMO.OfficeLength.Points(15);
-            eyebrow.Color = OfficeColor.Parse("526179");
-            var heading = slide.AddTextBox(title,global::OfficeIMO.OfficeLength.Centimeters(1.6),global::OfficeIMO.OfficeLength.Centimeters(3),global::OfficeIMO.OfficeLength.Centimeters(29),global::OfficeIMO.OfficeLength.Centimeters(2.3));
-            heading.FontSize = global::OfficeIMO.OfficeLength.Points(32);
-            heading.Color = OfficeColor.Parse("17365D");
-            var introduction = slide.AddTextBox(description,global::OfficeIMO.OfficeLength.Centimeters(1.6),global::OfficeIMO.OfficeLength.Centimeters(5.8),global::OfficeIMO.OfficeLength.Centimeters(29),global::OfficeIMO.OfficeLength.Centimeters(2));
-            introduction.FontSize = global::OfficeIMO.OfficeLength.Points(21);
-            introduction.Color = OfficeColor.Parse("526179");
-            for (int index = 0; index < points.Length; index++) {
-                var point = slide.AddTextBox(points[index],global::OfficeIMO.OfficeLength.Centimeters(2.2),global::OfficeIMO.OfficeLength.Centimeters(8.6 + index * 2.2),global::OfficeIMO.OfficeLength.Centimeters(28),global::OfficeIMO.OfficeLength.Centimeters(1.7));
-                point.FontSize = global::OfficeIMO.OfficeLength.Points(23);
-                point.Color = OfficeColor.Parse("17365D");
-            }
-        }
+        PowerPointDesignBrief brief = PowerPointDesignBrief
+            .FromBrand(OfficeTheme.Modern.Palette.Accent1.ToRgbHex(), "document", "training workshop")
+            .WithIdentity(eyebrow: "Incident training");
+        PowerPointCompositionOptions options = PowerPointCompositionOptions.FromDesign(brief.CreateDesign());
+        options.ApplyTheme = false;
+
+        using PowerPointDocument deck = PowerPointDocument.Create(
+            Path.Combine(folder, "example.pptx"), new PowerPointCreateOptions { Theme = OfficeTheme.Modern });
+        deck.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
+        deck.Compose(plan, options);
+        deck.Save();
     }
 }

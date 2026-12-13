@@ -20,6 +20,7 @@ internal static class ApprovalSwimlane {
                 .Flow("submit", "check", "request").Flow("check", "approve")
                 .Exception("approve", "revise", "revise").Handoff("approve", "order", "yes")
                 .Flow("revise", "check", "resubmit").Flow("order", "receive"));
+        document.Pages[0].FitToContent(0.4, 0.4);
         document.Save();
     }
 }

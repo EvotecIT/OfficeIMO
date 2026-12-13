@@ -25,32 +25,40 @@ Headers, footers, page size, margins, and orientation belong to a section, and e
 
 Headers and footers take the same paragraph API as the document body.
 
+<figure class="imo-docs-result"><a href="/images/docs/word-headers-footers.webp" data-pf-media><img src="/images/docs/word-headers-footers.webp" alt="A page with a right-aligned header, two short sections and a footer" width="623" height="1090" loading="lazy" decoding="async" /></a><figcaption>The header and footer repeat on every page of the section.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: word-headers-footers headers.docx -->
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Word;
 
-using WordDocument document = WordDocument.Create("headers.docx");
+using WordDocument document = WordDocument.Create("headers.docx", new WordCreateOptions { Theme = OfficeTheme.Modern });
+document.PageSetup.Size.PageSize = WordPageSize.A5;
 
 WordParagraph header = document.PageSetup.Header.AddParagraph("Contoso - Confidential");
 header.ParagraphAlignment = WordParagraphAlignment.Right;
 header.FontSize = OfficeLength.Points(9);
 
-document.PageSetup.Footer.AddParagraph("Printed " + DateTime.Today.ToString("yyyy-MM-dd"));
+document.PageSetup.Footer.AddParagraph("Facilities, version 2.1");
 
-document.AddParagraph("Body text.");
+document.AddParagraph("Visitor policy").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("Visitors sign in at reception and wear a badge for the whole visit. The host meets them at the desk and stays with them in restricted areas.");
+document.AddParagraph("After the visit").Style = WordParagraphStyles.Heading2;
+document.AddParagraph("Return the badge and sign out. Report a lost badge to Facilities the same day.");
 document.Save();
 ```
 
 ### PowerShell
 
 ```powershell
-New-OfficeWord -Path .\headers.docx {
+New-OfficeWord -Path .\headers.docx -Theme Modern {
     Add-OfficeWordSection {
         Add-OfficeWordHeader { Add-OfficeWordParagraph -Text 'Contoso - Confidential' -Alignment Right }
-        Add-OfficeWordFooter { Add-OfficeWordParagraph -Text 'Internal use only' }
-        Add-OfficeWordParagraph -Text 'Body text.'
+        Add-OfficeWordFooter { Add-OfficeWordParagraph -Text 'Facilities, version 2.1' }
+        Add-OfficeWordHeading 'Visitor policy'
+        Add-OfficeWordParagraph -Text 'Visitors sign in at reception and wear a badge for the whole visit.'
     }
 }
 ```

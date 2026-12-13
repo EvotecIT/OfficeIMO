@@ -4,9 +4,12 @@
 
 .DESCRIPTION
     Extracts every ```csharp block from Website/content/docs (or -Path), finds the
-    OfficeIMO projects the blocks import, builds them once, and compiles each block
+    OfficeIMO projects the blocks import and the pages install, builds them once, and compiles each block
     on its own with Roslyn. A block that uses a type or member that does not exist
     fails with the file and line of the error.
+
+    A block marked <!-- docs-picture: <id> <file> --> also runs, because the page shows a
+    picture of the file it writes. Build/Update-DocsPictures.ps1 renders those pictures.
 
     Blocks compile as standalone programs with the SDK's implicit usings. Put
     <!-- docs-check: skip --> on the line before a fence that is deliberately partial.
@@ -43,6 +46,10 @@ $namespaces = [System.Collections.Generic.HashSet[string]]::new()
 foreach ($folder in $Path) {
     foreach ($file in Get-ChildItem -LiteralPath $folder -Filter '*.md' -Recurse -File) {
         foreach ($match in [regex]::Matches((Get-Content -LiteralPath $file.FullName -Raw), '(?m)^\s*using\s+(?:static\s+)?(OfficeIMO(?:\.[A-Za-z0-9]+)*)\s*;')) {
+            [void] $namespaces.Add($match.Groups[1].Value)
+        }
+        # Some packages extend a namespace another package owns, so the install line names them.
+        foreach ($match in [regex]::Matches((Get-Content -LiteralPath $file.FullName -Raw), '(?m)^\s*dotnet add package (OfficeIMO(?:\.[A-Za-z0-9]+)*)')) {
             [void] $namespaces.Add($match.Groups[1].Value)
         }
     }
@@ -96,8 +103,8 @@ try {
     dotnet build $projectFile -c $Configuration -nologo -v:q -p:TreatWarningsAsErrors=false | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Building the documentation example host failed (exit code $LASTEXITCODE)." }
     $exe = Join-Path $WorkRoot "bin/$Configuration/net10.0/DocsExamples.dll"
-    dotnet $exe @Path
-    if ($LASTEXITCODE -ne 0) { throw 'One or more documentation C# examples do not compile against the current source.' }
+    dotnet $exe (Join-Path $WorkRoot 'pictures') @Path
+    if ($LASTEXITCODE -ne 0) { throw 'One or more documentation C# examples do not compile or run against the current source.' }
 } finally {
     Pop-Location
 }

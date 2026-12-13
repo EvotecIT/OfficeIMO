@@ -105,6 +105,8 @@ The same input gives the same bytes on Windows, macOS and Linux and on every tar
 ## Read TAR and gzip
 
 ```csharp
+using OfficeIMO.Archives;
+
 using var archive = ArchiveReader.Open("site.tar.gz");
 Console.WriteLine(archive.Format); // Tar+GZip
 foreach (ArchiveEntry entry in archive.Entries)
@@ -118,6 +120,9 @@ ustar, pax, GNU long names and base-256 numbers and v7 headers are read with eve
 `ArchiveReader.Enumerate(stream)` reads an archive forward. A plain TAR stream is read as it arrives, one member at a time, so a TAR of any size streams in bounded memory; other formats are staged in private storage first.
 
 ```csharp
+using OfficeIMO.Archives;
+
+using Stream input = File.OpenRead("site.tar");
 foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(input)) {
     if (item.Entry.Kind != ArchiveEntryKind.File) continue;
     using Stream content = item.OpenRead(); // valid until the enumeration moves on
@@ -128,6 +133,8 @@ foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(input)) {
 ## Compress and decompress single streams
 
 ```csharp
+using OfficeIMO.Archives;
+
 using (var source = File.OpenRead("data.csv"))
 using (var target = File.Create("data.csv.gz"))
     ArchiveCodec.Compress(source, target, ArchiveCompression.GZip, new ArchiveCompressionOptions { FileName = "data.csv" });
@@ -144,11 +151,11 @@ using (var target = File.Create("logs")) {
 ## Edit an archive in place
 
 ```csharp
-using System.Linq;
+using OfficeIMO.Archives;
 
 ArchiveEditor.Update("bundle.zip", edits => {
     edits.Rename(edits.Names.ToList().IndexOf("old-name.txt"), "notes.txt");
-    edits.Add(ArchiveWriteEntry.File("manifest.txt", manifestBytes));
+    edits.Add(ArchiveWriteEntry.File("manifest.txt", File.ReadAllBytes("manifest.txt")));
 });
 ```
 
@@ -161,6 +168,11 @@ ArchiveEditor.Update("bundle.zip", edits => {
 By default an archive above 512 MiB is refused before it is read. A member above 128 MiB is skipped with a warning and the rest are read; once the selected members reach 512 MiB, a ZIP stops with a warning and any other archive ends the read. 7z, CAB and MSI check those member limits per folder while listing, so there a member over the limit ends the read. Each read also has a cumulative operation budget (1 GiB of input, 1 GiB selected, 2 GiB decoded, 4 GiB of decompression work, where a ZIP member costs its compressed bytes plus twice its decoded bytes), and exhausting it ends the read with `ReaderResourceLimitException`. To read a 1 GB ZIP, raise all three for archives you trust:
 
 ```csharp
+using OfficeIMO.Archives;
+using OfficeIMO.Reader;
+using OfficeIMO.Reader.All;
+using OfficeIMO.Reader.Archives;
+
 const long GiB = 1024L * 1024 * 1024;
 var reader = new OfficeDocumentReaderBuilder()
     .AddAllOfficeIMOHandlers(new ReaderAllOptions {

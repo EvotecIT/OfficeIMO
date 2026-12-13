@@ -147,7 +147,7 @@ officeimo html render saved-page.mhtml --profile screen-full-page --encoder png 
 
 ## Convert a zipped website to PDF
 
-`HtmlSiteBundle` selects `index.html` (or the single HTML entry) unless you name one in `EntryPath`. It checks entry counts, decoded sizes, compression ratios and checksums, and rejects path traversal. Archive images, CSS and fonts are used only when `ResourcePolicy.AllowEmbeddedPackageResources` is on.
+`HtmlSiteBundle` selects `index.html` (or the single HTML entry) unless you name one in `EntryPath`. It checks entry counts, decoded sizes, compression ratios and checksums, and rejects path traversal. Archive images, CSS and fonts are used only when `PdfOptions.ResourcePolicy.AllowEmbeddedPackageResources` is on.
 
 ### C#
 

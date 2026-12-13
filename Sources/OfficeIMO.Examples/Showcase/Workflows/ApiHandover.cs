@@ -7,7 +7,7 @@ internal static class ApiHandover {
     internal static void Create(string folder) {
         MarkdownDocument document = MarkdownDocument.Create()
             .H1("Request API handover")
-            .Paragraph("A sample integration guide for the fictional Northwind request service.")
+            .Paragraph("How to create a request in the Northwind request service, read the answer and handle a refusal.")
             .H2("Create a request")
             .Paragraph("Send a title, category, and requester reference. The service returns the request identifier and initial status.")
             .Code("http", "POST /requests\nContent-Type: application/json\n\n{\n  \"title\": \"Prepare a new workspace\",\n  \"category\": \"equipment\",\n  \"requester\": \"team-delivery\"\n}")
@@ -19,7 +19,7 @@ internal static class ApiHandover {
             .H2("Read the response")
             .Code("json", "{\n  \"id\": \"REQ-1042\",\n  \"status\": \"submitted\"\n}")
             .Callout("note", "Integration checklist",
-                "Agree authentication, retry behavior, validation errors, and rate limits with the service owner. The payloads here describe a fictional API.")
+                "Agree authentication, retry behavior, validation errors, and rate limits with the service owner.")
             .H2("Support handover")
             .Paragraph("Record the integration owner, an escalation route, and a representative successful request before enabling a production caller.")
             .H2("Handle an unsuccessful request")

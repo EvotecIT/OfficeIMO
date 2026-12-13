@@ -26,23 +26,37 @@ The guides in this section cover each part of a document: text and paragraphs, t
 
 ## Create a document
 
+<figure class="imo-docs-result"><a href="/images/docs/word-create.webp" data-pf-media><img src="/images/docs/word-create.webp" alt="A welcome letter with a title, subtitle, heading, paragraph and bulleted list" width="801" height="422" loading="lazy" decoding="async" /></a><figcaption>The document this code writes. The Modern theme sets the fonts, colors and spacing.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: word-create welcome.docx -->
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Word;
 
-using WordDocument document = WordDocument.Create("welcome.docx");
-document.AddParagraph("Welcome").Style = WordParagraphStyles.Heading1;
-document.AddParagraph("This document was generated with OfficeIMO.Word.");
+using WordDocument document = WordDocument.Create("welcome.docx", new WordCreateOptions { Theme = OfficeTheme.Modern });
+document.AddParagraph("Welcome to the team").Style = WordParagraphStyles.Title;
+document.AddParagraph("Your first week at Northwind").Style = WordParagraphStyles.Subtitle;
+document.AddParagraph("Day one").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("Collect your laptop at reception, then meet your buddy for a tour of the office.");
+WordList list = document.AddListBulleted();
+list.AddItem("Sign in and set up your password manager");
+list.AddItem("Read the team handbook");
+list.AddItem("Book your introduction with the service desk");
 document.Save();
 ```
 
 ### PowerShell
 
 ```powershell
-New-OfficeWord -Path .\welcome.docx {
-    Add-OfficeWordHeading 'Welcome'
-    Add-OfficeWordParagraph -Text 'This document was generated with PSWriteOffice.'
+New-OfficeWord -Path .\welcome.docx -Theme Modern {
+    Add-OfficeWordParagraph -Text 'Welcome to the team' -Style Title
+    Add-OfficeWordParagraph -Text 'Your first week at Northwind' -Style Subtitle
+    Add-OfficeWordHeading 'Day one'
+    Add-OfficeWordParagraph -Text 'Collect your laptop at reception, then meet your buddy for a tour of the office.'
+    Add-OfficeWordList -Items 'Sign in and set up your password manager',
+        'Read the team handbook', 'Book your introduction with the service desk'
 }
 ```
 

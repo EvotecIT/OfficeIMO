@@ -94,6 +94,7 @@ document.Save();
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Yaml;
 
 using YamlDocument values = YamlDocument.Load("values.yaml");

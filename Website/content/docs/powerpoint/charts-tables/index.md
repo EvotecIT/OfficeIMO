@@ -26,18 +26,21 @@ Each public property becomes a column. The callback controls header text and col
 
 ### C#
 
+<figure class="imo-docs-result"><a href="/images/docs/powerpoint-table.webp" data-pf-media><img src="/images/docs/powerpoint-table.webp" alt="A Sales by product slide with a table of quarterly units" width="1280" height="720" loading="lazy" decoding="async" /></a><figcaption>Property names become the header row.</figcaption></figure>
+
+<!-- docs-picture: powerpoint-table sales.pptx -->
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Data;
 using OfficeIMO.PowerPoint;
 
 ProductSales[] rows = [
-    new("Alpha", 12, 15, 18, 20),
-    new("Beta", 9, 11, 13, 14),
-    new("Gamma", 6, 9, 12, 16)
+    new("Docking station", 120, 154, 181, 203),
+    new("Headset", 92, 110, 134, 141),
+    new("Monitor arm", 64, 91, 122, 160)
 ];
 
-using PowerPointDocument presentation = PowerPointDocument.Create("sales.pptx");
+using PowerPointDocument presentation = PowerPointDocument.Create("sales.pptx", new PowerPointCreateOptions { Theme = OfficeTheme.Modern });
 PowerPointSlide slide = presentation.AddSlide();
 slide.AddTitle("Sales by product");
 
@@ -47,9 +50,11 @@ PowerPointTable table = slide.AddTable(rows,
         options.PinFirst(nameof(ProductSales.Product));
     },
     includeHeaders: true,
-    left: OfficeLength.Centimeters(2), top: OfficeLength.Centimeters(4),
-    width: OfficeLength.Centimeters(22), height: OfficeLength.Centimeters(5));
+    left: OfficeLength.Centimeters(2), top: OfficeLength.Centimeters(4.5),
+    width: OfficeLength.Centimeters(29.8), height: OfficeLength.Centimeters(8));
 table.ColumnWidthsEvenly();
+foreach (PowerPointTableCell cell in table.Rows.SelectMany(row => row.Cells)) cell.FontSize = OfficeLength.Points(20);
+foreach (PowerPointTableCell cell in table.Rows[0].Cells) cell.Color = OfficeColor.White;
 
 presentation.Save();
 
@@ -151,25 +156,28 @@ record Device(string Name, string State);
 
 ### C#
 
+<figure class="imo-docs-result"><a href="/images/docs/powerpoint-chart.webp" data-pf-media><img src="/images/docs/powerpoint-chart.webp" alt="A Quarterly performance slide with a clustered column chart" width="1280" height="720" loading="lazy" decoding="async" /></a><figcaption>The chart keeps its data sheet, so PowerPoint can edit it.</figcaption></figure>
+
+<!-- docs-picture: powerpoint-chart chart.pptx -->
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 
-string[] products = ["Alpha", "Beta", "Gamma"];
+string[] products = ["Docking station", "Headset", "Monitor arm"];
 var data = new OfficeChartData(products, new[] {
-    new OfficeSeries("Q1", new double[] { 12, 9, 6 }),
-    new OfficeSeries("Q2", new double[] { 15, 11, 9 }),
-    new OfficeSeries("Q3", new double[] { 18, 13, 12 })
+    new OfficeSeries("Q1", new double[] { 120, 92, 64 }),
+    new OfficeSeries("Q2", new double[] { 154, 110, 91 }),
+    new OfficeSeries("Q3", new double[] { 181, 134, 122 })
 });
 
-using PowerPointDocument presentation = PowerPointDocument.Create("chart.pptx");
+using PowerPointDocument presentation = PowerPointDocument.Create("chart.pptx", new PowerPointCreateOptions { Theme = OfficeTheme.Modern });
 PowerPointSlide slide = presentation.AddSlide();
 slide.AddTitle("Quarterly performance");
 
 slide.AddChart(OfficeChartType.ColumnClustered, data, new PowerPointChartOptions {
-    Left = OfficeLength.Centimeters(2), Top = OfficeLength.Centimeters(4),
-    Width = OfficeLength.Centimeters(22), Height = OfficeLength.Centimeters(11),
+    Left = OfficeLength.Centimeters(2), Top = OfficeLength.Centimeters(4.2),
+    Width = OfficeLength.Centimeters(29.8), Height = OfficeLength.Centimeters(13.5),
     Title = "Units sold"
 });
 
