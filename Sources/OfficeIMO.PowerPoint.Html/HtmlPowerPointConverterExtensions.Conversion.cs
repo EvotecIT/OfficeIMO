@@ -35,7 +35,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         HtmlPowerPointExportOptions effective = HtmlPowerPointExportOptions.CreateEffective(options);
         using PptCore.PowerPointDocument value = document.ToPowerPoint(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, value.ToBytes(), effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.ToBytes(new PowerPointSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
     }
 
     /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
@@ -44,7 +44,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         ArgumentNullException.ThrowIfNull(stream);
         HtmlPowerPointExportOptions effective = HtmlPowerPointExportOptions.CreateEffective(options);
         using PptCore.PowerPointDocument value = document.ToPowerPoint(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, value.ToBytes(), effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Encode(report, () => value.ToBytes(new PowerPointSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the converted output to a path and returns the conversion report.</summary>
@@ -55,7 +55,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         HtmlPowerPointExportOptions effective = HtmlPowerPointExportOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
             using PptCore.PowerPointDocument value = document.ToPowerPoint(effective, out OfficeConversionReport converted, cancellationToken);
-            return (value.ToBytes(), converted);
+            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes(new PowerPointSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), converted);
         }, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
@@ -68,7 +68,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         HtmlPowerPointExportOptions effective = HtmlPowerPointExportOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
             using PptCore.PowerPointDocument value = document.ToPowerPoint(effective, out OfficeConversionReport converted, cancellationToken);
-            return (value.ToBytes(), converted);
+            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes(new PowerPointSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), converted);
         }, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }

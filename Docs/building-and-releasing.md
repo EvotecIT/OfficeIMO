@@ -340,3 +340,19 @@ Keep `/api/powershell/`, `/docs/pswriteoffice/`, and `/powershell/` as
 the public routes. Update compiled cmdlet help and the module's maintained guide
 sources, then run the website pipeline; do not hand-edit generated command pages
 or API metadata.
+
+Two committed copies of that output are release snapshots:
+`PowerShell/PSWriteOffice/WebsiteArtifacts` with `Docs/Generated`, which the
+Evotec website imports, and `Website/data/apidocs/powershell` with
+`Website/content/docs/pswriteoffice`, which speeds up the site build when the
+module is unchanged. Pull requests leave both alone, because the site build
+exports the current commands itself. Refresh them once when preparing a release,
+committing the first result before running the second script:
+
+```powershell
+./PowerShell/PSWriteOffice/Build/Export-WebsiteArtifacts.ps1
+./Website/scripts/Sync-PSWriteOfficeApiDocs.ps1 -SiteRoot ./Website
+```
+
+`Website/scripts/Build-ApiCrossLinks.ps1` writes `Website/data/api_links.json` and
+`Website/data/apidocs/related/` during the site build. Git ignores them.

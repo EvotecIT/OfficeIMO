@@ -1,0 +1,145 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.0",
+  "id": "project",
+  "title": "Microsoft Project",
+  "packages": ["OfficeIMO.Project"],
+  "entries": [
+    {
+      "id": "project-save-options",
+      "title": "Project save loss policy",
+      "action": "change",
+      "old": ["ProjectSaveOptions.AllowLoss", "ProjectSaveOptionsFluent.AllowLoss"],
+      "replacement": "Use OfficeLossPolicy from the OfficeIMO namespace. Replace AllowLoss = true with LossPolicy = OfficeLossPolicy.Report and AllowLoss = false with the default OfficeLossPolicy.Fail. Replace .AllowLoss() with .LossPolicy(OfficeLossPolicy.Report). AssessSave returns diagnostics before a save. Errors still prevent writing. FileConflict and MaxOutputBytes are inherited and keep their defaults of Replace and 128 MiB. Recompile existing consumers.",
+      "example": {
+        "language": "csharp",
+        "before": "var options = new ProjectSaveOptions { AllowLoss = true };",
+        "after": "var options = new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report };"
+      }
+    },
+    {
+      "id": "project-set-methods",
+      "title": "Project `Set...` methods",
+      "action": "rename",
+      "replacement": "Use the property name for fluent task and resource updates. For example, write `task.Name(\"Build\").Duration(ProjectDuration.WorkingDays(5)).Notes(\"Estimate\").Alias(\"build\")`. `calendar.SetWorkingDay(...)`, `workWeek.SetWorkingDay(...)`, `document.SetCustomFieldLookupValue(...)` and `document.SetOutlineCodeValue(...)` keep their names.",
+      "renames": [
+        {
+          "old": "ProjectTask.SetName(...)",
+          "new": "ProjectTask.Name(...)"
+        },
+        {
+          "old": "ProjectTask.SetDuration(...)",
+          "new": "ProjectTask.Duration(...)"
+        },
+        {
+          "old": "ProjectTask.SetNotes(...)",
+          "new": "ProjectTask.Notes(...)"
+        },
+        {
+          "old": "ProjectTask.SetAlias(...)",
+          "new": "ProjectTask.Alias(...)"
+        },
+        {
+          "old": "ProjectTask.SetWork(...)",
+          "new": "ProjectTask.Work(...)"
+        },
+        {
+          "old": "ProjectTask.SetDates(...)",
+          "new": "ProjectTask.Dates(...)"
+        },
+        {
+          "old": "ProjectTask.SetManual(...)",
+          "new": "ProjectTask.Manual(...)"
+        },
+        {
+          "old": "ProjectTask.SetMilestone(...)",
+          "new": "ProjectTask.Milestone(...)"
+        },
+        {
+          "old": "ProjectTask.SetCalendar(...)",
+          "new": "ProjectTask.Calendar(...)"
+        },
+        {
+          "old": "ProjectResource.SetStandardRate(...)",
+          "new": "ProjectResource.StandardRate(...)"
+        },
+        {
+          "old": "ProjectResource.SetMaxUnits(...)",
+          "new": "ProjectResource.MaxUnits(...)"
+        },
+        {
+          "old": "ProjectResource.SetMaterial(...)",
+          "new": "ProjectResource.Material(...)"
+        },
+        {
+          "old": "ProjectResource.SetCalendar(...)",
+          "new": "ProjectResource.Calendar(...)"
+        }
+      ]
+    },
+    {
+      "id": "project-preview-snapshot",
+      "title": "Schedule previews",
+      "action": "change",
+      "old": ["ProjectDependencyLagSchedule"],
+      "replacement": "Use `ProjectScheduleSnapshot` for the before and after results of `PreviewDependencyLag` and `PreviewScenario`. The native milestone lag preview still omits costs."
+    },
+    {
+      "id": "project-view-render",
+      "title": "Project view rendering",
+      "action": "change",
+      "old": ["ProjectView.Render(CancellationToken)"],
+      "replacement": "Use `view.Render(cancellationToken: token)` when passing only a cancellation token. Use `view.Render()` for the managed profile or `view.Render(profile, token)` for a specific profile."
+    },
+    {
+      "id": "project-custom-field-values",
+      "title": "Task and resource custom fields",
+      "action": "change",
+      "old": ["ProjectTask.SetText", "ProjectDocument.GetCustomFieldLookupTable"],
+      "replacement": "Use `project.SetCustomFieldValue(entity, definition, value)` with a task or resource and its field definition. The value uses the field’s stored text representation. This clears a previous lookup selection. Use `SetCustomFieldLookupValue` for restricted fields. Formula fields are calculated. Replace `project.GetCustomFieldLookupTable(definition)` with `definition.GetLookupTable()`. Assigning raw text to a restricted shared lookup now fails before it can clear the selection.",
+      "example": {
+        "language": "csharp",
+        "before": "task.SetText(\"188743731\", \"Engineering\");",
+        "after": "var definition = project.CustomFields.Single(f => f.FieldId == \"188743731\");\nproject.SetCustomFieldValue(task, definition, \"Engineering\");"
+      }
+    },
+    {
+      "id": "project-path-dates",
+      "title": "Task dates in finish-based schedules",
+      "action": "change",
+      "replacement": "When scheduling from the finish, an explicit `ProjectConstraintType.AsSoonAsPossible` now selects early dates. For tasks intended to use late dates, set `AsLateAsPossible` or leave the constraint unset. Recalculate before comparing slack. Check `Settings.MultipleCriticalPaths` and `Settings.CriticalSlackLimitDays` on imported XML or MPP14 schedules because these settings affect which tasks are critical."
+    },
+    {
+      "id": "project-calculated-defaults",
+      "title": "Defaults on newly calculated schedules",
+      "action": "change",
+      "replacement": "When applying an assignment calculation to a new plan, OfficeIMO fills missing display IDs in outline and resource order, sets absent task and resource flags to their scheduling defaults and assigns zero working-day lag where neither a duration nor a percentage was specified. Set explicit values before recalculation if your plan requires different values. Loaded documents retain their original missing values. Recompile calls to `NormalizeDisplayIds()` for its new optional parameter. Pass `overwriteExplicit: false` to preserve explicit IDs when adding rows. The PowerShell task and resource add commands use this mode. Call `$project.NormalizeDisplayIds()` to renumber the whole document intentionally."
+    },
+    {
+      "id": "project-forward-references",
+      "title": "Forward references",
+      "action": "change",
+      "old": ["ProjectDocument.End"],
+      "replacement": "Replace `project.End()` with `project.ResolveReferences()` after queuing dependencies or assignments by alias. Saving with unresolved references now fails. Use `project.DiscardPendingReferences()` to cancel pending links and assignments without undoing other changes."
+    },
+    {
+      "id": "project-clone",
+      "title": "Project clone options",
+      "action": "change",
+      "old": ["ProjectDocument.Clone"],
+      "replacement": "Pass save options, load options, then cancellation. Replace `project.Clone(save, token, load)` with `project.Clone(save, load, token)`. If you only supplied the token after save options, use `project.Clone(save, cancellationToken: token)`. Calls using only named arguments, no arguments or a single save options object stay the same."
+    },
+    {
+      "id": "project-diagnostics",
+      "title": "Project diagnostics",
+      "action": "change",
+      "old": ["ProjectReport.NativeDiagnostics", "ProjectDiagnostic", "ProjectDiagnosticSeverity"],
+      "replacement": "Use `ProjectReport.Diagnostics` for validation, scheduling and save findings. Read diagnostics also use `OfficeDiagnostic` and `OfficeDiagnosticSeverity` from the `OfficeIMO` namespace. Replace `finding.RepresentsLoss` with `finding.LossKind != OfficeConversionLossKind.None`. Use `report.HasLoss` to check the whole report.",
+      "example": {
+        "language": "csharp",
+        "before": "var errors = project.Validate().NativeDiagnostics.Where(d => d.Severity == ProjectDiagnosticSeverity.Error);",
+        "after": "var errors = project.Validate().Diagnostics.Where(d => d.Severity == OfficeDiagnosticSeverity.Error);"
+      }
+    }
+  ]
+}

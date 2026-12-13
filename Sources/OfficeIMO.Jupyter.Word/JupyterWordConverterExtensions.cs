@@ -68,7 +68,7 @@ public static class JupyterWordConverterExtensions {
         JupyterWordExportOptions effective = JupyterWordExportOptions.CreateEffective(options);
         var converted = await notebook.ToWordAsync(effective, cancellationToken).ConfigureAwait(false);
         using WordDocument word = converted.Value;
-        byte[] bytes = OfficeConversionOutput.Encode(converted.Report, () => word.ToBytes());
+        byte[] bytes = OfficeConversionOutput.Encode(converted.Report, () => word.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes }));
         return await OfficeConversionOutput.SaveAsync(converted.Report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
@@ -78,7 +78,7 @@ public static class JupyterWordConverterExtensions {
         JupyterWordExportOptions effective = JupyterWordExportOptions.CreateEffective(options);
         var converted = await notebook.ToWordAsync(effective, cancellationToken).ConfigureAwait(false);
         using WordDocument word = converted.Value;
-        byte[] bytes = OfficeConversionOutput.Encode(converted.Report, () => word.ToBytes());
+        byte[] bytes = OfficeConversionOutput.Encode(converted.Report, () => word.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes }));
         return await OfficeConversionOutput.SaveAsync(converted.Report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 }

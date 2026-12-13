@@ -22,9 +22,10 @@ public static class JupyterMarkdownConverterExtensions {
     /// <summary>Writes Markdown text, optionally preserving the exact source within Markdown cells.</summary>
     public static string ToMarkdownText(this JupyterDocument notebook, JupyterMarkdownExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
-        using MarkdownDocument projected = Project(notebook, options, preserveSource: options?.PreserveMarkdownSource == true,
-            out report, cancellationToken);
-        return projected.ToMarkdown(options: null, cancellationToken);
+        JupyterMarkdownExportOptions effective = JupyterMarkdownExportOptions.CreateEffective(options);
+        using MarkdownDocument projected = Project(notebook, effective, preserveSource: effective.PreserveMarkdownSource,
+            out OfficeConversionReport source, cancellationToken);
+        return OfficeConversionOutput.CompleteText(projected.ToMarkdown(options: null, cancellationToken), source, effective, null, out report);
     }
 
     /// <summary>Writes UTF-8 Markdown to a caller-owned stream and reports conversion findings.</summary>

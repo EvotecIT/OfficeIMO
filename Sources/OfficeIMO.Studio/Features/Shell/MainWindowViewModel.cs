@@ -200,6 +200,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable 
                 pickPackage: token => FileDialogs.PickFolderAsync(_localizer.GetOrDefault("Conversion.Package.Picker", "Choose an Apple document package"), token),
                 fileDialogs: () => FileDialogs);
             InitializeSavedJobReview();
+            ProjectWorkbench = new ProjectWorkbenchViewModel(() => FileDialogs, _services.Storage, publicationGuard, _localizer);
             InvoiceWorkbench = new InvoiceWorkbenchViewModel(
                 token => FileDialogs.PickOpenFileAsync(_localizer.GetOrDefault("Invoice.ChooseInput", "Choose invoice XML"),
                     new StudioFileType("Invoice XML", ["xml"], "application/xml"), token),
@@ -240,6 +241,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable 
             OcrSession.Readiness = OcrReadiness;
             ConversionWorkbench.PropertyChanged += OnWorkflowPropertyChanged;
             ConversionWorkbench.BatchExport.PropertyChanged += OnWorkflowPropertyChanged;
+            ProjectWorkbench.PropertyChanged += OnWorkflowPropertyChanged;
             InvoiceWorkbench.PropertyChanged += OnWorkflowPropertyChanged;
             BookWorkbench.PropertyChanged += OnWorkflowPropertyChanged;
             OutputWorkbench.PropertyChanged += OnWorkflowPropertyChanged;
@@ -335,7 +337,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable 
     public bool CanCancelOperation => IsWorkspaceBusy || IsOpening || IsFormOcrBusy || (_ownsWorkbenches && AreWorkbenchesBusy);
 
     internal bool AreWorkbenchesBusy => ConversionWorkbench.IsBusy || ConversionWorkbench.BatchExport.IsBusy ||
-                                        OutputWorkbench.IsBusy || DocumentHealth.IsBusy || ProvenanceWorkbench.IsBusy || OcrWorkbench.IsBusy || OcrSession.IsBusy || InvoiceWorkbench.IsBusy || BookWorkbench.IsBusy;
+                                        OutputWorkbench.IsBusy || DocumentHealth.IsBusy || ProvenanceWorkbench.IsBusy || OcrWorkbench.IsBusy || OcrSession.IsBusy || ProjectWorkbench.IsBusy || InvoiceWorkbench.IsBusy || BookWorkbench.IsBusy;
 
     internal string? DocumentPath => _workspace?.Path ?? _session?.Path;
 

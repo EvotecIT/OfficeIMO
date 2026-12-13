@@ -101,7 +101,7 @@ public static partial class WordMarkdownConverterExtensions {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         MarkdownWordExportOptions effective = MarkdownWordExportOptions.CreateEffective(options);
         using WordDocument value = document.ToWord(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.ToBytes()), effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
     }
 
     /// <summary>Saves converted Word content with a completed-stage report.</summary>
@@ -111,7 +111,7 @@ public static partial class WordMarkdownConverterExtensions {
         MarkdownWordExportOptions effective = MarkdownWordExportOptions.CreateEffective(options);
         OfficeConversionResult<WordDocument> converted = await ConvertToWordAsync(document, effective, cancellationToken).ConfigureAwait(false);
         using WordDocument value = converted.Value;
-        byte[] bytes = OfficeConversionOutput.Encode(converted.Report, () => value.ToBytes());
+        byte[] bytes = OfficeConversionOutput.Encode(converted.Report, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes }));
         return await OfficeConversionOutput.SaveAsync(converted.Report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
@@ -120,7 +120,7 @@ public static partial class WordMarkdownConverterExtensions {
         ArgumentNullException.ThrowIfNull(stream);
         MarkdownWordExportOptions effective = MarkdownWordExportOptions.CreateEffective(options);
         using WordDocument value = document.ToWord(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Encode(report, () => value.ToBytes()), effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Encode(report, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
     }
 
     /// <summary>Saves converted Word content with a completed-stage report.</summary>
@@ -130,7 +130,7 @@ public static partial class WordMarkdownConverterExtensions {
         MarkdownWordExportOptions effective = MarkdownWordExportOptions.CreateEffective(options);
         OfficeConversionResult<WordDocument> converted = await ConvertToWordAsync(document, effective, cancellationToken).ConfigureAwait(false);
         using WordDocument value = converted.Value;
-        byte[] bytes = OfficeConversionOutput.Encode(converted.Report, () => value.ToBytes());
+        byte[] bytes = OfficeConversionOutput.Encode(converted.Report, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes }));
         return await OfficeConversionOutput.SaveAsync(converted.Report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
@@ -192,7 +192,7 @@ public static partial class WordMarkdownConverterExtensions {
     private static byte[] EncodeMarkdown(WordDocument document, WordMarkdownExportOptions effective, OfficeConversionAssets assets, out OfficeConversionReport report, CancellationToken cancellationToken) {
         using MarkdownDocument value = ConvertToMarkdown(document, effective, out report, cancellationToken);
         OfficeConversionFailures.Run(report, () => assets.RejectConflicts(effective.FileConflict));
-        return OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output));
+        return OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output, cancellationToken));
     }
 
     private static WordDocument ConvertToWord(MarkdownDocument document, MarkdownWordExportOptions effective, out OfficeConversionReport report, CancellationToken cancellationToken) {

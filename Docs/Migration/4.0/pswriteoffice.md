@@ -154,7 +154,7 @@ Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPo
 
 ## OpenDocument option cmdlets use the shared loss policy
 
-`-LossPolicy` on `New-OfficeWordOpenDocumentOptions`, `New-OfficeExcelOpenDocumentOptions` and `New-OfficePowerPointOpenDocumentOptions` takes `Report` (the default) or `Fail`.
+`-LossPolicy` on `New-OfficeWordOpenDocumentOptions`, `New-OfficeExcelOpenDocumentOptions` and `New-OfficePowerPointOpenDocumentOptions` takes `Report` (the default) or `Fail`. `ThrowOnSkippedOrUnsupported` has no direct replacement: `Fail` also rejects approximations, and with `Report` you can check the `Diagnostics` of the report that the conversion returns.
 
 | Before | After |
 | --- | --- |

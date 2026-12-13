@@ -148,8 +148,9 @@ internal sealed class OfficeBatchPortableSettings {
         JsonSerializer.Serialize(value ?? new T(), type) == JsonSerializer.Serialize(baseline ?? new T(), type);
 }
 
-internal sealed record PortableJupyterPdfSettings(bool IncludeCode, bool IncludeOutputs, bool IncludeExecutionCounts,
-    string? Title, string? Author, bool FailOnLoss) {
+// A saved job may leave out settings, so each parameter carries the default of the options it restores.
+internal sealed record PortableJupyterPdfSettings(bool IncludeCode = true, bool IncludeOutputs = true, bool IncludeExecutionCounts = true,
+    string? Title = null, string? Author = null, bool FailOnLoss = false) {
     internal JupyterPdfExportOptions CreateOptions() {
         var options = new JupyterPdfExportOptions {
             IncludeCode = IncludeCode, IncludeOutputs = IncludeOutputs, IncludeExecutionCounts = IncludeExecutionCounts,
@@ -161,8 +162,8 @@ internal sealed record PortableJupyterPdfSettings(bool IncludeCode, bool Include
     }
 }
 
-internal sealed record PortableJupyterWordSettings(bool IncludeCode, bool IncludeOutputs, bool IncludeExecutionCounts,
-    string? Title, string? Author, bool FailOnLoss) {
+internal sealed record PortableJupyterWordSettings(bool IncludeCode = true, bool IncludeOutputs = true, bool IncludeExecutionCounts = true,
+    string? Title = null, string? Author = null, bool FailOnLoss = false) {
     internal static PortableJupyterWordSettings? Capture(JupyterWordExportOptions? options) {
         if (options == null) return null;
         OfficeBatchPortableSettings.RequireDefaultOutput(options);
@@ -176,8 +177,8 @@ internal sealed record PortableJupyterWordSettings(bool IncludeCode, bool Includ
     };
 }
 
-internal sealed record PortableJupyterMarkdownSettings(bool IncludeCode, bool IncludeOutputs, bool IncludeExecutionCounts,
-    bool PreserveMarkdownSource, string? Title, string? Author, bool FailOnLoss, int MaxImageBytes) {
+internal sealed record PortableJupyterMarkdownSettings(bool IncludeCode = true, bool IncludeOutputs = true, bool IncludeExecutionCounts = true,
+    bool PreserveMarkdownSource = false, string? Title = null, string? Author = null, bool FailOnLoss = false, int MaxImageBytes = 5 * 1024 * 1024) {
     internal static PortableJupyterMarkdownSettings? Capture(JupyterMarkdownExportOptions? options) {
         if (options == null) return null;
         OfficeBatchPortableSettings.RequireDefaultOutput(options);
@@ -192,8 +193,9 @@ internal sealed record PortableJupyterMarkdownSettings(bool IncludeCode, bool In
     };
 }
 
-internal sealed record PortableJupyterHtmlSettings(PortableJupyterMarkdownSettings ProjectionOptions, bool Fragment,
-    OfficeIMO.Markdown.MarkdownHtmlStyle Style, bool IncludeInteractiveWidgets, bool IncludeInteractiveCharts, bool FailOnLoss) {
+internal sealed record PortableJupyterHtmlSettings(PortableJupyterMarkdownSettings? ProjectionOptions = null, bool Fragment = false,
+    OfficeIMO.Markdown.MarkdownHtmlStyle Style = OfficeIMO.Markdown.MarkdownHtmlStyle.Clean, bool IncludeInteractiveWidgets = false,
+    bool IncludeInteractiveCharts = false, bool FailOnLoss = false) {
     internal static PortableJupyterHtmlSettings? Capture(JupyterHtmlExportOptions? options) {
         if (options == null) return null;
         OfficeBatchPortableSettings.RequireDefaultOutput(options);
@@ -204,12 +206,12 @@ internal sealed record PortableJupyterHtmlSettings(PortableJupyterMarkdownSettin
         if (options.HtmlOptions.HasCallerRenderHooks || options.HtmlOptions.ExternalTextResolver != null ||
             !OfficeBatchPortableSettings.Same(options.HtmlOptions, defaults.HtmlOptions, OfficeBatchConfigurationJsonContext.Default.MarkdownHtmlExportOptions))
             throw new NotSupportedException("Saved notebook HTML jobs retain content settings, the shell and the style. Other HTML settings remain execution-only.");
-        return new PortableJupyterHtmlSettings(PortableJupyterMarkdownSettings.Capture(options.ProjectionOptions)!, fragment, style,
+        return new PortableJupyterHtmlSettings(PortableJupyterMarkdownSettings.Capture(options.ProjectionOptions), fragment, style,
             options.IncludeInteractiveWidgets, options.IncludeInteractiveCharts, options.LossPolicy == OfficeLossPolicy.Fail);
     }
 
     internal JupyterHtmlExportOptions CreateOptions() => new JupyterHtmlExportOptions {
-        ProjectionOptions = ProjectionOptions.CreateOptions(),
+        ProjectionOptions = ProjectionOptions?.CreateOptions() ?? new(),
         HtmlOptions = { DocumentOutput = { Shell = Fragment ? OfficeHtmlShell.Fragment : OfficeHtmlShell.Document }, Style = Style },
         IncludeInteractiveWidgets = IncludeInteractiveWidgets, IncludeInteractiveCharts = IncludeInteractiveCharts,
         LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report

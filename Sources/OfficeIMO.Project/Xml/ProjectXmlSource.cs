@@ -14,8 +14,53 @@ internal sealed class ProjectXmlSource {
     internal string NamespaceName => Xml.Root!.Name.NamespaceName;
     internal bool HasOpaqueStructures { get; set; }
     internal bool Capturing { get; set; }
+    internal readonly HashSet<ProjectCalendarException> PartialMirrors = new();
+    internal readonly Dictionary<ProjectCalendarException, List<(XElement Row, int Covered)>> RecurrenceMirrors = new();
     internal readonly Dictionary<ProjectCalendarException, XElement> LegacyCalendarMirrors = new Dictionary<ProjectCalendarException, XElement>();
     internal readonly Dictionary<ProjectWorkingInterval, XElement> LegacyWorkingIntervals = new Dictionary<ProjectWorkingInterval, XElement>();
+    internal bool CanReplaceRecurrence(ProjectCalendarException exception, ProjectCalendarPattern next, out int retain) {
+        retain = 0;
+        if (Element(exception) is not XElement source) return true;
+        if (exception.Pattern == null || LegacyCalendarMirrors.ContainsKey(exception)) return false;
+        if (!exception.PatternReplaced && exception.Owner is ProjectCalendar calendar &&
+            calendar.WeekDays.Any(day => day.Day == null && day.FromDate is DateTime date &&
+                date.Date >= exception.Pattern.Start && date.Date <= exception.Pattern.End && exception.Pattern.Matches(date)))
+            return false;
+        // Project duplicates occurrences into legacy date rows. Remove only fully
+        // recognized rows, never vendor extensions or a partially matched mirror set.
+        bool Plain(XElement node) => node.DescendantsAndSelf().All(e =>
+            e.Name.Namespace == source.Name.Namespace && !e.HasAttributes &&
+            e.Nodes().All(n => n is XElement or XText) &&
+            e.Name.LocalName is "Exception" or "WeekDay" or "DayType" or "DayWorking" or "TimePeriod" or
+                "FromDate" or "ToDate" or "WorkingTimes" or "WorkingTime" or "FromTime" or "ToTime" or
+                "EnteredByOccurrences" or "Occurrences" or "Name" or "Type" or "Period" or "DaysOfWeek" or
+                "MonthDay" or "Month" or "MonthPosition" or "MonthItem");
+        if (!Plain(source)) return false;
+        // The XML writer removes the previous selectors. Never discard an unused selector.
+        if (!int.TryParse(source.Element(source.Name.Namespace + "Type")?.Value, out int type)) return false;
+        if (source.Elements().Any(e => e.Name.LocalName switch {
+            "DaysOfWeek" => type != 6,
+            "MonthDay" => type is not (2 or 4),
+            "MonthPosition" or "MonthItem" => type is not (3 or 5),
+            "Month" => type is not (2 or 3),
+            "Period" => type is 2 or 3,
+            _ => false
+        })) return false;
+        if (!RecurrenceMirrors.TryGetValue(exception, out var rows)) return true;
+        if (PartialMirrors.Contains(exception)) return false;
+        if (rows.All(row => Plain(row.Row))) return true;
+
+        // Keep annotated legacy rows only as a complete prefix, with identical dates and hours.
+        var prior = exception.Pattern;
+        if (exception.IsRotationEdited || next.Start != prior.Start || next.Type != prior.Type ||
+            next.Period != prior.Period || next.Mask != prior.Mask || next.Month != prior.Month ||
+            next.Day != prior.Day || next.Position != prior.Position || next.Item != prior.Item) return false;
+        int last = rows.FindIndex(row => row.Covered == next.Count);
+        if (last < 0 || !rows.Skip(last + 1).All(row => Plain(row.Row))) return false;
+        retain = last + 1;
+        return true;
+    }
+
     internal IEnumerable<KeyValuePair<object, XElement>> Elements => _elements;
     internal void Attach(object model, XElement element) => _elements.Add(model, element);
     internal XElement? Element(object model) => _elements.TryGetValue(model, out var element) ? element : null;

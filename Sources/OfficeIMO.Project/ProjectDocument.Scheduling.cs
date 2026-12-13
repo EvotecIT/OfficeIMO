@@ -20,7 +20,7 @@ public sealed partial class ProjectDocument {
     private void ApplyScheduleCore(ProjectScheduleResult result, CancellationToken cancellationToken, Action? additionalUpdates = null) {
         EnsureMutable();
         ArgumentNullException.ThrowIfNull(result);
-        if (_batchDepth != 0 || result.Document != this || result.ModelRevision != Revision)
+        if (HasPendingReferences || _batchDepth != 0 || result.Document != this || result.ModelRevision != Revision)
             throw new InvalidOperationException("The schedule belongs to another document or a stale/in-progress revision.");
         result.Report.ThrowIfErrors();
         foreach (var source in result.ExternalSources) source.ValidateCurrent();
@@ -36,7 +36,10 @@ public sealed partial class ProjectDocument {
                 Remaining: ProjectDuration.FromMinutes(t.Calculation.RemainingDuration.Value, t.Duration.Unit, t.Duration.IsElapsed, t.Duration.IsEstimated, scale));
         });
         using (BeginUpdate()) {
-            if (result.CalculatedAssignments) Settings.ExternallyEdited = false;
+            if (result.CalculatedAssignments) {
+                Settings.ExternallyEdited = false;
+                if (HasAuthoredModel || NativeSource?.ReproducedFromDisk == true) ApplyAuthoredDefaults();
+            }
             if (!Settings.ScheduleFromStart.HasValue) Settings.ScheduleFromStart = true;
             foreach (var item in result.Tasks) {
                 var task = TaskIndex[item.TaskUid]; task.Start = item.Start; task.Finish = item.Finish; task.IsCritical = item.IsCritical;
@@ -68,8 +71,31 @@ public sealed partial class ProjectDocument {
                 AreWorkCostTotalsStale = false;
         }
     }
-    /// <summary>Calculates and explicitly applies task dates. Throws before mutation when calculation reports errors.</summary>
+    private bool HasAuthoredModel => Source == null && MpxSource == null &&
+        (NativeSource == null || NativeSource.CanRebuildFromModel);
+
+    // Make the choices used by the calculation explicit on newly authored plans.
+    // Imported nulls and explicitly selected values remain the caller's data.
+    private void ApplyAuthoredDefaults() {
+        AssignDisplayIds(overwrite: false);
+        foreach (var task in AllTasks) {
+            task.IsManual ??= false;
+            task.IsActive ??= true;
+            task.IsNull ??= false;
+            task.IsMilestone ??= false;
+            task.EffortDriven ??= false;
+        }
+        foreach (var resource in Resources) {
+            resource.IsNull ??= false;
+        }
+        foreach (var link in Dependencies)
+            if (!link.Lag.HasValue && !link.LagPercent.HasValue) link.Lag = ProjectDuration.WorkingDays(0);
+    }
+
+    /// <summary>Calculates and applies a schedule, returning the result for the updated revision. Throws before mutation when calculation reports errors.</summary>
     public ProjectScheduleResult Recalculate(ProjectScheduleOptions? options = null, CancellationToken cancellationToken = default) {
-        var result = CalculateSchedule(options, cancellationToken); ApplySchedule(result, cancellationToken); return result;
+        var result = CalculateSchedule(options, cancellationToken);
+        ApplySchedule(result, cancellationToken);
+        return result.ModelRevision == Revision ? result : new ProjectScheduleResult(result);
     }
 }

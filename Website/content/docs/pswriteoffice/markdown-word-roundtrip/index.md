@@ -21,7 +21,7 @@ $report.Diagnostics
 `Convert-OfficeDocument -To Markdown` accepts a Word path or loaded document. Use `New-OfficeWordMarkdownOptions` for image export mode and directory, underline, and highlight output. Those formatting extensions are opt-in because Markdown targets represent them differently.
 
 ```powershell
-$options = New-OfficeWordMarkdownOptions -ImageExportMode Files -ImageDirectory .\Review-Images
+$options = New-OfficeWordMarkdownOptions -ImageExportMode File -ImageDirectory .\Review-Images
 Convert-OfficeDocument -Path .\Review.docx -To Markdown -OutputPath .\Review.md -Options $options
 ```
 

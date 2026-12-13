@@ -93,6 +93,17 @@ public sealed class ConversionPairRoutesTests {
     }
 
     [Fact]
+    public async Task RoutesApplyTheOutputLimitOfTheirConversionOptions() {
+        var settings = new OfficeWorkflowRouteOptions {
+            RtfWord = new() { MaxOutputBytes = 1 }, WordOpenDocument = new() { MaxOutputBytes = 1 }
+        };
+        await Assert.ThrowsAsync<OfficeConversionException>(() =>
+            ConvertFileAsync("rtf-docx", ".rtf", Encoding.ASCII.GetBytes(@"{\rtf1\ansi Marker\par}"), ".docx", settings));
+        await Assert.ThrowsAsync<OfficeConversionException>(() =>
+            ConvertFileAsync("docx-odt", ".docx", CreateOfficeDocument(".docx"), ".odt", settings));
+    }
+
+    [Fact]
     public async Task WordRtfPairUsesNativeWordSaveAndRtfReadContracts() {
         var (rtf, _) = await ConvertFileAsync("docx-rtf", ".docx", CreateOfficeDocument(".docx"), ".rtf");
         var (word, _) = await ConvertFileAsync("rtf-docx", ".rtf", rtf, ".docx");

@@ -2,9 +2,26 @@ namespace OfficeIMO.Project.Tests;
 
 public class LifecycleContracts {
     [Fact]
+    public void ForwardOnlyInventoryPreservesOwnershipAndEnforcesByteLimit() {
+        var bytes = File.ReadAllBytes(ProjectNativeTests.Fixture("delivery.mpp"));
+        using var input = new ForwardStream(bytes);
+        var inventory = ProjectNativeInfo.Read(input);
+        Assert.True(input.CanRead);
+        Assert.Equal("MPP14", inventory.Generation);
+        using var shortBudget = new ForwardStream(bytes);
+        var limits = ProjectLoadOptions.UntrustedDefaults;
+        limits.MaxInputBytes = bytes.Length - 1;
+        Assert.Throws<InvalidDataException>(() => ProjectNativeInfo.Read(shortBudget, limits));
+        Assert.True(shortBudget.CanRead);
+    }
+
+    [Fact]
     public void ReadOnlyDisposeAndSaveOnDisposeRespectCallerStreamOwnership() {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(XmlContracts.Wrap(XmlContracts.TaskXml())));
-        using (var readOnly = ProjectDocument.Load(stream, new ProjectLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
+        var restricted = ProjectLoadOptions.UntrustedDefaults;
+        restricted.MaxInputBytes = stream.Length - 1;
+        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(stream, restricted));
+        using (var readOnly = ProjectDocument.Load(stream, ProjectLoadOptions.UntrustedDefaults)) {
             Assert.Throws<InvalidOperationException>(() => readOnly.Name = "change");
             Assert.Throws<InvalidOperationException>(() => readOnly.Save(new MemoryStream()));
             Assert.Contains("Original", readOnly.ToXml());
@@ -75,7 +92,7 @@ public class LifecycleContracts {
         using var document = ProjectDocument.Load(associatedStream);
         document.Tasks[0].Name = "Independent copy";
         using var copy = new MemoryStream(); await document.SaveAsync(copy, new ProjectSaveOptions {
-            Format = ProjectFileFormat.Mpx4, AllowLoss = true
+            Format = ProjectFileFormat.Mpx4, LossPolicy = OfficeLossPolicy.Report
         });
         Assert.True(document.IsModified);
         document.Tasks[0].Name = "Associated stream";

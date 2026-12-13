@@ -28,41 +28,32 @@ public static partial class HtmlMarkdownConverterExtensions {
     /// <summary>Saves converted Markdown with completed-stage findings.</summary>
     public static OfficeConversionReport SaveAsMarkdown(this HtmlConversionDocument document, string path, HtmlMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
         options = HtmlMarkdownExportOptions.CreateEffective(options);
-        using var value = document.ToMarkdown(options, out var report, cancellationToken);
-        byte[] bytes = WriteMarkdown(value, options, ref report, cancellationToken);
+        using MarkdownDocument value = document.ToMarkdown(options, out OfficeConversionReport report, cancellationToken);
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(options.Output, cancellationToken));
         return OfficeConversionOutput.Save(report, path, bytes, options, cancellationToken);
     }
 
     /// <summary>Saves converted Markdown with completed-stage findings.</summary>
     public static async Task<OfficeConversionReport> SaveAsMarkdownAsync(this HtmlConversionDocument document, string path, HtmlMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
         options = HtmlMarkdownExportOptions.CreateEffective(options);
-        using var value = document.ToMarkdown(options, out var report, cancellationToken);
-        byte[] bytes = WriteMarkdown(value, options, ref report, cancellationToken);
+        using MarkdownDocument value = document.ToMarkdown(options, out OfficeConversionReport report, cancellationToken);
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(options.Output, cancellationToken));
         return await OfficeConversionOutput.SaveAsync(report, path, bytes, options, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Saves converted Markdown with completed-stage findings.</summary>
     public static OfficeConversionReport SaveAsMarkdown(this HtmlConversionDocument document, Stream stream, HtmlMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
         options = HtmlMarkdownExportOptions.CreateEffective(options);
-        using var value = document.ToMarkdown(options, out var report, cancellationToken);
-        byte[] bytes = WriteMarkdown(value, options, ref report, cancellationToken);
+        using MarkdownDocument value = document.ToMarkdown(options, out OfficeConversionReport report, cancellationToken);
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(options.Output, cancellationToken));
         return OfficeConversionOutput.Save(report, stream, bytes, options, cancellationToken);
     }
 
     /// <summary>Saves converted Markdown with completed-stage findings.</summary>
     public static async Task<OfficeConversionReport> SaveAsMarkdownAsync(this HtmlConversionDocument document, Stream stream, HtmlMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
         options = HtmlMarkdownExportOptions.CreateEffective(options);
-        using var value = document.ToMarkdown(options, out var report, cancellationToken);
-        byte[] bytes = WriteMarkdown(value, options, ref report, cancellationToken);
+        using MarkdownDocument value = document.ToMarkdown(options, out OfficeConversionReport report, cancellationToken);
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(options.Output, cancellationToken));
         return await OfficeConversionOutput.SaveAsync(report, stream, bytes, options, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static byte[] WriteMarkdown(MarkdownDocument value, HtmlMarkdownExportOptions options, ref OfficeConversionReport report,
-        CancellationToken cancellationToken) {
-        OfficeConversionReport output = value.AssessNativeSave(options.Output);
-        if (options.LossPolicy == OfficeLossPolicy.Fail) output.ThrowIfLoss();
-        report = new OfficeConversionReport(report.Source, report.Target, itemsWritten: report.ItemsWritten,
-            elapsed: report.Elapsed, diagnostics: report.Diagnostics.Concat(output.Diagnostics));
-        return value.ToBytes(options.Output, cancellationToken);
     }
 }

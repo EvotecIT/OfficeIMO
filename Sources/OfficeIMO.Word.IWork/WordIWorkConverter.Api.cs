@@ -72,6 +72,6 @@ public static partial class WordIWorkConverter {
     private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkSourceDocument package, IWorkConversionOptions effective,
         CancellationToken cancellationToken) {
         using PagesToWordResult result = package.ToWord(effective, cancellationToken);
-        return (OfficeConversionOutput.Encode(result.Report, () => result.Value.ToBytes()), result.Report);
+        return (OfficeConversionOutput.Encode(result.Report, () => result.Value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), result.Report);
     }
 }

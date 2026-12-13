@@ -15,7 +15,7 @@
       "old": "IWorkSourceDocument.ToExcelDocument(IWorkConversionOptions)",
       "kind": "method",
       "action": "merge",
-      "new": "IWorkSourceDocument.ToExcel(IWorkConversionOptions options, CancellationToken); ToExcelAsync; SaveAsExcel(path | stream); SaveAsExcelAsync",
+      "new": "IWorkSourceDocument.ToExcel(NumbersExcelExportOptions options[, out OfficeConversionReport report], CancellationToken); ToExcelAsync; SaveAsExcel(path | stream); SaveAsExcelAsync",
       "reason": "Converters use the shared shape: To{Target}(options[, out OfficeConversionReport], ct), To{Target}Async returning OfficeConversionResult<T>, and SaveAs{Target}(path | stream) returning OfficeConversionReport. Result, Bytes and Stream twins are removed.",
       "category": "conversion",
       "replacement": "ToExcel returns partial reconstructions with their report; use ToExcelResult(...).RequireCompleteEditableReconstruction() for the previous strict behaviour.",
@@ -34,8 +34,8 @@
       "old": "IWorkConversionOptions parameter",
       "kind": "type",
       "action": "change",
-      "new": "OfficeIMO.IWork.IWorkConversionOptions, which derives from OfficeOutputOptions",
-      "reason": "The three iWork converters share one options type with the common loss, conflict and size settings.",
+      "new": "OfficeIMO.Excel.IWork.NumbersExcelExportOptions { ConversionOptions, FailOnLoss }",
+      "reason": "Converter options are named {Source}{Target}ExportOptions.",
       "category": "options",
       "applied": true
     }

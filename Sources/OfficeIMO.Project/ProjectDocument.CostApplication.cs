@@ -2,10 +2,10 @@ namespace OfficeIMO.Project;
 
 public sealed partial class ProjectDocument {
     internal void CheckCalculatedCostReplacement(IReadOnlyList<ProjectTaskSchedule> tasks, IReadOnlyList<ProjectAssignmentSchedule> assignments,
-        Action<ProjectDiagnostic> add, CancellationToken token) {
+        Action<OfficeDiagnostic> add, CancellationToken token) {
         void Check(decimal? stored, bool calculatedKnown, string location) {
             if (stored.HasValue && !calculatedKnown)
-                add(new ProjectDiagnostic("PROJECT_COST_RECALCULATION_INCOMPLETE", ProjectDiagnosticSeverity.Error,
+                add(ProjectDiagnostics.Create("PROJECT_COST_RECALCULATION_INCOMPLETE", OfficeDiagnosticSeverity.Error,
                     "The calculated cost is unknown and cannot replace an entered amount. Supply complete rate and cost inputs before applying this schedule.", location));
         }
         foreach (var plan in tasks) {

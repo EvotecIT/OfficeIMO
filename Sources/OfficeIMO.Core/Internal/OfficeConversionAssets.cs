@@ -29,12 +29,16 @@ internal sealed class OfficeConversionAssets : IDisposable {
 
     /// <summary>Refuses the conversion before anything is written when the policy protects a sidecar that already exists.</summary>
     internal void RejectConflicts(OfficeFileConflictPolicy policy) {
-        if (_parent != null) return;
+        if (_parent != null || _assets.Count == 0) return;
+        if (policy == OfficeFileConflictPolicy.Rename)
+            throw new ArgumentException("FileConflict = Rename gives a new name to the converted file only, and this conversion also writes separate image files. Embed the images, or use Replace or Fail.",
+                nameof(OfficeOutputOptions.FileConflict));
         foreach (Asset asset in _assets) OfficeFileCommit.ForSave(policy, nameof(OfficeOutputOptions.FileConflict), asset.TargetPath);
     }
 
     internal void Complete(OfficeFileConflictPolicy policy = OfficeFileConflictPolicy.Replace) {
         if (TransferToParent()) return;
+        if (_assets.Count == 0) { _completed = true; return; }
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(policy, nameof(OfficeOutputOptions.FileConflict));
         foreach (Asset asset in _assets) {
             _token.ThrowIfCancellationRequested();

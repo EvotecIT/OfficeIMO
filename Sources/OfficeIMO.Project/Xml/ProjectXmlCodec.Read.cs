@@ -41,6 +41,8 @@ internal static partial class ProjectXmlCodec {
             if (document.TaskIndex.ContainsKey(task.Uid)) throw new InvalidDataException("Duplicate task UID " + task.Uid);
             Attach(document, task, element);
             ReadFields(task, element, document, ProjectXmlFields.Task);
+            if ((bool?)element.Element(ns + "IsSubproject") == true && element.Element(ns + "SubprojectName") is XElement name)
+                task.Subproject = new ProjectSubprojectReference(name.Value, (bool?)element.Element(ns + "IsSubprojectReadOnly"));
             task.SourceSummary = (bool?)element.Element(ns + "Summary") ?? false;
             task.SourceOutlineLevel = (int?)element.Element(ns + "OutlineLevel");
             int level = task.SourceOutlineLevel ?? (task.Uid == 0 ? 0 : 1);
@@ -78,11 +80,12 @@ internal static partial class ProjectXmlCodec {
             token.ThrowIfCancellationRequested(); CheckEntities(++entities, options);
             var assignment = new ProjectAssignment(document, RequiredUid(element));
             if (!assignmentIds.Add(assignment.Uid)) throw new InvalidDataException("Duplicate assignment UID " + assignment.Uid);
-            Attach(document, assignment, element); ReadFields(assignment, element, document, ProjectXmlFields.Assignment);
+            Attach(document, assignment, element);
             assignment.SourceTaskUid = (int?)element.Element(ns + "TaskUID") ?? throw new InvalidDataException("Assignment TaskUID is missing.");
             assignment.SourceResourceUid = (int?)element.Element(ns + "ResourceUID") ?? -1;
             if (document.TaskIndex.TryGetValue(assignment.SourceTaskUid, out var task)) assignment.Task = task;
             if (document.ResourceIndex.TryGetValue(assignment.SourceResourceUid, out var resource)) assignment.Resource = resource;
+            ReadFields(assignment, element, document, ProjectXmlFields.Assignment);
             document.Assignments.Items.Add(assignment);
             document.AssignmentIndex.Add(assignment.Uid, assignment);
             if (assignment.Task != null && assignment.Resource != null) document.AssignmentPairs.Add(ProjectDocument.PairKey(assignment.Task.Uid, assignment.Resource.Uid));

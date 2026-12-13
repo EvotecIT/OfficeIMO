@@ -94,12 +94,14 @@ public sealed class ProjectEarnedValueTests {
         var resource = document.Resources.AddWork("Engineer"); resource.StandardRate = 100m; resource.CostPerUse = 25m;
         var assignment = document.Assignments.Add(task, resource, ProjectUnits.Fraction(1));
         var schedule = document.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
-        schedule = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
+        Assert.Equal(document.Revision, schedule.ModelRevision);
+        Assert.Equal(document.Revision, schedule.Report.ModelRevision);
         long revision = document.Revision;
         Assert.Throws<OperationCanceledException>(() => document.CaptureBaseline(schedule, cancellationToken: new CancellationToken(true)));
         Assert.Equal(revision, document.Revision);
         Assert.Throws<InvalidOperationException>(() => document.CaptureBaseline(schedule, maxIntervals: 1)); Assert.Empty(task.Baselines);
         document.CaptureBaseline(schedule, 2);
+        Assert.Throws<InvalidOperationException>(() => document.CaptureBaseline(schedule, 3));
         Assert.Equal(825m, task.Baselines.Single().Cost); Assert.Equal(480m, assignment.Baselines.Single().Work!.Value.Minutes);
         Assert.Contains(task.TimephasedData, v => v.Type == 25); Assert.Contains(assignment.TimephasedData, v => v.Type == 22);
         Assert.Contains(resource.TimephasedData, v => v.Type == 27);

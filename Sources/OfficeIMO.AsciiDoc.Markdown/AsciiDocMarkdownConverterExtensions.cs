@@ -31,7 +31,7 @@ public static class AsciiDocMarkdownConverterExtensions {
         AsciiDocMarkdownExportOptions effective = AsciiDocMarkdownExportOptions.CreateEffective(options);
         MarkdownDocument value = document.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output, cancellationToken));
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output, cancellationToken));
         return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
     }
 
@@ -41,7 +41,7 @@ public static class AsciiDocMarkdownConverterExtensions {
         AsciiDocMarkdownExportOptions effective = AsciiDocMarkdownExportOptions.CreateEffective(options);
         MarkdownDocument value = document.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output, cancellationToken));
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output, cancellationToken));
         OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
         return report;
     }
@@ -52,7 +52,7 @@ public static class AsciiDocMarkdownConverterExtensions {
         AsciiDocMarkdownExportOptions effective = AsciiDocMarkdownExportOptions.CreateEffective(options);
         MarkdownDocument value = document.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output, cancellationToken));
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output, cancellationToken));
         return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
@@ -62,7 +62,7 @@ public static class AsciiDocMarkdownConverterExtensions {
         AsciiDocMarkdownExportOptions effective = AsciiDocMarkdownExportOptions.CreateEffective(options);
         MarkdownDocument value = document.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output, cancellationToken));
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output, cancellationToken));
         await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
         return report;
     }
@@ -94,7 +94,7 @@ public static class AsciiDocMarkdownConverterExtensions {
         MarkdownAsciiDocExportOptions effective = MarkdownAsciiDocExportOptions.CreateEffective(options);
         AsciiDocDocument value = document.ToAsciiDoc(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output));
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output));
         return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
     }
 
@@ -104,7 +104,7 @@ public static class AsciiDocMarkdownConverterExtensions {
         MarkdownAsciiDocExportOptions effective = MarkdownAsciiDocExportOptions.CreateEffective(options);
         AsciiDocDocument value = document.ToAsciiDoc(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output));
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output));
         OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
         return report;
     }
@@ -115,7 +115,7 @@ public static class AsciiDocMarkdownConverterExtensions {
         MarkdownAsciiDocExportOptions effective = MarkdownAsciiDocExportOptions.CreateEffective(options);
         AsciiDocDocument value = document.ToAsciiDoc(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output));
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output));
         return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
@@ -125,7 +125,7 @@ public static class AsciiDocMarkdownConverterExtensions {
         MarkdownAsciiDocExportOptions effective = MarkdownAsciiDocExportOptions.CreateEffective(options);
         AsciiDocDocument value = document.ToAsciiDoc(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output));
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output));
         await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
         return report;
     }

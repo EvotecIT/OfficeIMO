@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using System.Text;
 using OfficeIMO.Excel;
@@ -161,15 +162,15 @@ public static partial class OfficeConverter {
                 if (id == "pdf-docx") {
                     PdfWordExportOptions options = settings.PdfWord ?? new(); options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await SaveConvertedAsync(await document.ToWordAsync(options, token).ConfigureAwait(false),
-                        model => model.SaveAsync(output, settings.WordSave, token)).ConfigureAwait(false);
+                        model => model.SaveAsync(output, OfficeConversionOutput.WithinLimit(settings.WordSave?.Clone() ?? new(), options), token)).ConfigureAwait(false);
                 } else if (id == "pdf-xlsx") {
                     PdfExcelExportOptions options = settings.PdfExcel ?? new(); options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await SaveConvertedAsync(await document.ToExcelAsync(options, token).ConfigureAwait(false),
-                        model => model.SaveAsync(output, settings.ExcelSave, token)).ConfigureAwait(false);
+                        model => model.SaveAsync(output, OfficeConversionOutput.WithinLimit(settings.ExcelSave?.Clone() ?? new(), options), token)).ConfigureAwait(false);
                 } else if (id == "pdf-pptx") {
                     PdfPowerPointExportOptions options = settings.PdfPowerPoint ?? new(); options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await SaveConvertedAsync(await document.ToPowerPointAsync(options, token).ConfigureAwait(false),
-                        model => model.SaveAsync(output, settings.PowerPointSave, token)).ConfigureAwait(false);
+                        model => model.SaveAsync(output, OfficeConversionOutput.WithinLimit(settings.PowerPointSave?.Clone() ?? new(), options), token)).ConfigureAwait(false);
                 } else {
                     PdfHtmlExportOptions options = settings.PdfHtml?.Clone() ?? new();
                     // The load options carry the page selection unless the HTML options choose their own pages.

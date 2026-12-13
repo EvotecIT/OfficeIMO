@@ -40,7 +40,8 @@ public sealed partial class PowerPointDocument {
         return effective;
     }
 
-    private byte[] CreateUnifiedBytesForPath(string path, PowerPointSaveOptions? options) {
+    /// <summary>Encodes the presentation in the format the path's extension selects.</summary>
+    internal byte[] CreateUnifiedBytesForPath(string path, PowerPointSaveOptions? options) {
         EnsureWritableForSave();
         PowerPointFileFormat format = PowerPointDocumentLoadRouting.GetFormat(path);
         if (IsLegacyBinaryFormat(format)) {

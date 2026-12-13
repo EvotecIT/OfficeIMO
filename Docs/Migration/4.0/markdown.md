@@ -104,6 +104,7 @@ document.Save(path, new MarkdownSaveOptions { LossPolicy = OfficeLossPolicy.Repo
 | --- | --- | --- |
 | `new AdfConversionOptions { MaxNodes = 64 }` | `new AdfConversionOptions { Limits = { MaxNodes = 64 } }` | The same applies to `MaxInputBytes`, `MaxDepth`, `MaxTextCharacters` and `MaxOutputCharacters`. |
 | `EmitUnsupportedPlaceholders = true` | `UnsupportedContent = OfficeUnsupportedContentMode.Keep` |  |
+| `AdfConverter.FromHtml(html, options: htmlOptions, adfOptions: adfOptions)` | `AdfConverter.FromHtml(html, options: adfOptions, htmlOptions: htmlOptions)` |  |
 | `MaximumSchemaEvaluations` | `MaxSchemaEvaluations` |  |
 
 ```csharp

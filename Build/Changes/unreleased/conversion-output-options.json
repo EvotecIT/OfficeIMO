@@ -25,7 +25,7 @@
     "OfficeIMO.Markup.PowerPoint",
     "PSWriteOffice"
   ],
-  "description": "OpenDocument, RTF, AsciiDoc, LaTeX, OneNote, Jupyter, CHM, ADF and Markup to PowerPoint conversions share `OfficeOutputOptions`, so `LossPolicy`, `FileConflict` and `MaxOutputBytes` work the same way in each. Text conversions take their writer settings, including line breaks and encoding, from one `Output` property, and `UnsupportedContent` says whether content the target can't express is kept in a readable form or left out.",
+  "description": "OpenDocument, RTF, AsciiDoc, LaTeX, OneNote, Jupyter, CHM, ADF and Markup to PowerPoint conversions share `OfficeOutputOptions`, so `LossPolicy`, `FileConflict` and `MaxOutputBytes` work the same way in each. Text conversions take their writer settings, including line breaks and encoding, from one `Output` property, and `UnsupportedContent` says whether content the target can't express is kept in a readable form or left out. Saves to a path accept `FileConflict = Rename` and report the file they wrote, and the report also lists what the writer dropped, such as characters the chosen encoding can't represent.",
   "breaking": [
     "other-formats/opendocument-conversion-options-base",
     "other-formats/onenote-markdown-options-base",

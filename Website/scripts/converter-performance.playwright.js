@@ -62,8 +62,8 @@ async (page) => {
   const interactiveMilliseconds = await page.evaluate(() => performance.now());
   await page.locator('[data-bt-engine-status][data-state="ready"]').waitFor({ state: 'attached', timeout: 120000 });
   const startupMilliseconds = await page.evaluate(() => performance.now());
-  // The Excel, PowerPoint and Visio engines themselves (OfficeIMO.Excel.<fingerprint>.wasm); small *.Pdf bridges are shared.
-  const unrelatedOfficeEngine = requests.find(url => /\/OfficeIMO\.(?:Excel|PowerPoint|Visio)\.[a-z0-9]+\.wasm$/.test(url));
+  // The Excel, PowerPoint, Project and Visio engines themselves (OfficeIMO.Excel.<fingerprint>.wasm); small *.Pdf bridges are shared.
+  const unrelatedOfficeEngine = requests.find(url => /\/OfficeIMO\.(?:Excel|PowerPoint|Visio|Project)\.[a-z0-9]+\.wasm$/.test(url));
   if (unrelatedOfficeEngine) throw new Error(`Word conversion downloaded an unrelated engine: ${unrelatedOfficeEngine}`);
   await page.waitForFunction(() => Boolean(window.__officeImoWebMcpTools?.convert_selected_document), null, { timeout: 60000 });
   const restoredWithConverter = await page.evaluate(() => Boolean(window.__officeImoWebMcpTools?.convert_selected_document));
@@ -224,6 +224,74 @@ async (page) => {
   });
   malformedWebMcp.visibleState = await page.locator('[data-bt-output]').getAttribute('data-result-state');
   malformedWebMcp.visibleDiagnostics = await page.locator('.bt-verdict').allTextContents().then(items => items.join(' '));
+
+  requests.length = 0;
+  await page.goto(origin + '/browser/inspect-project/', { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-bt-sample]').click();
+  const projectVerdict = page.locator('.bt-verdict');
+  await projectVerdict.waitFor({ timeout: 90000 });
+  if (!(await projectVerdict.innerText()).includes('Schedule inspected'))
+    throw new Error('Project sample failed: ' + await projectVerdict.innerText());
+  if (requests.some(url => /\/OfficeIMO\.Pdf\.[a-z0-9]+\.wasm$/.test(url)))
+    throw new Error('Project inspection loaded the PDF engine.');
+  const projectPreview = page.locator('.bt-preview__text');
+  const projection = await projectPreview.innerText();
+  const uid = projection.match(/^(\d+)\t/m)?.[1];
+  const projectDownload = page.locator('[data-bt-download="primary"]');
+  if (!uid || await projectDownload.getAttribute('download') !== 'schedule-tasks.txt' ||
+      !(await projectDownload.evaluate(async link => (await (await fetch(link.href)).text()).replace(/\r/g, '').trim() ===
+        document.querySelector('.bt-preview__text').textContent.replace(/\r/g, '').trim())))
+    throw new Error('The task list does not match the preview.');
+  await page.locator('input[name="uid"]').fill(uid);
+  await page.locator('[data-bt-run]').click();
+  await projectVerdict.filter({ hasText: 'Check both fields' }).waitFor({ timeout: 10000 });
+  if (await projectDownload.count()) throw new Error('A partial Project edit retained a download.');
+  await page.locator('input[name="name"]').fill('Review scope');
+  await page.locator('[data-bt-run]').click();
+  await projectVerdict.filter({ hasText: 'Task renamed in a new copy' }).waitFor({ timeout: 10000 });
+  if (!(await projectPreview.innerText()).includes(uid + '\tReview scope') ||
+      await projectDownload.getAttribute('download') !== 'schedule-edited.mpp' ||
+      !(await projectDownload.evaluate(async link => {
+        const bytes = new Uint8Array(await (await fetch(link.href)).arrayBuffer());
+        return [208, 207, 17, 224, 161, 177, 26, 225].every((b, i) => bytes[i] === b);
+      }))) throw new Error('The edited Project file is missing or the wrong task changed.');
+  await page.locator('input[name="uid"]').fill('9000000');
+  await page.locator('[data-bt-run]').click();
+  await projectVerdict.filter({ hasText: 'Task UID not found' }).waitFor({ timeout: 10000 });
+  if (await projectDownload.count()) throw new Error('A missing task retained an earlier download.');
+
+  await page.locator('input[name="uid"]').fill('');
+  await page.locator('input[name="name"]').fill('');
+  const chooseProjectOutput = async format => {
+    await page.locator('label').filter({ has: page.locator('input[name="output"][value="' + format + '"]') }).click();
+  };
+  await chooseProjectOutput('gantt');
+  await page.locator('[data-bt-run]').click();
+  await projectVerdict.filter({ hasText: 'Gantt report ready' }).waitFor({ timeout: 30000 });
+  if (await projectDownload.getAttribute('download') !== 'schedule.svg' ||
+      !(await projectDownload.evaluate(async link => {
+        const document = new DOMParser().parseFromString(await (await fetch(link.href)).text(), 'image/svg+xml');
+        return document.documentElement.localName === 'svg' && document.documentElement.textContent.includes('Build');
+      }))) throw new Error('Gantt download did not contain the stored task.');
+  await chooseProjectOutput('xml');
+  await page.locator('[data-bt-run]').click();
+  await projectVerdict.filter({ hasText: 'Project XML ready' }).waitFor({ timeout: 30000 });
+  if (!(await projectDownload.evaluate(async link => {
+    const document = new DOMParser().parseFromString(await (await fetch(link.href)).text(), 'application/xml');
+    return Array.from(document.querySelectorAll('Task > Name')).some(node => node.textContent === 'Build');
+  }))) throw new Error('Project XML download did not contain the stored task.');
+  await chooseProjectOutput('mpp');
+  await page.locator('[data-bt-run]').click();
+  await projectVerdict.filter({ hasText: 'Check the source format' }).waitFor({ timeout: 10000 });
+  if (await projectDownload.count()) throw new Error('A rejected conversion retained an earlier download.');
+  const projectXml = '<Project xmlns="http://schemas.microsoft.com/project"><StartDate>2026-10-05T08:00:00</StartDate>' +
+    '<CalendarUID>1</CalendarUID><Calendars><Calendar><UID>1</UID><Name>Standard</Name><IsBaseCalendar>1</IsBaseCalendar></Calendar></Calendars>' +
+    '<Tasks><Task><UID>1</UID><ID>1</ID><Name>Install</Name><OutlineLevel>1</OutlineLevel><Manual>0</Manual><Active>1</Active>' +
+    '<IsNull>0</IsNull><Milestone>0</Milestone><EffortDriven>0</EffortDriven><Critical>1</Critical></Task></Tasks></Project>';
+  await chooseFile('install.xml', Array.from(projectXml, c => c.charCodeAt(0)));
+  await projectVerdict.filter({ hasText: 'MPP14 copy ready' }).waitFor({ timeout: 30000 });
+  if (await projectDownload.getAttribute('download') !== 'schedule.mpp' || !(await projectPreview.innerText()).includes('Install'))
+    throw new Error('Project XML did not produce the requested MPP14 copy.');
 
   return JSON.stringify({
     directoryMilliseconds,

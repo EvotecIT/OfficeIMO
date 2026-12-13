@@ -6,7 +6,7 @@ namespace OfficeIMO.Tests;
 
 public sealed class WordMarkdownOutputOptionsTests : IDisposable {
     private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
-    private readonly string _directory = Directory.CreateTempSubdirectory("officeimo-word-markdown-").FullName;
+    private readonly string _directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "officeimo-word-markdown-" + Guid.NewGuid().ToString("N"))).FullName;
 
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 
@@ -24,6 +24,25 @@ public sealed class WordMarkdownOutputOptionsTests : IDisposable {
 
         Assert.False(File.Exists(output));
         Assert.Equal("existing image", File.ReadAllText(image));
+    }
+
+    [Fact]
+    public void FileConflictRename_LeavesTheEarlierDocumentAndItsImagesAlone() {
+        using WordDocument word = DocumentWithImage();
+        string output = Path.Combine(_directory, "report.md");
+        word.SaveAsMarkdown(output);
+        string image = Assert.Single(Directory.GetFiles(_directory, "*.png"));
+        File.WriteAllText(image, "existing image");
+
+        OfficeConversionReport renamed = word.SaveAsMarkdown(output, new WordMarkdownExportOptions { FileConflict = OfficeFileConflictPolicy.Rename });
+
+        Assert.Equal(Path.Combine(_directory, "report-2.md"), renamed.OutputPath);
+        Assert.Contains("](data:image/png;base64,", File.ReadAllText(renamed.OutputPath!), StringComparison.Ordinal);
+        Assert.ThrowsAny<Exception>(() => word.SaveAsMarkdown(output, new WordMarkdownExportOptions {
+            FileConflict = OfficeFileConflictPolicy.Rename, ImageExportMode = OfficeImageExportMode.Files
+        }));
+        Assert.Equal("existing image", File.ReadAllText(image));
+        Assert.Equal(2, Directory.GetFiles(_directory, "*.md").Length);
     }
 
     [Fact]

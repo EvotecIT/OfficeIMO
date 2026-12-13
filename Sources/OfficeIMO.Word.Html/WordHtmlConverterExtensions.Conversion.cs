@@ -120,32 +120,34 @@ public static partial class WordHtmlConverterExtensions {
     /// <summary>Saves converted Word content with its completed-stage report.</summary>
     public static OfficeConversionReport SaveAsWord(this HtmlConversionDocument document, string path, HtmlWordExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        using WordDocument value = document.ToWord(options, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, value.ToBytes(), options ?? new HtmlWordExportOptions(), cancellationToken);
+        HtmlWordExportOptions effective = options?.Clone() ?? new HtmlWordExportOptions();
+        using WordDocument value = document.ToWord(effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
     }
 
     /// <summary>Saves converted Word content with its completed-stage report.</summary>
     public static async Task<OfficeConversionReport> SaveAsWordAsync(this HtmlConversionDocument document, string path, HtmlWordExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        options = options?.Clone();
-        OfficeConversionResult<WordDocument> converted = await document.ToWordAsync(options, cancellationToken).ConfigureAwait(false);
+        HtmlWordExportOptions effective = options?.Clone() ?? new HtmlWordExportOptions();
+        OfficeConversionResult<WordDocument> converted = await document.ToWordAsync(effective, cancellationToken).ConfigureAwait(false);
         using WordDocument value = converted.Value;
-        return await OfficeConversionOutput.SaveAsync(converted.Report, path, value.ToBytes(), options ?? new HtmlWordExportOptions(), cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(converted.Report, path, OfficeConversionOutput.Encode(converted.Report, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Saves converted Word content with its completed-stage report.</summary>
     public static OfficeConversionReport SaveAsWord(this HtmlConversionDocument document, Stream stream, HtmlWordExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        using WordDocument value = document.ToWord(options, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, value.ToBytes(), options ?? new HtmlWordExportOptions(), cancellationToken);
+        HtmlWordExportOptions effective = options?.Clone() ?? new HtmlWordExportOptions();
+        using WordDocument value = document.ToWord(effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Encode(report, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
     }
 
     /// <summary>Saves converted Word content with its completed-stage report.</summary>
     public static async Task<OfficeConversionReport> SaveAsWordAsync(this HtmlConversionDocument document, Stream stream, HtmlWordExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        options = options?.Clone();
-        OfficeConversionResult<WordDocument> converted = await document.ToWordAsync(options, cancellationToken).ConfigureAwait(false);
+        HtmlWordExportOptions effective = options?.Clone() ?? new HtmlWordExportOptions();
+        OfficeConversionResult<WordDocument> converted = await document.ToWordAsync(effective, cancellationToken).ConfigureAwait(false);
         using WordDocument value = converted.Value;
-        return await OfficeConversionOutput.SaveAsync(converted.Report, stream, value.ToBytes(), options ?? new HtmlWordExportOptions(), cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(converted.Report, stream, OfficeConversionOutput.Encode(converted.Report, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken).ConfigureAwait(false);
     }
 }
