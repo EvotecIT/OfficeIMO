@@ -99,11 +99,11 @@ public static partial class OfficeWorkflow {
         private static async Task<OfficeConversionReport> SaveOpenDocumentAsync<T>(OfficeConversionResult<T> converted,
             Stream output, OdfSaveOptions? options, bool failOnLoss, CancellationToken token) where T : OdfDocument {
             using T document = converted.Value;
-            OdfSaveResult? saved = null;
+            OdfSaveReport? saved = null;
             await OfficeConversionFailures.RunAsync(converted.Report, async () => {
                 saved = await document.SaveAsync(output, options, token).ConfigureAwait(false);
             }).ConfigureAwait(false);
-            OfficeConversionReport report = Combine(converted.Report, saved!.Report);
+            OfficeConversionReport report = Combine(converted.Report, saved!);
             if (failOnLoss) report.ThrowIfLoss();
             return report;
         }

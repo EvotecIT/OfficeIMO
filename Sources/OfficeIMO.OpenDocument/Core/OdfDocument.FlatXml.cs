@@ -31,22 +31,22 @@ public abstract partial class OdfDocument {
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), root);
     }
 
-    /// <summary>Writes flat OpenDocument XML and returns the serialized bytes with projection diagnostics.</summary>
-    public OdfSaveResult SaveFlatXml(Stream destination) {
+    /// <summary>Writes flat OpenDocument XML and reports the package entries it cannot carry.</summary>
+    public OdfSaveReport SaveFlatXml(Stream destination) {
         XDocument flat = ToFlatXml();
         byte[] bytes = OdfXmlCodec.Save(flat);
         OfficeStreamWriter.WriteAllBytes(destination, bytes);
-        return new OdfSaveResult(bytes, CreateFlatXmlSaveReport());
+        return CreateFlatXmlSaveReport();
     }
 
-    /// <summary>Writes flat OpenDocument XML to a path and returns the serialized bytes with projection diagnostics.</summary>
-    public OdfSaveResult SaveFlatXml(string path) {
+    /// <summary>Writes flat OpenDocument XML to a path and reports the package entries it cannot carry.</summary>
+    public OdfSaveReport SaveFlatXml(string path) {
         ArgumentNullException.ThrowIfNull(path);
         string fullPath = Path.GetFullPath(path);
         XDocument flat = ToFlatXml();
         byte[] bytes = OdfXmlCodec.Save(flat);
         OfficeFileCommit.WriteAllBytes(fullPath, bytes);
-        return new OdfSaveResult(bytes, CreateFlatXmlSaveReport());
+        return (OdfSaveReport)CreateFlatXmlSaveReport().WithOutputPath(fullPath);
     }
 
     /// <summary>Loads a flat ODT, ODS, ODP, or ODG XML document.</summary>

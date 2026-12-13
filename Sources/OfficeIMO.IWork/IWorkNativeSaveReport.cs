@@ -1,15 +1,21 @@
 namespace OfficeIMO.IWork;
 
 /// <summary>Preservation facts for one completed encoding or publication of a captured native source.</summary>
-public sealed class IWorkNativeSaveReport {
+public sealed class IWorkNativeSaveReport : OfficeConversionReport {
+    private readonly IReadOnlyList<OfficeDiagnostic> _fidelityDiagnostics;
+
     internal IWorkNativeSaveReport(IWorkDocumentKind kind, string sourceHash, string outputHash, int entryCount,
         int recordCount, IEnumerable<IWorkObjectIdentity> updatedRecords, IEnumerable<string> updatedEntries,
-        IEnumerable<IWorkDiagnostic> diagnostics) {
+        IEnumerable<IWorkDiagnostic> diagnostics)
+        : base(kind.ToString(), kind.ToString(), entryCount, TimeSpan.Zero) {
         Kind = kind; SourcePackageContentHash = sourceHash; OutputPackageContentHash = outputHash;
         EntryCount = entryCount; RecordCount = recordCount;
         UpdatedRecords = Array.AsReadOnly(updatedRecords.ToArray());
         UpdatedEntryPaths = Array.AsReadOnly(updatedEntries.OrderBy(path => path, StringComparer.Ordinal).ToArray());
-        Diagnostics = Array.AsReadOnly(diagnostics.ToArray());
+        NativeDiagnostics = Array.AsReadOnly(diagnostics.ToArray());
+        _fidelityDiagnostics = Array.AsReadOnly(NativeDiagnostics.Select(static item => new OfficeDiagnostic(item.Code,
+            item.LossKind == OfficeConversionLossKind.None ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
+            item.Message, item.EntryPath, "OfficeIMO.IWork", item.LossKind)).ToArray());
     }
 
     /// <summary>Gets the native application kind.</summary>
@@ -27,7 +33,10 @@ public sealed class IWorkNativeSaveReport {
     /// <summary>Gets compressed IWA entries rewritten by supported edits; other captured entry payloads remain byte-identical.</summary>
     public IReadOnlyList<string> UpdatedEntryPaths { get; }
     /// <summary>Gets carrier and native visual-cache limitations. This is separate from semantic conversion fidelity.</summary>
-    public IReadOnlyList<IWorkDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<IWorkDiagnostic> NativeDiagnostics { get; }
+
+    /// <inheritdoc />
+    protected override IReadOnlyList<OfficeDiagnostic> GetDiagnostics() => _fidelityDiagnostics;
 }
 
 /// <summary>A completed native ZIP encoding with its operation-level preservation report.</summary>

@@ -3,7 +3,8 @@ namespace OfficeIMO.OpenDocument;
 /// <summary>Describes which package entries a save rewrote, copied, removed, or could not project losslessly.</summary>
 public sealed class OdfSaveReport : OfficeConversionReport {
     internal OdfSaveReport(IReadOnlyList<string> rewrittenEntries, IReadOnlyList<string> copiedEntries,
-        IReadOnlyList<string> removedEntries, IReadOnlyList<string>? lossyEntries = null) {
+        IReadOnlyList<string> removedEntries, IReadOnlyList<string>? lossyEntries = null)
+        : base("OpenDocument", "OpenDocument", rewrittenEntries.Count + copiedEntries.Count, TimeSpan.Zero) {
         RewrittenEntries = rewrittenEntries;
         CopiedEntries = copiedEntries;
         RemovedEntries = removedEntries;
@@ -24,11 +25,11 @@ public sealed class OdfSaveReport : OfficeConversionReport {
     private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics =>
         Array.AsReadOnly(RemovedEntries.Select(entry => new global::OfficeIMO.OfficeDiagnostic(
                 "ODF_ENTRY_REMOVED",
-                global::OfficeIMO.OfficeDiagnosticSeverity.Warning,
-                "The source package entry was removed.",
+                global::OfficeIMO.OfficeDiagnosticSeverity.Information,
+                "The source package entry was removed by an edit or a save option.",
                 entry,
                 "OfficeIMO.OpenDocument",
-                global::OfficeIMO.OfficeConversionLossKind.Omission))
+                global::OfficeIMO.OfficeConversionLossKind.None))
             .Concat(LossyEntries.Select(entry => new global::OfficeIMO.OfficeDiagnostic(
                 "ODF_ENTRY_OMITTED",
                 global::OfficeIMO.OfficeDiagnosticSeverity.Warning,
@@ -38,8 +39,8 @@ public sealed class OdfSaveReport : OfficeConversionReport {
                 global::OfficeIMO.OfficeConversionLossKind.Omission)))
             .ToArray());
 
-    /// <summary>True when an entry was removed or projected lossily.</summary>
-    public override bool HasLoss => RemovedEntries.Count != 0 || LossyEntries.Count != 0;
+    /// <summary>True when the output could not carry a source entry. Entries removed by an edit or a save option are listed but are not a loss.</summary>
+    public override bool HasLoss => LossyEntries.Count != 0;
 
     /// <summary>Throws when an entry was removed or projected lossily.</summary>
     protected override OfficeConversionException CreateLossException() => new OfficeConversionException("OpenDocument save reported entry-level fidelity loss.", this);

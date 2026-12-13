@@ -24,28 +24,70 @@ public sealed partial class IWorkNumbersDocument {
         var sheet = new IWorkNumbersSheetBuilder(name); _sheets.Add(sheet); return sheet;
     }
 
-    /// <summary>Encodes a deterministic native Numbers package without a template or native application.</summary>
-    public byte[] ToBytes(IWorkNumbersSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        IWorkNumbersPackageWriter.Write(this, IWorkNumbersSaveOptions.Snapshot(options), cancellationToken);
+    /// <summary>Saves the spreadsheet back to its associated file.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A new package drops nothing.</returns>
+    public OfficeConversionReport Save(IWorkNumbersSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
 
-    /// <summary>Writes a completed package and leaves the stream open; a seekable stream's previous contents are replaced.</summary>
-    /// <remarks>Encoding finishes before copying. A copy failure can leave partial stream data.</remarks>
-    public void Save(Stream destination, IWorkNumbersSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(destination);
-        if (!destination.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(destination));
-        OfficeStreamWriter.WriteAllBytesWithCancellation(destination, ToBytes(options, cancellationToken), cancellationToken);
+    /// <summary>Saves the spreadsheet to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A new package drops nothing.</returns>
+    public OfficeConversionReport Save(string path, IWorkNumbersSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = IWorkNumbersSaveOptions.Snapshot(options);
+        OfficeConversionReport report = OfficeOutputBytes.SaveToPath("Numbers", path, options, _sheets.Count, saved => IWorkNumbersPackageWriter.Write(this, options, cancellationToken), cancellationToken, requireAtomicReplacement: true);
+        FilePath = report.OutputPath;
+        return report;
     }
 
-    /// <summary>Atomically saves a native package; an existing file is handled by <see cref="OfficeOutputOptions.FileConflict"/>.</summary>
-    /// <remarks>Validation and encoding finish before staging; failed staging preserves the existing destination.</remarks>
-    public void Save(string path, IWorkNumbersSaveOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(path);
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        IWorkNumbersSaveOptions settings = IWorkNumbersSaveOptions.Snapshot(options);
-        byte[] bytes = ToBytes(settings, cancellationToken);
-        OfficeFileCommit.WriteAtomically(path, stream => IWorkNativePackageWriter.Copy(bytes, stream, cancellationToken),
-            cancellationToken, settings.ConflictPolicy());
-        FilePath = Path.GetFullPath(path);
+    /// <summary>Saves the spreadsheet to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A new package drops nothing.</returns>
+    public OfficeConversionReport Save(Stream stream, IWorkNumbersSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = IWorkNumbersSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStream("Numbers", stream, options, _sheets.Count, saved => IWorkNumbersPackageWriter.Write(this, options, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Asynchronously saves the spreadsheet back to its associated file.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A new package drops nothing.</returns>
+    public Task<OfficeConversionReport> SaveAsync(IWorkNumbersSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
+
+    /// <summary>Asynchronously saves the spreadsheet to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A new package drops nothing.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, IWorkNumbersSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = IWorkNumbersSaveOptions.Snapshot(options);
+        OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("Numbers", path, options, _sheets.Count, saved => IWorkNumbersPackageWriter.Write(this, options, cancellationToken), cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
+        FilePath = report.OutputPath;
+        return report;
+    }
+
+    /// <summary>Asynchronously saves the spreadsheet to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A new package drops nothing.</returns>
+    public Task<OfficeConversionReport> SaveAsync(Stream stream, IWorkNumbersSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = IWorkNumbersSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStreamAsync("Numbers", stream, options, _sheets.Count, saved => IWorkNumbersPackageWriter.Write(this, options, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Returns the spreadsheet as encoded bytes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(IWorkNumbersSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        options = IWorkNumbersSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.Check(IWorkNumbersPackageWriter.Write(this, options, cancellationToken), options);
     }
 }

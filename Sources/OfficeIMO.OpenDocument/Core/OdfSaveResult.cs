@@ -16,7 +16,7 @@ public sealed class OdfSaveResult {
     public OdfSaveReport Report { get; }
 
     /// <summary>True when the selected output form could not preserve every source entry losslessly.</summary>
-    public bool HasLoss => Report.LossyEntries.Count > 0 || Report.RemovedEntries.Count > 0;
+    public bool HasLoss => Report.HasLoss;
 
     /// <summary>Returns the serialized bytes.</summary>
     public byte[] RequireValue() => Value;

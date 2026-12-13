@@ -42,6 +42,12 @@ public sealed class BibliographyConversionDiagnostic {
 public sealed class BibliographyConversionReport : OfficeConversionReport {
     private readonly List<BibliographyConversionDiagnostic> _diagnostics = new List<BibliographyConversionDiagnostic>();
 
+    /// <summary>Creates an empty report for an adapter that adds its own decisions.</summary>
+    public BibliographyConversionReport() { }
+
+    internal BibliographyConversionReport(BibliographyFormat source, BibliographyFormat target, long itemsWritten)
+        : base(source.ToString(), target.ToString(), itemsWritten, TimeSpan.Zero) { }
+
     /// <summary>Conversion decisions in deterministic item and field order.</summary>
     public IReadOnlyList<BibliographyConversionDiagnostic> NativeDiagnostics => _diagnostics.AsReadOnly();
     /// <summary>Category-preserving diagnostics for composed conversion routes.</summary>
