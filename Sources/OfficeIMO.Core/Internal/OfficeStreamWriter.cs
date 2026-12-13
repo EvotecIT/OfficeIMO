@@ -134,15 +134,17 @@ namespace OfficeIMO.Core.Internal {
             ArgumentNullException.ThrowIfNull(destination);
             ArgumentNullException.ThrowIfNull(bytes);
             EnsureWritable(destination);
+            // Once a seekable destination is truncated its old content is gone, so the replacement is always finished.
+            CancellationToken writing = destination.CanSeek ? CancellationToken.None : cancellationToken;
             cancellationToken.ThrowIfCancellationRequested();
             beforeWrite?.Invoke();
             PrepareDestination(destination);
 #if NET6_0_OR_GREATER
-            await destination.WriteAsync(bytes.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await destination.WriteAsync(bytes.AsMemory(), writing).ConfigureAwait(false);
 #else
-            await destination.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
+            await destination.WriteAsync(bytes, 0, bytes.Length, writing).ConfigureAwait(false);
 #endif
-            await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
+            await destination.FlushAsync(writing).ConfigureAwait(false);
             RewindDestination(destination);
         }
 

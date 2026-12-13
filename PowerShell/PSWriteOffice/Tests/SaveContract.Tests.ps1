@@ -81,7 +81,8 @@ Describe 'Save-Office commands' {
         $message.Subject = 'Journal entry'
         $message.OutlookItemKind = 'Journal'
 
-        { $message | Save-OfficeEmail -Path $path -ReportVariable refused -ErrorAction Stop } | Should -Throw '*was not saved*-AllowLoss*'
+        try { $message | Save-OfficeEmail -Path $path -ReportVariable refused -ErrorAction Stop } catch { $reason = $_.Exception.Message }
+        $reason | Should -BeLike '*was not saved*-AllowLoss*'
         $refused.HasLoss | Should -BeTrue
         Test-Path -LiteralPath $path | Should -BeFalse
 

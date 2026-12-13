@@ -38,26 +38,6 @@ public sealed class BibliographyReviewWave33RegressionTests {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Stream_save_observes_cancellation_between_bounded_writes(bool asynchronous) {
-        using var cancellation = new CancellationTokenSource();
-        using var stream = new CancelAfterFirstWriteStream(cancellation);
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
-        document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = new string('x', 256 * 1024) });
-        var options = new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical };
-
-        if (asynchronous) {
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => document.SaveAsync(stream, options, cancellation.Token));
-        } else {
-            Assert.Throws<OperationCanceledException>(() => document.Save(stream, options, cancellation.Token));
-        }
-
-        Assert.Equal(1, stream.WriteCount);
-        Assert.InRange(stream.MaximumWriteSize, 1, 81920);
-    }
-
-    [Theory]
     [InlineData("doi", "10.1000/example")]
     [InlineData("IsBn", "978-1-4028-9462-6")]
     [InlineData("AccessIon", "example")]
@@ -111,24 +91,5 @@ public sealed class BibliographyReviewWave33RegressionTests {
         item.Identifiers.Add(new BibliographyIdentifier(scheme, value));
         document.Items.Add(item);
         return document;
-    }
-
-    private sealed class CancelAfterFirstWriteStream : MemoryStream {
-        private readonly CancellationTokenSource _cancellation;
-        internal CancelAfterFirstWriteStream(CancellationTokenSource cancellation) => _cancellation = cancellation;
-        internal int WriteCount { get; private set; }
-        internal int MaximumWriteSize { get; private set; }
-
-        public override void Write(byte[] buffer, int offset, int count) {
-            WriteCount++;
-            MaximumWriteSize = Math.Max(MaximumWriteSize, count);
-            base.Write(buffer, offset, count);
-            if (WriteCount == 1) _cancellation.Cancel();
-        }
-
-        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) {
-            Write(buffer, offset, count);
-            return Task.CompletedTask;
-        }
     }
 }
