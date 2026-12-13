@@ -1,6 +1,7 @@
 {
   "$schema": "../changes.schema.json",
   "kind": "added",
+  "pr": 4512,
   "packages": [
     "OfficeIMO.Excel",
     "OfficeIMO.PowerPoint"
