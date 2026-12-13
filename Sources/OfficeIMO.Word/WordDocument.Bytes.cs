@@ -5,7 +5,10 @@ namespace OfficeIMO.Word;
 
 public partial class WordDocument {
     /// <summary>Encodes this document using the selected physical format and output encryption.</summary>
-    public byte[] ToBytes(WordSaveOptions? options = null) {
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(WordSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
         options = WordSaveOptions.CreateEffective(options);
         WordFileFormat format = options.Format;
@@ -15,6 +18,7 @@ public partial class WordDocument {
         byte[] bytes = ToWordBytes(format, options);
         if (password != null) bytes = OfficeEncryption.EncryptPackage(bytes, password);
         OfficeBoundedDocumentSave.EnsureWithinLimit(bytes.Length, options);
+        cancellationToken.ThrowIfCancellationRequested();
         signatures.Complete();
         return bytes;
     }

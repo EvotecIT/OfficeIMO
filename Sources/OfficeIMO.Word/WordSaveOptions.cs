@@ -3,10 +3,10 @@ namespace OfficeIMO.Word {
     /// Optional behaviors applied during Word document save operations.
     /// </summary>
     /// <remarks>
-    /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>: a save of a document projected
-    /// from a legacy DOC file that cannot carry its legacy-only content throws, and <see cref="OfficeLossPolicy.Report"/> writes it anyway.
-    /// A save returns no loss list; the document's <c>LegacyDocUnsupportedFeatures</c>, <c>LegacyDocPreservedFeatures</c> and
-    /// <c>LegacyDocCompoundFeatures</c> name that content.
+    /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>: a save throws before it writes
+    /// when the file type can't carry all of the document, such as macros in a DOCX file, exact colors in a DOC file or
+    /// legacy-only content of an imported DOC file. <see cref="OfficeLossPolicy.Report"/> writes it anyway and lists the loss in the
+    /// returned <see cref="OfficeConversionReport"/>.
     /// <see cref="OfficeOutputOptions.FileConflict"/> applies to saves with a path and <see cref="OfficeOutputOptions.MaxOutputBytes"/>
     /// limits the written document. Word saves report no progress and format no culture-dependent values, so
     /// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.

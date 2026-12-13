@@ -101,6 +101,12 @@ namespace OfficeIMO.Word {
                 || _legacyDocCompoundFeatures.Length > 0;
         }
 
+        /// <summary>Reports content of the imported legacy DOC that this document doesn't hold, which no save can write.</summary>
+        private void ReportLegacyDocLoss() {
+            if (SourceFormat == WordFileFormat.Doc && HasLossyLegacyDocImportState())
+                _saveReport.Add(CreateLoadReport("Word", TimeSpan.Zero).Diagnostics.Where(static finding => finding.LossKind != OfficeConversionLossKind.None));
+        }
+
         private void EnsureLegacyDocSaveDoesNotDropImportedContent(WordSaveOptions? options) {
             if (SourceFormat != WordFileFormat.Doc
                 || !HasLossyLegacyDocImportState()

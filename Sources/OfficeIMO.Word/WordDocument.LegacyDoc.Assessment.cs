@@ -30,7 +30,7 @@ namespace OfficeIMO.Word {
     public partial class WordDocument {
         /// <summary>
         /// Runs the real native DOC encoder without committing an artifact and returns a structured capability result.
-        /// This allocates the candidate DOC bytes so the assessment cannot drift from the writer used by <see cref="Save(Stream, WordFileFormat, WordSaveOptions?)"/>.
+        /// This allocates the candidate DOC bytes so the assessment cannot drift from the writer used by <see cref="Save(Stream, WordSaveOptions?, CancellationToken)"/>.
         /// </summary>
         public LegacyDocWriteAssessment AssessLegacyDocWrite(WordSaveOptions? options = null) {
             options = WordSaveOptions.CreateEffective(options);

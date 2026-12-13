@@ -180,6 +180,14 @@ namespace OfficeIMO.Word {
             if (model.HasSignatureMarkup) ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, operation);
             // A document imported from a legacy DOC with content it couldn't project saves only when loss is allowed.
             EnsureLegacyDocSaveDoesNotDropImportedContent(options);
+            ReportLegacyDocLoss();
+            if (removeMacros) {
+                string extension = Path.GetExtension(filePath!).ToLowerInvariant();
+                _saveReport.Add(new OfficeDiagnostic("word-vba-project-removed", OfficeDiagnosticSeverity.Warning,
+                    $"The document contains macros, and a {extension} file cannot hold them.", filePath, "Word", OfficeConversionLossKind.Omission));
+                _saveReport.ThrowIfRefused(options?.LossPolicy ?? OfficeLossPolicy.Fail,
+                    $"The document contains macros, and a {extension} file cannot hold them. Save to .docm or .dotm, or set WordSaveOptions.LossPolicy to Report to leave the macros out.");
+            }
 
             PrepareOwnedDocumentForSave(model);
             model.EnsureWithinCharacterLimit(atSave: true);
