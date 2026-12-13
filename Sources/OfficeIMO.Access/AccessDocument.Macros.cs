@@ -3,15 +3,29 @@ namespace OfficeIMO.Access {
         private bool SupportsMacroCreation() =>
             Macros.CatalogStatus == AccessCatalogStatus.Decoded &&
             (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12 ||
-                Profile == AccessFormatProfile.Ace14 && Macros.Count != 0 &&
+                Profile == AccessFormatProfile.Ace14 && (Macros.Count != 0 || HasEmptyScriptDirectory()) &&
                 NativeDatabase is { SelectedTables: null, DecodeApplicationObjects: true } &&
-                Macros.Any(m => m.HasDefinition) && Macros.All(HasSingleMacroStream) &&
+                Macros.All(HasSingleMacroStream) &&
                 SystemTables.Any(t => t.Name == "MSysAccessStorage"));
+
+        private bool HasEmptyScriptDirectory() {
+            bool found = false;
+            foreach (var stream in ApplicationStreams) {
+                if (!stream.Path.StartsWith("Scripts/", StringComparison.OrdinalIgnoreCase)) continue;
+                if (stream.Path == "Scripts/PropData") continue;
+                if (found || stream.Path != "Scripts/\u0003DirData" || stream.Payload.Length != 4 ||
+                    AccessNativeBinary.I32(stream.Payload.GetBytes(), 0) != 0) return false;
+                found = true;
+            }
+            return found;
+        }
 
         private static bool HasSingleMacroStream(AccessMacro macro) =>
             macro.StoragePath != null && macro.Streams.Count == 1 && macro.Streams[0].Path == macro.StoragePath + "Blob";
 
         private void ValidateScriptAppend(AccessDocument candidate) {
+            // The directory, permissions and storage slots establish the append layout.
+            // Existing action payloads can all be opaque and must remain byte-identical.
             var scripts = candidate.Macros.ToDictionary(m => m.CatalogEntry.NativeId);
             foreach (var original in Macros) {
                 if (!scripts.TryGetValue(original.CatalogEntry.NativeId, out var saved) ||
@@ -47,7 +61,7 @@ namespace OfficeIMO.Access {
                 Macros.Any(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("Choose a unique, non-automatic macro name using letters A-Z, digits and underscores.", nameof(name));
             if (!SupportsMacroCreation())
-                throw new NotSupportedException("Load a Jet 4 or ACE 12 application or a complete ACE 14 application with single-stream scripts and at least one decoded macro.");
+                throw new NotSupportedException("Load a Jet 4 or ACE 12 application or a complete ACE 14 application with a qualified Scripts directory and single-stream scripts.");
             byte[] payload = AccessNativeActionMacro.Write(actions);
             ValidateSourceIdentity(default);
             var options = new OfficeVbaWriteOptions();

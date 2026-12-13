@@ -82,8 +82,11 @@ function Read-ScriptStorage($Engine, [string] $Path, [switch]$WithTheme) {
     } finally { $db.Close() }
 }
 
-function Test-ScriptStorage($Root, $Probe, [switch]$OpaqueSibling) {
+function Test-ScriptStorage($Root, $Probe, [switch]$OpaqueSibling, [switch]$OpaqueOnly) {
     $fixture = 'Designer/designer-ace12.accdb'
+    if ($OpaqueOnly) {
+        $Root = (New-Item -Path (Join-Path $Root 'opaque-only') -ItemType Directory).FullName
+    }
     if ($OpaqueSibling) {
         $Root = (New-Item -Path (Join-Path $Root 'opaque') -ItemType Directory).FullName
         $fixture = 'CodeBehind/code-behind-ace12.accdb'
@@ -93,13 +96,34 @@ function Test-ScriptStorage($Root, $Probe, [switch]$OpaqueSibling) {
         $source = Join-Path $PSScriptRoot '../OfficeIMO.Access.Tests/Fixtures'
         $original = Join-Path $Root 'original.accdb'
         Copy-Item -LiteralPath (Join-Path $source $fixture) -Destination $original
+        if ($OpaqueOnly) {
+            # Change only the two standalone action opcodes in a fresh synthetic copy.
+            # DAO edits storage as binary data. No desktop application opens this file.
+            $scripts = Read-ScriptStorage $engine $original
+            $db = Open-AccessFixture $engine $original -Exclusive -Writable
+            try {
+                foreach ($name in 'StopHere', 'AutoExec') {
+                    $blob = $scripts.Blobs[$name]
+                    $bytes = $blob.Bytes
+                    if ($bytes.Length -ne 76 -or $bytes[40] -ne 45) { throw "Expected StopMacro in $name." }
+                    $bytes[40] = 255
+                    $rows = $db.OpenRecordset("SELECT [Lv] FROM [MSysAccessStorage] WHERE [Id]=$($blob.Id)", 2)
+                    try {
+                        $rows.Edit()
+                        $rows.Fields.Item(0).AppendChunk($bytes)
+                        $rows.Update()
+                    } finally { $rows.Close() }
+                }
+            } finally { $db.Close() }
+        }
         $originalHash = (Get-FileHash -LiteralPath $original).Hash
         $before = Read-ScriptStorage $engine $original -WithTheme
         $ace12 = Join-Path $Root 'ace12.accdb'
         $ace14 = Join-Path $Root 'ace14.accdb'
         dotnet $Probe --edit-macro (Join-Path $source 'Application/objects-ace12.accdb') $ace12
         if ($LASTEXITCODE) { throw 'ACE 12 macro authoring failed.' }
-        dotnet $Probe --edit-macro $original $ace14
+        $operation = if ($OpaqueOnly) { '--append-opaque' } else { '--edit-macro' }
+        dotnet $Probe $operation $original $ace14
         if ($LASTEXITCODE) { throw 'ACE 14 macro authoring failed.' }
         $reference = Read-ScriptStorage $engine $ace12
         $editedHash = (Get-FileHash -LiteralPath $ace14).Hash
@@ -123,7 +147,7 @@ function Test-ScriptStorage($Root, $Probe, [switch]$OpaqueSibling) {
             if (!$current -or $current.Name -cne $entry.Name -or $current.Parent -ne $entry.Parent) {
                 throw "Changed storage identity $($entry.Id)."
             }
-            if ($entry.Id -eq $before.Blobs.StopHere.Id) { continue }
+            if (!$OpaqueOnly -and $entry.Id -eq $before.Blobs.StopHere.Id) { continue }
             if ($entry.Id -eq $before.Directory.Id) {
                 if (![Linq.Enumerable]::SequenceEqual($entry.Bytes, [byte[]]$current.Bytes[0..($entry.Bytes.Length-1)])) {
                     throw 'Changed the original Scripts directory prefix.'
@@ -133,6 +157,7 @@ function Test-ScriptStorage($Root, $Probe, [switch]$OpaqueSibling) {
             }
         }
         foreach ($name in 'NewMacro','BrowseItems','BatchNotice','StopHere') {
+            if ($OpaqueOnly -and $name -eq 'StopHere') { continue }
             $other = if ($name -eq 'StopHere') { 'FixtureMacro' } else { $name }
             if (![Linq.Enumerable]::SequenceEqual($reference.Blobs[$other].Bytes, $after.Blobs[$name].Bytes)) {
                 throw "Action bytes differ for $name."

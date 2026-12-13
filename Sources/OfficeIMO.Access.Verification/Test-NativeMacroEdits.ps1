@@ -18,6 +18,7 @@ if ($StorageOnly) {
     . (Join-Path $PSScriptRoot 'Test-ScriptStorage.ps1')
     Test-ScriptStorage $root $probe
     Test-ScriptStorage $root $probe -OpaqueSibling
+    Test-ScriptStorage $root $probe -OpaqueOnly
     return
 }
 function Test-NoticeExport([string] $File) {

@@ -414,12 +414,18 @@ if (args.Length == 2 && args[0] == "--check-message") {
     return;
 }
 
-if (args.Length == 3 && args[0] == "--edit-macro") {
+if (args.Length == 3 && args[0] is "--edit-macro" or "--append-opaque") {
     using var document = AccessDocument.Load(args[1]);
+    bool opaqueOnly = args[0] == "--append-opaque";
+    if (opaqueOnly && (document.Profile != AccessFormatProfile.Ace14 || document.Macros.Count != 2 ||
+        document.Macros.Any(m => m.HasDefinition) ||
+        document.Capabilities.Single(c => c.Operation == "application.macro.edit").IsSupported ||
+        !document.Capabilities.Single(c => c.Operation == "application.macro.create").IsSupported))
+        throw new InvalidDataException("Expected a preserve-only script catalog accepting new macros.");
     document.Macros.Add("NewMacro", AccessMacroAction.Beep,
         AccessMacroAction.MessageBox("Ready", "Inventory", AccessMessageIcon.Information, beep: false),
         AccessMacroAction.StopAllMacros);
-    if (document.Macros.Count > 1) {
+    if (!opaqueOnly && document.Macros.Count > 1) {
         string existing = document.Profile == AccessFormatProfile.Ace14 ? "StopHere" : "FixtureMacro";
         document.Macros[existing].SetActions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
     }
