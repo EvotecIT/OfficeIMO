@@ -184,8 +184,8 @@ foreach ($component in $documentation.components) {
 $packageFormats = @{}
 foreach ($package in $capabilities.packages) { $packageFormats[$package.id] = $package }
 
-# Every published library gets a generated API reference, and every reference feeds the merged xref map,
-# so guides, task pages and search can link to any public type.
+# Every published library gets a generated API reference, and every reference feeds the merged xref map
+# and llms.txt, so guides, task pages, search and assistants can find any public type.
 foreach ($component in $documentation.components | Where-Object kind -eq 'package') {
     if (-not $component.apiUrl) {
         $problems.Add("Package '$($component.packageId)' has no API reference. Add it to an apidocs step and its project to a dotnet-build step in pipeline.json.")
@@ -194,10 +194,13 @@ foreach ($component in $documentation.components | Where-Object kind -eq 'packag
 $pipeline = Read-Json 'pipeline.json'
 $xrefStep = @($pipeline.steps | Where-Object task -eq 'xref-merge')
 $mapFiles = @($xrefStep | ForEach-Object { $_.mapFiles })
+$llmsIndexes = @($pipeline.steps | Where-Object task -eq 'llms' | ForEach-Object { $_.apiIndexes })
 foreach ($step in $pipeline.steps | Where-Object task -eq 'apidocs') {
     foreach ($source in $(if ($step.inputs) { $step.inputs } else { $step })) {
         $map = ([string] $source.out).TrimEnd('/') + '/xrefmap.json'
         if ($mapFiles -notcontains $map) { $problems.Add("API reference '$($source.out)' is not merged into the xref map. Add '$map' to the xref-merge step in pipeline.json.") }
+        $index = ([string] $source.out).TrimEnd('/') + '/index.json'
+        if ($llmsIndexes -notcontains $index) { $problems.Add("API reference '$($source.out)' is missing from llms.txt. Add '$index' to the llms step in pipeline.json.") }
     }
 }
 
