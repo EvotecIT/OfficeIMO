@@ -54,7 +54,10 @@ internal static class SalesPdfComparison {
                 string candidateHash = CheckHash(candidate, after, "pdfSha256");
                 try {
                     var measurements = ComparePage(reference, candidate, Path.Combine(output, name));
-                    results.Add(new { name, source, copy, nativeHash, candidateHash, measurements });
+                    var boxes = view == "CustomerDirectory"
+                        ? CompareBoxes(reference, rendered, name, after, Path.Combine(output, name))
+                        : null;
+                    results.Add(new { name, source, copy, nativeHash, candidateHash, measurements, boxes });
                 } catch (InvalidDataException ex) {
                     failures++;
                     results.Add(new { name, source, copy, nativeHash, candidateHash, difference = ex.Message });
@@ -122,17 +125,86 @@ internal static class SalesPdfComparison {
         return new { words = expected.Length, maxEdgePoints, referenceInk, candidateInk };
     }
 
-    private static OfficeRasterImage Raster(string path, string prefix) {
-        Run("pdftoppm", "-singlefile", "-png", "-r", "144", Path.GetFullPath(path), prefix);
+    private static OfficeRasterImage Raster(string path, string prefix, int dpi = 144) {
+        Run("pdftoppm", "-singlefile", "-png", "-r", dpi.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            Path.GetFullPath(path), prefix);
         return OfficeRasterImageDecoder.Decode(File.ReadAllBytes(prefix + ".png"));
+    }
+
+    // A missing check mark changes very little ink on a full page. Compare the controls
+    // independently, including direct workflow PNGs and the PDF rasters from the same run.
+    private static List<object> CompareBoxes(string reference, string rendered, string name, JsonElement entry, string prefix) {
+        var images = entry.GetProperty("images").EnumerateArray().ToArray();
+        if (images.Length != 3 || images.Any(i => i.GetProperty("page").GetInt32() != 1) ||
+            !images.Select(i => i.GetProperty("dpi").GetInt32()).Order().SequenceEqual(new[] { 96, 144, 192 }))
+            throw new InvalidDataException($"Expected one CustomerDirectory page at each resolution for {name}.");
+        var checks = new List<object>();
+        foreach (var image in images) {
+            int dpi = image.GetProperty("dpi").GetInt32();
+            string png = Path.Combine(rendered, $"png-{dpi}", name + "-page-1.png");
+            string pdfRaster = Path.Combine(rendered, $"pdf-checks-{dpi}", name + ".png");
+            string pngHash = CheckHash(png, image, "sha256");
+            string rasterHash = CheckHash(pdfRaster, image, "pdfRasterSha256");
+            string target = Path.GetFullPath(prefix) + $".native-{dpi}";
+            var native = Raster(reference, target, dpi);
+            double scale = dpi / 72d;
+            int Pixel(int points) => (int)Math.Round(points * scale);
+            var region = (Pixel(318), Pixel(23), Pixel(336), Pixel(66));
+            int tolerance = (int)Math.Floor(scale);
+            double nativeArea = MeasureBoxes(native, target, dpi);
+            double CompareRaster(string path) {
+                var other = OfficeRasterImageDecoder.Decode(File.ReadAllBytes(path));
+                double area = MeasureBoxes(other, path, dpi);
+                if (Math.Abs(area - nativeArea) > 2)
+                    throw new InvalidDataException($"Check mark area differs at {dpi} dpi in {path}.");
+                CheckInk(native, other, target, region, tolerance);
+                CheckInk(other, native, path, region, tolerance);
+                return area;
+            }
+            double pngArea = CompareRaster(png);
+            double pdfArea = CompareRaster(pdfRaster);
+            if (Math.Abs(pngArea - pdfArea) > 2)
+                throw new InvalidDataException($"Workflow check mark areas differ at {dpi} dpi for {name}.");
+            checks.Add(new { dpi, nativeArea, pngArea, pdfArea,
+                pngHash, rasterHash, nativeRasterHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(target + ".png"))) });
+        }
+        return checks;
+    }
+
+    private static double MeasureBoxes(OfficeRasterImage page, string path, int dpi) {
+        double scale = dpi / 72d;
+        // Allow the same half-point A4 tolerance as the PDF check, plus pixel rounding.
+        if (Math.Abs(page.Width - 595.4 * scale) > 0.5 * scale + 1 ||
+            Math.Abs(page.Height - 842 * scale) > 0.5 * scale + 1)
+            throw new InvalidDataException($"Unexpected A4 raster dimensions at {dpi} dpi in {path}.");
+        double Ink(int left, int top, int width, int height) {
+            double total = 0;
+            int right = (int)Math.Round((left + width) * scale);
+            int bottom = (int)Math.Round((top + height) * scale);
+            for (int y = (int)Math.Round(top * scale); y < bottom; y++)
+                for (int x = (int)Math.Round(left * scale); x < right; x++)
+                    total += (255 - page.GetPixel(x, y).R) / 255d;
+            return total / (scale * scale);
+        }
+        foreach (int top in new[] { 26, 51 }) {
+            if (Ink(320, top + 2, 2, 8) < 1 || Ink(332, top + 2, 2, 8) < 1 ||
+                Ink(323, top - 1, 8, 2) < 1 || Ink(323, top + 11, 8, 2) < 1)
+                throw new InvalidDataException($"Incomplete check box frame at {top} pt and {dpi} dpi in {path}.");
+        }
+        double selected = Ink(323, 28, 8, 8);
+        if (selected is < 6 or > 26 || Ink(323, 53, 8, 8) > 0.1)
+            throw new InvalidDataException($"Expected a checked first box and clear second box at {dpi} dpi in {path}.");
+        return selected;
     }
 
     // Test both directions. Allow one point of raster alignment and antialiasing at edges.
     // Compare chromatic ink separately so a black substitute cannot pass as a logo.
-    private static int CheckInk(OfficeRasterImage a, OfficeRasterImage b, string name) {
+    private static int CheckInk(OfficeRasterImage a, OfficeRasterImage b, string name,
+        (int Left, int Top, int Right, int Bottom)? region = null, int tolerance = 2) {
+        var bounds = region ?? (0, 0, a.Width, a.Height);
         int count = 0;
-        for (int y = 0; y < a.Height; y++) {
-            for (int x = 0; x < a.Width; x++) {
+        for (int y = bounds.Top; y < bounds.Bottom; y++) {
+            for (int x = bounds.Left; x < bounds.Right; x++) {
                 var pixel = a.GetPixel(x, y);
                 if (Math.Min(pixel.R, Math.Min(pixel.G, pixel.B)) > 160) continue;
                 count++;
@@ -143,8 +215,8 @@ internal static class SalesPdfComparison {
         return count;
 
         bool Near(int x, int y, OfficeColor pixel) {
-            for (int j = Math.Max(0, y - 2); j <= Math.Min(y + 2, b.Height - 1); j++)
-                for (int i = Math.Max(0, x - 2); i <= Math.Min(x + 2, b.Width - 1); i++) {
+            for (int j = Math.Max(0, y - tolerance); j <= Math.Min(y + tolerance, b.Height - 1); j++)
+                for (int i = Math.Max(0, x - tolerance); i <= Math.Min(x + tolerance, b.Width - 1); i++) {
                     var other = b.GetPixel(i, j);
                     if (Math.Min(other.R, Math.Min(other.G, other.B)) > 220) continue;
                     if (Math.Abs((pixel.R - pixel.G) - (other.R - other.G)) <= 48 &&

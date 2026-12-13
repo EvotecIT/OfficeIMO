@@ -155,6 +155,8 @@ After a supervised `-ExportNativeReports` run, compare the 28 native PDFs with t
 dotnet run --project Sources/OfficeIMO.Access.Verification -c Release -- --compare-sales-pdfs $sales $rendered $comparison
 ```
 
+For each CustomerDirectory page, the comparison also renders the desktop PDF at 96, 144 and 192 dpi. It verifies the hashes of the direct PNG and workflow PDF raster at each resolution. All three images must contain both frames, a checked first box and an empty second box under the area limits above. Every pair of check mark areas must agree within 2 square points. In the region from (318, 23) to (336, 66) points, the desktop raster and each workflow image must match ink in both directions within one point per axis, rounded down to whole pixels. The comparison records all three areas and image hashes for each resolution. A workflow-only run cannot establish desktop agreement.
+
 The comparison checks the source database and PDF hashes, the Polish display culture and the PDF producers. Each Sales view must fit one portrait A4 page. Words must match in order with each bounding edge within 0.5 pt. Poppler renders both pages at 144 dpi. For each pixel with an RGB channel at or below 160, the opposite page must have ink within two pixels on each axis. A matching pixel needs a channel at or below 220 and red minus green and blue minus green values within 48 of the original. The check runs in both directions and permits a 10% change in the total dark pixel count. These checks cover graphics as well as text. The output retains the extracted coordinates and rasters alongside `comparison.json` on success or `differences.json` for page mismatches. Missing inputs or changed hashes stop the comparison.
 
 ## Static form preview
