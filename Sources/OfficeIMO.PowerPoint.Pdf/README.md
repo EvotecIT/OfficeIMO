@@ -34,12 +34,7 @@ using OfficeIMO.PowerPoint.Pdf;
 using var presentation = PowerPointDocument.Load("board-review.pptx");
 
 var options = new PowerPointPdfExportOptions {
-    IncludeHiddenSlides = false,
-    IncludeSlideBackgrounds = true,
-    IncludePictures = true,
-    IncludeTextBoxes = true,
-    IncludeTables = true,
-    IncludeCharts = true,
+    Content = PowerPointPdfContent.Default,
     WarnOnPictureAspectRatioDistortion = true
 };
 
@@ -56,7 +51,7 @@ using OfficeIMO.PowerPoint.Pdf;
 using var presentation = PowerPointDocument.Load("training.pptx");
 
 using var pdf = presentation.ToPdf();
-byte[] pdfBytes = pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+byte[] pdfBytes = pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 
 using var stream = File.Create("training.pdf");
 presentation.SaveAsPdf(stream);
@@ -72,18 +67,16 @@ using OfficeIMO.PowerPoint.Pdf;
 using var presentation = PowerPointDocument.Load("training.pptx");
 
 presentation.SaveAsPdf("training-notes.pdf", new PowerPointPdfExportOptions {
-    PageLayout = PowerPointPdfPageLayout.NotesPages,
-    IncludeSpeakerNotes = true
+    PageLayout = PowerPointPdfPageLayout.NotesPages
 });
 
 presentation.SaveAsPdf("training-handout.pdf", new PowerPointPdfExportOptions {
     PageLayout = PowerPointPdfPageLayout.Handouts,
-    HandoutSlidesPerPage = 3,
-    IncludeSpeakerNotes = true
+    HandoutSlidesPerPage = 3
 });
 ```
 
-Handouts support 1, 2, 3, 4, 6, or 9 slides per landscape page. Three-up output pairs each thumbnail with notes or writing lines. Notes are read without creating missing notes parts. A slide-page layout or `IncludeSpeakerNotes = false` reports existing nonempty notes as `speaker-notes-omitted` with typed omission evidence. Notes that exceed their Notes Pages or Handouts frame report `speaker-notes-overflow` with typed clipping evidence during serialization.
+Handouts support 1, 2, 3, 4, 6, or 9 slides per landscape page. Three-up output pairs each thumbnail with notes or writing lines. Notes are read without creating missing notes parts. A slide-page layout, or `Content` without `PowerPointPdfContent.SpeakerNotes`, reports existing nonempty notes as `speaker-notes-omitted` with typed omission evidence. Notes that exceed their Notes Pages or Handouts frame report `speaker-notes-overflow` with typed clipping evidence during serialization.
 
 ### Review conversion warnings
 
@@ -94,13 +87,10 @@ using OfficeIMO.PowerPoint.Pdf;
 using OfficeIMO.Pdf;
 
 using var presentation = PowerPointDocument.Load("complex-deck.pptx");
-var options = new PowerPointPdfExportOptions {
-    IncludeCharts = true,
-    IncludeAutoShapes = true
-}.Profile(PdfExportProfile.Faithful);
+var options = new PowerPointPdfExportOptions().Profile(PdfExportProfile.Faithful);
 
-options.TextFallbacks = PdfTextFallbackFeatures.Default;
-options.ResourcePolicy = PdfResourcePolicy.CreateTrustedHost();
+options.PdfOptions.TextFallbacks = PdfTextFallbackFeatures.Default;
+options.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreateTrustedHost();
 
 OfficeConversionReport report = presentation.SaveAsPdf("complex-deck.pdf", options);
 foreach (OfficeDiagnostic finding in report.Diagnostics) {
@@ -121,9 +111,9 @@ byte[] carlitoRegular = File.ReadAllBytes("fonts/Carlito-Regular.ttf");
 var pdfOptions = new PowerPointPdfExportOptions {
     PdfOptions = new PdfCreateOptions()
         .RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Carlito", carlitoRegular))
-        .RegisterFontFamilySubstitution("Calibri", "Carlito", PdfFontFamilySubstitutionImpact.Compatible),
-    ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+        .RegisterFontFamilySubstitution("Calibri", "Carlito", PdfFontFamilySubstitutionImpact.Compatible)
 };
+pdfOptions.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
 
 using var presentation = PowerPointDocument.Load("deck.pptx");
 PowerPointDeckPreflightReport preflight = presentation.InspectPreflight(
@@ -141,7 +131,7 @@ Without this selection, preflight measures with installed system fonts.
 - Supported JPEG/PNG pictures through the shared PDF image pipeline, and SVG pictures as PDF vector content at their placed size with crop, rotation, mirroring, links and alternative text. An SVG part the PDF writer cannot read exports the stored PNG fallback, and SVG paint the vector writer cannot express is rasterized at the placed size; both report `svg-image-raster-fallback`.
 - Full-slide PDF output always uses the native per-shape PDF renderer, including hyperlinks and rich text. Conversion no longer chooses a different renderer from document content or an option toggle.
 - PNG, SVG, visual-review HTML, and notes/handout thumbnails use the shared visual snapshot; those surfaces have a different scene/raster contract and do not select the PDF engine at runtime.
-- Profile presets through `PowerPointPdfExportOptions.Profile(...)`, plus shared `TextFallbacks` and `ResourcePolicy` controls. The balanced default uses installed fonts while denying arbitrary local and remote reads; portable deterministic mode is explicit.
+- Profile presets through `PowerPointPdfExportOptions.Profile(...)`, plus shared `PdfOptions.TextFallbacks` and `PdfOptions.ResourcePolicy` controls. The balanced default uses installed fonts while denying arbitrary local and remote reads; portable deterministic mode is explicit.
 - Per-operation conversion findings through `OfficeConversionReport.Diagnostics`.
 
 Numbered paragraph counters reset deeper levels after a parent item in shared visual output and PDF text boxes. PDF table cells retain numbered and character markers as separate text runs, including explicit marker fonts and sizes. Percentage marker sizes use the effective body, header or footer text size. Tables report `table-list-layout-approximation` because paragraph indentation, marker placement and spacing use the PDF table's inline layout.

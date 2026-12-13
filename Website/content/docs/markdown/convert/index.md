@@ -86,7 +86,7 @@ author: Operations
 """);
 
 OfficeConversionReport report = document.SaveAsPdf("incident-review.pdf", new MarkdownPdfExportOptions {
-    UseFrontMatterMetadata = true,
+    MetadataFromFrontMatter = true,
     Theme = MarkdownVisualTheme.Report()
 });
 

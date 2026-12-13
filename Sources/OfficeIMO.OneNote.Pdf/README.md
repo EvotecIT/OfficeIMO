@@ -34,7 +34,7 @@ using OfficeIMO.Pdf;
 
 var options = new OneNotePdfExportOptions {
     MarkdownOptions = new MarkdownPdfExportOptions {
-        ResourcePolicy = PdfResourcePolicy.CreateTrustedHost()
+        PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }
     }
 };
 
@@ -42,7 +42,7 @@ using PdfDocument pdf = section.ToPdf(options, out OfficeConversionReport report
 foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 }
-result.Save("Section.pdf");
+pdf.Save("Section.pdf");
 ```
 
 Invalid Unicode noncharacters and native control codes are normalized by `OfficeIMO.OneNote.Markdown` before layout. Valid characters that remain uncovered by the configured fonts still produce the normal PDF conversion diagnostic rather than being silently discarded.
@@ -57,7 +57,7 @@ var visualOptions = new OneNoteVisualPdfExportOptions {
         // Optional: decoder for additional embedded source image formats.
         ImageCodec = applicationImageCodec
     },
-    Title = "Project notebook"
+    PdfOptions = { Metadata = { Title = "Project notebook" } }
 };
 
 OfficeConversionReport visual = section.SaveAsVisualPdf("Section-visual.pdf", visualOptions);

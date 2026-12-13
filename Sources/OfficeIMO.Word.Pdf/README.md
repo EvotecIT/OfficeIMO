@@ -102,8 +102,7 @@ using var document = WordDocument.Load("proposal.docx");
 var options = new WordPdfExportOptions {
     Orientation = OfficePageOrientation.Portrait,
     Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Centimeters(1.5)),
-    Title = "Customer proposal",
-    Author = "Evotec",
+    PdfOptions = { Metadata = { Title = "Customer proposal", Author = "Evotec" } },
     IncludePageNumbers = true,
     PageNumberFormat = "Page {current} of {total}"
 };
@@ -113,7 +112,7 @@ document.SaveAsPdf("proposal.pdf", options);
 
 ### Refresh date fields before export
 
-PDF export uses the field results stored in the Word document by default. To refresh dynamic `DATE` and `TIME` fields for the PDF, set `DateTimeFieldUpdateOptions`:
+PDF export uses the field results stored in the Word document by default. To refresh dynamic `DATE` and `TIME` fields for the PDF, set `DateTimeFields`:
 
 ```csharp
 using OfficeIMO;
@@ -122,11 +121,11 @@ using OfficeIMO.Word.Pdf;
 
 using var document = WordDocument.Load("report.docx");
 document.SaveAsPdf("report.pdf", new WordPdfExportOptions {
-    DateTimeFieldUpdateOptions = new WordFieldUpdateOptions()
+    DateTimeFields = WordDateTimeFieldMode.Refresh
 });
 ```
 
-`DATE` and `TIME` use the current local clock during the refresh. Set `CurrentDateTime` on `WordFieldUpdateOptions` when the export needs a fixed value. The refresh updates the in-memory Word document; it does not save the `.docx` file or change other fields. `CREATEDATE` and `SAVEDATE` continue to use their cached results unless explicitly refreshed through the general Word field API.
+`DATE` and `TIME` use the current local clock during the refresh. Set `CurrentDateTime` on the export options when the export needs a fixed value. The refresh applies to the rendered copy; it does not change the Word document, the `.docx` file or other fields. `CREATEDATE` and `SAVEDATE` continue to use their cached results unless explicitly refreshed through the general Word field API.
 
 Fields that display text need a cached result unless PDF export calculates them, such as page counters in headers and footers. When a recognized display field has no stored result, export reports `NativeFieldResultUnavailable` with warning severity and `LossKind = Omission`, so the conversion report's `HasLoss` is `true`. Explicitly stored empty results remain empty. Hidden fields and instructions that produce no display text do not add this warning.
 
@@ -203,7 +202,7 @@ Balanced conversion embeds subsets of installed document fonts by default. Word,
 
 The Word font table can declare alternate names through `w:altName`. When the requested family is unavailable, conversion first tries the complete alternate value as a literal family name, as Word does, including commas or backslashes in that name. If that family is unavailable, parsed alternate candidates retain their declared order before the general substitution policy. Explicit caller mappings and an available primary family retain precedence. The report keeps the original requested family and identifies the selected replacement.
 
-For repeatable Windows/Linux typography, supply the same font files through [`PdfOptions` named families and substitutions](../../Docs/officeimo.pdf-guide.md#supply-document-font-families). Register every family needed by the document, including the required bold and italic faces, and pass those options through `WordToPdfOptions.PdfOptions`. A missing font can change title widths, line wrapping, header clearance and page count even when an image anchor or right-aligned tab remains at the same position.
+For repeatable Windows/Linux typography, supply the same font files through [`PdfOptions` named families and substitutions](../../Docs/officeimo.pdf-guide.md#supply-document-font-families). Register every family needed by the document, including the required bold and italic faces, and pass those options through `WordPdfExportOptions.PdfOptions`. A missing font can change title widths, line wrapping, header clearance and page count even when an image anchor or right-aligned tab remains at the same position.
 
 The conversion report's `font-embedding-cost` entries record each emitted font program's original, subset and compressed stream sizes. These are font-program payload bytes; PDF dictionaries and character maps add further overhead. No font files are bundled with this package.
 
@@ -212,12 +211,12 @@ For host-independent conversion, provide a fixed rendering profile or select the
 ```csharp
 using OfficeIMO;
 var options = new WordPdfExportOptions {
-    ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
+    PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
 };
 document.SaveAsPdf("portable.pdf", options);
 ```
 
-Both system-font and document-font embedding must be allowed to discover installed document families. `FontFamily` selects a conversion-wide default. Local-file and remote-resource access remain separate policy settings.
+Both system-font and document-font embedding must be allowed to discover installed document families. `PdfOptions.FontFamily` selects a conversion-wide default. Local-file and remote-resource access remain separate policy settings.
 
 ### Table of contents page numbers from the same layout
 
@@ -235,10 +234,8 @@ var fonts = new PdfCreateOptions()
         File.ReadAllBytes("fonts/Carlito-Italic.ttf"),
         File.ReadAllBytes("fonts/Carlito-BoldItalic.ttf")))
     .RegisterFontFamilySubstitution("Calibri", "Carlito", PdfFontFamilySubstitutionImpact.Compatible);
-var pdfOptions = new WordPdfExportOptions {
-    PdfOptions = fonts,
-    ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-};
+fonts.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
+var pdfOptions = new WordPdfExportOptions { PdfOptions = fonts };
 
 using var document = WordDocument.Load("report.docx");
 document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination(pdfOptions));
@@ -263,7 +260,7 @@ using OfficeIMO.Pdf;
 using OfficeIMO.Word.Pdf;
 
 using var conversion = document.ToPdf(options: null, out OfficeConversionReport report);
-conversion.Save("document.pdf", new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+conversion.Save("document.pdf", new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 conversion.SaveAsImages("pages", new PdfImageExportOptions { Scale = 1.5 });
 ```
 
@@ -357,7 +354,7 @@ using OfficeIMO.Word.Pdf;
 using var document = WordDocument.Load("invoice.docx");
 
 using var pdf = document.ToPdf();
-byte[] pdfBytes = pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+byte[] pdfBytes = pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 
 using var stream = File.Create("invoice.pdf");
 document.SaveAsPdf(stream);
@@ -383,7 +380,7 @@ using var converted = document.ToPdf(new WordPdfExportOptions {
         }
     }
 });
-converted.Save("output.pdf", new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+converted.Save("output.pdf", new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 ```
 
 PDF image optimization is opt-in and leaves Word source media unchanged. `Downsample` uses the final source-image placement, including crop/fit expansion; `Recompress` retains pixels and re-encodes JPEGs; `DownsampleAndRecompress` applies both. The shared managed codecs handle static PNG/JPEG/BMP/GIF/TIFF/WebP input. Multi-frame/page payloads and unsupported formats remain outside static optimization. Candidates that would grow or remove metadata are preserved by default; `AllowMetadataLoss` permits reported loss or intentional stripping. Explicit metadata policies also apply when no pixel reduction is needed. The PDF layout report records optimization decisions and warns when metadata is removed. This export policy is separate from the lossless optimizer for existing PDFs.
@@ -408,7 +405,7 @@ foreach (OfficeDiagnostic finding in report.Diagnostics) {
 
 ## What it exports
 
-- Paragraphs, headings, rich runs, links, bookmarks, page breaks, lists, and common spacing/indentation settings, including hanging and legal negative left/right indents. Built-in Word heading levels 1–9 use the same level mapping as the table of contents in body and column flow. Set `WordPdfExportOptions.PdfCreateOptions.TaggedStructureMode` to `PdfTaggedStructureMode.CatalogMarkers` to retain explicit numeric levels during PDF reading and editable Word import, including skipped levels. Tagged PDF uses standard-compatible role mappings for levels 7–9. Untagged output retains the bookmark hierarchy, whose nesting depth cannot identify skipped numeric levels.
+- Paragraphs, headings, rich runs, links, bookmarks, page breaks, lists, and common spacing/indentation settings, including hanging and legal negative left/right indents. Built-in Word heading levels 1–9 use the same level mapping as the table of contents in body and column flow. Set `WordPdfExportOptions.PdfOptions.TaggedStructureMode` to `PdfTaggedStructureMode.CatalogMarkers` to retain explicit numeric levels during PDF reading and editable Word import, including skipped levels. Tagged PDF uses standard-compatible role mappings for levels 7–9. Untagged output retains the bookmark hierarchy, whose nesting depth cannot identify skipped numeric levels.
 - Word-authored text bullets use portable marker characters. Picture bullets currently use a text bullet in PDF output and report `NativePictureBulletTextFallback` with the source picture-bullet identifier; the embedded marker image is not rendered.
 - Word sections, page size, orientation, margins, columns, headers, footers, page numbers, and document background color.
 - Tables with common Word table styling, repeated headers, cell fills, borders, alignment, merged cells, and rich text in cells.
@@ -475,7 +472,7 @@ The existing `PreserveTextWhitespace = true` setting selects `Preformatted` and
 an explicit `false` selects `Collapse`. Options are cloned before export, so the
 converter does not change the caller's settings.
 
-Use `WordPdfExportOptions` when callers need to override page geometry, metadata, page-number behavior, font family, table-border fallback, profile presets, or text fallback policy. `TextFallbacks` uses the shared `PdfTextFallbackFeatures` enum. The balanced resource default enables installed fonts but denies arbitrary local and remote reads; use `PdfResourcePolicy.CreatePortableDeterministic()` for reproducible or untrusted conversion and `CreateTrustedHost()` only when local or remote resource access is intentional. Profiles do not inject page numbers; set `IncludePageNumbers = true` explicitly when generated numbering is desired. Use `ToPdf(options, out report)` or the report returned by `SaveAsPdf()` when diagnostics matter; unsupported Word features and preserved header/footer overflow become actionable operation results instead of mutable option state. Available embeddable Word families use shared named PDF resources and are not limited to three compatibility slots. Unavailable or non-embeddable families fall back to a mapped PDF font with an explicit warning.
+Use `WordPdfExportOptions` when callers need to override page geometry, metadata, page-number behavior, font family, table-border fallback, profile presets, or text fallback policy. `PdfOptions.TextFallbacks` uses the shared `PdfTextFallbackFeatures` enum. The balanced resource default enables installed fonts but denies arbitrary local and remote reads; use `PdfResourcePolicy.CreatePortableDeterministic()` for reproducible or untrusted conversion and `CreateTrustedHost()` only when local or remote resource access is intentional. Profiles do not inject page numbers; set `IncludePageNumbers = true` explicitly when generated numbering is desired. Use `ToPdf(options, out report)` or the report returned by `SaveAsPdf()` when diagnostics matter; unsupported Word features and preserved header/footer overflow become actionable operation results instead of mutable option state. Available embeddable Word families use shared named PDF resources and are not limited to three compatibility slots. Unavailable or non-embeddable families fall back to a mapped PDF font with an explicit warning.
 
 ## Current limits
 
