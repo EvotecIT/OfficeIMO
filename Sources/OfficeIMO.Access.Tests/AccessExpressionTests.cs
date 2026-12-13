@@ -187,7 +187,8 @@ namespace OfficeIMO.Access.Tests {
             culture.DateTimeFormat.ShortDatePattern = "dd.MM.yyyy";
             culture.DateTimeFormat.LongTimePattern = "HH:mm:ss";
             var context = new AccessExpressionContext(culture, Clock,
-                new AccessRowValues { ["Value"] = 1.125d, ["Small"] = -0.0001m });
+                new AccessRowValues { ["Value"] = 1.125d, ["Small"] = -0.0001m,
+                    ["Large"] = 100000000000000.25d, ["Tie"] = 1000000000000000.125d });
             culture.NumberFormat.NumberDecimalSeparator = ".";
             culture.DateTimeFormat.ShortDatePattern = "yyyy-MM-dd";
             object? Display(string input, string mask) =>
@@ -196,6 +197,8 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("-1,13", Display("-[Value]", "Fixed"));
             Assert.Equal("0,00", Display("[Small]", "Fixed"));
             Assert.Equal("USD1.13", Display("[Value]", "Currency"));
+            Assert.Equal("USD100,000,000,000,000.25", Display("[Large]", "Currency"));
+            Assert.Equal("USD1,000,000,000,000,000.13", Display("[Tie]", "Currency"));
             Assert.Equal("12_345,00", Display("12345", "Standard"));
             Assert.Equal("1234500,00%", Display("12345", "Percent"));
             Assert.Equal("-1,00E-04", Display("[Small]", "Scientific"));

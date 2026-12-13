@@ -3,6 +3,44 @@ using OfficeIMO.Access;
 namespace OfficeIMO.Access.Tests {
     [Collection("Shared Access application fixtures")]
     public sealed class AccessApplicationTests {
+        [Fact]
+        public void DesignerRecordLimitPreservesTheLastEditableForm() {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Mdb });
+            model.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
+            var design = new AccessDesign("Example");
+            for (int i = 0; i < 511; i++) design.Label("Caption" + i, "Sample", 0, 0, 500, 300);
+            var form = model.Forms.Add("Example", design);
+            Assert.Throws<InvalidDataException>(() => form.SetEventBinding(AccessEventKind.Click, "=1", "Caption0"));
+            Assert.Throws<InvalidDataException>(() => form.EditLayout(layout => layout.Label("Extra", "More", 0, 0, 500, 300)));
+            form.Caption = "Still editable";
+            Assert.Equal("Still editable", form.Definition!.Caption);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void CalculatedParameterSelectBindsTheCalculatedOutput(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var items = model.Tables.Add("Items");
+            items.Columns.Add("ItemId", AccessDataType.Int32);
+            items.Columns.Add("Title", AccessDataType.ShortText);
+            using var file = new MemoryStream();
+            model.Save(file);
+            file.Position = 0;
+            using var database = AccessDocument.Load(file);
+            var fields = database.Tables["Items"].Columns;
+            var query = database.Queries.Add("Listing", new AccessSelect(fields["Title"])
+                .As(fields["Title"], "UpperTitle", AccessExpression.Parse("=UCase([Title])"))
+                .WhereEqual(fields["ItemId"], "SelectedId"));
+            using var saved = new MemoryStream();
+            database.Save(saved);
+            saved.Position = 0;
+            using var reopened = AccessDocument.Load(saved);
+            var design = new AccessDesign("Items").Bind(reopened.Queries[query.Name])
+                .TextBox("TitleBox", "UpperTitle", 0, 0, 1800, 360);
+            Assert.True(reopened.Forms.Add("Entry", design).HasDefinition);
+        }
+
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]

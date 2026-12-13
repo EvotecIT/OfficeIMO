@@ -1,16 +1,12 @@
 namespace OfficeIMO.Access {
     public sealed partial class AccessDesign {
-        private IEnumerable<string> NamedOutputs() {
-            if (GroupField?.Output != null) yield return GroupField.Output;
-            if (OrderField?.Output != null) yield return OrderField.Output;
-            foreach (var control in Controls)
-                if (control.Output != null) yield return control.Output;
-        }
+        private IEnumerable<string> BoundOutputs() =>
+            _projection == null ? Array.Empty<string>() : RequiredFields().Keys.AsEnumerable();
 
         /// <summary>Uses the local table directly, replacing a saved query over the same table.</summary>
         public AccessDesign Bind(AccessTable table) {
             if (table == null) throw new ArgumentNullException(nameof(table));
-            foreach (string name in NamedOutputs()) {
+            foreach (string name in BoundOutputs()) {
                 var output = _projection!.Resolve(name);
                 if (output.Column.Table != table || output.Name != output.Column.Name || output.Type != output.Column.DataType)
                     throw new InvalidOperationException("Remove aliased or calculated bindings or provide an explicit column map before binding a table.");
@@ -31,10 +27,14 @@ namespace OfficeIMO.Access {
             if (query == null) throw new ArgumentNullException(nameof(query));
             query.EnsureAttached();
             var projection = AccessNativeWriter.RequireRecordProjection(query.Document, query);
-            foreach (string name in NamedOutputs()) {
+            foreach (string name in BoundOutputs()) {
                 if (projection.Resolve(name) != _projection!.Resolve(name))
                     throw new ArgumentException("Retain the source column and type of each named output.", nameof(query));
             }
+            foreach (var control in Controls)
+                if (control.Output == null && control.Field != null) projection.Resolve(control.Field);
+            if (GroupField is { Output: null } group) projection.Resolve(group.Column);
+            if (OrderField is { Output: null } order) projection.Resolve(order.Column);
             UseTable(projection.Outputs[0].Column.Table);
             Query = query;
             _projection = projection;

@@ -79,7 +79,7 @@ namespace OfficeIMO.Access {
                 Record(AccessDesignerFeatures.AlternateColor, "section-alternate-color", "an alternate section background color");
                 if (host.Definition == null || host.HasPendingDelta) {
                     Block("opaque-designer", "The complete designer layout and its event bindings could not be assessed.", host.Id);
-                    return;
+                    if (host.Definition == null) return;
                 }
                 if (host.Definition.IncludesDelta)
                     Block("designer-delta", "The target writer cannot reproduce incremental designer properties.", host.Id);

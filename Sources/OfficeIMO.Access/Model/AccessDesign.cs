@@ -316,6 +316,10 @@ namespace OfficeIMO.Access {
         public AccessDesign RemoveFormSections() {
             if (FormHeaderHeight == 0) throw new InvalidOperationException("The layout has no form sections.");
             RemoveSectionControls(AccessSection.FormHeader, AccessSection.FormFooter);
+            foreach (var section in new[] { AccessSection.FormHeader, AccessSection.FormFooter }) {
+                StoredTabOrders.Remove(section);
+                RequestedTabOrders.Remove(section);
+            }
             FormHeaderHeight = FormFooterHeight = 0;
             return this;
         }

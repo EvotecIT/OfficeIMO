@@ -175,9 +175,11 @@ function Test-SalesDesignerResave($Application, $Directory, $Output, $Files, $Pr
                             ExportSha256 = (Get-FileHash -LiteralPath $export).Hash
                         }
                     } finally {
-                        $Application.DoCmd.Close($kind, $name, 2)
-                        if ($null -ne $designer -and [Runtime.InteropServices.Marshal]::IsComObject($designer)) {
-                            [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($designer)
+                        try { $Application.DoCmd.Close($kind, $name, 2) }
+                        finally {
+                            if ($null -ne $designer -and [Runtime.InteropServices.Marshal]::IsComObject($designer)) {
+                                [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($designer)
+                            }
                         }
                     }
                 }

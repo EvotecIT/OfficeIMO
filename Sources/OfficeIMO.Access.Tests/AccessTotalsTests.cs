@@ -86,6 +86,12 @@ namespace OfficeIMO.Access.Tests {
             model.Queries.Add("Gross", group.Sum(amount, "Revenue"));
             model.Queries.Add("Counts", group.Count(amount, "Revenue"));
             model.Queries.Add("Both", group.Sum(amount, "Revenue").Count(amount, "Priced"));
+            var implicitRevenue = new AccessDesign("Totals").Bind(model.Queries["Gross"])
+                .TextBox("ValueBox", model.Tables["Orders"].Columns["Amount"], 0, 0, 1500, 360);
+            Assert.Throws<InvalidOperationException>(() => implicitRevenue.Bind(model.Tables["Orders"]));
+            Assert.Throws<ArgumentException>(() => implicitRevenue.Bind(model.Queries["Counts"]));
+            var totals = model.Reports.Add("Totals", implicitRevenue);
+            Assert.Equal(AccessDataType.Currency, totals.PrepareReport().RequiredFields["Revenue"]);
             var design = new AccessDesign("Summary").Bind(model.Queries["Gross"])
                 .TextBox("ValueBox", "Revenue", 0, 0, 1500, 360);
             Assert.Throws<ArgumentException>(() => design.Bind(model.Queries["Counts"]));

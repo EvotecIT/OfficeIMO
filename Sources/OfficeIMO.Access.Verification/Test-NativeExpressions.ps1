@@ -84,8 +84,8 @@ if (!$DaoOnly) {
             values = $native
         } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'access.json') -Encoding utf8
     } finally {
-        $app.Quit(2)
-        [Runtime.InteropServices.Marshal]::FinalReleaseComObject($app) | Out-Null
+        try { $app.Quit(2) }
+        finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($app) }
     }
 }
 

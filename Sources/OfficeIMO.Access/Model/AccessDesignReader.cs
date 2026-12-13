@@ -20,7 +20,7 @@ namespace OfficeIMO.Access {
             Purpose purpose, AccessPreviewMode mode, CancellationToken cancellation) {
             bool stored = mode == AccessPreviewMode.StoredLayout;
             var handlers = stored ? host.Document.ReadPreviewHandlers(host, cancellation) : null;
-            var layout = Read(host, sections, purpose, handlers, stored);
+            var layout = Read(host, sections, purpose, handlers, stored, cancellation);
             if (handlers?.Count > 0) throw new NotSupportedException("The designer class has unmatched event procedures.");
             return layout;
         }
@@ -106,7 +106,7 @@ namespace OfficeIMO.Access {
         }
 
         private static AccessDesign Read(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections, Purpose purpose,
-            HashSet<string>? handlers = null, bool storedLayout = false) {
+            HashSet<string>? handlers = null, bool storedLayout = false, CancellationToken cancellation = default) {
             var root = host.Definition;
             if (root is { ExtendedCompact: true })
                 throw new NotSupportedException("This compact designer does not support structural editing or rendering.");
@@ -233,7 +233,7 @@ namespace OfficeIMO.Access {
                     if (control.NativeKind == 103) {
                         if (host.Document.Profile != AccessFormatProfile.Ace12)
                             throw new NotSupportedException("Embedded images require ACE 12.");
-                        var picture = RequireBitmap(control, allowIndexed: purpose != Purpose.Edit);
+                        var picture = RequireBitmap(control, allowIndexed: purpose != Purpose.Edit, cancellation: cancellation);
                         layout.AddBitmap(name, picture.Payload.GetBytes(), x, y, w, h, section.Key);
                     } else if (control.NativeKind == 100 && control.Caption != null) {
                         Check(control, 54, 141, 150, 44, 20, 17, 376);
@@ -269,7 +269,7 @@ namespace OfficeIMO.Access {
             return layout;
         }
 
-        internal static AccessDesignerProperty RequireBitmap(AccessDesignerNode control, bool allowIndexed = false) {
+        internal static AccessDesignerProperty RequireBitmap(AccessDesignerNode control, bool allowIndexed = false, CancellationToken cancellation = default) {
             var fields = control.Properties;
             if (fields.Count == 10 &&
                 fields[0] is { NativeId: 51, NativeCode: 329, NativeType: 2, NativeDefaultWidth: 1, Value: (byte)0 } &&
@@ -281,7 +281,7 @@ namespace OfficeIMO.Access {
                 fields.Any(p => p.NativeCode is not (188 or 99) && !IsSupported(p)) ||
                 fields[6] is not { NativeType: 11, NativeDefaultWidth: 0xffff0000 } metadata ||
                 !metadata.Payload.GetBytes().SequenceEqual(AccessNativeDesigner.BitmapMetadata()) ||
-                !control.TryDecodeBitmap(out var bitmap, default, allowIndexed) ||
+                !control.TryDecodeBitmap(out var bitmap, cancellation, allowIndexed) ||
                 bitmap!.Width * AccessDesign.ImageTwipsPerPixel != control.WidthTwips || bitmap.Height * AccessDesign.ImageTwipsPerPixel != control.HeightTwips)
                 throw new NotSupportedException("Expected a native-size ACE 12 embedded bitmap.");
             return fields[5];

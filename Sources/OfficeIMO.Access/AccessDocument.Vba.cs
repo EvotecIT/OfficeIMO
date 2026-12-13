@@ -59,7 +59,7 @@ namespace OfficeIMO.Access {
             AccessNativeWriter plan;
             using (source.PreserveMutationMetadataAllowance())
                 plan = source.BuildVbaMutation(project, compound, maximumBytes, cancellationToken, hosts, appliedNames, hostStreams);
-            ApplyNativeApplicationPlan(plan, bytes, project, hosts, maximumBytes, cancellationToken, "vba.apply");
+            ApplyNativeApplicationPlan(plan, bytes, project, hosts, maximumBytes, options.MaxRecoveryBytes, cancellationToken, "vba.apply");
         }
 
         private static (byte[] Bytes, OfficeCompoundFile Compound) WriteVbaProject(OfficeVbaProject project,

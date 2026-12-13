@@ -86,7 +86,7 @@ namespace OfficeIMO.Access {
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
                 plan = native.RemoveApplicationObject(target, maximumBytes, cancellation, project, compound);
-            ApplyNativeApplicationPlan(plan, projectBytes, project, hosts, maximumBytes, cancellation,
+            ApplyNativeApplicationPlan(plan, projectBytes, project, hosts, maximumBytes, options.MaxRecoveryBytes, cancellation,
                 operation, removed: target);
         }
     }

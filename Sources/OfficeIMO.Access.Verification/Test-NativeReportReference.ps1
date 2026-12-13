@@ -68,8 +68,8 @@ try {
     }
 } finally {
     if ($app) {
-        $app.Quit(2)
-        [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($app)
+        try { $app.Quit(2) }
+        finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($app) }
     }
 }
 

@@ -4,6 +4,17 @@ using System.Data;
 using System.Text;
 using System.Text.Json;
 
+static byte[] ReadSharedPng(string path) {
+    using var file = File.OpenRead(path);
+    var limits = new AccessLoadOptions();
+    long length = file.Length;
+    if (length > Math.Min(limits.MaxMetadataBytes, limits.MaxValueBytes) - 28)
+        throw new InvalidDataException("The shared PNG exceeds the native attachment budget.");
+    var bytes = new byte[checked((int)length)];
+    file.ReadExactly(bytes);
+    return bytes;
+}
+
 if (args.Length == 2 && args[0] == "--verify-sales-compound") {
     if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
     try {
@@ -21,7 +32,7 @@ if (args.Length == 3 && args[0] == "--new-shared-png") {
     using var model = AccessDocument.Create();
     model.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
     using var app = model.BuildApplication(new AccessApplicationOptions { IncludeSharedResources = true });
-    app.Resources.AddPng("SalesLogo", File.ReadAllBytes(args[1]));
+    app.Resources.AddPng("SalesLogo", ReadSharedPng(args[1]));
     app.Save(args[2]);
     return;
 }
@@ -29,7 +40,7 @@ if (args.Length == 3 && args[0] == "--new-shared-png") {
 if (args.Length == 4 && args[0] is "--replace-shared-png" or "--add-shared-png") {
     if (File.Exists(args[3])) throw new IOException("Supply a new destination.");
     using var app = AccessDocument.Load(args[1]);
-    var bytes = File.ReadAllBytes(args[2]);
+    var bytes = ReadSharedPng(args[2]);
     if (args[0] == "--add-shared-png") {
         if (!app.Capabilities.Single(c => c.Operation == "application.resource.png.create").IsSupported)
             throw new InvalidDataException("The shared image catalog was not recognized.");

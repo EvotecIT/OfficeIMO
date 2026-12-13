@@ -30,6 +30,8 @@ namespace OfficeIMO.Access {
                 throw new InvalidOperationException("Commit the table and query changes before adding the first form, report, macro or VBA project.");
             var load = new AccessLoadOptions();
             var plan = AccessNativeWriter.Build(this, load.MaxInputBytes, cancellation, application: true);
+            // One saved query can take many catalog rows. Allow the known count of this generated file.
+            load.MaxCatalogObjects = Math.Max(load.MaxCatalogObjects, plan.QueryRecordCount);
             using var output = new OfficeBoundedMemoryStream(load.MaxInputBytes);
             plan.Write(output, cancellation);
             byte[] bytes = output.ToArray();

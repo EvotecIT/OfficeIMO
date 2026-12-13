@@ -66,7 +66,7 @@ namespace OfficeIMO.Access {
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
                 plan = native.AddApplicationObject("Scripts", -32766, name, payload, maximumBytes, default);
-            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, default, "macro.add", name, -32766);
+            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, options.MaxRecoveryBytes, default, "macro.add", name, -32766);
             return Macros[name];
         }
 

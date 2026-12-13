@@ -2,8 +2,17 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
-        private void ApplyNativeApplicationPlan(AccessNativeWriter plan, byte[]? projectBytes, OfficeVbaProject? project, ISet<string> hosts, long maximumBytes, CancellationToken cancellationToken, string operation, string? addedName = null, short addedType = 0, AccessApplicationObject? removed = null, string? resizedReport = null) {
+        private void ApplyNativeApplicationPlan(AccessNativeWriter plan, byte[]? projectBytes, OfficeVbaProject? project, ISet<string> hosts, long maximumBytes, long recoveryLimit, CancellationToken cancellationToken, string operation, string? addedName = null, short addedType = 0, AccessApplicationObject? removed = null, string? resizedReport = null) {
+            CheckRecoveryBudget(recoveryLimit, checked(2 * plan.Length + (projectBytes?.Length ?? 0)));
             using var candidate = OpenCandidate(plan, maximumBytes, cancellationToken);
+            // The reader preserves over-limit designers as opaque. An edit must
+            // never turn a previously decoded designer into an opaque object.
+            foreach (var host in Forms.Concat(Reports)) {
+                if (host == removed || !host.HasDefinition) continue;
+                var saved = host.CatalogEntry.NativeType == -32768 ? candidate.Forms[host.Name] : candidate.Reports[host.Name];
+                if (!saved.HasDefinition)
+                    throw new InvalidDataException($"The edited designer '{host.Name}' exceeds the reader limits or cannot be decoded.");
+            }
             if (resizedReport != null) {
                 var report = candidate.Reports[resizedReport];
                 report.PrepareReport(cancellationToken: cancellationToken).MeasurePage(report.ReadPageSettings());
@@ -103,7 +112,7 @@ namespace OfficeIMO.Access {
             var previousDependencies = Dependencies;
             hostRefresh.Apply();
             applyCollectionChange?.Invoke();
-            if (operation is "designer.bind" or "designer.expression" or "designer.layout" or "event.set" or "event.macro" ||
+            if (operation is "designer.combo-source" or "designer.bind" or "designer.expression" or "designer.layout" or "event.set" or "event.macro" ||
                 created is AccessDesigner or AccessMacro || removed != null) {
                 try { next.ReadProjection.LoadDependencies(); }
                 catch {

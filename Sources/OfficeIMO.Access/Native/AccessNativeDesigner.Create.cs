@@ -119,9 +119,10 @@ namespace OfficeIMO.Access {
             if (layout.Margins is { } margins) {
                 if (!report) throw new ArgumentException("Page margins require a report.", nameof(layout));
                 // Compact property IDs are ordered. Open precedes PrtMip, Load follows it.
-                Events("$root", end: 234);
+                if (compact) Events("$root", end: 234);
                 Property(234, 189, 11, 0, AccessNativeReportSettings.SingleColumnMargins(margins));
-                Events("$root", start: 235);
+                if (compact) Events("$root", start: 235);
+                else Events("$root");
             } else Events("$root");
             bool pages = layout.PageHeaderHeight > 0;
             int sectionCount = 1 + (formSections || reportSections ? 2 : 0) + (layout.GroupFooterHeight.HasValue ? 1 : 0) + (pages ? 2 : 0) + (layout.GroupField != null ? 1 : 0);

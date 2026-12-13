@@ -83,6 +83,7 @@ namespace OfficeIMO.Access {
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
                 plan = AccessNativeWriter.BuildDataMacro(native, entry.NativeId, expected, payload, limit);
+            CheckRecoveryBudget(options.MaxRecoveryBytes, checked(2 * plan.Length + (_mutation?.ProjectBytes?.Length ?? 0)));
             using var candidate = OpenCandidate(plan, limit, default);
             var result = candidate.DataMacros.Where(m => m.CatalogEntry.NativeId == entry.NativeId).ToArray();
             var nextEntry = candidate.Catalog.Single(e => e.NativeType == 1 && e.NativeId == entry.NativeId);

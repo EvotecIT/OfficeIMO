@@ -48,7 +48,7 @@ namespace OfficeIMO.Access {
                     [host.StoragePath + "Blob"] = changed.Blob,
                     [host.StoragePath + "TypeInfo"] = changed.TypeInfo
                 }, maximumBytes, cancellation);
-            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, cancellation, "designer.layout");
+            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, options.MaxRecoveryBytes, cancellation, "designer.layout");
         }
 
         private static (AccessNativeDesigner.LayoutState State, byte[] Blob, byte[] Types) RequireReproducibleLayout(

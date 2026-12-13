@@ -31,14 +31,18 @@ namespace OfficeIMO.Access {
             if (table.Columns.Any(c => StringComparer.OrdinalIgnoreCase.Equals(c.Name, field.Name)))
                 throw new ArgumentException("A column with this name already exists.", nameof(field));
             ValidateEditableTable(table, updateOnly: true);
-            if (Queries.Any(q => q.NativeRecords.Any(r => r.Attribute == 5 && r.Expression != null)) ||
+            if (Queries.Any(q => q.NativeRecords.Any(r => r.Attribute == 5 && r.Expression != null) &&
+                    (q.NativeFlags != 0x80 || AccessNativeWriter.RequireCanonicalUnion(this, q).Sources.Contains(table))) ||
                 Dependencies.Any(reference => reference.TargetObjectId == table.Id && reference.Kind == "query-table"))
                 throw new NotSupportedException("A dependent saved query may change shape when this column is added.");
             EditTableDefinition(table, field.Id, "column.add",
                 (writer, native) => writer.AddColumn(native, field),
                 result => result.Columns.Count == table.Columns.Count + 1 &&
                     result.Columns[field.Name].DataType == field.DataType && result.Columns[field.Name].MaxLength == field.MaxLength,
-                _ => table.Columns.Items.Add(field),
+                result => {
+                    field.HasGeneralLegacySort = result.Columns[field.Name].HasGeneralLegacySort;
+                    table.Columns.Items.Add(field);
+                },
                 () => { table.Columns.Items.Remove(field); field.Attached = false; });
         }
 

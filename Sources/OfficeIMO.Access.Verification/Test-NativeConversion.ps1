@@ -17,6 +17,7 @@ function Add-CompanyAndReadId($Database) {
 }
 
 $root = [IO.Path]::GetFullPath($OutputDirectory)
+if ($root -notmatch '^[A-Za-z]:[\\/]') { throw 'Use a local drive for the DAO fixtures.' }
 if (Test-Path -LiteralPath $root) { throw 'Use a fresh directory for synthetic conversion evidence.' }
 New-Item -ItemType Directory -Path $root | Out-Null
 $build = [IO.Path]::GetFullPath($ArtifactsDirectory)

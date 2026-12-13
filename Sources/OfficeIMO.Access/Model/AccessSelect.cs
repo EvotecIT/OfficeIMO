@@ -9,7 +9,7 @@ namespace OfficeIMO.Access {
 
         internal AccessDataType OutputType(AccessColumn field) =>
             _aliases != null && _aliases.TryGetValue(field, out var output) && output.Calculation != null
-                ? output.Calculation.ResultType : field.DataType;
+                ? output.Calculation.ResultType(field) : field.DataType;
 
         internal string Output(AccessColumn field) => _aliases != null && _aliases.TryGetValue(field, out var output) &&
             output.Calculation != null ? output.Calculation.Sql(this, field) : Field(field);

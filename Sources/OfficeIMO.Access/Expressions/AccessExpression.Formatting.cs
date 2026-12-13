@@ -77,8 +77,13 @@ namespace OfficeIMO.Access {
             // formatting of a Double can instead use ties-to-even.
             int digits = culture.NumberFormat.CurrencyDecimalDigits;
             if (number is double real) {
-                if (Math.Abs(real) >= 1e15) return real.ToString("C", culture);
-                number = (decimal)real;
+                // A direct decimal cast keeps only 15 significant digits. Split
+                // large values while the Double still has fractional precision.
+                if (Math.Abs(real) >= 4503599627370496d) return real.ToString("C", culture);
+                if (Math.Abs(real) >= 1e12) {
+                    var whole = Math.Truncate(real);
+                    number = (decimal)(long)whole + (decimal)(real - whole);
+                } else number = (decimal)real;
             }
             if (number is decimal amount) {
                 var rounded = decimal.Round(amount, Math.Min(28, digits), MidpointRounding.AwayFromZero);
