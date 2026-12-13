@@ -1,4 +1,3 @@
-using System.Text;
 using OfficeIMO.Markdown;
 using OfficeIMO.Rtf;
 
@@ -28,14 +27,14 @@ public sealed class MarkdownRtfExportOptions : OfficeOutputOptions {
     /// <summary>Maximum number of cells allocated for one converted Markdown table. Default: 100,000.</summary>
     public int MaxTableCells { get; set; } = 100_000;
 
-    /// <summary>RTF writer settings used when the conversion saves.</summary>
+    /// <summary>
+    /// RTF writer settings, including the encoding, used when the conversion saves. The file conflict and output byte
+    /// limit of this object replace the ones on this nested object for the call, and the conversion decides about loss.
+    /// </summary>
     public RtfSaveOptions Output {
         get => _output;
         set => _output = value ?? throw new ArgumentNullException(nameof(value));
     }
-
-    /// <summary>Encoding used when the RTF is saved. Null uses the RTF writer default.</summary>
-    public Encoding? Encoding { get; set; }
 
     /// <summary>Creates an independent copy.</summary>
     public MarkdownRtfExportOptions Clone() => (MarkdownRtfExportOptions)CloneCore();
@@ -47,8 +46,7 @@ public sealed class MarkdownRtfExportOptions : OfficeOutputOptions {
             PreserveRawHtmlAsText = PreserveRawHtmlAsText,
             MaxListNestingDepth = MaxListNestingDepth,
             MaxTableCells = MaxTableCells,
-            Output = _output.Copy(),
-            Encoding = Encoding
+            Output = _output.Clone()
         };
         CopyOutputOptionsTo(copy);
         return copy;
@@ -60,11 +58,14 @@ public sealed class MarkdownRtfExportOptions : OfficeOutputOptions {
         if (Progress != null) throw new ArgumentException("Markdown to RTF reports no progress, so Progress must stay null.", nameof(Progress));
         if (MaxListNestingDepth < 1) throw new ArgumentOutOfRangeException(nameof(MaxListNestingDepth), MaxListNestingDepth, "Maximum list nesting depth must be positive.");
         if (MaxTableCells < 1) throw new ArgumentOutOfRangeException(nameof(MaxTableCells), MaxTableCells, "Maximum table cells must be positive.");
+        _output.Validate();
     }
 
     /// <summary>The validated copy an entry point works on.</summary>
     internal static MarkdownRtfExportOptions CreateEffective(MarkdownRtfExportOptions? options) {
         MarkdownRtfExportOptions effective = options?.Clone() ?? new MarkdownRtfExportOptions();
+        effective.CopyOutputOptionsTo(effective._output);
+        effective._output.LossPolicy = OfficeLossPolicy.Report;
         effective.Validate();
         return effective;
     }

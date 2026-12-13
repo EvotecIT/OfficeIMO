@@ -4,7 +4,7 @@ internal static partial class RtfDocumentWriter {
     private static void WriteFontTable(StringBuilder builder, RtfDocument document, RtfSaveOptions options, RtfWriteContext context) {
         int unicodeSkipCount = context.UnicodeSkipCount;
         IReadOnlyList<RtfFont> fonts = document.Fonts.Count == 0
-            ? new[] { new RtfFont(0, options.DefaultFontName) }
+            ? new[] { new RtfFont(0, options.FontFamily) }
             : document.Fonts;
 
         builder.Append(@"{\fonttbl");

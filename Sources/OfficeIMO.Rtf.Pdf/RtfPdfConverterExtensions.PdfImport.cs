@@ -142,11 +142,6 @@ public static partial class RtfPdfConverterExtensions {
     // The written RTF is the call's output, so MaxOutputBytes bounds it.
     private static byte[] SerializeRtf(RtfDocument value, PdfRtfExportOptions options, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = value.ToBytes(null, null, cancellationToken);
-        if (bytes.LongLength > options.MaxOutputBytes) {
-            throw new InvalidDataException("The RTF output is " + bytes.LongLength.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                + " bytes, more than MaxOutputBytes (" + options.MaxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
-        }
-        return bytes;
+        return value.ToBytes(new RtfSaveOptions { MaxOutputBytes = options.MaxOutputBytes }, cancellationToken);
     }
 }

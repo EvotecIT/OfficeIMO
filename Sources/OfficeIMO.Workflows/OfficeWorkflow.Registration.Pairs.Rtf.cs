@@ -53,7 +53,7 @@ public static partial class OfficeWorkflow {
                 PdfRtfExportOptions conversion = settings.PdfRtf ?? new();
                 if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
                 return await SaveModelAsync(await document.ToRtfAsync(conversion, token).ConfigureAwait(false),
-                    model => model.SaveAsync(output, settings.RtfSave, cancellationToken: token), token).ConfigureAwait(false);
+                    model => model.SaveAsync(output, settings.RtfSave, token), token).ConfigureAwait(false);
             }
             if (Id == "html-rtf") {
                 HtmlConversionDocument document = await HtmlConversionDocument.LoadAsync(input, options.HtmlLoad, cancellationToken: token).ConfigureAwait(false);
@@ -72,7 +72,7 @@ public static partial class OfficeWorkflow {
                 }
                 HtmlRtfExportOptions conversion = settings.HtmlRtf ?? new();
                 if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
-                conversion.SaveOptions = settings.RtfSave ?? conversion.SaveOptions;
+                conversion.Output = settings.RtfSave ?? conversion.Output;
                 return await document.SaveAsRtfAsync(output, conversion, token).ConfigureAwait(false);
             }
             using MarkdownDocument markdown = await LoadMarkdownAsync(input, options, settings, token).ConfigureAwait(false);

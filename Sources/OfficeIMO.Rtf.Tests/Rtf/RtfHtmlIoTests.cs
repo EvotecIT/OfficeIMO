@@ -38,7 +38,7 @@ public class RtfHtmlIoTests {
 
         using var output = new MemoryStream();
         output.WriteByte(0x2A);
-        source.SaveAsRtf(output, new HtmlRtfExportOptions { SaveOptions = writeOptions });
+        source.SaveAsRtf(output, new HtmlRtfExportOptions { Output = writeOptions });
 
         Assert.Equal(0, output.Position);
         Assert.Equal(bytes, output.ToArray());
@@ -78,7 +78,7 @@ public class RtfHtmlIoTests {
 
         using var output = new MemoryStream();
         output.WriteByte(0x2A);
-        await source.SaveAsRtfAsync(output, new HtmlRtfExportOptions { SaveOptions = writeOptions });
+        await source.SaveAsRtfAsync(output, new HtmlRtfExportOptions { Output = writeOptions });
 
         Assert.Equal(0, output.Position);
         Assert.Equal(expected, output.ToArray());

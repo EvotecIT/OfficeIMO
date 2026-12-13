@@ -40,8 +40,8 @@ internal sealed partial class ReportRtfWriter {
         byte[] bytes;
         try {
             bytes = writer._document.ToBytes(new RtfSaveOptions {
-                MaterializeStyleFormatting = false, MaximumCharacters = source.WorkLimit
-            }, encoding: null, token);
+                MaterializeStyleFormatting = false, MaxCharacters = source.WorkLimit
+            }, token);
         } catch (RtfWriteLimitException ex) {
             throw new ReportException("REPORT_WORK_LIMIT", "RTF", "The serialized RTF exceeds the run work limit.", ex);
         }

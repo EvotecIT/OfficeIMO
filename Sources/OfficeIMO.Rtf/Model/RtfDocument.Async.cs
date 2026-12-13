@@ -25,17 +25,17 @@ public sealed partial class RtfDocument {
     }
 
     /// <summary>Saves the document to an RTF file.</summary>
-    public async Task SaveAsync(string path, RtfSaveOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
+    public async Task SaveAsync(string path, RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        byte[] bytes = ToFileBytes(options, encoding);
+        RtfSaveOptions effective = RtfSaveOptions.CreateEffective(options);
         string fullPath = Path.GetFullPath(path);
-        await OfficeFileCommit.WriteAllBytesAsync(fullPath, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await OfficeOutputBytes.ToPathAsync(fullPath, EncodeFile(effective, cancellationToken), effective, cancellationToken).ConfigureAwait(false);
         FilePath = fullPath;
     }
 
     /// <summary>Saves the document to an RTF stream without closing the stream.</summary>
-    public async Task SaveAsync(Stream stream, RtfSaveOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        byte[] bytes = ToBytes(options, encoding);
-        await OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
+    public Task SaveAsync(Stream stream, RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        RtfSaveOptions effective = RtfSaveOptions.CreateEffective(options);
+        return OfficeOutputBytes.ToStreamAsync(stream, Encode(effective, cancellationToken), effective, cancellationToken);
     }
 }

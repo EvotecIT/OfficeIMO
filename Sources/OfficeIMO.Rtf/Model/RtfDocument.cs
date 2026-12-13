@@ -394,43 +394,41 @@ public sealed partial class RtfDocument {
 
     internal string WriteRtf(RtfSaveOptions? options = null) => RtfDocumentWriter.Write(this, options ?? new RtfSaveOptions());
 
-    /// <summary>Serializes the document to encoded RTF bytes.</summary>
-    public byte[] ToBytes(RtfSaveOptions? options = null, Encoding? encoding = null) {
-        return (encoding ?? CreateDefaultOutputEncoding()).GetBytes(WriteRtf(options));
-    }
-
     /// <summary>Serializes the document to encoded RTF bytes, observing cancellation while the RTF is written.</summary>
-    /// <remarks>Combine with <see cref="RtfSaveOptions.MaximumCharacters"/> to bound the work spent on untrusted content.</remarks>
-    public byte[] ToBytes(RtfSaveOptions? options, Encoding? encoding, CancellationToken cancellationToken) {
-        string text = RtfDocumentWriter.Write(this, options ?? new RtfSaveOptions(), cancellationToken: cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        return (encoding ?? CreateDefaultOutputEncoding()).GetBytes(text);
+    /// <remarks>Combine cancellation with <see cref="RtfSaveOptions.MaxCharacters"/> to bound the work spent on untrusted content.</remarks>
+    public byte[] ToBytes(RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        RtfSaveOptions effective = RtfSaveOptions.CreateEffective(options);
+        return OfficeOutputBytes.Check(Encode(effective, cancellationToken), effective);
     }
 
     /// <summary>Serializes the document to an encoded RTF memory stream.</summary>
-    public MemoryStream ToStream(RtfSaveOptions? options = null, Encoding? encoding = null) {
-        return new MemoryStream(ToBytes(options, encoding));
-    }
+    public MemoryStream ToStream(RtfSaveOptions? options = null) => new MemoryStream(ToBytes(options));
 
     /// <summary>Saves the document to an RTF file.</summary>
-    public void Save(string path, RtfSaveOptions? options = null, Encoding? encoding = null) {
+    public void Save(string path, RtfSaveOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        RtfSaveOptions effective = RtfSaveOptions.CreateEffective(options);
         string fullPath = Path.GetFullPath(path);
-        OfficeFileCommit.WriteAllBytes(fullPath, ToFileBytes(options, encoding));
+        OfficeOutputBytes.ToPath(fullPath, EncodeFile(effective, CancellationToken.None), effective);
         FilePath = fullPath;
     }
 
     /// <summary>Saves the document to an RTF stream without closing the stream.</summary>
-    public void Save(Stream stream, RtfSaveOptions? options = null, Encoding? encoding = null) {
-        OfficeStreamWriter.WriteAllBytes(stream, ToBytes(options, encoding));
+    public void Save(Stream stream, RtfSaveOptions? options = null) {
+        RtfSaveOptions effective = RtfSaveOptions.CreateEffective(options);
+        OfficeOutputBytes.ToStream(stream, Encode(effective, CancellationToken.None), effective);
     }
 
-    private static Encoding CreateDefaultOutputEncoding() => new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+    private byte[] Encode(RtfSaveOptions effective, CancellationToken cancellationToken) {
+        string text = WriteNormalized(effective, cancellationToken, out _);
+        cancellationToken.ThrowIfCancellationRequested();
+        return OfficeOutputBytes.Encode(text, effective.EffectiveEncoding, effective, "RTF");
+    }
 
-    private byte[] ToFileBytes(RtfSaveOptions? options, Encoding? encoding) {
-        Encoding outputEncoding = encoding ?? CreateDefaultOutputEncoding();
-        byte[] content = outputEncoding.GetBytes(WriteRtf(options));
-        byte[] preamble = outputEncoding.GetPreamble();
+    // A file also gets the encoding's byte-order mark.
+    private byte[] EncodeFile(RtfSaveOptions effective, CancellationToken cancellationToken) {
+        byte[] content = Encode(effective, cancellationToken);
+        byte[] preamble = effective.EffectiveEncoding.GetPreamble();
         if (preamble.Length == 0) return content;
 
         var bytes = new byte[preamble.Length + content.Length];

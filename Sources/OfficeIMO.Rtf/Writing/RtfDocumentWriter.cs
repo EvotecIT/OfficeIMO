@@ -6,7 +6,7 @@ internal static partial class RtfDocumentWriter {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
         options ??= new RtfSaveOptions();
-        int maximumCharacters = options.MaximumCharacters ?? int.MaxValue;
+        int maximumCharacters = options.MaxCharacters ?? int.MaxValue;
         try {
             return Write(document, options, report, semanticBaseline, maximumCharacters, cancellationToken);
         } catch (ArgumentOutOfRangeException ex) when (maximumCharacters != int.MaxValue

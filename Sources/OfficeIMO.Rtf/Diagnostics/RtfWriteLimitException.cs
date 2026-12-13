@@ -1,7 +1,7 @@
 namespace OfficeIMO.Rtf;
 
 /// <summary>
-/// Thrown when serialized RTF would exceed <see cref="RtfSaveOptions.MaximumCharacters"/>.
+/// Thrown when serialized RTF would exceed <see cref="RtfSaveOptions.MaxCharacters"/>.
 /// </summary>
 public sealed class RtfWriteLimitException : InvalidOperationException {
     /// <summary>Initializes a new output-limit exception.</summary>

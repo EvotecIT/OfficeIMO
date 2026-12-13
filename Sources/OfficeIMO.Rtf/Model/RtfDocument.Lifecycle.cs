@@ -13,13 +13,13 @@ public sealed partial class RtfDocument : IDisposable {
     }
 
     /// <summary>Saves to the associated path. In-memory documents must first supply a file destination.</summary>
-    public void Save(RtfSaveOptions? options = null, Encoding? encoding = null) {
-        Save(GetAssociatedPath(), options, encoding);
+    public void Save(RtfSaveOptions? options = null) {
+        Save(GetAssociatedPath(), options);
     }
 
     /// <summary>Asynchronously saves to the associated path without changing caller-owned streams.</summary>
-    public Task SaveAsync(RtfSaveOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        return SaveAsync(GetAssociatedPath(), options, encoding, cancellationToken);
+    public Task SaveAsync(RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        return SaveAsync(GetAssociatedPath(), options, cancellationToken);
     }
 
     /// <summary>Releases the document without saving. The in-memory model owns no external resources.</summary>

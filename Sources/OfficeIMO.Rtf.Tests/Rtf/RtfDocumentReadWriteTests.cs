@@ -144,8 +144,8 @@ public partial class RtfDocumentReadWriteTests {
         Encoding asyncEncoding = Encoding.Unicode;
 
         try {
-            document.Save(syncPath, encoding: syncEncoding);
-            await document.SaveAsync(asyncPath, encoding: asyncEncoding);
+            document.Save(syncPath, new RtfSaveOptions { Encoding = syncEncoding });
+            await document.SaveAsync(asyncPath, new RtfSaveOptions { Encoding = asyncEncoding });
 
             AssertFileStartsWithPreamble(syncPath, syncEncoding);
             AssertFileStartsWithPreamble(asyncPath, asyncEncoding);

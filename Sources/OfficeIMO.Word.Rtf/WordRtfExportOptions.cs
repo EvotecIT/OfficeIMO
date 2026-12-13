@@ -1,4 +1,3 @@
-using System.Text;
 using OfficeIMO.Rtf;
 
 namespace OfficeIMO.Word.Rtf;
@@ -12,21 +11,21 @@ namespace OfficeIMO.Word.Rtf;
 public sealed class WordRtfExportOptions : OfficeOutputOptions {
     private RtfSaveOptions _output = new RtfSaveOptions();
 
-    /// <summary>RTF writer settings used when the conversion saves.</summary>
+    /// <summary>
+    /// RTF writer settings, including the encoding, used when the conversion saves. The file conflict and output byte
+    /// limit of this object replace the ones on this nested object for the call, and the conversion decides about loss.
+    /// </summary>
     public RtfSaveOptions Output {
         get => _output;
         set => _output = value ?? throw new ArgumentNullException(nameof(value));
     }
-
-    /// <summary>Encoding used when the RTF is saved. Null uses the RTF writer default.</summary>
-    public Encoding? Encoding { get; set; }
 
     /// <summary>Creates an independent copy.</summary>
     public WordRtfExportOptions Clone() => (WordRtfExportOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new WordRtfExportOptions { Output = _output.Copy(), Encoding = Encoding };
+        var copy = new WordRtfExportOptions { Output = _output.Clone() };
         CopyOutputOptionsTo(copy);
         return copy;
     }
@@ -35,11 +34,14 @@ public sealed class WordRtfExportOptions : OfficeOutputOptions {
     protected override void ValidateCore() {
         RejectCulture("RTF");
         if (Progress != null) throw new ArgumentException("Word to RTF reports no progress, so Progress must stay null.", nameof(Progress));
+        _output.Validate();
     }
 
     /// <summary>The validated copy an entry point works on.</summary>
     internal static WordRtfExportOptions CreateEffective(WordRtfExportOptions? options) {
         WordRtfExportOptions effective = options?.Clone() ?? new WordRtfExportOptions();
+        effective.CopyOutputOptionsTo(effective._output);
+        effective._output.LossPolicy = OfficeLossPolicy.Report;
         effective.Validate();
         return effective;
     }

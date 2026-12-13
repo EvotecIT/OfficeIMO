@@ -1,10 +1,17 @@
 namespace OfficeIMO.Rtf;
 
-/// <summary>
-/// Options controlling RTF serialization.
-/// </summary>
+/// <summary>Options controlling RTF serialization and saving.</summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Report"/>, unlike other saves: writing a style's
+/// formatting into the body already counts as flattening, so <see cref="OfficeLossPolicy.Fail"/> rejects most styled documents unless
+/// <see cref="MaterializeStyleFormatting"/> is off. <see cref="RtfDocument.ToRtf"/> returns the report.
+/// <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves and <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the encoded output.
+/// RTF saves format no culture-dependent values and report no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class RtfSaveOptions {
+public sealed class RtfSaveOptions : OfficeOutputOptions {
+    private string _fontFamily = "Calibri";
+
     /// <summary>Whether to emit a generator group from document metadata or the OfficeIMO default.</summary>
     public bool IncludeGenerator { get; set; } = true;
 
@@ -14,20 +21,54 @@ public sealed class RtfSaveOptions {
     /// <summary>Writes effective style formatting as body controls for native readers that require explicit formatting. The source model is unchanged; reopening the output materializes inherited formatting as direct values.</summary>
     public bool MaterializeStyleFormatting { get; set; } = true;
 
-    /// <summary>Default font name used when the document has no fonts.</summary>
-    public string DefaultFontName { get; set; } = "Calibri";
+    /// <summary>Font family used when the document has no fonts.</summary>
+    public string FontFamily {
+        get => _fontFamily;
+        set => _fontFamily = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>
     /// Maximum number of RTF characters to produce, or <see langword="null"/> for no limit. Serialization stops with
     /// <see cref="RtfWriteLimitException"/> as soon as the output exceeds the limit, before the whole document is built.
     /// </summary>
-    public int? MaximumCharacters {
-        get => _maximumCharacters;
-        set {
-            if (value is <= 0) throw new ArgumentOutOfRangeException(nameof(value), "The character limit must be positive.");
-            _maximumCharacters = value;
-        }
+    public int? MaxCharacters { get; set; }
+
+    /// <summary>The text encoding of saved bytes. Null writes UTF-8 without a byte-order mark.</summary>
+    public Encoding? Encoding { get; set; }
+
+    /// <summary>The encoding a save writes.</summary>
+    internal Encoding EffectiveEncoding => Encoding ?? Utf8WithoutBom;
+
+    private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(false);
+
+    /// <summary>Creates an independent copy.</summary>
+    public RtfSaveOptions Clone() => (RtfSaveOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new RtfSaveOptions {
+            IncludeGenerator = IncludeGenerator,
+            IncludeHtmlEncapsulation = IncludeHtmlEncapsulation,
+            MaterializeStyleFormatting = MaterializeStyleFormatting,
+            FontFamily = FontFamily,
+            MaxCharacters = MaxCharacters,
+            Encoding = Encoding is { IsReadOnly: false } ? (Encoding)Encoding.Clone() : Encoding
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
     }
 
-    private int? _maximumCharacters;
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("RTF");
+        if (Progress != null) throw new ArgumentException("RTF saves report no progress, so Progress must stay null.", nameof(Progress));
+        if (MaxCharacters < 1) throw new ArgumentOutOfRangeException(nameof(MaxCharacters), MaxCharacters, "The character limit must be positive.");
+    }
+
+    /// <summary>The validated copy one save works on.</summary>
+    internal static RtfSaveOptions CreateEffective(RtfSaveOptions? options) {
+        RtfSaveOptions effective = options?.Clone() ?? new RtfSaveOptions();
+        effective.Validate();
+        return effective;
+    }
 }

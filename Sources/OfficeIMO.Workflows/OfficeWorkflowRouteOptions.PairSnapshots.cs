@@ -49,13 +49,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
             WarnOnUnsupportedCodePages = value.WarnOnUnsupportedCodePages
     };
 
-    private static OfficeIMO.Rtf.RtfSaveOptions? Snapshot(OfficeIMO.Rtf.RtfSaveOptions? value) => value == null ? null : new OfficeIMO.Rtf.RtfSaveOptions {
-            IncludeGenerator = value.IncludeGenerator,
-            IncludeHtmlEncapsulation = value.IncludeHtmlEncapsulation,
-            MaterializeStyleFormatting = value.MaterializeStyleFormatting,
-            DefaultFontName = value.DefaultFontName,
-            MaximumCharacters = value.MaximumCharacters
-    };
+    private static OfficeIMO.Rtf.RtfSaveOptions? Snapshot(OfficeIMO.Rtf.RtfSaveOptions? value) => value?.Clone();
 
     private static OfficeIMO.OpenDocument.OdfLoadOptions? Snapshot(OfficeIMO.OpenDocument.OdfLoadOptions? value) => value == null ? null : new OfficeIMO.OpenDocument.OdfLoadOptions {
             DeferBinaryPayloads = value.DeferBinaryPayloads,

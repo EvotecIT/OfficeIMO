@@ -10,7 +10,7 @@ namespace OfficeIMO.Html;
 [PowerForge.Fluent.Fluent]
 public sealed partial class HtmlRtfExportOptions : OfficeOutputOptions {
     private HtmlUrlPolicy _urlPolicy = HtmlUrlPolicy.CreateOfficeIMOProfile();
-    private OfficeIMO.Rtf.RtfSaveOptions _saveOptions = new();
+    private OfficeIMO.Rtf.RtfSaveOptions _output = new();
 
     /// <summary>
     /// Creates a bounded offline profile for untrusted HTML ingestion.
@@ -71,14 +71,14 @@ public sealed partial class HtmlRtfExportOptions : OfficeOutputOptions {
     /// <summary>Shared HTML diagnostic report for cross-format aggregation.</summary>
     internal HtmlDiagnosticReport HtmlDiagnostics { get; } = new HtmlDiagnosticReport();
 
-    /// <summary>RTF writer settings used when the converted document is saved.</summary>
-    public OfficeIMO.Rtf.RtfSaveOptions SaveOptions {
-        get => _saveOptions;
-        set => _saveOptions = value ?? throw new ArgumentNullException(nameof(value));
+    /// <summary>
+    /// RTF writer settings, including the encoding, used when the conversion saves. The file conflict and output byte
+    /// limit of this object replace the ones on this nested object for the call, and the conversion decides about loss.
+    /// </summary>
+    public OfficeIMO.Rtf.RtfSaveOptions Output {
+        get => _output;
+        set => _output = value ?? throw new ArgumentNullException(nameof(value));
     }
-
-    /// <summary>Encoding used when the RTF is saved. Null uses the RTF writer default.</summary>
-    public System.Text.Encoding? Encoding { get; set; }
 
     /// <summary>Creates an independent copy without runtime diagnostics.</summary>
     public HtmlRtfExportOptions Clone() => (HtmlRtfExportOptions)CloneCore();
@@ -94,14 +94,7 @@ public sealed partial class HtmlRtfExportOptions : OfficeOutputOptions {
             ImportEditableLayoutRegions = ImportEditableLayoutRegions,
             MaxHtmlNodes = MaxHtmlNodes,
             MaxHtmlDepth = MaxHtmlDepth,
-            SaveOptions = new OfficeIMO.Rtf.RtfSaveOptions {
-                IncludeGenerator = SaveOptions.IncludeGenerator,
-                IncludeHtmlEncapsulation = SaveOptions.IncludeHtmlEncapsulation,
-                MaterializeStyleFormatting = SaveOptions.MaterializeStyleFormatting,
-                DefaultFontName = SaveOptions.DefaultFontName,
-                MaximumCharacters = SaveOptions.MaximumCharacters
-            },
-            Encoding = Encoding
+            Output = _output.Clone()
         };
         CopyOutputOptionsTo(copy);
         return copy;
@@ -113,11 +106,14 @@ public sealed partial class HtmlRtfExportOptions : OfficeOutputOptions {
         if (Progress != null) throw new ArgumentException("HTML to RTF reports no progress, so Progress must stay null.", nameof(Progress));
         if (MaxHtmlNodes < 1) throw new ArgumentOutOfRangeException(nameof(MaxHtmlNodes));
         if (MaxHtmlDepth < 1) throw new ArgumentOutOfRangeException(nameof(MaxHtmlDepth));
+        _output.Validate();
     }
 
     /// <summary>The validated copy an entry point works on.</summary>
     internal static HtmlRtfExportOptions CreateEffective(HtmlRtfExportOptions? options) {
         HtmlRtfExportOptions effective = options?.Clone() ?? new HtmlRtfExportOptions();
+        effective.CopyOutputOptionsTo(effective._output);
+        effective._output.LossPolicy = OfficeLossPolicy.Report;
         effective.Validate();
         return effective;
     }

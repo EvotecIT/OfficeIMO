@@ -140,7 +140,7 @@ and `OfficeTheme?`, Markdown with its own types. Nothing shadows a group member.
 | `Shell` | `Fragment` for Markdown to HTML, `Document` elsewhere | Markdown HTML is mostly embedded in a host page or a chat renderer; office documents convert to standalone pages. Each keeps today's output. |
 | `DefaultStyles` | `Inline` everywhere | `new()` takes the named profile's values (decision 12), so Excel and PowerPoint HTML include the built-in styles by default like the other exporters. |
 | `SheetHeadings` | `Include` for Excel to HTML (new), `Omit` for Excel to PDF | HTML always wrote an `h2` per sheet, which also gives each sheet section an accessible name; PDF follows Excel's print layout, which has no sheet headings. Both keep today's output. |
-| `LossPolicy` | `Fail` on save options (native and legacy formats), `Report` on exports | A save that drops content from a document the caller opened is a surprise and is blocked today (`AllowLoss = false`); a conversion to another format reports its loss and lets the caller decide. Email store exports also default to `Fail` (decision 14). |
+| `LossPolicy` | `Fail` on save options (native and legacy formats), `Report` on exports | A save that drops content from a document the caller opened is a surprise and is blocked today (`AllowLoss = false`); a conversion to another format reports its loss and lets the caller decide. Email store exports also default to `Fail` (decision 14). `RtfSaveOptions` defaults to `Report`: writing style formatting into the body counts as flattening, so `Fail` would reject most styled documents. |
 | `NewLine` | CRLF for CSV, LF elsewhere | RFC 4180. |
 | Limits | per format | Sized to each format's realistic workloads; the name is shared, the value is not. |
 
