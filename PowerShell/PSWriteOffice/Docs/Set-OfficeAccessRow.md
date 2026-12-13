@@ -15,7 +15,7 @@ Set-OfficeAccessRow [-InputObject] <psobject> -Key <int> [-Table <AccessTable>] 
 ```
 
 ## DESCRIPTION
-Update one row by primary key in a database opened with ReadWrite. Save the document explicitly.
+Update one row by primary key in an open database. Save the document explicitly.
 
 ## EXAMPLES
 
