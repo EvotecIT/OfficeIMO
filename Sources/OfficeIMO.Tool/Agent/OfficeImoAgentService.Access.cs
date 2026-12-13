@@ -42,12 +42,12 @@ internal sealed partial class OfficeImoAgentService {
                 attachmentColumn == null ? document.Tables[table].RowCount : 0, notes);
             return (result, stage => {
                 if (attachmentColumn != null) {
-                    var report = AccessDataWorkflow.ExportAttachments(document, table, attachmentColumn, stage,
-                        maxRows, maxAttachmentBytes: 64L * 1024 * 1024, cancellationToken: token);
+                    var report = document.Tables[table].ExportAttachments(attachmentColumn, stage,
+                        maxRows, maxBytes: 64L * 1024 * 1024, cancellationToken: token);
                     result.AttachmentsWritten = report.Files.Count;
                 } else {
-                    var report = AccessDataWorkflow.ExportTable(document, table, stage, maxRows, cancellationToken: token);
-                    notes.AddRange(report.Notes);
+                    var report = AccessTableExport.Save(document.Tables[table], stage, maxRows, token);
+                    notes.AddRange(report.Diagnostics.Select(note => note.Message));
                 }
             });
         }, token);

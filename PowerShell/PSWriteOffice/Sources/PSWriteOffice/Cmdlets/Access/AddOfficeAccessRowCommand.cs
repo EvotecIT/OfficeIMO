@@ -19,7 +19,7 @@ public sealed class AddOfficeAccessRowCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Table")]
     public AccessTable? Table { get; set; }
 
-    /// <summary>Explicit Int32 primary key for an insertion into a loaded database. Omit the key field from InputObject.</summary>
+    /// <summary>Int32 primary key for a row added to a loaded database. Leave the key field out of InputObject.</summary>
     [Parameter]
     public int? Key { get; set; }
 

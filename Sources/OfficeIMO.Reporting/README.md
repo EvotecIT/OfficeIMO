@@ -17,8 +17,6 @@ var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx);
 var result = plan.Prepare(options).Run();
 ```
 
-For evaluated Access pages, use [AccessReportWorkflow.Prepare](../OfficeIMO.Workflows/README.md#export-an-access-report). Access supplies the pagination and evaluated values. The result supports PDF, PNG and fixed HTML with the original page geometry. Dataset and flow exports require a report run with those outputs.
-
 ## Bind typed rows
 
 Use the report's dataset name. A supplied map must cover every input column. Without a map the definition selects matching public properties or dictionary keys. For an untrusted template, project only the fields you intend to share.

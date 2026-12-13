@@ -6,14 +6,36 @@ using PSWriteOffice.Services;
 
 namespace PSWriteOffice.Cmdlets.Access;
 
-/// <summary>Reads a native database without running queries, macros, or linked connections.</summary>
+/// <summary>Opens an Access database without running its queries, macros, VBA or linked connections.</summary>
 /// <example>
-///   <summary>Reads a native database without running queries, macros, or linked connections.</summary>
-///   <code>Open-OfficeAccess -Path ./contacts.accdb -Table Contacts</code>
+///   <summary>Change rows and save the database when the block completes.</summary>
+///   <code>Open-OfficeAccess -Path ./contacts.accdb {
+///     Get-OfficeAccessTable Contacts | Set-OfficeAccessRow -Key 12 -InputObject @{ DisplayName = 'Ada' }
+/// }</code>
 /// </example>
-[Cmdlet(VerbsCommon.Open, "OfficeAccess", DefaultParameterSetName = "Path")]
-[OutputType(typeof(AccessDocument))]
-public sealed class OpenOfficeAccessCommand : PSCmdlet {
+/// <example>
+///   <summary>Read one table without allowing changes.</summary>
+///   <code>Open-OfficeAccess -Path ./contacts.accdb -ReadOnly -TableName Contacts | Get-OfficeAccessRow -TableName Contacts</code>
+/// </example>
+[Cmdlet(VerbsCommon.Open, "OfficeAccess", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
+[OutputType(typeof(AccessDocument), typeof(FileInfo))]
+public sealed class OpenOfficeAccessCommand : OfficeLifecycleCmdlet<AccessDocument> {
+    /// <summary>Block that edits the database. The file is saved and closed when the block completes; without a block the open database is returned.</summary>
+    [Parameter(ParameterSetName = "Path", Position = 1)]
+    [Parameter(ParameterSetName = "LiteralPath", Position = 1)]
+    [ValidateNotNull]
+    public override ScriptBlock? Content { get => base.Content; set => base.Content = value; }
+
+    /// <summary>Return the saved FileInfo after the block completes.</summary>
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "LiteralPath")]
+    public override SwitchParameter PassThru { get => base.PassThru; set => base.PassThru = value; }
+
+    /// <summary>Accept reductions reported when the block's changes are saved.</summary>
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "LiteralPath")]
+    public override SwitchParameter AllowLoss { get => base.AllowLoss; set => base.AllowLoss = value; }
+
     /// <summary>Literal database filename.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Path")]
     public string Path { get; set; } = string.Empty;
@@ -23,14 +45,13 @@ public sealed class OpenOfficeAccessCommand : PSCmdlet {
     [Alias("PSPath", "FullName")]
     public string LiteralPath { get; set; } = string.Empty;
 
-
-    /// <summary>Open a complete catalog for offline editing or conversion. Changes require Save-OfficeAccess.</summary>
+    /// <summary>Open without allowing edits.</summary>
     [Parameter]
-    public SwitchParameter ReadWrite { get; set; }
+    public SwitchParameter ReadOnly { get; set; }
 
-    /// <summary>Optional user-table selection for read-only inspection.</summary>
+    /// <summary>Names of the user tables to read. Requires ReadOnly, because editing needs the complete database.</summary>
     [Parameter]
-    public string[]? Table { get; set; }
+    public string[]? TableName { get; set; }
 
     /// <summary>Maximum source size in bytes.</summary>
     [Parameter]
@@ -44,13 +65,20 @@ public sealed class OpenOfficeAccessCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (ReadWrite && Table != null) throw new PSArgumentException("ReadWrite requires a complete catalog. Omit Table.");
-        foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath", allowDirectory: false)) ReadPath(path);
+        if (TableName != null && !ReadOnly) throw new PSArgumentException("TableName reads part of the database. Add ReadOnly.");
+        if (Content != null && ReadOnly) throw new PSArgumentException("A content block saves its changes. Omit ReadOnly.");
+        foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath", allowDirectory: false))
+            RunDocument(path, false, false, source => AccessDocument.Load(source!, new AccessLoadOptions {
+                AccessMode = ReadOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite, PersistenceMode = DocumentPersistenceMode.Explicit,
+                TableNames = TableName, MaxInputBytes = MaxInputBytes, MaxRows = MaxRows
+            }), (document, destination, allowLoss) => {
+                document.Save(destination, new AccessSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
+                return null;
+            });
     }
-    private void ReadPath(string inputPath) {
-        WriteObject(AccessDocument.Load(inputPath, new AccessLoadOptions {
-            AccessMode = ReadWrite ? DocumentAccessMode.ReadWrite : DocumentAccessMode.ReadOnly, PersistenceMode = DocumentPersistenceMode.Explicit,
-            TableNames = Table, MaxInputBytes = MaxInputBytes, MaxRows = MaxRows
-        }));
+
+    /// <inheritdoc />
+    protected override void InvokeContent(AccessDocument document) {
+        using (OfficeDocumentContext.Push(document)) Content!.InvokeReturnAsIs();
     }
 }

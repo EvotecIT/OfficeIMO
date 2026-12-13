@@ -73,7 +73,7 @@ public sealed partial class OfficeWorkflowRunner {
         } catch (AccessOperationNotSupportedException error) {
             var report = new OfficeConversionReport(source.Profile.ToString(), error.Report.TargetProfile.ToString(),
                 diagnostics: error.Report.Diagnostics.Select(d => new OfficeDiagnostic(d.Code,
-                    OfficeDiagnosticSeverity.Error, d.Message, d.ObjectId?.ToString(), "Access", d.LossKind)));
+                    OfficeDiagnosticSeverity.Error, d.Message, d.Location, "Access", d.LossKind)));
             throw new WorkflowConversionFailureException(error, new OfficeWorkflowConversionEvidence(report));
         }
     }

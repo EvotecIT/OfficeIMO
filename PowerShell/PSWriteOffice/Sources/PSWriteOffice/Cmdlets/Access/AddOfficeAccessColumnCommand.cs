@@ -11,6 +11,10 @@ namespace PSWriteOffice.Cmdlets.Access;
 ///   <summary>Adds a typed field before rows are appended.</summary>
 ///   <code>$table | Add-OfficeAccessColumn -Name DisplayName -Type ShortText -MaxLength 120</code>
 /// </example>
+/// <example>
+///   <summary>Adds an AutoNumber primary key.</summary>
+///   <code>$table | Add-OfficeAccessColumn -Name ContactId -Type AutoNumber -PrimaryKey</code>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeAccessColumn", DefaultParameterSetName = "Table")]
 [OutputType(typeof(AccessColumn))]
 [Alias("AccessColumn") ]
@@ -47,6 +51,10 @@ public sealed class AddOfficeAccessColumnCommand : OfficeCmdlet {
     [ValidateRange(0, 28)]
     public int Scale { get; set; }
 
+    /// <summary>Make this field the table's primary key. Set-OfficeAccessRow and Remove-OfficeAccessRow need an Int32 or AutoNumber key.</summary>
+    [Parameter]
+    public SwitchParameter PrimaryKey { get; set; }
+
     /// <summary>Return the created or changed object.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
@@ -60,11 +68,14 @@ public sealed class AddOfficeAccessColumnCommand : OfficeCmdlet {
             throw new PSArgumentException("AutoNumberSeed applies only to AutoNumber columns.");
         if ((MyInvocation.BoundParameters.ContainsKey(nameof(Precision)) || MyInvocation.BoundParameters.ContainsKey(nameof(Scale))) && Type != AccessDataType.Decimal)
             throw new PSArgumentException("Precision and Scale apply only to Decimal columns.");
+        if (PrimaryKey && table.Indexes.Any(index => index.IsPrimaryKey))
+            throw new PSArgumentException($"Table '{table.Name}' already has a primary key.");
         if (Type == AccessDataType.Decimal && Scale > Precision)
             throw new PSArgumentException("Scale cannot exceed Precision.");
         var column = Type == AccessDataType.AutoNumber ? table.Columns.AddAutoNumber(Name, AutoNumberSeed)
             : Type == AccessDataType.Decimal ? table.Columns.AddDecimal(Name, Precision, Scale)
             : table.Columns.Add(Name, Type, MaxLength);
+        if (PrimaryKey) table.Indexes.AddPrimaryKey("PrimaryKey", Name);
         if (PassThru.IsPresent) WriteObject(column);
     }
 }

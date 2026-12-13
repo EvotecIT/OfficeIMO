@@ -39,22 +39,13 @@ internal sealed class ReportFixedHtmlWriter {
         token.ThrowIfCancellationRequested();
         // Validate every page first, so a caller-owned stream receives nothing when the report cannot be represented.
         var imageTypes = Validate(report.Pages, token);
-        string[]? fixedPages = null;
-        if (report.FixedFont != null) {
-            fixedPages = new string[report.PageCount];
-            for (int index = 0; index < fixedPages.Length; index++) {
-                token.ThrowIfCancellationRequested();
-                string prefix = "sheet" + index.ToString(CultureInfo.InvariantCulture) + "-";
-                fixedPages[index] = ReportFixedDrawing.ToSvg(report.Pages[index].FixedDrawing!, index + 1, prefix, token);
-            }
-        }
         string language = report.Culture.Name.Length == 0 ? "en" : report.Culture.Name;
         using var writer = XmlWriter.Create(destination, new XmlWriterSettings {
             Encoding = ReportDataValue.Utf8,
             OmitXmlDeclaration = true,
             CloseOutput = false
         });
-        new ReportFixedHtmlWriter(writer, imageTypes, token).WriteDocument(report.Pages, language, fixedPages);
+        new ReportFixedHtmlWriter(writer, imageTypes, token).WriteDocument(report.Pages, language);
     }
 
     private static Dictionary<byte[], string> Validate(IReadOnlyList<ReportPage> pages, CancellationToken token) {
@@ -63,14 +54,14 @@ internal sealed class ReportFixedHtmlWriter {
             string location = "Page " + (index + 1).ToString(CultureInfo.InvariantCulture);
             foreach (var item in pages[index].Items) {
                 token.ThrowIfCancellationRequested();
-                ReportFixedDrawing.ValidateText(item.ToolTip, location);
-                ReportFixedDrawing.ValidateText(item.Hyperlink, location);
+                ValidateText(item.ToolTip, location);
+                ValidateText(item.Hyperlink, location);
                 switch (item) {
                     case PlacedReportText text:
-                        ReportFixedDrawing.ValidateText(text.WrappedText ?? text.Value, location);
-                        ReportFixedDrawing.ValidateText(text.Appearance.FontFamily, location);
+                        ValidateText(text.WrappedText ?? text.Value, location);
+                        ValidateText(text.Appearance.FontFamily, location);
                         if (text.StyledRuns is { } runs) {
-                            foreach (var run in runs) ReportFixedDrawing.ValidateText(run.Text, location);
+                            foreach (var run in runs) ValidateText(run.Text, location);
                         }
                         if (text.IsFixedRightAlignedTitle) _ = FixedTitleScale(text, location);
                         break;
@@ -114,8 +105,16 @@ internal sealed class ReportFixedHtmlWriter {
 
     private const double TitleClearance = .05;
 
+    private static void ValidateText(string? text, string location) {
+        if (text is null) return;
+        try {
+            XmlConvert.VerifyXmlChars(text);
+        } catch (XmlException ex) {
+            throw new ReportException("REPORT_FIXED_HTML_TEXT", location, "The report contains text that cannot be represented in HTML.", ex);
+        }
+    }
 
-    private void WriteDocument(IReadOnlyList<ReportPage> pages, string language, string[]? fixedPages) {
+    private void WriteDocument(IReadOnlyList<ReportPage> pages, string language) {
         var pageSizes = new Dictionary<(double Width, double Height), int>();
         var css = new StringBuilder(Styles);
         foreach (var page in pages) {
@@ -151,7 +150,6 @@ internal sealed class ReportFixedHtmlWriter {
             _writer.WriteStartElement("section");
             _writer.WriteAttributeString("class", "report-page report-size-" + pageSizes[(page.Width, page.Height)].ToString(CultureInfo.InvariantCulture));
             _writer.WriteAttributeString("aria-label", "Page " + (index + 1).ToString(CultureInfo.InvariantCulture));
-            if (fixedPages != null) _writer.WriteRaw(fixedPages[index]);
             foreach (var item in page.Items) {
                 _token.ThrowIfCancellationRequested();
                 switch (item) {

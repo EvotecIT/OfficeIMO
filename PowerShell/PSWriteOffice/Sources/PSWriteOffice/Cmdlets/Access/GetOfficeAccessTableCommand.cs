@@ -1,7 +1,7 @@
 using System.Management.Automation;
 using OfficeIMO;
 using OfficeIMO.Access;
-using PSWriteOffice.Services;
+using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Access;
 
@@ -12,10 +12,10 @@ namespace PSWriteOffice.Cmdlets.Access;
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeAccessTable", DefaultParameterSetName = "Document")]
 [OutputType(typeof(AccessTable))]
-public sealed class GetOfficeAccessTableCommand : PSCmdlet {
+public sealed class GetOfficeAccessTableCommand : OfficeCmdlet {
     /// <summary>Live database document.</summary>
-    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
-    public AccessDocument Document { get; set; } = null!;
+    [Parameter(ValueFromPipeline = true, ParameterSetName = "Document")]
+    public AccessDocument? Document { get; set; }
 
     /// <summary>Optional table names.</summary>
     [Parameter(Position = 0)]
@@ -23,7 +23,7 @@ public sealed class GetOfficeAccessTableCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        foreach (var table in Document.Tables) {
+        foreach (var table in ResolveDocument(Document).Tables) {
             if (Name == null || Name.Contains(table.Name, StringComparer.OrdinalIgnoreCase)) WriteObject(table);
         }
     }
