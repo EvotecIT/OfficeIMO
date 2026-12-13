@@ -35,7 +35,7 @@ public sealed class EmailTransportIntegrityTests {
         Assert.Equal(new byte[] { 42 }, output.ToArray());
         Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
         Assert.Contains(result.NativeDiagnostics, item => item.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
-        Assert.Throws<InvalidDataException>(() => document.ToBytes());
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes());
     }
 
     [Theory]

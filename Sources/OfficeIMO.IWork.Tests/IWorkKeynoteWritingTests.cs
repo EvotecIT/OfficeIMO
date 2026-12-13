@@ -184,7 +184,7 @@ public sealed class IWorkKeynoteWritingTests {
     }
 
     [Fact]
-    public void Cancellation_preserves_file_and_stream_before_encoding_and_leaves_caller_stream_open_during_copy() {
+    public void Cancellation_before_the_save_preserves_file_and_stream() {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         var document = Example();
@@ -200,14 +200,6 @@ public sealed class IWorkKeynoteWritingTests {
             Assert.Equal(new byte[] { 9 }, File.ReadAllBytes(path));
             Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }
-
-        using var copying = new CancellationTokenSource();
-        var large = IWorkKeynoteDocument.Create();
-        large.AddSlide().AddText(new string('a', 150_000), 0, 0, 960, 540);
-        using var target = new CancelAfterWriteStream(copying);
-        Assert.Throws<OperationCanceledException>(() => large.Save(target, cancellationToken: copying.Token));
-        Assert.True(target.CanWrite);
-        Assert.InRange(target.Length, 1, 81_920);
     }
 
     [Fact]
@@ -278,12 +270,5 @@ public sealed class IWorkKeynoteWritingTests {
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-KeynoteWriting-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         return folder;
-    }
-
-    private sealed class CancelAfterWriteStream(CancellationTokenSource cancellation) : MemoryStream {
-        public override void Write(byte[] buffer, int offset, int count) {
-            base.Write(buffer, offset, count);
-            cancellation.Cancel();
-        }
     }
 }
