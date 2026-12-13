@@ -34,7 +34,7 @@ internal static class NativePagesDecimalMarkerSmoke {
             edit.SetPagesBodyParagraphText(body.SourceIdentity!, number, text.ToUpperInvariant());
         }
         var options = new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report };
-        byte[] pending = edit.ToBytes(out var report, options);
+        byte[] pending = edit.SaveWithReport(out var report, options);
         Require(Hash(pending) == preservedHash && report.UpdatedRecords.Count == 1
             && report.UpdatedEntryPaths.Count == 1 && body.Paragraphs[1].Text == "Root seven",
             "Decimal marker text patch differs from independent/native evidence or mutates input.");
@@ -58,7 +58,7 @@ internal static class NativePagesDecimalMarkerSmoke {
             int number = body.Paragraphs.ToList().FindIndex(p => p.Text == text) + 1;
             edit.SetPagesBodyParagraphText(body.SourceIdentity!, number, text);
         }
-        _ = edit.ToBytes(out var restoredReport);
+        _ = edit.SaveWithReport(out var restoredReport);
         Require(restoredReport.UpdatedRecords.Count == 0 && restoredReport.OutputPackageContentHash == source.ComputePackageContentHash(),
             "Restoring marker text did not restore the original bytes.");
     }

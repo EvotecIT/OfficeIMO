@@ -98,9 +98,8 @@ static async Task<object[]> VerifyOdfAsync(JsonElement manifest, HttpClient clie
         Require(document.Validate().IsValid, id + " failed OfficeIMO validation");
         using var savedStream = new MemoryStream();
         OdfSaveReport saved = document.Save(savedStream);
-        var savedBytesResult = saved;
-        savedBytesResult.ThrowIfLoss();
-        byte[] savedBytes = savedBytesResult.Value;
+        saved.ThrowIfLoss();
+        byte[] savedBytes = savedStream.ToArray();
         using var reopenedStream = new MemoryStream(savedBytes, writable: false);
         OdfDocument reopened = OdfDocument.Load(reopenedStream, loadOptions);
         Require(reopened.Validate().IsValid, id + " failed OfficeIMO save/reopen validation");

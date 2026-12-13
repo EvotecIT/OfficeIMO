@@ -24,9 +24,9 @@ foreach (bool sharedStrings in new[] { false, true }) {
     using var plain = ExcelDocument.Create();
     ExcelSheet sheet = plain.AddSheet("Data");
     for (int row = 1; row <= 64; row++) {
-        sheet.Cell(row, 1).SetValue(row + 2.5D);
-        sheet.Cell(row, 2).SetValue("row " + row);
-        sheet.Cell(row, 3).SetValue((row & 1) == 0);
+        sheet.Cell(row, 1).Value(row + 2.5D);
+        sheet.Cell(row, 2).Value("row " + row);
+        sheet.Cell(row, 3).Value((row & 1) == 0);
     }
     string name = sharedStrings ? "scalars-shared.xlsb" : "scalars-inline.xlsb";
     string path = Path.Combine("generated", name);
@@ -40,9 +40,9 @@ foreach (bool sharedStrings in new[] { false, true }) {
 using (var styled = ExcelDocument.Create()) {
     ExcelSheet sheet = styled.AddSheet("Styled");
     var cell = sheet.Cell(1, 1);
-    cell.SetValue(1.25D);
-    cell.SetBold();
-    cell.SetItalic();
+    cell.Value(1.25D);
+    cell.Bold();
+    cell.Italic();
     string path = Path.Combine("generated", "styled.xlsb");
     File.WriteAllBytes(Path.Combine(output, path), styled.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
     creations.Add("styled.xlsb", path.Replace(Path.DirectorySeparatorChar, '/'));
@@ -57,7 +57,7 @@ static string? Export(byte[] bytes, string path, ExcelFileFormat format, bool ed
         if (edit) {
             ExcelSheet sheet = document.Sheets.FirstOrDefault()
                 ?? throw new NotSupportedException("The workbook has no editable worksheet.");
-            sheet.Cell(1024, 27).SetValue(314159);
+            sheet.Cell(1024, 27).Value(314159);
         }
         using var destination = new MemoryStream();
         document.Save(destination, new ExcelSaveOptions { Format = format });

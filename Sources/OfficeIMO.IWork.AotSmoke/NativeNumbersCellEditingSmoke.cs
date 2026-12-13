@@ -13,7 +13,7 @@ internal static class NativeNumbersCellEditingSmoke {
         edit.SetNumbersCellNumber(data, 3, 2, -7.5); edit.SetNumbersCellBoolean(data, 3, 3, true);
         edit.SetNumbersCellNumber(totals, 1, 2, 123.75); edit.SetNumbersCellBoolean(totals, 2, 1, true);
         var options = new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report };
-        byte[] output = edit.ToBytes(out var report, options);
+        byte[] output = edit.SaveWithReport(out var report, options);
         Require(Convert.ToHexString(SHA256.HashData(output)) == "588A8C65A12F75D5969F73EFF4BF8BFE8FEF5134F9D3700CE1F8B3DCC77AFB98"
             && report.UpdatedRecords.Count == 2 && (double)tables[0].GetCell(2, 2)!.Value! == 20.75,
             "Scalar edit differs from independent/native proof, edit reporting or immutable source.");
@@ -29,7 +29,7 @@ internal static class NativeNumbersCellEditingSmoke {
         edit.SetNumbersCellNumber(data, 2, 2, 20.75); edit.SetNumbersCellBoolean(data, 2, 3, true);
         edit.SetNumbersCellNumber(data, 3, 2, -0.125); edit.SetNumbersCellBoolean(data, 3, 3, false);
         edit.SetNumbersCellNumber(totals, 1, 2, 99); edit.SetNumbersCellBoolean(totals, 2, 1, false);
-        _ = edit.ToBytes(out var restoredReport);
+        _ = edit.SaveWithReport(out var restoredReport);
         Require(restoredReport.UpdatedRecords.Count == 0 && restoredReport.OutputPackageContentHash == source.ComputePackageContentHash(),
             "Restoring scalar values did not restore the original raw bytes.");
         Console.WriteLine("PASS | native Numbers scalar editing | six exact fixed-width edits, Decimal128/boolean types, unknown-byte preservation, Apple edit/reopen, saved XLSX, cancellation, type rejection and restoration");
@@ -41,7 +41,7 @@ internal static class NativeNumbersCellEditingSmoke {
             && !(bool)tables[0].GetCell(2, 3)!.Value! && (double)tables[0].GetCell(3, 2)!.Value! == -7.5
             && (bool)tables[0].GetCell(3, 3)!.Value! && (double)tables[1].GetCell(1, 2)!.Value! == 123.75
             && (bool)tables[1].GetCell(2, 1)!.Value! && tables[2].Cells.Count == 0, "Native Numbers edited values or table membership differ.");
-        using var conversion = IWorkSourceDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), IWorkDocumentKind.Numbers).ToExcel(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var conversion = IWorkSourceDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), new() { ExpectedKind = IWorkDocumentKind.Numbers }).ToExcel(new() { Mode = IWorkConversionMode.EditableOnly });
         Require(conversion.Report.Diagnostics.Any(item => item.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED"), "XLSX padding approximation was not reported.");
         using var output = new MemoryStream(); conversion.Value.Save(output); output.Position = 0;
         using var saved = ExcelDocument.Load(output);

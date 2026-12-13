@@ -13,7 +13,7 @@ internal static class NativePagesDecimalTextSmoke {
         edit.SetPagesBodyParagraphText(id, 4, "Grandchild six");
         edit.SetPagesBodyParagraphText(id, 12, "Updated grandchild six");
         var options = new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report };
-        byte[] output = edit.ToBytes(out var report, options);
+        byte[] output = edit.SaveWithReport(out var report, options);
         Require(Convert.ToHexString(SHA256.HashData(output))
             == "8E20D81E90F339CE7E7ACBC63D89A76F9B17CB8B656D9433F656865BE3D76AB7"
             && report.UpdatedRecords.Count == 1 && body.Paragraphs[1].Text == "Parent seven",
@@ -29,7 +29,7 @@ internal static class NativePagesDecimalTextSmoke {
         try { edit.SetPagesBodyParagraphText(id, 4, "Short"); throw new Exception("Unsupported decimal length accepted."); }
         catch (NotSupportedException) { Require(before.SequenceEqual(edit.ToBytes(options)), "Rejected decimal edit changed pending values."); }
         foreach (int paragraph in new[] { 2, 3, 4, 12 }) edit.SetPagesBodyParagraphText(id, paragraph, body.Paragraphs[paragraph - 1].Text);
-        _ = edit.ToBytes(out var restoredReport);
+        _ = edit.SaveWithReport(out var restoredReport);
         Require(restoredReport.UpdatedRecords.Count == 0 && restoredReport.OutputPackageContentHash == source.ComputePackageContentHash(),
             "Restoring decimal text did not restore original native bytes.");
         Console.WriteLine("PASS | native Pages decimal-item editing | four exact UTF-8 ranges, levels0..2, preserved numbering/indents/unknown bytes, Apple edit/reopen, saved DOCX, cancellation, length rejection and restoration");

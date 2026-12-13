@@ -25,7 +25,7 @@ internal static class NativePagesNineLevelSmoke {
             edit.SetPagesBodyParagraphText(body.SourceIdentity!, number, text.ToUpperInvariant());
         }
         var options = new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report };
-        byte[] pending = edit.ToBytes(out var report, options);
+        byte[] pending = edit.SaveWithReport(out var report, options);
         Require(Hash(pending) == "F104BE006883B9C741AA3B56E77BD826650A47392E10FD5B657BC5361222BC8B"
             && report.UpdatedRecords.Count == 1 && body.Paragraphs[9].Text == "Level eight",
             "Nine-range preservation differs from independent/native proof or mutates the source.");
@@ -49,7 +49,7 @@ internal static class NativePagesNineLevelSmoke {
             int number = body.Paragraphs.ToList().FindIndex(p => p.Text == text) + 1;
             edit.SetPagesBodyParagraphText(body.SourceIdentity!, number, text);
         }
-        _ = edit.ToBytes(out var restoredReport);
+        _ = edit.SaveWithReport(out var restoredReport);
         Require(restoredReport.UpdatedRecords.Count == 0 && restoredReport.OutputPackageContentHash == source.ComputePackageContentHash(),
             "Nine-level restoration did not restore original bytes.");
         Console.WriteLine("PASS | native Pages nine decimal levels | deterministic creation, ancestor resets/restarts, resumed scopes, nine exact text ranges, Apple edit/insertion/reopen and strict saved DOCX; tiered and broader text edits remain separate");

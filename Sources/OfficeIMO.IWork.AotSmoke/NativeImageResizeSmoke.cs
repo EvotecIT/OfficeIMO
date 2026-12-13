@@ -39,7 +39,7 @@ internal static class NativeImageResizeSmoke {
             edit.MoveKeynoteImage(image.SourceIdentity!, (float)image.Geometry!.LeftPoints, (float)image.Geometry.TopPoints);
             edit.ResizeKeynoteImage(image.SourceIdentity!, (float)image.Geometry.WidthPoints, (float)image.Geometry.HeightPoints);
         }
-        _ = edit.ToBytes(out var restoredReport);
+        _ = edit.SaveWithReport(out var restoredReport);
         Require(restoredReport.UpdatedRecords.Count == 0
             && restoredReport.OutputPackageContentHash == source.ComputePackageContentHash(), "Restoring original image frames lost source bytes.");
         Console.WriteLine("PASS | native Keynote image resizing | exact composed package, PNG/alpha/JPEG resources, Apple edit/reopen, strict saved PPTX, pending-frame bounds and restoration");

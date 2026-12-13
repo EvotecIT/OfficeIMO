@@ -12,7 +12,7 @@ internal static class NativePagesParagraphEditingSmoke {
         edit.SetPagesBodyParagraphText(id, 3, "Start\tLeft\tCenter\tRight\t234.56");
         edit.SetPagesBodyParagraphText(id, 7, "Updated reset Native layout edit.");
         var options = new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report };
-        byte[] output = edit.ToBytes(out var report, options);
+        byte[] output = edit.SaveWithReport(out var report, options);
         Require(Convert.ToHexString(SHA256.HashData(output)) == "87D6BB6FC288C3FA892553A49049DA0911EFA7ADD00FFFC88612591DD046B4D0"
             && report.UpdatedRecords.Count == 1 && body.Paragraphs[0].Text == "Native paragraph layout", "Paragraph edit differs from independent/native proof or immutable source.");
         Check(IWorkSourceDocument.Load(output), "Updated reset Native layout edit.");
@@ -23,7 +23,7 @@ internal static class NativePagesParagraphEditingSmoke {
         try { edit.SetPagesBodyParagraphText(id, 1, "Length change"); throw new Exception("Unsupported paragraph length was accepted."); }
         catch (NotSupportedException) { Require(before.SequenceEqual(edit.ToBytes(options)), "Rejected paragraph edit changed pending values."); }
         foreach (int paragraph in new[] { 1, 3, 7 }) edit.SetPagesBodyParagraphText(id, paragraph, body.Paragraphs[paragraph - 1].Text);
-        _ = edit.ToBytes(out var restoredReport);
+        _ = edit.SaveWithReport(out var restoredReport);
         Require(restoredReport.UpdatedRecords.Count == 0 && restoredReport.OutputPackageContentHash == source.ComputePackageContentHash(), "Restoring text did not restore original native bytes.");
         Console.WriteLine("PASS | native Pages paragraph editing | three exact UTF-8 range edits, fixed UTF-16 offsets, preserved layout/unknown bytes, Apple edit/reopen, saved DOCX, cancellation, length rejection and restoration");
     }
@@ -34,7 +34,7 @@ internal static class NativePagesParagraphEditingSmoke {
             && pages.Paragraphs[0] == "Edited paragraph layout" && pages.Paragraphs[2] == "Start\tLeft\tCenter\tRight\t234.56"
             && pages.Paragraphs[5] == "Rich layout plain Zażółć 😀" && pages.Body.Paragraphs[5].Runs.Count == 2
             && pages.Paragraphs[6] == finalParagraph, "Edited Pages content or rich paragraph differs.");
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), IWorkDocumentKind.Pages).ToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkSourceDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), new() { ExpectedKind = IWorkDocumentKind.Pages }).ToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction();
         using var bytes = new MemoryStream(); converted.Value.Save(bytes); bytes.Position = 0;
         using var saved = WordDocument.Load(bytes);

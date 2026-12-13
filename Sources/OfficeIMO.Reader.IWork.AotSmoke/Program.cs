@@ -23,7 +23,7 @@ foreach (var (name, kind, sha256) in fixtures) {
     Require(Convert.ToHexString(SHA256.HashData(bytes)) == sha256, name + " fixture bytes changed.");
     using IWorkSourceDocument fromPath = IWorkSourceDocument.Load(path);
     using var sourceStream = new MemoryStream(bytes, writable: false);
-    using IWorkSourceDocument fromStream = IWorkSourceDocument.Load(sourceStream, kind);
+    using IWorkSourceDocument fromStream = IWorkSourceDocument.Load(sourceStream, new() { ExpectedKind = kind });
     Require(sourceStream.CanRead && fromPath.Kind == kind && fromStream.Kind == kind,
         name + " source kind or caller-owned stream contract failed.");
     Require(fromPath.Records.Count > 0 && fromPath.Records.Count == fromStream.Records.Count
