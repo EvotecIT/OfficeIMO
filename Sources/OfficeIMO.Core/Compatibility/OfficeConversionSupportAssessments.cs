@@ -236,6 +236,15 @@ internal static class OfficeConversionSupportAssessments {
         "visio-pdf" => Established(
             "Visio-authored template drawings and typed drawing fixtures reopen the PDF and verify one vector page per Visio page, exact arc, ellipse and Bezier segments, cached linear and radial gradients, distinct arrowhead kinds, hyperlink annotations, inherited NURBS outlines, searchable text, layer selection and source/PDF loss diagnostics (OfficeIMO.Visio.Tests, Visio.Drawing.PdfFidelity.cs).",
             "Diagram pages are the default; a semantic text and topology report is available on request. Splines and NURBS are flattened, rectangular and path gradients are drawn as radial, theme-driven fills, shadows and unmapped arrow kinds are approximated and reported, formulas are not recalculated, and exact native typography is unqualified."),
+        "project-xml" or "project-xml-mpp" => Targeted(
+            "Project schedule fixtures exercise the typed model, pre-write assessment and staged output reopen.",
+            "Only Project XML is supported. Native creation requires lossless mapping to the selected MPP generation. XML exports report opaque data and field omissions. No recalculation is performed."),
+        "project-pdf" or "project-html" or "project-docx" or "project-pptx" => Targeted(
+            "Portable Gantt reports capture stored task dates without recalculating the schedule.",
+            "Reports omit native presentation settings, detailed assignments, custom fields and undated bars. They cannot reconstruct a schedule."),
+        "project-xlsx" => Targeted(
+            "Stored schedule tables and transfer notes are written by ProjectDataWorkflow and reopened as Excel.",
+            "The workbook omits dependencies, advanced scheduling inputs, custom fields and native payloads. It is a report and cannot reconstruct the source file."),
         "publisher-pdf" => Targeted(
             "Native Contents/Quill/OfficeArt fixtures verify physical pages, searchable styled text, linked frames, native tables, embedded images and carried source/PDF diagnostics.",
             "Publisher 2002-and-later recovery uses the bounded shared drawing profile. Earlier generations, unsupported graphics, exact native text breaks and native Publisher pixel comparisons remain unqualified."),

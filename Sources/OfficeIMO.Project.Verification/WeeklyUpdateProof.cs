@@ -103,7 +103,7 @@ internal static class WeeklyUpdateProof {
         return 0;
     }
 
-    private static void ComparePreview(WeeklyCase expected, ProjectDependencyLagSchedule observed, string stage) {
+    private static void ComparePreview(WeeklyCase expected, ProjectScheduleSnapshot observed, string stage) {
         observed.Report.ThrowIfErrors();
         var task = observed.Tasks.Single(item => item.TaskUid == expected.Successor.Uid);
         Equal(expected.Successor.Start, task.Start, stage + " successor start");

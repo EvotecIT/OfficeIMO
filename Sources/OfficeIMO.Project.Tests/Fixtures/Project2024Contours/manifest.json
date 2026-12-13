@@ -1,0 +1,120 @@
+{
+  "producer": "Microsoft Project",
+  "version": "16.0",
+  "build": "16.0.20625.20206",
+  "provenance": "Synthetic OfficeIMO assignment contour schedules.",
+  "redistribution": "MIT repository license. Microsoft Project is not redistributed.",
+  "formatFamily": "MPP12, MPP14 and Project XML",
+  "files": [
+    {
+      "file": "Contour.mpp",
+      "sha256": "a9d51cdf765b6cbef9c75bf8e0e514f5650c9d72e5a0e2a0fa1cce2518ce8ae2",
+      "bytes": 247808
+    },
+    {
+      "file": "Contour.xml",
+      "sha256": "f890e63217aa160e008509be837dc610f00b5e54f69e05b1a47887ef52ddcff0",
+      "bytes": 69903
+    },
+    {
+      "file": "Split.mpp",
+      "sha256": "f7058b93477e9248473049b32e8e3b99cf8f8ba90d6665a23c5e1bd4f2dd067e",
+      "bytes": 241152
+    },
+    {
+      "file": "Split.xml",
+      "sha256": "9685a05a8190e73773d10c2452a37703fc4cec891adbf0117fda60c55d72721e",
+      "bytes": 38989
+    },
+    {
+      "file": "Staggered.mpp",
+      "sha256": "ee3e2115eb9fa8b38b35d4a817a055aa5572dd7ea710eb3f689ffcf4565f0761",
+      "bytes": 243200
+    },
+    {
+      "file": "Staggered.xml",
+      "sha256": "1a886e3f9040540f1ad1f885bc5342d5af9d9d2d0fbd18e30d7f1c232682c3ff",
+      "bytes": 43915
+    },
+    {
+      "file": "Site.mpp",
+      "sha256": "7f2f42b1c2b9063101ebe5a16082baf380afef5d3fd6a799a6e288f72c0b0618",
+      "bytes": 238080
+    },
+    {
+      "file": "Site.xml",
+      "sha256": "d2cb06438084cb6d824e2ba5639b446da120926e6f16289330646cb78de071ab",
+      "bytes": 26395
+    },
+    {
+      "file": "Half.mpp",
+      "sha256": "69b1d2dfa73f9af560dd9658e0fb95738c3b8035ec05e5a5564efda5b82c8cfc",
+      "bytes": 247808
+    },
+    {
+      "file": "Half.xml",
+      "sha256": "48a709e8cca3a26c09eefcede245dfd33bb54f740de464e60dc747de08272dcf",
+      "bytes": 69926
+    },
+    {
+      "file": "Flat12.mpp",
+      "sha256": "7b37bef074cf6e9ad631848b91f9aeee8c802ba916d7400dab4c3e03044bf92c",
+      "bytes": 250880
+    },
+    {
+      "file": "Flat12.xml",
+      "sha256": "dd1e46ffcb52cbd2bf9d1bbc6863467ff465a362fa1f8c96f13a39f24a89187a",
+      "bytes": 24110
+    },
+    {
+      "file": "Contour12.mpp",
+      "sha256": "6af2392b7de00761f0acdd9201d81cc1700942c2a802c36519d40e456e66d579",
+      "bytes": 260608
+    },
+    {
+      "file": "Contour12.xml",
+      "sha256": "89f1539212e6048cfb38b201af8c794c3b9f6c2c5b83717e4a45f9106cacc5a8",
+      "bytes": 69905
+    },
+    {
+      "file": "Half12.mpp",
+      "sha256": "9a3830d669b919d79d7b906e38249d8d945777eb8b59ac082add2b3cc1825ac7",
+      "bytes": 260608
+    },
+    {
+      "file": "Half12.xml",
+      "sha256": "5459350b85f8ab6211d1b98a870cd494609a537e4f6c7561dcb6f4d4e9af063d",
+      "bytes": 69928
+    },
+    {
+      "file": "Site12.mpp",
+      "sha256": "804340b514b6f3034fe6de00f5508c32d859780c509a1bd2e18b89c4a3c4c3ce",
+      "bytes": 251392
+    },
+    {
+      "file": "Site12.xml",
+      "sha256": "7b128774882747041001661ea865d9fb2f7b09d4954a5a261d91e80535f33bfc",
+      "bytes": 26397
+    },
+    {
+      "file": "Split12.mpp",
+      "sha256": "2cd55b2f9a798ec1856590ee23fe3c2381b06003c74e4da2a92f9a306879b973",
+      "bytes": 254464
+    },
+    {
+      "file": "Split12.xml",
+      "sha256": "c49dff53e4ef9c5cfdae1b6cd68fcc371ea4497d1db5c51b5b16a411b8ad53a9",
+      "bytes": 38991
+    },
+    {
+      "file": "Staggered12.mpp",
+      "sha256": "731937271682248de953a89ff2e0341dab0d4cb522514011f2cdcc90158c3eaf",
+      "bytes": 256000
+    },
+    {
+      "file": "Staggered12.xml",
+      "sha256": "9733201e3e992acf78fdc179967e5e352b33a4e289021d238ffa2b6b28680dd6",
+      "bytes": 43917
+    }
+  ]
+}

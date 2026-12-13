@@ -53,6 +53,11 @@ struct OfficeIMOStudioApp: App {
         #endif
 
         #if os(macOS)
+        WindowGroup("Project schedules", id: "project-workbench") { ProjectWorkbench() }
+            .defaultSize(width: 720, height: 640)
+            .defaultLaunchBehavior(.suppressed)
+            .restorationBehavior(.disabled)
+
         // A WindowGroup, as a Window scene beside a DocumentGroup crashes in SwiftUI at launch.
         WindowGroup("OfficeIMO Studio", id: StartWindow.id) { StartWindow() }
             .windowResizability(.contentSize)
@@ -66,6 +71,7 @@ struct OfficeIMOStudioApp: App {
             Button("Convert to PDF") { LaunchDocuments.open { try await ConversionSources.newDocumentFromFile() } }
             Button("New PDF…") { LaunchDocuments.open { try await ScanSources.newDocumentFromChoice() } }
                 .onAppear { WelcomeView.presentIfNeeded() }
+            Button("Project schedules") { ProjectWorkbench.present() }
         }
         #endif
     }
@@ -75,12 +81,14 @@ struct OfficeIMOStudioApp: App {
 struct StudioCommands: Commands {
     @FocusedValue(\.documentSession) private var session
     #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
     @Environment(\.newDocument) private var newDocument
     #endif
 
     var body: some Commands {
         #if os(macOS)
         CommandGroup(after: .newItem) {
+            Button("Project schedules") { openWindow(id: "project-workbench") }
             Button("New PDF from Images…") { ScanSources.newDocumentFromImageFiles(newDocument) }
             Button("Convert to PDF…") { ConversionSources.newDocumentFromFile(newDocument) }
             Button("Combine Files…") { ConversionSources.newDocumentFromFiles(newDocument) }

@@ -11,7 +11,7 @@ public sealed class ProjectCustomFieldValue : ProjectObject {
 
     private string? _value;
     /// <summary>Stored lexical value interpreted by the containing field or interval type.</summary>
-    public string? Value { get => _value; set => Set(ref _value, value, true); }
+    public string? Value { get => _value; set => Set(ref _value, value, Owner is not ProjectTask || !ProjectCustomFieldIdentity.IsTaskText(FieldId)); }
 
     private string? _valueId;
     /// <summary>Stored value id; null represents an absent source value.</summary>

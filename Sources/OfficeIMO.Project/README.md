@@ -33,15 +33,103 @@ project.Assignments.Add(build, engineer, ProjectUnits.Percent(50));
 project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
 project.Validate().ThrowIfErrors();
 project.Save("Delivery.xml");
+project.Save("Delivery.mpp");
 ```
 <!-- /powerforge:code -->
 
-Loading and saving keep stored schedule values. `Recalculate`, `ApplySchedule` and `CalculateSchedule` update or inspect task dates explicitly.
+For a recurring closure, set the working status and use the same
+`ProjectRecurrenceRule` used for task series. This example closes every
+third Monday and Wednesday for six occurrences. Run it before scheduling.
+
+```csharp
+var closure = project.Calendar!.Exceptions.Add();
+closure.Name = "Maintenance";
+closure.IsWorking = false;
+closure.SetRecurrence(new ProjectRecurrenceRule {
+    Start = new DateTime(2026, 10, 5),
+    Frequency = ProjectRecurrenceFrequency.Weekly,
+    Interval = 3,
+    DaysOfWeek = { DayOfWeek.Monday, DayOfWeek.Wednesday },
+    Count = 6
+});
+```
+
+`GetRecurrence()` returns a detached copy. Change it and call
+`SetRecurrence(rule)` to apply the new dates to the exception.
+
+For a new plan, assignment calculation fills missing task flags, display IDs and zero dependency lags. Loading and saving keep stored schedule values. Use `CalculateSchedule` to preview dates, `ApplySchedule` to accept a preview or `Recalculate` to calculate and apply in one step.
+
+## Preview a schedule change
+
+Try a two-day lag between design and build in the delivery example. The callback
+edits a temporary copy. Each change includes the original and proposed task
+results, even when several tasks share a name.
+
+<!-- powerforge:code source="Build/DocumentationExamples/Project/Program.cs" region="Scenario" -->
+```csharp
+var preview = project.PreviewScenario(copy => {
+    copy.Dependencies[0].Lag = ProjectDuration.WorkingDays(2);
+});
+foreach (var change in preview.Changes) {
+    Console.WriteLine($"{change.TaskUid}  {change.FinishChange}  {change.CostChange}");
+}
+```
+<!-- /powerforge:code -->
+
+The default preview calculates assignment work and costs. Pass explicit
+`ProjectScheduleOptions` to choose another profile. A missing cost stays unknown.
+
+## Capture a baseline
+
+Set an hourly rate on the delivery plan and capture the schedule returned by
+`Recalculate`. The summary starts with design on 5 October. Its 20 hours of
+assigned work and 2,500 in cost start with build on 8 October.
+
+<!-- powerforge:code source="Build/DocumentationExamples/Project/Program.cs" region="Baseline" -->
+```csharp
+engineer.StandardRate = 125m;
+var schedule = project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+project.CaptureBaseline(schedule);
+project.Save("Delivery-Baseline.mpp");
+```
+<!-- /powerforge:code -->
+
+Capture uses slot zero by default. Use `baselineNumber` for slots 1–10 and
+`overwrite: true` to replace an existing slot. Capturing changes the document,
+so calculate a current result before capturing another baseline. See the
+[native support matrix](SUPPORT.md) for supported work and cost intervals.
+Check `preview.Before.Report` and `preview.After.Report` for calculation warnings.
+A preview leaves the source unchanged. To keep an edit, make it on the source
+and recalculate.
+
+## Add a lookup choice
+
+For a project with an existing flat text lookup on Text2, append a choice
+and assign it to task UID 1. The table assigns the new ID and GUID.
+
+```csharp
+using var project = ProjectDocument.Load("Plan.mpp");
+var field = project.CustomFields.Single(f => f.FieldName == "Text2");
+var table = field.GetLookupTable()
+    ?? throw new InvalidOperationException("Text2 needs a lookup table.");
+var choice = table.AddTextValue("Review", "Pending approval");
+project.SetCustomFieldLookupValue(project.Tasks.GetByUid(1), field, choice);
+project.ApplyCustomFields(project.CalculateCustomFields());
+project.Save("Review.mpp");
+```
+
+When defining a new field, use `var field = project.AddTaskTextLookup(2, "State");`
+and add choices with `field.GetLookupTable()!.AddTextValue("Review")`.
+New MPP14 files support separate restricted lists on Text1 through Text30.
+See the [native support matrix](SUPPORT.md) for the MPP14 append limits.
 
 ## What it does
 
 - **Author projects** with tasks, summaries, durations, dependencies, calendars, resources and assignments, with chainable edits and forward references.
+- **Inspect a native file** with `ProjectNativeInfo.Read(stream)` for generation, template status and storage inventory. Use `project.Inspect()` on a loaded document for task and assignment counts.
 - **Read and edit** existing Project XML, MPP and MPX files, and keep what the model doesn't change.
+- **Inspect inserted projects** with `task.Subproject?.Name` and `task.Subproject?.IsReadOnly`. The stored name can contain an untrusted path. Loading the parent never opens a linked schedule.
+- **Edit task, resource and assignment notes** with `task.Notes` for text or `task.ReadRichNotes()` and `task.SetRichNotes(notes)` for formatted MPP12 and MPP14 paragraphs. Dispose the detached RTF document after use.
 - **Create native files** without a seed file, for the qualified MPP generations.
 - **Calculate** task dates, float, work, cost and resource capacity, and inspect assignment totals.
 - **Preview a milestone lag edit** on a supported MPP14 schedule, see which dependency sets the new date, and save a new MPP with the split work and baseline intact.
@@ -52,7 +140,7 @@ The [Project guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/offic
 
 ## Limits
 
-Native work curves are interpreted for the [MPP14 milestone update profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates). View and style fidelity and online services are outside the current profiles. Microsoft Project may recalculate work and cost when it opens an authored file. The [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md) lists tested features, dialects and native-format boundaries.
+MPP14 supports selected flat, interrupted and named contours. MPP12 supports unstarted flat work at 50% or 100% allocation. For a strict dependency change on a Project-authored file, check the [MPP14 milestone update profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates). View and style fidelity and online services are outside the current profiles. Microsoft Project may recalculate work and cost when it opens an authored file. The [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md) lists tested features, dialects and native-format boundaries.
 
 ## Learn more
 
@@ -60,10 +148,16 @@ Native work curves are interpreted for the [MPP14 milestone update profile](http
 - [Project guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.project-guide.md) and the [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md).
 - PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) (`Export-OfficeProjectReport`).
 
+## Save policy
+
+Project blocks lossy saves by default. Call `project.AssessSave(path, options)` to check the destination format and inspect `Diagnostics` before writing. If the reported losses are acceptable, set `options.LossPolicy` to `OfficeLossPolicy.Report` from the `OfficeIMO` namespace and pass those options to `project.Save(path, options)`. Errors still block output.
+
+`ProjectSaveOptions` defaults to a 128 MiB output limit and replaces an existing destination file. Set `MaxOutputBytes` and `FileConflict` to change those defaults. Leave `Culture` and `Progress` unset.
+
 ## Targets and dependencies
 
 - Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.
-- Dependencies: `OfficeIMO.Core` only.
+- Dependencies: `OfficeIMO.Core` and `OfficeIMO.Rtf` (native task notes).
 - License: MIT.
 
 <!-- officeimo-operation-catalog:start -->

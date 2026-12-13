@@ -24,6 +24,7 @@
     "csv",
     "yaml-toml",
     "email",
+    "project",
     "other-formats",
     "chartforgex",
     "pswriteoffice"

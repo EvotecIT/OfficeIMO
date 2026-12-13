@@ -63,7 +63,7 @@ public sealed class ProjectAssignmentCollection : IReadOnlyList<ProjectAssignmen
         _document.EnsureMutable();
         if (!Items.Contains(assignment)) return false;
         Items.Remove(assignment); assignment.Attached = false;
-        _document.AssignmentIndex.Remove(assignment.Uid);
+        _document.Retire(_document.AssignmentIndex, assignment.Uid);
         if (assignment.Task != null && assignment.Resource != null) _document.AssignmentPairs.Remove(ProjectDocument.PairKey(assignment.Task.Uid, assignment.Resource.Uid));
         _document.Touch(true, true); return true;
     }
