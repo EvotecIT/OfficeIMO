@@ -136,7 +136,7 @@ public sealed class ExportOfficeReportCommand : OfficeInputCmdlet {
     }
 
     private Dictionary<string, object?>? ReadParameters() => Parameter?.Cast<DictionaryEntry>().ToDictionary(
-        entry => LanguagePrimitives.ConvertTo<string>(entry.Key), entry => entry.Value is PSObject wrapped ? wrapped.BaseObject : entry.Value,
+        entry => LanguagePrimitives.ConvertTo<string>(entry.Key), entry => (object?)(entry.Value is PSObject wrapped ? wrapped.BaseObject : entry.Value),
         StringComparer.Ordinal);
 
     // Property getters can run script, so rows are read here on the pipeline thread and not by the background work.

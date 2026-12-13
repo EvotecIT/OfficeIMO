@@ -120,7 +120,7 @@ public sealed class ReportDocumentExportTests {
     }
 
     private sealed class TemporaryFolder : IDisposable {
-        private readonly string _path = Directory.CreateTempSubdirectory("report-export-").FullName;
+        private readonly string _path = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "report-export-" + Path.GetRandomFileName())).FullName;
 
         internal string File(string name) => Path.Combine(_path, name);
 
