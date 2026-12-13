@@ -1,6 +1,6 @@
 {
   "$schema": "../changes.schema.json",
-  "kind": "fixed",
+  "kind": "changed",
   "packages": [
     "OfficeIMO",
     "OfficeIMO.Word.Html",
@@ -23,7 +23,14 @@
     "OfficeIMO.Pdf.Word",
     "OfficeIMO.Pdf.Excel",
     "OfficeIMO.Pdf.PowerPoint",
-    "OfficeIMO.Tool"
+    "OfficeIMO.Tool",
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "PSWriteOffice"
   ],
-  "description": "Conversions saved to a Word, Excel or PowerPoint path write the file type the extension names, including the binary, template, slide show and macro-enabled types. Several used to write DOCX, XLSX or PPTX bytes under names such as `.doc`, `.xlsb` or `.potx`. An extension the target can't write, such as `.pdf`, is now refused before the conversion starts."
+  "description": "Conversions saved to a Word, Excel or PowerPoint path write the file type the extension names, including the binary, template, slide show and macro-enabled types. Several used to write DOCX, XLSX or PPTX bytes under names such as `.doc`, `.xlsb` or `.potx`. Saving a Word, Excel or PowerPoint document under another format's extension, such as `.pdf` or `.csv`, is now refused before anything is written, and the message names the package and method to use. Names such as `.tmp` still work.",
+  "breaking": [
+    "general/save-paths-match-their-format"
+  ]
 }

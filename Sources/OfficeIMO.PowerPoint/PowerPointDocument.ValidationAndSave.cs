@@ -202,10 +202,6 @@ namespace OfficeIMO.PowerPoint {
         private byte[] CreateBytesForPath(string filePath, PowerPointSaveOptions? options) {
             PowerPointFileFormat format = PowerPointDocumentLoadRouting.GetFormat(filePath);
             if (IsLegacyBinaryFormat(format)) {
-                if (string.Equals(Path.GetExtension(filePath), ".ppa", StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals(SourceFormatDescriptor.Extension, ".ppa", StringComparison.Ordinal)) {
-                    throw new NotSupportedException("Native .ppa add-in authoring requires an imported binary PowerPoint add-in carrier. Save a new presentation as .ppt, .pot, or .pps instead.");
-                }
                 return CreateLegacyPptBytesForSave(options);
             }
             PowerPointPackageType destinationType =
@@ -465,7 +461,9 @@ namespace OfficeIMO.PowerPoint {
                 options?.LegacyPptAllowUnencryptedCompoundStreams == true);
         }
 
-        private static void EnsureDestinationFileWritable(string filePath) {
+        private void EnsureDestinationFileWritable(string filePath) {
+            if (!IsImportedAddIn || !string.Equals(Path.GetExtension(filePath), ".ppa", StringComparison.OrdinalIgnoreCase))
+                OfficeDestinationFormat.RequireOwn(filePath, "PowerPoint", WritableFormats);
             if (File.Exists(filePath) && new FileInfo(filePath).IsReadOnly) {
                 throw new IOException($"Failed to save to '{filePath}'. The file is read-only.");
             }

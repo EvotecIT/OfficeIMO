@@ -83,6 +83,67 @@ public sealed class OfficeConversionDestinationFormatTests {
         }
     }
 
+    [Theory]
+    [InlineData("Word", ".pdf", "For PDF, install OfficeIMO.Word.Pdf and call SaveAsPdf.")]
+    [InlineData("Word", ".odt", "install OfficeIMO.Word.OpenDocument and call SaveAsOpenDocument.")]
+    [InlineData("Word", ".xlsx", null)]
+    [InlineData("Excel", ".csv", "ToCsv")]
+    [InlineData("Excel", ".png", "For PNG, call ToImages.")]
+    [InlineData("Excel", ".xlt", null)]
+    [InlineData("PowerPoint", ".html", "SaveAsHtml")]
+    [InlineData("PowerPoint", ".ppa", null)]
+    public async Task ANativeSaveRefusesAnotherFormatsExtension(string family, string extension, string? conversion) {
+        string directory = Directory.CreateTempSubdirectory("officeimo-native-").FullName;
+        try {
+            string target = Path.Combine(directory, "missing", "file" + extension);
+            foreach (Func<string, Task> save in NativeSaves(family)) {
+                var refused = await Assert.ThrowsAsync<NotSupportedException>(() => save(target));
+                if (conversion != null) Assert.Contains(conversion, refused.Message, StringComparison.Ordinal);
+                Assert.False(Directory.Exists(Path.GetDirectoryName(target)));
+            }
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("Word")]
+    [InlineData("Excel")]
+    [InlineData("PowerPoint")]
+    public async Task ANativeSaveAcceptsNeutralNames(string family) {
+        string directory = Directory.CreateTempSubdirectory("officeimo-native-").FullName;
+        try {
+            foreach (string name in new[] { "file", "file.tmp", "file.bak", "file.dat" }) {
+                string path = Path.Combine(directory, name);
+                foreach (Func<string, Task> save in NativeSaves(family).Take(2)) {
+                    await save(path);
+                    Assert.Equal(0x50, File.ReadAllBytes(path)[0]);
+                }
+            }
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    /// <summary>Save, SaveAsync, SaveCopy and a password-protected save of one document family.</summary>
+    private static Func<string, Task>[] NativeSaves(string family) {
+        async Task With<T>(T document, Func<T, Task> save) where T : IDisposable { using (document) await save(document); }
+        Task Now(Action save) { save(); return Task.CompletedTask; }
+        return family switch {
+            "Word" => [
+                path => With(WordDocument.Create(), d => Now(() => d.Save(path))), path => With(WordDocument.Create(), d => d.SaveAsync(path)),
+                path => With(WordDocument.Create(), d => Now(() => d.SaveCopy(path))), path => With(WordDocument.Create(), d => Now(() => d.Save(path, new() { Password = "p" })))],
+            "Excel" => [
+                path => With(Workbook(), d => Now(() => d.Save(path))), path => With(Workbook(), d => d.SaveAsync(path)),
+                path => With(Workbook(), d => Now(() => d.SaveCopy(path))), path => With(Workbook(), d => Now(() => d.Save(path, new() { Password = "p" })))],
+            _ => [
+                path => With(PowerPointDocument.Create(), d => Now(() => d.Save(path))), path => With(PowerPointDocument.Create(), d => d.SaveAsync(path)),
+                path => With(PowerPointDocument.Create(), d => Now(() => d.SaveCopy(path))), path => With(PowerPointDocument.Create(), d => Now(() => d.Save(path, new() { Password = "p" })))]
+        };
+    }
+
+    private static ExcelDocument Workbook() { var document = ExcelDocument.Create(); document.AddSheet("Data"); return document; }
+
     private static async Task Run(bool asynchronous, Func<OfficeConversionReport> save, Func<Task<OfficeConversionReport>> saveAsync) =>
         _ = asynchronous ? await saveAsync() : save();
 

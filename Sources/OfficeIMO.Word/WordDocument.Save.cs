@@ -410,6 +410,7 @@ namespace OfficeIMO.Word {
                 string.Equals(Path.GetExtension(filePath), ".xml", StringComparison.OrdinalIgnoreCase)) {
                 throw new NotSupportedException("Word package save requires a non-XML destination. Use ExportFlatOpc for Flat OPC XML.");
             }
+            OfficeDestinationFormat.RequireOwn(filePath, "Word", WordFormatCatalog.All);
             if (IsWord69Source && _legacyDocSourcePath != null
                 && OfficeIMO.Internal.OfficePathIdentity.AreEquivalent(_legacyDocSourcePath, filePath)) {
                 throw new NotSupportedException("Saving would replace the Word 6/95 source. Choose a separate DOCX destination.");

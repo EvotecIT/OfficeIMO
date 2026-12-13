@@ -11,7 +11,7 @@ Update every OfficeIMO package reference to 4.0 together, rebuild, and work thro
 | Area | Packages | Changes |
 | --- | --- | --- |
 | [Packages, target frameworks and the Open XML SDK](packages.md) | every package | 13 |
-| [Changes across packages](general.md) | every package | 14 |
+| [Changes across packages](general.md) | every package | 15 |
 | [OfficeIMO.Core and drawing](core.md) | `OfficeIMO.Core`, `OfficeIMO.Drawing` | 4 |
 | [OfficeIMO conversion, validation and workflows](conversion.md) | `OfficeIMO`, `OfficeIMO.Workflows` | 5 |
 | [OfficeIMO.Workflows printing](printing.md) | `OfficeIMO.Workflows` | 39 |

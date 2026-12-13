@@ -41,8 +41,13 @@ public sealed partial class PowerPointDocument {
     }
 
     /// <summary>Refuses a conversion destination whose extension PowerPoint output does not cover.</summary>
-    internal static void RequireDestination(string path) => OfficeDestinationFormat.Require(path, "PowerPoint",
-        PowerPointFormatCatalog.All.Where(static format => format.Extension != ".ppa"));
+    internal static void RequireDestination(string path) => OfficeDestinationFormat.Require(path, "PowerPoint", WritableFormats);
+
+    private static IEnumerable<OfficeFormatDescriptor> WritableFormats =>
+        PowerPointFormatCatalog.All.Where(static format => format.Extension != ".ppa");
+
+    /// <summary>A binary add-in can only be written back from an imported one.</summary>
+    private bool IsImportedAddIn => string.Equals(SourceFormatDescriptor.Extension, ".ppa", StringComparison.Ordinal);
 
     /// <summary>The bytes <see cref="Save(string)"/> would write to <paramref name="path"/>, for a conversion that commits them itself.</summary>
     internal byte[] EncodeForPath(string path, PowerPointSaveOptions? options = null) {
