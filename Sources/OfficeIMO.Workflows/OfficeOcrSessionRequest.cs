@@ -23,7 +23,7 @@ public sealed class OfficeOcrSessionRequest {
 /// <summary>One terminal session outcome. Previously completed outputs remain committed after cancellation.</summary>
 public sealed class OfficeOcrSessionResult {
     internal OfficeOcrSessionResult(string id, OfficeWorkflowStatus status, string? output, string summary,
-        IReadOnlyList<OfficeWorkflowDiagnostic> diagnostics, OfficeWorkflowOutputRecovery? recovery = null) {
+        IReadOnlyList<OfficeDiagnostic> diagnostics, OfficeWorkflowOutputRecovery? recovery = null) {
         Id = id; Status = status; OutputPath = output; Summary = summary;
         Diagnostics = Array.AsReadOnly(diagnostics.ToArray()); Recovery = recovery;
     }
@@ -36,7 +36,7 @@ public sealed class OfficeOcrSessionResult {
     /// <summary>Result or actionable failure description.</summary>
     public string Summary { get; }
     /// <summary>Recognition, publication, and cleanup diagnostics.</summary>
-    public IReadOnlyList<OfficeWorkflowDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
     /// <summary>Retained provider output requiring attention.</summary>
     public OfficeWorkflowOutputRecovery? Recovery { get; }
 }

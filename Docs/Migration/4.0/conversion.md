@@ -40,3 +40,51 @@ AccessDataWorkflow.ExportTable(document, "Orders", "orders.csv", maxRows: 1000, 
 ## Copying conversion options
 
 `Clone()` copies the settings without checking them, including the nested reader settings, so it no longer throws for a contradictory `SourceFormat` and `SourceExtension`, a non-positive limit or an invalid reader limit. `OfficeConverter` checks them when the conversion starts and throws the same exceptions. `RouteOptions` is copied through the new `IOfficeConversionRouteOptions.Clone()`, which route options implement as an unchecked copy; their `Snapshot()` still checks them when the conversion starts.
+
+## `OfficeWorkflowDiagnostic`
+
+Workflow results use the shared `OfficeDiagnostic`. `Code`, `Message`, `Severity` and `Details` keep their names.
+
+| Before | After |
+| --- | --- |
+| `OfficeWorkflowDiagnostic.Stage` | `OfficeDiagnostic.Details["stage"]` |
+| `OfficeWorkflowDiagnostic.Details["location"]` | `OfficeDiagnostic.Location` |
+| `OfficeWorkflowDiagnostic.Details["lossKind"]` | `OfficeDiagnostic.LossKind` |
+| `OfficeWorkflowDiagnostic.Details["source"]` | `OfficeDiagnostic.Format` |
+
+## `OfficeWorkflowRequest.PageNumbers`
+
+Pages are chosen with `OfficePageSelector`, which keeps the order and repeats.
+
+```csharp
+// Before
+OfficeWorkflow.ExtractPages("report.pdf", 5, 1, 2, 5)
+
+// After
+OfficeWorkflow.ExtractPages("report.pdf", OfficePageSelector.Parse("5,1-2,5"))
+```
+
+## `ProvenanceBatchDto`
+
+The batch wrapper is no longer a public type. Write the batch JSON with `OfficeProvenanceReportSerializer.SerializeBatch` from the workflow results. To read a batch, deserialize the items of its `results` array as `OfficeProvenanceReportDocument`.
+
+## Provenance and hidden-data report records
+
+The typed form of the published JSON reports has proper names, and the parts of a provenance report are nested types of `OfficeProvenanceReportDocument`. The JSON itself is unchanged.
+
+| Before | After |
+| --- | --- |
+| `ProvenanceResultDto` | `OfficeProvenanceReportDocument` |
+| `HiddenDataResultDto` | `OfficeHiddenDataReportDocument` |
+| `HiddenDataFindingDto` | `OfficeHiddenDataReportDocument.Finding` |
+| `ProvenanceReportDto` | `OfficeProvenanceReportDocument.InspectionReport` |
+| `ProvenanceEvidenceDto` | `OfficeProvenanceReportDocument.EvidenceItem` |
+| `ProvenanceManifestDto` | `OfficeProvenanceReportDocument.Manifest` |
+| `ProvenanceActionDto` | `OfficeProvenanceReportDocument.ManifestAction` |
+| `ProvenanceAssessmentDto` | `OfficeProvenanceReportDocument.AssessmentSummary` |
+| `ProvenanceVerificationDto` | `OfficeProvenanceReportDocument.VerificationSummary` |
+| `ProvenanceTextFindingDto` | `OfficeProvenanceReportDocument.TextFinding` |
+| `ProvenanceSignalDto` | `OfficeProvenanceReportDocument.Signal` |
+| `ProvenanceChangeDto` | `OfficeProvenanceReportDocument.Change` |
+| `ProvenanceDiagnosticDto` | `OfficeProvenanceReportDocument.DiagnosticEntry` |
+| `ProvenanceChecksDto` | `OfficeProvenanceReportDocument.CheckStates` |

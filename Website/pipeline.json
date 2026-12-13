@@ -384,6 +384,7 @@
         "../Sources/OfficeIMO.OneNote.Html/OfficeIMO.OneNote.Html.csproj",
         "../Sources/OfficeIMO.OneNote.Markdown/OfficeIMO.OneNote.Markdown.csproj",
         "../Sources/OfficeIMO.OneNote.Pdf/OfficeIMO.OneNote.Pdf.csproj",
+        "../Sources/OfficeIMO.Printing/OfficeIMO.Printing.csproj",
         "../Sources/OfficeIMO.Project/OfficeIMO.Project.csproj",
         "../Sources/OfficeIMO.Opml/OfficeIMO.Opml.csproj",
         "../Sources/OfficeIMO.Yaml/OfficeIMO.Yaml.csproj",
@@ -2729,6 +2730,17 @@
           "packageId": "OfficeIMO.Word.Rtf"
         },
         {
+          "id": "printing",
+          "xml": "../Sources/OfficeIMO.Printing/bin/Release/net10.0/OfficeIMO.Printing.xml",
+          "assembly": "../Sources/OfficeIMO.Printing/bin/Release/net10.0/OfficeIMO.Printing.dll",
+          "out": "./_site/api/printing",
+          "title": "OfficeIMO.Printing API Reference",
+          "baseUrl": "/api/printing",
+          "docsHome": "/docs/tasks/print-documents/",
+          "includeNamespace": "OfficeIMO",
+          "packageId": "OfficeIMO.Printing"
+        },
+        {
           "id": "workflows",
           "xml": "../Sources/OfficeIMO.Workflows/bin/Release/net10.0/OfficeIMO.Workflows.xml",
           "assembly": "../Sources/OfficeIMO.Workflows/bin/Release/net10.0/OfficeIMO.Workflows.dll",
@@ -3581,6 +3593,7 @@
         "./_site/api/word-markdown/xrefmap.json",
         "./_site/api/word-pdf/xrefmap.json",
         "./_site/api/word-rtf/xrefmap.json",
+        "./_site/api/printing/xrefmap.json",
         "./_site/api/workflows/xrefmap.json",
         "./_site/api/archives/xrefmap.json",
         "./_site/api/access/xrefmap.json",
@@ -3917,6 +3930,7 @@
         "./_site/api/word-markdown/index.json",
         "./_site/api/word-pdf/index.json",
         "./_site/api/word-rtf/index.json",
+        "./_site/api/printing/index.json",
         "./_site/api/workflows/index.json",
         "./_site/api/archives/index.json"
       ],

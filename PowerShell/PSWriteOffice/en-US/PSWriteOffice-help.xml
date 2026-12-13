@@ -112543,6 +112543,30 @@ and item limit match the original migration.</maml:para>
     <command:syntax>
       <command:syntaxItem parameterSetName="Printer">
         <maml:name>Get-OfficePrinter</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowUnencryptedCredentials</maml:name>
+          <maml:description>
+            <maml:para>Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="true" pipelineInput="False" position="0" aliases="none">
           <maml:name>Name</maml:name>
           <maml:description>
@@ -112555,13 +112579,49 @@ and item limit match the original migration.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RequireEncryption</maml:name>
+          <maml:description>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TrustedCertificateFingerprint</maml:name>
+          <maml:description>
+            <maml:para>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="Status">
         <maml:name>Get-OfficePrinter</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowUnencryptedCredentials</maml:name>
+          <maml:description>
+            <maml:para>Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -112590,6 +112650,18 @@ and item limit match the original migration.</maml:para>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
             <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RequireEncryption</maml:name>
+          <maml:description>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -112634,9 +112706,21 @@ and item limit match the original migration.</maml:para>
     </command:syntax>
     <command:parameters>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AllowUnencryptedCredentials</maml:name>
+        <maml:description>
+          <maml:para>Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Credential</maml:name>
         <maml:description>
-          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
         <dev:type>
@@ -112665,6 +112749,18 @@ and item limit match the original migration.</maml:para>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
           <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RequireEncryption</maml:name>
+        <maml:description>
+          <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -112716,12 +112812,12 @@ and item limit match the original migration.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Workflows.PrinterInfo</maml:name>
+          <maml:name>OfficeIMO.Printing.PrinterInfo</maml:name>
         </dev:type>
       </command:returnValue>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Workflows.PrinterStatus</maml:name>
+          <maml:name>OfficeIMO.Printing.PrinterStatus</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -112772,9 +112868,21 @@ and item limit match the original migration.</maml:para>
       <command:syntaxItem parameterSetName="Default">
         <maml:name>Get-OfficePrinterCapability</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowUnencryptedCredentials</maml:name>
+          <maml:description>
+            <maml:para>Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -112795,6 +112903,18 @@ and item limit match the original migration.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RequireEncryption</maml:name>
+          <maml:description>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TrustedCertificateFingerprint</maml:name>
           <maml:description>
@@ -112811,9 +112931,21 @@ and item limit match the original migration.</maml:para>
     </command:syntax>
     <command:parameters>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AllowUnencryptedCredentials</maml:name>
+        <maml:description>
+          <maml:para>Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Credential</maml:name>
         <maml:description>
-          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
         <dev:type>
@@ -112830,6 +112962,18 @@ and item limit match the original migration.</maml:para>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RequireEncryption</maml:name>
+        <maml:description>
+          <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -112857,7 +113001,7 @@ and item limit match the original migration.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Workflows.PrinterCapabilities</maml:name>
+          <maml:name>OfficeIMO.Printing.PrinterCapabilities</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -112887,7 +113031,7 @@ and item limit match the original migration.</maml:para>
       <command:verb>Get</command:verb>
       <command:noun>OfficePrintJob</command:noun>
       <maml:description>
-        <maml:para>Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.6 or newer.</maml:para>
+        <maml:para>Reports the state of a print job submitted with Send-OfficePrintJob, optionally waiting until it finishes. Requires PowerShell 7.6 or newer.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -112897,9 +113041,21 @@ and item limit match the original migration.</maml:para>
       <command:syntaxItem parameterSetName="Default">
         <maml:name>Get-OfficePrintJob</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowUnencryptedCredentials</maml:name>
+          <maml:description>
+            <maml:para>Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -112928,6 +113084,18 @@ and item limit match the original migration.</maml:para>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RequireEncryption</maml:name>
+          <maml:description>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -112972,9 +113140,21 @@ and item limit match the original migration.</maml:para>
     </command:syntax>
     <command:parameters>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AllowUnencryptedCredentials</maml:name>
+        <maml:description>
+          <maml:para>Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Credential</maml:name>
         <maml:description>
-          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
         <dev:type>
@@ -113003,6 +113183,18 @@ and item limit match the original migration.</maml:para>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RequireEncryption</maml:name>
+        <maml:description>
+          <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -113054,7 +113246,7 @@ and item limit match the original migration.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Workflows.PrintJobSnapshot</maml:name>
+          <maml:name>OfficeIMO.Printing.PrintJobStatus</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -113069,7 +113261,7 @@ and item limit match the original migration.</maml:para>
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>$receipt = Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer'
+        <dev:code>$receipt = Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer'
             $receipt | Get-OfficePrintJob -Wait -TimeoutSeconds 120</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -193038,20 +193230,56 @@ document through the writer.</maml:para>
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
-      <command:name>Send-OfficePrinter</command:name>
+      <command:name>Send-OfficePrintJob</command:name>
       <command:verb>Send</command:verb>
-      <command:noun>OfficePrinter</command:noun>
+      <command:noun>OfficePrintJob</command:noun>
       <maml:description>
-        <maml:para>Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer.</maml:para>
+        <maml:para>Prints documents of any format OfficeIMO converts to PDF on the default printer, an installed queue or an IPP printer. Requires PowerShell 7.6 or newer.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>PDF files are printed directly; other documents are converted to PDF in memory first, and conversion warnings are written as warnings. Windows uses the installed queue unless PreferDirect is specified. PrinterName accepts an installed queue name or an ipp:// or ipps:// printer URI.</maml:para>
-      <maml:para>Without PaperSize, sheets use the printer's default media. The returned receipt proves queue acceptance, not physical delivery. Follow it with Get-OfficePrintJob, and check the queue after an interrupted submission before retrying.</maml:para>
+      <maml:para>PDF files are printed directly; other documents are converted to PDF in memory first, and conversion warnings are written as warnings. Without PrinterName the document goes to the default printer.</maml:para>
+      <maml:para>Without PaperSize, sheets use the printer's own paper. A setting the printer does not support is left out, written as a warning and listed in the receipt's IgnoredSettings; RequireExactSettings refuses the job instead.</maml:para>
+      <maml:para>The returned receipt proves queue acceptance, not physical delivery. Follow it with Get-OfficePrintJob, and check the queue after an interrupted submission before retrying.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
-        <maml:name>Send-OfficePrinter</maml:name>
+        <maml:name>Send-OfficePrintJob</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Alignment</maml:name>
+          <maml:description>
+            <maml:para>Where pages smaller than their slot are placed.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">TopLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Top</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TopRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BottomLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Bottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BottomRight</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowUnencryptedCredentials</maml:name>
+          <maml:description>
+            <maml:para>Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Borderless</maml:name>
           <maml:description>
@@ -193079,11 +193307,23 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
             <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CustomScalePercent</maml:name>
+          <maml:description>
+            <maml:para>Percentage of the pages' physical size. Pages larger than their slot are clipped.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
+          <dev:type>
+            <maml:name>Double</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -193174,7 +193414,55 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Margin</maml:name>
           <maml:description>
-            <maml:para>Printable margin in points.</maml:para>
+            <maml:para>Margin on every paper edge: points, or a length such as 10mm. Defaults to 18 points.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MarginBottom</maml:name>
+          <maml:description>
+            <maml:para>Bottom margin, when it differs from Margin.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MarginLeft</maml:name>
+          <maml:description>
+            <maml:para>Left margin, when it differs from Margin.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MarginRight</maml:name>
+          <maml:description>
+            <maml:para>Right margin, when it differs from Margin.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MarginTop</maml:name>
+          <maml:description>
+            <maml:para>Top margin, when it differs from Margin.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
           <dev:type>
@@ -193211,7 +193499,7 @@ document through the writer.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="OutputFilePath">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OutputPath</maml:name>
           <maml:description>
             <maml:para>New destination file for a Windows file printer.</maml:para>
@@ -193223,7 +193511,7 @@ document through the writer.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Pages">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Page</maml:name>
           <maml:description>
             <maml:para>Page selection such as 1-3,last.</maml:para>
@@ -193274,7 +193562,7 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PaperSize</maml:name>
           <maml:description>
-            <maml:para>Paper size. Defaults to the printer's default media, or A4 when the printer reports none.</maml:para>
+            <maml:para>Paper size. Defaults to the printer's own paper, or A4 when the printer reports none.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficePageSize</command:parameterValue>
           <dev:type>
@@ -193322,7 +193610,7 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PreferDirect</maml:name>
           <maml:description>
-            <maml:para>Try encrypted direct PDF delivery for a Windows queue before using its driver.</maml:para>
+            <maml:para>For a Windows queue whose printer accepts PDF over encrypted IPP, send it the PDF directly and use the driver only when that is not possible.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -193331,12 +193619,12 @@ document through the writer.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PrinterName</maml:name>
           <maml:description>
-            <maml:para>Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI.</maml:para>
+            <maml:para>Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI. The default printer is used when omitted.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
             <maml:uri />
@@ -193374,9 +193662,9 @@ document through the writer.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>RequireEncryptedIpp</maml:name>
+          <maml:name>RequireEncryption</maml:name>
           <maml:description>
-            <maml:para>Reject explicit unencrypted IPP addresses.</maml:para>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -193388,7 +193676,7 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RequireExactSettings</maml:name>
           <maml:description>
-            <maml:para>Reject unsupported settings instead of accepting substitutions.</maml:para>
+            <maml:para>Refuse the job, before anything is sent, when the printer does not support every setting.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -193400,13 +193688,14 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ScaleMode</maml:name>
           <maml:description>
-            <maml:para>Scaling of source pages.</maml:para>
+            <maml:para>Scaling of source pages. CustomScalePercent selects Custom.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Fit</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ActualSize</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Fill</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Custom</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>String</maml:name>
@@ -193422,18 +193711,6 @@ document through the writer.</maml:para>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
             <maml:name>String[]</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UsePrintQueue</maml:name>
-          <maml:description>
-            <maml:para>Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -193462,7 +193739,42 @@ document through the writer.</maml:para>
         </command:parameter>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="LiteralPath">
-        <maml:name>Send-OfficePrinter</maml:name>
+        <maml:name>Send-OfficePrintJob</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Alignment</maml:name>
+          <maml:description>
+            <maml:para>Where pages smaller than their slot are placed.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">TopLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Top</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TopRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BottomLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Bottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BottomRight</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowUnencryptedCredentials</maml:name>
+          <maml:description>
+            <maml:para>Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Borderless</maml:name>
           <maml:description>
@@ -193490,11 +193802,23 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
             <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CustomScalePercent</maml:name>
+          <maml:description>
+            <maml:para>Percentage of the pages' physical size. Pages larger than their slot are clipped.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
+          <dev:type>
+            <maml:name>Double</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -193597,7 +193921,55 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Margin</maml:name>
           <maml:description>
-            <maml:para>Printable margin in points.</maml:para>
+            <maml:para>Margin on every paper edge: points, or a length such as 10mm. Defaults to 18 points.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MarginBottom</maml:name>
+          <maml:description>
+            <maml:para>Bottom margin, when it differs from Margin.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MarginLeft</maml:name>
+          <maml:description>
+            <maml:para>Left margin, when it differs from Margin.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MarginRight</maml:name>
+          <maml:description>
+            <maml:para>Right margin, when it differs from Margin.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MarginTop</maml:name>
+          <maml:description>
+            <maml:para>Top margin, when it differs from Margin.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
           <dev:type>
@@ -193634,7 +194006,7 @@ document through the writer.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="OutputFilePath">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OutputPath</maml:name>
           <maml:description>
             <maml:para>New destination file for a Windows file printer.</maml:para>
@@ -193646,7 +194018,7 @@ document through the writer.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Pages">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Page</maml:name>
           <maml:description>
             <maml:para>Page selection such as 1-3,last.</maml:para>
@@ -193697,7 +194069,7 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PaperSize</maml:name>
           <maml:description>
-            <maml:para>Paper size. Defaults to the printer's default media, or A4 when the printer reports none.</maml:para>
+            <maml:para>Paper size. Defaults to the printer's own paper, or A4 when the printer reports none.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficePageSize</command:parameterValue>
           <dev:type>
@@ -193733,7 +194105,7 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PreferDirect</maml:name>
           <maml:description>
-            <maml:para>Try encrypted direct PDF delivery for a Windows queue before using its driver.</maml:para>
+            <maml:para>For a Windows queue whose printer accepts PDF over encrypted IPP, send it the PDF directly and use the driver only when that is not possible.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -193742,12 +194114,12 @@ document through the writer.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PrinterName</maml:name>
           <maml:description>
-            <maml:para>Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI.</maml:para>
+            <maml:para>Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI. The default printer is used when omitted.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
             <maml:uri />
@@ -193785,9 +194157,9 @@ document through the writer.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>RequireEncryptedIpp</maml:name>
+          <maml:name>RequireEncryption</maml:name>
           <maml:description>
-            <maml:para>Reject explicit unencrypted IPP addresses.</maml:para>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -193799,7 +194171,7 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RequireExactSettings</maml:name>
           <maml:description>
-            <maml:para>Reject unsupported settings instead of accepting substitutions.</maml:para>
+            <maml:para>Refuse the job, before anything is sent, when the printer does not support every setting.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -193811,13 +194183,14 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ScaleMode</maml:name>
           <maml:description>
-            <maml:para>Scaling of source pages.</maml:para>
+            <maml:para>Scaling of source pages. CustomScalePercent selects Custom.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Fit</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ActualSize</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Fill</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Custom</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>String</maml:name>
@@ -193833,18 +194206,6 @@ document through the writer.</maml:para>
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
             <maml:name>String[]</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UsePrintQueue</maml:name>
-          <maml:description>
-            <maml:para>Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -193875,6 +194236,41 @@ document through the writer.</maml:para>
     </command:syntax>
     <command:parameters>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Alignment</maml:name>
+        <maml:description>
+          <maml:para>Where pages smaller than their slot are placed.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">TopLeft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Top</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TopRight</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BottomLeft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Bottom</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BottomRight</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AllowUnencryptedCredentials</maml:name>
+        <maml:description>
+          <maml:para>Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Borderless</maml:name>
         <maml:description>
           <maml:para>Print to the paper edges. IPP printers that report zero margins accept it, and Windows drivers whose print ticket offers borderless pages.</maml:para>
@@ -193901,11 +194297,23 @@ document through the writer.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Credential</maml:name>
         <maml:description>
-          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
         <dev:type>
           <maml:name>PSCredential</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CustomScalePercent</maml:name>
+        <maml:description>
+          <maml:para>Percentage of the pages' physical size. Pages larger than their slot are clipped.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
+        <dev:type>
+          <maml:name>Double</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -194008,7 +194416,55 @@ document through the writer.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Margin</maml:name>
         <maml:description>
-          <maml:para>Printable margin in points.</maml:para>
+          <maml:para>Margin on every paper edge: points, or a length such as 10mm. Defaults to 18 points.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeLength</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MarginBottom</maml:name>
+        <maml:description>
+          <maml:para>Bottom margin, when it differs from Margin.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeLength</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MarginLeft</maml:name>
+        <maml:description>
+          <maml:para>Left margin, when it differs from Margin.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeLength</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MarginRight</maml:name>
+        <maml:description>
+          <maml:para>Right margin, when it differs from Margin.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeLength</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MarginTop</maml:name>
+        <maml:description>
+          <maml:para>Top margin, when it differs from Margin.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
         <dev:type>
@@ -194045,7 +194501,7 @@ document through the writer.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="OutputFilePath">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>OutputPath</maml:name>
         <maml:description>
           <maml:para>New destination file for a Windows file printer.</maml:para>
@@ -194057,7 +194513,7 @@ document through the writer.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Pages">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Page</maml:name>
         <maml:description>
           <maml:para>Page selection such as 1-3,last.</maml:para>
@@ -194108,7 +194564,7 @@ document through the writer.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PaperSize</maml:name>
         <maml:description>
-          <maml:para>Paper size. Defaults to the printer's default media, or A4 when the printer reports none.</maml:para>
+          <maml:para>Paper size. Defaults to the printer's own paper, or A4 when the printer reports none.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficePageSize</command:parameterValue>
         <dev:type>
@@ -194156,7 +194612,7 @@ document through the writer.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PreferDirect</maml:name>
         <maml:description>
-          <maml:para>Try encrypted direct PDF delivery for a Windows queue before using its driver.</maml:para>
+          <maml:para>For a Windows queue whose printer accepts PDF over encrypted IPP, send it the PDF directly and use the driver only when that is not possible.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -194165,12 +194621,12 @@ document through the writer.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PrinterName</maml:name>
         <maml:description>
-          <maml:para>Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI.</maml:para>
+          <maml:para>Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI. The default printer is used when omitted.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
           <maml:uri />
@@ -194208,9 +194664,9 @@ document through the writer.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>RequireEncryptedIpp</maml:name>
+        <maml:name>RequireEncryption</maml:name>
         <maml:description>
-          <maml:para>Reject explicit unencrypted IPP addresses.</maml:para>
+          <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -194222,7 +194678,7 @@ document through the writer.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RequireExactSettings</maml:name>
         <maml:description>
-          <maml:para>Reject unsupported settings instead of accepting substitutions.</maml:para>
+          <maml:para>Refuse the job, before anything is sent, when the printer does not support every setting.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -194234,13 +194690,14 @@ document through the writer.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ScaleMode</maml:name>
         <maml:description>
-          <maml:para>Scaling of source pages.</maml:para>
+          <maml:para>Scaling of source pages. CustomScalePercent selects Custom.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Fit</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ActualSize</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Fill</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Custom</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>String</maml:name>
@@ -194260,18 +194717,6 @@ document through the writer.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UsePrintQueue</maml:name>
-        <maml:description>
-          <maml:para>Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -194283,7 +194728,7 @@ document through the writer.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Workflows.PrintSubmission</maml:name>
+          <maml:name>OfficeIMO.Printing.PrintSubmission</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -194294,11 +194739,21 @@ document through the writer.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
+        <maml:title>Print a document on the default printer.</maml:title>
+        <maml:introduction>
+          <maml:para>PS&gt; </maml:para>
+        </maml:introduction>
+        <dev:code>Send-OfficePrintJob -Path .\Report.pdf</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
         <maml:title>Print selected PDF pages as two pages per sheet.</maml:title>
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -Page '1-3' -PagesPerSheet 2 -Duplex LongEdge</dev:code>
+        <dev:code>Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Page '1-3' -PagesPerSheet 2 -Duplex LongEdge</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -194308,7 +194763,7 @@ document through the writer.</maml:para>
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>Send-OfficePrinter -Path .\Letter.docx -PrinterName 'ipp://printer.local/ipp/print' | Get-OfficePrintJob -Wait</dev:code>
+        <dev:code>Send-OfficePrintJob -Path .\Letter.docx -PrinterName 'ipp://printer.local/ipp/print' | Get-OfficePrintJob -Wait</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -194318,7 +194773,7 @@ document through the writer.</maml:para>
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>Send-OfficePrinter -Path .\Report.pdf -PrinterName 'ipps://printer.local/ipp/print' -Finishing StapleTopLeft -Quality High -Credential (Get-Credential)</dev:code>
+        <dev:code>Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'ipps://printer.local/ipp/print' -Finishing StapleTopLeft -Quality High -Credential (Get-Credential)</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -194328,7 +194783,7 @@ document through the writer.</maml:para>
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -PageSubset Odd -PagesPerSheet 4 -Grayscale</dev:code>
+        <dev:code>Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -PageSubset Odd -PagesPerSheet 4 -Grayscale</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -226876,7 +227331,7 @@ signature and preservation policies. Only the selected files are written; other 
       <command:verb>Stop</command:verb>
       <command:noun>OfficePrintJob</command:noun>
       <maml:description>
-        <maml:para>Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.6 or newer.</maml:para>
+        <maml:para>Cancels a print job submitted with Send-OfficePrintJob and returns its state afterwards. Requires PowerShell 7.6 or newer.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -226886,9 +227341,21 @@ signature and preservation policies. Only the selected files are written; other 
       <command:syntaxItem parameterSetName="Default">
         <maml:name>Stop-OfficePrintJob</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowUnencryptedCredentials</maml:name>
+          <maml:description>
+            <maml:para>Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
@@ -226917,6 +227384,18 @@ signature and preservation policies. Only the selected files are written; other 
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RequireEncryption</maml:name>
+          <maml:description>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -226959,9 +227438,21 @@ signature and preservation policies. Only the selected files are written; other 
     </command:syntax>
     <command:parameters>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AllowUnencryptedCredentials</maml:name>
+        <maml:description>
+          <maml:para>Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Credential</maml:name>
         <maml:description>
-          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
         <dev:type>
@@ -226994,6 +227485,18 @@ signature and preservation policies. Only the selected files are written; other 
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RequireEncryption</maml:name>
+        <maml:description>
+          <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>TrustedCertificateFingerprint</maml:name>
         <maml:description>
@@ -227017,7 +227520,7 @@ signature and preservation policies. Only the selected files are written; other 
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Workflows.PrintJobSnapshot</maml:name>
+          <maml:name>OfficeIMO.Printing.PrintJobStatus</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -227032,7 +227535,7 @@ signature and preservation policies. Only the selected files are written; other 
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' | Stop-OfficePrintJob</dev:code>
+        <dev:code>Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' | Stop-OfficePrintJob</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -228140,15 +228643,50 @@ signature and preservation policies. Only the selected files are written; other 
       <command:verb>Test</command:verb>
       <command:noun>OfficePrintJob</command:noun>
       <maml:description>
-        <maml:para>Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer.</maml:para>
+        <maml:para>Checks print settings against the printer and estimates physical sheets without printing the document. Requires PowerShell 7.6 or newer.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer.</maml:para>
+      <maml:para>The result lists every requested setting with the value the printer is expected to use, and IsIgnored for those it does not support.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
         <maml:name>Test-OfficePrintJob</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Alignment</maml:name>
+          <maml:description>
+            <maml:para>Where pages smaller than their slot are placed.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">TopLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Top</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TopRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BottomLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Bottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BottomRight</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowUnencryptedCredentials</maml:name>
+          <maml:description>
+            <maml:para>Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Borderless</maml:name>
           <maml:description>
@@ -228176,11 +228714,23 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
             <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CustomScalePercent</maml:name>
+          <maml:description>
+            <maml:para>Percentage of the pages' physical size. Pages larger than their slot are clipped.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
+          <dev:type>
+            <maml:name>Double</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -228271,7 +228821,55 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Margin</maml:name>
           <maml:description>
-            <maml:para>Printable margin in points.</maml:para>
+            <maml:para>Margin on every paper edge: points, or a length such as 10mm. Defaults to 18 points.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MarginBottom</maml:name>
+          <maml:description>
+            <maml:para>Bottom margin, when it differs from Margin.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MarginLeft</maml:name>
+          <maml:description>
+            <maml:para>Left margin, when it differs from Margin.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MarginRight</maml:name>
+          <maml:description>
+            <maml:para>Right margin, when it differs from Margin.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MarginTop</maml:name>
+          <maml:description>
+            <maml:para>Top margin, when it differs from Margin.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
           <dev:type>
@@ -228308,7 +228906,7 @@ signature and preservation policies. Only the selected files are written; other 
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="OutputFilePath">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OutputPath</maml:name>
           <maml:description>
             <maml:para>New destination file for a Windows file printer.</maml:para>
@@ -228320,7 +228918,7 @@ signature and preservation policies. Only the selected files are written; other 
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Pages">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Page</maml:name>
           <maml:description>
             <maml:para>Page selection such as 1-3,last.</maml:para>
@@ -228371,7 +228969,7 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PaperSize</maml:name>
           <maml:description>
-            <maml:para>Paper size. Defaults to the printer's default media, or A4 when the printer reports none.</maml:para>
+            <maml:para>Paper size. Defaults to the printer's own paper, or A4 when the printer reports none.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficePageSize</command:parameterValue>
           <dev:type>
@@ -228419,7 +229017,7 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PreferDirect</maml:name>
           <maml:description>
-            <maml:para>Try encrypted direct PDF delivery for a Windows queue before using its driver.</maml:para>
+            <maml:para>For a Windows queue whose printer accepts PDF over encrypted IPP, send it the PDF directly and use the driver only when that is not possible.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -228428,12 +229026,12 @@ signature and preservation policies. Only the selected files are written; other 
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PrinterName</maml:name>
           <maml:description>
-            <maml:para>Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI.</maml:para>
+            <maml:para>Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI. The default printer is used when omitted.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
             <maml:uri />
@@ -228471,9 +229069,9 @@ signature and preservation policies. Only the selected files are written; other 
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>RequireEncryptedIpp</maml:name>
+          <maml:name>RequireEncryption</maml:name>
           <maml:description>
-            <maml:para>Reject explicit unencrypted IPP addresses.</maml:para>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -228485,7 +229083,7 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RequireExactSettings</maml:name>
           <maml:description>
-            <maml:para>Reject unsupported settings instead of accepting substitutions.</maml:para>
+            <maml:para>Refuse the job, before anything is sent, when the printer does not support every setting.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -228497,13 +229095,14 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ScaleMode</maml:name>
           <maml:description>
-            <maml:para>Scaling of source pages.</maml:para>
+            <maml:para>Scaling of source pages. CustomScalePercent selects Custom.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Fit</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ActualSize</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Fill</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Custom</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>String</maml:name>
@@ -228523,10 +229122,36 @@ signature and preservation policies. Only the selected files are written; other 
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="LiteralPath">
+        <maml:name>Test-OfficePrintJob</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UsePrintQueue</maml:name>
+          <maml:name>Alignment</maml:name>
           <maml:description>
-            <maml:para>Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.</maml:para>
+            <maml:para>Where pages smaller than their slot are placed.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">TopLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Top</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TopRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BottomLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Bottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">BottomRight</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>AllowUnencryptedCredentials</maml:name>
+          <maml:description>
+            <maml:para>Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -228535,9 +229160,6 @@ signature and preservation policies. Only the selected files are written; other 
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-      </command:syntaxItem>
-      <command:syntaxItem parameterSetName="LiteralPath">
-        <maml:name>Test-OfficePrintJob</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Borderless</maml:name>
           <maml:description>
@@ -228565,11 +229187,23 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Credential</maml:name>
           <maml:description>
-            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
           <dev:type>
             <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CustomScalePercent</maml:name>
+          <maml:description>
+            <maml:para>Percentage of the pages' physical size. Pages larger than their slot are clipped.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
+          <dev:type>
+            <maml:name>Double</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -228672,7 +229306,55 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Margin</maml:name>
           <maml:description>
-            <maml:para>Printable margin in points.</maml:para>
+            <maml:para>Margin on every paper edge: points, or a length such as 10mm. Defaults to 18 points.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MarginBottom</maml:name>
+          <maml:description>
+            <maml:para>Bottom margin, when it differs from Margin.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MarginLeft</maml:name>
+          <maml:description>
+            <maml:para>Left margin, when it differs from Margin.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MarginRight</maml:name>
+          <maml:description>
+            <maml:para>Right margin, when it differs from Margin.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MarginTop</maml:name>
+          <maml:description>
+            <maml:para>Top margin, when it differs from Margin.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
           <dev:type>
@@ -228709,7 +229391,7 @@ signature and preservation policies. Only the selected files are written; other 
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="OutputFilePath">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OutputPath</maml:name>
           <maml:description>
             <maml:para>New destination file for a Windows file printer.</maml:para>
@@ -228721,7 +229403,7 @@ signature and preservation policies. Only the selected files are written; other 
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Pages">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Page</maml:name>
           <maml:description>
             <maml:para>Page selection such as 1-3,last.</maml:para>
@@ -228772,7 +229454,7 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PaperSize</maml:name>
           <maml:description>
-            <maml:para>Paper size. Defaults to the printer's default media, or A4 when the printer reports none.</maml:para>
+            <maml:para>Paper size. Defaults to the printer's own paper, or A4 when the printer reports none.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficePageSize</command:parameterValue>
           <dev:type>
@@ -228808,7 +229490,7 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PreferDirect</maml:name>
           <maml:description>
-            <maml:para>Try encrypted direct PDF delivery for a Windows queue before using its driver.</maml:para>
+            <maml:para>For a Windows queue whose printer accepts PDF over encrypted IPP, send it the PDF directly and use the driver only when that is not possible.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -228817,12 +229499,12 @@ signature and preservation policies. Only the selected files are written; other 
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PrinterName</maml:name>
           <maml:description>
-            <maml:para>Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI.</maml:para>
+            <maml:para>Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI. The default printer is used when omitted.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
             <maml:uri />
@@ -228860,9 +229542,9 @@ signature and preservation policies. Only the selected files are written; other 
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>RequireEncryptedIpp</maml:name>
+          <maml:name>RequireEncryption</maml:name>
           <maml:description>
-            <maml:para>Reject explicit unencrypted IPP addresses.</maml:para>
+            <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -228874,7 +229556,7 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RequireExactSettings</maml:name>
           <maml:description>
-            <maml:para>Reject unsupported settings instead of accepting substitutions.</maml:para>
+            <maml:para>Refuse the job, before anything is sent, when the printer does not support every setting.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -228886,13 +229568,14 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ScaleMode</maml:name>
           <maml:description>
-            <maml:para>Scaling of source pages.</maml:para>
+            <maml:para>Scaling of source pages. CustomScalePercent selects Custom.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Fit</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ActualSize</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Fill</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Custom</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>String</maml:name>
@@ -228912,21 +229595,44 @@ signature and preservation policies. Only the selected files are written; other 
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UsePrintQueue</maml:name>
-          <maml:description>
-            <maml:para>Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Alignment</maml:name>
+        <maml:description>
+          <maml:para>Where pages smaller than their slot are placed.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">TopLeft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Top</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TopRight</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BottomLeft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Bottom</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">BottomRight</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>AllowUnencryptedCredentials</maml:name>
+        <maml:description>
+          <maml:para>Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Borderless</maml:name>
         <maml:description>
@@ -228954,11 +229660,23 @@ signature and preservation policies. Only the selected files are written; other 
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Credential</maml:name>
         <maml:description>
-          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
         <dev:type>
           <maml:name>PSCredential</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CustomScalePercent</maml:name>
+        <maml:description>
+          <maml:para>Percentage of the pages' physical size. Pages larger than their slot are clipped.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
+        <dev:type>
+          <maml:name>Double</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -229061,7 +229779,55 @@ signature and preservation policies. Only the selected files are written; other 
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Margin</maml:name>
         <maml:description>
-          <maml:para>Printable margin in points.</maml:para>
+          <maml:para>Margin on every paper edge: points, or a length such as 10mm. Defaults to 18 points.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeLength</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MarginBottom</maml:name>
+        <maml:description>
+          <maml:para>Bottom margin, when it differs from Margin.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeLength</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MarginLeft</maml:name>
+        <maml:description>
+          <maml:para>Left margin, when it differs from Margin.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeLength</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MarginRight</maml:name>
+        <maml:description>
+          <maml:para>Right margin, when it differs from Margin.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeLength</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MarginTop</maml:name>
+        <maml:description>
+          <maml:para>Top margin, when it differs from Margin.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
         <dev:type>
@@ -229098,7 +229864,7 @@ signature and preservation policies. Only the selected files are written; other 
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="OutputFilePath">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>OutputPath</maml:name>
         <maml:description>
           <maml:para>New destination file for a Windows file printer.</maml:para>
@@ -229110,7 +229876,7 @@ signature and preservation policies. Only the selected files are written; other 
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Pages">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Page</maml:name>
         <maml:description>
           <maml:para>Page selection such as 1-3,last.</maml:para>
@@ -229161,7 +229927,7 @@ signature and preservation policies. Only the selected files are written; other 
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PaperSize</maml:name>
         <maml:description>
-          <maml:para>Paper size. Defaults to the printer's default media, or A4 when the printer reports none.</maml:para>
+          <maml:para>Paper size. Defaults to the printer's own paper, or A4 when the printer reports none.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficePageSize</command:parameterValue>
         <dev:type>
@@ -229209,7 +229975,7 @@ signature and preservation policies. Only the selected files are written; other 
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PreferDirect</maml:name>
         <maml:description>
-          <maml:para>Try encrypted direct PDF delivery for a Windows queue before using its driver.</maml:para>
+          <maml:para>For a Windows queue whose printer accepts PDF over encrypted IPP, send it the PDF directly and use the driver only when that is not possible.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -229218,12 +229984,12 @@ signature and preservation policies. Only the selected files are written; other 
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PrinterName</maml:name>
         <maml:description>
-          <maml:para>Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI.</maml:para>
+          <maml:para>Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI. The default printer is used when omitted.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
           <maml:uri />
@@ -229261,9 +230027,9 @@ signature and preservation policies. Only the selected files are written; other 
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>RequireEncryptedIpp</maml:name>
+        <maml:name>RequireEncryption</maml:name>
         <maml:description>
-          <maml:para>Reject explicit unencrypted IPP addresses.</maml:para>
+          <maml:para>Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -229275,7 +230041,7 @@ signature and preservation policies. Only the selected files are written; other 
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RequireExactSettings</maml:name>
         <maml:description>
-          <maml:para>Reject unsupported settings instead of accepting substitutions.</maml:para>
+          <maml:para>Refuse the job, before anything is sent, when the printer does not support every setting.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -229287,13 +230053,14 @@ signature and preservation policies. Only the selected files are written; other 
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ScaleMode</maml:name>
         <maml:description>
-          <maml:para>Scaling of source pages.</maml:para>
+          <maml:para>Scaling of source pages. CustomScalePercent selects Custom.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Fit</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ActualSize</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Fill</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Custom</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>String</maml:name>
@@ -229313,18 +230080,6 @@ signature and preservation policies. Only the selected files are written; other 
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UsePrintQueue</maml:name>
-        <maml:description>
-          <maml:para>Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -229336,7 +230091,7 @@ signature and preservation policies. Only the selected files are written; other 
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Workflows.PrintPreflight</maml:name>
+          <maml:name>OfficeIMO.Printing.PrintPreflight</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>

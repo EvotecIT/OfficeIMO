@@ -4,14 +4,14 @@ namespace OfficeIMO.Workflows;
 
 /// <summary>A bounded document preview produced by the same format owners used for conversion.</summary>
 public sealed class OfficeWorkflowDocumentPreview {
-    internal OfficeWorkflowDocumentPreview(IReadOnlyList<PdfPageRenderResult> pages, IReadOnlyList<OfficeWorkflowDiagnostic> diagnostics) {
+    internal OfficeWorkflowDocumentPreview(IReadOnlyList<PdfPageRenderResult> pages, IReadOnlyList<OfficeDiagnostic> diagnostics) {
         Pages = pages;
         Diagnostics = diagnostics;
     }
     /// <summary>The first, at most three, rendered pages. This is a sample, not a whole-document fidelity certificate.</summary>
     public IReadOnlyList<PdfPageRenderResult> Pages { get; }
     /// <summary>Conversion and rendering limitations encountered while creating the sample.</summary>
-    public IReadOnlyList<OfficeWorkflowDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
 }
 
 public sealed partial class OfficeWorkflowRunner {
@@ -23,7 +23,7 @@ public sealed partial class OfficeWorkflowRunner {
         if (bytes.LongLength > 128L * 1024 * 1024) throw new ArgumentException("Preview input exceeds 128 MB.", nameof(bytes));
         cancellationToken.ThrowIfCancellationRequested();
         extension = extension.TrimStart('.').ToLowerInvariant();
-        var diagnostics = new List<OfficeWorkflowDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         byte[] pdfBytes = bytes;
         if (extension != "pdf") {
             OfficeWorkflowRoute route = OfficeWorkflowCatalog.Find(extension, ".pdf", executableOnly: true)
@@ -47,7 +47,7 @@ public sealed partial class OfficeWorkflowRunner {
         }, cancellationToken);
         foreach (PdfPageRenderResult page in pages)
             foreach (string message in page.Diagnostics)
-                diagnostics.Add(new OfficeWorkflowDiagnostic("PreviewRendering", message, OfficeWorkflowDiagnosticSeverity.Warning, "preview"));
+                diagnostics.Add(WorkflowDiagnostics.Create("PreviewRendering", message, OfficeDiagnosticSeverity.Warning, "preview"));
         return new OfficeWorkflowDocumentPreview(pages, diagnostics.AsReadOnly());
     }
 }

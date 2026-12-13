@@ -102,7 +102,7 @@ public sealed class OfficeWorkflowResult : IOfficeResult {
         long outputBytes,
         TimeSpan duration,
         string summary,
-        IReadOnlyList<OfficeWorkflowDiagnostic> diagnostics,
+        IReadOnlyList<OfficeDiagnostic> diagnostics,
         PdfHealthReport? healthReport = null,
         OfficeWorkflowOutputRecovery? recovery = null,
         OfficeIMO.Pdf.PdfSignatureValidationReport? signatureReport = null,
@@ -148,7 +148,7 @@ public sealed class OfficeWorkflowResult : IOfficeResult {
     /// <summary>User-facing outcome.</summary>
     public string Summary { get; }
     /// <summary>Structured fidelity, proof, warning, and failure diagnostics.</summary>
-    public IReadOnlyList<OfficeWorkflowDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
     /// <summary>Typed PDF health evidence when applicable.</summary>
     public PdfHealthReport? HealthReport { get; }
     /// <summary>Signature evidence for the prepared output. For unconfirmed publication this does not prove destination contents.</summary>

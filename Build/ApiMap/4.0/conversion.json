@@ -89,6 +89,142 @@
         "OfficeConversionOptions.Clone"
       ],
       "replacement": "`Clone()` copies the settings without checking them, including the nested reader settings, so it no longer throws for a contradictory `SourceFormat` and `SourceExtension`, a non-positive limit or an invalid reader limit. `OfficeConverter` checks them when the conversion starts and throws the same exceptions. `RouteOptions` is copied through the new `IOfficeConversionRouteOptions.Clone()`, which route options implement as an unchecked copy; their `Snapshot()` still checks them when the conversion starts."
+    },
+    {
+      "id": "workflow-diagnostics",
+      "title": "`OfficeWorkflowDiagnostic`",
+      "action": "merge",
+      "old": [
+        "OfficeWorkflowDiagnostic",
+        "OfficeWorkflowDiagnosticSeverity"
+      ],
+      "new": [
+        "OfficeDiagnostic",
+        "OfficeDiagnosticSeverity"
+      ],
+      "replacement": "Workflow results use the shared `OfficeDiagnostic`. `Code`, `Message`, `Severity` and `Details` keep their names.",
+      "renames": [
+        {
+          "old": "OfficeWorkflowDiagnostic.Stage",
+          "new": "OfficeDiagnostic.Details[\"stage\"]"
+        },
+        {
+          "old": "OfficeWorkflowDiagnostic.Details[\"location\"]",
+          "new": "OfficeDiagnostic.Location"
+        },
+        {
+          "old": "OfficeWorkflowDiagnostic.Details[\"lossKind\"]",
+          "new": "OfficeDiagnostic.LossKind"
+        },
+        {
+          "old": "OfficeWorkflowDiagnostic.Details[\"source\"]",
+          "new": "OfficeDiagnostic.Format"
+        }
+      ]
+    },
+    {
+      "id": "workflow-page-numbers",
+      "title": "`OfficeWorkflowRequest.PageNumbers`",
+      "action": "remove",
+      "old": [
+        "OfficeWorkflowRequest.PageNumbers",
+        "OfficeWorkflow.ExtractPages(string, int[])"
+      ],
+      "new": [
+        "OfficeWorkflowRequest.PageSelector",
+        "OfficeWorkflow.ExtractPages(string, OfficePageSelector)"
+      ],
+      "replacement": "Pages are chosen with `OfficePageSelector`, which keeps the order and repeats.",
+      "example": {
+        "language": "csharp",
+        "before": "OfficeWorkflow.ExtractPages(\"report.pdf\", 5, 1, 2, 5)",
+        "after": "OfficeWorkflow.ExtractPages(\"report.pdf\", OfficePageSelector.Parse(\"5,1-2,5\"))"
+      }
+    },
+    {
+      "id": "workflow-provenance-batch",
+      "title": "`ProvenanceBatchDto`",
+      "action": "remove",
+      "old": [
+        "ProvenanceBatchDto"
+      ],
+      "new": [
+        "OfficeProvenanceReportSerializer.SerializeBatch(IReadOnlyList<OfficeProvenanceWorkflowResult>)"
+      ],
+      "replacement": "The batch wrapper is no longer a public type. Write the batch JSON with `OfficeProvenanceReportSerializer.SerializeBatch` from the workflow results. To read a batch, deserialize the items of its `results` array as `OfficeProvenanceReportDocument`."
+    },
+    {
+      "id": "workflow-report-documents",
+      "title": "Provenance and hidden-data report records",
+      "action": "rename",
+      "old": [
+        "ProvenanceResultDto",
+        "HiddenDataResultDto",
+        "HiddenDataFindingDto"
+      ],
+      "new": [
+        "OfficeProvenanceReportDocument",
+        "OfficeHiddenDataReportDocument"
+      ],
+      "replacement": "The typed form of the published JSON reports has proper names, and the parts of a provenance report are nested types of `OfficeProvenanceReportDocument`. The JSON itself is unchanged.",
+      "renames": [
+        {
+          "old": "ProvenanceResultDto",
+          "new": "OfficeProvenanceReportDocument"
+        },
+        {
+          "old": "HiddenDataResultDto",
+          "new": "OfficeHiddenDataReportDocument"
+        },
+        {
+          "old": "HiddenDataFindingDto",
+          "new": "OfficeHiddenDataReportDocument.Finding"
+        },
+        {
+          "old": "ProvenanceReportDto",
+          "new": "OfficeProvenanceReportDocument.InspectionReport"
+        },
+        {
+          "old": "ProvenanceEvidenceDto",
+          "new": "OfficeProvenanceReportDocument.EvidenceItem"
+        },
+        {
+          "old": "ProvenanceManifestDto",
+          "new": "OfficeProvenanceReportDocument.Manifest"
+        },
+        {
+          "old": "ProvenanceActionDto",
+          "new": "OfficeProvenanceReportDocument.ManifestAction"
+        },
+        {
+          "old": "ProvenanceAssessmentDto",
+          "new": "OfficeProvenanceReportDocument.AssessmentSummary"
+        },
+        {
+          "old": "ProvenanceVerificationDto",
+          "new": "OfficeProvenanceReportDocument.VerificationSummary"
+        },
+        {
+          "old": "ProvenanceTextFindingDto",
+          "new": "OfficeProvenanceReportDocument.TextFinding"
+        },
+        {
+          "old": "ProvenanceSignalDto",
+          "new": "OfficeProvenanceReportDocument.Signal"
+        },
+        {
+          "old": "ProvenanceChangeDto",
+          "new": "OfficeProvenanceReportDocument.Change"
+        },
+        {
+          "old": "ProvenanceDiagnosticDto",
+          "new": "OfficeProvenanceReportDocument.DiagnosticEntry"
+        },
+        {
+          "old": "ProvenanceChecksDto",
+          "new": "OfficeProvenanceReportDocument.CheckStates"
+        }
+      ]
     }
   ]
 }

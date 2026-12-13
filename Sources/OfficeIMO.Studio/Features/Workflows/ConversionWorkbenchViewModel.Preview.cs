@@ -42,7 +42,7 @@ public sealed partial class ConversionWorkbenchViewModel {
                 using var stream = new MemoryStream(page.Bytes!);
                 OutputPreviewPages.Add(new Bitmap(stream));
             }
-            string[] warnings = preview.Diagnostics.Where(item => item.Severity == OfficeWorkflowDiagnosticSeverity.Warning).Select(item => item.Message).Distinct().ToArray();
+            string[] warnings = preview.Diagnostics.Where(item => item.Severity == OfficeDiagnosticSeverity.Warning).Select(item => item.Message).Distinct().ToArray();
             OutputPreviewStatus = T("Preview.Sample", "First pages of the saved artifact, rendered by OfficeIMO. Open the output to review the whole document.") +
                 (warnings.Length == 0 ? string.Empty : " " + string.Join(" ", warnings));
         } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }

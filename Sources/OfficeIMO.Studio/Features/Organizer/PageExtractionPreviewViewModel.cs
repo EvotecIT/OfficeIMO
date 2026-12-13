@@ -48,7 +48,7 @@ public sealed partial class PageExtractionPreviewViewModel : ObservableObject {
         Summary = result.Summary; OutputPath = result.Succeeded ? result.OutputPath : null;
         HasRecovery = result.Recovery is not null; HasResult = true;
         ErrorMessage = result.Succeeded ? null : string.Join(Environment.NewLine, result.Diagnostics
-            .Where(item => item.Severity != OfficeWorkflowDiagnosticSeverity.Information && item.Message != result.Summary)
+            .Where(item => item.Severity != OfficeDiagnosticSeverity.Information && item.Message != result.Summary)
             .Select(item => item.Message).Distinct());
         OnPropertyChanged(nameof(IsPreview)); OnPropertyChanged(nameof(CanApply));
         OnPropertyChanged(nameof(CanOpenOutput)); OnPropertyChanged(nameof(CanRevealOutput));

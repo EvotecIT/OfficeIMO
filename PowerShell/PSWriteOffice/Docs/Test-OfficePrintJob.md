@@ -6,21 +6,21 @@ schema: 2.0.0
 ---
 # Test-OfficePrintJob
 ## SYNOPSIS
-Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer.
+Checks print settings against the printer and estimates physical sheets without printing the document. Requires PowerShell 7.6 or newer.
 
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Test-OfficePrintJob [-Path] <string[]> -PrinterName <string> [-RequireExactSettings] [-RequireEncryptedIpp] [-Page <OfficePageSelector>] [-PagesPerSheet <int>] [-PageSubset <string>] [-Grayscale] [-RasterizeGrayscale] [-Copies <int>] [-Duplex <string>] [-PaperSourceId <string>] [-OutputPath <string>] [-Dpi <double>] [-Margin <OfficeLength>] [-Orientation <OfficePageOrientation>] [-ScaleMode <string>] [-PaperSize <OfficePageSize>] [-Finishing <string[]>] [-Quality <string>] [-MediaTypeId <string>] [-Borderless] [-PreferDirect] [-UsePrintQueue] [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [-Password <securestring>] [<CommonParameters>]
+Test-OfficePrintJob [-Path] <string[]> [-RequireExactSettings] [-PrinterName <string>] [-Page <OfficePageSelector>] [-PagesPerSheet <int>] [-PageSubset <string>] [-Grayscale] [-RasterizeGrayscale] [-Copies <int>] [-Duplex <string>] [-PaperSourceId <string>] [-OutputPath <string>] [-Dpi <double>] [-Margin <OfficeLength>] [-MarginLeft <OfficeLength>] [-MarginTop <OfficeLength>] [-MarginRight <OfficeLength>] [-MarginBottom <OfficeLength>] [-Orientation <OfficePageOrientation>] [-ScaleMode <string>] [-CustomScalePercent <double>] [-Alignment <string>] [-PaperSize <OfficePageSize>] [-Finishing <string[]>] [-Quality <string>] [-MediaTypeId <string>] [-Borderless] [-PreferDirect] [-Password <securestring>] [-Credential <pscredential>] [-AllowUnencryptedCredentials] [-RequireEncryption] [-TrustedCertificateFingerprint <string[]>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Test-OfficePrintJob -LiteralPath <string[]> -PrinterName <string> [-RequireExactSettings] [-RequireEncryptedIpp] [-Page <OfficePageSelector>] [-PagesPerSheet <int>] [-PageSubset <string>] [-Grayscale] [-RasterizeGrayscale] [-Copies <int>] [-Duplex <string>] [-PaperSourceId <string>] [-OutputPath <string>] [-Dpi <double>] [-Margin <OfficeLength>] [-Orientation <OfficePageOrientation>] [-ScaleMode <string>] [-PaperSize <OfficePageSize>] [-Finishing <string[]>] [-Quality <string>] [-MediaTypeId <string>] [-Borderless] [-PreferDirect] [-UsePrintQueue] [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [-Password <securestring>] [<CommonParameters>]
+Test-OfficePrintJob -LiteralPath <string[]> [-RequireExactSettings] [-PrinterName <string>] [-Page <OfficePageSelector>] [-PagesPerSheet <int>] [-PageSubset <string>] [-Grayscale] [-RasterizeGrayscale] [-Copies <int>] [-Duplex <string>] [-PaperSourceId <string>] [-OutputPath <string>] [-Dpi <double>] [-Margin <OfficeLength>] [-MarginLeft <OfficeLength>] [-MarginTop <OfficeLength>] [-MarginRight <OfficeLength>] [-MarginBottom <OfficeLength>] [-Orientation <OfficePageOrientation>] [-ScaleMode <string>] [-CustomScalePercent <double>] [-Alignment <string>] [-PaperSize <OfficePageSize>] [-Finishing <string[]>] [-Quality <string>] [-MediaTypeId <string>] [-Borderless] [-PreferDirect] [-Password <securestring>] [-Credential <pscredential>] [-AllowUnencryptedCredentials] [-RequireEncryption] [-TrustedCertificateFingerprint <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer.
+The result lists every requested setting with the value the printer is expected to use, and IsIgnored for those it does not support.
 
 ## EXAMPLES
 
@@ -31,6 +31,38 @@ PS> Test-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Duplex
 
 
 ## PARAMETERS
+
+### -Alignment
+Where pages smaller than their slot are placed.
+
+```yaml
+Type: String
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values: TopLeft, Top, TopRight, Left, Center, Right, BottomLeft, Bottom, BottomRight
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -AllowUnencryptedCredentials
+Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Borderless
 Print to the paper edges. IPP printers that report zero margins accept it, and Windows drivers whose print ticket offers borderless pages.
@@ -65,10 +97,26 @@ Accept wildcard characters: False
 ```
 
 ### -Credential
-User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.
+User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.
 
 ```yaml
 Type: PSCredential
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -CustomScalePercent
+Percentage of the pages' physical size. Pages larger than their slot are clipped.
+
+```yaml
+Type: Double
 Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
@@ -161,7 +209,71 @@ Accept wildcard characters: False
 ```
 
 ### -Margin
-Printable margin in points.
+Margin on every paper edge: points, or a length such as 10mm. Defaults to 18 points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MarginBottom
+Bottom margin, when it differs from Margin.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MarginLeft
+Left margin, when it differs from Margin.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MarginRight
+Right margin, when it differs from Margin.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MarginTop
+Top margin, when it differs from Margin.
 
 ```yaml
 Type: OfficeLength
@@ -214,7 +326,7 @@ New destination file for a Windows file printer.
 ```yaml
 Type: String
 Parameter Sets: Path, LiteralPath
-Aliases: OutputFilePath
+Aliases: None
 Possible values:
 
 Required: False
@@ -230,7 +342,7 @@ Page selection such as 1-3,last.
 ```yaml
 Type: OfficePageSelector
 Parameter Sets: Path, LiteralPath
-Aliases: Pages
+Aliases: None
 Possible values:
 
 Required: False
@@ -273,7 +385,7 @@ Accept wildcard characters: False
 ```
 
 ### -PaperSize
-Paper size. Defaults to the printer's default media, or A4 when the printer reports none.
+Paper size. Defaults to the printer's own paper, or A4 when the printer reports none.
 
 ```yaml
 Type: OfficePageSize
@@ -337,7 +449,7 @@ Accept wildcard characters: True
 ```
 
 ### -PreferDirect
-Try encrypted direct PDF delivery for a Windows queue before using its driver.
+For a Windows queue whose printer accepts PDF over encrypted IPP, send it the PDF directly and use the driver only when that is not possible.
 
 ```yaml
 Type: SwitchParameter
@@ -353,7 +465,7 @@ Accept wildcard characters: False
 ```
 
 ### -PrinterName
-Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI.
+Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI. The default printer is used when omitted.
 
 ```yaml
 Type: String
@@ -361,7 +473,7 @@ Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -400,8 +512,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -RequireEncryptedIpp
-Reject explicit unencrypted IPP addresses.
+### -RequireEncryption
+Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.
 
 ```yaml
 Type: SwitchParameter
@@ -417,7 +529,7 @@ Accept wildcard characters: False
 ```
 
 ### -RequireExactSettings
-Reject unsupported settings instead of accepting substitutions.
+Refuse the job, before anything is sent, when the printer does not support every setting.
 
 ```yaml
 Type: SwitchParameter
@@ -433,13 +545,13 @@ Accept wildcard characters: False
 ```
 
 ### -ScaleMode
-Scaling of source pages.
+Scaling of source pages. CustomScalePercent selects Custom.
 
 ```yaml
 Type: String
 Parameter Sets: Path, LiteralPath
 Aliases: None
-Possible values: Fit, ActualSize, Fill
+Possible values: Fit, ActualSize, Fill, Custom
 
 Required: False
 Position: named
@@ -464,22 +576,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -UsePrintQueue
-Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
@@ -489,7 +585,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Workflows.PrintPreflight`
+- `OfficeIMO.Printing.PrintPreflight`
 
 ## RELATED LINKS
 

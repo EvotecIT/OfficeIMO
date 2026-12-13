@@ -119,7 +119,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         Assert.Contains(nameof(OfficeImageExportOptions.MaxOutputBytes), result.Summary, StringComparison.Ordinal);
         Assert.Equal(
             "execute",
-            Assert.Single(result.Diagnostics, static item => item.Code == "PageImageExportFailed").Stage);
+            Assert.Single(result.Diagnostics, static item => item.Code == "PageImageExportFailed").Details["stage"]);
         Assert.False(Directory.Exists(output));
         Assert.Empty(Directory.GetDirectories(scope.Path, ".*.tmp"));
     }
@@ -322,7 +322,7 @@ public sealed partial class OfficeOutputWorkflowTests {
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
         Assert.Equal(OfficeWorkflowFailureKind.OutputFailed, result.FailureKind);
-        OfficeWorkflowDiagnostic diagnostic = Assert.Single(result.Diagnostics, static item => item.Code == "PageImageExportFailed");
+        OfficeDiagnostic diagnostic = Assert.Single(result.Diagnostics, static item => item.Code == "PageImageExportFailed");
         Assert.Equal(output, diagnostic.Details["destination"]);
         Assert.Contains(recovery, diagnostic.Details["recoveryPaths"], StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(output, "current.txt")));
@@ -1334,238 +1334,6 @@ public sealed partial class OfficeOutputWorkflowTests {
     }
 
     [Fact]
-    public void PrintPlannerCreatesOrderedTwoUpGeometryWithinResolvedPaper() {
-        using var scope = new TestDirectory();
-        string input = CreatePdf(scope.Path, "print.pdf", "First page", "Second page");
-
-        PrintPlan plan = PrintPlanner.Create(new PrintPlanRequest {
-            InputPath = input,
-            Pages = "2,1",
-            PagesPerSheet = 2,
-            PaperSize = PdfPageSizes.A4,
-            Orientation = PrintOrientation.Landscape,
-            ScaleMode = PrintScaleMode.Fit,
-            Margin = 18D
-        });
-
-        Assert.Equal([2, 1], plan.SelectedPages);
-        PrintSheet sheet = Assert.Single(plan.Sheets);
-        Assert.True(sheet.PaperSize.Width.ToPoints() > sheet.PaperSize.Height.ToPoints());
-        Assert.Equal([2, 1], sheet.Placements.Select(static placement => placement.PageNumber));
-        Assert.All(sheet.Placements, placement => {
-            Assert.True(placement.X >= 0D);
-            Assert.True(placement.Y >= 0D);
-            Assert.True(placement.X + placement.Width <= sheet.PaperSize.Width.ToPoints() + 0.01D);
-            Assert.True(placement.Y + placement.Height <= sheet.PaperSize.Height.ToPoints() + 0.01D);
-            Assert.False(placement.IsClipped);
-        });
-    }
-
-    [Fact]
-    public void FillPrintPlanExposesSlotBoundsForClippingOversizedContent() {
-        using var scope = new TestDirectory();
-        string input = CreatePdf(scope.Path, "fill-print.pdf", "Wide", "Tall");
-
-        PrintPlan plan = PrintPlanner.Create(new PrintPlanRequest {
-            InputPath = input,
-            PagesPerSheet = 2,
-            PaperSize = PdfPageSizes.A4,
-            Orientation = PrintOrientation.Portrait,
-            ScaleMode = PrintScaleMode.Fill,
-            Margin = 18D
-        });
-
-        PrintSheet sheet = Assert.Single(plan.Sheets);
-        Assert.All(sheet.Placements, placement => {
-            Assert.True(placement.IsClipped);
-            Assert.True(placement.SlotWidth > 0D);
-            Assert.True(placement.SlotHeight > 0D);
-            Assert.True(placement.X < placement.SlotX || placement.Y < placement.SlotY ||
-                        placement.Width > placement.SlotWidth || placement.Height > placement.SlotHeight);
-            Assert.True(placement.SlotX + placement.SlotWidth <= sheet.PaperSize.Width.ToPoints());
-            Assert.True(placement.SlotY + placement.SlotHeight <= sheet.PaperSize.Height.ToPoints());
-        });
-    }
-
-    [Fact]
-    public void PrintPlannerUsesVisualDimensionsForRotatedPages() {
-        using var scope = new TestDirectory();
-        string input = CreatePdf(scope.Path, "rotated-print.pdf", "Rotated");
-        File.WriteAllBytes(input, PdfDocument.Load(input).Pages.Rotate(90, 1).ToBytes());
-
-        PrintPlan plan = PrintPlanner.Create(new PrintPlanRequest {
-            InputPath = input,
-            PaperSize = PdfPageSizes.A4,
-            Orientation = PrintOrientation.Automatic,
-            ScaleMode = PrintScaleMode.Fit,
-            Margin = 18D
-        });
-
-        PrintSheet sheet = Assert.Single(plan.Sheets);
-        PrintPlacement placement = Assert.Single(sheet.Placements);
-        Assert.True(sheet.PaperSize.Width.ToPoints() > sheet.PaperSize.Height.ToPoints());
-        Assert.True(placement.Width > placement.Height);
-        Assert.True(placement.X + placement.Width <= sheet.PaperSize.Width.ToPoints() + 0.01D);
-        Assert.True(placement.Y + placement.Height <= sheet.PaperSize.Height.ToPoints() + 0.01D);
-    }
-
-    [Fact]
-    public void PrintPlannerAppliesUserUnitToActualPhysicalPageSize() {
-        using var scope = new TestDirectory();
-        string input = Path.Combine(scope.Path, "user-unit.pdf");
-        File.WriteAllBytes(input, System.Text.Encoding.ASCII.GetBytes(string.Join("\n", new[] {
-            "%PDF-1.7",
-            "1 0 obj", "<< /Type /Catalog /Pages 2 0 R >>", "endobj",
-            "2 0 obj", "<< /Type /Pages /Count 1 /Kids [3 0 R] >>", "endobj",
-            "3 0 obj", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /UserUnit 2 /Contents 4 0 R >>", "endobj",
-            "4 0 obj", "<< /Length 0 >>", "stream", "", "endstream", "endobj",
-            "trailer", "<< /Root 1 0 R /Size 5 >>", "%%EOF"
-        })));
-
-        PrintPlan plan = PrintPlanner.Create(new PrintPlanRequest {
-            InputPath = input,
-            PaperSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(1000D),OfficeIMO.OfficeLength.Points(1000D)),
-            Orientation = PrintOrientation.Portrait,
-            ScaleMode = PrintScaleMode.ActualSize,
-            Margin = 0D
-        });
-
-        PrintPlacement placement = Assert.Single(Assert.Single(plan.Sheets).Placements);
-        Assert.Equal(600D, placement.Width, 3);
-        Assert.Equal(600D, placement.Height, 3);
-        Assert.Equal(1D, placement.Scale, 3);
-    }
-
-    [Fact]
-    public void PrintPlannerReadsGeometryWhenPrintingIsAllowedButCopyingIsDenied() {
-        using var scope = new TestDirectory();
-        string input = Path.Combine(scope.Path, "protected-print.pdf");
-        var encryption = new PdfStandardEncryptionOptions("reader") {
-            OwnerPassword = "owner",
-            AllowedPermissions = PdfStandardPermissions.Print
-        };
-        PdfDocument.Create(
-                compose => compose.Page(page => page.Content(content => content.Item(item =>
-                    item.Paragraph(paragraph => paragraph.AddText("Printable, not copyable"))))),
-                new PdfCreateOptions().Encryption(encryption))
-            .Save(input);
-
-        PrintPlan plan = PrintPlanner.Create(new PrintPlanRequest {
-            InputPath = input,
-            PdfPassword = "reader"
-        });
-
-        Assert.Equal(1, plan.SourcePageCount);
-        Assert.Single(plan.SelectedPages);
-        Assert.Single(plan.Sheets);
-    }
-
-    [Fact]
-    public void PrintPlannerRejectsUserAuthorizationWithoutPrintingPermission() {
-        using var scope = new TestDirectory();
-        string input = Path.Combine(scope.Path, "protected-no-print.pdf");
-        PdfDocument.Create(
-                compose => compose.Page(page => page.Content(content => content.Item(item =>
-                    item.Paragraph(paragraph => paragraph.AddText("Not printable"))))),
-                new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("reader") {
-                    OwnerPassword = "owner",
-                    AllowedPermissions = PdfStandardPermissions.None
-                }))
-            .Save(input);
-
-        PdfPermissionDeniedException exception = Assert.Throws<PdfPermissionDeniedException>(() =>
-            PrintPlanner.Create(new PrintPlanRequest {
-                InputPath = input,
-                PdfPassword = "reader"
-            }));
-
-        Assert.Equal(PdfStandardPermissions.Print, exception.Permission);
-        Assert.Equal(PdfPasswordAuthenticationRole.User, exception.AuthenticationRole);
-    }
-
-    [Fact]
-    public void PrintPlannerAllowsOwnerAuthorizationWhenUserPrintingIsDenied() {
-        using var scope = new TestDirectory();
-        string input = Path.Combine(scope.Path, "owner-print.pdf");
-        PdfDocument.Create(
-                compose => compose.Page(page => page.Content(content => content.Item(item =>
-                    item.Paragraph(paragraph => paragraph.AddText("Owner printable"))))),
-                new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("reader") {
-                    OwnerPassword = "owner",
-                    AllowedPermissions = PdfStandardPermissions.None
-                }))
-            .Save(input);
-
-        PrintPlan plan = PrintPlanner.Create(new PrintPlanRequest {
-            InputPath = input,
-            PdfPassword = "owner"
-        });
-
-        Assert.Single(plan.Sheets);
-    }
-
-    [Fact]
-    public void PrintPlannerCanExplicitlyIgnoreAuthenticatedUserRestrictions() {
-        using var scope = new TestDirectory();
-        string input = Path.Combine(scope.Path, "override-print.pdf");
-        PdfDocument.Create(
-                compose => compose.Page(page => page.Content(content => content.Item(item =>
-                    item.Paragraph(paragraph => paragraph.AddText("Authorized override"))))),
-                new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("reader") {
-                    OwnerPassword = "owner",
-                    AllowedPermissions = PdfStandardPermissions.None
-                }))
-            .Save(input);
-
-        PrintPlan plan = PrintPlanner.Create(new PrintPlanRequest {
-            InputPath = input,
-            PdfPassword = "reader",
-            PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions
-        });
-
-        Assert.Single(plan.Sheets);
-    }
-
-    [Fact]
-    public async Task PrintPlannerSnapshotsMutableRequestBeforeLoadingTheDocument() {
-        using var scope = new TestDirectory();
-        string input = CreatePdf(scope.Path, "snapshot.pdf", "One", "Two", "Three", "Four");
-        var request = new PrintPlanRequest {
-            InputPath = input,
-            PagesPerSheet = 2,
-            PaperSize = PdfPageSizes.A4,
-            Orientation = PrintOrientation.Portrait,
-            ScaleMode = PrintScaleMode.Fit,
-            Margin = 18D
-        };
-        var loadStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releaseLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        Task<PrintPlan> pending = PrintPlanner.CreateAsync(
-            request,
-            async (path, options, cancellationToken) => {
-                loadStarted.TrySetResult();
-                await releaseLoad.Task.WaitAsync(cancellationToken);
-                return await PdfDocument.LoadAsync(path, options, cancellationToken);
-            });
-        await loadStarted.Task;
-        request.PagesPerSheet = 3;
-        request.Margin = double.NaN;
-        releaseLoad.TrySetResult();
-
-        PrintPlan plan = await pending;
-
-        Assert.Equal(2, plan.Sheets.Count);
-        Assert.All(plan.Sheets, sheet => Assert.Equal(2, sheet.Placements.Count));
-        Assert.All(plan.Sheets.SelectMany(static sheet => sheet.Placements), placement => {
-            Assert.True(double.IsFinite(placement.X));
-            Assert.True(double.IsFinite(placement.Y));
-            Assert.True(double.IsFinite(placement.Width));
-            Assert.True(double.IsFinite(placement.Height));
-        });
-    }
-
-    [Fact]
     public async Task PageImageExportReportsRenderProgressBeforePublishAndComplete() {
         using var scope = new TestDirectory();
         string input = CreatePdf(scope.Path, "progress.pdf", "One", "Two");
@@ -1619,7 +1387,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         Assert.Equal(OfficeWorkflowFailureKind.ValidationFailed, result.FailureKind);
         Assert.Equal(
             "validate",
-            Assert.Single(result.Diagnostics, static item => item.Code == "PageImageExportFailed").Stage);
+            Assert.Single(result.Diagnostics, static item => item.Code == "PageImageExportFailed").Details["stage"]);
     }
 
     [Fact]
@@ -1685,21 +1453,6 @@ public sealed partial class OfficeOutputWorkflowTests {
         Assert.False(File.Exists(output));
     }
 
-    [Fact]
-    public async Task PrintPlannerObservesCancellationBeforeInspectingTheSource() {
-        using var scope = new TestDirectory();
-        string input = CreatePdf(scope.Path, "cancel-print-plan.pdf", "Cancelled");
-        using var cancellation = new CancellationTokenSource();
-        cancellation.Cancel();
-
-        Assert.Throws<OperationCanceledException>(() => PrintPlanner.Create(
-            new PrintPlanRequest { InputPath = input },
-            cancellation.Token));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => PrintPlanner.CreateAsync(
-            new PrintPlanRequest { InputPath = input },
-            cancellation.Token));
-    }
-
     private static string CreatePdf(string root, string fileName, params string[] pages) {
         string path = Path.Combine(root, fileName);
         PdfDocument.Create(compose => {
@@ -1710,7 +1463,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         return path;
     }
 
-    private static bool IsNormalizedAssemblySource(OfficeWorkflowDiagnostic diagnostic, string fileName) {
+    private static bool IsNormalizedAssemblySource(OfficeDiagnostic diagnostic, string fileName) {
         if (!string.Equals(diagnostic.Code, "AssemblySourceNormalized", StringComparison.Ordinal) ||
             !diagnostic.Details.TryGetValue("name", out string? name)) {
             return false;

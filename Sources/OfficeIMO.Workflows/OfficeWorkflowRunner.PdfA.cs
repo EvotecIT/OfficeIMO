@@ -4,7 +4,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Workflows;
 
 public sealed partial class OfficeWorkflowRunner {
-    private static OperationArtifact ConvertToPdfA(ValidatedRequest request, List<OfficeWorkflowDiagnostic> diagnostics, CancellationToken token) {
+    private static OperationArtifact ConvertToPdfA(ValidatedRequest request, List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         byte[] input = ReadInput(request.InputPath, request.Limits, token);
         PdfHealthSnapshot before = CreateHealthSnapshot(input, request.PdfLoadOptions, token);
         token.ThrowIfCancellationRequested();
@@ -37,25 +37,22 @@ public sealed partial class OfficeWorkflowRunner {
     }
 
     // The library report keeps the object number; workflow diagnostics carry it alongside the location.
-    private static void AddPdfADiagnostics(PdfAConversionReport report, List<OfficeWorkflowDiagnostic> diagnostics) {
+    private static void AddPdfADiagnostics(PdfAConversionReport report, List<OfficeDiagnostic> diagnostics) {
         foreach (PdfAConversionViolation violation in report.Violations) {
-            diagnostics.Add(new OfficeWorkflowDiagnostic("PdfA." + violation.Reason, violation.Message, OfficeWorkflowDiagnosticSeverity.Error, "convert",
-                PdfADetails(violation.Location, violation.ObjectNumber, OfficeConversionLossKind.Failure)));
+            diagnostics.Add(WorkflowDiagnostics.Create("PdfA." + violation.Reason, violation.Message, OfficeDiagnosticSeverity.Error, "convert",
+                PdfADetails(violation.ObjectNumber), PdfAFormat, violation.Location, OfficeConversionLossKind.Failure));
         }
         foreach (PdfAConversionChange change in report.Changes) {
-            diagnostics.Add(new OfficeWorkflowDiagnostic("PdfA." + change.Kind, change.Message,
-                change.LossKind == OfficeConversionLossKind.None ? OfficeWorkflowDiagnosticSeverity.Information : OfficeWorkflowDiagnosticSeverity.Warning,
-                "convert", PdfADetails(change.Location, change.ObjectNumber, change.LossKind)));
+            diagnostics.Add(WorkflowDiagnostics.Create("PdfA." + change.Kind, change.Message,
+                change.LossKind == OfficeConversionLossKind.None ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
+                "convert", PdfADetails(change.ObjectNumber), PdfAFormat, change.Location, change.LossKind));
         }
     }
 
-    private static Dictionary<string, string> PdfADetails(string location, int? objectNumber, OfficeConversionLossKind lossKind) {
-        var details = new Dictionary<string, string>(StringComparer.Ordinal) {
-            ["source"] = "PDF/A", ["lossKind"] = lossKind.ToString(), ["location"] = location
-        };
-        if (objectNumber is int number) details["objectNumber"] = number.ToString(CultureInfo.InvariantCulture);
-        return details;
-    }
+    private const string PdfAFormat = "PDF/A";
+
+    private static Dictionary<string, string>? PdfADetails(int? objectNumber) =>
+        objectNumber is int number ? new(StringComparer.Ordinal) { ["objectNumber"] = number.ToString(CultureInfo.InvariantCulture) } : null;
 
     internal static PdfAConversionOptions? SnapshotPdfAConversion(PdfAConversionOptions? options) {
         if (options is null) return null;

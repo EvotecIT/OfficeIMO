@@ -6,7 +6,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Studio.Infrastructure;
 using OfficeIMO.Studio.Infrastructure.Localization;
-using OfficeIMO.Workflows;
+using OfficeIMO.Printing;
 
 namespace OfficeIMO.Studio.Features.Workflows;
 
@@ -26,7 +26,7 @@ public sealed class PrintPreviewSheetViewModel : ObservableObject, IDisposable {
         Width = MaximumPreviewWidth;
         Height = sheet.PaperSize.Height.ToPoints() * scale;
         Placements = sheet.Placements;
-        using var stream = new MemoryStream(image.GetPng(), writable: false);
+        using var stream = new MemoryStream(image.ToBytes(), writable: false);
         Image = Bitmap.DecodeToWidth(stream, (int)MaximumPreviewWidth);
     }
 
@@ -185,9 +185,8 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
         ClearPreview();
 
         try {
-            PrintPlanRequest request = new() {
-                InputPath = InputPath,
-                Pages = string.IsNullOrWhiteSpace(Pages) ? null : Pages,
+            PrintLayoutOptions layout = new() {
+                Pages = string.IsNullOrWhiteSpace(Pages) ? null : OfficePageSelector.Parse(Pages),
                 PaperSize = SelectedPaper.Size,
                 Orientation = SelectedOrientation.Value,
                 PagesPerSheet = SelectedPagesPerSheet.Value,
@@ -196,15 +195,16 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
                 Alignment = SelectedAlignment.Value,
                 PageSubset = SelectedPageSubset.Value,
                 ColorMode = SelectedColor.Value,
-                MarginLeft = MarginLeft, MarginTop = MarginTop, MarginRight = MarginRight, MarginBottom = MarginBottom
+                MarginLeft = OfficeLength.Points(MarginLeft), MarginTop = OfficeLength.Points(MarginTop),
+                MarginRight = OfficeLength.Points(MarginRight), MarginBottom = OfficeLength.Points(MarginBottom)
             };
-            using PdfDocument document = await _readSnapshot(request.InputPath, operation.Token).ConfigureAwait(true);
+            using PdfDocument document = await _readSnapshot(InputPath, operation.Token).ConfigureAwait(true);
             ProgressFraction = 0.2D;
             Status = T("Status.Rendering");
             using IDisposable? permit = _jobHistory is null ? null : await _jobHistory.EnterAsync(operation.Token).ConfigureAwait(true);
             // Sources that cannot print as vector content are rasterized at the selected print resolution.
             var jobOptions = new PrintJobOptions { RasterContentDpi = PrintDpi };
-            PrintJob job = await Task.Run(() => PrintJob.Create(document, request, jobOptions, operation.Token), operation.Token).ConfigureAwait(true);
+            PrintJob job = await Task.Run(() => PrintJob.Create(document, layout, jobOptions, operation.Token), operation.Token).ConfigureAwait(true);
             await LoadWindowAsync(job, 1, operation.Token);
             _preparedPrint = job;
             SideCount = job.Plan.Sheets.Count;

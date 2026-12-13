@@ -113,6 +113,7 @@
       "OfficeIMO.Comic.Tests",
       "OfficeIMO.Fb2.Tests",
       "OfficeIMO.Mobi.Tests",
+      "OfficeIMO.Printing.Tests",
       "OfficeIMO.Workflows.IWork.Tests",
       "OfficeIMO.Workflows.Tests"
     ],

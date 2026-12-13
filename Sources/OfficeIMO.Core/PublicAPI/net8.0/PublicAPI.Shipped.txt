@@ -4097,11 +4097,12 @@ OfficeIMO.OfficeDerivedTypeAttribute.Discriminator.get -> string!
 OfficeIMO.OfficeDerivedTypeAttribute.OfficeDerivedTypeAttribute(System.Type! derivedType, string! discriminator) -> void
 OfficeIMO.OfficeDiagnostic
 OfficeIMO.OfficeDiagnostic.Code.get -> string!
+OfficeIMO.OfficeDiagnostic.Details.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 OfficeIMO.OfficeDiagnostic.Format.get -> string?
 OfficeIMO.OfficeDiagnostic.Location.get -> string?
 OfficeIMO.OfficeDiagnostic.LossKind.get -> OfficeIMO.OfficeConversionLossKind
 OfficeIMO.OfficeDiagnostic.Message.get -> string!
-OfficeIMO.OfficeDiagnostic.OfficeDiagnostic(string! code, OfficeIMO.OfficeDiagnosticSeverity severity, string! message, string? location = null, string? format = null, OfficeIMO.OfficeConversionLossKind lossKind = OfficeIMO.OfficeConversionLossKind.None) -> void
+OfficeIMO.OfficeDiagnostic.OfficeDiagnostic(string! code, OfficeIMO.OfficeDiagnosticSeverity severity, string! message, string? location = null, string? format = null, OfficeIMO.OfficeConversionLossKind lossKind = OfficeIMO.OfficeConversionLossKind.None, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? details = null) -> void
 OfficeIMO.OfficeDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
 OfficeIMO.OfficeDiagnosticCodes
 OfficeIMO.OfficeDiagnosticSeverity

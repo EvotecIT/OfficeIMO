@@ -37,7 +37,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         IProgress<OfficeWorkflowProgress>? progress,
         CancellationToken cancellationToken) {
         var stopwatch = Stopwatch.StartNew();
-        var diagnostics = new List<OfficeWorkflowDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         long inputBytes = 0;
         string? stagingPath = null;
         string? providerStagingDirectory = null;
@@ -128,7 +128,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 validated.OutputStream?.Name ?? validated.OutputPath!,
                 validated,
                 cancellationToken).ConfigureAwait(false);
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 global::OfficeIMO.OfficeDiagnosticCodes.ConversionOutputReopened,
                 "The staged file was reopened successfully through its first-party OfficeIMO document API.",
                 stage: "validate-output",
@@ -163,7 +163,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             string publishedPath = await PublishAsync(stagingPath, validated.OutputPath!, validated.FileConflict,
                 validated.PublicationGuard, cancellationToken).ConfigureAwait(false);
             stagingPath = null;
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "AtomicPublication",
                 "The artifact was staged in the destination directory and published with one filesystem move.",
                 stage: "publish"));
@@ -185,10 +185,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 AddConversionDiagnostics(cancelledConversionEvidence!, diagnostics, cancelled.ImportDiagnosticSources);
             ReportInputStagingCleanupFailure(error, diagnostics);
             inputs.Cleanup(diagnostics);
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "Cancelled",
                 "The workflow was cancelled before publication; no staged artifact was retained.",
-                OfficeWorkflowDiagnosticSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 "cancel"));
             return new OfficeWorkflowResult(
                 validated?.Id ?? prepared.Id,
@@ -213,10 +213,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 ?? artifact?.ConversionEvidence;
             if (failedConversionEvidence != null && ex is WorkflowConversionFailureException { DiagnosticsAdded: false } failed)
                 AddConversionDiagnostics(failedConversionEvidence, diagnostics, failed.ImportDiagnosticSources);
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "WorkflowFailed",
                 ex.Message,
-                OfficeWorkflowDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 GetDiagnosticStage(failureStage),
                 new Dictionary<string, string>(StringComparer.Ordinal) {
                     ["exceptionType"] = failure.GetType().Name
@@ -245,7 +245,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
 
     private static OperationArtifact Execute(
         ValidatedRequest request,
-        List<OfficeWorkflowDiagnostic> diagnostics,
+        List<OfficeDiagnostic> diagnostics,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         return request.Operation switch {
@@ -339,7 +339,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
 
     private static OperationArtifact Optimize(
         ValidatedRequest request,
-        List<OfficeWorkflowDiagnostic> diagnostics,
+        List<OfficeDiagnostic> diagnostics,
         CancellationToken cancellationToken) {
         byte[] input = ReadInput(request.InputPath, request.Limits, cancellationToken);
         PdfHealthSnapshot before = CreateHealthSnapshot(input, request.PdfLoadOptions, cancellationToken);
@@ -362,7 +362,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             ["actions"] = optimization.ActionCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["returnedOriginal"] = optimization.ReturnedOriginal.ToString()
         };
-        diagnostics.Add(new OfficeWorkflowDiagnostic(
+        diagnostics.Add(WorkflowDiagnostics.Create(
             "LosslessOptimization",
             optimization.ReturnedOriginal
                 ? "The optimized candidate was not smaller, so the original bytes were retained."
@@ -381,7 +381,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
 
     private static OperationArtifact Repair(
         ValidatedRequest request,
-        List<OfficeWorkflowDiagnostic> diagnostics,
+        List<OfficeDiagnostic> diagnostics,
         CancellationToken cancellationToken) {
         byte[] input = ReadInput(request.InputPath, request.Limits, cancellationToken);
         PdfHealthSnapshot before = CreateHealthSnapshot(input, request.PdfLoadOptions, cancellationToken);
@@ -404,7 +404,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             ["strictOutputRepairs"] = repair.StrictOutputRepairReport.Diagnostics.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["preserved"] = repair.Preservation.IsPreserved.ToString()
         };
-        diagnostics.Add(new OfficeWorkflowDiagnostic(
+        diagnostics.Add(WorkflowDiagnostics.Create(
             "VerifiedRepair",
             $"Persisted {repair.SourceRepairReport.RepairCount:N0} explicitly recovered structural defect(s), then reopened the artifact in strict mode.",
             stage: "repair",
@@ -484,7 +484,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
 
     private static OperationArtifact Sanitize(
         ValidatedRequest request,
-        List<OfficeWorkflowDiagnostic> diagnostics,
+        List<OfficeDiagnostic> diagnostics,
         CancellationToken cancellationToken) {
         byte[] input = ReadInput(request.InputPath, request.Limits, cancellationToken);
         PdfHealthSnapshot before = CreateHealthSnapshot(input, request.PdfLoadOptions, cancellationToken);
@@ -506,7 +506,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             ["retainedFindings"] = retained.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["preserved"] = removal.Preservation.IsPreserved.ToString()
         };
-        diagnostics.Add(new OfficeWorkflowDiagnostic(
+        diagnostics.Add(WorkflowDiagnostics.Create(
             "SanitizationProof",
             $"Removed {removed:N0} item(s); post-save inventory found none of the selected items remaining.",
             stage: "sanitize",
@@ -711,12 +711,12 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
 
     private static string AddSuffix(string path, int suffix) => OfficeFilePublisher.AddSuffix(path, suffix);
 
-    private static void AddMessages(IEnumerable<string> warnings, bool hasLoss, List<OfficeWorkflowDiagnostic> diagnostics) {
+    private static void AddMessages(IEnumerable<string> warnings, bool hasLoss, List<OfficeDiagnostic> diagnostics) {
         foreach (string warning in warnings) {
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "ConversionWarning",
                 warning,
-                hasLoss ? OfficeWorkflowDiagnosticSeverity.Warning : OfficeWorkflowDiagnosticSeverity.Information,
+                hasLoss ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information,
                 "convert"));
         }
     }
@@ -757,7 +757,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         long outputBytes,
         TimeSpan duration,
         string summary,
-        IReadOnlyList<OfficeWorkflowDiagnostic> diagnostics,
+        IReadOnlyList<OfficeDiagnostic> diagnostics,
         PdfHealthReport? report,
         PdfSignatureValidationReport? signatureReport = null,
         OfficeWorkflowConversionEvidence? conversionEvidence = null,
@@ -866,7 +866,6 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         OfficeWorkflowStreamInput? InputStream = null,
         OfficeWorkflowStreamInput? ComparisonStream = null,
         OfficeWorkflowStreamOutput? OutputStream = null,
-        int[]? PageNumbers = null,
         PdfStandardEncryptionOptions? OutputEncryption = null,
         string? PdfOwnerPassword = null,
         IPdfExternalSigner? OutputSigner = null,

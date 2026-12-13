@@ -49,7 +49,7 @@ public interface IOfficeInvoiceWorkflowRunner {
 /// <summary>Invoice execution and storage-publication evidence, including uncertain provider outcomes.</summary>
 public sealed class OfficeInvoiceStorageWorkflowResult {
     internal OfficeInvoiceStorageWorkflowResult(OfficeWorkflowStatus status, OfficeInvoiceWorkflowResult? workflow,
-        string? outputPath, string summary, List<OfficeWorkflowDiagnostic> diagnostics, OfficeWorkflowOutputRecovery? recovery = null) {
+        string? outputPath, string summary, List<OfficeDiagnostic> diagnostics, OfficeWorkflowOutputRecovery? recovery = null) {
         Status = status; Workflow = workflow; OutputPath = outputPath; Summary = summary;
         Diagnostics = diagnostics.AsReadOnly(); Recovery = recovery;
     }
@@ -64,7 +64,7 @@ public sealed class OfficeInvoiceStorageWorkflowResult {
     /// <summary>Execution or publication summary.</summary>
     public string Summary { get; }
     /// <summary>Storage and execution diagnostics; invoice findings remain in Workflow.</summary>
-    public IReadOnlyList<OfficeWorkflowDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
     /// <summary>Durable output recovery retained after uncertain provider publication or failed cleanup.</summary>
     public OfficeWorkflowOutputRecovery? Recovery { get; }
 }

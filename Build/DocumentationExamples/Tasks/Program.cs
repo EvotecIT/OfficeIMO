@@ -1,13 +1,13 @@
 // Task examples shown on the officeimo.com task pages (Website/data/reference_navigation.json names each region).
-// Each region runs as written in the documentation examples workflow, after the files it reads exist.
+// Each region except Print runs as written in the documentation examples workflow, after the files it reads exist.
 using OfficeIMO;
 using OfficeIMO.Archives;
 using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
+using OfficeIMO.Printing;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.All;
 using OfficeIMO.Word;
-using OfficeIMO.Workflows;
 
 using (var seed = WordDocument.Create("Offer-template.docx")) {
     seed.AddParagraph("Offer for {{Customer}}");
@@ -58,6 +58,11 @@ OfficeConversionReport report = OfficeConverter.Convert("Offer-Northwind.docx", 
 Console.WriteLine($"{report.OutputPath}: {report.Diagnostics.Count} diagnostics");
 #endregion
 
+if (args is ["print"]) {
+    await Print();
+    return;
+}
+
 #region ExtractContent
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();
 foreach (ReaderChunk chunk in reader.Enumerate("Offer-Northwind.pdf")) {
@@ -83,23 +88,6 @@ ArchiveExtractionResult extracted = ArchiveReader.Extract("site.zip", "site-copy
 Console.WriteLine($"Extracted {extracted.Files.Count} files");
 #endregion
 
-#region Print
-var printers = new PrintService();
-var request = PrintRequest.FromFile("Offer-Northwind.pdf", args.Length == 1 ? args[0] : "Office printer");
-request.Layout.PagesPerSheet = 2;
-request.Layout.PaperSize = PdfPageSizes.A4;
-var prepared = await printers.PrepareAsync(request);
-File.WriteAllBytes("Offer-sheet-1.png", prepared.Job.RenderSheet(1, dpi: 96).GetPng());
-
-// Only submit when the caller supplied a printer name.
-if (args.Length == 1) {
-    var check = await prepared.PreflightAsync();
-    if (!check.CanSubmit) throw new InvalidOperationException("Check the printer settings.");
-    var result = await prepared.SubmitAsync();
-    Console.WriteLine($"Submitted job {result.Submission.JobId}");
-}
-#endregion
-
 #region RemoveHiddenData
 // The default categories keep tracked changes, hidden content, attachments and provenance; select them explicitly.
 var hiddenDataOptions = new OfficeHiddenDataOptions {
@@ -111,6 +99,30 @@ foreach (OfficeHiddenDataFinding finding in cleaned.Findings.Where(finding => fi
     Console.WriteLine($"Still in the file: {finding.Kind} at {finding.Location} ({finding.Reason})");
 }
 #endregion
+
+// Compiled with the other regions, but run only on request, because it prints on real printers.
+static async Task Print() {
+#region Print
+var printers = new PrintService();
+
+// Print on the default printer.
+await printers.PrintAsync("Offer-Northwind.pdf");
+
+// Choose a printer and layout, look at the first sheet and check the settings, then print.
+PrintRequest request = PrintRequest.FromFile("Offer-Northwind.pdf", "Office printer");
+request.Layout.PagesPerSheet = 2;
+request.Delivery.Duplex = PrintDuplex.LongEdge;
+
+PreparedPrint prepared = await printers.PrepareAsync(request);
+File.WriteAllBytes("Offer-sheet-1.png", prepared.Job.RenderSheet(1, dpi: 96).ToBytes());
+
+PrintPreflight check = await prepared.PreflightAsync();
+if (check.CanSubmit) {
+    PrintResult result = await prepared.SubmitAsync();
+    Console.WriteLine($"Submitted job {result.Submission.JobId}");
+}
+#endregion
+}
 
 #region ReadExcel.Types
 record Order(string Customer, decimal Total) {

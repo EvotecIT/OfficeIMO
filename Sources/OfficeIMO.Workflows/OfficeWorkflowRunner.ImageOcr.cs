@@ -15,7 +15,7 @@ public sealed partial class OfficeWorkflowRunner {
         IOcrEngine engine, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(engine);
-        var diagnostics = new List<OfficeWorkflowDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var inputs = new WorkflowInputSnapshots();
         string? staging = null;
         string? temporaryDirectory = null;
@@ -53,11 +53,11 @@ public sealed partial class OfficeWorkflowRunner {
             }
             OfficeDocumentOcrExecutionResult recognition = await document.ApplyOcrAsync(engine, options, cancellationToken).ConfigureAwait(false);
             foreach (var diagnostic in recognition.Diagnostics) {
-                diagnostics.Add(new OfficeWorkflowDiagnostic(diagnostic.Code, diagnostic.Message,
+                diagnostics.Add(WorkflowDiagnostics.Create(diagnostic.Code, diagnostic.Message,
                     diagnostic.Severity switch {
-                        OfficeDocumentDiagnosticSeverity.Error => OfficeWorkflowDiagnosticSeverity.Error,
-                        OfficeDocumentDiagnosticSeverity.Warning => OfficeWorkflowDiagnosticSeverity.Warning,
-                        _ => OfficeWorkflowDiagnosticSeverity.Information
+                        OfficeDocumentDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                        OfficeDocumentDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                        _ => OfficeDiagnosticSeverity.Information
                     }, stage: "recognize-image"));
             }
             if (recognition.Report.FailedCandidateCount > 0 || recognition.Report.SkippedCandidateCount > 0 || recognition.Report.AttemptedCandidateCount == 0)
@@ -107,7 +107,7 @@ public sealed partial class OfficeWorkflowRunner {
         } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             ReportInputStagingCleanupFailure(error, diagnostics);
             inputs.Cleanup(diagnostics);
-            diagnostics.Add(new OfficeWorkflowDiagnostic("ImageOcrFailed", error.Message, OfficeWorkflowDiagnosticSeverity.Error));
+            diagnostics.Add(WorkflowDiagnostics.Create("ImageOcrFailed", error.Message, OfficeDiagnosticSeverity.Error));
             return new(OfficeWorkflowStatus.Failed, null, error.Message, characters, diagnostics);
         } finally {
             inputs.Cleanup(diagnostics);

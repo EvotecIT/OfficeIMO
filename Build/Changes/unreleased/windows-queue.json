@@ -1,14 +1,11 @@
 {
   "pr": 4468,
-  "kind": "changed",
+  "kind": "added",
   "packages": [
-    "OfficeIMO.Workflows",
+    "OfficeIMO.Printing",
     "OfficeIMO.Xps",
     "OfficeIMO.Tool",
     "PSWriteOffice"
   ],
-  "description": "Named Windows printers now use the installed queue by default. Supported text outlines and shapes print as vectors through XPS.",
-  "breaking": [
-    "printing/windows-queue-default"
-  ]
+  "description": "Windows queues print supported text outlines and shapes as vectors through XPS. Sending a PDF straight to the printer over an encrypted connection is optional."
 }

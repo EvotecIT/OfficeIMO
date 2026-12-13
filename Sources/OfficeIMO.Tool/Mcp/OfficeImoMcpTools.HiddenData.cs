@@ -15,7 +15,7 @@ internal sealed partial class OfficeImoMcpTools {
         Idempotent = true,
         OpenWorld = false,
         UseStructuredContent = true,
-        OutputSchemaType = typeof(HiddenDataResultDto))]
+        OutputSchemaType = typeof(OfficeHiddenDataReportDocument))]
     [Description("Report what would leave with an Office, Visio, OpenDocument, EPUB, PDF or image file: identity properties, comments, tracked changes, hidden content, speaker notes, custom XML, attachments, bookmarks, scripts and other active content, image GPS and other metadata, and provenance such as Content Credentials and AI-generated declarations. Nothing is changed. Finding values are short previews of document content.")]
     public async Task<CallToolResult> InspectHiddenDataAsync(
         [Description("Path to one local document.")] string path,
@@ -32,7 +32,7 @@ internal sealed partial class OfficeImoMcpTools {
         Idempotent = true,
         OpenWorld = false,
         UseStructuredContent = true,
-        OutputSchemaType = typeof(HiddenDataResultDto))]
+        OutputSchemaType = typeof(OfficeHiddenDataReportDocument))]
     [Description("Write a cleaned copy of an Office, Visio, OpenDocument, EPUB, PDF or image file and report every finding with its outcome. The source is never changed. The default kinds remove scripts and other active content but keep tracked changes, hidden content, attachments, bookmarks and provenance; add 'provenance' to remove Content Credentials and AI-generated declarations. Package-level Content Credentials and Content Credentials embedded in a PDF are always removed because a changed document cannot keep them valid. Signed PDFs are refused.")]
     public async Task<CallToolResult> RemoveHiddenDataAsync(
         [Description("Path to one local document.")] string path,

@@ -4,15 +4,15 @@ namespace OfficeIMO.Workflows;
 
 public sealed partial class OfficeWorkflowRunner {
     private static OperationArtifact ConvertDiskBackedComic(ValidatedRequest request,
-        List<OfficeWorkflowDiagnostic> diagnostics, CancellationToken token) {
+        List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         using var source = OfficeWorkflowInputReader.OpenLocalRead(request.InputPath);
         var output = new OfficeBoundedTemporaryStream(request.Limits.MaximumOutputBytes);
         try {
             var evidence = ConvertTier1(request, source, output, token);
             AddConversionDiagnostics(evidence, diagnostics);
             OfficeWorkflowRoute route = request.Route!;
-            diagnostics.Add(new OfficeWorkflowDiagnostic("RouteContract", route.Description,
-                OfficeWorkflowDiagnosticSeverity.Information, "convert", new Dictionary<string, string>(StringComparer.Ordinal) {
+            diagnostics.Add(WorkflowDiagnostics.Create("RouteContract", route.Description,
+                OfficeDiagnosticSeverity.Information, "convert", new Dictionary<string, string>(StringComparer.Ordinal) {
                     ["route"] = route.Id, ["engine"] = route.Engine, ["fidelity"] = route.Fidelity,
                     ["supportLevel"] = route.SupportLevel, ["knownLimitations"] = route.KnownLimitations
                 }));

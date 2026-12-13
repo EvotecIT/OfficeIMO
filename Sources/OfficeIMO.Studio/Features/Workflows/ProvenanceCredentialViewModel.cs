@@ -6,7 +6,7 @@ namespace OfficeIMO.Studio.Features.Workflows;
 /// <summary>Presentation of one active credential using the canonical report transport.</summary>
 public sealed class ProvenanceCredentialViewModel {
     /// <summary>Creates a view of the statements recorded in one manifest.</summary>
-    public ProvenanceCredentialViewModel(string location, ProvenanceManifestDto manifest) {
+    public ProvenanceCredentialViewModel(string location, OfficeProvenanceReportDocument.Manifest manifest) {
         IStudioLocalizer localizer = StudioLocalization.Current;
         Location = location;
         Generator = manifest.ClaimGenerator ?? localizer.Get("Provenance.NotRecorded");
@@ -64,7 +64,7 @@ public sealed class ProvenanceCredentialViewModel {
         _ => action.StartsWith("c2pa.", StringComparison.Ordinal) ? action[5..].Replace('_', ' ') : action
     };
     private static bool IsWatermark(string action) => action == "c2pa.watermarked" || action.StartsWith("c2pa.watermarked.", StringComparison.Ordinal);
-    private static string SourceType(ProvenanceActionDto action, IStudioLocalizer localizer) => action.DigitalSourceKind switch {
+    private static string SourceType(OfficeProvenanceReportDocument.ManifestAction action, IStudioLocalizer localizer) => action.DigitalSourceKind switch {
         "TrainedAlgorithmicMedia" => localizer.Get("Provenance.SourceGenerativeAi"),
         "CompositeWithTrainedAlgorithmicMedia" => localizer.Get("Provenance.SourceCompositeAi"),
         "AlgorithmicMedia" => localizer.Get("Provenance.SourceAlgorithmic"),

@@ -9,7 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="$(OfficeIMODocumentationSourceRoot)/Sources/OfficeIMO/OfficeIMO.csproj" />
     <ProjectReference Include="$(OfficeIMODocumentationSourceRoot)/Sources/OfficeIMO.Archives/OfficeIMO.Archives.csproj" />
-    <ProjectReference Include="$(OfficeIMODocumentationSourceRoot)/Sources/OfficeIMO.Workflows/OfficeIMO.Workflows.csproj" />
+    <ProjectReference Include="$(OfficeIMODocumentationSourceRoot)/Sources/OfficeIMO.Printing/OfficeIMO.Printing.csproj" />
     <Compile Include="Program.cs" />
   </ItemGroup>
 </Project>

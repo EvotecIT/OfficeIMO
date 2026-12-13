@@ -2,21 +2,20 @@
   "schemaVersion": 1,
   "format": "officeimo.documentation-catalog",
   "repository": {
-    "projectCount": 430,
-    "productionComponentCount": 194,
-    "testProjectCount": 80,
+    "projectCount": 432,
+    "productionComponentCount": 195,
+    "testProjectCount": 81,
     "benchmarkProjectCount": 52,
     "validationProjectCount": 106,
-    "apiReferenceCount": 182,
+    "apiReferenceCount": 183,
     "conceptualPageCount": 248,
-    "conceptualWordCount": 159618
+    "conceptualWordCount": 161983
   },
   "categories": [
     {
       "name": "Extraction and ingestion",
       "componentCount": 38,
       "componentIndexes": [
-        117,
         118,
         119,
         120,
@@ -53,7 +52,8 @@
         151,
         152,
         153,
-        154
+        154,
+        155
       ]
     },
     {
@@ -91,20 +91,20 @@
         95,
         96,
         97,
-        112,
         113,
-        115,
+        114,
         116,
-        171,
+        117,
         172,
         173,
-        175,
+        174,
         176,
-        188,
+        177,
         189,
         190,
         191,
-        192
+        192,
+        193
       ]
     },
     {
@@ -123,8 +123,8 @@
         84,
         85,
         86,
-        114,
-        167
+        115,
+        168
       ]
     },
     {
@@ -154,7 +154,6 @@
         109,
         110,
         111,
-        177,
         178,
         179,
         180,
@@ -162,14 +161,15 @@
         182,
         183,
         184,
-        185
+        185,
+        186
       ]
     },
     {
       "name": "PowerShell automation",
       "componentCount": 1,
       "componentIndexes": [
-        193
+        194
       ]
     },
     {
@@ -202,9 +202,9 @@
         102,
         103,
         104,
-        164,
         165,
-        166
+        166,
+        167
       ]
     },
     {
@@ -218,7 +218,7 @@
     },
     {
       "name": "Specialized components",
-      "componentCount": 38,
+      "componentCount": 39,
       "componentIndexes": [
         0,
         3,
@@ -243,7 +243,7 @@
         66,
         67,
         87,
-        155,
+        112,
         156,
         157,
         158,
@@ -252,12 +252,13 @@
         161,
         162,
         163,
-        168,
+        164,
         169,
         170,
-        174,
-        186,
-        187
+        171,
+        175,
+        187,
+        188
       ]
     }
   ],
@@ -2262,6 +2263,24 @@
       ]
     },
     {
+      "name": "OfficeIMO.Printing",
+      "packageId": "OfficeIMO.Printing",
+      "category": "Specialized components",
+      "description": "Print PDF, XPS and image files to Windows printers, CUPS queues and IPP network printers from .NET.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Printing/OfficeIMO.Printing.csproj",
+      "sourceFileCount": 54,
+      "referencingTestProjectCount": 2,
+      "docsUrl": "/docs/tasks/print-documents/",
+      "apiUrl": "/api/printing/",
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Printing",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
       "name": "OfficeIMO.Project",
       "packageId": "OfficeIMO.Project",
       "category": "Formats and interoperability",
@@ -3588,7 +3607,7 @@
       "description": "Typed local document workflows that compose first-party OfficeIMO conversion, PDF, and provenance capabilities.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Workflows/OfficeIMO.Workflows.csproj",
-      "sourceFileCount": 302,
+      "sourceFileCount": 258,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/workflows/",

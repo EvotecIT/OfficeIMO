@@ -32,10 +32,10 @@ public static partial class OfficeWorkflow {
     public static OfficeWorkflowBuilder Sanitize(string inputPath) =>
         Create(OfficeWorkflowOperation.Sanitize, inputPath);
 
-    /// <summary>Creates a PDF extraction workflow preserving the supplied page order and repeats.</summary>
-    public static OfficeWorkflowBuilder ExtractPages(string inputPath, params int[] pageNumbers) =>
+    /// <summary>Creates a PDF extraction workflow. Selected pages keep their order and repeats, such as <c>5,1-2,5</c>.</summary>
+    public static OfficeWorkflowBuilder ExtractPages(string inputPath, OfficePageSelector pages) =>
         new(new OfficeWorkflowRequest { Operation = OfficeWorkflowOperation.ExtractPages,
-            InputPath = inputPath, PageNumbers = pageNumbers?.ToArray() ?? throw new ArgumentNullException(nameof(pageNumbers)) });
+            InputPath = inputPath, PageSelector = pages ?? throw new ArgumentNullException(nameof(pages)) });
 
     /// <summary>Creates a password-protected PDF copy using captured output settings.</summary>
     public static OfficeWorkflowBuilder ProtectPdf(string inputPath, OfficeIMO.Pdf.PdfStandardEncryptionOptions encryption) =>
@@ -173,7 +173,8 @@ public sealed class OfficeWorkflowBuilder {
         return new OfficeWorkflowRequest {
             Id = _request.Id,
             Operation = _request.Operation,
-            PageNumbers = _request.PageNumbers?.ToArray(),
+            PageSelector = _request.PageSelector,
+            MaximumExtractedPages = _request.MaximumExtractedPages,
             OutputEncryption = _request.OutputEncryption?.Clone(),
             PdfAConversion = OfficeWorkflowRunner.SnapshotPdfAConversion(_request.PdfAConversion),
             PdfOwnerPassword = _request.PdfOwnerPassword,

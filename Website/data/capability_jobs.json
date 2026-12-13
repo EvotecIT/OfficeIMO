@@ -92,8 +92,8 @@
       "id": "print",
       "title": "Print",
       "summary": "Plan sheets, preview them and send documents to a printer.",
-      "dotnet": { "packages": ["OfficeIMO.Workflows"] },
-      "powershell": { "guide": "/docs/pswriteoffice/pdf/", "commands": ["Send-OfficePrinter", "Get-OfficePrinter", "Get-OfficePrinterCapability", "Get-OfficePrintJob", "Stop-OfficePrintJob"] },
+      "dotnet": { "packages": ["OfficeIMO.Printing"] },
+      "powershell": { "guide": "/docs/pswriteoffice/pdf/", "commands": ["Send-OfficePrintJob", "Get-OfficePrinter", "Get-OfficePrinterCapability", "Get-OfficePrintJob", "Stop-OfficePrintJob"] },
       "agents": { "guide": "/agents/", "cli": ["workflow"], "tools": ["officeimo_pdf_print_plan"] },
       "studio": { "features": ["print", "output-workbench"] }
     },

@@ -92,7 +92,7 @@ namespace OfficeIMO.Workflows.Tests {
             request.Limits.MaximumOutputBytes = retainedPngBytes - 1;
             OfficeWorkflowResult bounded = await new OfficeWorkflowRunner().RunAsync(request);
             Assert.Equal(OfficeWorkflowStatus.Failed, bounded.Status);
-            OfficeWorkflowDiagnostic failure = Assert.Single(bounded.Diagnostics, diagnostic => diagnostic.Code == "WorkflowFailed");
+            OfficeDiagnostic failure = Assert.Single(bounded.Diagnostics, diagnostic => diagnostic.Code == "WorkflowFailed");
             Assert.Equal(nameof(PdfReadLimitException), failure.Details["exceptionType"]);
             Assert.Contains("RenderBytes", failure.Message, StringComparison.Ordinal);
             Assert.Null(bounded.OutputPath);

@@ -111,13 +111,13 @@ internal static class PdfConversion {
         switch (result.Status) {
             case OfficeWorkflowStatus.Completed:
                 return new PdfConversionResult(request.ConversionRouteId!, source, result.OutputBytes, result.Diagnostics
-                    .Where(static diagnostic => diagnostic.Severity != OfficeWorkflowDiagnosticSeverity.Information && !RouteStatements.Contains(diagnostic.Code))
-                    .Select(static diagnostic => new PdfConversionNote(diagnostic.Severity == OfficeWorkflowDiagnosticSeverity.Error ? "error" : "warning",
+                    .Where(static diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information && !RouteStatements.Contains(diagnostic.Code))
+                    .Select(static diagnostic => new PdfConversionNote(diagnostic.Severity == OfficeDiagnosticSeverity.Error ? "error" : "warning",
                         PlainNote(diagnostic.Code), diagnostic.Code)).ToArray());
             case OfficeWorkflowStatus.Cancelled:
                 throw new OperationCanceledException(cancellationToken);
             default:
-                string detail = result.Diagnostics.FirstOrDefault(static diagnostic => diagnostic.Severity == OfficeWorkflowDiagnosticSeverity.Error)?.Message
+                string detail = result.Diagnostics.FirstOrDefault(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)?.Message
                     ?? result.Summary;
                 throw new InvalidOperationException($"{failure}: {detail}");
         }

@@ -788,7 +788,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             cancellation.Token);
 
         Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
-        OfficeWorkflowDiagnostic cleanup = Assert.Single(
+        OfficeDiagnostic cleanup = Assert.Single(
             result.Diagnostics,
             diagnostic => diagnostic.Code == "ProvenanceStagingCleanupFailed");
         string retainedPath = cleanup.Details["retainedPath"];
@@ -820,7 +820,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             progress);
 
         Assert.True(result.Succeeded, result.Summary);
-        OfficeWorkflowDiagnostic cleanup = Assert.Single(
+        OfficeDiagnostic cleanup = Assert.Single(
             result.Diagnostics,
             diagnostic => diagnostic.Code == "ProvenanceBackupCleanupFailed");
         string retainedPath = cleanup.Details["retainedPath"];
@@ -959,7 +959,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             Assert.Equal(OfficeWorkflowFailureKind.OutputFailed, result.FailureKind);
             Assert.Contains(
                 result.Diagnostics,
-                diagnostic => diagnostic.Code == "ProvenanceWorkflowFailed" && diagnostic.Stage == "output");
+                diagnostic => diagnostic.Code == "ProvenanceWorkflowFailed" && diagnostic.Details["stage"] == "output");
         } finally {
             File.SetUnixFileMode(outputDirectory, originalMode);
         }

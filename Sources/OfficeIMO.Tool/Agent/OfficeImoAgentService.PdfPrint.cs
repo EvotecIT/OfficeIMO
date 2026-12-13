@@ -1,4 +1,5 @@
 using OfficeIMO.Pdf;
+using OfficeIMO.Printing;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Tool.Agent;
@@ -21,9 +22,10 @@ internal sealed partial class OfficeImoAgentService {
         var selector = settings.Selector();
         if (selector is not null) _ = selector.Resolve(pageCount, 10_000);
         else if (pageCount > 10_000) throw new AgentUsageException("Print-plan selection is limited to 10000 pages.");
-        PrintPlan plan = PrintPlanner.Create(document, new PrintPlanRequest {
-            InputPath = input, Pages = pages, PagesPerSheet = pagesPerSheet, Margin = margin,
-            MarginLeft = marginLeft, MarginTop = marginTop, MarginRight = marginRight, MarginBottom = marginBottom,
+        static OfficeLength? Length(double? points) => points is { } value ? OfficeLength.Points(value) : null;
+        PrintPlan plan = PrintPlan.Create(document, new PrintLayoutOptions {
+            Pages = selector, PagesPerSheet = pagesPerSheet, Margin = OfficeLength.Points(margin),
+            MarginLeft = Length(marginLeft), MarginTop = Length(marginTop), MarginRight = Length(marginRight), MarginBottom = Length(marginBottom),
             CustomScalePercent = customScalePercent,
             Alignment = alignment.ToLowerInvariant() switch {
                 "top-left" => PrintAlignment.TopLeft, "top" => PrintAlignment.Top, "top-right" => PrintAlignment.TopRight,

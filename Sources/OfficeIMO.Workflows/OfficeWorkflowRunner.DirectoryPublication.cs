@@ -10,7 +10,7 @@ public sealed partial class OfficeWorkflowRunner {
         string stagingDirectory,
         string requestedDirectory,
         OfficeFileConflictPolicy policy,
-        ICollection<OfficeWorkflowDiagnostic> diagnostics,
+        ICollection<OfficeDiagnostic> diagnostics,
         CancellationToken cancellationToken,
         IOfficePublicationGuard? guard = null) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -43,7 +43,7 @@ public sealed partial class OfficeWorkflowRunner {
     private static async Task<string> ReplaceDirectoryAsync(
         string stagingDirectory,
         string requestedDirectory,
-        ICollection<OfficeWorkflowDiagnostic> diagnostics,
+        ICollection<OfficeDiagnostic> diagnostics,
         CancellationToken cancellationToken,
         IOfficePublicationGuard? guard) {
         using FileStream publicationLock = await AcquireDirectoryPublicationLockAsync(requestedDirectory, cancellationToken)
@@ -101,10 +101,10 @@ public sealed partial class OfficeWorkflowRunner {
                 }
                 exception = new AggregateException(exception, publicationStateFailure, cleanupFailure);
             }
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "PreviousOutputRetained",
                 "The new output was published, but the previous output could not be retired automatically.",
-                OfficeWorkflowDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "publish",
                 new Dictionary<string, string>(StringComparer.Ordinal) {
                     ["destination"] = requestedDirectory,
@@ -124,7 +124,7 @@ public sealed partial class OfficeWorkflowRunner {
 
     private static void RecoverInterruptedDirectoryReplacement(
         string requestedDirectory,
-        ICollection<OfficeWorkflowDiagnostic> diagnostics) {
+        ICollection<OfficeDiagnostic> diagnostics) {
         string parent = Path.GetDirectoryName(requestedDirectory)!;
         string destinationName = Path.GetFileName(requestedDirectory);
         string recoveryPrefix = destinationName + ".officeimo-recovery-";
@@ -271,7 +271,7 @@ public sealed partial class OfficeWorkflowRunner {
     private static void RetryPublishedRecoveryRetirement(
         string requestedDirectory,
         string recoveryDirectory,
-        ICollection<OfficeWorkflowDiagnostic> diagnostics) {
+        ICollection<OfficeDiagnostic> diagnostics) {
         string transactionId = GetPublicationTransactionId(recoveryDirectory);
         string retiredDirectory = requestedDirectory + ".officeimo-retired-" + transactionId;
         try {
@@ -310,13 +310,13 @@ public sealed partial class OfficeWorkflowRunner {
         }
     }
 
-    private static OfficeWorkflowDiagnostic CreateRetainedOutputDiagnostic(
+    private static OfficeDiagnostic CreateRetainedOutputDiagnostic(
         string requestedDirectory,
         string retainedDirectory,
-        Exception exception) => new(
+        Exception exception) => WorkflowDiagnostics.Create(
             "PreviousOutputRetained",
             "The new output is available, but a retired previous output remains and will be retried during the next replacement.",
-            OfficeWorkflowDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             "publish",
             new Dictionary<string, string>(StringComparer.Ordinal) {
                 ["destination"] = requestedDirectory,

@@ -11,12 +11,12 @@ Lists system printer queues, or the current state of a named queue. Requires Pow
 ## SYNTAX
 ### Printer (Default)
 ```powershell
-Get-OfficePrinter [[-Name] <string[]>] [<CommonParameters>]
+Get-OfficePrinter [[-Name] <string[]>] [-Credential <pscredential>] [-AllowUnencryptedCredentials] [-RequireEncryption] [-TrustedCertificateFingerprint <string[]>] [<CommonParameters>]
 ```
 
 ### Status
 ```powershell
-Get-OfficePrinter [-Name] <string[]> -Status [-Watch] [-PollSeconds <int>] [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [<CommonParameters>]
+Get-OfficePrinter [-Name] <string[]> -Status [-Watch] [-PollSeconds <int>] [-Credential <pscredential>] [-AllowUnencryptedCredentials] [-RequireEncryption] [-TrustedCertificateFingerprint <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -40,12 +40,28 @@ PS> Get-OfficePrinter -Name 'Office printer' -Status
 
 ## PARAMETERS
 
+### -AllowUnencryptedCredentials
+Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Printer, Status
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Credential
-User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.
+User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.
 
 ```yaml
 Type: PSCredential
-Parameter Sets: Status
+Parameter Sets: Printer, Status
 Aliases: None
 Possible values:
 
@@ -88,6 +104,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -RequireEncryption
+Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Printer, Status
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Status
 Return the printer's state (idle, processing or stopped), its reasons such as media-empty, and whether it accepts jobs.
 
@@ -109,7 +141,7 @@ SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as sh
 
 ```yaml
 Type: String[]
-Parameter Sets: Status
+Parameter Sets: Printer, Status
 Aliases: None
 Possible values:
 
@@ -145,8 +177,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Workflows.PrinterInfo`
-- `OfficeIMO.Workflows.PrinterStatus`
+- `OfficeIMO.Printing.PrinterInfo`
+- `OfficeIMO.Printing.PrinterStatus`
 
 ## RELATED LINKS
 

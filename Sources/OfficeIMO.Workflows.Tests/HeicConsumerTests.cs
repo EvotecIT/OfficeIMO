@@ -134,8 +134,8 @@ public sealed class HeicConsumerTests {
         Assert.False(assembly.Succeeded);
         Assert.Equal(OfficeWorkflowFailureKind.UnsupportedInput, conversion.FailureKind);
         Assert.Equal(OfficeWorkflowFailureKind.UnsupportedInput, assembly.FailureKind);
-        foreach (IReadOnlyList<OfficeWorkflowDiagnostic> diagnostics in new[] { conversion.Diagnostics, assembly.Diagnostics }) {
-            OfficeWorkflowDiagnostic diagnostic = Assert.Single(diagnostics, item => item.Code == "image-codec-unavailable");
+        foreach (IReadOnlyList<OfficeDiagnostic> diagnostics in new[] { conversion.Diagnostics, assembly.Diagnostics }) {
+            OfficeDiagnostic diagnostic = Assert.Single(diagnostics, item => item.Code == "image-codec-unavailable");
             Assert.Equal(reason.ToString(), diagnostic.Details["reason"]);
         }
         Assert.False(File.Exists(converted));
