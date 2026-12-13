@@ -153,7 +153,7 @@ namespace OfficeIMO.Access {
         public AccessDesignerNode? Definition { get; internal set; }
 
         /// <summary>Edits controls and adds sections on a simple inert layout. Qualified desktop Jet layouts support static label edits and insertion, removal or replacement of multiple Detail text boxes and trailing combo boxes. Controls with events cannot be removed or replaced. The callback receives a detached layout snapshot.</summary>
-        /// <remarks>With bound designer classes containing only supported event procedures (comments and at most one literal assignment to Cancel, KeyCode or KeyAscii per handler), keep event targets intact. Map each referenced field explicitly when changing tables.</remarks>
+        /// <remarks>With bound designer classes containing only supported event procedures (optional Option Compare Database and Option Explicit, comments and at most one literal assignment to Cancel, KeyCode, KeyAscii or Response per handler), keep event targets intact. Map each referenced field explicitly when changing tables.</remarks>
         public void EditLayout(Action<AccessDesign> edit, CancellationToken cancellationToken = default) =>
             Document.EditLayout(this, edit, cancellationToken);
 

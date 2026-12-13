@@ -862,6 +862,69 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void DesignerOptionsAndErrorResponsesSurviveBoundFormAndReportEdits(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            schema.Tables.Add("Items").Columns.Add("Item", AccessDataType.ShortText);
+            using var app = schema.BuildApplication();
+            var form = app.Forms.Add("Inventory", new AccessDesign("Items").Label("Title", "Products", 100, 100, 1200, 360));
+            var report = app.Reports.Add("Listing", new AccessDesign("Items").Label("Heading", "Products", 100, 100, 1200, 360));
+            const string options = "Option Compare Database ' Keep database comparison\r\nOption Explicit\r\n";
+            const string handler = "_Error(DataErr As Integer, Response As Integer) ' Handler\r\n";
+            form.CodeBehind(options + "Private Sub Form" + handler + "    Response = 0 ' Continue\r\nEnd Sub\r\n");
+            report.CodeBehind(options + "Private Sub Report" + handler + "    response=1 ' Display\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.Error, "[Event Procedure]");
+            report.SetEventBinding(AccessEventKind.Error, "[Event Procedure]");
+            var before = app.ApplicationStreams.Where(s => s.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase))
+                .ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            Assert.NotEmpty(before);
+            form.EditLayout(l => l.Label("Remark", "Edited", 100, 600, 1200, 300));
+            report.EditLayout(l => l.Label("Note", "Edited", 100, 600, 1200, 300));
+            using var copy = AccessDocument.Load(new MemoryStream(Save(app)));
+            foreach (var stream in before)
+                Assert.Equal(stream.Value, copy.ApplicationStreams.Single(s => s.Path == stream.Key).Payload.GetBytes());
+            foreach (var host in new[] { copy.Forms["Inventory"], copy.Reports["Listing"] }) {
+                Assert.Equal(AccessEventKind.Error, Assert.Single(host.Definition!.EventBindings).Kind);
+                Assert.Contains(Nodes(host.Definition!), n => n.Caption == "Edited");
+            }
+        }
+
+        [Fact]
+        public void CompactFormAllowsOptionsAndBoundErrorResponseWhenEditingTheCaption() {
+            using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var form = document.Forms["BoundForm1"];
+            form.CodeBehind("Option Compare Database\r\nOption Explicit\r\n" +
+                "Private Sub Form_Error(DataErr As Integer, Response As Integer)\r\nResponse = 1 ' Display\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.Error, "[Event Procedure]");
+            var source = document.GetVbaProject().GetModule("Form_BoundForm1").Source;
+            form.SetCaption("Contacts");
+            using var reopened = AccessDocument.Load(new MemoryStream(Save(document)));
+            Assert.Equal("Contacts", reopened.Forms["BoundForm1"].Definition!.Caption);
+            Assert.Equal(source, reopened.GetVbaProject().GetModule("Form_BoundForm1").Source);
+        }
+
+        [Theory]
+        [InlineData("Option Explicit\r\nOPTION EXPLICIT\r\n", "Response = 1")]
+        [InlineData("Option Compare Database\r\nOption Compare Text\r\n", "Response = 0")]
+        [InlineData("Option Explicit: Call Other\r\n", "Response = 0")]
+        [InlineData("", "Option Explicit")]
+        [InlineData("", "Response = 2")]
+        [InlineData("", "DataErr = 0")]
+        [InlineData("", "Response = Me.Value")]
+        [InlineData("", "Response = 1: Call Other ' comment")]
+        [InlineData("", "Response = 0 ' comment\r\nCall Other")]
+        public void UnsupportedErrorBodiesLeaveCompactClassAndFormUnchanged(string prologue, string body) {
+            using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var form = document.Forms["BoundForm1"];
+            form.CodeBehind(prologue + "Private Sub Form_Error(DataErr As Integer, Response As Integer)\r\n" + body + "\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.Error, "[Event Procedure]");
+            var before = Save(document);
+            Assert.Throws<NotSupportedException>(() => form.SetCaption("Changed"));
+            Assert.Equal(before, Save(document));
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void LayoutEditsRetainLiteralEventArgumentsWithoutEvaluatingThem(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             schema.Tables.Add("Items").Columns.Add("Item", AccessDataType.ShortText);

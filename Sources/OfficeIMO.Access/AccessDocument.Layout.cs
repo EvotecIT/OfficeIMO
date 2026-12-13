@@ -107,16 +107,29 @@ namespace OfficeIMO.Access {
             var handlers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             const string prefix = "Private Sub ";
             string? declaration = null;
-            bool assigned = false;
+            bool assigned = false, compareDatabase = false, explicitNames = false;
             if (!module.Source.StartsWith(expected.Source, StringComparison.Ordinal))
                 throw new NotSupportedException("Unqualified designer class attributes.");
             using var reader = new StringReader(module.Source.Substring(expected.Source.Length));
             while (reader.ReadLine() is string line) {
                 cancellation.ThrowIfCancellationRequested();
-                line = line.Trim();
-                if (line.Length == 0 || line[0] == '\'') continue;
+                // No accepted statement contains a string literal. An apostrophe
+                // can only start a comment after a complete supported statement.
+                int comment = line.IndexOf('\'');
+                line = (comment < 0 ? line : line.Substring(0, comment)).Trim();
+                if (line.Length == 0) continue;
+                if (handlers.Count == 0) {
+                    if (!compareDatabase && line.Equals("Option Compare Database", StringComparison.OrdinalIgnoreCase)) {
+                        compareDatabase = true;
+                        continue;
+                    }
+                    if (!explicitNames && line.Equals("Option Explicit", StringComparison.OrdinalIgnoreCase)) {
+                        explicitNames = true;
+                        continue;
+                    }
+                }
                 if (declaration != null) {
-                    if (line == "End Sub") {
+                    if (line.Equals("End Sub", StringComparison.OrdinalIgnoreCase)) {
                         declaration = null;
                     } else if (!assigned && IsLiteralEventAssignment(declaration, line)) {
                         assigned = true;
@@ -140,7 +153,7 @@ namespace OfficeIMO.Access {
             return handlers;
         }
 
-        // Only a literal write to the handler's own first argument can qualify.
+        // Only a literal write to a supported argument of this handler can qualify.
         // The binding check separately verifies the full declaration and receiver.
         private static bool IsLiteralEventAssignment(string declaration, string line) {
             int open = declaration.IndexOf('(');
@@ -150,8 +163,11 @@ namespace OfficeIMO.Access {
             if (end < 0) end = declaration.Length - 1;
             string parameter = declaration.Substring(open + 1, end - open - 1);
             string target = line.Substring(0, equals).TrimEnd();
-            if (!parameter.Equals(target + " As Integer", StringComparison.OrdinalIgnoreCase)) return false;
             string value = line.Substring(equals + 1).TrimStart();
+            if (target.Equals("Response", StringComparison.OrdinalIgnoreCase))
+                return declaration.EndsWith("_Error(DataErr As Integer, Response As Integer)", StringComparison.OrdinalIgnoreCase)
+                    && value is "0" or "1";
+            if (!parameter.Equals(target + " As Integer", StringComparison.OrdinalIgnoreCase)) return false;
             if (target.Equals("Cancel", StringComparison.OrdinalIgnoreCase))
                 return value is "0" or "-1" || value.Equals("True", StringComparison.OrdinalIgnoreCase) ||
                     value.Equals("False", StringComparison.OrdinalIgnoreCase);

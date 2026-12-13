@@ -144,7 +144,10 @@ internal static class EventMetadataProbe {
          select new Binding(target.Receiver, Enum.Parse<AccessEventKind>(name), target.Receiver + "_" + declaration)).ToArray();
 
     private static void Bind(AccessDesigner host, Binding[] events) {
-        host.CodeBehind(string.Concat(events.Select(e => $"Private Sub {e.Declaration}\r\nEnd Sub\r\n")));
+        host.CodeBehind("Option Compare Database\r\nOption Explicit\r\n" + string.Concat(events.Select(e =>
+            $"Private Sub {e.Declaration}\r\n" +
+            (e.Kind == AccessEventKind.Error ? "    Response = 1 ' Display the error\r\n" : "") +
+            "End Sub\r\n")));
         foreach (var e in events)
             host.SetEventBinding(e.Kind, Procedure, e.Receiver is "Form" or "Report" ? null : e.Receiver);
     }
