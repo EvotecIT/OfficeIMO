@@ -796,64 +796,105 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static string GetNativeContentControlFieldName(OfficeXmlNode sdtRun, int index, string fallbackPrefix) {
-            OfficeXmlNode properties = sdtRun.WChild("sdtPr");
-            int? sdtId = WordXml.ParseInt32(properties.WChild("id").WVal());
-            string suffix = "." + (sdtId ?? index + 1).ToString(CultureInfo.InvariantCulture);
-            string? tag = properties.WChild("tag").WVal();
-            if (!string.IsNullOrWhiteSpace(tag)) {
-                return IsNativeSharedContentControlName(sdtRun, "tag", tag!) ? tag + suffix : tag!;
+            NativeContentControlNames? names = NativeContentControlNameState.Value;
+            if (names != null && names.ByControl.TryGetValue(sdtRun, out string? named)) {
+                return named;
             }
 
-            string? alias = properties.WChild("alias").WVal();
-            if (!string.IsNullOrWhiteSpace(alias)) {
-                return IsNativeSharedContentControlName(sdtRun, "alias", alias!) ? alias + suffix : alias!;
+            string name = GetNativeContentControlPreferredFieldName(sdtRun, index, fallbackPrefix, names);
+            if (names == null) {
+                return name;
             }
 
-            return fallbackPrefix + suffix;
+            // Qualifying by id still collides for controls without ids, repeated ids, or a tag that
+            // spells another control's qualified name, so a name this conversion already gave out is
+            // numbered. A control keeps its name however often it is drawn.
+            string unique = name;
+            for (int number = 2; !names.Taken.Add(unique); number++) {
+                unique = name + "." + number.ToString(CultureInfo.InvariantCulture);
+            }
+
+            names.ByControl.Add(sdtRun, unique);
+            return unique;
         }
 
         // Word lets several content controls share a tag or title; a PDF field name must be unique,
         // so a shared name is qualified with the control's id.
-        private static bool IsNativeSharedContentControlName(OfficeXmlNode sdtRun, string property, string name) {
+        private static string GetNativeContentControlPreferredFieldName(OfficeXmlNode sdtRun, int index, string fallbackPrefix, NativeContentControlNames? names) {
+            OfficeXmlNode properties = sdtRun.WChild("sdtPr");
+            int? sdtId = WordXml.ParseInt32(properties.WChild("id").WVal());
+            string suffix = "." + (sdtId ?? index + 1).ToString(CultureInfo.InvariantCulture);
+            string? name = GetNativeContentControlName(properties);
+            if (name == null) {
+                return fallbackPrefix + suffix;
+            }
+
+            if (IsNativeSharedContentControlName(sdtRun, name, names)) {
+                return name + suffix;
+            }
+
+            return name;
+        }
+
+        // A control's field is named by its tag or, when it has no tag, its title.
+        private static string? GetNativeContentControlName(OfficeXmlNode properties) {
+            string? tag = properties.WChild("tag").WVal();
+            if (!string.IsNullOrWhiteSpace(tag)) {
+                return tag!;
+            }
+
+            string? alias = properties.WChild("alias").WVal();
+            if (!string.IsNullOrWhiteSpace(alias)) {
+                return alias!;
+            }
+
+            return null;
+        }
+
+        // Names are compared as the field takes them, so a title is shared with another control's tag.
+        private static bool IsNativeSharedContentControlName(OfficeXmlNode sdtRun, string name, NativeContentControlNames? names) {
             OfficeXmlNode root = sdtRun;
             while (root.Parent.Exists) root = root.Parent;
-            if (NativeContentControlNameCounts.Value is { } index) {
+            if (names != null) {
                 // Within a conversion each part's names are counted once, so naming every control stays linear.
-                if (!index.TryGetValue(root, out Dictionary<(string Property, string Name), int>? counts)) {
-                    counts = new Dictionary<(string Property, string Name), int>();
+                if (!names.CountsByPart.TryGetValue(root, out Dictionary<string, int>? counts)) {
+                    counts = new Dictionary<string, int>(StringComparer.Ordinal);
                     foreach (OfficeXmlNode other in root.Descendants(WordXml.W, "sdtPr")) {
-                        foreach (string key in NativeContentControlNameProperties) {
-                            if (other.WChild(key).WVal() is string value) {
-                                counts.TryGetValue((key, value), out int seen);
-                                counts[(key, value)] = seen + 1;
-                            }
+                        if (GetNativeContentControlName(other) is string otherName) {
+                            counts.TryGetValue(otherName, out int seen);
+                            counts[otherName] = seen + 1;
                         }
                     }
-                    index[root] = counts;
+                    names.CountsByPart[root] = counts;
                 }
-                return counts.TryGetValue((property, name), out int count) && count > 1;
+                return counts.TryGetValue(name, out int count) && count > 1;
             }
             int found = 0;
             foreach (OfficeXmlNode other in root.Descendants(WordXml.W, "sdtPr")) {
-                if (other.WChild(property).WVal() == name && ++found > 1) return true;
+                if (GetNativeContentControlName(other) == name && ++found > 1) return true;
             }
             return false;
         }
 
-        private static readonly string[] NativeContentControlNameProperties = { "tag", "alias" };
+        private static readonly System.Threading.AsyncLocal<NativeContentControlNames?> NativeContentControlNameState = new();
 
-        private static readonly System.Threading.AsyncLocal<Dictionary<OfficeXmlNode, Dictionary<(string Property, string Name), int>>?> NativeContentControlNameCounts = new();
-
-        private sealed class NativeContentControlNameScope : IDisposable {
-            private readonly Dictionary<OfficeXmlNode, Dictionary<(string Property, string Name), int>>? _previous;
-            internal NativeContentControlNameScope(Dictionary<OfficeXmlNode, Dictionary<(string Property, string Name), int>>? previous) => _previous = previous;
-            public void Dispose() => NativeContentControlNameCounts.Value = _previous;
+        // The content-control names one conversion has counted and the field names it has given out.
+        private sealed class NativeContentControlNames {
+            internal Dictionary<OfficeXmlNode, Dictionary<string, int>> CountsByPart { get; } = new();
+            internal Dictionary<OfficeXmlNode, string> ByControl { get; } = new();
+            internal HashSet<string> Taken { get; } = new(StringComparer.Ordinal);
         }
 
-        /// <summary>Counts shared content-control names once per part for one conversion of an unchanging snapshot.</summary>
+        private sealed class NativeContentControlNameScope : IDisposable {
+            private readonly NativeContentControlNames? _previous;
+            internal NativeContentControlNameScope(NativeContentControlNames? previous) => _previous = previous;
+            public void Dispose() => NativeContentControlNameState.Value = _previous;
+        }
+
+        /// <summary>Counts shared content-control names once per part, and keeps field names unique, for one conversion of an unchanging snapshot.</summary>
         private static IDisposable UseNativeContentControlNameIndex() {
-            Dictionary<OfficeXmlNode, Dictionary<(string Property, string Name), int>>? previous = NativeContentControlNameCounts.Value;
-            NativeContentControlNameCounts.Value = new Dictionary<OfficeXmlNode, Dictionary<(string Property, string Name), int>>();
+            NativeContentControlNames? previous = NativeContentControlNameState.Value;
+            NativeContentControlNameState.Value = new NativeContentControlNames();
             return new NativeContentControlNameScope(previous);
         }
 

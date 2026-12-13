@@ -472,4 +472,82 @@ public partial class Word {
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Contains("Table cell approval", pdf.GetPage(1).Text);
     }
+
+    // A control with no tag is named by its title, so a title can share a name with another
+    // control's tag.
+    [Fact]
+    public void SaveAsPdf_OfficeIMOEngine_Qualifies_A_Title_That_Matches_Another_Controls_Tag() {
+        IReadOnlyList<string?> names = SaveAsPdfFormFieldNames("PdfNativeTitleMatchesTag", document => {
+            document.AddParagraph("Question 1: ").AddDatePicker(new DateTime(2026, 12, 14), tag: "Answer Version");
+            document.AddParagraph("Question 2: ").AddDatePicker(new DateTime(2026, 12, 14), alias: "Answer Version");
+        });
+
+        Assert.Equal(2, names.Distinct().Count());
+        Assert.All(names, _ => Assert.StartsWith("Answer Version.", _));
+    }
+
+    [Fact]
+    public void SaveAsPdf_OfficeIMOEngine_Names_Shared_Content_Controls_Without_Ids_Apart() {
+        IReadOnlyList<string?> names = SaveAsPdfFormFieldNames("PdfNativeSharedNameWithoutIds", document => {
+            AddAnswerVersionDatePicker(document, "Question 1: ", id: null);
+            AddAnswerVersionDatePicker(document, "Question 2: ", id: null);
+        });
+
+        Assert.Equal(2, names.Count);
+        Assert.Equal(2, names.Distinct().Count());
+    }
+
+    [Fact]
+    public void SaveAsPdf_OfficeIMOEngine_Names_Shared_Content_Controls_With_Repeated_Ids_Apart() {
+        IReadOnlyList<string?> names = SaveAsPdfFormFieldNames("PdfNativeSharedNameRepeatedIds", document => {
+            AddAnswerVersionDatePicker(document, "Question 1: ", id: 7);
+            AddAnswerVersionDatePicker(document, "Question 2: ", id: 7);
+        });
+
+        Assert.Equal(2, names.Count);
+        Assert.Equal(2, names.Distinct().Count());
+    }
+
+    // A tag can spell the name another control's shared tag is qualified to.
+    [Fact]
+    public void SaveAsPdf_OfficeIMOEngine_Names_A_Tag_Matching_A_Qualified_Name_Apart() {
+        IReadOnlyList<string?> names = SaveAsPdfFormFieldNames("PdfNativeTagMatchesQualifiedName", document => {
+            AddAnswerVersionDatePicker(document, "Question 1: ", id: 5);
+            AddAnswerVersionDatePicker(document, "Question 2: ", id: 7);
+            document.AddParagraph("Question 3: ").AddDatePicker(new DateTime(2026, 12, 14), tag: "Answer Version.5");
+        });
+
+        Assert.Equal(3, names.Distinct().Count());
+        Assert.Contains("Answer Version.5", names);
+        Assert.Contains("Answer Version.7", names);
+    }
+
+    private static void AddAnswerVersionDatePicker(WordDocument document, string label, int? id) {
+        WordParagraph paragraph = document.AddParagraph(label);
+        paragraph.AddDatePicker(new DateTime(2026, 12, 14), tag: "Answer Version");
+        paragraph.Edit(paragraphXml => {
+            foreach (SdtId sdtId in paragraphXml.Descendants<SdtId>().ToList()) {
+                if (id == null) {
+                    sdtId.Remove();
+                    continue;
+                }
+
+                sdtId.Val = id.Value;
+            }
+        });
+    }
+
+    private IReadOnlyList<string?> SaveAsPdfFormFieldNames(string name, Action<WordDocument> build) {
+        string docPath = Path.Combine(_directoryWithFiles, name + ".docx");
+        string pdfPath = Path.Combine(_directoryWithFiles, name + ".pdf");
+        using (WordDocument document = WordDocument.Create(docPath)) {
+            build(document);
+            document.Save();
+            document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false }).Save(pdfPath);
+        }
+
+        return PdfCore.PdfInspector.Inspect(File.ReadAllBytes(pdfPath)).FormFields
+            .Select(_ => _.Name)
+            .ToList();
+    }
 }
