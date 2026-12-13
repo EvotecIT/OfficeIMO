@@ -80,6 +80,12 @@ internal static class EventMetadataProbe {
                     throw new InvalidDataException($"Changed procedure source in {source.Key}.");
             Check(loaded.Forms["Inventory"], formBindings);
             Check(loaded.Reports["Listing"], reportBindings);
+            var eventLinks = AccessAudit.Inspect(loaded).References.Where(r => r.Kind == "event-binding").ToArray();
+            if (eventLinks.Length != formBindings.Length + reportBindings.Length ||
+                eventLinks.Any(r => r.Status != "resolved" || r.TargetKind != "vba-module" || r.SourceMember == null ||
+                    r.TargetName != (r.SourceName == "Inventory" ? "Form_Inventory" : "Report_Listing")) ||
+                eventLinks.Select(r => (r.SourceName, r.SourceMember)).Distinct().Count() != eventLinks.Length)
+                throw new InvalidDataException("A reopened event did not resolve uniquely to its designer class.");
             CheckSource(loaded, loaded.Forms["Inventory"], "SelectedItems");
             CheckSource(loaded, loaded.Reports["Listing"], "CombinedItems");
             var items = loaded.Tables["Items"].Columns;

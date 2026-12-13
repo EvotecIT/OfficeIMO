@@ -4,6 +4,54 @@ using OfficeIMO.Access;
 namespace OfficeIMO.Access.Tests {
     [Collection("Shared Access application fixtures")]
     public sealed class AccessAuditTests {
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void ComparisonLocatesBrokenProcedureBindingsWithoutExposingSource(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            schema.Tables.Add("Samples").Columns.Add("KeyId", AccessDataType.Int32);
+            using var app = schema.BuildApplication();
+            var form = app.Forms.Add("Inventory", new AccessDesign("Items", 5000, 800).Label("Title", "Items", 100, 100, 1200, 360));
+            var report = app.Reports.Add("Listing", new AccessDesign("List", 5000, 800).Label("Heading", "List", 100, 100, 1200, 360));
+            form.CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\nPrivate Sub Title_Click()\r\nEnd Sub\r\n");
+            form.BindProcedure(AccessEventKind.Open);
+            form.BindProcedure(AccessEventKind.Click, "Title");
+            report.CodeBehind("Private Sub Report_Open(Cancel As Integer)\r\nEnd Sub\r\n");
+            report.BindProcedure(AccessEventKind.Open);
+            AccessDocument Reopen() {
+                using var buffer = new MemoryStream();
+                app.Save(buffer);
+                buffer.Position = 0;
+                return AccessDocument.Load(buffer);
+            }
+            using var before = Reopen();
+            var original = AccessAudit.Inspect(before);
+            Assert.Equal(2, original.References.Count(r => r.Kind == "event-binding" && r.Status == "resolved" &&
+                r.TargetKind == "vba-module" && r.TargetName == "Form_Inventory"));
+            form.CodeBehind("Private Sub Form_Open(Cancel As Long)\r\n    ' Internal note\r\nEnd Sub\r\n");
+            using var after = Reopen();
+            var current = AccessAudit.Inspect(after);
+            Assert.False(after.IsModified);
+            Assert.Empty(after.ChangeJournal);
+            var props = Assert.Single(current.Objects, o => o.Kind == "form" && o.Name == "Inventory").Properties;
+            Assert.Contains(props, p => p.Name == "designer.events.Open.procedureStatus" && p.Value == "signature-mismatch");
+            Assert.Contains(props, p => p.Name.EndsWith(".events.Click.procedureStatus", StringComparison.Ordinal) && p.Value == "missing");
+            Assert.DoesNotContain(current.Objects.SelectMany(o => o.Properties), p =>
+                p.Value?.Contains("Cancel As Long") == true || p.Value?.Contains("Internal note") == true);
+            var changes = AccessAudit.Compare(before, after);
+            Assert.Equal(2, changes.RemovedReferences.Count(r => r.Kind == "event-binding" && r.TargetName == "Form_Inventory"));
+            Assert.Equal(2, changes.AddedReferences.Count(r => r.Kind == "event-binding" && r.Status == "unresolved" && r.TargetName == null));
+
+            form.CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\n    Dim localValue As Long\r\nEnd Sub\r\n");
+            var limited = AccessAudit.Inspect(app);
+            Assert.Equal(2, limited.Objects.Single(o => o.Name == "Inventory" && o.Kind == "form").Properties.Count(p => p.Value == "unverified"));
+            Assert.Contains(limited.References, r => r.Kind == "event-binding" && r.Status == "resolved" && r.TargetName == "Report_Listing");
+
+            form.CodeBehind("Option Explicit\r\n");
+            var noHandlers = AccessAudit.Inspect(app).Objects.Single(o => o.Name == "Inventory" && o.Kind == "form");
+            Assert.Equal(2, noHandlers.Properties.Count(p => p.Name.EndsWith(".procedureStatus", StringComparison.Ordinal) && p.Value == "missing"));
+        }
+
         [Fact]
         public void InspectionUsesStableObjectNamesAndLeavesDynamicReferencesUnresolved() {
             string path = Fixture("Application", "objects-ace12.accdb");
