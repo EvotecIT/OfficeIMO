@@ -9,7 +9,7 @@ public sealed partial class OfficeWorkflowRunner {
         IProgress<OfficeWorkflowProgress>? progress = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(request);
         string id = request.Id;
-        var diagnostics = new List<OfficeWorkflowDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var inputs = new WorkflowInputSnapshots();
         string? staging = null;
         try {
@@ -84,7 +84,7 @@ public sealed partial class OfficeWorkflowRunner {
                 if (reopened.Inspect(outputLoadOptions, cancellationToken).PageCount != expected) throw new InvalidDataException("A staged split PDF has an unexpected page count.");
                 staged.Add(new(path, first, expected, size));
             }
-            diagnostics.Add(new("SplitPdfsReopened", "Every staged PDF was reopened and its page count verified.", stage: "validate-output"));
+            diagnostics.Add(WorkflowDiagnostics.Create("SplitPdfsReopened", "Every staged PDF was reopened and its page count verified.", stage: "validate-output"));
             // Guards retain independent source fingerprints after private input cleanup.
             inputs.Dispose();
             Report(progress, id, "publish", "Publishing validated PDF parts", 0.9);
@@ -105,8 +105,8 @@ public sealed partial class OfficeWorkflowRunner {
         } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             var status = error is OperationCanceledException && cancellationToken.IsCancellationRequested
                 ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed;
-            diagnostics.Add(new("PdfSplitFailed", error.Message, status == OfficeWorkflowStatus.Cancelled
-                ? OfficeWorkflowDiagnosticSeverity.Information : OfficeWorkflowDiagnosticSeverity.Error,
+            diagnostics.Add(WorkflowDiagnostics.Create("PdfSplitFailed", error.Message, status == OfficeWorkflowStatus.Cancelled
+                ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Error,
                 details: CreateFailureDetails(error)));
             return new(id, status, error.Message, [], diagnostics);
         } finally {

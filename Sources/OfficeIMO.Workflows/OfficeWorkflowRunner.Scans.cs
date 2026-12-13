@@ -6,7 +6,7 @@ using OfficeIMO.Pdf.Ocr;
 namespace OfficeIMO.Workflows;
 
 public sealed partial class OfficeWorkflowRunner {
-    private static OperationArtifact CleanScan(ValidatedRequest request, List<OfficeWorkflowDiagnostic> diagnostics, CancellationToken token) {
+    private static OperationArtifact CleanScan(ValidatedRequest request, List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         var settings = request.ScanCleanup ?? throw new InvalidOperationException("Scan settings are missing.");
         byte[] input = ReadInput(request.InputPath, request.Limits, token);
         if (settings.ExpectedSourceSha256 != null && !string.Equals(settings.ExpectedSourceSha256,
@@ -39,7 +39,7 @@ public sealed partial class OfficeWorkflowRunner {
                 diagnosticCharacters = checked(diagnosticCharacters + diagnostic.Length);
                 if (diagnosticCount > settings.MaximumDiagnostics || diagnosticCharacters > settings.MaximumDiagnosticCharacters)
                     throw new IOException("Prepared scan diagnostics exceed the workflow budget.");
-                diagnostics.Add(new OfficeWorkflowDiagnostic("ScanPreparation", diagnostic, OfficeWorkflowDiagnosticSeverity.Warning, "scan"));
+                diagnostics.Add(WorkflowDiagnostics.Create("ScanPreparation", diagnostic, OfficeDiagnosticSeverity.Warning, "scan"));
             }
         }
         PdfDocument result = documents.Count == 1 ? documents[0] : PdfDocument.Merge(documents, token);
@@ -47,7 +47,7 @@ public sealed partial class OfficeWorkflowRunner {
         if (sourceProtection != null) bytes = sourceProtection.ProtectGenerated(bytes, request.Limits.MaximumOutputBytes, token);
         if (PdfDocument.Load(bytes, request.OutputPdfLoadOptions).Inspect(request.OutputPdfLoadOptions, token).PageCount != pages.Length)
             throw new IOException("The prepared scan page count could not be verified.");
-        diagnostics.Add(new OfficeWorkflowDiagnostic("RasterScanCopy", "Saved rendered page appearances only; native text and interactive content are omitted.", OfficeWorkflowDiagnosticSeverity.Warning, "scan"));
+        diagnostics.Add(WorkflowDiagnostics.Create("RasterScanCopy", "Saved rendered page appearances only; native text and interactive content are omitted.", OfficeDiagnosticSeverity.Warning, "scan"));
         return new OperationArtifact(bytes, $"Created a prepared raster copy containing {pages.Length} page(s).", null);
     }
 }

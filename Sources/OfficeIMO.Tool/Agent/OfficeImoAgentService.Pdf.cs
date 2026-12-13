@@ -78,14 +78,14 @@ internal sealed partial class OfficeImoAgentService {
 
     private static AgentPdfAReport? PdfAReport(OfficeWorkflowResult result) {
         if (result.ConversionEvidence?.Facts.TryGetValue("profile", out string? profile) != true) return null;
-        static AgentPdfAEntry Entry(OfficeWorkflowDiagnostic item) => new() {
+        static AgentPdfAEntry Entry(OfficeDiagnostic item) => new() {
             Code = AgentJson.Limit(item.Code["PdfA.".Length..], 80), Message = AgentJson.Limit(item.Message, 240),
-            Location = item.Details.TryGetValue("location", out string? location) ? AgentJson.Limit(location, 160) : null,
+            Location = item.Location is { } location ? AgentJson.Limit(location, 160) : null,
             ObjectNumber = item.Details.TryGetValue("objectNumber", out string? number) ? int.Parse(number, System.Globalization.CultureInfo.InvariantCulture) : null
         };
         var entries = result.Diagnostics.Where(item => item.Code.StartsWith("PdfA.", StringComparison.Ordinal)).ToList();
-        var changes = entries.Where(item => item.Severity != OfficeWorkflowDiagnosticSeverity.Error).Select(Entry).ToList();
-        var violations = entries.Where(item => item.Severity == OfficeWorkflowDiagnosticSeverity.Error).Select(Entry).ToList();
+        var changes = entries.Where(item => item.Severity != OfficeDiagnosticSeverity.Error).Select(Entry).ToList();
+        var violations = entries.Where(item => item.Severity == OfficeDiagnosticSeverity.Error).Select(Entry).ToList();
         return new AgentPdfAReport { Profile = profile!, ChangeCount = changes.Count, ViolationCount = violations.Count, Changes = changes, Violations = violations };
     }
 
@@ -192,7 +192,7 @@ internal sealed partial class OfficeImoAgentService {
 
     private static AgentPdfWorkflowResult PdfResult(string operation, OfficeWorkflowStatus status,
         OfficeWorkflowFailureKind failureKind, string? outputPath, long bytes, IReadOnlyList<AgentPdfArtifact> artifacts,
-        IReadOnlyList<OfficeWorkflowDiagnostic> diagnostics, int maximumCharacters, int words = 0, string? summary = null,
+        IReadOnlyList<OfficeDiagnostic> diagnostics, int maximumCharacters, int words = 0, string? summary = null,
         AgentPdfAReport? pdfA = null) {
         var sampledArtifacts = artifacts.Take(25).ToList();
         var sampledDiagnostics = diagnostics.Take(10).Select(item => new AgentPdfDiagnostic {

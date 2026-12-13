@@ -11,7 +11,7 @@ Reports the media, paper sources, duplex, color, resolution and copy capabilitie
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Get-OfficePrinterCapability [-Name] <string> [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [<CommonParameters>]
+Get-OfficePrinterCapability [-Name] <string> [-Credential <pscredential>] [-AllowUnencryptedCredentials] [-RequireEncryption] [-TrustedCertificateFingerprint <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,8 +28,24 @@ PS> Get-OfficePrinterCapability -Name 'Office printer'
 
 ## PARAMETERS
 
+### -AllowUnencryptedCredentials
+Send the credentials to a printer reached over unencrypted ipp:// as well. Basic authentication then exposes the password on the network.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Credential
-User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.
+User name and password for printers that ask for HTTP Basic or Digest authentication. They are sent only over ipps:// or to the CUPS scheduler on this computer, unless AllowUnencryptedCredentials is set.
 
 ```yaml
 Type: PSCredential
@@ -60,6 +76,22 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
+### -RequireEncryption
+Refuse every connection this command makes to a printer that is not encrypted. Installed Windows and CUPS queues stay available: the operating system controls the connection from a queue to its device, and the CUPS scheduler on this computer is always allowed.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -TrustedCertificateFingerprint
 SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.
 
@@ -85,7 +117,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Workflows.PrinterCapabilities`
+- `OfficeIMO.Printing.PrinterCapabilities`
 
 ## RELATED LINKS
 

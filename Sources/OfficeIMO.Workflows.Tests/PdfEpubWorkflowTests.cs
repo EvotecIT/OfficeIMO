@@ -63,8 +63,8 @@ public sealed class PdfEpubWorkflowTests {
             result.Diagnostics.Where(finding => finding.Code is "PDF_EPUB_PAGE_REFLOWABLE" or "PDF_EPUB_PAGE_FIXED_LAYOUT")
                 .Select(finding => finding.Code));
         Assert.Contains(result.Diagnostics, finding => finding.Code == "PDF_EPUB_AUTO_HYBRID");
-        OfficeWorkflowDiagnostic ocr = Assert.Single(result.Diagnostics, finding => finding.Code == "PDF_EPUB_PAGE_OCR_REQUIRED");
-        Assert.Equal("page-2", ocr.Details["location"]);
+        OfficeDiagnostic ocr = Assert.Single(result.Diagnostics, finding => finding.Code == "PDF_EPUB_PAGE_OCR_REQUIRED");
+        Assert.Equal("page-2", ocr.Location);
         EpubDocument book = files.ReadBook();
         Assert.Collection(book.Chapters,
             chapter => Assert.False(chapter.IsFixedLayout),
@@ -166,7 +166,7 @@ public sealed class PdfEpubWorkflowTests {
 
         Assert.True(result.Succeeded, result.Summary);
         Assert.Contains(result.Diagnostics, finding => finding.Code == OfficeDiagnosticCodes.ImageDataTooLarge &&
-            finding.Details["lossKind"] == nameof(OfficeConversionLossKind.Omission));
+            finding.LossKind == OfficeConversionLossKind.Omission);
         EpubDocument book = files.ReadBook();
         Assert.Contains("Readable text remains", Assert.Single(book.Chapters).Text, StringComparison.Ordinal);
         Assert.Equal(imageLimit, book.Resources.Count(resource => resource.MediaType == "image/png"));
@@ -253,10 +253,10 @@ public sealed class PdfEpubWorkflowTests {
         Assert.Equal(320, request.Width);
         Assert.Contains(result.Diagnostics, finding => finding.Code == "PDF_EPUB_OCR_PROVIDER" &&
             finding.Message.StartsWith("ocr-confidence-unavailable:", StringComparison.Ordinal));
-        OfficeWorkflowDiagnostic ocr = Assert.Single(result.Diagnostics, finding => finding.Code == "PDF_EPUB_PAGE_OCR");
-        Assert.Equal("page-2", ocr.Details["location"]);
-        OfficeWorkflowDiagnostic confidence = Assert.Single(result.Diagnostics, finding => finding.Code == "PDF_EPUB_PAGE_OCR_CONFIDENCE");
-        Assert.Equal("page-2", confidence.Details["location"]);
+        OfficeDiagnostic ocr = Assert.Single(result.Diagnostics, finding => finding.Code == "PDF_EPUB_PAGE_OCR");
+        Assert.Equal("page-2", ocr.Location);
+        OfficeDiagnostic confidence = Assert.Single(result.Diagnostics, finding => finding.Code == "PDF_EPUB_PAGE_OCR_CONFIDENCE");
+        Assert.Equal("page-2", confidence.Location);
         Assert.Contains("0.875", confidence.Message, StringComparison.Ordinal);
         EpubDocument book = files.ReadBook();
         Assert.Single(book.Chapters, chapter => chapter.IsFixedLayout);

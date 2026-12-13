@@ -59,7 +59,7 @@ public sealed partial class OcrSessionItem : ObservableObject {
         : _localizer.GetOrDefault("Workflow.Status." + Status, Status.ToString()!);
     internal void ResetAttempt() { _hasWarningDiagnostics = false; Status = null; IsRunning = false; OutputPath = null; Summary = null; Recovery = null; NotifyOutcome(); }
     internal void Apply(OfficeOcrSessionResult result) {
-        _hasWarningDiagnostics = result.Diagnostics.Any(item => item.Severity == OfficeWorkflowDiagnosticSeverity.Warning);
+        _hasWarningDiagnostics = result.Diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Warning);
         IsRunning = false; Status = result.Status; OutputPath = result.OutputPath; Summary = result.Summary; Recovery = result.Recovery;
         NotifyOutcome();
     }

@@ -5,11 +5,11 @@ namespace OfficeIMO.Workflows.Tests;
 
 public sealed class ImageOcrWorkflowTests {
     [Theory]
-    [InlineData(OcrDiagnosticSeverity.Info, OfficeWorkflowDiagnosticSeverity.Information)]
-    [InlineData(OcrDiagnosticSeverity.Warning, OfficeWorkflowDiagnosticSeverity.Warning)]
-    [InlineData(OcrDiagnosticSeverity.Error, OfficeWorkflowDiagnosticSeverity.Error)]
+    [InlineData(OcrDiagnosticSeverity.Info, OfficeDiagnosticSeverity.Information)]
+    [InlineData(OcrDiagnosticSeverity.Warning, OfficeDiagnosticSeverity.Warning)]
+    [InlineData(OcrDiagnosticSeverity.Error, OfficeDiagnosticSeverity.Error)]
     public async Task RecognizedImageRetainsProviderDiagnosticSeverity(OcrDiagnosticSeverity providerSeverity,
-        OfficeWorkflowDiagnosticSeverity expectedSeverity) {
+        OfficeDiagnosticSeverity expectedSeverity) {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-image-ocr-diagnostics-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try {

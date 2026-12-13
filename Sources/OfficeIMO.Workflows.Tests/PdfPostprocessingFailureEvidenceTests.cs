@@ -77,9 +77,9 @@ public sealed class PdfPostprocessingFailureEvidenceTests {
             foreach (var findings in evidence.Diagnostics.GroupBy(d => (d.Format, d.Code, d.Message, d.LossKind, d.Location))) {
                 var finding = findings.Key;
                 Assert.Equal(findings.Count(), failed.Diagnostics.Count(d => d.Code == finding.Code && d.Message == finding.Message
-                    && d.Details.TryGetValue("source", out string? source) && source == finding.Format
-                    && d.Details.TryGetValue("lossKind", out string? loss) && loss == finding.LossKind.ToString()
-                    && (d.Details.TryGetValue("location", out string? location) ? location : null) == finding.Location));
+                    && d.Format == finding.Format
+                    && d.LossKind == finding.LossKind
+                    && d.Location == finding.Location));
             }
             Assert.Equal(originalSource, File.ReadAllBytes(input));
             Assert.Equal(sentinel, File.ReadAllBytes(output));

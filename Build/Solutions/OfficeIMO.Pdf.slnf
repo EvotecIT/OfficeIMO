@@ -53,6 +53,8 @@
       "Sources\\OfficeIMO.PowerPoint.OpenDocument\\OfficeIMO.PowerPoint.OpenDocument.csproj",
       "Sources\\OfficeIMO.PowerPoint.Pdf\\OfficeIMO.PowerPoint.Pdf.csproj",
       "Sources\\OfficeIMO.PowerPoint\\OfficeIMO.PowerPoint.csproj",
+      "Sources\\OfficeIMO.Printing.Tests\\OfficeIMO.Printing.Tests.csproj",
+      "Sources\\OfficeIMO.Printing\\OfficeIMO.Printing.csproj",
       "Sources\\OfficeIMO.Project.Pdf\\OfficeIMO.Project.Pdf.csproj",
       "Sources\\OfficeIMO.Project\\OfficeIMO.Project.csproj",
       "Sources\\OfficeIMO.Publisher.Pdf\\OfficeIMO.Publisher.Pdf.csproj",

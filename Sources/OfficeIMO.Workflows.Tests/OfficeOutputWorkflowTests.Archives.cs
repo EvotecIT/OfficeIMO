@@ -64,7 +64,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         Assert.True(result.Succeeded, result.Summary);
         Assert.Equal("A verified RAR5 document",
             Assert.Single(PdfReadDocument.Open(File.ReadAllBytes(output)).Pages).ExtractText().Trim());
-        OfficeWorkflowDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == "ArchiveExpanded");
+        OfficeDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == "ArchiveExpanded");
         Assert.Equal("RarLegacy", diagnostic.Details["format"]);
         Assert.Equal(entryCount, diagnostic.Details["entryCount"]);
     }

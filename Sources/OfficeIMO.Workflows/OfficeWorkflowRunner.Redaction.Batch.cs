@@ -170,7 +170,7 @@ public sealed partial class OfficeWorkflowRunner {
         try {
             await Task.WhenAll(tasks).ConfigureAwait(false);
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
-            for (int index = 0; index < results.Length; index++) results[index] ??= FailedRedactionResult(items[index], OfficeWorkflowStatus.Cancelled, "Redaction batch cancelled.", "Cancelled", OfficeWorkflowDiagnosticSeverity.Information);
+            for (int index = 0; index < results.Length; index++) results[index] ??= FailedRedactionResult(items[index], OfficeWorkflowStatus.Cancelled, "Redaction batch cancelled.", "Cancelled", OfficeDiagnosticSeverity.Information);
         }
         OfficeWorkflowStatus status = cancellationToken.IsCancellationRequested
             ? OfficeWorkflowStatus.Cancelled

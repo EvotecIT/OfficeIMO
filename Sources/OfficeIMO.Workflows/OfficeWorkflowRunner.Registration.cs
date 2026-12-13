@@ -2,7 +2,7 @@ namespace OfficeIMO.Workflows;
 
 public sealed partial class OfficeWorkflowRunner {
     private readonly IReadOnlyDictionary<string, OfficeWorkflowConversionRegistration> _conversions;
-    private readonly Func<ValidatedRequest, List<OfficeWorkflowDiagnostic>, CancellationToken, OperationArtifact> _execute;
+    private readonly Func<ValidatedRequest, List<OfficeDiagnostic>, CancellationToken, OperationArtifact> _execute;
     private readonly bool _registeredConversionsOnly;
 
     /// <summary>Creates a runner whose requests run only the supplied conversions.</summary>
@@ -18,7 +18,7 @@ public sealed partial class OfficeWorkflowRunner {
 
     private static OperationArtifact ExecuteRegisteredConversion(
         ValidatedRequest request,
-        List<OfficeWorkflowDiagnostic> diagnostics,
+        List<OfficeDiagnostic> diagnostics,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         byte[] input = OfficeWorkflowInputReader.ReadAllBytes(request.InputPath, request.Limits.MaximumInputBytes, cancellationToken);
@@ -50,7 +50,7 @@ public sealed partial class OfficeWorkflowRunner {
         _conversions.TryGetValue(routeId, out OfficeWorkflowConversionRegistration? registration) && registration.DirectoryPackageInput is not null;
 
     private static OperationArtifact ConvertRegistered(ValidatedRequest request, byte[] input,
-        List<OfficeWorkflowDiagnostic> diagnostics, CancellationToken token) {
+        List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         using var source = new MemoryStream(input, writable: false);
         using var output = new OfficeWorkflowBoundedMemoryStream(request.Limits.MaximumOutputBytes);
         OfficeWorkflowConversionEvidence evidence;
@@ -64,9 +64,9 @@ public sealed partial class OfficeWorkflowRunner {
             throw new WorkflowConversionFailureException(exception.InnerException ?? exception, failed);
         }
         AddConversionDiagnostics(evidence, diagnostics);
-        diagnostics.Add(new OfficeWorkflowDiagnostic("ConversionEvidence", "Source and projection evidence from the registered format owner.",
+        diagnostics.Add(WorkflowDiagnostics.Create("ConversionEvidence", "Source and projection evidence from the registered format owner.",
             stage: "convert", details: evidence.Facts));
-        diagnostics.Add(new OfficeWorkflowDiagnostic("RouteContract", request.Route!.Description, stage: "convert",
+        diagnostics.Add(WorkflowDiagnostics.Create("RouteContract", request.Route!.Description, stage: "convert",
             details: new Dictionary<string, string> { ["route"] = request.Route.Id, ["engine"] = request.Route.Engine,
                 ["knownLimitations"] = request.Route.KnownLimitations }));
         try {

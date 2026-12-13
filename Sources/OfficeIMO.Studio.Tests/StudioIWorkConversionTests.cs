@@ -78,7 +78,7 @@ public sealed partial class StudioIWorkConversionTests {
             }
             Assert.Equal(64, job.SourceFingerprint.Length);
             Assert.Contains(job.Diagnostics, item => item.Code == "SourceSnapshot" && item.Details.GetValueOrDefault("snapshotKind") == (directory ? "DirectoryPackage" : "FileBytes"));
-            Assert.Contains(job.Diagnostics, diagnostic => diagnostic.Details.GetValueOrDefault("lossKind") == "Unassessed");
+            Assert.Contains(job.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Unassessed);
             return true;
         }, CancellationToken.None);
     }

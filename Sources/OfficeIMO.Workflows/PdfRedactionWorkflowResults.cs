@@ -70,7 +70,7 @@ public sealed class PdfRedactionWorkflowResult {
     public const string CurrentSchema = "officeimo.pdf.redaction.result.v1";
     /// <summary>Stable plan-only schema.</summary>
     public const string PlanSchema = "officeimo.pdf.redaction.plan.v1";
-    internal PdfRedactionWorkflowResult(string requestId, PdfRedactionWorkflowMode mode, OfficeWorkflowStatus status, string summary, string sourceSha256, string recipeSha256, IReadOnlyList<PdfRedactionWorkflowCandidate> candidates, string? outputPath, string? evidencePath, PdfRedactionWorkflowEvidence? evidence, IReadOnlyList<OfficeWorkflowDiagnostic> diagnostics) {
+    internal PdfRedactionWorkflowResult(string requestId, PdfRedactionWorkflowMode mode, OfficeWorkflowStatus status, string summary, string sourceSha256, string recipeSha256, IReadOnlyList<PdfRedactionWorkflowCandidate> candidates, string? outputPath, string? evidencePath, PdfRedactionWorkflowEvidence? evidence, IReadOnlyList<OfficeDiagnostic> diagnostics) {
         RequestId = requestId; Mode = mode; Status = status; Summary = summary; SourceSha256 = sourceSha256; RecipeSha256 = recipeSha256;
         Candidates = candidates; OutputPath = outputPath; EvidencePath = evidencePath; Evidence = evidence; Diagnostics = diagnostics;
     }
@@ -97,7 +97,7 @@ public sealed class PdfRedactionWorkflowResult {
     /// <summary>Post-rewrite evidence.</summary>
     public PdfRedactionWorkflowEvidence? Evidence { get; }
     /// <summary>Structured diagnostics.</summary>
-    public IReadOnlyList<OfficeWorkflowDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
     /// <summary>True when completed.</summary>
     public bool Succeeded => Status == OfficeWorkflowStatus.Completed;
 }
@@ -133,7 +133,7 @@ public sealed class PdfRedactionWorkflowRecord {
     /// <summary>Post-rewrite evidence.</summary>
     public PdfRedactionWorkflowEvidence? Evidence { get; }
     /// <summary>Structured privacy-safe diagnostics.</summary>
-    public IReadOnlyList<OfficeWorkflowDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
 }
 
 /// <summary>Result of one bounded atomic redaction batch.</summary>

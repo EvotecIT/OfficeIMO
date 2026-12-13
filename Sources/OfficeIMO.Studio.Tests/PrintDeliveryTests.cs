@@ -1,7 +1,7 @@
 using OfficeIMO.Pdf;
 using OfficeIMO.Studio.Features.Workflows;
 using OfficeIMO.Studio.Infrastructure.Localization;
-using OfficeIMO.Workflows;
+using OfficeIMO.Printing;
 
 namespace OfficeIMO.Studio.Tests;
 
@@ -9,8 +9,8 @@ public sealed class PrintDeliveryTests {
     [Fact]
     public void PrintableAreaChecksOnlyTheVisiblePartOfAnOversizedPage() {
         using var pdf = PdfDocument.Create(d => d.Page(p => p.Size(PdfPageSizes.A4).Background(OfficeColor.Blue)));
-        var plan = PrintPlanner.Create(pdf, new PrintPlanRequest {
-            InputPath = "oversized.pdf", Margin = 18, ScaleMode = PrintScaleMode.Custom, CustomScalePercent = 200
+        var plan = PrintPlan.Create(pdf, new PrintLayoutOptions {
+            ScaleMode = PrintScaleMode.Custom, CustomScalePercent = 200
         });
         var sheet = Assert.Single(plan.Sheets);
         var page = Assert.Single(sheet.Placements);
@@ -248,7 +248,7 @@ public sealed class PrintDeliveryTests {
             await model.PrintCommand.ExecuteAsync(null);
             Assert.StartsWith("Printer accepted job test-7", model.Status);
             Assert.Contains(printer.CleanupWarning, model.Status);
-            Assert.Contains("sides", model.Status);
+            Assert.Contains(StudioLocalization.Current.Get("PrintPreview.Duplex"), model.Status);
             Assert.Equal("Accepted by printer", history.Entries[0].Status);
             Assert.True(history.Entries[0].HasNotes);
             return true;
@@ -330,39 +330,43 @@ public sealed class PrintDeliveryTests {
         }, printers: printer, jobHistory: history) { InputPath = Path.Combine(Path.GetTempPath(), "reviewed-snapshot.pdf") };
 
     private sealed class RecordingPrinter : IPrintService {
-        public Task<PrintJobSnapshot> GetJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new PrintJobSnapshot(printerName, jobId, PrintJobState.Completed));
+        public Task<PrintJobStatus> GetJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PrintJobStatus(printerName, jobId, PrintJobState.Completed));
         public Task<PrinterStatus> GetPrinterStatusAsync(string printerName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<PrintJobSnapshot> CancelJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new PrintJobSnapshot(printerName, jobId, PrintJobState.Canceled));
+        public Task<PrintJobStatus> CancelJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PrintJobStatus(printerName, jobId, PrintJobState.Canceled));
         public PrintJob? Document { get; private set; }
         public PrintDeliveryOptions? Options { get; private set; }
         public bool WaitForCancellation { get; init; }
         public string? CleanupWarning { get; init; }
         public TaskCompletionSource<IReadOnlyList<PrinterInfo>>? PrinterDiscovery { get; set; }
         public bool DelayPaperSources { get; init; }
-        public Dictionary<string, TaskCompletionSource<IReadOnlyList<PrintPaperSourceInfo>>> Sources { get; } = new();
+        public Dictionary<string, TaskCompletionSource<IReadOnlyList<PrinterPaperSource>>> Sources { get; } = new();
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default) =>
             PrinterDiscovery?.Task ?? Task.FromResult<IReadOnlyList<PrinterInfo>>([new("Test queue", true, false)]);
         public async Task<PrinterCapabilities> GetCapabilitiesAsync(string printerName, CancellationToken cancellationToken = default) {
-            IReadOnlyList<PrintPaperSourceInfo> sources = [new("tray-2", "Lower tray")];
+            IReadOnlyList<PrinterPaperSource> sources = [new("tray-2", "Lower tray")];
             if (DelayPaperSources) {
-                var completion = new TaskCompletionSource<IReadOnlyList<PrintPaperSourceInfo>>(TaskCreationOptions.RunContinuationsAsynchronously);
+                var completion = new TaskCompletionSource<IReadOnlyList<PrinterPaperSource>>(TaskCreationOptions.RunContinuationsAsynchronously);
                 Sources.Add(printerName, completion);
                 sources = await completion.Task; // Deliberately model a driver that ignores cancellation.
             }
             return new PrinterCapabilities { PrinterName = printerName, PaperSources = sources };
         }
+        public Task<PrintPreflight> PreflightAsync(PrintJob job, PrintDeliveryOptions options, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PrintPreflight {
+                Destination = options.PrinterName!, CanSubmit = true, Settings = [new(PrintSettingKind.Duplex, options.Duplex.ToString())]
+            });
         public async Task<PrintSubmission> SubmitAsync(PrintJob document, PrintDeliveryOptions options, CancellationToken cancellationToken = default) {
             Document = document;
             Options = options;
             Started.TrySetResult();
             if (WaitForCancellation) {
                 try { await Task.Delay(Timeout.Infinite, cancellationToken); }
-                catch (OperationCanceledException error) { throw new PrintDeliveryException("test-7", error); }
+                catch (OperationCanceledException error) { throw new PrinterException(PrinterFailureReason.DeliveryUncertain, "Check the printer queue before retrying.", error) { JobId = "test-7" }; }
             }
-            return new(options.PrinterName, "test-7", document.Plan.Sheets.Count, options.Copies, null) { CleanupWarning = CleanupWarning, IgnoredAttributes = ["sides"] };
+            return new(options.PrinterName!, "test-7", document.Plan.Sheets.Count, options.Copies, null) { CleanupWarning = CleanupWarning, IgnoredSettings = [new(PrintSettingKind.Duplex, "PrinterDefault", null, true)] };
         }
     }
 }

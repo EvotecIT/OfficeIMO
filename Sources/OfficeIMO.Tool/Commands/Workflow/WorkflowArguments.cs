@@ -1,6 +1,7 @@
 using System.Globalization;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
+using OfficeIMO.Printing;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Tool.Commands.Workflow;
@@ -23,12 +24,11 @@ internal sealed class WorkflowArguments {
     internal int? MaximumDimension { get; private set; }
     internal bool Force { get; private set; }
     internal bool IncludeSubdirectories { get; private set; } = true;
-    internal PdfPageSize PaperSize { get; private set; } = PdfPageSizes.A4;
-    internal bool PaperSpecified { get; private set; }
+    internal PdfPageSize? PaperSize { get; private set; }
     internal PrintOrientation Orientation { get; private set; } = PrintOrientation.Automatic;
     internal int PagesPerSheet { get; private set; } = 1;
     internal PrintScaleMode ScaleMode { get; private set; } = PrintScaleMode.Fit;
-    internal double Margin { get; private set; } = 18D;
+    internal double? Margin { get; private set; }
     internal double? MarginLeft { get; private set; }
     internal double? MarginTop { get; private set; }
     internal double? MarginRight { get; private set; }
@@ -39,16 +39,25 @@ internal sealed class WorkflowArguments {
     internal PrintColorMode ColorMode { get; private set; }
     internal string? PasswordEnvironmentVariable { get; private set; }
 
-    internal PrintPlanRequest CreatePrintRequest() => new() {
-        InputPath = Path.GetFullPath(Inputs[0]), Pages = Pages, PaperSize = PaperSize,
-        Orientation = Orientation, PagesPerSheet = PagesPerSheet, ScaleMode = ScaleMode, Margin = Margin,
-        MarginLeft = MarginLeft, MarginTop = MarginTop, MarginRight = MarginRight, MarginBottom = MarginBottom,
-        CustomScalePercent = CustomScalePercent, Alignment = Alignment, PageSubset = PageSubset, ColorMode = ColorMode,
-        PdfPassword = ReadPassword()
-    };
+    internal PrintLayoutOptions CreatePrintLayout() {
+        var layout = new PrintLayoutOptions {
+            Pages = ParsePages(Pages), PaperSize = PaperSize, Orientation = Orientation, PagesPerSheet = PagesPerSheet, ScaleMode = ScaleMode,
+            MarginLeft = Length(MarginLeft), MarginTop = Length(MarginTop), MarginRight = Length(MarginRight), MarginBottom = Length(MarginBottom),
+            CustomScalePercent = CustomScalePercent, Alignment = Alignment, PageSubset = PageSubset, ColorMode = ColorMode
+        };
+        if (Length(Margin) is { } margin) layout.Margin = margin;
+        return layout;
+    }
+
+    private static OfficeLength? Length(double? points) => points is { } value ? OfficeLength.Points(value) : null;
+
+    private static OfficePageSelector? ParsePages(string? pages) {
+        if (pages is null) return null;
+        return OfficePageSelector.TryParse(pages, out OfficePageSelector? selector) ? selector : throw new WorkflowUsageException("The page selection '" + pages + "' is not valid. Use pages and ranges such as 1-3,last.");
+    }
 
     /// <summary>Reads the source password through the shared environment-variable binding; passwords never appear on the command line.</summary>
-    private string? ReadPassword() {
+    internal string? ReadPassword() {
         try {
             return new OfficeIMO.Tool.Agent.PdfWorkflowSettings { PasswordEnvironmentVariable = PasswordEnvironmentVariable }.Password();
         } catch (OfficeIMO.Tool.Agent.AgentUsageException error) {
@@ -111,7 +120,6 @@ internal sealed class WorkflowArguments {
                 case "--paper":
                     EnsureCommand(parsed.Command, token, WorkflowCommandKind.PrintPlan);
                     parsed.PaperSize = ParsePaper(ReadValue(args, ref index, token));
-                    parsed.PaperSpecified = true;
                     break;
                 case "--orientation":
                     EnsureCommand(parsed.Command, token, WorkflowCommandKind.PrintPlan);

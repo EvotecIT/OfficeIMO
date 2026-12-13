@@ -25,7 +25,8 @@ public sealed class IWorkConvertCommandTests {
         Assert.Equal("0", facts.GetProperty("unassessedSourceUnitCount").GetString());
         Assert.Contains(evidence.GetProperty("diagnostics").EnumerateArray(),
             diagnostic => diagnostic.GetProperty("lossKind").GetString() == "Unassessed");
-        Assert.Contains(json.RootElement.GetProperty("diagnostics").EnumerateArray(), diagnostic => diagnostic.GetProperty("code").GetString() == "conversion-output-reopened");
+        Assert.Contains(json.RootElement.GetProperty("diagnostics").EnumerateArray(), diagnostic => diagnostic.GetProperty("code").GetString() == "conversion-output-reopened" &&
+                diagnostic.GetProperty("stage").GetString() is not null && !diagnostic.TryGetProperty("lossKind", out _));
         if (target == "docx") {
             using var document = OfficeIMO.Word.WordDocument.Load(destination);
             Assert.Contains(document.Paragraphs, paragraph => paragraph.Text == "hello pages");

@@ -5,7 +5,7 @@ using OfficeIMO.Workflows;
 namespace OfficeIMO.Tool.Agent;
 
 internal sealed partial class OfficeImoAgentService {
-    internal Task<HiddenDataResultDto> InspectHiddenDataAsync(string path, CancellationToken cancellationToken = default) {
+    internal Task<OfficeHiddenDataReportDocument> InspectHiddenDataAsync(string path, CancellationToken cancellationToken = default) {
         string input = _pathPolicy.ResolveInput(path);
         EnsureHiddenDataSource(input);
         cancellationToken.ThrowIfCancellationRequested();
@@ -13,7 +13,7 @@ internal sealed partial class OfficeImoAgentService {
         return Task.FromResult(OfficeHiddenDataReportSerializer.Create(report, input));
     }
 
-    internal Task<HiddenDataResultDto> RemoveHiddenDataAsync(string path, string outputPath, IReadOnlyList<string>? kinds = null,
+    internal Task<OfficeHiddenDataReportDocument> RemoveHiddenDataAsync(string path, string outputPath, IReadOnlyList<string>? kinds = null,
         string trackedChanges = "keep", IReadOnlyList<string>? keepProvenance = null, string? anonymousAuthor = null, bool removeInvalidatedSignatures = false, bool overwrite = false,
         CancellationToken cancellationToken = default) {
         string input = _pathPolicy.ResolveInput(path);

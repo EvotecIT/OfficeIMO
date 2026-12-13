@@ -83,7 +83,7 @@ public sealed class ConversionOptionsTests {
                 Assert.Single(package.MainDocumentPart!.ImageParts);
                 Assert.DoesNotContain("Second", text);
                 Assert.Contains(result.Diagnostics, d => d.Code == "visual-pages-not-editable"
-                    && d.Details["source"] == "OfficeIMO.Pdf.Word" && d.Details["lossKind"] == "Approximation");
+                    && d.Format == "OfficeIMO.Pdf.Word" && d.LossKind == OfficeConversionLossKind.Approximation);
             } else {
                 Assert.Contains("Second", text);
                 Assert.DoesNotContain("First", text);

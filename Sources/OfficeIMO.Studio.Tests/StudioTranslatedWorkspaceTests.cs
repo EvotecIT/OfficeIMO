@@ -9,6 +9,7 @@ using OfficeIMO.Studio.Features.Shell;
 using OfficeIMO.Studio.Infrastructure;
 using OfficeIMO.Studio.Infrastructure.Localization;
 using OfficeIMO.Studio.Infrastructure.Preferences;
+using OfficeIMO.Printing;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Studio.Tests;

@@ -51,7 +51,7 @@ public sealed class StudioTranslationResourceTests {
     [InlineData(typeof(TesseractOcrLanguage), "Ocr.Language.{0}")]
     [InlineData(typeof(PdfFormFieldValueIssueCode), "FormOcr.Constraint.{0}")]
     [InlineData(typeof(PdfWorkspaceOperationKind), "Operation.{0}")]
-    [InlineData(typeof(OfficeWorkflowDiagnosticSeverity), "Workflow.Severity.{0}")]
+    [InlineData(typeof(OfficeDiagnosticSeverity), "Workflow.Severity.{0}")]
     [InlineData(typeof(OfficeWorkflowStatus), "Workflow.Status.{0}")]
     public void EveryValueTheInterfaceNamesHasAResource(Type values, string keyFormat) {
         var manager = new ResourceManager("OfficeIMO.Studio.Localization.StudioStrings", typeof(StudioLocalizer).Assembly);

@@ -110,7 +110,7 @@ public sealed class PdfPageImageExportResult {
         TimeSpan duration,
         string summary,
         IReadOnlyList<PdfPageImageFile> files,
-        IReadOnlyList<OfficeWorkflowDiagnostic> diagnostics,
+        IReadOnlyList<OfficeDiagnostic> diagnostics,
         IReadOnlyList<OfficeWorkflowOutputRecovery>? outputRecoveries = null) {
         RequestId = requestId;
         Status = status;
@@ -146,7 +146,7 @@ public sealed class PdfPageImageExportResult {
     /// <summary>Local copies retained after unconfirmed provider writes or recovery cleanup failures.</summary>
     public IReadOnlyList<OfficeWorkflowOutputRecovery> OutputRecoveries { get; }
     /// <summary>Structured diagnostics.</summary>
-    public IReadOnlyList<OfficeWorkflowDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
     /// <summary>Whether export completed successfully.</summary>
     public bool Succeeded => Status == OfficeWorkflowStatus.Completed;
 }
@@ -271,7 +271,7 @@ public sealed class PdfAssemblyResult {
         long outputBytes,
         TimeSpan duration,
         string summary,
-        IReadOnlyList<OfficeWorkflowDiagnostic> diagnostics,
+        IReadOnlyList<OfficeDiagnostic> diagnostics,
         OfficeWorkflowOutputRecovery? recovery = null) {
         RequestId = requestId;
         Status = status;
@@ -311,7 +311,7 @@ public sealed class PdfAssemblyResult {
     /// <summary>User-facing outcome.</summary>
     public string Summary { get; }
     /// <summary>Structured diagnostics.</summary>
-    public IReadOnlyList<OfficeWorkflowDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
     /// <summary>Whether assembly completed successfully.</summary>
     public bool Succeeded => Status == OfficeWorkflowStatus.Completed;
 }

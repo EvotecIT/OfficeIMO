@@ -25,7 +25,7 @@ internal sealed partial class PdfWorkspace {
             Operation = OfficeWorkflowOperation.ExtractPages,
             InputPath = "urn:officeimo:workspace:" + Guid.NewGuid().ToString("N"),
             InputStream = new("workspace.pdf", _ => Task.FromResult<Stream>(new MemoryStream(snapshot, writable: false))),
-            PageNumbers = pageNumbers.ToArray(), PdfPassword = _readOptions.Password,
+            PageSelector = OfficePageSelector.Parse(string.Join(",", pageNumbers)), PdfPassword = _readOptions.Password,
             OutputPath = destination, OutputStream = outputStream,
             FileConflict = OfficeFileConflictPolicy.Replace,
             PublicationGuard = new WorkspaceOutputPublicationGuard(this, source, revision, publicationGuard)

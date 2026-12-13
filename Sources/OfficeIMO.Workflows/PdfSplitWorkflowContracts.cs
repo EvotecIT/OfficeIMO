@@ -36,7 +36,7 @@ public sealed record PdfSplitFile(
 /// <summary>Split completion, verified files, and recovery records for uncertain provider writes.</summary>
 public sealed class PdfSplitWorkflowResult {
     internal PdfSplitWorkflowResult(string id, OfficeWorkflowStatus status, string summary,
-        IEnumerable<PdfSplitFile> files, IEnumerable<OfficeWorkflowDiagnostic> diagnostics,
+        IEnumerable<PdfSplitFile> files, IEnumerable<OfficeDiagnostic> diagnostics,
         IEnumerable<OfficeWorkflowOutputRecovery>? recoveries = null) {
         Id = id; Status = status; Summary = summary;
         Files = Array.AsReadOnly(files.ToArray()); Diagnostics = Array.AsReadOnly(diagnostics.ToArray());
@@ -53,7 +53,7 @@ public sealed class PdfSplitWorkflowResult {
     /// <summary>Successfully published files, including partial completion.</summary>
     public IReadOnlyList<PdfSplitFile> Files { get; }
     /// <summary>Validation and publication diagnostics.</summary>
-    public IReadOnlyList<OfficeWorkflowDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
     /// <summary>Retained recovery artifacts for outputs requiring attention.</summary>
     public IReadOnlyList<OfficeWorkflowOutputRecovery> OutputRecoveries { get; }
 }

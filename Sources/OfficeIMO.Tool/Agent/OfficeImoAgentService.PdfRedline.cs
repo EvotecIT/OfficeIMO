@@ -81,7 +81,7 @@ internal sealed partial class OfficeImoAgentService {
             (set.IsComplete ? string.Empty : " The alignment stopped at its work limit, so some unchanged text may be listed as changed.") +
             (redline.AnnotationLimitReached ? " Some changes are listed but not annotated because the annotation limit was reached." : string.Empty);
         return PdfResult("redline", OfficeWorkflowStatus.Completed, OfficeWorkflowFailureKind.None, destination, redline.Pdf.LongLength,
-            artifacts, Array.Empty<OfficeWorkflowDiagnostic>(), maxOutputCharacters, summary: summary);
+            artifacts, Array.Empty<OfficeDiagnostic>(), maxOutputCharacters, summary: summary);
     }
 
     // Reads through one stream and stops at the limit, so a file that grows after it was opened cannot exceed it.

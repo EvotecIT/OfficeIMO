@@ -40,7 +40,7 @@ public sealed class PdfAssemblyFailureEvidenceTests {
             Assert.NotEmpty(evidence.Diagnostics);
             foreach (var finding in evidence.Diagnostics) {
                 Assert.Contains(assembly.Diagnostics, d => d.Code == finding.Code && d.Message == finding.Message
-                    && d.Details.TryGetValue("source", out string? sourceName) && sourceName == finding.Format);
+                    && d.Format == finding.Format);
             }
             Assert.Equal(source, File.ReadAllBytes(input));
             Assert.Equal(destination, File.ReadAllBytes(output));

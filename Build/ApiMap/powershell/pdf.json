@@ -19843,13 +19843,13 @@
       "old": "Send-OfficePdfPrinter",
       "kind": "cmdlet",
       "action": "rename",
-      "new": "Send-OfficePrinter",
+      "new": "Send-OfficePrintJob",
       "parameters": {
         "Pages": "Page",
         "OutputFilePath": "OutputPath"
       },
-      "reason": "Send-OfficePrinter prints any document OfficeIMO converts to PDF, including PDF files. Shared parameter names; Margin becomes OfficeLength.",
-      "hint": "Send-OfficePrinter -Path .\\Report.pdf -PrinterName 'Office printer'"
+      "reason": "Send-OfficePrintJob prints any document OfficeIMO converts to PDF, including PDF files. Shared parameter names; Margin becomes OfficeLength.",
+      "hint": "Send-OfficePrintJob -Path .\\Report.pdf -PrinterName 'Office printer'"
     },
     {
       "old": "Set-OfficePdfAnnotation",

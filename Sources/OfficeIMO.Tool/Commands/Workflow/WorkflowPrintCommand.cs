@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using OfficeIMO.Printing;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Tool.Commands.Workflow;
@@ -44,7 +45,7 @@ internal static class WorkflowPrintCommand {
         var planner = new List<string> { "print-plan" };
         string? printer = null, paperSource = null, outputFile = null, mediaType = null;
         int copies = 1;
-        bool json = true, rasterGrayscale = false, borderless = false, useQueue = false, preferDirect = false, preflight = false, exact = false, encrypted = false;
+        bool json = true, rasterGrayscale = false, borderless = false, preferDirect = false, preflight = false, exact = false;
         double dpi = 300;
         PrintDuplex duplex = PrintDuplex.PrinterDefault;
         PrintQuality quality = PrintQuality.PrinterDefault;
@@ -53,19 +54,13 @@ internal static class WorkflowPrintCommand {
             string option = args[index];
             if (option == "--preflight") { preflight = true; continue; }
             if (option == "--require-exact") { exact = true; continue; }
-            if (option == "--require-encrypted-ipp") { encrypted = true; continue; }
+            if (option == "--prefer-direct") { preferDirect = true; continue; }
             if (option == "--raster-grayscale") {
                 rasterGrayscale = true;
                 continue;
             }
             if (option == "--borderless") {
                 borderless = true;
-                continue;
-            }
-            if (option is "--use-queue" or "--prefer-direct") {
-                useQueue |= option == "--use-queue";
-                preferDirect |= option == "--prefer-direct";
-                if (useQueue && preferDirect) throw new WorkflowUsageException("Choose either --use-queue or --prefer-direct.");
                 continue;
             }
             if (option is "--format" or "--printer" or "--copies" or "--duplex" or "--paper-source" or "--dpi" or "--output-file" or "--finishing" or "--quality" or "--media-type") {
@@ -105,25 +100,30 @@ internal static class WorkflowPrintCommand {
                 }
             } else planner.Add(option);
         }
-        if (string.IsNullOrWhiteSpace(printer)) throw new WorkflowUsageException("Printing requires an explicit --printer name or IPP URI.");
+        if (printer is not null && string.IsNullOrWhiteSpace(printer)) throw new WorkflowUsageException("--printer requires a queue name or IPP URI.");
         WorkflowArguments parsed = WorkflowArguments.Parse(planner.ToArray());
         if (parsed.Command != WorkflowCommandKind.PrintPlan) throw new WorkflowUsageException("Choose a document and supported print-plan options.");
-        PrintPlanRequest layout = parsed.CreatePrintRequest();
-        if (layout.PdfPassword is not null && !string.Equals(Path.GetExtension(layout.InputPath), ".pdf", StringComparison.OrdinalIgnoreCase))
+        string input = Path.GetFullPath(parsed.Inputs[0]);
+        string? password = parsed.ReadPassword();
+        if (password is not null && !string.Equals(Path.GetExtension(input), ".pdf", StringComparison.OrdinalIgnoreCase))
             throw new WorkflowUsageException("--password-env applies only to PDF input.");
         try {
-            var request = new PrintRequest {
-                Layout = layout,
-                // Without --paper, sheets use the printer's own default media.
-                UsePrinterPaper = !parsed.PaperSpecified,
-                Delivery = new PrintDeliveryOptions {
-                    PrinterName = printer!, DocumentName = Path.GetFileName(layout.InputPath), Copies = copies, Duplex = duplex, PaperSourceId = paperSource,
-                    OutputFilePath = outputFile, MaximumRasterDpi = dpi, RasterizeGrayscale = rasterGrayscale,
-                    Finishings = finishings, Quality = quality, MediaTypeId = mediaType, Borderless = borderless,
-                    RequireExactSettings = exact, RequireEncryptedIpp = encrypted,
-                    Route = preferDirect ? PrintRoute.Automatic : PrintRoute.Queue
-                }
-            };
+            PrintRequest request = PrintRequest.FromFile(input, printer).WithConversion();
+            request.Layout = parsed.CreatePrintLayout();
+            request.PdfPassword = password;
+            PrintDeliveryOptions delivery = request.Delivery;
+            delivery.Copies = copies;
+            delivery.Duplex = duplex;
+            delivery.PaperSourceId = paperSource;
+            delivery.OutputFilePath = outputFile;
+            delivery.MaximumRasterDpi = dpi;
+            delivery.RasterizeGrayscale = rasterGrayscale;
+            delivery.Finishings = finishings;
+            delivery.Quality = quality;
+            delivery.MediaTypeId = mediaType;
+            delivery.Borderless = borderless;
+            delivery.RequireExactSettings = exact;
+            delivery.PreferDirectDelivery = preferDirect;
             if (preflight) {
                 PrintPreflight check = await service.PreflightAsync(request, token).ConfigureAwait(false);
                 await WorkflowOutput.WritePreflightAsync(output, check, json).ConfigureAwait(false);
@@ -135,12 +135,12 @@ internal static class WorkflowPrintCommand {
                     await error.WriteLineAsync("Conversion " + diagnostic.Severity.ToString().ToLowerInvariant() + ": " + diagnostic.Message).ConfigureAwait(false);
             foreach (string diagnostic in result.Diagnostics) await error.WriteLineAsync(diagnostic).ConfigureAwait(false);
             PrintSubmission receipt = result.Submission;
-            await WorkflowOutput.WritePrintAsync(output, receipt, layout.InputPath, json).ConfigureAwait(false);
-            if (receipt.IgnoredAttributes.Count > 0)
-                await error.WriteLineAsync("The printer ignored: " + string.Join(", ", receipt.IgnoredAttributes) + ".").ConfigureAwait(false);
+            await WorkflowOutput.WritePrintAsync(output, receipt, input, json).ConfigureAwait(false);
+            foreach (PrintSetting setting in receipt.IgnoredSettings)
+                await error.WriteLineAsync("The printer does not support " + (setting.Attribute ?? WorkflowOutput.Kebab(setting.Kind)) + " " + setting.Requested + "; the job was printed without it.").ConfigureAwait(false);
             if (receipt.CleanupWarning != null) await error.WriteLineAsync(receipt.CleanupWarning).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.Success;
-        } catch (PrintDeliveryException exception) {
+        } catch (PrinterException exception) {
             await error.WriteLineAsync(exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OutputFailed;
         }
@@ -148,7 +148,7 @@ internal static class WorkflowPrintCommand {
 
     /// <summary>
     /// Removes the printer connection options, which every printer command accepts: --printer-user with --printer-password-env for printers that
-    /// ask for a password, and --trust-certificate for a self-signed ipps:// certificate.
+    /// ask for a password, --trust-certificate for a self-signed ipps:// certificate, and the two choices about unencrypted connections.
     /// </summary>
     internal static string[] TakeConnectionOptions(string[] args, out PrintServiceOptions options) {
         options = new PrintServiceOptions();
@@ -156,6 +156,11 @@ internal static class WorkflowPrintCommand {
         string? user = null, passwordVariable = null;
         for (int index = 0; index < args.Length; index++) {
             string option = args[index];
+            if (option is "--require-encryption" or "--allow-unencrypted-credentials") {
+                options.RequireEncryption |= option == "--require-encryption";
+                options.AllowUnencryptedCredentials |= option == "--allow-unencrypted-credentials";
+                continue;
+            }
             if (option is not ("--printer-user" or "--printer-password-env" or "--trust-certificate")) {
                 rest.Add(option);
                 continue;
@@ -200,7 +205,7 @@ internal static class WorkflowPrintCommand {
             }
         }
         if (string.IsNullOrWhiteSpace(printer) || string.IsNullOrWhiteSpace(job)) throw new WorkflowUsageException("print-job requires --printer and --job.");
-        PrintJobSnapshot status = action switch {
+        PrintJobStatus status = action switch {
             "cancel" => await service.CancelJobAsync(printer!, job!, token).ConfigureAwait(false),
             "wait" => await service.WaitForJobAsync(printer!, job!, TimeSpan.FromSeconds(timeout), cancellationToken: token).ConfigureAwait(false),
             _ => await service.GetJobAsync(printer!, job!, token).ConfigureAwait(false)

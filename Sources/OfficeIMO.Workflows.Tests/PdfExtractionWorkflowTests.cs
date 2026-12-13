@@ -23,7 +23,7 @@ public sealed class PdfExtractionWorkflowTests {
             var progress = new InlineProgress(value => {
                 if (replaceSource && value.Stage == "execute") File.WriteAllText(source, "external replacement");
             });
-            var result = await OfficeWorkflow.ExtractPages(source, 1)
+            var result = await OfficeWorkflow.ExtractPages(source, OfficePageSelector.Parse("1"))
                 .To(replaceSource ? Path.Combine(root, "output.pdf") : source)
                 .OnConflict(OfficeFileConflictPolicy.Replace).RunAsync(progress: progress);
             Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
@@ -42,11 +42,8 @@ public sealed class PdfExtractionWorkflowTests {
             File.WriteAllBytes(source, original);
             string destination = Path.Combine(root, "output.pdf");
             File.WriteAllText(destination, "keep");
-            int[] pages = [3, 1, 3];
-            var builder = OfficeWorkflow.ExtractPages(source, pages).To(destination);
-            pages[0] = 2;
-            var request = builder.Build();
-            request.PageNumbers![0] = 2;
+            var builder = OfficeWorkflow.ExtractPages(source, OfficePageSelector.Parse("3,1,3")).To(destination);
+            builder.Build().PageSelector = OfficePageSelector.Parse("2");
             var result = await builder.RunAsync();
             Assert.True(result.Succeeded, result.Summary);
             Assert.NotEqual(destination, result.OutputPath);
@@ -58,10 +55,10 @@ public sealed class PdfExtractionWorkflowTests {
     }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(4)]
-    [InlineData(100001)]
-    public async Task InvalidSelectionsCannotReplaceDestination(int invalid) {
+    [InlineData(null)]
+    [InlineData("4")]
+    [InlineData("1,2,1,2,1")]
+    public async Task InvalidSelectionsCannotReplaceDestination(string? invalid) {
         await InDirectory(async root => {
             string source = Path.Combine(root, "source.pdf"), output = Path.Combine(root, "output.pdf");
             File.WriteAllBytes(source, CreatePdf());
@@ -69,7 +66,7 @@ public sealed class PdfExtractionWorkflowTests {
             var result = await new OfficeWorkflowRunner().RunAsync(new() {
                 Operation = OfficeWorkflowOperation.ExtractPages, InputPath = source, OutputPath = output,
                 FileConflict = OfficeFileConflictPolicy.Replace,
-                PageNumbers = invalid == 100001 ? Enumerable.Repeat(1, invalid).ToArray() : [invalid]
+                PageSelector = invalid is null ? null : OfficePageSelector.Parse(invalid), MaximumExtractedPages = 4
             });
             Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
             Assert.Null(result.OutputPath);
@@ -87,7 +84,7 @@ public sealed class PdfExtractionWorkflowTests {
             File.WriteAllText(output, "keep");
             using var cts = new CancellationTokenSource();
             if (cancel) cts.Cancel();
-            var result = await OfficeWorkflow.ExtractPages(source, 1, 2).To(output)
+            var result = await OfficeWorkflow.ExtractPages(source, OfficePageSelector.Parse("1-2")).To(output)
                 .OnConflict(OfficeFileConflictPolicy.Replace).Limits(1000000, 10)
                 .RunAsync(cancellationToken: cts.Token);
             Assert.Equal(cancel ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed, result.Status);
@@ -103,7 +100,7 @@ public sealed class PdfExtractionWorkflowTests {
             var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var request = new OfficeWorkflowRequest {
                 Operation = OfficeWorkflowOperation.ExtractPages, InputPath = "urn:test:source",
-                OutputPath = Path.Combine(root, "extracted.pdf"), PageNumbers = [3, 1],
+                OutputPath = Path.Combine(root, "extracted.pdf"), PageSelector = OfficePageSelector.Parse("3,1"),
                 InputStream = new("source.pdf", async token => {
                     entered.TrySetResult();
                     await resume.Task.WaitAsync(token);
@@ -112,7 +109,7 @@ public sealed class PdfExtractionWorkflowTests {
             };
             var running = new OfficeWorkflowRunner().RunAsync(request);
             await entered.Task;
-            request.PageNumbers[0] = 2;
+            request.PageSelector = OfficePageSelector.Parse("2");
             resume.SetResult();
             var result = await running;
             Assert.True(result.Succeeded, result.Summary);

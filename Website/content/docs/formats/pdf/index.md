@@ -8,7 +8,7 @@ packages:
   - "OfficeIMO.Pdf.Word"
   - "OfficeIMO.Pdf.Excel"
   - "OfficeIMO.Pdf.PowerPoint"
-  - "OfficeIMO.Workflows"
+  - "OfficeIMO.Printing"
 search_terms:
   - "PDF"
   - "OfficeIMO.Pdf"
@@ -16,36 +16,19 @@ search_terms:
   - "OfficeIMO.Pdf.Word"
   - "OfficeIMO.Pdf.Excel"
   - "OfficeIMO.Pdf.PowerPoint"
-  - "OfficeIMO.Workflows"
+  - "OfficeIMO.Printing"
   - "PdfDocument"
   - "PdfDocumentBuilder"
   - "PrintJob"
   - "PrintService"
-  - "AZW3"
-  - "Book project"
-  - "Comic book 7z"
-  - "Comic book RAR 5"
-  - "Comic book TAR"
-  - "Comic book ZIP"
   - "DOCX"
-  - "EPUB"
-  - "FictionBook 2"
   - "HEIC"
-  - "HTML"
   - "JPEG"
   - "Markdown"
-  - "Mobipocket and Kindle"
-  - "ODT"
-  - "Plain text"
   - "PNG"
-  - "PowerPoint"
   - "PPTX"
-  - "Project"
-  - "Project XML"
-  - "RTF"
   - "SVG"
   - "TIFF"
-  - "Web article list"
   - "WebP"
   - "XLSX"
 ---
@@ -70,9 +53,9 @@ search_terms:
 | `OfficeIMO.Pdf.Word` | [OfficeIMO.Pdf.Word API](/api/pdf-word/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, PDF |
 | `OfficeIMO.Pdf.Excel` | [OfficeIMO.Pdf.Excel API](/api/pdf-excel/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | PDF, XLSX |
 | `OfficeIMO.Pdf.PowerPoint` | [OfficeIMO.Pdf.PowerPoint API](/api/pdf-power-point/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | PDF, PPTX |
-| `OfficeIMO.Workflows` | [OfficeIMO.Workflows API](/api/workflows/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | AZW3, Book project, Comic book 7z, Comic book RAR 5, Comic book TAR, Comic book ZIP, DOCX, EPUB, FictionBook 2, HTML, JPEG, Markdown, Mobipocket and Kindle, ODT, PDF, Plain text, PNG, PowerPoint, PPTX, Project, Project XML, RTF, SVG, TIFF, Web article list, WebP, XLSX |
+| `OfficeIMO.Printing` | [OfficeIMO.Printing API](/api/printing/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
 
-Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`PdfDocumentBuilder`](/api/pdf/officeimo-pdf-pdfdocumentbuilder/), [`PrintJob`](/api/workflows/officeimo-workflows-printjob/), [`PrintService`](/api/workflows/officeimo-workflows-printservice/).
+Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`PdfDocumentBuilder`](/api/pdf/officeimo-pdf-pdfdocumentbuilder/), [`PrintJob`](/api/printing/officeimo-printing-printjob/), [`PrintService`](/api/printing/officeimo-printing-printservice/).
 
 ## PowerShell cmdlets
 
@@ -163,9 +146,9 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 | --- | --- | --- |
 | Read and inspect | [`Get-OfficePrinter`](/api/powershell/get-officeprinter/) | Lists system printer queues, or the current state of a named queue. Requires PowerShell 7.6 or newer. |
 | Read and inspect | [`Get-OfficePrinterCapability`](/api/powershell/get-officeprintercapability/) | Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.6 or newer. |
-| Read and inspect | [`Get-OfficePrintJob`](/api/powershell/get-officeprintjob/) | Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.6 or newer. |
-| Edit and organize | [`Stop-OfficePrintJob`](/api/powershell/stop-officeprintjob/) | Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.6 or newer. |
-| Convert, export and publish | [`Send-OfficePrinter`](/api/powershell/send-officeprinter/) | Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer. |
+| Read and inspect | [`Get-OfficePrintJob`](/api/powershell/get-officeprintjob/) | Reports the state of a print job submitted with Send-OfficePrintJob, optionally waiting until it finishes. Requires PowerShell 7.6 or newer. |
+| Edit and organize | [`Stop-OfficePrintJob`](/api/powershell/stop-officeprintjob/) | Cancels a print job submitted with Send-OfficePrintJob and returns its state afterwards. Requires PowerShell 7.6 or newer. |
+| Convert, export and publish | [`Send-OfficePrintJob`](/api/powershell/send-officeprintjob/) | Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer. |
 | Validate, protect and compare | [`Test-OfficePrintJob`](/api/powershell/test-officeprintjob/) | Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer. |
 
 ## Related
