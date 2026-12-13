@@ -11,7 +11,12 @@ Streams native or modeled table rows as PowerShell objects.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Get-OfficeAccessRow [-Table] <string> -Document <AccessDocument> [-MaxRows <long>] [<CommonParameters>]
+Get-OfficeAccessRow [-TableName] <string> [-Document <AccessDocument>] [-MaxRows <long>] [<CommonParameters>]
+```
+
+### Table
+```powershell
+Get-OfficeAccessRow -Table <AccessTable> [-MaxRows <long>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,7 +26,7 @@ Streams native or modeled table rows as PowerShell objects.
 
 ### EXAMPLE 1
 ```powershell
-$database | Get-OfficeAccessRow -Table Contacts | Export-Csv ./contacts.csv -NoTypeInformation
+$database | Get-OfficeAccessRow -TableName Contacts | Export-Csv ./contacts.csv -NoTypeInformation
 ```
 
 
@@ -36,7 +41,7 @@ Parameter Sets: Document
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
@@ -48,7 +53,7 @@ Maximum rows emitted; a partial result produces a warning.
 
 ```yaml
 Type: Int64
-Parameter Sets: Document
+Parameter Sets: Document, Table
 Aliases: None
 Possible values:
 
@@ -60,6 +65,22 @@ Accept wildcard characters: False
 ```
 
 ### -Table
+Table to read, for example from Get-OfficeAccessTable.
+
+```yaml
+Type: AccessTable
+Parameter Sets: Table
+Aliases: None
+Possible values:
+
+Required: True
+Position: named
+Default value: None
+Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -TableName
 Table name.
 
 ```yaml

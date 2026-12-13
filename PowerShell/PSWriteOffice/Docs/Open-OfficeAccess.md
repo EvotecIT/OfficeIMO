@@ -6,17 +6,17 @@ schema: 2.0.0
 ---
 # Open-OfficeAccess
 ## SYNOPSIS
-Reads a native database without running queries, macros, or linked connections.
+Opens an Access database without running its queries, macros, VBA or linked connections.
 
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeAccess [-Path] <string> [-ReadWrite] [-Table <string[]>] [-MaxInputBytes <long>] [-MaxRows <long>] [<CommonParameters>]
+Open-OfficeAccess [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-AllowLoss] [-ReadOnly] [-TableName <string[]>] [-MaxInputBytes <long>] [-MaxRows <long>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeAccess -LiteralPath <string> [-ReadWrite] [-Table <string[]>] [-MaxInputBytes <long>] [-MaxRows <long>] [<CommonParameters>]
+Open-OfficeAccess [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-AllowLoss] [-ReadOnly] [-TableName <string[]>] [-MaxInputBytes <long>] [-MaxRows <long>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,11 +26,51 @@ Reads a native database without running queries, macros, or linked connections.
 
 ### EXAMPLE 1
 ```powershell
-Open-OfficeAccess -Path ./contacts.accdb -Table Contacts
+Open-OfficeAccess -Path ./contacts.accdb {
+    Get-OfficeAccessTable Contacts | Set-OfficeAccessRow -Key 12 -InputObject @{ DisplayName = 'Ada' }
+}
+```
+
+
+### EXAMPLE 2
+```powershell
+Open-OfficeAccess -Path ./contacts.accdb -ReadOnly -TableName Contacts | Get-OfficeAccessRow -TableName Contacts
 ```
 
 
 ## PARAMETERS
+
+### -AllowLoss
+Accept reductions reported when the block's changes are saved.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Content
+Block that edits the database. The file is saved and closed when the block completes; without a block the open database is returned.
+
+```yaml
+Type: ScriptBlock
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -LiteralPath
 Exact input path without wildcard expansion.
@@ -80,6 +120,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -PassThru
+Return the saved FileInfo after the block completes.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Path
 Literal database filename.
 
@@ -96,8 +152,8 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
-### -ReadWrite
-Open a complete catalog for offline editing or conversion. Changes require Save-OfficeAccess.
+### -ReadOnly
+Open without allowing edits.
 
 ```yaml
 Type: SwitchParameter
@@ -112,8 +168,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Table
-Optional user-table selection for read-only inspection.
+### -TableName
+Names of the user tables to read. Requires ReadOnly, because editing needs the complete database.
 
 ```yaml
 Type: String[]
@@ -138,6 +194,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.Access.AccessDocument`
+- `System.IO.FileInfo`
 
 ## RELATED LINKS
 
