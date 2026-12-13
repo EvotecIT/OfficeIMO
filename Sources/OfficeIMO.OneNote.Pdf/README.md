@@ -49,18 +49,19 @@ Invalid Unicode noncharacters and native control codes are normalized by `Office
 
 ## Visual page PDF
 
-The visual path uses the same positioned `OfficeDrawing` canvas as PNG/JPEG/TIFF/SVG/WebP and visual HTML export. Each page is written edge-to-edge at the canvas's page geometry as vector content: text stays real PDF text that can be searched, selected, and extracted, with the installed fonts it names embedded as subsets and Unicode fallbacks added when the text needs them. Freeform placement, tables, ink, structured math, and attachment placeholders are drawn as vectors, and embedded pictures keep their own bytes and alternative text.
+The visual path uses the same positioned `OfficeDrawing` canvas as PNG/JPEG/TIFF/SVG/WebP and visual HTML export. Each page is written edge-to-edge at the canvas's page geometry as vector content: text stays real PDF text that can be searched, selected, and extracted, with the installed fonts it names embedded as subsets and Unicode fallbacks added when the text needs them. Freeform placement, tables, ink, structured math, and attachment placeholders are drawn as vectors, and embedded pictures keep their own bytes and alternative text. PDF settings such as metadata and encryption are in the same place as for the semantic document, `MarkdownOptions.PdfOptions`; running headers and footers are left out of visual pages.
 
 ```csharp
-var visualOptions = new OneNoteVisualPdfExportOptions {
+var visualOptions = new OneNotePdfExportOptions {
+    Mode = OneNotePdfProjectionMode.VisualPages,
     PageRendering = new OneNotePageRenderingOptions {
         // Optional: decoder for additional embedded source image formats.
         ImageCodec = applicationImageCodec
     },
-    PdfOptions = { Metadata = { Title = "Project notebook" } }
+    MarkdownOptions = { PdfOptions = { Metadata = { Title = "Project notebook" } } }
 };
 
-OfficeConversionReport visual = section.SaveAsVisualPdf("Section-visual.pdf", visualOptions);
+OfficeConversionReport visual = section.SaveAsPdf("Section-visual.pdf", visualOptions);
 foreach (var warning in visual.Diagnostics) {
     Console.WriteLine($"{warning.Code}: {warning.Message}");
 }

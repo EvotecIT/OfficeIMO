@@ -117,6 +117,6 @@ File.WriteAllText(Path.Combine(output, "evidence.json"), JsonSerializer.Serializ
 Console.WriteLine(JsonSerializer.Serialize(new { output, views = evidence.Count, files = Directory.GetFiles(output).Length, bytes = Directory.GetFiles(output).Sum(f => new FileInfo(f).Length) }));
 return 0;
 
-IReadOnlyList<byte[]> Pngs(ProjectView view) => view.ToImages(options: new ProjectImageExportOptions().UseRenderingProfile(typography).UseQuality(OfficeImageExportQuality.Print)).Select(image => image.Bytes).ToArray();
+IReadOnlyList<byte[]> Pngs(ProjectView view) => view.ToImages(options: new ProjectImageExportOptions().RenderingProfile(typography).Quality(OfficeImageExportQuality.Print)).Select(image => image.Bytes).ToArray();
 
-IReadOnlyList<string> Svgs(ProjectView view) => view.ToImages(options: new ProjectImageExportOptions { Format = OfficeImageExportFormat.Svg }.UseRenderingProfile(typography)).Select(image => System.Text.Encoding.UTF8.GetString(image.Bytes)).ToArray();
+IReadOnlyList<string> Svgs(ProjectView view) => view.ToImages(options: new ProjectImageExportOptions { Format = OfficeImageExportFormat.Svg }.RenderingProfile(typography)).Select(image => System.Text.Encoding.UTF8.GetString(image.Bytes)).ToArray();

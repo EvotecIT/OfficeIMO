@@ -308,15 +308,15 @@ namespace OfficeIMO.PowerPoint {
                 ?? throw new InvalidOperationException("Template inventory has no slide masters.");
             string accent = GetColor(master, PowerPointThemeColor.Accent1, "4472C4");
             PowerPointDesignBrief brief = PowerPointDesignBrief.FromBrand(accent, seed, purpose)
-                .WithIdentity(string.IsNullOrWhiteSpace(master.ThemeName) ? master.Name : master.ThemeName,
+                .Identity(string.IsNullOrWhiteSpace(master.ThemeName) ? master.Name : master.ThemeName,
                     footerLeft: _footerContents.FirstOrDefault())
-                .WithPalette(
+                .Palette(
                     GetColorOrNull(master, PowerPointThemeColor.Accent2),
                     GetColorOrNull(master, PowerPointThemeColor.Accent3),
                     GetColorOrNull(master, PowerPointThemeColor.Accent4),
                     GetColorOrNull(master, PowerPointThemeColor.Light2),
                     GetColorOrNull(master, PowerPointThemeColor.Accent5))
-                .WithFonts(BlankToNull(master.ThemeFonts.MajorLatin), BlankToNull(master.ThemeFonts.MinorLatin));
+                .Fonts(BlankToNull(master.ThemeFonts.MajorLatin), BlankToNull(master.ThemeFonts.MinorLatin));
             return brief;
         }
 

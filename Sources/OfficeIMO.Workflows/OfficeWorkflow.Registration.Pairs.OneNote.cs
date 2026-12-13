@@ -66,26 +66,11 @@ public static partial class OfficeWorkflow {
                     : ((OneNoteNotebook)source).SaveAsMarkdownAsync(output, conversion, token)).ConfigureAwait(false);
             }
             if (Id == "onenote-html") {
-                if (settings.OneNoteVisualHtml != null) {
-                    if (settings.OneNoteHtml != null)
-                        throw new ArgumentException("Choose semantic or visual OneNote HTML options.");
-                    if (options.LossPolicy == OfficeLossPolicy.Fail) settings.OneNoteVisualHtml.LossPolicy = OfficeLossPolicy.Fail;
-                    return await (source is OneNoteSection visualHtmlSection
-                        ? visualHtmlSection.SaveAsVisualHtmlAsync(output, settings.OneNoteVisualHtml, token)
-                        : ((OneNoteNotebook)source).SaveAsVisualHtmlAsync(output, settings.OneNoteVisualHtml, token)).ConfigureAwait(false);
-                }
                 OneNoteHtmlExportOptions conversion = settings.OneNoteHtml ?? new();
                 if (options.LossPolicy == OfficeLossPolicy.Fail) conversion.LossPolicy = OfficeLossPolicy.Fail;
                 return await (source is OneNoteSection htmlSection
                     ? htmlSection.SaveAsHtmlAsync(output, conversion, token)
                     : ((OneNoteNotebook)source).SaveAsHtmlAsync(output, conversion, token)).ConfigureAwait(false);
-            }
-            if (settings.OneNoteVisualPdf != null) {
-                if (settings.OneNotePdf != null || settings.OneNoteMarkdown != null) throw new ArgumentException("Choose semantic or visual OneNote PDF options.");
-                if (options.LossPolicy == OfficeLossPolicy.Fail) settings.OneNoteVisualPdf.LossPolicy = OfficeLossPolicy.Fail;
-                return await (source is OneNoteSection visualPdfSection
-                    ? visualPdfSection.SaveAsVisualPdfAsync(output, settings.OneNoteVisualPdf, token)
-                    : ((OneNoteNotebook)source).SaveAsVisualPdfAsync(output, settings.OneNoteVisualPdf, token)).ConfigureAwait(false);
             }
             OneNotePdfExportOptions pdf = settings.OneNotePdf ?? new();
             if (options.LossPolicy == OfficeLossPolicy.Fail) pdf.LossPolicy = OfficeLossPolicy.Fail;

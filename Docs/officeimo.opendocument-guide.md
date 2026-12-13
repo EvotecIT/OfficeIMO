@@ -812,7 +812,7 @@ page.MasterBackground.FillColor = OdfColor.Parse("#F8FBFF");
 page.MasterBackgroundSize = OdgBackgroundSize.Full;
 page.Background.FillColor = OdfColor.Parse("#DDEEFF");
 var copy = drawing.ClonePage(0, "Detail");
-copy.Background.UseNoFill(); // Uses the shared master paint.
+copy.Background.NoFill(); // Uses the shared master paint.
 copy.MasterPageName = drawing.CloneMasterPage(page.MasterPageName, "DetailMaster");
 copy.MasterBackground.Bitmap(File.ReadAllBytes("background.png"));
 copy.MasterBackground.FillOpacity = 0.5;
@@ -820,7 +820,7 @@ drawing.Save("backgrounds.odg");
 drawing.SaveFlatXml("backgrounds.fodg");
 ```
 
-`UseNoFill()` selects native no-fill while retaining inactive declarations. A null color or gradient binding selects no-fill and clears that local value. Page no-fill retains master paint; master no-fill removes master paint. Null opacity or band count removes the local override and exposes inherited values. Uniform opacity edits reject active opacity gradients. Gradient bindings use existing common `Styles.Gradients` definitions; definition edits remain shared. `Bitmap` accepts complete rasters inside the shared drawing/PDF profile, snapshots and deduplicates embedded bytes, and creates an independent fill-image binding. It selects stretch mode without changing opacity or paint area. Linked content is never fetched.
+`NoFill()` selects native no-fill while retaining inactive declarations. A null color or gradient binding selects no-fill and clears that local value. Page no-fill retains master paint; master no-fill removes master paint. Null opacity or band count removes the local override and exposes inherited values. Uniform opacity edits reject active opacity gradients. Gradient bindings use existing common `Styles.Gradients` definitions; definition edits remain shared. `Bitmap` accepts complete rasters inside the shared drawing/PDF profile, snapshots and deduplicates embedded bytes, and creates an independent fill-image binding. It selects stretch mode without changing opacity or paint area. Linked content is never fetched.
 
 `page.ToDrawing()` paints solid, native two-color gradient and stretched embedded raster backgrounds beneath master artwork and page shapes. Drawing-page styles resolve in their owning parts and through named parents. Page paint overrides the master; page `fill="none"` retains the master fill in the qualified native Draw profile. `MasterBackgroundSize` selects the full page or the area inside the master's absolute nonnegative margins; the default is `Border`, and this area also applies to page-local fill. A conflicting imported page-area declaration and presentation-only visibility flags remain preserved with unsupported-effect diagnostics.
 

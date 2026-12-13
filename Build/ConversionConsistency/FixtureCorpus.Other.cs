@@ -56,7 +56,7 @@ internal static partial class FixtureCorpus {
             Mode = HtmlRenderMode.Paged, PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(5), global::OfficeIMO.OfficeLength.Inches(320D / 96)),
             DefaultFontFamily = family, Margins = HtmlRenderMargins.All(0), BackgroundColor = OfficeColor.White
         };
-        rendering.UseRenderingProfile(profile);
+        rendering.RenderingProfile(profile);
         HtmlConversionDocument.Parse(html).SaveAsPdf(Path.Combine(output, "service-review.pdf"), new HtmlPdfExportOptions(rendering));
         var visio = VisioDocument.Create(Path.Combine(output, "service-review.vsdx"));
         for (int number = 1; number <= 2; number++) {

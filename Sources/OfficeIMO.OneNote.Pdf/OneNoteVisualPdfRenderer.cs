@@ -11,33 +11,35 @@ internal static class OneNoteVisualPdfRenderer {
     internal static PdfCore.PdfDocumentConversionResult Render(
         string sourceName,
         IReadOnlyList<OneNotePageReference> pages,
-        OneNoteVisualPdfExportOptions options,
+        OneNotePdfExportOptions options,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         // The renderer adds fonts and a rendering profile to the PDF options, so it works on its own copy.
-        OneNoteVisualPdfExportOptions effective = options.Clone();
-        effective.PdfOptions = PdfCore.PdfCreateOptions.CreateConversionSnapshot(effective.PdfOptions);
-        effective.PdfOptions.MaxGeneratedOutputBytes = effective.MaxOutputBytes;
-        effective.PdfOptions.UseContentStreamCompressionByDefault();
+        OneNotePdfExportOptions effective = options.Clone();
+        PdfCore.PdfCreateOptions pdfOptions = PdfCore.PdfCreateOptions.CreateConversionSnapshot(effective.MarkdownOptions.PdfOptions);
+        // The semantic document shows page numbers by default; a drawn OneNote page has no room reserved for them.
+        pdfOptions.PageSetup.Header.Show = false;
+        pdfOptions.PageSetup.Footer.Show = false;
+        pdfOptions.MaxGeneratedOutputBytes = effective.MaxOutputBytes;
+        pdfOptions.UseContentStreamCompressionByDefault();
         var report = new PdfCore.PdfConversionReport();
         List<PageSnapshot> snapshots = CreateSnapshots(pages, effective, textSubstitution: null, cancellationToken);
         var fonts = new OfficeFontFaceCollection();
         foreach (PageSnapshot snapshot in snapshots) fonts.AddRange(snapshot.Drawing.Fonts);
 
         cancellationToken.ThrowIfCancellationRequested();
-        effective.PdfOptions.RenderingProfile(new OfficeRenderingProfile(
+        pdfOptions.RenderingProfile(new OfficeRenderingProfile(
             "onenote-visual-pages",
             fonts: fonts,
             textShapingProvider: effective.PageRendering.TextShapingProvider,
             textShapingLanguage: effective.PageRendering.TextShapingLanguage), OfficeRenderingProfileApplyMode.Overlay);
-        effective.PdfOptions.UseDrawingTextFonts(snapshots.Select(snapshot => snapshot.Drawing), cancellationToken);
+        pdfOptions.UseDrawingTextFonts(snapshots.Select(snapshot => snapshot.Drawing), cancellationToken);
 
         // A character no installed font covers would fail the PDF text preflight. Lay the pages out again
         // with those characters replaced by a covered compatibility form or a visible missing-glyph mark.
         var substitutions = new SortedDictionary<string, string>(StringComparer.Ordinal);
-        if (effective.PdfOptions.HasUncoveredDrawingText(snapshots.Select(snapshot => snapshot.Drawing), cancellationToken)) {
-            PdfCore.PdfCreateOptions substitutionOptions = effective.PdfOptions;
-            snapshots = CreateSnapshots(pages, effective, (text, font) => substitutionOptions.SubstituteUncoveredDrawingText(
+        if (pdfOptions.HasUncoveredDrawingText(snapshots.Select(snapshot => snapshot.Drawing), cancellationToken)) {
+            snapshots = CreateSnapshots(pages, effective, (text, font) => pdfOptions.SubstituteUncoveredDrawingText(
                 text, font.FamilyName, font.IsBold, font.IsItalic, (original, replacement) => substitutions[original] = replacement), cancellationToken);
         }
         foreach (PageSnapshot snapshot in snapshots) AddDiagnostics(snapshot.Reference, snapshot.Diagnostics, report);
@@ -51,8 +53,7 @@ internal static class OneNoteVisualPdfRenderer {
                 PdfCore.PdfConversionWarningSeverity.Warning));
         }
         List<OfficeDrawing> drawings = snapshots.Select(snapshot => snapshot.Drawing).ToList();
-        effective.PdfOptions.ReportDiagnosticsTo(report, "OfficeIMO.OneNote.Pdf");
-        PdfCore.PdfCreateOptions pdfOptions = effective.PdfOptions;
+        pdfOptions.ReportDiagnosticsTo(report, "OfficeIMO.OneNote.Pdf");
         // A theme on the PDF options is opt-in; without one the pages stay neutral.
         PdfCore.PdfDocument document = pdfOptions.Theme != null
             ? PdfCore.PdfDocument.Create(pdfOptions)
@@ -88,7 +89,7 @@ internal static class OneNoteVisualPdfRenderer {
 
     private static List<PageSnapshot> CreateSnapshots(
         IReadOnlyList<OneNotePageReference> pages,
-        OneNoteVisualPdfExportOptions effective,
+        OneNotePdfExportOptions effective,
         Func<string, OfficeFontInfo, string>? textSubstitution,
         CancellationToken cancellationToken) {
         var snapshots = new List<PageSnapshot>(pages.Count);

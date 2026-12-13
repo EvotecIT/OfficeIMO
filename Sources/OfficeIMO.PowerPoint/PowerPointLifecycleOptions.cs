@@ -5,8 +5,20 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>Controls creation and persistence of a PowerPoint presentation.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed class PowerPointCreateOptions : DocumentCreateOptions {
-        /// <summary>Optional template copied into a new presentation.</summary>
+        /// <summary>
+        /// Optional `.pptx` or `.potx` template copied into a new presentation with its masters, layouts, theme, and assets.
+        /// <see cref="TemplateSlides"/> selects which of its slides are kept.
+        /// </summary>
         public string? Template { get; set; }
+
+        /// <summary>Which slides of <see cref="Template"/> are kept. Default: all of them.</summary>
+        public PowerPointTemplateSlideRetention TemplateSlides { get; set; } = PowerPointTemplateSlideRetention.All;
+
+        /// <summary>Zero-based template slide indexes kept when <see cref="TemplateSlides"/> is Selected.</summary>
+        public ISet<int> TemplateSlideIndexes { get; } = new HashSet<int>();
+
+        /// <summary>Marks the kept template slides hidden, useful for reference or appendix slides.</summary>
+        public bool HideTemplateSlides { get; set; }
 
         /// <summary>Theme for a new deck. Null uses OfficeTheme.Default; a template keeps its styling unless a theme is explicitly supplied.</summary>
         public OfficeTheme? Theme { get; set; }

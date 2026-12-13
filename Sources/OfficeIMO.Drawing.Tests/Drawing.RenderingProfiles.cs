@@ -15,7 +15,7 @@ public sealed class DrawingRenderingProfileTests {
             Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
         };
 
-        OfficeImageExportOptions returned = options.UseRenderingProfile(OfficeRenderingProfile.Managed);
+        OfficeImageExportOptions returned = options.RenderingProfile(OfficeRenderingProfile.Managed);
 
         Assert.Same(options, returned);
         Assert.Same(OfficeManagedTextShapingProvider.Instance, options.TextShapingProvider);
@@ -37,7 +37,7 @@ public sealed class DrawingRenderingProfileTests {
             "strict",
             policy: new OfficeImageExportPolicy { RequireNoOmissions = true });
 
-        options.UseRenderingProfile(profile, OfficeRenderingProfileApplyMode.Overlay);
+        options.RenderingProfile(profile, OfficeRenderingProfileApplyMode.Overlay);
 
         Assert.Same(provider, options.TextShapingProvider);
         Assert.Equal("pl", options.TextShapingLanguage);
@@ -58,7 +58,7 @@ public sealed class DrawingRenderingProfileTests {
             .Add("Shared", profileCollision)
             .Add("Added", profileAddition);
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("overlay", profileFonts),
             OfficeRenderingProfileApplyMode.Overlay);
 
@@ -81,7 +81,7 @@ public sealed class DrawingRenderingProfileTests {
         var profileFonts = new OfficeFontFaceCollection()
             .Add("Shared", profileRangeFace, OfficeFontStyle.Regular, onlyA);
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("overlay-range", profileFonts),
             OfficeRenderingProfileApplyMode.Overlay);
 
@@ -112,13 +112,13 @@ public sealed class DrawingRenderingProfileTests {
         var options = new OfficeImageExportOptions();
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            options.UseRenderingProfile(OfficeRenderingProfile.Managed, (OfficeRenderingProfileApplyMode)42));
+            options.RenderingProfile(OfficeRenderingProfile.Managed, (OfficeRenderingProfileApplyMode)42));
     }
 
     [Fact]
     public void FluentApplicationPreservesDerivedOptionType() {
         ExcelImageExportOptions options = new ExcelImageExportOptions()
-            .UseRenderingProfile(OfficeRenderingProfile.Managed);
+            .RenderingProfile(OfficeRenderingProfile.Managed);
 
         Assert.Same(OfficeManagedTextShapingProvider.Instance, options.TextShapingProvider);
     }

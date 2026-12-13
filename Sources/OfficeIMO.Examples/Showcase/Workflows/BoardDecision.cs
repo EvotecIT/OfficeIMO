@@ -24,7 +24,7 @@ internal static class BoardDecision {
 
         PowerPointDesignBrief brief = PowerPointDesignBrief
             .FromBrand(OfficeTheme.Modern.Palette.Accent1.ToRgbHex(), "document", "investment decision")
-            .WithIdentity(eyebrow: "Governance review");
+            .Identity(eyebrow: "Governance review");
         PowerPointCompositionOptions options = PowerPointCompositionOptions.FromDesign(brief.CreateDesign());
         options.ApplyTheme = false;
 

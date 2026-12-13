@@ -102,6 +102,18 @@
       ]
     },
     {
+      "id": "csv-column-default",
+      "title": "`CsvColumnBuilder.WithDefault`",
+      "action": "rename",
+      "old": [
+        "CsvColumnBuilder.WithDefault"
+      ],
+      "new": [
+        "CsvColumnBuilder.Default"
+      ],
+      "replacement": "`schema.Column(\"Qty\").WithDefault(0)` is `schema.Column(\"Qty\").Default(0)`."
+    },
+    {
       "id": "csv-data-reader-interfaces",
       "title": "CSV data reader interfaces",
       "action": "readonly",

@@ -1,1 +1,9 @@
 #nullable enable
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteVisualHtml.get -> OfficeIMO.OneNote.Html.OneNoteVisualHtmlExportOptions?
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteVisualHtml.set -> void
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteVisualPdf.get -> OfficeIMO.OneNote.Pdf.OneNoteVisualPdfExportOptions?
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteVisualPdf.set -> void
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteVisualHtml(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.OneNote.Html.OneNoteVisualHtmlExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteVisualHtml(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.OneNote.Html.OneNoteVisualHtmlExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteVisualPdf(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.OneNote.Pdf.OneNoteVisualPdfExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteVisualPdf(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.OneNote.Pdf.OneNoteVisualPdfExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!

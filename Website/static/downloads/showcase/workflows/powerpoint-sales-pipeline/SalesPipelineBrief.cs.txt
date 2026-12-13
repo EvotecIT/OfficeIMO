@@ -25,7 +25,7 @@ internal static class SalesPipelineBrief {
 
         PowerPointDesignBrief brief = PowerPointDesignBrief
             .FromBrand(OfficeTheme.Modern.Palette.Accent1.ToRgbHex(), "document", "sales pipeline review")
-            .WithIdentity(eyebrow: "Weekly sales review");
+            .Identity(eyebrow: "Weekly sales review");
         PowerPointCompositionOptions options = PowerPointCompositionOptions.FromDesign(brief.CreateDesign());
         options.ApplyTheme = false;
 

@@ -128,7 +128,7 @@ public sealed class HtmlPortableBrowserFontProfile {
         };
         options.PdfOptions.FontFamily = _defaultPdfFontFamily.FamilyName;
         options.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
-        options.UseRenderingProfile(FontPack.CreateRenderingProfile(textShapingProvider));
+        options.RenderingProfile(FontPack.CreateRenderingProfile(textShapingProvider));
         options.DefaultFontFamily = DefaultLayoutFontFamilies;
         return options;
     }

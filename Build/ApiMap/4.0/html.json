@@ -96,6 +96,36 @@
       "replacement": "Each has one overload, `(input, options = null, cancellationToken = default)`. Calls compile unchanged; rebuild against the new package. A method group passed as `Func<string, HtmlConversionDocumentOptions?, HtmlConversionDocument>` becomes a lambda: `(html, options) => HtmlConversionDocument.Parse(html, options)`."
     },
     {
+      "id": "html-document-engine",
+      "title": "`HtmlDocumentEngine` and `CreateDocumentForConversion`",
+      "action": "internalize",
+      "old": [
+        "HtmlDocumentEngine",
+        "HtmlConversionDocument.CreateDocumentForConversion"
+      ],
+      "new": [
+        "HtmlConversionDocument.Parse",
+        "HtmlConversionDocument.Document",
+        "AngleSharpHtmlParser.ParseFragment"
+      ],
+      "replacement": "`HtmlConversionDocument.Parse` is the one way to parse a document. `Document` is the parsed tree; call `Edit` or `Clone` on it to change it. Parse a fragment with the parser provider. `CreateDocumentForConversion` returned the tree after the converter's policy was applied, which is now an internal step; converters still apply it.",
+      "renames": [
+        {
+          "old": "HtmlDocumentEngine.Default.ParseDocument(html)",
+          "new": "HtmlConversionDocument.Parse(html).Document"
+        },
+        {
+          "old": "HtmlDocumentEngine.Default.ParseFragment(html, context)",
+          "new": "AngleSharpHtmlParser.Instance.ParseFragment(html, context, new HtmlParseOptions())",
+          "note": "In `OfficeIMO.Html.Providers`."
+        },
+        {
+          "old": "new HtmlDocumentEngine(provider)",
+          "new": "HtmlConversionDocumentOptions.ParserProvider"
+        }
+      ]
+    },
+    {
       "id": "html-converter-option-collections",
       "title": "HTML converter option collections",
       "action": "readonly",

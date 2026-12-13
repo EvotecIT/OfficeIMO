@@ -24,7 +24,7 @@ internal static class ResultsBriefing {
 
         PowerPointDesignBrief brief = PowerPointDesignBrief
             .FromBrand(OfficeTheme.Modern.Palette.Accent1.ToRgbHex(), "document", "results briefing")
-            .WithIdentity(eyebrow: "Support pilot");
+            .Identity(eyebrow: "Support pilot");
         PowerPointCompositionOptions options = PowerPointCompositionOptions.FromDesign(brief.CreateDesign());
         options.ApplyTheme = false;
 

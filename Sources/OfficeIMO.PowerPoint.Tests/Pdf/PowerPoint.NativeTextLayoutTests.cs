@@ -47,7 +47,7 @@ public sealed class PowerPointNativeTextLayoutTests {
         second.Alignment = PowerPointTextAlignment.Right;
 
         var images = new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg };
-        images.UseRenderingProfile(profile);
+        images.RenderingProfile(profile);
         byte[] svg = slide.ToImage(images).Bytes;
         PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot(images);
         Assert.Contains(snapshot.TextSpans, span => span.Text == "ALPHA" && span.BaseFont == "NativeFixture"

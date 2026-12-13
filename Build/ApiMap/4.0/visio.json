@@ -82,6 +82,24 @@
       }
     },
     {
+      "id": "visio-scale-setting",
+      "title": "`VisioScaleSetting` is read-only",
+      "action": "readonly",
+      "old": [
+        "VisioScaleSetting.Value",
+        "VisioScaleSetting.Unit"
+      ],
+      "new": [
+        "VisioScaleSetting"
+      ],
+      "replacement": "Create a new value with the constructor and assign it. Setting `Value` or `Unit` on a scale read from a page changed a copy, not the page.",
+      "example": {
+        "language": "csharp",
+        "before": "VisioScaleSetting scale = page.DrawingScale;\nscale.Value = 10;\npage.DrawingScale = scale;",
+        "after": "page.DrawingScale = new VisioScaleSetting(10, page.DrawingScale.Unit);"
+      }
+    },
+    {
       "id": "visio-shapesheet-sections",
       "title": "Visio ShapeSheet sections",
       "action": "change",

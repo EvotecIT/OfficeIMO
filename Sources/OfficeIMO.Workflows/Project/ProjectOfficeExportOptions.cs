@@ -16,7 +16,7 @@ public sealed class ProjectOfficeExportOptions : OfficeOutputOptions {
     public bool IncludeDataTables { get; set; } = true;
 
     /// <summary>Resolution and fonts of the chart pictures, which are always PNG. <see cref="OfficeImageExportOptions.Scale"/> 1 is 96 DPI;
-    /// use <see cref="OfficeImageExportQualityExtensions.UseQuality{T}"/> with <see cref="OfficeImageExportQuality.Print"/> for 300 DPI.</summary>
+    /// use <see cref="OfficeImageExportQualityExtensions.Quality{T}"/> with <see cref="OfficeImageExportQuality.Print"/> for 300 DPI.</summary>
     public ProjectImageExportOptions Images {
         get => _images;
         set => _images = value ?? throw new ArgumentNullException(nameof(value));

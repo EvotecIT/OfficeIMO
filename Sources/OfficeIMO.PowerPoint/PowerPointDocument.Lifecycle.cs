@@ -147,7 +147,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             if (options.Template != null) {
-                PowerPointDocument copy = Load(options.Template);
+                PowerPointDocument copy = LoadTemplate(options, filePath);
                 copy._filePath = filePath ?? string.Empty;
                 copy._sourceStream = sourceStream;
                 copy._persistenceMode = options.PersistenceMode;

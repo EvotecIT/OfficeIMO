@@ -278,7 +278,7 @@ public sealed class PowerPointTextFittingRegressionTests {
             Scale = 0.75D, MaxRasterPixels = 16000, Content = PowerPointSlideImageContent.Shapes, // one pixel per point
             BackgroundColor = OfficeColor.White
         };
-        options.UseRenderingProfile(new OfficeRenderingProfile("off-left-text-overflow", fonts));
+        options.RenderingProfile(new OfficeRenderingProfile("off-left-text-overflow", fonts));
 
         var result = slide.ToImage(options);
         Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));

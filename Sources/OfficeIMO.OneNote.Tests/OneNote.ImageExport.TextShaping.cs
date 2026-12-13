@@ -37,7 +37,8 @@ public sealed class OneNoteImageExportTextShapingTests {
             PageSize = OneNotePageSize.IndexCard
         });
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
-        var options = new OneNoteVisualPdfExportOptions {
+        var options = new OneNotePdfExportOptions {
+            Mode = OneNotePdfProjectionMode.VisualPages,
             PageRendering = new OneNotePageRenderingOptions {
                 DefaultFont = new OfficeFontInfo(ManagedTextShapingTestAssets.FamilyName, 12D),
                 TextShapingProvider = provider,
@@ -48,7 +49,7 @@ public sealed class OneNoteImageExportTextShapingTests {
             ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFont('A'));
 
-        OfficeIMO.Pdf.PdfDocument result = section.ToVisualPdf(options, out OfficeConversionReport resultReport);
+        OfficeIMO.Pdf.PdfDocument result = section.ToPdf(options, out OfficeConversionReport resultReport);
 
         Assert.NotEmpty(result.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(provider.Requests, request =>
@@ -64,7 +65,8 @@ public sealed class OneNoteImageExportTextShapingTests {
             PageSize = OneNotePageSize.IndexCard
         });
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
-        var options = new OneNoteVisualPdfExportOptions {
+        var options = new OneNotePdfExportOptions {
+            Mode = OneNotePdfProjectionMode.VisualPages,
             PageRendering = new OneNotePageRenderingOptions {
                 DefaultFont = new OfficeFontInfo(ManagedTextShapingTestAssets.FamilyName, 12D),
                 TextShapingProvider = provider
@@ -78,7 +80,7 @@ public sealed class OneNoteImageExportTextShapingTests {
         using var stream = new MemoryStream();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => section.SaveAsVisualPdfAsync(stream, options, cancellation.Token));
+            () => section.SaveAsPdfAsync(stream, options, cancellation.Token));
 
         Assert.Empty(provider.Requests);
     }

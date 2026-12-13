@@ -2025,7 +2025,7 @@ using OfficeIMO.Workflows;
 using OfficeIMO.Drawing;
 
 var imageOptions = new ProjectImageExportOptions { Format = OfficeImageExportFormat.Png }
-    .UseQuality(OfficeImageExportQuality.Screen);
+    .Quality(OfficeImageExportQuality.Screen);
 var images = view.ToImages(imageOptions);
 OfficeConversionReport saved = view.SaveAsImages("project-pages", imageOptions);
 ```

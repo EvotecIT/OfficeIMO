@@ -21,12 +21,13 @@ Parse a page, add table cells, and save the edited HTML:
 ```csharp
 using OfficeIMO.Html;
 using OfficeIMO.Html.Dom;
+using OfficeIMO.Html.Providers;
 
-HtmlDocument source = HtmlDocumentEngine.Default.ParseDocument(
-    "<h1>Service review</h1><table><tbody><tr id='items'><th>Item</th></tr></tbody></table>");
+HtmlDocument source = HtmlConversionDocument.Parse(
+    "<h1>Service review</h1><table><tbody><tr id='items'><th>Item</th></tr></tbody></table>").Document;
 HtmlElement row = source.QuerySelector("#items")!;
-HtmlDocumentFragment cells = HtmlDocumentEngine.Default.ParseFragment(
-    "<td>Certificates</td><td>Renewed</td>", row);
+HtmlDocumentFragment cells = AngleSharpHtmlParser.Instance.ParseFragment(
+    "<td>Certificates</td><td>Renewed</td>", row, new HtmlParseOptions());
 
 HtmlDocument edited = source.Edit(document => {
     document.QuerySelector("#items")!.AppendChild(document.ImportNode(cells));

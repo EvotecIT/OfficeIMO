@@ -15,7 +15,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         foreach (var read in RoundTrips(document)) {
             Assert.Equal(OdfColor.Parse("#2040e0"), read.Pages[0].Background.FillColor); Assert.Equal(.5, read.Pages[0].Background.FillOpacity);
             Assert.Equal(OdfColor.Parse("#00ff00"), read.Pages[1].Background.FillColor); Assert.Equal(1, read.Pages[1].Background.FillOpacity);
-            read.Pages[1].Background.UseNoFill(); Assert.Equal("none", read.Pages[1].Background.FillMode);
+            read.Pages[1].Background.NoFill(); Assert.Equal("none", read.Pages[1].Background.FillMode);
             var paint = Assert.Single(read.Pages[1].ToDrawing().Value.Elements.OfType<OfficeDrawingShape>());
             Assert.Equal(OfficeColor.Parse("#e07020"), paint.Shape.FillColor);
         }
@@ -102,7 +102,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
             Assert.Equal(Png, read.Pages[0].Background.GetBitmapBytes()); Assert.Equal(replacement, read.Pages[1].Background.GetBitmapBytes());
             Assert.Equal(.5, read.Pages[1].Background.FillOpacity);
             Assert.Equal(replacement, Assert.Single(read.Pages[1].ToDrawing().Value.Elements.OfType<OfficeDrawingImage>()).Bytes);
-            read.Pages[1].Background.UseNoFill(); Assert.Throws<InvalidOperationException>(() => read.Pages[1].Background.GetBitmapBytes());
+            read.Pages[1].Background.NoFill(); Assert.Throws<InvalidOperationException>(() => read.Pages[1].Background.GetBitmapBytes());
         }
     }
 
@@ -111,7 +111,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         var source = Drawing(); var original = source.Pages[0]; original.Background.Bitmap(Png); original.MasterBackground.FillColor = OdfColor.Parse("#e07020");
         original.MasterBackgroundSize = OdgBackgroundSize.Full; string[] before = Parts(source);
         var destination = Drawing(); destination.Pages[0].Background.Bitmap(Png); var imported = destination.ImportPage(source, 0);
-        Assert.Equal(before, Parts(source)); imported.Background.UseNoFill();
+        Assert.Equal(before, Parts(source)); imported.Background.NoFill();
         foreach (var read in RoundTrips(destination)) {
             Assert.Equal(Png, read.Pages[0].Background.GetBitmapBytes()); Assert.Equal(OdfColor.Parse("#e07020"), read.Pages[1].MasterBackground.FillColor);
             Assert.Equal(OdgBackgroundSize.Full, read.Pages[1].MasterBackgroundSize);

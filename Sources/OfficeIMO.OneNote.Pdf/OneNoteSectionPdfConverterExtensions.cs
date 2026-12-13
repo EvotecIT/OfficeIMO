@@ -3,7 +3,7 @@ using OfficeIMO.Pdf;
 
 namespace OfficeIMO.OneNote.Pdf;
 
-/// <summary>Converts offline OneNote sections to semantic PDF documents.</summary>
+/// <summary>Converts offline OneNote sections to PDF documents, as a reading-order document or as drawn pages.</summary>
 public static class OneNoteSectionPdfConverterExtensions {
     private const string Source = "OneNote";
 

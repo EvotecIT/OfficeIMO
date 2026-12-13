@@ -52,7 +52,7 @@ Close-OfficePowerPoint -Document $deck
 
 ## Create a deck from a template
 
-`ResolveLayout` and `ResolvePlaceholder` match by name and role. When two layouts or placeholders match, they throw `PowerPointTemplateResolutionException` with the candidate names, so a pipeline can ask for an exact choice instead of guessing. `SlideRetention` decides whether the template's own sample slides are kept.
+`ResolveLayout` and `ResolvePlaceholder` match by name and role. When two layouts or placeholders match, they throw `PowerPointTemplateResolutionException` with the candidate names, so a pipeline can ask for an exact choice instead of guessing. `TemplateSlides` decides whether the template's own sample slides are kept; by default they all are.
 
 ### C#
 
@@ -63,11 +63,11 @@ PowerPointTemplateInventory inventory = PowerPointTemplate.Inspect("Corporate.po
 PowerPointTemplateLayoutInfo summary = inventory.ResolveLayout("Executive Summary");
 PowerPointTemplatePlaceholderInfo visual = summary.ResolvePlaceholder(PowerPointTemplatePlaceholderRole.Image);
 
-using PowerPointDocument presentation = PowerPointTemplate.CreateDocument(
-    "Corporate.potx",
+using PowerPointDocument presentation = PowerPointDocument.Create(
     "Quarterly Review.pptx",
-    new PowerPointTemplateCreationOptions {
-        SlideRetention = PowerPointTemplateSlideRetention.None
+    new PowerPointCreateOptions {
+        Template = "Corporate.potx",
+        TemplateSlides = PowerPointTemplateSlideRetention.None
     });
 
 PowerPointSlide slide = presentation.AddSlide(summary);
@@ -113,8 +113,8 @@ var plan = new PowerPointDeckPlan()
         new PowerPointProcessStep("Roll out", "Deliver in waves.")
     });
 
-using PowerPointDocument presentation = PowerPointTemplate.CreateDocument("Corporate.potx", "Delivery.pptx",
-    new PowerPointTemplateCreationOptions { SlideRetention = PowerPointTemplateSlideRetention.None });
+using PowerPointDocument presentation = PowerPointDocument.Create("Delivery.pptx",
+    new PowerPointCreateOptions { Template = "Corporate.potx", TemplateSlides = PowerPointTemplateSlideRetention.None });
 
 PowerPointCompositionOptions composition = PowerPointCompositionOptions.FromBrief(
     inventory.CreateDesignBrief("qbr-seed", "quarterly business review"));

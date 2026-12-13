@@ -85,7 +85,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
     /// <summary>OneNote native section output settings.</summary>
     public OfficeIMO.OneNote.OneNoteSaveOptions? OneNoteSave { get; set; }
 
-    /// <summary>OneNote semantic HTML settings, including the projection and the HTML output.</summary>
+    /// <summary>OneNote HTML settings, including the semantic or visual mode, the projection and the HTML output.</summary>
     public OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions? OneNoteHtml { get; set; }
 
     /// <summary>HTML import into a native OneNote section.</summary>
@@ -94,14 +94,8 @@ public sealed partial class OfficeWorkflowRouteOptions {
     /// <summary>OneNote projection settings for Markdown and semantic PDF. HTML takes them from <see cref="OneNoteHtml"/>.</summary>
     public OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions? OneNoteMarkdown { get; set; }
 
-    /// <summary>OneNote semantic PDF projection settings.</summary>
+    /// <summary>OneNote PDF settings, including the semantic or visual mode.</summary>
     public OfficeIMO.OneNote.Pdf.OneNotePdfExportOptions? OneNotePdf { get; set; }
-
-    /// <summary>OneNote visual HTML rendering; use instead of semantic HTML settings.</summary>
-    public OfficeIMO.OneNote.Html.OneNoteVisualHtmlExportOptions? OneNoteVisualHtml { get; set; }
-
-    /// <summary>OneNote visual PDF rendering; use instead of semantic PDF settings.</summary>
-    public OfficeIMO.OneNote.Pdf.OneNoteVisualPdfExportOptions? OneNoteVisualPdf { get; set; }
 
     /// <summary>AsciiDoc PDF projection settings.</summary>
     public OfficeIMO.AsciiDoc.Pdf.AsciiDocPdfExportOptions? AsciiDocPdf { get; set; }
@@ -167,10 +161,10 @@ public sealed partial class OfficeWorkflowRouteOptions {
             "ods-xlsx" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, ExcelOpenDocument = copy.ExcelOpenDocument },
             "pptx-odp" => new OfficeWorkflowRouteOptions { PowerPointOpenDocument = copy.PowerPointOpenDocument, OpenDocumentSave = copy.OpenDocumentSave },
             "odp-pptx" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, PowerPointOpenDocument = copy.PowerPointOpenDocument },
-            "onenote-html" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteHtml = copy.OneNoteHtml, OneNoteVisualHtml = copy.OneNoteVisualHtml },
+            "onenote-html" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteHtml = copy.OneNoteHtml },
             "html-onenote" => new OfficeWorkflowRouteOptions { HtmlOneNote = copy.HtmlOneNote, OneNoteSave = copy.OneNoteSave },
             "onenote-markdown" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteMarkdown = copy.OneNoteMarkdown },
-            "onenote-pdf" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteMarkdown = copy.OneNoteMarkdown, OneNotePdf = copy.OneNotePdf, OneNoteVisualPdf = copy.OneNoteVisualPdf },
+            "onenote-pdf" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteMarkdown = copy.OneNoteMarkdown, OneNotePdf = copy.OneNotePdf },
             "asciidoc-pdf" => new OfficeWorkflowRouteOptions { AsciiDocLoad = copy.AsciiDocLoad, AsciiDocPdf = copy.AsciiDocPdf },
             "latex-pdf" => new OfficeWorkflowRouteOptions { LatexLoad = copy.LatexLoad, LatexPdf = copy.LatexPdf },
             "odt-pdf" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, OdtPdf = copy.OdtPdf },
@@ -218,8 +212,6 @@ public sealed partial class OfficeWorkflowRouteOptions {
         copy.HtmlOneNote = HtmlOneNote?.Clone();
         copy.OneNoteMarkdown = OneNoteMarkdown?.Clone();
         copy.OneNotePdf = OneNotePdf?.Clone();
-        copy.OneNoteVisualHtml = OneNoteVisualHtml?.Clone();
-        copy.OneNoteVisualPdf = OneNoteVisualPdf?.Clone();
         copy.AsciiDocPdf = AsciiDocPdf?.Clone();
         copy.LatexPdf = LatexPdf?.Clone();
         copy.OdtPdf = OdtPdf?.Clone();

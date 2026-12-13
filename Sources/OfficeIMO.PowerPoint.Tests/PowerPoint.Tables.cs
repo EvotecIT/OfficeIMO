@@ -416,7 +416,7 @@ namespace OfficeIMO.Tests {
             };
 
             var columns = new[] {
-                PowerPointTableColumn<SalesRow>.Create("Product", row => row.Product).WithWidth(global::OfficeIMO.OfficeLength.Centimeters(4.0)),
+                PowerPointTableColumn<SalesRow>.Create("Product", row => row.Product).Width(global::OfficeIMO.OfficeLength.Centimeters(4.0)),
                 PowerPointTableColumn<SalesRow>.Create("Q1", row => row.Q1),
                 PowerPointTableColumn<SalesRow>.Create("Q2", row => row.Q2)
             };
@@ -478,8 +478,8 @@ namespace OfficeIMO.Tests {
             };
 
             var columns = new[] {
-                PowerPointTableColumn<SalesRow>.Create("Product", row => row.Product).WithWidth(global::OfficeIMO.OfficeLength.Emus(1500000L)),
-                PowerPointTableColumn<SalesRow>.Create("Q1", row => row.Q1).WithWidth(global::OfficeIMO.OfficeLength.Emus(1500000L))
+                PowerPointTableColumn<SalesRow>.Create("Product", row => row.Product).Width(global::OfficeIMO.OfficeLength.Emus(1500000L)),
+                PowerPointTableColumn<SalesRow>.Create("Q1", row => row.Q1).Width(global::OfficeIMO.OfficeLength.Emus(1500000L))
             };
 
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");

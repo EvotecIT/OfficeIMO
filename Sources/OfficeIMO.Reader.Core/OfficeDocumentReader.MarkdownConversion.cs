@@ -9,7 +9,7 @@ public sealed partial class OfficeDocumentReader {
     /// Use <c>ReadDocument(...)</c> when source metadata, blocks, tables, assets, or diagnostics are required.
     /// </remarks>
     /// <returns>The emitted Markdown, or an empty string when the reader produced no Markdown.</returns>
-    public string ConvertToMarkdown(
+    public string ToMarkdown(
         string path,
         ReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -24,7 +24,7 @@ public sealed partial class OfficeDocumentReader {
     /// Use <c>ReadDocument(...)</c> when source metadata, blocks, tables, assets, or diagnostics are required.
     /// </remarks>
     /// <returns>The emitted Markdown, or an empty string when the reader produced no Markdown.</returns>
-    public string ConvertToMarkdown(
+    public string ToMarkdown(
         Stream stream,
         string? sourceName = null,
         ReaderOptions? options = null,
@@ -40,7 +40,7 @@ public sealed partial class OfficeDocumentReader {
     /// Use <c>ReadDocument(...)</c> when source metadata, blocks, tables, assets, or diagnostics are required.
     /// </remarks>
     /// <returns>The emitted Markdown, or an empty string when the reader produced no Markdown.</returns>
-    public string ConvertToMarkdown(
+    public string ToMarkdown(
         byte[] bytes,
         string? sourceName = null,
         ReaderOptions? options = null,
@@ -56,7 +56,7 @@ public sealed partial class OfficeDocumentReader {
     /// Use <c>ReadDocumentAsync(...)</c> when source metadata, blocks, tables, assets, or diagnostics are required.
     /// </remarks>
     /// <returns>The emitted Markdown, or an empty string when the reader produced no Markdown.</returns>
-    public async Task<string> ConvertToMarkdownAsync(
+    public async Task<string> ToMarkdownAsync(
         string path,
         ReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -72,7 +72,7 @@ public sealed partial class OfficeDocumentReader {
     /// Use <c>ReadDocumentAsync(...)</c> when source metadata, blocks, tables, assets, or diagnostics are required.
     /// </remarks>
     /// <returns>The emitted Markdown, or an empty string when the reader produced no Markdown.</returns>
-    public async Task<string> ConvertToMarkdownAsync(
+    public async Task<string> ToMarkdownAsync(
         Stream stream,
         string? sourceName = null,
         ReaderOptions? options = null,
@@ -93,7 +93,7 @@ public sealed partial class OfficeDocumentReader {
     /// Use <c>ReadDocumentAsync(...)</c> when source metadata, blocks, tables, assets, or diagnostics are required.
     /// </remarks>
     /// <returns>The emitted Markdown, or an empty string when the reader produced no Markdown.</returns>
-    public async Task<string> ConvertToMarkdownAsync(
+    public async Task<string> ToMarkdownAsync(
         byte[] bytes,
         string? sourceName = null,
         ReaderOptions? options = null,

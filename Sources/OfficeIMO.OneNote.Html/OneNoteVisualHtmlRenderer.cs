@@ -8,9 +8,22 @@ namespace OfficeIMO.OneNote.Html;
 internal static class OneNoteVisualHtmlRenderer {
     private const string DefaultStyles = ".officeimo-onenote-visual{margin:0 auto;max-width:max-content}.officeimo-onenote-page{margin:0 0 1.5rem;box-shadow:0 .2rem .8rem rgba(0,0,0,.14);background:#fff}.officeimo-onenote-page svg{display:block;max-width:100%;height:auto}.officeimo-onenote-assistive{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:pre-wrap!important;border:0!important}";
 
-    internal static string Render(string name, IReadOnlyList<OneNotePageReference> pages, OneNoteVisualHtmlExportOptions options,
+    internal static string Render(string name, IEnumerable<OneNotePageReference> pages, OneNoteHtmlExportOptions options,
+        out OfficeConversionReport report) {
+        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        IReadOnlyList<OneNotePageReference> list = pages.ToList();
+        string html = Render(name, list, options, diagnostics);
+        report = new OfficeConversionReport("OneNote", "Html", itemsWritten: list.Count,
+            diagnostics: diagnostics.Select(item => new OfficeDiagnostic(item.Code,
+                item.Severity == OfficeImageExportDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error
+                : item.Severity == OfficeImageExportDiagnosticSeverity.Warning ? OfficeDiagnosticSeverity.Warning
+                : OfficeDiagnosticSeverity.Information, item.Message, item.Source, "OfficeIMO.OneNote.Html", item.LossKind)));
+        return html;
+    }
+
+    private static string Render(string name, IReadOnlyList<OneNotePageReference> pages, OneNoteHtmlExportOptions options,
         List<OfficeImageExportDiagnostic> diagnostics) {
-        OfficeHtmlDocumentOptions output = options.DocumentOutput;
+        OfficeHtmlDocumentOptions output = options.HtmlOptions.DocumentOutput;
         string body = RenderPages(pages, options, diagnostics);
         if (output.Shell == OfficeHtmlShell.Fragment) return body;
         string nl = output.NewLine;
@@ -31,7 +44,7 @@ internal static class OneNoteVisualHtmlRenderer {
         return html.Append('>').Append(nl).Append(body).Append(nl).Append("</body>").Append(nl).Append("</html>").Append(nl).ToString();
     }
 
-    private static string RenderPages(IReadOnlyList<OneNotePageReference> pages, OneNoteVisualHtmlExportOptions options,
+    private static string RenderPages(IReadOnlyList<OneNotePageReference> pages, OneNoteHtmlExportOptions options,
         List<OfficeImageExportDiagnostic> diagnostics) {
         var html = new StringBuilder(4096);
         html.Append("<main class=\"officeimo-onenote-visual\">");

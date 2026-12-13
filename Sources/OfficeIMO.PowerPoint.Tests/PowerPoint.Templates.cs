@@ -376,8 +376,8 @@ namespace OfficeIMO.Tests {
                 PowerPointTemplateLayoutInfo layout = inventory.Masters[0].Layouts[0];
                 PowerPointTemplatePlaceholderInfo body = layout.ResolvePlaceholder("Executive Summary Body");
 
-                using (PowerPointDocument presentation = PowerPointTemplate.CreateDocument(templatePath,
-                           outputPath)) {
+                using (PowerPointDocument presentation = PowerPointDocument.Create(outputPath,
+                           new PowerPointCreateOptions { Template = templatePath, TemplateSlides = PowerPointTemplateSlideRetention.None })) {
                     Assert.Empty(presentation.Slides);
                     PowerPointSlide slide = presentation.AddSlide(layout);
                     slide.AddTextToPlaceholder(body, "Generated from the corporate layout");
@@ -415,21 +415,22 @@ namespace OfficeIMO.Tests {
                 }
                 EditTemplateCarrierFixture(sourcePath, "visibility extension");
                 byte[] sourceBytes = File.ReadAllBytes(sourcePath);
-                var options = new PowerPointTemplateCreationOptions {
-                    SlideRetention = retention,
-                    HideRetainedSourceSlides = true
+                var options = new PowerPointCreateOptions {
+                    Template = sourcePath,
+                    TemplateSlides = retention,
+                    HideTemplateSlides = true
                 };
-                options.SourceSlideIndexes.Add(2);
-                options.SourceSlideIndexes.Add(0);
+                options.TemplateSlideIndexes.Add(2);
+                options.TemplateSlideIndexes.Add(0);
 
-                using (PowerPointDocument presentation = PowerPointTemplate.CreateDocument(sourcePath,
-                           outputPath, options)) {
+                using (PowerPointDocument presentation = PowerPointDocument.Create(outputPath, options)) {
                     Assert.All(presentation.Slides, slide => Assert.True(slide.Hidden));
                     // The layout's footer placeholder is on each slide too; the slide's own text box tells them apart.
                     string[] texts = presentation.Slides.Select(slide => Assert.Single(slide.TextBoxes, box => !box.IsPlaceholder).Text).ToArray();
                     Assert.Equal(retention == PowerPointTemplateSlideRetention.Selected
                         ? new[] { "Source slide 1", "Source slide 3" }
                         : new[] { "Source slide 1", "Source slide 2", "Source slide 3" }, texts);
+                    presentation.Save();
                 }
 
                 Assert.Equal(sourceBytes, File.ReadAllBytes(sourcePath));
@@ -448,7 +449,7 @@ namespace OfficeIMO.Tests {
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
-        public void CreateFromTemplate_DoesNotExposeCopiedTemplateWhenRetentionValidationFails(bool useTemplateSubtype) {
+        public void CreateFromTemplate_RejectsMissingSlideIndexesWithoutWritingOutput(bool useTemplateSubtype) {
             string templatePath = CreateTemplatePresentation();
             string potx = TempPath(".potx");
             string outputPath = TempPath(".pptx");
@@ -457,19 +458,16 @@ namespace OfficeIMO.Tests {
                     File.Copy(templatePath, potx);
                     ChangeTemplateDocumentTypeThroughSdk(potx, PresentationDocumentType.Template);
                 }
-                var options = new PowerPointTemplateCreationOptions {
-                    SlideRetention = PowerPointTemplateSlideRetention.Selected
+                var options = new PowerPointCreateOptions {
+                    Template = useTemplateSubtype ? potx : templatePath,
+                    TemplateSlides = PowerPointTemplateSlideRetention.Selected
                 };
-                options.SourceSlideIndexes.Add(99);
+                options.TemplateSlideIndexes.Add(99);
 
                 Assert.Throws<ArgumentOutOfRangeException>(() =>
-                    PowerPointTemplate.CreateDocument(useTemplateSubtype ? potx : templatePath, outputPath, options));
+                    PowerPointDocument.Create(outputPath, options));
 
                 Assert.False(File.Exists(outputPath));
-                string directory = Path.GetDirectoryName(outputPath)!;
-                string prefix = "." + Path.GetFileNameWithoutExtension(outputPath) + ".";
-                Assert.DoesNotContain(Directory.EnumerateFiles(directory), path =>
-                    Path.GetFileName(path).StartsWith(prefix, StringComparison.Ordinal));
             } finally {
                 Delete(templatePath, potx, outputPath);
             }
@@ -497,7 +495,7 @@ namespace OfficeIMO.Tests {
                 if (carrierCase is "invalid content type catalog" or "invalid media type" or "discarded Strict slide") {
                     Exception expectedError = Assert.ThrowsAny<Exception>(() => ChangeTemplateDocumentTypeThroughSdk(sdkCopy, PresentationDocumentType.Presentation));
                     Type expectedType = carrierCase == "invalid media type" ? typeof(InvalidDataException) : expectedError.GetType();
-                    Assert.IsType(expectedType, Record.Exception(() => PowerPointTemplate.CreateDocument(sourcePotx, outputPath).Dispose()));
+                    Assert.IsType(expectedType, Record.Exception(() => PowerPointDocument.Create(outputPath, new PowerPointCreateOptions { Template = sourcePotx, TemplateSlides = PowerPointTemplateSlideRetention.None }).Dispose()));
                     Assert.False(File.Exists(outputPath));
                     return;
                 }
@@ -507,13 +505,14 @@ namespace OfficeIMO.Tests {
                     if (!retainAll) reference.ClearSlides();
                     reference.Save();
                 }
-                var options = new PowerPointTemplateCreationOptions {
-                    SlideRetention = retainAll ? PowerPointTemplateSlideRetention.All : PowerPointTemplateSlideRetention.None
+                var options = new PowerPointCreateOptions {
+                    Template = sourcePotx,
+                    TemplateSlides = retainAll ? PowerPointTemplateSlideRetention.All : PowerPointTemplateSlideRetention.None
                 };
 
-                using (PowerPointDocument presentation = PowerPointTemplate.CreateDocument(sourcePotx,
-                           outputPath, options)) {
+                using (PowerPointDocument presentation = PowerPointDocument.Create(outputPath, options)) {
                     Assert.Equal(retainAll ? 3 : 0, presentation.Slides.Count);
+                    presentation.Save();
                     using (var expected = OfficeOpcPackage.Open(File.OpenRead(sdkCopy)))
                     using (var actual = OfficeOpcPackage.Open(File.OpenRead(outputPath))) {
                         OfficeOpcRelationship expectedMain = Assert.Single(expected.GetRelationships(null),
@@ -578,12 +577,12 @@ namespace OfficeIMO.Tests {
                     ChangeTemplateDocumentTypeThroughSdk(reference, PresentationDocumentType.Presentation));
                 byte[] existingDestination = File.ReadAllBytes(templatePath);
                 File.WriteAllBytes(outputPath, existingDestination);
-                var options = new PowerPointTemplateCreationOptions {
-                    SlideRetention = PowerPointTemplateSlideRetention.Selected,
-                    Overwrite = true
+                var options = new PowerPointCreateOptions {
+                    Template = potx,
+                    TemplateSlides = PowerPointTemplateSlideRetention.Selected
                 };
-                options.SourceSlideIndexes.Add(1);
-                Assert.IsType(expected.GetType(), Record.Exception(() => PowerPointTemplate.CreateDocument(potx, outputPath, options).Dispose()));
+                options.TemplateSlideIndexes.Add(1);
+                Assert.IsType(expected.GetType(), Record.Exception(() => PowerPointDocument.Create(outputPath, options).Dispose()));
                 Assert.Equal(existingDestination, File.ReadAllBytes(outputPath));
             } finally {
                 Delete(templatePath, potx, reference, outputPath);
@@ -680,8 +679,8 @@ namespace OfficeIMO.Tests {
                     new PowerPointProcessStep("Deliver", "Ship with evidence.")
                 });
 
-                using (PowerPointDocument presentation = PowerPointTemplate.CreateDocument(templatePath,
-                           outputPath)) {
+                using (PowerPointDocument presentation = PowerPointDocument.Create(outputPath,
+                           new PowerPointCreateOptions { Template = templatePath, TemplateSlides = PowerPointTemplateSlideRetention.None })) {
                     PowerPointDeckComposer deck = presentation.UseTemplateDesigner(inventory, map,
                         "template-render", "delivery plan");
                     PowerPointSlide rendered = Assert.Single(deck.AddSlides(plan));
@@ -708,11 +707,11 @@ namespace OfficeIMO.Tests {
             string outputPath = TempPath(".pptx");
             try {
                 PowerPointTemplateInventory source = PowerPointTemplate.Inspect(fixturePath);
-                var options = new PowerPointTemplateCreationOptions {
-                    SlideRetention = PowerPointTemplateSlideRetention.All
+                var options = new PowerPointCreateOptions {
+                    Template = fixturePath,
+                    TemplateSlides = PowerPointTemplateSlideRetention.All
                 };
-                using (PowerPointDocument copied = PowerPointTemplate.CreateDocument(fixturePath,
-                           outputPath, options)) {
+                using (PowerPointDocument copied = PowerPointDocument.Create(outputPath, options)) {
                     PowerPointTemplateInventory result = PowerPointTemplate.Inspect(copied);
                     Assert.Equal(source.SourceSlideCount, result.SourceSlideCount);
                     Assert.Equal(source.Masters.Count, result.Masters.Count);

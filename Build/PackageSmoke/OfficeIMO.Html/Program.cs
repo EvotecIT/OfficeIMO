@@ -83,7 +83,7 @@ if (!galleryResult.IsReadOnly || !galleryResult.Diagnostics.IsReadOnly) {
     throw new InvalidOperationException("The packed gallery-result snapshot is not frozen.");
 }
 
-var parsed = HtmlDocumentEngine.Default.ParseDocument("<!DOCTYPE odd@name><h1 id='title'>Original</h1>");
+var parsed = HtmlConversionDocument.Parse("<!DOCTYPE odd@name><h1 id='title'>Original</h1>").Document;
 var changed = parsed.Edit(edit => {
     var title = edit.QuerySelector("#title")!;
     title.TextContent = "Packed edit";

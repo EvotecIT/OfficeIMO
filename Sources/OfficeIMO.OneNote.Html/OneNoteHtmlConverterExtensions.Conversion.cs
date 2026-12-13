@@ -4,23 +4,27 @@ using OfficeIMO.Html;
 namespace OfficeIMO.OneNote.Html;
 
 public static partial class OneNoteHtmlConverterExtensions {
-    /// <summary>Converts a section to semantic HTML through the shared Markdown model.</summary>
+    /// <summary>Converts a section to HTML, as a reading-order document or as drawn pages.</summary>
     public static string ToHtml(this OneNoteSection section, OneNoteHtmlExportOptions? options = null, CancellationToken cancellationToken = default) =>
         section.ToHtml(options, out _, cancellationToken);
 
-    /// <summary>Converts a section to semantic HTML through the shared Markdown model and returns the completed conversion report.</summary>
+    /// <summary>Converts a section to HTML, as a reading-order document or as drawn pages and returns the completed conversion report.</summary>
     public static string ToHtml(this OneNoteSection section, OneNoteHtmlExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(section);
         cancellationToken.ThrowIfCancellationRequested();
         OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options);
+        if (effective.Mode == OneNoteHtmlProjectionMode.VisualPages) {
+            string pages = OneNoteVisualHtmlRenderer.Render(section.Name, OneNotePageTraversal.Flatten(section), effective, out OfficeConversionReport rendering);
+            return OfficeConversionOutput.CompleteText(pages, rendering, effective, null, out report);
+        }
         HtmlTextConversionResult result = section.ConvertToHtmlWithEvidence(effective);
         string value = result.RequireValue();
         OfficeConversionReport source = HtmlConversionEvidence.CreateReport("OneNote", "Html", result.Report.NativeDiagnostics);
         return OfficeConversionOutput.CompleteText(value, source, effective, null, out report);
     }
 
-    /// <summary>Converts a section to semantic HTML through the shared Markdown model, returning the value and report together.</summary>
+    /// <summary>Converts a section to HTML, as a reading-order document or as drawn pages, returning the value and report together.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
     public static Task<OfficeConversionResult<string>> ToHtmlAsync(this OneNoteSection section, OneNoteHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -68,23 +72,27 @@ public static partial class OneNoteHtmlConverterExtensions {
         return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Converts a notebook to semantic HTML through the shared Markdown model.</summary>
+    /// <summary>Converts a notebook to HTML, as a reading-order document or as drawn pages.</summary>
     public static string ToHtml(this OneNoteNotebook notebook, OneNoteHtmlExportOptions? options = null, CancellationToken cancellationToken = default) =>
         notebook.ToHtml(options, out _, cancellationToken);
 
-    /// <summary>Converts a notebook to semantic HTML through the shared Markdown model and returns the completed conversion report.</summary>
+    /// <summary>Converts a notebook to HTML, as a reading-order document or as drawn pages and returns the completed conversion report.</summary>
     public static string ToHtml(this OneNoteNotebook notebook, OneNoteHtmlExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(notebook);
         cancellationToken.ThrowIfCancellationRequested();
         OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options);
+        if (effective.Mode == OneNoteHtmlProjectionMode.VisualPages) {
+            string pages = OneNoteVisualHtmlRenderer.Render(notebook.Name, OneNotePageTraversal.Flatten(notebook), effective, out OfficeConversionReport rendering);
+            return OfficeConversionOutput.CompleteText(pages, rendering, effective, null, out report);
+        }
         HtmlTextConversionResult result = notebook.ConvertToHtmlWithEvidence(effective);
         string value = result.RequireValue();
         OfficeConversionReport source = HtmlConversionEvidence.CreateReport("OneNote", "Html", result.Report.NativeDiagnostics);
         return OfficeConversionOutput.CompleteText(value, source, effective, null, out report);
     }
 
-    /// <summary>Converts a notebook to semantic HTML through the shared Markdown model, returning the value and report together.</summary>
+    /// <summary>Converts a notebook to HTML, as a reading-order document or as drawn pages, returning the value and report together.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
     public static Task<OfficeConversionResult<string>> ToHtmlAsync(this OneNoteNotebook notebook, OneNoteHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {

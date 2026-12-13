@@ -23,7 +23,7 @@ internal static class Retrospective {
 
         PowerPointDesignBrief brief = PowerPointDesignBrief
             .FromBrand(OfficeTheme.Modern.Palette.Accent1.ToRgbHex(), "document", "team retrospective")
-            .WithIdentity(eyebrow: "Delivery team");
+            .Identity(eyebrow: "Delivery team");
         PowerPointCompositionOptions options = PowerPointCompositionOptions.FromDesign(brief.CreateDesign());
         options.ApplyTheme = false;
 

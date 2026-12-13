@@ -9,89 +9,41 @@ namespace OfficeIMO.PowerPoint {
         All,
         /// <summary>Remove every source slide while preserving masters, layouts, theme, and assets.</summary>
         None,
-        /// <summary>Keep only zero-based indexes listed in <see cref="PowerPointTemplateCreationOptions.SourceSlideIndexes"/>.</summary>
+        /// <summary>Keep only zero-based indexes listed in <see cref="PowerPointCreateOptions.TemplateSlideIndexes"/>.</summary>
         Selected
-    }
-
-    /// <summary>Options for creating an editable presentation from a `.pptx` or `.potx` template.</summary>
-    [PowerForge.Fluent.Fluent]
-    public sealed class PowerPointTemplateCreationOptions {
-        /// <summary>Source-slide retention policy.</summary>
-        public PowerPointTemplateSlideRetention SlideRetention { get; set; } =
-            PowerPointTemplateSlideRetention.None;
-
-        /// <summary>Zero-based source slide indexes used when <see cref="SlideRetention"/> is Selected.</summary>
-        public ISet<int> SourceSlideIndexes { get; } = new HashSet<int>();
-
-        /// <summary>Marks retained source slides hidden, useful for reference or appendix templates.</summary>
-        public bool HideRetainedSourceSlides { get; set; }
-
-        /// <summary>Allows replacing an existing output file.</summary>
-        public bool Overwrite { get; set; }
     }
 
     public sealed partial class PowerPointDocument {
         /// <summary>
-        ///     Copies a `.pptx` or `.potx` template into a new editable `.pptx`, preserving its masters,
-        ///     layouts, theme, relationships, and assets while applying an explicit source-slide policy.
+        ///     Loads the template of a new presentation, preserving its masters, layouts, theme, relationships, and assets
+        ///     while applying the requested source-slide policy. A `.potx` becomes a presentation for a `.pptx` destination.
         /// </summary>
-        internal static PowerPointDocument CreateFromTemplate(string templatePath, string outputPath,
-            PowerPointTemplateCreationOptions? options = null) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(templatePath);
-            ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
-
-            string source = Path.GetFullPath(templatePath);
-            string destination = Path.GetFullPath(outputPath);
-            if (!File.Exists(source)) {
-                throw new FileNotFoundException("PowerPoint template was not found.", source);
-            }
-            string sourceExtension = Path.GetExtension(source);
-            if (!string.Equals(sourceExtension, ".pptx", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(sourceExtension, ".potx", StringComparison.OrdinalIgnoreCase)) {
-                throw new NotSupportedException("Template input must be a .pptx or .potx file.");
-            }
-            if (!string.Equals(Path.GetExtension(destination), ".pptx", StringComparison.OrdinalIgnoreCase)) {
-                throw new ArgumentException("Template output must use the .pptx extension.", nameof(outputPath));
-            }
-            if (string.Equals(source, destination, StringComparison.OrdinalIgnoreCase)) {
-                throw new InvalidOperationException("Template source and output paths must be different.");
+        private static PowerPointDocument LoadTemplate(PowerPointCreateOptions options, string? destination) {
+            string source = options.Template!;
+            ArgumentException.ThrowIfNullOrWhiteSpace(source);
+            if (options.TemplateSlides is < PowerPointTemplateSlideRetention.All or > PowerPointTemplateSlideRetention.Selected)
+                throw new ArgumentOutOfRangeException(nameof(options), options.TemplateSlides, "Choose a supported template slide policy.");
+            bool convertsTemplate = string.Equals(Path.GetExtension(source), ".potx", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(Path.GetExtension(destination), ".pptx", StringComparison.OrdinalIgnoreCase);
+            if (convertsTemplate && TryCreateOwnedTemplate(source, options, out byte[] converted)) {
+                return Load(new MemoryStream(converted, writable: false));
             }
 
-            PowerPointTemplateCreationOptions resolved = options ?? new PowerPointTemplateCreationOptions();
-            OfficeFileCommit.EnsureTargetDirectory(destination);
-            string stagingPath = OfficeFileCommit.CreateStagingPath(destination);
+            PowerPointDocument presentation = convertsTemplate
+                ? Load(new MemoryStream(ConvertTemplateToPresentation(source), writable: false))
+                : Load(source);
             try {
-                bool isTemplate = string.Equals(sourceExtension, ".potx", StringComparison.OrdinalIgnoreCase);
-                if (!isTemplate || !TryCreateOwnedTemplate(source, stagingPath, resolved)) {
-                    if (isTemplate) {
-                        CopyTemplateAsPresentation(source, stagingPath);
-                    } else {
-                        File.Copy(source, stagingPath, overwrite: false);
-                    }
-
-                    using PowerPointDocument presentation = Load(stagingPath);
-                    presentation.ApplyTemplateSlideRetention(resolved);
-                    presentation.Save();
-                }
-
-                OfficeFileCommit.CommitTemporaryFile(
-                    stagingPath,
-                    destination,
-                    resolved.Overwrite
-                        ? OfficeFileCommit.ConflictPolicy.Replace
-                        : OfficeFileCommit.ConflictPolicy.FailIfExists);
-                stagingPath = string.Empty;
-                return Load(destination);
-            } finally {
-                OfficeFileCommit.DeleteIfExists(stagingPath);
+                presentation.ApplyTemplateSlideRetention(options);
+                return presentation;
+            } catch {
+                presentation._discardChangesOnDispose = true;
+                presentation.Dispose();
+                throw;
             }
         }
 
-        private static bool TryCreateOwnedTemplate(string inputPath, string stagingPath, PowerPointTemplateCreationOptions options) {
-            if (options.SlideRetention is not (PowerPointTemplateSlideRetention.None or PowerPointTemplateSlideRetention.All
-                    or PowerPointTemplateSlideRetention.Selected)
-                || new FileInfo(inputPath).IsReadOnly) return false;
-            byte[] converted;
+        private static bool TryCreateOwnedTemplate(string inputPath, PowerPointCreateOptions options, out byte[] converted) {
+            converted = Array.Empty<byte>();
             try {
                 using Stream source = File.OpenRead(inputPath);
                 if (source.Length > PowerPointLoadOptions.DefaultMaxInputBytes) return false;
@@ -101,10 +53,10 @@ namespace OfficeIMO.PowerPoint {
                     template._loadedPackage is not { HasDuplicateContentTypes: false } package ||
                     package.GetRelationships(null).Any(edge => edge.IsExternal) || template.EditablePackage is not { } editable ||
                     !CanProjectTemplateContentTypes(editable)) return false;
-                int selectedCount = options.SourceSlideIndexes.Count;
-                bool clearsSlides = options.SlideRetention == PowerPointTemplateSlideRetention.None ||
-                    options.SlideRetention == PowerPointTemplateSlideRetention.Selected && selectedCount == 0;
-                bool removesSelection = options.SlideRetention == PowerPointTemplateSlideRetention.Selected &&
+                int selectedCount = options.TemplateSlideIndexes.Count;
+                bool clearsSlides = options.TemplateSlides == PowerPointTemplateSlideRetention.None ||
+                    options.TemplateSlides == PowerPointTemplateSlideRetention.Selected && selectedCount == 0;
+                bool removesSelection = options.TemplateSlides == PowerPointTemplateSlideRetention.Selected &&
                     selectedCount > 0 && selectedCount < template.Slides.Count;
                 if (clearsSlides || removesSelection) {
                     if (package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType) is not { } main) return false;
@@ -119,8 +71,6 @@ namespace OfficeIMO.PowerPoint {
             } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException or FormatException or NotSupportedException or OverflowException) {
                 return false;
             }
-            using Stream output = File.Open(stagingPath, FileMode.CreateNew);
-            output.Write(converted, 0, converted.Length);
             return true;
         }
 
@@ -160,27 +110,27 @@ namespace OfficeIMO.PowerPoint {
             return AddSlide(layout.MasterIndex, layout.LayoutIndex);
         }
 
-        private bool ApplyTemplateSlideRetention(PowerPointTemplateCreationOptions options, bool ownedOnly = false) {
-            if (options.SlideRetention == PowerPointTemplateSlideRetention.None) {
+        private bool ApplyTemplateSlideRetention(PowerPointCreateOptions options, bool ownedOnly = false) {
+            if (options.TemplateSlides == PowerPointTemplateSlideRetention.None) {
                 return ClearTemplateSlides(ownedOnly);
             }
 
-            if (options.SlideRetention == PowerPointTemplateSlideRetention.Selected) {
+            if (options.TemplateSlides == PowerPointTemplateSlideRetention.Selected) {
                 int originalCount = Slides.Count;
-                foreach (int index in options.SourceSlideIndexes) {
+                foreach (int index in options.TemplateSlideIndexes) {
                     if (index < 0 || index >= originalCount) {
                         if (ownedOnly) return false;
-                        throw new ArgumentOutOfRangeException(nameof(options.SourceSlideIndexes),
+                        throw new ArgumentOutOfRangeException(nameof(options.TemplateSlideIndexes),
                             "Selected source slide index " + index + " is outside the template slide range.");
                     }
                 }
 
-                if (options.SourceSlideIndexes.Count == 0) {
+                if (options.TemplateSlideIndexes.Count == 0) {
                     return ClearTemplateSlides(ownedOnly);
                 }
 
                 for (int slideIndex = originalCount - 1; slideIndex >= 0; slideIndex--) {
-                    if (options.SourceSlideIndexes.Contains(slideIndex)) continue;
+                    if (options.TemplateSlideIndexes.Contains(slideIndex)) continue;
                     if (ownedOnly) {
                         if (!TryRemovePackageSlide(slideIndex)) return false;
                     } else {
@@ -189,7 +139,7 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
-            if (options.HideRetainedSourceSlides) {
+            if (options.HideTemplateSlides) {
                 IReadOnlyList<PowerPointSlide>? slides = ownedOnly ? GetPackageSlides() : Slides;
                 if (slides == null) return false;
                 for (int slideIndex = 0; slideIndex < slides.Count; slideIndex++) {
