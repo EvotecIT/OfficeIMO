@@ -141,13 +141,13 @@ public sealed partial class ProvenanceWorkbenchViewModel : ObservableObject, IDi
             else if (!result.Succeeded) _review = null;
             Status = result.Summary; InputHash = result.InputSha256 ?? ""; OutputHash = result.OutputSha256 ?? "";
             OutputPath = result.OutputPath ?? ""; ReportPath = "";
-            ProvenanceResultDto document = OfficeProvenanceReportSerializer.Create(result);
+            OfficeProvenanceReportDocument document = OfficeProvenanceReportSerializer.Create(result);
             Checks = F("Provenance.Checks", document.Checks.Structural, document.Checks.TextIntegrity, document.Checks.Verification, document.Checks.ProviderSignals);
             Coverage = document.CoverageNotes;
             Findings.Clear(); Changes.Clear(); Diagnostics.Clear();
             OfficeProvenanceReport? report = result.Assessment?.Structural ?? result.Inspection ?? result.After;
-            ProvenanceReportDto? transport = document.Assessment?.Structural ?? document.Inspection ?? document.After;
-            foreach (ProvenanceEvidenceDto evidence in transport?.Evidence ?? Array.Empty<ProvenanceEvidenceDto>()) {
+            OfficeProvenanceReportDocument.InspectionReport? transport = document.Assessment?.Structural ?? document.Inspection ?? document.After;
+            foreach (OfficeProvenanceReportDocument.EvidenceItem evidence in transport?.Evidence ?? Array.Empty<OfficeProvenanceReportDocument.EvidenceItem>()) {
                 if (evidence.Manifest is { } manifest) Credentials.Add(new ProvenanceCredentialViewModel(evidence.Location, manifest));
             }
             OnPropertyChanged(nameof(HasCredentials));
@@ -166,7 +166,7 @@ public sealed partial class ProvenanceWorkbenchViewModel : ObservableObject, IDi
                 foreach (string finding in signal.Findings) Findings.Add(finding);
             }
             foreach (OfficeProvenanceChange change in result.Changes) Changes.Add(F("Provenance.Change", change.Carrier, change.Location, change.RemovedBytes));
-            foreach (OfficeWorkflowDiagnostic diagnostic in result.Diagnostics) Diagnostics.Add($"{diagnostic.Severity}: {diagnostic.Message}");
+            foreach (OfficeDiagnostic diagnostic in result.Diagnostics) Diagnostics.Add($"{diagnostic.Severity}: {diagnostic.Message}");
             foreach (string diagnostic in report?.Diagnostics ?? Array.Empty<string>()) Diagnostics.Add(diagnostic);
         } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
             string message = L(remove && ownerStarted ? "Provenance.Status.CancelledCheckOutput" : "Provenance.Status.Cancelled");

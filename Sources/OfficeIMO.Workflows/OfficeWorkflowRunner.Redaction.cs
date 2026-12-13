@@ -19,9 +19,9 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         try {
             prepared = await PrepareRedactionAsync(executionRequest, progress, cancellationToken).ConfigureAwait(false);
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
-            return FailedRedactionResult(executionRequest, OfficeWorkflowStatus.Cancelled, "Redaction workflow cancelled.", "Cancelled", OfficeWorkflowDiagnosticSeverity.Information);
+            return FailedRedactionResult(executionRequest, OfficeWorkflowStatus.Cancelled, "Redaction workflow cancelled.", "Cancelled", OfficeDiagnosticSeverity.Information);
         } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
-            return FailedRedactionResult(executionRequest, OfficeWorkflowStatus.Failed, "Redaction workflow failed.", "RedactionWorkflowFailed", OfficeWorkflowDiagnosticSeverity.Error, exception);
+            return FailedRedactionResult(executionRequest, OfficeWorkflowStatus.Failed, "Redaction workflow failed.", "RedactionWorkflowFailed", OfficeDiagnosticSeverity.Error, exception);
         }
 
         try {
@@ -30,11 +30,11 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
             Report(progress, executionRequest.Id, "complete", prepared.Result.Summary, 1D);
             return prepared.Result;
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
-            return FailedRedactionResult(executionRequest, OfficeWorkflowStatus.Cancelled, "Redaction workflow cancelled before publication.", "Cancelled", OfficeWorkflowDiagnosticSeverity.Information);
+            return FailedRedactionResult(executionRequest, OfficeWorkflowStatus.Cancelled, "Redaction workflow cancelled before publication.", "Cancelled", OfficeDiagnosticSeverity.Information);
         } catch (RedactionBackupCleanupException exception) {
             return MarkPublishedWithCleanupFailure(prepared.Result, exception);
         } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
-            return FailedRedactionResult(executionRequest, OfficeWorkflowStatus.Failed, "Redaction publication failed.", "RedactionPublicationFailed", OfficeWorkflowDiagnosticSeverity.Error, exception);
+            return FailedRedactionResult(executionRequest, OfficeWorkflowStatus.Failed, "Redaction publication failed.", "RedactionPublicationFailed", OfficeDiagnosticSeverity.Error, exception);
         }
     }
 
@@ -120,8 +120,8 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         if (errors.Any(static error => error is not null)) {
             PdfRedactionWorkflowResult[] results = batch.Select((request, index) => prepared[index]?.Result ??
                 (errors[index] is OperationCanceledException && cancellationToken.IsCancellationRequested
-                    ? FailedRedactionResult(request, OfficeWorkflowStatus.Cancelled, "Redaction batch cancelled before publication.", "Cancelled", OfficeWorkflowDiagnosticSeverity.Information)
-                    : FailedRedactionResult(request, OfficeWorkflowStatus.Failed, "Redaction batch preparation failed.", "RedactionWorkflowFailed", OfficeWorkflowDiagnosticSeverity.Error, errors[index]))).ToArray();
+                    ? FailedRedactionResult(request, OfficeWorkflowStatus.Cancelled, "Redaction batch cancelled before publication.", "Cancelled", OfficeDiagnosticSeverity.Information)
+                    : FailedRedactionResult(request, OfficeWorkflowStatus.Failed, "Redaction batch preparation failed.", "RedactionWorkflowFailed", OfficeDiagnosticSeverity.Error, errors[index]))).ToArray();
             OfficeWorkflowStatus status = cancellationToken.IsCancellationRequested ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed;
             for (int index = 0; index < results.Length; index++) {
                 if (prepared[index] is not null) results[index] = MarkNotPublished(prepared[index]!.Result, status, "No artifact was published because the atomic batch did not complete.");
@@ -330,7 +330,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
     private static async Task<CandidatePlan> BuildCandidatePlanAsync(PdfDocument document, PdfRedactionWorkflowRequest request, string sourceSha, CancellationToken cancellationToken) {
         var candidateAreaSets = new List<IReadOnlyList<PdfRedactionArea>>();
         var origins = new List<CandidateOrigin>();
-        var diagnostics = new List<OfficeWorkflowDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         bool ocrUsed = false;
         void AddCandidate(IReadOnlyList<PdfRedactionArea> areas, CandidateOrigin origin) {
             if (candidateAreaSets.Count >= request.Limits.MaximumCandidates) throw new RedactionWorkflowException($"Candidate discovery exceeded the configured {request.Limits.MaximumCandidates}-candidate limit.");
@@ -376,7 +376,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
                     new CandidateOrigin("ocr", rule.Name, rule.ContentScope, rule.AppearanceMode, candidate.MinimumConfidence, safeProvider, FingerprintEvidenceIdentifier(candidate.Model), FingerprintEvidenceIdentifier(candidate.Language)));
             }
             ocrUsed = true;
-            diagnostics.Add(new OfficeWorkflowDiagnostic("OcrCandidateDiscovery", $"OCR contributed {ocr.Candidates.Count} privacy-safe candidate(s) for rule '{rule.Name}'.", details: new Dictionary<string, string> { ["provider"] = safeProvider, ["rule"] = rule.Name, ["candidateCount"] = ocr.Candidates.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
+            diagnostics.Add(WorkflowDiagnostics.Create("OcrCandidateDiscovery", $"OCR contributed {ocr.Candidates.Count} privacy-safe candidate(s) for rule '{rule.Name}'.", details: new Dictionary<string, string> { ["provider"] = safeProvider, ["rule"] = rule.Name, ["candidateCount"] = ocr.Candidates.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
         }
 
         foreach (PdfRedactionRecipeRegion region in request.Recipe.Regions) {
@@ -647,9 +647,9 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         return new PreparedRedactionResult(result, files);
     }
 
-    private static PdfRedactionWorkflowResult FailedRedactionResult(PdfRedactionWorkflowRequest request, OfficeWorkflowStatus status, string summary, string code, OfficeWorkflowDiagnosticSeverity severity, Exception? exception = null) =>
+    private static PdfRedactionWorkflowResult FailedRedactionResult(PdfRedactionWorkflowRequest request, OfficeWorkflowStatus status, string summary, string code, OfficeDiagnosticSeverity severity, Exception? exception = null) =>
         new(request.Id, request.Mode, status, summary, string.Empty, string.Empty, Array.Empty<PdfRedactionWorkflowCandidate>(), null, null, null,
-            new[] { new OfficeWorkflowDiagnostic(code, SafeFailureMessage(exception, summary), severity, "redaction", exception is null ? null : new Dictionary<string, string> { ["exceptionType"] = exception.GetType().Name }) });
+            new[] { WorkflowDiagnostics.Create(code, SafeFailureMessage(exception, summary), severity, "redaction", exception is null ? null : new Dictionary<string, string> { ["exceptionType"] = exception.GetType().Name }) });
 
     private static string SafeFailureMessage(Exception? exception, string fallback) => exception switch {
         null => fallback,
@@ -719,8 +719,8 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
 
     private static PdfRedactionWorkflowResult MarkNotPublished(PdfRedactionWorkflowResult result, OfficeWorkflowStatus status, string summary, Exception? exception = null) {
         var diagnostics = result.Diagnostics.Concat(new[] {
-            new OfficeWorkflowDiagnostic("RedactionBatchNotPublished", SafeFailureMessage(exception, summary),
-                status == OfficeWorkflowStatus.Cancelled ? OfficeWorkflowDiagnosticSeverity.Information : OfficeWorkflowDiagnosticSeverity.Error,
+            WorkflowDiagnostics.Create("RedactionBatchNotPublished", SafeFailureMessage(exception, summary),
+                status == OfficeWorkflowStatus.Cancelled ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Error,
                 "redaction",
                 exception is null ? null : new Dictionary<string, string> { ["exceptionType"] = exception.GetType().Name })
         }).ToArray();
@@ -730,7 +730,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
     private static PdfRedactionWorkflowResult MarkPublishedWithCleanupFailure(PdfRedactionWorkflowResult result, Exception exception) {
         const string summary = "The artifact was published, but prior-destination rollback data could not be removed. Host cleanup is required.";
         var diagnostics = result.Diagnostics.Concat(new[] {
-            new OfficeWorkflowDiagnostic("RedactionRollbackCleanupFailed", SafeFailureMessage(exception, summary), OfficeWorkflowDiagnosticSeverity.Error, "redaction",
+            WorkflowDiagnostics.Create("RedactionRollbackCleanupFailed", SafeFailureMessage(exception, summary), OfficeDiagnosticSeverity.Error, "redaction",
                 new Dictionary<string, string> { ["exceptionType"] = exception.GetType().Name })
         }).ToArray();
         return new PdfRedactionWorkflowResult(result.RequestId, result.Mode, OfficeWorkflowStatus.Failed, summary, result.SourceSha256, result.RecipeSha256, result.Candidates, result.OutputPath, result.EvidencePath, result.Evidence, diagnostics);
@@ -842,7 +842,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
             : base($"{failures.Count} rollback file(s) could not be removed after publication.", failures.FirstOrDefault()) { }
     }
 
-    private sealed record CandidatePlan(IReadOnlyList<IReadOnlyList<PdfRedactionArea>> CandidateAreas, IReadOnlyList<PdfRedactionWorkflowCandidate> Candidates, IReadOnlyList<OfficeWorkflowDiagnostic> Diagnostics, bool OcrUsed) {
+    private sealed record CandidatePlan(IReadOnlyList<IReadOnlyList<PdfRedactionArea>> CandidateAreas, IReadOnlyList<PdfRedactionWorkflowCandidate> Candidates, IReadOnlyList<OfficeDiagnostic> Diagnostics, bool OcrUsed) {
         internal int AreaCount => CandidateAreas.Sum(static areas => areas.Count);
     }
     private sealed record PreparedFile(string Path, byte[] Bytes, string? PublicationPath = null);

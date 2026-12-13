@@ -38,7 +38,7 @@ public sealed partial class OfficeWorkflowRunner {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(request);
         var stopwatch = Stopwatch.StartNew();
-        var diagnostics = new List<OfficeWorkflowDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         string? stagingPath = null;
         string? providerStagingDirectory = null;
         string? extractionRoot = null;
@@ -136,7 +136,7 @@ public sealed partial class OfficeWorkflowRunner {
             PdfDocumentInfo info = reopened.Inspect(validated.OutputPdfLoadOptions, cancellationToken);
             pageCount = info.PageCount;
             if (pageCount < 1) throw new InvalidOperationException("The assembled PDF has no pages.");
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "AssemblyReopened",
                 "The staged PDF was reopened through OfficeIMO.Pdf before publication.",
                 stage: "validate-output",
@@ -187,10 +187,10 @@ public sealed partial class OfficeWorkflowRunner {
             ReportInputStagingCleanupFailure(error, diagnostics);
             inputs.Cleanup(diagnostics);
             CleanupAssemblyExtraction(ref extractionRoot, diagnostics);
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "Cancelled",
                 "PDF assembly was cancelled before publication.",
-                OfficeWorkflowDiagnosticSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 "cancel"));
             return new PdfAssemblyResult(
                 validated?.Id ?? request.Id,
@@ -212,10 +212,10 @@ public sealed partial class OfficeWorkflowRunner {
             CleanupAssemblyExtraction(ref extractionRoot, diagnostics);
             if (ex is WorkflowConversionFailureException { DiagnosticsAdded: false } conversionFailure)
                 AddConversionDiagnostics(conversionFailure.Evidence, diagnostics, conversionFailure.ImportDiagnosticSources);
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "PdfAssemblyFailed",
                 ex.Message,
-                OfficeWorkflowDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 GetDiagnosticStage(failureStage),
                 new Dictionary<string, string>(StringComparer.Ordinal) { ["exceptionType"] = failure.GetType().Name }));
             return new PdfAssemblyResult(
@@ -238,16 +238,16 @@ public sealed partial class OfficeWorkflowRunner {
         }
     }
 
-    private static void CleanupAssemblyExtraction(ref string? path, List<OfficeWorkflowDiagnostic> diagnostics) {
+    private static void CleanupAssemblyExtraction(ref string? path, List<OfficeDiagnostic> diagnostics) {
         if (path is null) return;
         string ownedPath = path;
         path = null;
         try { Directory.Delete(ownedPath, recursive: true); }
         catch (DirectoryNotFoundException) when (!File.Exists(ownedPath)) { }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) {
-            diagnostics.Add(new OfficeWorkflowDiagnostic("InputStagingCleanupFailed",
+            diagnostics.Add(WorkflowDiagnostics.Create("InputStagingCleanupFailed",
                 "Private assembly inputs could not be removed: " + error.Message,
-                OfficeWorkflowDiagnosticSeverity.Warning, "cleanup"));
+                OfficeDiagnosticSeverity.Warning, "cleanup"));
         }
     }
 
@@ -312,7 +312,7 @@ public sealed partial class OfficeWorkflowRunner {
     private static IReadOnlyList<AssemblySource> ExpandAssemblySources(
         ValidatedAssemblyRequest request,
         string extractionRoot,
-        List<OfficeWorkflowDiagnostic> diagnostics,
+        List<OfficeDiagnostic> diagnostics,
         out long inputBytes,
         CancellationToken cancellationToken) {
         var sources = new List<AssemblySource>();
@@ -520,7 +520,7 @@ public sealed partial class OfficeWorkflowRunner {
                         : source);
                 }
             }
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "ArchiveExpanded",
                 "A source archive was inventory-checked and its selected members verified.",
                 stage: "discover",
@@ -770,7 +770,7 @@ public sealed partial class OfficeWorkflowRunner {
         AssemblySource source,
         ValidatedAssemblyRequest request,
         long maximumNormalizedBytes,
-        List<OfficeWorkflowDiagnostic> diagnostics,
+        List<OfficeDiagnostic> diagnostics,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         using FileStream inputStream = OfficeWorkflowPathIdentity.OpenRegularFileForRead(
@@ -866,8 +866,8 @@ public sealed partial class OfficeWorkflowRunner {
     private static void AddAssemblySourceDiagnostic(
         AssemblySource source,
         string action,
-        ICollection<OfficeWorkflowDiagnostic> diagnostics) {
-        diagnostics.Add(new OfficeWorkflowDiagnostic(
+        ICollection<OfficeDiagnostic> diagnostics) {
+        diagnostics.Add(WorkflowDiagnostics.Create(
             "AssemblySourceNormalized",
             action + ": " + source.DisplayName,
             stage: "normalize",

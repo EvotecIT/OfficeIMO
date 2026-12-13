@@ -33,7 +33,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
         IOfficeProvenanceVerifier? provenanceVerifier,
         IEnumerable<IOfficeProvenanceSignalDetector>? provenanceSignalDetectors,
         IEnumerable<OfficeWorkflowConversionRegistration>? conversions,
-        Func<ValidatedRequest, List<OfficeWorkflowDiagnostic>, CancellationToken, OperationArtifact> execute,
+        Func<ValidatedRequest, List<OfficeDiagnostic>, CancellationToken, OperationArtifact> execute,
         bool includeBuiltInOperations) {
         (_conversions, ConversionRoutes) = SnapshotRegistrations(conversions ?? Array.Empty<OfficeWorkflowConversionRegistration>(), includeBuiltInOperations);
         _execute = execute;
@@ -52,7 +52,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(request);
         var stopwatch = Stopwatch.StartNew();
-        var diagnostics = new List<OfficeWorkflowDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         ValidatedProvenanceRequest? validated = null;
         string? stagingPath = null;
         OfficeProvenanceFileSnapshot? inputSnapshot = null;
@@ -98,7 +98,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
             inputSha256 = inputSnapshot.Sha256Hex;
             if (validated.ExpectedInputSha256 is not null && !string.Equals(inputSha256, validated.ExpectedInputSha256, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("The input changed after review. Assess it again before creating a copy.");
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 validated.Operation switch {
                     OfficeProvenanceWorkflowOperation.Inspect => "InspectionSnapshot",
                     OfficeProvenanceWorkflowOperation.Assess => "AssessmentSnapshot",
@@ -277,7 +277,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
                 stagingPath,
                 validated.Limits.MaximumOutputBytes,
                 cancellationToken);
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "ProvenanceOutputReopened",
                 "The staged artifact was reopened through its owning format API and matched the in-memory removal report.",
                 stage: "validate-output",
@@ -316,10 +316,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
                     stagedFingerprint.VerifyPublishedPath(path, validated.Limits.MaximumOutputBytes, cancellationToken);
                 },
                 backupCleanupFailed: (path, exception) => {
-                    diagnostics.Add(new OfficeWorkflowDiagnostic(
+                    diagnostics.Add(WorkflowDiagnostics.Create(
                         "ProvenanceBackupCleanupFailed",
                         "The cleaned artifact was published, but the displaced original could not be deleted and remains available for operator cleanup.",
-                        OfficeWorkflowDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "cleanup",
                         new Dictionary<string, string>(StringComparer.Ordinal) {
                             ["retainedPath"] = path,
@@ -328,7 +328,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
                 }).ConfigureAwait(false);
             TryDisposeSnapshot(ref inputSnapshot, diagnostics);
             long outputBytes = stagedFingerprint.Length;
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "AtomicPublication",
                 "The verified artifact was staged in the destination directory, identity-pinned, and atomically published.",
                 stage: "publish"));
@@ -346,12 +346,12 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
             TryDisposeSnapshot(ref inputSnapshot, diagnostics);
             bool stagingCleaned = TryCleanupStaging(ref stagingPath, diagnostics);
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "Cancelled",
                 stagingCleaned
                     ? "The provenance workflow was cancelled before publication; no staged artifact was retained."
                     : "The provenance workflow was cancelled before publication, but staging cleanup failed; the retained path is reported in diagnostics.",
-                OfficeWorkflowDiagnosticSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 "cancel"));
             return new OfficeProvenanceWorkflowResult(
                 validated?.Id ?? request.Id,
@@ -368,10 +368,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
         } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
             TryDisposeSnapshot(ref inputSnapshot, diagnostics);
             TryCleanupStaging(ref stagingPath, diagnostics);
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "ProvenanceWorkflowFailed",
                 exception.Message,
-                OfficeWorkflowDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 GetDiagnosticStage(failureStage),
                 new Dictionary<string, string>(StringComparer.Ordinal) {
                     ["exceptionType"] = exception.GetType().Name
@@ -412,16 +412,16 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
 
     private static void TryDisposeSnapshot(
         ref OfficeProvenanceFileSnapshot? snapshot,
-        ICollection<OfficeWorkflowDiagnostic> diagnostics) {
+        ICollection<OfficeDiagnostic> diagnostics) {
         if (snapshot is null) return;
         try {
             snapshot.Dispose();
             snapshot = null;
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "ProvenanceSnapshotCleanupFailed",
                 exception.Message,
-                OfficeWorkflowDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "cleanup",
                 new Dictionary<string, string>(StringComparer.Ordinal) {
                     ["exceptionType"] = exception.GetType().Name
@@ -431,7 +431,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
 
     private static bool TryCleanupStaging(
         ref string? stagingPath,
-        ICollection<OfficeWorkflowDiagnostic> diagnostics) {
+        ICollection<OfficeDiagnostic> diagnostics) {
         if (stagingPath is null) return true;
         string retainedPath = stagingPath;
         try {
@@ -440,10 +440,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
             return true;
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
             stagingPath = null;
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "ProvenanceStagingCleanupFailed",
                 $"The staged provenance artifact could not be removed; '{retainedPath}' is retained for operator cleanup.",
-                OfficeWorkflowDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "cleanup",
                 new Dictionary<string, string>(StringComparer.Ordinal) {
                     ["retainedPath"] = retainedPath,
@@ -669,7 +669,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
         long outputBytes,
         TimeSpan duration,
         string summary,
-        IReadOnlyList<OfficeWorkflowDiagnostic> diagnostics,
+        IReadOnlyList<OfficeDiagnostic> diagnostics,
         OfficeProvenanceReport? inspection = null,
         OfficeProvenanceAssessmentReport? assessment = null,
         OfficeProvenanceReport? before = null,

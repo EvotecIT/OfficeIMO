@@ -60,7 +60,7 @@ public sealed partial class PdfProtectionPreviewViewModel : ObservableObject {
         Verification = result.HealthReport is { Verified: true, After: not null } report
             ? _localizer.Format(result.Succeeded ? "Protection.Verified" : "Protection.VerifiedPrepared", report.Before.PageCount, report.After.PageCount, report.After.SizeBytes) : null;
         ErrorMessage = result.Succeeded ? null : string.Join(Environment.NewLine, result.Diagnostics
-            .Where(item => item.Severity != OfficeWorkflowDiagnosticSeverity.Information && item.Message != result.Summary)
+            .Where(item => item.Severity != OfficeDiagnosticSeverity.Information && item.Message != result.Summary)
             .Select(item => item.Message).Distinct());
         OnPropertyChanged(nameof(IsPreview)); OnPropertyChanged(nameof(CanOpenOutput)); OnPropertyChanged(nameof(CanRevealOutput));
         OpenOutputCommand.NotifyCanExecuteChanged(); RevealOutputCommand.NotifyCanExecuteChanged();

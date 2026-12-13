@@ -52,13 +52,13 @@ internal static class WorkflowOutput {
         if (!json) {
             foreach (OfficeWorkflowResult result in results) {
                 await output.WriteLineAsync((result.OutputPath ?? result.RequestId) + ": " + result.Summary).ConfigureAwait(false);
-                foreach (OfficeWorkflowDiagnostic diagnostic in result.Diagnostics)
+                foreach (OfficeDiagnostic diagnostic in result.Diagnostics)
                     await (result.Succeeded ? output : error).WriteLineAsync(diagnostic.Code + ": " + diagnostic.Message).ConfigureAwait(false);
             }
             return;
         }
         foreach (OfficeWorkflowResult result in results.Where(static result => !result.Succeeded))
-            foreach (OfficeWorkflowDiagnostic diagnostic in result.Diagnostics)
+            foreach (OfficeDiagnostic diagnostic in result.Diagnostics)
                 await error.WriteLineAsync(result.RequestId + ": " + diagnostic.Code + ": " + diagnostic.Message).ConfigureAwait(false);
         await WriteJsonAsync(output, writer => {
             writer.WriteString("schema", OptimizeImagesSchema);
@@ -462,17 +462,23 @@ internal static class WorkflowOutput {
         writer.WriteString("summary", summary);
     }
 
-    private static void WriteDiagnostics(Utf8JsonWriter writer, IReadOnlyList<OfficeWorkflowDiagnostic> diagnostics) {
+    private static void WriteDiagnostics(Utf8JsonWriter writer, IReadOnlyList<OfficeDiagnostic> diagnostics) {
         writer.WriteStartArray("diagnostics");
-        foreach (OfficeWorkflowDiagnostic diagnostic in diagnostics) {
+        foreach (OfficeDiagnostic diagnostic in diagnostics) {
             writer.WriteStartObject();
             writer.WriteString("severity", diagnostic.Severity.ToString());
             writer.WriteString("code", diagnostic.Code);
             writer.WriteString("message", diagnostic.Message);
-            if (diagnostic.Details.Count != 0) {
+            var details = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, string> detail in diagnostic.Details) if (detail.Key != "stage") details[detail.Key] = detail.Value;
+            if (diagnostic.Format is { } source) {
+                details["source"] = source;
+                details["lossKind"] = diagnostic.LossKind.ToString();
+            }
+            if (diagnostic.Location is { } location) details["location"] = location;
+            if (details.Count != 0) {
                 writer.WriteStartObject("details");
-                foreach (KeyValuePair<string, string> detail in diagnostic.Details.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
-                    writer.WriteString(detail.Key, detail.Value);
+                foreach (KeyValuePair<string, string> detail in details) writer.WriteString(detail.Key, detail.Value);
                 writer.WriteEndObject();
             }
             writer.WriteEndObject();

@@ -239,8 +239,8 @@ public sealed partial class IWorkWorkflowTests {
             Assert.Matches("^[a-f0-9]{64}$", evidence.Facts["packageContentSha256"]);
             Assert.True(int.Parse(evidence.Facts["totalRecordCount"], System.Globalization.CultureInfo.InvariantCulture) > 0);
             foreach (var finding in evidence.Diagnostics)
-                Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == finding.Code && diagnostic.Details["source"] == finding.Format
-                    && diagnostic.Details["lossKind"] == finding.LossKind.ToString());
+                Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == finding.Code && diagnostic.Format == finding.Format
+                    && diagnostic.LossKind == finding.LossKind);
         }
     }
 

@@ -49,7 +49,7 @@ public sealed class ImageOcrWorkflowReview {
 /// <summary>Terminal image OCR publication result.</summary>
 public sealed class ImageOcrWorkflowResult {
     internal ImageOcrWorkflowResult(OfficeWorkflowStatus status, string? output, string summary,
-        int characters, IReadOnlyList<OfficeWorkflowDiagnostic> diagnostics, OfficeWorkflowOutputRecovery? recovery = null) {
+        int characters, IReadOnlyList<OfficeDiagnostic> diagnostics, OfficeWorkflowOutputRecovery? recovery = null) {
         Status = status; OutputPath = output; Summary = summary; CharacterCount = characters;
         Diagnostics = Array.AsReadOnly(diagnostics.ToArray()); Recovery = recovery;
     }
@@ -62,7 +62,7 @@ public sealed class ImageOcrWorkflowResult {
     /// <summary>UTF-16 characters in the reviewed text prepared for publication.</summary>
     public int CharacterCount { get; }
     /// <summary>Recognition, publication, and cleanup diagnostics.</summary>
-    public IReadOnlyList<OfficeWorkflowDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
     /// <summary>Retained artifact when provider publication needs attention.</summary>
     public OfficeWorkflowOutputRecovery? Recovery { get; }
 }

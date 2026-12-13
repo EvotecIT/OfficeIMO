@@ -13,7 +13,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(request);
         var stopwatch = Stopwatch.StartNew();
-        var diagnostics = new List<OfficeWorkflowDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         string? stagingDirectory = null;
         long inputBytes = 0L;
         WorkflowFailureStage failureStage = WorkflowFailureStage.Validation;
@@ -91,7 +91,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
                     $"Generated images total {outputBytes:N0} bytes, above the configured {validated.Limits.MaximumOutputBytes:N0}-byte limit.");
             }
 
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "PageImagesReopened",
                 "Every staged page image was decoded and its dimensions were verified before publication.",
                 stage: "validate-output",
@@ -142,10 +142,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
                 files,
                 diagnostics);
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "Cancelled",
                 "Page export was cancelled before publication.",
-                OfficeWorkflowDiagnosticSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 "cancel"));
             return new PdfPageImageExportResult(
                 validated?.Id ?? request.Id,
@@ -161,10 +161,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
         } catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) {
             ReportInputStagingCleanupFailure(ex, diagnostics);
             IReadOnlyDictionary<string, string> details = CreateFailureDetails(ex);
-            diagnostics.Add(new OfficeWorkflowDiagnostic(
+            diagnostics.Add(WorkflowDiagnostics.Create(
                 "PageImageExportFailed",
                 ex.Message,
-                OfficeWorkflowDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 GetDiagnosticStage(failureStage),
                 details));
             return new PdfPageImageExportResult(
@@ -237,15 +237,15 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
 
     private static void AddImageDiagnostics(
         IReadOnlyList<OfficeImageExportDiagnostic> source,
-        ICollection<OfficeWorkflowDiagnostic> destination,
+        ICollection<OfficeDiagnostic> destination,
         int pageNumber) {
         foreach (OfficeImageExportDiagnostic item in source) {
-            OfficeWorkflowDiagnosticSeverity severity = item.Severity switch {
-                OfficeImageExportDiagnosticSeverity.Error => OfficeWorkflowDiagnosticSeverity.Error,
-                OfficeImageExportDiagnosticSeverity.Warning => OfficeWorkflowDiagnosticSeverity.Warning,
-                _ => OfficeWorkflowDiagnosticSeverity.Information
+            OfficeDiagnosticSeverity severity = item.Severity switch {
+                OfficeImageExportDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                OfficeImageExportDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                _ => OfficeDiagnosticSeverity.Information
             };
-            destination.Add(new OfficeWorkflowDiagnostic(
+            destination.Add(WorkflowDiagnostics.Create(
                 item.Code,
                 item.Message,
                 severity,

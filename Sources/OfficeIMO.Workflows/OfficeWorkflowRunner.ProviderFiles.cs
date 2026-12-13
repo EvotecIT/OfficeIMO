@@ -10,7 +10,7 @@ public sealed partial class OfficeWorkflowRunner {
     // Resolves the complete set without writes, then publishes and verifies each child with shared recovery.
     private static async Task<ProviderFileBatch> PublishProviderFilesAsync(IReadOnlyList<string> stagedPaths,
         OfficeWorkflowDirectoryOutput directory, long maximumOutputBytes, IOfficePublicationGuard? publicationGuard,
-        List<OfficeWorkflowDiagnostic> diagnostics, CancellationToken token) {
+        List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         var files = new List<PublishedProviderFile>();
         var recoveries = new List<OfficeWorkflowOutputRecovery>();
         var destinations = new List<OfficeWorkflowDirectoryOutputFile>();
@@ -44,8 +44,8 @@ public sealed partial class OfficeWorkflowRunner {
         } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             var status = error is OperationCanceledException && token.IsCancellationRequested
                 ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed;
-            diagnostics.Add(new("ProviderFileBatchStopped", error.Message,
-                status == OfficeWorkflowStatus.Cancelled ? OfficeWorkflowDiagnosticSeverity.Information : OfficeWorkflowDiagnosticSeverity.Error, "publish"));
+            diagnostics.Add(WorkflowDiagnostics.Create("ProviderFileBatchStopped", error.Message,
+                status == OfficeWorkflowStatus.Cancelled ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Error, "publish"));
             return new(status, error.Message, files, recoveries);
         }
     }

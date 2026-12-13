@@ -7,7 +7,7 @@ namespace OfficeIMO.Workflows;
 
 public sealed partial class OfficeWorkflowRunner {
     private static OperationArtifact OptimizeWordImages(ValidatedRequest request,
-        List<OfficeWorkflowDiagnostic> diagnostics, CancellationToken token) {
+        List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         byte[] input = ReadInput(request.InputPath, request.Limits, token);
         using var source = new MemoryStream(input, writable: false);
         WordLoadOptions load = CreateWordLoadOptions(request.Limits);
@@ -17,14 +17,14 @@ public sealed partial class OfficeWorkflowRunner {
         if (word.SourceFormat == WordFileFormat.Doc &&
             (word.LegacyDocUnsupportedFeatures.Count != 0 || word.LegacyDocPreservedFeatures.Count != 0 || word.LegacyDocCompoundFeatures.Count != 0)) {
             if (!analyze) throw new NotSupportedException("Image optimization cannot publish a copy of legacy DOC content that was not fully projected. Inspect the legacy import report first.");
-            diagnostics.Add(new OfficeWorkflowDiagnostic("LegacyDocProjectionIncomplete",
+            diagnostics.Add(WorkflowDiagnostics.Create("LegacyDocProjectionIncomplete",
                 "The image inventory includes projected legacy pictures only. Preserve-only legacy content remains in the original source.",
-                OfficeWorkflowDiagnosticSeverity.Warning, "images"));
+                OfficeDiagnosticSeverity.Warning, "images"));
         }
         WordImageOptimizationOptions options = request.WordImageOptimization!;
         WordImageOptimizationReport report = analyze ? word.AnalyzeImageOptimization(options, token) : word.OptimizeImages(options, token);
         foreach (WordImageOptimizationItem item in report.Images) AddWordImageDiagnostic(item, report.Applied, diagnostics);
-        diagnostics.Add(new OfficeWorkflowDiagnostic("WordImageInventory",
+        diagnostics.Add(WorkflowDiagnostics.Create("WordImageInventory",
             report.ImageCount + " unique embedded image(s); " + report.ExternalReferenceCount + " external reference(s) preserved.",
             stage: "images", details: new Dictionary<string, string> {
                 ["requiredStagedBytes"] = report.RequiredStagedBytes.ToString(CultureInfo.InvariantCulture),
@@ -51,7 +51,7 @@ public sealed partial class OfficeWorkflowRunner {
     }
 
     private static void AddWordImageDiagnostic(WordImageOptimizationItem item, bool applied,
-        List<OfficeWorkflowDiagnostic> diagnostics) {
+        List<OfficeDiagnostic> diagnostics) {
         bool removesMetadata = item.Metadata?.HasLoss == true ||
             (item.Metadata != null && item.Metadata.Stripped != OfficeImageMetadataKinds.None);
         var details = new Dictionary<string, string> {
@@ -75,9 +75,9 @@ public sealed partial class OfficeWorkflowRunner {
             details["candidateMetadataStripped"] = item.Metadata.Stripped.ToString();
             if (removesMetadata) metadata = " Candidate metadata: lost " + item.Metadata.Lost + "; stripped " + item.Metadata.Stripped + ".";
         }
-        diagnostics.Add(new OfficeWorkflowDiagnostic("WordImage" + item.Status,
+        diagnostics.Add(WorkflowDiagnostics.Create("WordImage" + item.Status,
             item.PartUri + ": " + item.Status + "; " + item.BytesSaved.ToString(CultureInfo.InvariantCulture) + " encoded bytes saved." + metadata,
-            removesMetadata ? OfficeWorkflowDiagnosticSeverity.Warning : OfficeWorkflowDiagnosticSeverity.Information,
+            removesMetadata ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information,
             stage: "images", details: details));
     }
 }

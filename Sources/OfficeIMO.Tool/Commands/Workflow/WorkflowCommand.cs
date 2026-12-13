@@ -191,8 +191,8 @@ Passwords are read only from the environment variables named by --source-passwor
         return (int)OfficeImoToolExitCode.Success;
     }
 
-    private static async Task WriteDiagnosticsAsync(IReadOnlyList<OfficeWorkflowDiagnostic> diagnostics, TextWriter error) {
-        foreach (OfficeWorkflowDiagnostic diagnostic in diagnostics) {
+    private static async Task WriteDiagnosticsAsync(IReadOnlyList<OfficeDiagnostic> diagnostics, TextWriter error) {
+        foreach (OfficeDiagnostic diagnostic in diagnostics) {
             await error.WriteLineAsync(diagnostic.Severity + " " + diagnostic.Code + ": " + diagnostic.Message).ConfigureAwait(false);
         }
     }

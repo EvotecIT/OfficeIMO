@@ -12,17 +12,15 @@ public sealed partial class OfficeWorkflowRunner {
         return null;
     }
 
-    private static void AddImageCodecDiagnostic(Exception exception, ICollection<OfficeWorkflowDiagnostic> diagnostics,
+    private static void AddImageCodecDiagnostic(Exception exception, ICollection<OfficeDiagnostic> diagnostics,
         WorkflowFailureStage stage) {
         OfficeRasterDecodeInfo? info = FindCodecUnavailable(exception);
         if (info == null || diagnostics.Any(item => item.Code == info.DiagnosticCode)) return;
-        diagnostics.Add(new OfficeWorkflowDiagnostic(
-            info.DiagnosticCode!, info.Diagnostic ?? exception.Message, OfficeWorkflowDiagnosticSeverity.Error,
+        diagnostics.Add(WorkflowDiagnostics.Create(
+            info.DiagnosticCode!, info.Diagnostic ?? exception.Message, OfficeDiagnosticSeverity.Error,
             GetDiagnosticStage(stage), new Dictionary<string, string>(StringComparer.Ordinal) {
                 ["reason"] = info.CodecUnavailableReason.ToString(),
-                ["format"] = info.Format.ToString(),
-                ["source"] = info.Format.ToString(),
-                ["lossKind"] = OfficeConversionLossKind.Failure.ToString()
-            }));
+                ["format"] = info.Format.ToString()
+            }, format: info.Format.ToString(), lossKind: OfficeConversionLossKind.Failure));
     }
 }

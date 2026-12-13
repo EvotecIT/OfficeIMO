@@ -90,7 +90,7 @@ public sealed partial class OfficeWorkflowRunner {
             } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
                 results.Add(new(item.Id, dispatched ? OfficeWorkflowStatus.Unconfirmed
                     : cancellationToken.IsCancellationRequested ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed,
-                    null, error.Message, [new OfficeWorkflowDiagnostic("OcrSessionItemFailed", error.Message, OfficeWorkflowDiagnosticSeverity.Error)]));
+                    null, error.Message, [WorkflowDiagnostics.Create("OcrSessionItemFailed", error.Message, OfficeDiagnosticSeverity.Error)]));
             }
             stoppedForUncertainOutput = results[results.Count - 1].Status == OfficeWorkflowStatus.Unconfirmed;
             resultsProgress?.Report(results[results.Count - 1]);

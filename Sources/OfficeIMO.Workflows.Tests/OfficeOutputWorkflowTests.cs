@@ -119,7 +119,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         Assert.Contains(nameof(OfficeImageExportOptions.MaxOutputBytes), result.Summary, StringComparison.Ordinal);
         Assert.Equal(
             "execute",
-            Assert.Single(result.Diagnostics, static item => item.Code == "PageImageExportFailed").Stage);
+            Assert.Single(result.Diagnostics, static item => item.Code == "PageImageExportFailed").Details["stage"]);
         Assert.False(Directory.Exists(output));
         Assert.Empty(Directory.GetDirectories(scope.Path, ".*.tmp"));
     }
@@ -322,7 +322,7 @@ public sealed partial class OfficeOutputWorkflowTests {
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
         Assert.Equal(OfficeWorkflowFailureKind.OutputFailed, result.FailureKind);
-        OfficeWorkflowDiagnostic diagnostic = Assert.Single(result.Diagnostics, static item => item.Code == "PageImageExportFailed");
+        OfficeDiagnostic diagnostic = Assert.Single(result.Diagnostics, static item => item.Code == "PageImageExportFailed");
         Assert.Equal(output, diagnostic.Details["destination"]);
         Assert.Contains(recovery, diagnostic.Details["recoveryPaths"], StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(output, "current.txt")));
@@ -1387,7 +1387,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         Assert.Equal(OfficeWorkflowFailureKind.ValidationFailed, result.FailureKind);
         Assert.Equal(
             "validate",
-            Assert.Single(result.Diagnostics, static item => item.Code == "PageImageExportFailed").Stage);
+            Assert.Single(result.Diagnostics, static item => item.Code == "PageImageExportFailed").Details["stage"]);
     }
 
     [Fact]
@@ -1463,7 +1463,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         return path;
     }
 
-    private static bool IsNormalizedAssemblySource(OfficeWorkflowDiagnostic diagnostic, string fileName) {
+    private static bool IsNormalizedAssemblySource(OfficeDiagnostic diagnostic, string fileName) {
         if (!string.Equals(diagnostic.Code, "AssemblySourceNormalized", StringComparison.Ordinal) ||
             !diagnostic.Details.TryGetValue("name", out string? name)) {
             return false;

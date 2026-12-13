@@ -2388,7 +2388,7 @@ OfficeWorkflowResult archive = await OfficeWorkflow.ConvertToPdfA("report.pdf",
     .To("report-archive.pdf")
     .RunAsync(cancellationToken: cancellationToken);
 
-foreach (OfficeWorkflowDiagnostic item in archive.Diagnostics.Where(item => item.Code.StartsWith("PdfA.", StringComparison.Ordinal))) {
+foreach (OfficeDiagnostic item in archive.Diagnostics.Where(item => item.Code.StartsWith("PdfA.", StringComparison.Ordinal))) {
     Console.WriteLine($"{item.Code} at {item.Details["location"]}: {item.Message}");
 }
 ```
@@ -2403,7 +2403,7 @@ Only the `Faithful` profile applies. The converted copy is reopened, must be une
 
 
 ```csharp
-OfficeWorkflowResult result = await OfficeWorkflow.ExtractPages("report.pdf", 5, 1, 2, 5)
+OfficeWorkflowResult result = await OfficeWorkflow.ExtractPages("report.pdf", OfficePageSelector.Parse("5,1-2,5"))
     .To("selected-pages.pdf")
     .OnConflict(OfficeFileConflictPolicy.Rename)
     .RunAsync(cancellationToken: cancellationToken);

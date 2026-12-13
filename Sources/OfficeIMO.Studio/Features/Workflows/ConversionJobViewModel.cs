@@ -70,9 +70,9 @@ public sealed partial class ConversionJobViewModel : ObservableObject {
     public bool HasSummary => !string.IsNullOrWhiteSpace(Summary);
 
     [ObservableProperty]
-    private IReadOnlyList<OfficeWorkflowDiagnostic> _diagnostics = Array.Empty<OfficeWorkflowDiagnostic>();
+    private IReadOnlyList<OfficeDiagnostic> _diagnostics = Array.Empty<OfficeDiagnostic>();
 
-    public bool HasWarnings => Diagnostics.Any(item => item.Severity == OfficeWorkflowDiagnosticSeverity.Warning);
+    public bool HasWarnings => Diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Warning);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasOutput))]
@@ -114,7 +114,7 @@ public sealed partial class ConversionJobViewModel : ObservableObject {
         ProgressFraction = 0D;
         OutputPath = null;
         Summary = null;
-        Diagnostics = Array.Empty<OfficeWorkflowDiagnostic>();
+        Diagnostics = Array.Empty<OfficeDiagnostic>();
         ConversionEvidence = null;
         OnPropertyChanged(nameof(SourceFingerprint));
         OnPropertyChanged(nameof(HasWarnings));
