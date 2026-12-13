@@ -8,7 +8,7 @@ namespace OfficeIMO.Access {
             int length = 0;
             foreach (int ordinal in index.Columns) {
                 object? value = row[ordinal];
-                length = checked(length + 1 + (value == null ? 0 : KeyValueLength(table.Columns[ordinal], value)));
+                length = checked(length + 1 + (value == null ? 0 : KeyValueLength(table, ordinal, value)));
                 if (length > 510) throw new NotSupportedException("Native creation does not truncate index keys longer than 510 bytes.");
             }
             reserveMetadata?.Invoke(length); byte[] key = new byte[length]; int position = 0;
@@ -30,21 +30,23 @@ namespace OfficeIMO.Access {
             return key;
         }
 
-        private static int KeyValueLength(Column column, object value) {
+        private static int KeyValueLength(Table table, int ordinal, object value) {
+            var column = table.Columns[ordinal];
             switch (column.Type) {
                 case 2: return 1;
                 case 3: return 2;
                 case 4: return 4;
                 case 9 when column.Name == "Order" && value is byte[] { Length: 4 }: return 9;
-                case 10: return TextKeyLength((string)value);
+                case 10:
+                    return TextKeyLength((string)value, column.IsResourceFileName);
                 default: throw new NotSupportedException("Native index creation currently qualifies Byte, Int16, Int32/AutoNumber and bounded text keys.");
             }
         }
 
-        private static int TextKeyLength(string text) {
+        private static int TextKeyLength(string text, bool attachment = false) {
             bool directory = text.StartsWith("\u0003", StringComparison.Ordinal);
             int length = directory ? 9 : 2, end = TextKeyEnd(text);
-            for (int i = directory ? 1 : 0; i < end; i++) length = checked(length + TextWeightLength(text[i]));
+            for (int i = directory ? 1 : 0; i < end; i++) length = checked(length + (attachment && text[i] == '.' ? 1 : TextWeightLength(text[i])));
             return length;
         }
         private static int TextKeyEnd(string text) { int end = text.Length; while (end != 0 && text[end - 1] == ' ') end--; return end; }
@@ -85,6 +87,7 @@ namespace OfficeIMO.Access {
                 if (c >= 'a' && c <= 'z') key[position++] = LetterWeights[c - 'a'];
                 else if (c >= 'A' && c <= 'Z') key[position++] = LetterWeights[c - 'A'];
                 else if (c >= '0' && c <= '9') key[position++] = (byte)(0x36 + (c - '0') * 2);
+                else if (c == '.') key[position++] = 0x1c;
                 else if (c == '_') { key[position++] = 0x2b; key[position++] = 3; }
                 else key[position++] = 7;
             }

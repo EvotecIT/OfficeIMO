@@ -35,7 +35,7 @@ namespace OfficeIMO.Access {
             while (rows.Read(cancellation)) resources.Add(new AccessResourceInfo(Convert.ToInt32(RequiredField(table, rows, "Id", cancellation)),
                 Field(table, rows, "Name", cancellation) as string, Field(table, rows, "Type", cancellation) as string,
                 Field(table, rows, "Extension", cancellation) as string, Field(table, rows, "Data", cancellation) as AccessComplexValue, rows.Current.NativeBytes()));
-            _document.Resources = Array.AsReadOnly(resources.ToArray());
+            _document.Resources.Items.AddRange(resources);
         }
     }
 }

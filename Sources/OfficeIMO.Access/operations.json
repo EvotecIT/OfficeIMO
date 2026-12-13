@@ -102,6 +102,11 @@
       "boundary": "Build an independent editable Jet 4 or ACE 12 application from a new relational model with optional typed saved queries."
     },
     {
+      "operation": "application.resource.png.create",
+      "supported": true,
+      "boundary": "Add a local PNG to a populated ACE 14 shared resource catalog with a dedicated Data attachment table, sequential identifiers and qualified indexes. The name uses ASCII letters, digits and underscores. No designer control is created."
+    },
+    {
       "operation": "application.resource.png.replace",
       "supported": true,
       "boundary": "ACE 14 img resources with a dedicated Data attachment table and a single raw embedded PNG. Retains the resource row and attachment metadata. Other formats, external links and designer image controls are unqualified."

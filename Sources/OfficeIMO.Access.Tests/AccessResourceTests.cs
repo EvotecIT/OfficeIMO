@@ -18,6 +18,46 @@ namespace OfficeIMO.Access.Tests {
         private static AccessAttachment File(AccessResourceInfo resource) => Assert.Single(resource.Data!.EnumerateAttachments());
 
         [Fact]
+        public void AddPngAllocatesDistinctParentsAndKeepsExistingHandlesAcrossRollbackAndReopen() {
+            using var source = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", "designer-ace12.accdb"));
+            using var sample = AccessDocument.Load(Fixture);
+            var original = File(sample.Resources.Single(r => r.Name == "SalesLogo")).GetBytes();
+            var theme = Assert.Single(source.Resources);
+            var themeBytes = File(theme).GetEncodedBytes();
+            var replacement = Png();
+            AccessResourceInfo removed;
+            using (source.BeginUpdate()) {
+                removed = source.Resources.AddPng("SalesLogo", original);
+                removed.ReplacePng(replacement);
+                Assert.Equal(replacement, File(removed).GetBytes());
+            }
+            Assert.Same(theme, Assert.Single(source.Resources));
+            Assert.Null(removed.Data);
+            Assert.False(source.IsModified);
+            Assert.Throws<ArgumentException>(() => source.Resources.AddPng("../Logo", original));
+            Assert.Throws<ArgumentException>(() => source.Resources.AddPng("Logo", new byte[4]));
+            Assert.Throws<OperationCanceledException>(() => source.Resources.AddPng("Logo", original, new CancellationToken(true)));
+            Assert.False(source.IsModified);
+            var first = source.Resources.AddPng("SalesLogo", original);
+            Assert.Throws<ArgumentException>(() => source.Resources.AddPng("saleslogo", replacement));
+            var second = source.Resources.AddPng("Banner_2", replacement);
+            Assert.NotEqual(first.Data!.ForeignKey, second.Data!.ForeignKey);
+            Assert.Equal(original, File(first).GetBytes());
+            Assert.Equal(themeBytes, File(theme).GetEncodedBytes());
+            using var buffer = new MemoryStream();
+            source.Save(buffer);
+            buffer.Position = 0;
+            using var copy = AccessDocument.Load(buffer);
+            Assert.Equal(3, copy.Resources.Count);
+            var banner = copy.Resources.Single(r => r.NativeId == second.NativeId);
+            Assert.Equal("Banner_2.png", File(banner).FileName);
+            Assert.Equal(replacement, File(banner).GetBytes());
+            copy.Resources.Single(r => r.NativeId == first.NativeId).ReplacePng(replacement);
+            Assert.Equal(themeBytes, File(copy.Resources.Single(r => r.NativeId == theme.NativeId)).GetEncodedBytes());
+            Assert.Equal(3, AccessAudit.Inspect(copy).Objects.Count(o => o.Kind == "resource"));
+        }
+
+        [Fact]
         public void ReplaceSharedPngPreservesThemeAndOtherApplicationStreamsAcrossChainedEdits() {
             using var source = AccessDocument.Load(Fixture);
             var logo = source.Resources.Single(r => r.Name == "SalesLogo");

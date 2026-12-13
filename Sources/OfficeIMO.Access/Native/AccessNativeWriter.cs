@@ -18,6 +18,7 @@ namespace OfficeIMO.Access {
             internal bool AllowZeroLength = true;
             internal bool Required;
             internal bool IsSystemSid;
+            internal bool IsResourceFileName;
             internal byte Precision, Scale;
             internal readonly List<int> LongPages = new List<int>();
             internal int PendingLongPage = -1;

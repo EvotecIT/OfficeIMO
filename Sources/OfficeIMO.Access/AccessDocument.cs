@@ -24,6 +24,7 @@ namespace OfficeIMO.Access {
             Forms = new AccessDesignerCollection(this, false);
             Reports = new AccessDesignerCollection(this, true);
             Macros = new AccessMacroCollection(this);
+            Resources = new AccessResourceCollection(this);
             SystemTables = new AccessObjectCollection<AccessTable>(this);
             Catalog = new AccessObjectCollection<AccessCatalogEntry>(this);
             VbaProject = new AccessVbaProjectInfo(CatalogStatus);
@@ -86,7 +87,7 @@ namespace OfficeIMO.Access {
         /// <summary>Qualified native table data-macro XML definitions. Actions and expressions are retained without execution.</summary>
         public IReadOnlyList<AccessDataMacroInfo> DataMacros { get; internal set; } = Array.AsReadOnly(Array.Empty<AccessDataMacroInfo>());
         /// <summary>Native resource metadata; embedded payloads use the existing lazy attachment reader.</summary>
-        public IReadOnlyList<AccessResourceInfo> Resources { get; internal set; } = Array.AsReadOnly(Array.Empty<AccessResourceInfo>());
+        public AccessResourceCollection Resources { get; }
         /// <summary>Committed or pending model mutations; rollback removes mutations from its scope.</summary>
         public IReadOnlyList<AccessChange> ChangeJournal { get { EnsureNotDisposed(); return _changes.AsReadOnly(); } }
         /// <summary>Operation boundaries for this document state, including unsupported native operations.</summary>
@@ -121,6 +122,9 @@ namespace OfficeIMO.Access {
                         && Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12;
                     if (operation.Operation == "native.preserve") enabled &= Inspection != null && !IsModified && !HasActiveUpdate && AccessMode == DocumentAccessMode.ReadWrite;
                     if (operation.Operation == "application.objects.read") enabled &= Forms.CatalogStatus == AccessCatalogStatus.Decoded;
+                    if (operation.Operation == "application.resource.png.create") enabled &= Profile == AccessFormatProfile.Ace14
+                        && AccessMode == DocumentAccessMode.ReadWrite && NativeDatabase is { DecodeApplicationObjects: true, SelectedTables: null }
+                        && !HasUnqualifiedVbaStorage() && Resources.FirstOrDefault()?.Data?.Definition.Kind == AccessComplexKind.Attachment;
                     if (operation.Operation == "application.resource.png.replace") enabled &= Profile == AccessFormatProfile.Ace14
                         && AccessMode == DocumentAccessMode.ReadWrite && NativeDatabase is { DecodeApplicationObjects: true, SelectedTables: null }
                         && !HasUnqualifiedVbaStorage() && Resources.Any(r => r.Type == "img" && r.Extension == "png"

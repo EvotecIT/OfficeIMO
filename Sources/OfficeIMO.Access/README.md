@@ -697,7 +697,15 @@ var invoiceTotal = amount.Evaluate(inputs); // 90.2503m
 
 Use the same parsed expressions when evaluating the scope. Aggregate arguments accept checked integer, finite Single and Double, and Currency arithmetic. For example, `=Sum([Distance]*[Units])` accepts a Double measurement and an integer quantity. Supply Double values consistently for a floating-point column. Addition, subtraction and multiplication cannot mix Double and Currency. Supply Currency as decimal values with up to four fractional digits. A missing field or overflow fails the operation. Null results are skipped.
 
-## Replace a shared PNG
+## Add or replace a shared PNG
+
+Use `Resources.AddPng` in an ACE 14 database that already contains a shared resource such as the Office theme. Choose a unique name using ASCII letters, digits and underscores. OfficeIMO stores the image as `name.png`. Adding the resource leaves form and report controls unchanged.
+
+```csharp
+using var database = AccessDocument.Load("theme.accdb");
+var logo = database.Resources.AddPng("SalesLogo", File.ReadAllBytes("Logo.png"));
+database.Save("branding.accdb");
+```
 
 On a complete, writable ACE 14 database, select the existing image resource by name or native ID. Supply the new file bytes explicitly. The operation retains the resource name, ID, attachment file name and metadata. The stored file name and URL are never used to open files.
 
