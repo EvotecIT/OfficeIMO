@@ -81,6 +81,7 @@ function Get-DocumentationUrl {
         '^OfficeIMO\.Yaml' { return '/docs/yaml/' }
         '^OfficeIMO\.Visio' { return '/docs/visio/' }
         '^OfficeIMO\.Project' { return '/docs/project/' }
+        '^OfficeIMO\.Reporting' { return '/docs/reporting/' }
         '^OfficeIMO\.Access' { return '/docs/access/' }
         '^OfficeIMO\.Publisher' { return '/docs/publisher/' }
         '^OfficeIMO\.Xps' { return '/docs/xps/' }
