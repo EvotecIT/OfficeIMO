@@ -59,9 +59,9 @@ them with new ones.
 ## Email writer options use the shared output options
 
 - `EmailWriterOptions`, `EmailMailboxWriterOptions`, `EmailStoreEmlxWriterOptions`, `ContentLineWriterOptions`, `EmailPortableContentExportOptions` and `OutlookRecurrenceIcsExportOptions` derive from `OfficeOutputOptions`. Set properties on a new instance instead of passing constructor arguments; `EmailWriterOptions.Default` is gone.
-- `EmailConversionLossPolicy.Block` → `OfficeLossPolicy.Fail`, still the default; `Warn` and `Allow` → `OfficeLossPolicy.Report`, which lists losses as warnings.
+- `EmailConversionLossPolicy.Block` → `OfficeLossPolicy.Fail`, still the default; `Warn` and `Allow` → `OfficeLossPolicy.Report`, which lists losses as warnings. A Thunderbird migration started with `Block` or `Warn` resumes with `Fail` or `Report`; one started with `Allow` has to start again.
 - `SaveWithConflictPolicy` → `Save` with `options.FileConflict`. `EmailMessage.Save` loses its `overwrite` argument and, like the other saves, replaces an existing file unless `FileConflict` is `Fail`.
-- `LossPolicy` and `MaxOutputBytes` on the mailbox and EMLX options apply to the whole file and win over the same settings in `MessageOptions`. The default message limit is 1 GiB (was 512 MiB).
+- `LossPolicy` on the mailbox and EMLX options wins over the one in `MessageOptions`. `MaxOutputBytes` there limits the whole file, and `MessageOptions.MaxOutputBytes` still limits each message. The default message limit is 1 GiB (was 512 MiB).
 - `OutlookRecurrenceIcsExportOptions.TimeZoneId` is gone; the iCalendar time zone comes from the recurrence or from `TimeZone`.
 
 | Before | After | Notes |

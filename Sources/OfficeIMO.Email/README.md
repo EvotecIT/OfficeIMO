@@ -170,7 +170,7 @@ foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
 }
 ```
 
-Choose `Warn` after reviewing the MSG metadata or other message features that EML cannot carry.
+Choose `Report` after reviewing the MSG metadata or other message features that EML cannot carry.
 
 `Save` infers EML, MSG, OFT, or TNEF from `.eml`, `.mime`, `.msg`, `.oft`, `.tnef`, or `winmail.dat`. The convenience methods throw `InvalidDataException` instead of silently returning a partial document or output when an error diagnostic is produced. Use the explicit overload only when the destination name has another extension:
 
@@ -743,7 +743,9 @@ Console.WriteLine($"Committed: {converted.Committed}; loss reported: {converted.
 Mbox output writes one `mbox` file per folder inside nested `Name.mbox` directories, which keeps the folder tree
 (empty folders included) and can be reopened with `EmailStoreSession.Open`. Read, answered, flagged and deleted
 state is written as `Status` and `X-Status` headers in mbox and as `:2,` suffixes in Maildir, and dates travel with
-the messages. With `OfficeLossPolicy.Fail`, messages that would lose content are refused and any reported
+the messages. Windows does not allow `:` in file names, so a Maildir written there keeps that state in its export
+manifest. OfficeIMO restores it when it reads the directory; other Maildir programs show the messages as new. With
+`WriteMaildirManifest = false` the state counts as a loss. With `OfficeLossPolicy.Fail`, messages that would lose content are refused and any reported
 loss discards the staged output; `Report` commits what the destination can hold and list every loss in the
 report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
 invalid.

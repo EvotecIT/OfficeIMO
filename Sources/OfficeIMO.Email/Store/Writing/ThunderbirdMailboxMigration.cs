@@ -25,7 +25,8 @@ internal sealed partial class ThunderbirdMailboxMigration {
         _requestFingerprint = EmailHashing.ComputeSha256HexLower(string.Join("\n", new[] {
             ThunderbirdMigrationJournal.Version,
             ThunderbirdMigrationPaths.DestinationFingerprint(_destination),
-            options.LossPolicy.ToString(),
+            // Bundles and checkpoints written before 4.0 hold 0 for blocking and 1 for reporting a loss.
+            options.LossPolicy == OfficeLossPolicy.Fail ? "0" : "1",
             ThunderbirdMigrationJournal.Number(options.MaxItems)
         }));
     }

@@ -34,8 +34,8 @@ public static partial class EmailSmime {
         ValidateCreationArguments(document, securityProvider);
         ArgumentNullException.ThrowIfNull(recipients);
         options ??= new CmsEnvelopeOptions();
-        X509Certificate2[] recipientArray = MaterializeRecipients(recipients, options.MaxRecipients);
         EmailWriterOptions writer = EmailWriterOptions.Snapshot(writerOptions);
+        X509Certificate2[] recipientArray = MaterializeRecipients(recipients, options.MaxRecipients);
         var diagnostics = new List<EmailDiagnostic>();
         byte[] content = MimeWriter.WriteMimeEntity(document, writer, diagnostics);
         byte[] cms = securityProvider.EncryptCms(content, recipientArray, options);
@@ -62,8 +62,8 @@ public static partial class EmailSmime {
         ArgumentNullException.ThrowIfNull(recipients);
         signingOptions ??= new CmsSigningOptions();
         envelopeOptions ??= new CmsEnvelopeOptions();
-        X509Certificate2[] recipientArray = MaterializeRecipients(recipients, envelopeOptions.MaxRecipients);
         EmailWriterOptions writer = EmailWriterOptions.Snapshot(writerOptions);
+        X509Certificate2[] recipientArray = MaterializeRecipients(recipients, envelopeOptions.MaxRecipients);
         var diagnostics = new List<EmailDiagnostic>();
         byte[] content = MimeWriter.WriteMimeEntity(document, writer, diagnostics);
         byte[] signedEntity = CreateSignedEntity(signingCertificate, securityProvider, signatureMode, signingOptions,
