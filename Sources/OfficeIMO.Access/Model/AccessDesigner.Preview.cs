@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessDesigner {
+#pragma warning disable RS0026 // The bound overload requires a record source, row, culture and clock.
         /// <summary>Draws a static, unbound form in points. Buttons have no behavior.</summary>
         public OfficeDrawing CreateFormPreview(OfficeFontInfo? font = null,
             AccessPreviewMode mode = AccessPreviewMode.RequireEventFree, CancellationToken cancellationToken = default) {
@@ -25,6 +26,7 @@ namespace OfficeIMO.Access {
             context.ValidateRow(layout.RequiredFields(), 1, nameof(row));
             return DrawForm(layout, 1, _ => context, font, cancellationToken);
         }
+#pragma warning restore RS0026
 
         /// <summary>Draws a continuous form for one to 1,000 supplied records in order, with up to 10,000 control instances.</summary>
         /// <remarks>Fixed sections use the zero-based currentRecordIndex. Totals include all supplied rows.</remarks>

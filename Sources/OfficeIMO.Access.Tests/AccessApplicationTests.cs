@@ -82,7 +82,7 @@ namespace OfficeIMO.Access.Tests {
             using (model.BeginUpdate()) {
                 Assert.Throws<InvalidOperationException>(() => model.BuildApplication());
             }
-            Assert.Throws<OperationCanceledException>(() => model.BuildApplication(new System.Threading.CancellationToken(true)));
+            Assert.Throws<OperationCanceledException>(() => model.BuildApplication(cancellationToken: new System.Threading.CancellationToken(true)));
             using var application = model.BuildApplication();
             Assert.Throws<InvalidOperationException>(() => application.BuildApplication());
             var field = application.Tables["Items"].Columns["Id"];

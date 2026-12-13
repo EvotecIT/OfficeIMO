@@ -154,6 +154,7 @@ namespace OfficeIMO.Access {
             return AccessNativeDesigner.ComboSource(Source!.Document, fields.Key, fields.Label);
         }
 
+#pragma warning disable RS0026 // A table column and a query output name select different binding sources.
         /// <summary>Bind a text box to an integer, Single, Double, Short Text, Date/Time or Currency field in the record source.</summary>
         public AccessDesign TextBox(string name, AccessColumn field, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
             Add(109, name, null, field ?? throw new ArgumentNullException(nameof(field)), left, top, width, height, section);
@@ -167,6 +168,7 @@ namespace OfficeIMO.Access {
             return Add(109, name, null, output.Column, left, top, width, height, section,
                 outputName: output.Name);
         }
+#pragma warning restore RS0026
 
         /// <summary>Adds a calculated text box in Detail, a form or page header or footer, or a group or report footer. Page sections can reference the one-based [Page] number and total [Pages].</summary>
         public AccessDesign CalculatedTextBox(string name, AccessExpression expression, int left, int top, int width, int height,

@@ -237,6 +237,7 @@ namespace OfficeIMO.Access {
             Document.EditComboBoxRowSource(this, controlName, valueField, displayField, cancellationToken);
         }
 
+#pragma warning disable RS0026 // The required binding is a table column or a query output name.
         /// <summary>Binds an existing text box to a field of the form or report's local record source. Desktop Jet forms with control defaults require an absent NameMap.</summary>
         public void BindTextBox(string controlName, AccessColumn field, CancellationToken cancellationToken = default) {
             if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a text box name.", nameof(controlName));
@@ -250,5 +251,6 @@ namespace OfficeIMO.Access {
             if (string.IsNullOrWhiteSpace(outputName)) throw new ArgumentException("Supply the saved query output name.", nameof(outputName));
             Document.BindTextBox(this, controlName, null, outputName, cancellationToken);
         }
+#pragma warning restore RS0026
     }
 }

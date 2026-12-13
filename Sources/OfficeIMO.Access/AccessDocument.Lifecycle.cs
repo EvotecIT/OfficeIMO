@@ -3,6 +3,7 @@ using OfficeIMO.Internal;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
+#pragma warning disable RS0026 // Keep the established in-memory, path and stream signatures with matching save and load options.
         /// <summary>Creates an in-memory model without writing a file.</summary>
         public static AccessDocument Create(AccessCreateOptions? options = null) {
             options ??= new AccessCreateOptions(); options.Validate();
@@ -14,17 +15,14 @@ namespace OfficeIMO.Access {
             document.CodePage = 1252; document.SortOrder = 1033;
             return document;
         }
+#pragma warning restore RS0026
         private bool CanInitializeApplication => !IsModified && ApplicationStreams.Count == 0 &&
             SupportsCatalogEdit(allowSavedQueries: true) && Queries.All(query => query.NativeFlags != 0x70);
 
         /// <summary>Builds a separate editable native application from a new or fully loaded relational model, entirely in memory.</summary>
         /// <remarks>Resolve fields from the returned document before binding controls. The original model remains unchanged.</remarks>
-        public AccessDocument BuildApplication(CancellationToken cancellationToken = default) =>
-            BuildApplication(new AccessApplicationOptions(), cancellationToken);
-
-        /// <summary>Builds a separate editable native application with the requested storage. Shared resources require a new model.</summary>
-        public AccessDocument BuildApplication(AccessApplicationOptions options, CancellationToken cancellationToken = default) {
-            if (options == null) throw new ArgumentNullException(nameof(options));
+        public AccessDocument BuildApplication(AccessApplicationOptions? options = null, CancellationToken cancellationToken = default) {
+            options ??= new AccessApplicationOptions();
             EnsureNotDisposed();
             cancellationToken.ThrowIfCancellationRequested();
             if (HasActiveUpdate || ApplicationStreams.Count != 0)
@@ -52,6 +50,7 @@ namespace OfficeIMO.Access {
             return FromBytes(output.ToArray(), load, cancellationToken);
         }
 
+#pragma warning disable RS0026 // Keep the established in-memory, path and stream signatures with matching save and load options.
         /// <summary>Creates a model associated with a validated path; no directory or file is created.</summary>
         public static AccessDocument Create(string path, AccessCreateOptions? options = null) {
             AccessDocument document = Create(options);
@@ -75,6 +74,7 @@ namespace OfficeIMO.Access {
             options ??= new AccessLoadOptions(); options.Validate();
             return InspectBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken);
         }
+#pragma warning restore RS0026
         private static AccessInspection InspectBytes(byte[] bytes, AccessLoadOptions options, CancellationToken cancellationToken) => AccessInspection.Read(bytes, options, cancellationToken);
         private static void ValidateSourcePath(string path, AccessInspection inspection) {
             string extension = Path.GetExtension(path).ToLowerInvariant();
@@ -96,6 +96,7 @@ namespace OfficeIMO.Access {
                 return document;
             } catch { document.Dispose(); throw; }
         }
+#pragma warning disable RS0026 // Keep the established in-memory, path and stream signatures with matching save and load options.
         /// <summary>Loads a bounded native catalog and selected schemas. User rows and large field values are decoded on demand.</summary>
         public static AccessDocument Load(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) {
             options ??= new AccessLoadOptions(); options.Validate();
@@ -119,6 +120,7 @@ namespace OfficeIMO.Access {
             byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
             return FromBytes(bytes, options, cancellationToken);
         }
+#pragma warning restore RS0026
         /// <summary>Checks a loaded path against its full snapshot identity. Stream snapshots have no retained external source.</summary>
         public void ValidateSourceIdentity(CancellationToken cancellationToken = default) {
             EnsureNotDisposed(); cancellationToken.ThrowIfCancellationRequested();
@@ -138,10 +140,12 @@ namespace OfficeIMO.Access {
             if (options.Format.HasValue && target != options.Format.Value) throw new ArgumentException("The Access destination extension and explicit format disagree.", nameof(path));
             return target;
         }
+#pragma warning disable RS0026 // Keep the established in-memory, path and stream signatures with matching save and load options.
         /// <summary>Assesses a native save without writing output or accepting unsupported codecs.</summary>
         public AccessOperationReport AssessSave(AccessSaveOptions? options = null, CancellationToken cancellationToken = default) => Assess(null, options, cancellationToken, out _);
         /// <summary>Assesses native output for a path, including explicit format/extension agreement.</summary>
         public AccessOperationReport AssessSave(string path, AccessSaveOptions? options = null, CancellationToken cancellationToken = default) => Assess(path ?? throw new ArgumentNullException(nameof(path)), options, cancellationToken, out _);
+#pragma warning restore RS0026
         private AccessOperationReport Assess(string? path, AccessSaveOptions? options, CancellationToken cancellationToken,
             out AccessNativeWriter? conversion) {
             conversion = null;
@@ -221,6 +225,7 @@ namespace OfficeIMO.Access {
             EnsureNotDisposed();
             if (AccessMode == DocumentAccessMode.ReadOnly) throw new InvalidOperationException("This Access document is read-only and cannot be saved.");
         }
+#pragma warning disable RS0026 // Keep the established in-memory, path and stream signatures with matching save and load options.
         /// <summary>Requests associated persistence. An unsupported writer fails before touching any destination.</summary>
         public OfficeConversionReport Save(AccessSaveOptions? options = null, CancellationToken cancellationToken = default) {
             EnsureSaveAllowed();
@@ -290,6 +295,7 @@ namespace OfficeIMO.Access {
             if (source != null) ValidateOfflineSource(_path!, source, cancellationToken);
             return CompletedSave(report, null, timer.Elapsed);
         }
+#pragma warning restore RS0026
         /// <summary>Saves qualified native output and returns a completed, failed or cancelled task. Encoding is synchronous.</summary>
         public Task<OfficeConversionReport> SaveAsync(string path, AccessSaveOptions? options = null, CancellationToken cancellationToken = default) {
             try { return Task.FromResult(Save(path, options, cancellationToken)); }

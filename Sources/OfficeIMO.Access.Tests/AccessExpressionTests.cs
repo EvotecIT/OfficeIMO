@@ -621,7 +621,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<NotSupportedException>(() => AccessAggregateScope.ForExpressions(inputs, new[] { row }));
             var plain = new AccessAggregateScope(new[] { "Units" }, new[] { row });
             Assert.Throws<KeyNotFoundException>(() => expression.Evaluate(new AccessExpressionContext(CultureInfo.InvariantCulture, Clock, scope: plain)));
-            Assert.Throws<OperationCanceledException>(() => AccessAggregateScope.ForExpressions(inputs, new[] { row }, new System.Threading.CancellationToken(true)));
+            Assert.Throws<OperationCanceledException>(() => AccessAggregateScope.ForExpressions(inputs, new[] { row }, cancellationToken: new System.Threading.CancellationToken(true)));
             foreach (string source in new[] { "=Sum([Units]+Avg([Price]))", "=Max(Now())", "=Count([Units]>0)", "=Min(HostCall())" })
                 Assert.Throws<FormatException>(() => AccessExpression.Parse(source));
         }

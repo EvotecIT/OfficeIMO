@@ -7,18 +7,13 @@ namespace OfficeIMO.Access {
 
         private readonly Dictionary<string, Summary> _calculations = new(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>Summarizes the supplied expressions in one pass using invariant text casing.</summary>
+        /// <summary>Summarizes the supplied expressions in one pass. UCase and LCase use invariant casing unless a culture is supplied.</summary>
         public static AccessAggregateScope ForExpressions(IEnumerable<AccessExpression> expressions,
-            IEnumerable<IReadOnlyDictionary<string, object?>> rows, CancellationToken cancellationToken = default) =>
-            ForExpressions(expressions, rows, CultureInfo.InvariantCulture, cancellationToken);
-
-        /// <summary>Summarizes the supplied expressions in one pass. UCase and LCase use the supplied culture while reading rows.</summary>
-        public static AccessAggregateScope ForExpressions(IEnumerable<AccessExpression> expressions,
-            IEnumerable<IReadOnlyDictionary<string, object?>> rows, CultureInfo culture, CancellationToken cancellationToken = default) {
+            IEnumerable<IReadOnlyDictionary<string, object?>> rows, CultureInfo? culture = null, CancellationToken cancellationToken = default) {
             if (expressions == null) throw new ArgumentNullException(nameof(expressions));
             if (rows == null) throw new ArgumentNullException(nameof(rows));
             cancellationToken.ThrowIfCancellationRequested();
-            var inputs = new AccessExpressionContext(culture, DateTime.MinValue);
+            var inputs = new AccessExpressionContext(culture ?? CultureInfo.InvariantCulture, DateTime.MinValue);
             var group = new Group(expressions, cancellationToken);
             foreach (var row in rows) {
                 cancellationToken.ThrowIfCancellationRequested();

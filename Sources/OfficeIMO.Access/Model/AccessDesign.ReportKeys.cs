@@ -55,6 +55,7 @@ namespace OfficeIMO.Access {
         internal AccessGroupKeepTogether KeepTogether { get; private set; }
         internal int? GroupFooterHeight { get; private set; }
 
+#pragma warning disable RS0026 // A table column and a query output name select different grouping sources.
         /// <summary>Groups a report by integer, Single, Double, Date/Time, Currency or General Legacy Short Text values with a header and optional footer measured in twips.</summary>
         public AccessDesign GroupBy(AccessColumn field, int headerHeight, int? footerHeight = null,
             AccessGroupKeepTogether keepTogether = AccessGroupKeepTogether.None) =>
@@ -64,6 +65,7 @@ namespace OfficeIMO.Access {
         public AccessDesign GroupBy(string outputName, int headerHeight, int? footerHeight = null,
             AccessGroupKeepTogether keepTogether = AccessGroupKeepTogether.None) =>
             GroupBy(QueryKey(outputName), headerHeight, footerHeight, keepTogether);
+#pragma warning restore RS0026
 
         private AccessDesign GroupBy(ReportKey field, int headerHeight, int? footerHeight, AccessGroupKeepTogether keepTogether) {
             if (keepTogether is < AccessGroupKeepTogether.None or > AccessGroupKeepTogether.WithFirstDetail)
