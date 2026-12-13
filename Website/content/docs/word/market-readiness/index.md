@@ -26,11 +26,12 @@ A production pipeline does more than write a file: it checks the input, generate
 
 ## Generate a document from a template and validate it
 
-Bind the data, refuse incomplete output, then run the Open XML validator before the file leaves the pipeline.
+Bind the data, refuse incomplete output, then check the document for accessibility problems before the file leaves the pipeline.
 
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Word;
 
 var values = new Dictionary<string, object?> {
@@ -41,9 +42,9 @@ var values = new Dictionary<string, object?> {
 using WordDocument document = WordDocument.Load("invoice-template.docx");
 WordTemplate.Apply(document, values).EnsureComplete();
 
-var errors = document.ValidateDocument();
-if (errors.Count > 0) {
-    foreach (var error in errors) Console.Error.WriteLine($"{error.Id}: {error.Description}");
+OfficeValidationReport report = OfficeDocument.Validate(document, [OfficeDocumentCheck.Accessibility]);
+if (!report.IsValid) {
+    foreach (OfficeDiagnostic problem in report.Diagnostics) Console.Error.WriteLine($"{problem.Code}: {problem.Message}");
     return;
 }
 document.Save("invoice-northwind.docx");
@@ -52,7 +53,7 @@ document.Save("invoice-northwind.docx");
 ### PowerShell
 
 ```powershell
-Test-OfficeDocument -Path .\invoice-northwind.docx
+Test-OfficeDocument -Path .\invoice-northwind.docx -Check Accessibility
 ```
 
 ## Check what changed between two releases of a document

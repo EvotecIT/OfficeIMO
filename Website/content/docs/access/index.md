@@ -59,7 +59,7 @@ foreach (AccessQueryDefinition query in database.Queries)
 foreach (AccessTable table in database.Tables.Where(t => t.IsLinked))
     Console.WriteLine($"{table.Name} -> {table.LinkedTable!.ForeignTableName}");
 
-foreach (AccessApplicationObject form in database.Forms)
+foreach (AccessDesigner form in database.Forms)
     Console.WriteLine($"{form.Name}: {form.Definition?.RecordSource}");
 
 foreach (AccessVbaModuleInfo module in database.VbaProject.Modules)

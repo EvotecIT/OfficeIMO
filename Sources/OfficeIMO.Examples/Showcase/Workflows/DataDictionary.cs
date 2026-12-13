@@ -21,13 +21,13 @@ internal static class DataDictionary {
                 foreach (var field in fields) table.Row(field.Name, field.Type, field.Constraint, field.Meaning);
             })
             .H2("Sample record")
-            .Code("json", "{\n  \"request_id\": \"SR-2048\",\n  \"status\": \"active\",\n  \"owner\": \"Support\",\n  \"opened_at\": \"2026-09-01T09:00:00Z\",\n  \"age_days\": 2\n}")
+            .Code("json", "{\"request_id\":\"SR-2048\",\"status\":\"active\",\"owner\":\"Support\",\"opened_at\":\"2026-09-01T09:00:00Z\",\"age_days\":2}")
             .H2("Consumer rules")
             .BulletList(list => list.Item("Treat request_id as an identifier, not a number.")
                 .Item("Preserve unknown fields when forwarding records.")
                 .Item("Reject negative age_days and report the source record.")
                 .Item("Use opened_at for time-based analysis; age_days is a snapshot."))
-            .Callout("note", "Example contract", "These fields describe a fictional service export. Replace the catalog with your application's actual schema.");
+            .Callout("note", "Schema changes", "New fields are added at the end of a record. A renamed or removed field raises the schema version.");
         File.WriteAllText(Path.Combine(folder, "example.md"), document.ToMarkdown());
     }
 

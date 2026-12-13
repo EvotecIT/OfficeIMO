@@ -1,17 +1,26 @@
-// Compiles the C# code blocks in the website documentation against the current source.
+// Compiles the C# code blocks in the website documentation against the current source, and runs the ones whose
+// result is pictured on the page.
 // Build/Test-DocsCodeExamples.ps1 generates the project that references the engines and runs this.
 using System.Globalization;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 
-if (args.Length < 1) {
-    Console.Error.WriteLine("Usage: DocsExamples <docs-root> [<docs-root> ...]");
+if (args.Length < 2) {
+    Console.Error.WriteLine("Usage: DocsExamples <output-folder> <docs-root> [<docs-root> ...]");
     return 2;
 }
+
+string outputRoot = Path.GetFullPath(args[0]);
+string currentDirectory = Directory.GetCurrentDirectory();
+string inputs = Path.Combine(currentDirectory, "Build", "DocsExamples", "Inputs");
+
+// Samples run with one culture, so a picture does not depend on the machine that made it.
+CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
 
 string[] implicitUsings = [
     "System", "System.Collections.Generic", "System.IO", "System.Linq",
@@ -27,9 +36,9 @@ ISourceGenerator[] generators = Directory.EnumerateFiles(AppContext.BaseDirector
     .SelectMany(path => new AnalyzerFileReference(path, new GeneratorLoader()).GetGenerators(LanguageNames.CSharp))
     .ToArray();
 var parseOptions = new CSharpParseOptions(LanguageVersion.Preview);
-int blocks = 0, skipped = 0, failed = 0;
+int blocks = 0, skipped = 0, failed = 0, pictured = 0;
 
-foreach (string root in args) {
+foreach (string root in args.Skip(1)) {
     foreach (string file in Directory.EnumerateFiles(root, "*.md", SearchOption.AllDirectories).Order(StringComparer.Ordinal)) {
         foreach (CodeBlock block in ExtractBlocks(file)) {
             if (block.Skip) {
@@ -38,8 +47,17 @@ foreach (string root in args) {
             }
 
             blocks++;
-            IReadOnlyList<Diagnostic> errors = Compile(block, references, generators, globalUsings, parseOptions);
-            if (errors.Count == 0) continue;
+            using var assembly = new MemoryStream();
+            IReadOnlyList<Diagnostic> errors = Compile(block, references, generators, globalUsings, parseOptions, assembly);
+            if (errors.Count == 0) {
+                if (block.Picture is null) continue;
+                pictured++;
+                string? problem = Run(block, block.Picture, assembly.ToArray(), outputRoot, inputs);
+                if (problem is null) continue;
+                failed++;
+                Console.WriteLine($"{Path.GetRelativePath(currentDirectory, file)}:{block.FirstLine}: {problem}");
+                continue;
+            }
 
             failed++;
             foreach (Diagnostic error in errors.Take(5)) {
@@ -50,10 +68,10 @@ foreach (string root in args) {
     }
 }
 
-Console.WriteLine($"Compiled {blocks} C# blocks: {blocks - failed} passed, {failed} failed, {skipped} skipped by marker.");
+Console.WriteLine($"Compiled {blocks} C# blocks: {blocks - failed} passed, {failed} failed, {skipped} skipped by marker, {pictured} run for their picture.");
 return failed == 0 ? 0 : 1;
 
-static IReadOnlyList<Diagnostic> Compile(CodeBlock block, List<MetadataReference> references, ISourceGenerator[] generators, SyntaxTree globalUsings, CSharpParseOptions parseOptions) {
+static IReadOnlyList<Diagnostic> Compile(CodeBlock block, List<MetadataReference> references, ISourceGenerator[] generators, SyntaxTree globalUsings, CSharpParseOptions parseOptions, Stream output) {
     SyntaxTree tree = CSharpSyntaxTree.ParseText(block.Code, parseOptions, path: block.File);
     bool hasTopLevelStatements = tree.GetCompilationUnitRoot().Members.OfType<Microsoft.CodeAnalysis.CSharp.Syntax.GlobalStatementSyntax>().Any();
     var options = new CSharpCompilationOptions(
@@ -65,9 +83,36 @@ static IReadOnlyList<Diagnostic> Compile(CodeBlock block, List<MetadataReference
         CSharpGeneratorDriver.Create(generators, parseOptions: parseOptions)
             .RunGeneratorsAndUpdateCompilation(compilation, out compilation, out _);
     }
-    using var output = new MemoryStream();
     var result = compilation.Emit(output);
     return result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
+}
+
+// Runs a sample in a folder of its own, next to the input files it names, and checks that it wrote the pictured file.
+static string? Run(CodeBlock block, Picture picture, byte[] assembly, string outputRoot, string inputs) {
+    string folder = Path.Combine(outputRoot, picture.Id);
+    if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+    Directory.CreateDirectory(folder);
+    foreach (string input in Directory.EnumerateFiles(inputs)) File.Copy(input, Path.Combine(folder, Path.GetFileName(input)));
+
+    string previous = Directory.GetCurrentDirectory();
+    TextWriter console = Console.Out;
+    Directory.SetCurrentDirectory(folder);
+    Console.SetOut(TextWriter.Null);
+    try {
+        MethodInfo entry = Assembly.Load(assembly).EntryPoint ?? throw new InvalidOperationException("The sample has no statements to run.");
+        object? result = entry.Invoke(null, entry.GetParameters().Length == 0 ? null : [Array.Empty<string>()]);
+        (result as Task)?.GetAwaiter().GetResult();
+        if (!File.Exists(picture.File)) return $"The sample did not write {picture.File}.";
+        // Update-DocsPictures.ps1 compares this with the page before it renders the document.
+        byte[] code = Encoding.UTF8.GetBytes(block.Code.ReplaceLineEndings("\n"));
+        File.WriteAllText("sample.sha256", Convert.ToHexString(SHA256.HashData(code)).ToLowerInvariant());
+        return null;
+    } catch (TargetInvocationException exception) {
+        return $"The sample failed: {exception.InnerException?.Message}";
+    } finally {
+        Console.SetOut(console);
+        Directory.SetCurrentDirectory(previous);
+    }
 }
 
 static List<MetadataReference> LoadReferences() {
@@ -98,6 +143,7 @@ static bool IsManagedAssembly(string path) {
 static IEnumerable<CodeBlock> ExtractBlocks(string file) {
     string[] lines = File.ReadAllLines(file);
     bool skipNext = false;
+    Picture? picture = null;
     for (int i = 0; i < lines.Length; i++) {
         string trimmed = lines[i].Trim();
         if (trimmed.StartsWith("<!--", StringComparison.Ordinal) && trimmed.Contains("docs-check: skip", StringComparison.Ordinal)) {
@@ -105,20 +151,28 @@ static IEnumerable<CodeBlock> ExtractBlocks(string file) {
             continue;
         }
 
-        Match fence = Regex.Match(lines[i], @"^(\s*)(`{3,}|~{3,})\s*(csharp|cs|c#)\s*$", RegexOptions.IgnoreCase);
-        if (!fence.Success) {
-            if (trimmed.Length > 0 && !trimmed.StartsWith("```", StringComparison.Ordinal)) skipNext = skipNext && trimmed.StartsWith("<!--", StringComparison.Ordinal);
+        Match marker = Regex.Match(trimmed, @"^<!--\s*docs-picture:\s*(?<id>[a-z0-9-]+)\s+(?<file>[\w.-]+)\s*-->$");
+        if (marker.Success) {
+            picture = new Picture(marker.Groups["id"].Value, marker.Groups["file"].Value);
             continue;
         }
 
-        string marker = fence.Groups[2].Value;
+        Match fence = Regex.Match(lines[i], @"^(\s*)(`{3,}|~{3,})\s*(csharp|cs|c#)\s*$", RegexOptions.IgnoreCase);
+        if (!fence.Success) {
+            if (trimmed.Length > 0 && !trimmed.StartsWith("```", StringComparison.Ordinal)) skipNext = skipNext && trimmed.StartsWith("<!--", StringComparison.Ordinal);
+            if (trimmed.Length > 0) picture = null;
+            continue;
+        }
+
+        string fenceMarker = fence.Groups[2].Value;
         var code = new StringBuilder();
         int start = i + 2;
-        for (i++; i < lines.Length && !lines[i].TrimStart().StartsWith(marker, StringComparison.Ordinal); i++) {
+        for (i++; i < lines.Length && !lines[i].TrimStart().StartsWith(fenceMarker, StringComparison.Ordinal); i++) {
             code.AppendLine(lines[i]);
         }
-        yield return new CodeBlock(file, start, code.ToString(), skipNext);
+        yield return new CodeBlock(file, start, code.ToString(), skipNext, picture);
         skipNext = false;
+        picture = null;
     }
 }
 
@@ -127,4 +181,6 @@ internal sealed class GeneratorLoader : IAnalyzerAssemblyLoader {
     public Assembly LoadFromPath(string fullPath) => Assembly.LoadFrom(fullPath);
 }
 
-internal sealed record CodeBlock(string File, int FirstLine, string Code, bool Skip);
+internal sealed record CodeBlock(string File, int FirstLine, string Code, bool Skip, Picture? Picture);
+
+internal sealed record Picture(string Id, string File);

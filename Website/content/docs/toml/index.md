@@ -109,6 +109,7 @@ Tables merge key by key whether they are written as `[header]` sections, dotted 
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Toml;
 
 using var config = TomlDocument.Load("pyproject.toml");

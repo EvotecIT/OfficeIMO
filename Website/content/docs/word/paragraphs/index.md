@@ -55,13 +55,16 @@ New-OfficeWord -Path .\report.docx {
 
 Each `AddText` call returns the new run, so formatting applies only to that piece of text.
 
+<figure class="imo-docs-result"><a href="/images/docs/word-formatting.webp" data-pf-media><img src="/images/docs/word-formatting.webp" alt="Text with bold green, italic, underlined, highlighted and subscript runs" width="459" height="192" loading="lazy" decoding="async" /></a><figcaption>Every run keeps its own formatting.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: word-formatting formatting.docx -->
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Word;
 
-using WordDocument document = WordDocument.Create("formatting.docx");
+using WordDocument document = WordDocument.Create("formatting.docx", new WordCreateOptions { Theme = OfficeTheme.Modern });
 
 WordParagraph paragraph = document.AddParagraph("Status: ");
 paragraph.AddText("approved").Bold().Color(OfficeColor.Parse("2E7D32"));
@@ -84,7 +87,7 @@ document.Save();
 ### PowerShell
 
 ```powershell
-New-OfficeWord -Path .\formatting.docx {
+New-OfficeWord -Path .\formatting.docx -Theme Modern {
     Add-OfficeWordParagraph {
         Add-OfficeWordText 'Status: '
         Add-OfficeWordText 'approved' -Bold -Color '#2E7D32'

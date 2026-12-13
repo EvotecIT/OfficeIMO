@@ -149,8 +149,14 @@
 .imo-pdf-guides__dot--secure, .imo-pdf-guide--secure { --g: var(--imo-pdf); }
 .imo-pdf-guide--convert { --g: var(--imo-p-dotnet); }
 @media (prefers-reduced-motion: reduce) { .imo-pdf-guide { transition: none; } .imo-pdf-guide:hover { transform: none; } }
+/* Pictures of what a sample writes, made by Build/Update-DocsPictures.ps1. The paper stays white in both themes. */
+.imo-docs-result{margin:1.25rem 0;padding:16px;border:1px solid var(--imo-border);border-radius:12px;background:var(--imo-bg-alt)}
+.imo-docs-result a{display:flex;justify-content:center;border-radius:4px}
+.imo-docs-result a:focus-visible{outline:2px solid var(--imo-primary);outline-offset:3px}
+.imo-docs-result img{width:auto;height:auto;max-width:100%;max-height:30rem;margin:0;padding:10px;border-radius:4px;background:#fff;box-shadow:0 1px 3px #0f172a26,0 6px 18px #0f172a14}
+.imo-docs-result figcaption{margin-top:12px;color:var(--imo-text-secondary);font-size:.85rem;line-height:1.5;text-align:center}
 /* Language tabs built by docs-language-tabs.js from "### C#" / "### PowerShell" / "### CLI" sections. */
-.imo-lang-tabs{margin:1.25rem 0 1.5rem;border:1px solid var(--imo-border);border-radius:10px;background:var(--imo-surface);overflow:hidden}
+.imo-lang-tabs{margin:1.25rem 0 1.5rem;scroll-margin-top:calc(var(--imo-header-height,64px) + 4.5rem);border:1px solid var(--imo-border);border-radius:10px;background:var(--imo-surface);overflow:hidden}
 .imo-lang-tabs__list{display:flex;gap:2px;padding:0 8px;border-bottom:1px solid var(--imo-border);background:var(--imo-bg-alt);overflow-x:auto}
 .imo-lang-tabs__list button{padding:9px 12px;border:0;border-bottom:2px solid transparent;background:none;color:var(--imo-text-muted);font:600 13px/1.2 var(--imo-font-body);cursor:pointer;white-space:nowrap}
 .imo-lang-tabs__list button[aria-selected="true"]{color:var(--imo-text);border-bottom-color:var(--imo-primary)}

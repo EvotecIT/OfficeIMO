@@ -36,11 +36,11 @@ using OfficeIMO.Word;
 var chart = Chart.Create().AddLine("Revenue", new[] {
     new ChartPoint(1, 42), new ChartPoint(2, 58), new ChartPoint(3, 73)
 });
-chart.ConfigureAccessibility(value => value.WithTextAlternative("Quarterly sales", "Revenue: 42, 58 and 73.", "en"));
 
 var context = OfficeVisualDocumentStyle.Default.CreateContext(
     frame: new VisualFrame("Quarterly sales", showLegend: false));
 VisualArtifact artifact = chart.Prepare(context).ToArtifact("sales-quarter");
+artifact.Accessibility.TextAlternative("Quarterly sales", "Revenue: 42, 58 and 73.");
 
 using WordDocument document = WordDocument.Create("sales.docx");
 document.AddParagraph().AddVisualArtifact(artifact);

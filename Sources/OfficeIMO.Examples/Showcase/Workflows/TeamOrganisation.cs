@@ -22,6 +22,7 @@ internal static class TeamOrganisation {
                 .Position("engineer", "Noah Reed", "Platform Engineer", "operations", "operations-team")
                 .Vacancy("support", "Support Specialist", "operations", "operations-team")
                 .External("adviser", "Jordan Lee", "Service Adviser", "delivery"));
+        document.Pages[0].FitToContent(0.4, 0.4);
         document.Save();
     }
 }

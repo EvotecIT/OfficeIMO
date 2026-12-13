@@ -67,20 +67,26 @@ When the data came from objects, style a column by its header name instead of by
 
 ### C#
 
+<figure class="imo-docs-result"><a href="/images/docs/excel-column-formats.webp" data-pf-media><img src="/images/docs/excel-column-formats.webp" alt="A table with currency and percentage columns and one overdue row filled red" width="441" height="150" loading="lazy" decoding="async" /></a><figcaption>Formats follow the column names, so moving a column does not break them.</figcaption></figure>
+
+<!-- docs-picture: excel-column-formats Regions.xlsx -->
 ```csharp
+using System.Globalization;
 using OfficeIMO;
 using OfficeIMO.Excel;
 
 var rows = new[] {
     new { Region = "North", Revenue = 27_500m, Margin = 0.21, Status = "Paid" },
-    new { Region = "South", Revenue = 8_900m, Margin = 0.17, Status = "Overdue" }
+    new { Region = "South", Revenue = 8_900m, Margin = 0.17, Status = "Overdue" },
+    new { Region = "East", Revenue = 19_300m, Margin = 0.24, Status = "Paid" },
+    new { Region = "West", Revenue = 12_750m, Margin = 0.19, Status = "Invoiced" }
 };
 
-using var book = ExcelDocument.Create("Regions.xlsx");
+using var book = ExcelDocument.Create("Regions.xlsx", new ExcelCreateOptions { Theme = OfficeTheme.Modern });
 ExcelSheet sheet = book.AddSheet("Regions");
-sheet.AddTable(rows, new OfficeTableOptions { Name = "Regions" });
+sheet.AddTable(rows, new ExcelTableOptions { Name = "Regions", Style = ExcelTableStyle.TableStyleMedium2 });
 
-sheet.ColumnStyleByHeader("Revenue").Currency(decimals: 0);
+sheet.ColumnStyleByHeader("Revenue").Currency(decimals: 0, CultureInfo.GetCultureInfo("en-US"));
 sheet.ColumnStyleByHeader("Margin").Percent(decimals: 1);
 sheet.ColumnStyleByHeader("Status").FillColorWhenTextEquals("Overdue", OfficeColor.Parse("FEE2E2"));
 sheet.AutoFitColumns();

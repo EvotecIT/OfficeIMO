@@ -107,25 +107,45 @@ New-OfficePowerPoint -Path .\formatted.pptx {
 
 ## Add bullets and numbered items
 
+<figure class="imo-docs-result"><a href="/images/docs/powerpoint-bullets.webp" data-pf-media><img src="/images/docs/powerpoint-bullets.webp" alt="An Agenda slide with a bulleted list of finished work beside a numbered list of next steps" width="1280" height="720" loading="lazy" decoding="async" /></a><figcaption>Bullets and numbers stay native, so the list can be edited in PowerPoint.</figcaption></figure>
+
 ### C#
 
+<!-- docs-picture: powerpoint-bullets agenda.pptx -->
 ```csharp
 using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
-using PowerPointDocument presentation = PowerPointDocument.Create("agenda.pptx");
+using PowerPointDocument presentation = PowerPointDocument.Create("agenda.pptx", new PowerPointCreateOptions { Theme = OfficeTheme.Modern });
 PowerPointSlide slide = presentation.AddSlide();
-slide.AddTitle("Agenda");
+PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeLength.Centimeters(1.5));
+slide.AddTitle("Release review", content.TakeTop(OfficeLength.Centimeters(2))).FontSize = OfficeLength.Points(36);
 
-PowerPointTextBox list = slide.AddTextBox(string.Empty, OfficeLength.Centimeters(2), OfficeLength.Centimeters(4),
-    OfficeLength.Centimeters(20), OfficeLength.Centimeters(8));
-list.AddBullet("Release completed on schedule");
-list.AddBullet("Customer guide updated");
-list.AddNumberedItem("Review adoption metrics");
-list.AddNumberedItem("Prepare the next milestone");
-list.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: OfficeLength.Points(2));
+PowerPointLayoutBox[] halves = content
+    .Inset(OfficeLength.Zero, OfficeLength.Centimeters(3), OfficeLength.Zero, OfficeLength.Zero)
+    .SplitColumns(2, OfficeLength.Centimeters(1));
+AddPanel(halves[0], "Done since last time", OfficeTheme.Modern.Palette.Accent1)
+    .AddBullets(["Release shipped on schedule", "Customer guide updated", "Support team trained"]);
+AddPanel(halves[1], "Next steps, in order", OfficeTheme.Modern.Palette.Accent2)
+    .AddNumberedList(["Review adoption metrics", "Agree the December scope", "Prepare the next milestone"]);
 
 presentation.Save();
+
+// A heading on a coloured band, with a panel below it for the list.
+PowerPointTextBox AddPanel(PowerPointLayoutBox area, string heading, OfficeColor color) {
+    PowerPointTextBox band = slide.AddTextBox(heading, area.TakeTop(OfficeLength.Centimeters(1.8)));
+    band.FillColor = color;
+    band.Color = OfficeColor.White;
+    band.FontSize = OfficeLength.Points(22);
+    band.Bold = true;
+    band.TextVerticalAlignment = PowerPointTextVerticalAlignment.Center;
+
+    PowerPointTextBox list = slide.AddTextBox(string.Empty,
+        area.Inset(OfficeLength.Zero, OfficeLength.Centimeters(1.8), OfficeLength.Zero, OfficeLength.Zero));
+    list.FillColor = OfficeColor.Parse("F5F7FC");
+    list.FontSize = OfficeLength.Points(24);
+    return list;
+}
 ```
 
 ### PowerShell

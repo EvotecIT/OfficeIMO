@@ -20,7 +20,7 @@
       return {
         element: card,
         format: card.getAttribute("data-showcase-format"),
-        language: card.getAttribute("data-showcase-language"),
+        languages: (card.getAttribute("data-showcase-languages") || "").split(/\s+/),
         capabilities: (card.getAttribute("data-showcase-capabilities") || "").split(/\s+/),
         text: normalize(card.getAttribute("data-showcase-search") || "")
       };
@@ -37,7 +37,7 @@
       examples.forEach(function (example) {
         var matches = (format.value === "all" || format.value === example.format) &&
           (capability.value === "all" || example.capabilities.indexOf(capability.value) !== -1) &&
-          (language.value === "all" || language.value === example.language) &&
+          (language.value === "all" || example.languages.indexOf(language.value) !== -1) &&
           terms.every(function (term) { return example.text.indexOf(term) !== -1; });
         example.element.hidden = !matches;
         if (matches) visible += 1;
@@ -68,7 +68,7 @@
         query.value = "";
         format.value = example.format;
         capability.value = "all";
-        language.value = example.language;
+        language.value = "all";
         applyFilters();
         writeLocation(false, true);
       }

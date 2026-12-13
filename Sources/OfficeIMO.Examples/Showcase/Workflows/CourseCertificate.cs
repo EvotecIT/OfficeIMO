@@ -28,7 +28,7 @@ internal static class CourseCertificate {
             <p>completed the workshop</p><p class="course">{{WebUtility.HtmlEncode(course)}}</p>
             <div class="rule"></div><p>Six hours of guided practice<br>Document generation, validation and review</p>
             <p>1 September 2026<br>Learning facilitator: Jordan Lee</p>
-            <p class="small">Sample certificate NW-2026-0142<br>Illustrative learning record; not a professional accreditation.</p>
+            <p class="small">Certificate NW-2026-0142<br>Verify this record with learning@northwind.example</p>
             </main></body></html>
             """;
         File.WriteAllText(Path.Combine(folder, "example.html"), html);

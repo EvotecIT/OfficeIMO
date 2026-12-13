@@ -29,7 +29,7 @@ limits: Markdown output cannot express merged table cells, cell borders or page 
 verified: 2026-11-14
 ---
 
-Every route starts from a `MarkdownDocument`, so you parse once and send the same model to any target. HTML rendering is built into `OfficeIMO.Markdown`. PDF needs `OfficeIMO.Markdown.Pdf`, Word needs `OfficeIMO.Word.Markdown`, and HTML input needs `OfficeIMO.Markdown.Html`. Each `SaveAs…` method returns an `OfficeConversionReport`; set `FailOnLoss` on the options when a conversion must stop instead of writing a lossy file.
+Every route starts from a `MarkdownDocument`, so you parse once and send the same model to any target. HTML rendering is built into `OfficeIMO.Markdown`. PDF needs `OfficeIMO.Markdown.Pdf`, Word needs `OfficeIMO.Word.Markdown`, and HTML input needs `OfficeIMO.Markdown.Html`. Each `SaveAs…` method returns an `OfficeConversionReport`; when a conversion must stop instead of writing a lossy file, set `LossPolicy = OfficeLossPolicy.Fail` on the PDF options or `FailOnLoss = true` on the HTML and Word options.
 
 ```sh
 dotnet add package OfficeIMO.Markdown.Pdf

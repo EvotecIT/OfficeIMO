@@ -30,6 +30,7 @@
 .imo-example__body h3 a:hover { color:var(--imo-primary); }
 .imo-example__body > p { margin:0; min-height:4.3em; color:var(--imo-text-secondary); font-size:.875rem; line-height:1.55; }
 .imo-example__tags { display:flex; flex-wrap:wrap; gap:.45rem; margin:.85rem 0; }
+.imo-example__tags .imo-example__language { background:color-mix(in srgb,var(--imo-primary) 14%,transparent); color:var(--imo-text); font-weight:650; }
 .imo-example__tags span { padding:.1rem .45rem; border-radius:4px; background:var(--imo-bg-alt); color:var(--imo-text-secondary); font-size:.7rem; line-height:1.6; }
 .imo-example__details { border-top:1px solid var(--imo-border); }
 .imo-example__details > summary { min-height:48px; padding:.8rem 0; color:var(--imo-primary); font-size:.85rem; font-weight:700; cursor:pointer; }
@@ -104,7 +105,7 @@
 .imo-walkthrough figcaption { font-size:.8rem; color:var(--imo-text-secondary); text-align:center; padding-top:.85rem; }
 .imo-walkthrough__contents { display:flex; flex-wrap:wrap; gap:.6rem 1.4rem; margin:2rem 0 0; padding:1.1rem 0; border-top:1px solid var(--imo-border); border-bottom:1px solid var(--imo-border); font-size:.875rem; font-weight:650; }
 .imo-walkthrough__contents a { color:var(--imo-text-secondary); }
-.imo-walkthrough__body { max-width:960px; margin:0 auto; }
+.imo-walkthrough__body > * { max-width:960px; margin-left:auto; margin-right:auto; }
 .imo-walkthrough__section { margin-top:2.5rem; min-width:0; scroll-margin-top:calc(var(--imo-header-height,64px) + 1rem); }
 .imo-walkthrough h2 { font-size:1.6rem; line-height:1.25; letter-spacing:-.025em; margin:0 0 1.1rem; }
 .imo-walkthrough h3 { font-size:1.08rem; line-height:1.4; margin:0 0 .4rem; }
@@ -122,11 +123,23 @@
 .imo-walkthrough button { border:1px solid var(--imo-border); border-radius:7px; background:var(--imo-bg); color:var(--imo-text); padding:.55rem .85rem; font:inherit; font-size:.8rem; font-weight:650; cursor:pointer; flex-shrink:0; }
 .imo-walkthrough button:hover,.imo-walkthrough button.is-copied { color:var(--imo-primary); border-color:var(--imo-primary); }
 .imo-walkthrough pre { max-width:100%; max-height:42rem; overflow:auto; padding:1.1rem; margin:1rem 0; border:1px solid var(--imo-border); border-radius:10px; background:var(--imo-bg-alt); font-size:.82rem; line-height:1.6; tab-size:4; }
-.imo-walkthrough pre code { display:block; white-space:pre; overflow-wrap:normal; word-break:normal; }
+.imo-walkthrough pre code { display:block; background:none; white-space:pre; overflow-wrap:normal; word-break:normal; }
 .imo-walkthrough p code { font-size:.85em; overflow-wrap:anywhere; }
 .imo-walkthrough__command { display:flex; align-items:stretch; gap:.6rem; }
 .imo-walkthrough__command pre { flex:1; min-width:0; margin:0; }
 .imo-walkthrough__command button { align-self:center; }
+.imo-walkthrough__body > .imo-walkthrough__languages { max-width:1240px; }
+.imo-walkthrough__language { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:1.5rem; align-items:start; padding:.75rem 0 1rem; }
+.imo-walkthrough__source { min-width:0; }
+.imo-walkthrough__source .imo-walkthrough__section-heading { align-items:flex-start; margin:0; }
+.imo-walkthrough__source .imo-walkthrough__section-heading p { margin:.35rem 0 0; font-size:.85rem; line-height:1.6; }
+.imo-walkthrough__source > a,.imo-walkthrough__result figcaption a { font-size:.85rem; }
+.imo-walkthrough .imo-walkthrough__result { position:sticky; top:calc(var(--imo-header-height,64px) + 1rem); padding:.9rem; border:1px solid var(--imo-border); border-radius:12px; background:var(--imo-bg-alt); }
+.imo-walkthrough__result img { display:block; width:100%; height:auto; max-height:36rem; object-fit:contain; margin:0; filter:drop-shadow(0 4px 10px #0f172a18); }
+.imo-walkthrough__result figcaption a { display:block; margin-top:.3rem; font-weight:650; }
+.imo-walkthrough .imo-lang-tabs { overflow:visible; }
+.imo-walkthrough .imo-lang-tabs__list { border-radius:10px 10px 0 0; }
+.imo-walkthrough .imo-lang-tabs__list button { border-width:0 0 2px; border-radius:0; background:none; padding:.7rem .9rem; }
 .imo-walkthrough__downloads { padding:1.5rem; border:1px solid var(--imo-border); border-radius:12px; }
 .imo-walkthrough__downloads nav { display:flex; gap:.7rem; flex-wrap:wrap; margin:0 0 1.5rem; }
 .imo-walkthrough__related { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; list-style:none; padding:0; margin:0; }
@@ -138,6 +151,8 @@
 @media(max-width:960px) {
   .imo-walkthrough__hero { grid-template-columns:1fr; gap:1.7rem; }
   .imo-walkthrough__preview { max-width:680px; width:100%; justify-self:center; }
+  .imo-walkthrough__language { grid-template-columns:1fr; }
+  .imo-walkthrough .imo-walkthrough__result { position:static; }
 }
 @media(max-width:600px) {
   .imo-walkthrough { padding-top:1.3rem; }

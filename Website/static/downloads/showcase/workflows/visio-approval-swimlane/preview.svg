@@ -1,132 +1,132 @@
-<svg width="1344" height="816" viewBox="0 0 1344 816" role="img" aria-label="Purchase approval" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0" y="0" width="1344" height="816" fill="#FFFFFF" />
+<svg width="1129" height="548" viewBox="0 0 1128 547.2" role="img" aria-label="Purchase approval" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="1128" height="547.2" fill="#FFFFFF" />
   <g data-officeimo-visio-page="Purchase approval">
     <g data-visio-shape-id="lane-header-requester" data-visio-nameu="Rectangle">
-      <path d="M 57.6 249.6 L 187.2 249.6 L 187.2 110.4 L 57.6 110.4 Z" data-officeimo-preserved-geometry="true" fill="#585858" stroke="#404040" stroke-width="1.728" />
-      <text x="122.4" y="178.667" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
-        <tspan x="122.4" dy="0">Requester</tspan>
+      <path d="M 38.4 230.4 L 168 230.4 L 168 91.2 L 38.4 91.2 Z" data-officeimo-preserved-geometry="true" fill="#585858" stroke="#404040" stroke-width="1.728" />
+      <text x="103.2" y="159.467" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+        <tspan x="103.2" dy="0">Requester</tspan>
       </text>
     </g>
     <g data-visio-shape-id="lane-requester" data-visio-nameu="Rectangle">
-      <path d="M 187.2 249.6 L 1108.8 249.6 L 1108.8 110.4 L 187.2 110.4 Z" data-officeimo-preserved-geometry="true" fill="#DAF2FC" stroke="#92CAE0" stroke-width="1.344" />
+      <path d="M 168 230.4 L 1089.6 230.4 L 1089.6 91.2 L 168 91.2 Z" data-officeimo-preserved-geometry="true" fill="#DAF2FC" stroke="#92CAE0" stroke-width="1.344" />
     </g>
     <g data-visio-shape-id="lane-header-owner" data-visio-nameu="Rectangle">
-      <path d="M 57.6 388.8 L 187.2 388.8 L 187.2 249.6 L 57.6 249.6 Z" data-officeimo-preserved-geometry="true" fill="#585858" stroke="#404040" stroke-width="1.728" />
-      <text x="122.4" y="317.867" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
-        <tspan x="122.4" dy="0">Budget owner</tspan>
+      <path d="M 38.4 369.6 L 168 369.6 L 168 230.4 L 38.4 230.4 Z" data-officeimo-preserved-geometry="true" fill="#585858" stroke="#404040" stroke-width="1.728" />
+      <text x="103.2" y="298.667" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+        <tspan x="103.2" dy="0">Budget owner</tspan>
       </text>
     </g>
     <g data-visio-shape-id="lane-owner" data-visio-nameu="Rectangle">
-      <path d="M 187.2 388.8 L 1108.8 388.8 L 1108.8 249.6 L 187.2 249.6 Z" data-officeimo-preserved-geometry="true" fill="#E7F6FD" stroke="#92CAE0" stroke-width="1.344" />
+      <path d="M 168 369.6 L 1089.6 369.6 L 1089.6 230.4 L 168 230.4 Z" data-officeimo-preserved-geometry="true" fill="#E7F6FD" stroke="#92CAE0" stroke-width="1.344" />
     </g>
     <g data-visio-shape-id="lane-header-operations" data-visio-nameu="Rectangle">
-      <path d="M 57.6 528 L 187.2 528 L 187.2 388.8 L 57.6 388.8 Z" data-officeimo-preserved-geometry="true" fill="#585858" stroke="#404040" stroke-width="1.728" />
-      <text x="122.4" y="457.067" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
-        <tspan x="122.4" dy="0">Operations</tspan>
+      <path d="M 38.4 508.8 L 168 508.8 L 168 369.6 L 38.4 369.6 Z" data-officeimo-preserved-geometry="true" fill="#585858" stroke="#404040" stroke-width="1.728" />
+      <text x="103.2" y="437.867" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+        <tspan x="103.2" dy="0">Operations</tspan>
       </text>
     </g>
     <g data-visio-shape-id="lane-operations" data-visio-nameu="Rectangle">
-      <path d="M 187.2 528 L 1108.8 528 L 1108.8 388.8 L 187.2 388.8 Z" data-officeimo-preserved-geometry="true" fill="#DAF2FC" stroke="#92CAE0" stroke-width="1.344" />
+      <path d="M 168 508.8 L 1089.6 508.8 L 1089.6 369.6 L 168 369.6 Z" data-officeimo-preserved-geometry="true" fill="#DAF2FC" stroke="#92CAE0" stroke-width="1.344" />
     </g>
     <g data-visio-shape-id="phase-intake" data-visio-nameu="Rectangle">
-      <path d="M 187.2 110.4 L 417.6 110.4 L 417.6 57.6 L 187.2 57.6 Z" data-officeimo-preserved-geometry="true" fill="#DAF2FC" stroke="#92CAE0" stroke-width="1.344" />
-      <text x="302.4" y="82.667" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#223E50" font-weight="700">
-        <tspan x="302.4" dy="0">Intake</tspan>
+      <path d="M 168 91.2 L 398.4 91.2 L 398.4 38.4 L 168 38.4 Z" data-officeimo-preserved-geometry="true" fill="#DAF2FC" stroke="#92CAE0" stroke-width="1.344" />
+      <text x="283.2" y="63.467" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#223E50" font-weight="700">
+        <tspan x="283.2" dy="0">Intake</tspan>
       </text>
     </g>
     <g data-visio-shape-id="phase-review" data-visio-nameu="Rectangle">
-      <path d="M 417.6 110.4 L 648 110.4 L 648 57.6 L 417.6 57.6 Z" data-officeimo-preserved-geometry="true" fill="#DAF2FC" stroke="#92CAE0" stroke-width="1.344" />
-      <text x="532.8" y="82.667" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#223E50" font-weight="700">
-        <tspan x="532.8" dy="0">Review</tspan>
+      <path d="M 398.4 91.2 L 628.8 91.2 L 628.8 38.4 L 398.4 38.4 Z" data-officeimo-preserved-geometry="true" fill="#DAF2FC" stroke="#92CAE0" stroke-width="1.344" />
+      <text x="513.6" y="63.467" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#223E50" font-weight="700">
+        <tspan x="513.6" dy="0">Review</tspan>
       </text>
     </g>
     <g data-visio-shape-id="phase-decision" data-visio-nameu="Rectangle">
-      <path d="M 648 110.4 L 878.4 110.4 L 878.4 57.6 L 648 57.6 Z" data-officeimo-preserved-geometry="true" fill="#DAF2FC" stroke="#92CAE0" stroke-width="1.344" />
-      <text x="763.2" y="82.667" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#223E50" font-weight="700">
-        <tspan x="763.2" dy="0">Decision</tspan>
+      <path d="M 628.8 91.2 L 859.2 91.2 L 859.2 38.4 L 628.8 38.4 Z" data-officeimo-preserved-geometry="true" fill="#DAF2FC" stroke="#92CAE0" stroke-width="1.344" />
+      <text x="744" y="63.467" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#223E50" font-weight="700">
+        <tspan x="744" dy="0">Decision</tspan>
       </text>
     </g>
     <g data-visio-shape-id="phase-fulfil" data-visio-nameu="Rectangle">
-      <path d="M 878.4 110.4 L 1108.8 110.4 L 1108.8 57.6 L 878.4 57.6 Z" data-officeimo-preserved-geometry="true" fill="#DAF2FC" stroke="#92CAE0" stroke-width="1.344" />
-      <text x="993.6" y="82.667" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#223E50" font-weight="700">
-        <tspan x="993.6" dy="0">Fulfil</tspan>
+      <path d="M 859.2 91.2 L 1089.6 91.2 L 1089.6 38.4 L 859.2 38.4 Z" data-officeimo-preserved-geometry="true" fill="#DAF2FC" stroke="#92CAE0" stroke-width="1.344" />
+      <text x="974.4" y="63.467" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#223E50" font-weight="700">
+        <tspan x="974.4" dy="0">Fulfil</tspan>
       </text>
     </g>
     <g data-visio-shape-id="submit" data-visio-nameu="Ellipse">
-      <path d="M 375.36 180 L 372.874 171.055 L 365.585 162.72 L 353.991 155.562 L 338.88 150.07 L 321.283 146.618 L 302.4 145.44 L 283.517 146.618 L 265.92 150.07 L 250.809 155.562 L 239.215 162.72 L 231.926 171.055 L 229.44 180 L 231.926 188.945 L 239.215 197.28 L 250.809 204.438 L 265.92 209.93 L 283.517 213.382 L 302.4 214.56 L 321.283 213.382 L 338.88 209.93 L 353.991 204.438 L 365.585 197.28 L 372.874 188.945 Z" data-officeimo-preserved-geometry="true" fill="#7ACA5E" stroke="#5DA644" stroke-width="1.728" />
-      <text x="302.4" y="178.667" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
-        <tspan x="302.4" dy="0">Submit request</tspan>
+      <path d="M 356.16 160.8 C 356.16 141.713 323.495 126.24 283.2 126.24 C 242.905 126.24 210.24 141.713 210.24 160.8 C 210.24 179.887 242.905 195.36 283.2 195.36 C 323.495 195.36 356.16 179.887 356.16 160.8 Z" data-officeimo-preserved-geometry="true" fill="#7ACA5E" stroke="#5DA644" stroke-width="1.728" />
+      <text x="283.2" y="159.467" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+        <tspan x="283.2" dy="0">Submit request</tspan>
       </text>
     </g>
     <g data-visio-shape-id="check" data-visio-nameu="Process">
-      <path d="M 456 353.76 L 609.6 353.76 L 609.6 284.64 L 456 284.64 Z" data-officeimo-preserved-geometry="true" fill="#2D91E1" stroke="#1A6FBC" stroke-width="1.728" />
-      <text x="532.8" y="317.867" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
-        <tspan x="532.8" dy="0">Check need</tspan>
+      <path d="M 436.8 334.56 L 590.4 334.56 L 590.4 265.44 L 436.8 265.44 Z" data-officeimo-preserved-geometry="true" fill="#2D91E1" stroke="#1A6FBC" stroke-width="1.728" />
+      <text x="513.6" y="298.667" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+        <tspan x="513.6" dy="0">Check need</tspan>
       </text>
     </g>
     <g data-visio-shape-id="approve" data-visio-nameu="Decision">
-      <path d="M 763.2 365.856 L 832.32 319.2 L 763.2 272.544 L 694.08 319.2 Z" data-officeimo-preserved-geometry="true" fill="#78C759" stroke="#5DA644" stroke-width="1.728" />
-      <text x="763.2" y="317.867" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
-        <tspan x="763.2" dy="0">Approved?</tspan>
+      <path d="M 744 346.656 L 813.12 300 L 744 253.344 L 674.88 300 Z" data-officeimo-preserved-geometry="true" fill="#78C759" stroke="#5DA644" stroke-width="1.728" />
+      <text x="744" y="298.667" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+        <tspan x="744" dy="0">Approved?</tspan>
       </text>
     </g>
     <g data-visio-shape-id="revise" data-visio-nameu="Process">
-      <path d="M 686.4 214.56 L 840 214.56 L 840 145.44 L 686.4 145.44 Z" data-officeimo-preserved-geometry="true" fill="#2D91E1" stroke="#1A6FBC" stroke-width="1.728" />
-      <text x="763.2" y="178.667" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
-        <tspan x="763.2" dy="0">Clarify request</tspan>
+      <path d="M 667.2 195.36 L 820.8 195.36 L 820.8 126.24 L 667.2 126.24 Z" data-officeimo-preserved-geometry="true" fill="#2D91E1" stroke="#1A6FBC" stroke-width="1.728" />
+      <text x="744" y="159.467" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+        <tspan x="744" dy="0">Clarify request</tspan>
       </text>
     </g>
     <g data-visio-shape-id="order" data-visio-nameu="Process">
-      <path d="M 686.4 492.96 L 840 492.96 L 840 423.84 L 686.4 423.84 Z" data-officeimo-preserved-geometry="true" fill="#2D91E1" stroke="#1A6FBC" stroke-width="1.728" />
-      <text x="763.2" y="457.067" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
-        <tspan x="763.2" dy="0">Place order</tspan>
+      <path d="M 667.2 473.76 L 820.8 473.76 L 820.8 404.64 L 667.2 404.64 Z" data-officeimo-preserved-geometry="true" fill="#2D91E1" stroke="#1A6FBC" stroke-width="1.728" />
+      <text x="744" y="437.867" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+        <tspan x="744" dy="0">Place order</tspan>
       </text>
     </g>
     <g data-visio-shape-id="receive" data-visio-nameu="Ellipse">
-      <path d="M 1066.56 458.4 L 1064.074 449.455 L 1056.785 441.12 L 1045.191 433.962 L 1030.08 428.47 L 1012.483 425.018 L 993.6 423.84 L 974.717 425.018 L 957.12 428.47 L 942.009 433.962 L 930.415 441.12 L 923.126 449.455 L 920.64 458.4 L 923.126 467.345 L 930.415 475.68 L 942.009 482.838 L 957.12 488.33 L 974.717 491.782 L 993.6 492.96 L 1012.483 491.782 L 1030.08 488.33 L 1045.191 482.838 L 1056.785 475.68 L 1064.074 467.345 Z" data-officeimo-preserved-geometry="true" fill="#7ACA5E" stroke="#5DA644" stroke-width="1.728" />
-      <text x="993.6" y="457.067" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
-        <tspan x="993.6" dy="0">Confirm receipt</tspan>
+      <path d="M 1047.36 439.2 C 1047.36 420.113 1014.695 404.64 974.4 404.64 C 934.105 404.64 901.44 420.113 901.44 439.2 C 901.44 458.287 934.105 473.76 974.4 473.76 C 1014.695 473.76 1047.36 458.287 1047.36 439.2 Z" data-officeimo-preserved-geometry="true" fill="#7ACA5E" stroke="#5DA644" stroke-width="1.728" />
+      <text x="974.4" y="437.867" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+        <tspan x="974.4" dy="0">Confirm receipt</tspan>
       </text>
     </g>
     <g data-visio-connector-id="1">
-      <path d="M 375.36 180 L 415.68 180 L 415.68 319.2 L 456 319.2" fill="none" stroke="#2D91E1" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
-      <path data-officeimo-connector-arrow="end" d="M 456 319.2 L 448.792 322.671 L 448.792 315.729 Z" fill="#2D91E1" stroke="none" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="392.82" y="225.04" width="45.72" height="18.4" fill="#FFFFFF" fill-opacity="0.902" />
-      <text x="415.68" y="233.04" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1A6FBC">
-        <tspan x="415.68" dy="0">request</tspan>
+      <path d="M 356.16 160.8 L 396.48 160.8 L 396.48 300 L 436.8 300" fill="none" stroke="#2D91E1" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 436.8 300 L 429.592 303.471 L 429.592 296.529 Z" fill="#2D91E1" stroke="none" />
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="373.62" y="205.84" width="45.72" height="18.4" fill="#FFFFFF" />
+      <text x="396.48" y="213.84" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1A6FBC">
+        <tspan x="396.48" dy="0">request</tspan>
       </text>
     </g>
     <g data-visio-connector-id="2">
-      <path d="M 609.6 319.2 L 655.68 319.2 L 655.68 319.2 L 694.08 319.2" fill="none" stroke="#2D91E1" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
-      <path data-officeimo-connector-arrow="end" d="M 694.08 319.2 L 686.872 322.671 L 686.872 315.729 Z" fill="#2D91E1" stroke="none" />
+      <path d="M 590.4 300 L 636.48 300 L 636.48 300 L 674.88 300" fill="none" stroke="#2D91E1" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 674.88 300 L 667.672 303.471 L 667.672 296.529 Z" fill="#2D91E1" stroke="none" />
     </g>
     <g data-visio-connector-id="3">
-      <path d="M 763.2 272.544 L 763.2 235.872 L 763.2 235.872 L 763.2 214.56" fill="none" stroke="#0092CB" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6.912 3.456" />
-      <path data-officeimo-connector-arrow="end" d="M 763.2 214.56 L 766.671 221.768 L 759.729 221.768 Z" fill="#0092CB" stroke="none" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="743.64" y="218.992" width="39.12" height="18.4" fill="#FFFFFF" fill-opacity="0.902" />
-      <text x="763.2" y="226.992" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#006AA0">
-        <tspan x="763.2" dy="0">revise</tspan>
+      <path d="M 744 253.344 L 744 216.672 L 744 216.672 L 744 195.36" fill="none" stroke="#0092CB" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6.912 3.456" />
+      <path data-officeimo-connector-arrow="end" d="M 744 195.36 L 747.471 202.568 L 740.529 202.568 Z" fill="#0092CB" stroke="none" />
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="724.44" y="199.792" width="39.12" height="18.4" fill="#FFFFFF" />
+      <text x="744" y="207.792" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#006AA0">
+        <tspan x="744" dy="0">revise</tspan>
       </text>
     </g>
     <g data-visio-connector-id="4">
-      <path d="M 763.2 365.856 L 763.2 394.848 L 763.2 394.848 L 763.2 423.84" fill="none" stroke="#0092CB" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
-      <path data-officeimo-connector-arrow="end" d="M 763.2 423.84 L 759.729 416.632 L 766.671 416.632 Z" fill="#0092CB" stroke="none" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="750.3" y="370.288" width="25.8" height="18.4" fill="#FFFFFF" fill-opacity="0.902" />
-      <text x="763.2" y="378.288" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#006AA0">
-        <tspan x="763.2" dy="0">yes</tspan>
+      <path d="M 744 346.656 L 744 375.648 L 744 375.648 L 744 404.64" fill="none" stroke="#0092CB" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 744 404.64 L 740.529 397.432 L 747.471 397.432 Z" fill="#0092CB" stroke="none" />
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="731.1" y="351.088" width="25.8" height="18.4" fill="#FFFFFF" />
+      <text x="744" y="359.088" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#006AA0">
+        <tspan x="744" dy="0">yes</tspan>
       </text>
     </g>
     <g data-visio-connector-id="5">
-      <path d="M 686.4 180 L 651.84 180 L 651.84 319.2 L 609.6 319.2" fill="none" stroke="#2D91E1" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
-      <path data-officeimo-connector-arrow="end" d="M 609.6 319.2 L 616.808 315.729 L 616.808 322.671 Z" fill="#2D91E1" stroke="none" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="625.68" y="228.88" width="52.32" height="18.4" fill="#FFFFFF" fill-opacity="0.902" />
-      <text x="651.84" y="236.88" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1A6FBC">
-        <tspan x="651.84" dy="0">resubmit</tspan>
+      <path d="M 667.2 160.8 L 632.64 160.8 L 632.64 300 L 590.4 300" fill="none" stroke="#2D91E1" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 590.4 300 L 597.608 296.529 L 597.608 303.471 Z" fill="#2D91E1" stroke="none" />
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="606.48" y="209.68" width="52.32" height="18.4" fill="#FFFFFF" />
+      <text x="632.64" y="217.68" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1A6FBC">
+        <tspan x="632.64" dy="0">resubmit</tspan>
       </text>
     </g>
     <g data-visio-connector-id="6">
-      <path d="M 840 458.4 L 888 458.4 L 888 458.4 L 920.64 458.4" fill="none" stroke="#2D91E1" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
-      <path data-officeimo-connector-arrow="end" d="M 920.64 458.4 L 913.432 461.871 L 913.432 454.929 Z" fill="#2D91E1" stroke="none" />
+      <path d="M 820.8 439.2 L 868.8 439.2 L 868.8 439.2 L 901.44 439.2" fill="none" stroke="#2D91E1" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 901.44 439.2 L 894.232 442.671 L 894.232 435.729 Z" fill="#2D91E1" stroke="none" />
     </g>
   </g>
 </svg>

@@ -7,7 +7,7 @@ internal static class IncidentRunbook {
     internal static void Create(string folder) {
         MarkdownDocument document = MarkdownDocument.Create()
             .H1("Service incident runbook")
-            .Paragraph("Owner: Operations | Applies to: the Northwind request portal")
+            .Paragraph("Maintained by Operations for the Northwind request portal.")
             .Callout("warning", "Before changing the service",
                 "Confirm impact and name the incident owner. Record evidence before restarting components.")
             .H2("1. Establish the situation")
