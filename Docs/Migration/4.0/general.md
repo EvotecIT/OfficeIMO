@@ -177,7 +177,7 @@ Converting a document to PDF no longer applies `OfficeTheme.Default` page stylin
 
 ## A path's extension must match the format being written
 
-Word, Excel and PowerPoint documents no longer save under an extension that belongs to another format. `Save("report.pdf")` used to write an Office file under a PDF name; it now throws `NotSupportedException`, and the message names the package and method to use, such as `SaveAsPdf` from `OfficeIMO.Word.Pdf`. This also covers another Office family, and `.ppa` for PowerPoint unless the presentation was loaded from a `.ppa` add-in. It applies to `Save()` too when the document was loaded from a file with such a name. A path without an extension still works with `Save`, and so does a name such as `.tmp` or `.bak`.
+Word, Excel and PowerPoint documents no longer save under an extension that belongs to another format. `Save("report.pdf")` used to write an Office file under a PDF name; it now throws `NotSupportedException`, and the message names the package and method to use, such as `SaveAsPdf` from `OfficeIMO.Word.Pdf`. This also covers another Office family, and `.ppa` for PowerPoint unless the presentation was loaded from a `.ppa` add-in. `Create("report.pdf")` is refused for the same reason. `Save()` still writes back to the file a document was loaded from, whatever its name. A path without an extension still works with `Save`, and so does a name such as `.tmp` or `.bak`.
 
 Conversions that save to a Word, Excel or PowerPoint path now write the type the extension names, such as `.doc`, `.xlsb` or `.potx`, and accept only those extensions or none.
 

@@ -463,7 +463,7 @@ namespace OfficeIMO.PowerPoint {
 
         private void EnsureDestinationFileWritable(string filePath) {
             if (!IsImportedAddIn || !string.Equals(Path.GetExtension(filePath), ".ppa", StringComparison.OrdinalIgnoreCase))
-                OfficeDestinationFormat.RequireOwn(filePath, "PowerPoint", WritableFormats);
+                OfficeDestinationFormat.RequireOwn(filePath, "PowerPoint", WritableFormats, FilePath);
             if (File.Exists(filePath) && new FileInfo(filePath).IsReadOnly) {
                 throw new IOException($"Failed to save to '{filePath}'. The file is read-only.");
             }

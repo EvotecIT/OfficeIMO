@@ -101,6 +101,48 @@ public sealed class OfficeConversionDestinationFormatTests {
                 if (conversion != null) Assert.Contains(conversion, refused.Message, StringComparison.Ordinal);
                 Assert.False(Directory.Exists(Path.GetDirectoryName(target)));
             }
+            Assert.Throws<NotSupportedException>(() => {
+                switch (family) {
+                    case "Word": WordDocument.Create(target).Dispose(); break;
+                    case "Excel": ExcelDocument.Create(target).Dispose(); break;
+                    default: PowerPointDocument.Create(target).Dispose(); break;
+                }
+            });
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADocumentIsWrittenBackToTheFileItWasLoadedFromWhateverItsName(bool asynchronous) {
+        string directory = Directory.CreateTempSubdirectory("officeimo-back-").FullName;
+        string path = Path.Combine(directory, "report.txt"), other = Path.Combine(directory, "other.txt");
+        try {
+            using (WordDocument document = WordDocument.Create()) File.WriteAllBytes(path, document.ToBytes());
+            using (WordDocument document = WordDocument.Load(path)) {
+                document.AddParagraph("Added");
+                if (asynchronous) await document.SaveAsync(); else document.Save();
+                Assert.Throws<NotSupportedException>(() => document.SaveCopy(other));
+            }
+            using (WordDocument document = WordDocument.Load(path)) Assert.Contains(document.Paragraphs, paragraph => paragraph.Text == "Added");
+
+            using (ExcelDocument document = Workbook()) File.WriteAllBytes(path, document.ToBytes());
+            using (ExcelDocument document = ExcelDocument.Load(path)) {
+                document.AddSheet("Added");
+                if (asynchronous) await document.SaveAsync(); else document.Save();
+                Assert.Throws<NotSupportedException>(() => document.Save(other));
+            }
+            using (ExcelDocument document = ExcelDocument.Load(path)) Assert.Equal(2, document.Sheets.Count);
+
+            using (PowerPointDocument document = PowerPointDocument.Create()) File.WriteAllBytes(path, document.ToBytes());
+            using (PowerPointDocument document = PowerPointDocument.Load(path)) {
+                document.AddSlide();
+                if (asynchronous) await document.SaveAsync(); else document.Save();
+                Assert.Throws<NotSupportedException>(() => document.SaveCopy(other));
+            }
+            using (PowerPointDocument document = PowerPointDocument.Load(path)) Assert.Single(document.Slides);
         } finally {
             Directory.Delete(directory, recursive: true);
         }

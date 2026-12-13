@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Core.Internal;
 
@@ -19,11 +20,14 @@ internal static class OfficeDestinationFormat {
 
     /// <summary>
     /// Refuses a document save to a path whose extension belongs to another known format, naming the package and method that write it.
-    /// A path without an extension, or with one that says nothing about the format such as .tmp or .bak, is accepted.
+    /// A path without an extension, or with one that says nothing about the format such as .tmp or .bak, is accepted, and so is
+    /// <paramref name="associatedPath"/>: a document can always be written back to the file it was loaded from.
     /// </summary>
-    internal static void RequireOwn(string path, string owner, IEnumerable<OfficeFormatDescriptor> writable) {
+    internal static void RequireOwn(string path, string owner, IEnumerable<OfficeFormatDescriptor> writable, string? associatedPath = null) {
         string extension = Path.GetExtension(path);
         if (extension.Length == 0 || IsWritable(extension, writable)) return;
+        if (!string.IsNullOrEmpty(associatedPath)
+            && OfficePathIdentity.AreEquivalent(path, associatedPath!)) return;
         // Applications use .dat for any binary content, although TNEF attachments carry it too.
         if (string.Equals(extension, ".dat", StringComparison.OrdinalIgnoreCase)) return;
         bool Names(string known) => string.Equals(known, extension, StringComparison.OrdinalIgnoreCase);
