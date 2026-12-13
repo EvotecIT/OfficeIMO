@@ -22,6 +22,7 @@ internal static class WorkflowShowcase {
         ["project-delivery-gantt"] = new("project", ProjectDeliveryGantt.Create),
         ["project-dependency-network"] = new("project", ProjectDependencyNetwork.Create),
         ["project-milestone-timeline"] = new("project", ProjectMilestoneTimeline.Create),
+        ["project-team-workload"] = new("project", TeamWorkload.Create),
         ["word-project-charter"] = new("word", ProjectCharter.Create),
         ["word-meeting-minutes"] = new("word", MeetingMinutes.Create),
         ["word-onboarding-checklist"] = new("word", OnboardingChecklist.Create),

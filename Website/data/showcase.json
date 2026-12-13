@@ -6721,7 +6721,7 @@
         "render"
       ],
       "operation_tags": "create render",
-      "tags": "dotnet csharp project schedule project delivery gantt",
+      "tags": "dotnet csharp powershell project schedule project delivery gantt",
       "badge_tags": [
         "Create",
         "Render"
@@ -6732,7 +6732,7 @@
       "image_height": 1550,
       "image_alt": "Delivery Gantt with progress generated from the linked C# example",
       "title": "Delivery Gantt with progress",
-      "description": "Create a delivery plan in C# with progress bars, a status date, and a launch milestone. Export the calculated Gantt to Word, PDF, SVG, and PNG.",
+      "description": "Create a delivery plan in C# or PowerShell with progress bars, a status date, and a launch milestone. Export the calculated Gantt to PDF and Word.",
       "input": "Task durations, dependencies, and actual duration",
       "output": "XML + PNG + SVG + PDF + DOCX",
       "proof": "The complete C# example generates these exports. The runner reopens and validates the Project XML and any Office documents, and verifies the PDF page count. The preview is the actual 300-DPI PNG export.",
@@ -6744,8 +6744,11 @@
       "source_url": "/downloads/showcase/workflows/project-delivery-gantt/ProjectDeliveryGantt.cs.txt",
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectDeliveryGantt.cs",
       "guide_url": "/docs/project/",
-      "api_url": "/docs/project/#api-entry-points",
-      "generator_switch": "--showcase-workflows",
+      "api_url": "/api/project/",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example project-delivery-gantt",
       "downloads": [
         {
@@ -6804,10 +6807,23 @@
           "project-milestone-timeline"
         ]
       },
-      "search_text": "Delivery Gantt with progress Create a delivery plan in C# with progress bars, a status date, and a launch milestone. Export the calculated Gantt to Word, PDF, SVG, and PNG. Project walkthrough code sample Task durations, dependencies, and actual duration .NET C#",
+      "search_text": "Delivery Gantt with progress Create a delivery plan in C# or PowerShell with progress bars, a status date, and a launch milestone. Export the calculated Gantt to PDF and Word. Project walkthrough code sample Task durations, dependencies, and actual duration .NET C# PowerShell PSWriteOffice",
       "source_language": "csharp",
+      "powershell": {
+        "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/project-delivery-gantt.ps1",
+        "source_sha256": "",
+        "file_name": "delivery-plan.pdf",
+        "artifact_url": "/downloads/showcase/workflows/project-delivery-gantt/powershell.pdf",
+        "artifact_label": "Download PDF",
+        "image": "/downloads/showcase/workflows/project-delivery-gantt/powershell.webp",
+        "image_width": 0,
+        "image_height": 0,
+        "image_alt": "A Gantt chart with progress and a launch milestone, written by the PowerShell version of the example",
+        "guide_url": "/docs/project/"
+      },
       "languages": [
-        "csharp"
+        "csharp",
+        "powershell"
       ]
     },
     {
@@ -6819,7 +6835,7 @@
         "render"
       ],
       "operation_tags": "create render",
-      "tags": "dotnet csharp project schedule project dependency network",
+      "tags": "dotnet csharp powershell project schedule project dependency network",
       "badge_tags": [
         "Create",
         "Render"
@@ -6830,7 +6846,7 @@
       "image_height": 2705,
       "image_alt": "Parallel dependency network generated from the linked C# example",
       "title": "Parallel dependency network",
-      "description": "Render a dependency network in C# with parallel task lanes, progress, and cross-task references. Export the calculated release plan to PDF, SVG, and PNG.",
+      "description": "Draw a dependency network in C# or PowerShell with parallel task lanes, progress, and task references. Export the calculated release plan to PDF.",
       "input": "A fork-and-join dependency graph",
       "output": "XML + PNG + SVG + PDF",
       "proof": "The complete C# example generates these exports. The runner reopens and validates the Project XML and any Office documents, and verifies the PDF page count. The preview is the actual 300-DPI PNG export.",
@@ -6842,8 +6858,11 @@
       "source_url": "/downloads/showcase/workflows/project-dependency-network/ProjectDependencyNetwork.cs.txt",
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectDependencyNetwork.cs",
       "guide_url": "/docs/project/",
-      "api_url": "/docs/project/#api-entry-points",
-      "generator_switch": "--showcase-workflows",
+      "api_url": "/api/project/",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example project-dependency-network",
       "downloads": [
         {
@@ -6898,10 +6917,23 @@
           "project-milestone-timeline"
         ]
       },
-      "search_text": "Parallel dependency network Render a dependency network in C# with parallel task lanes, progress, and cross-task references. Export the calculated release plan to PDF, SVG, and PNG. Project walkthrough code sample A fork-and-join dependency graph .NET C#",
+      "search_text": "Parallel dependency network Draw a dependency network in C# or PowerShell with parallel task lanes, progress, and task references. Export the calculated release plan to PDF. Project walkthrough code sample A fork-and-join dependency graph .NET C# PowerShell PSWriteOffice",
       "source_language": "csharp",
+      "powershell": {
+        "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/project-dependency-network.ps1",
+        "source_sha256": "",
+        "file_name": "dependency-map.pdf",
+        "artifact_url": "/downloads/showcase/workflows/project-dependency-network/powershell.pdf",
+        "artifact_label": "Download PDF",
+        "image": "/downloads/showcase/workflows/project-dependency-network/powershell.webp",
+        "image_width": 0,
+        "image_height": 0,
+        "image_alt": "A dependency network with parallel lanes, written by the PowerShell version of the example",
+        "guide_url": "/docs/project/"
+      },
       "languages": [
-        "csharp"
+        "csharp",
+        "powershell"
       ]
     },
     {
@@ -6913,7 +6945,7 @@
         "render"
       ],
       "operation_tags": "create render",
-      "tags": "dotnet csharp project schedule project milestone timeline",
+      "tags": "dotnet csharp powershell project schedule project milestone timeline",
       "badge_tags": [
         "Create",
         "Render"
@@ -6924,7 +6956,7 @@
       "image_height": 2075,
       "image_alt": "Release milestone timeline generated from the linked C# example",
       "title": "Release milestone timeline",
-      "description": "Build a release timeline with phase bars and milestone diamonds, then export a PowerPoint report and editable Excel data.",
+      "description": "Build a release timeline in C# or PowerShell with phase bars and milestone diamonds, then export a PowerPoint report and editable Excel data.",
       "input": "Release phases and decision milestones",
       "output": "XML + PNG + SVG + PDF + PPTX + XLSX",
       "proof": "The complete C# example generates these exports. The runner reopens and validates the Project XML and any Office documents, and verifies the PDF page count. The preview is the actual 300-DPI PNG export.",
@@ -6936,8 +6968,11 @@
       "source_url": "/downloads/showcase/workflows/project-milestone-timeline/ProjectMilestoneTimeline.cs.txt",
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectMilestoneTimeline.cs",
       "guide_url": "/docs/project/",
-      "api_url": "/docs/project/#api-entry-points",
-      "generator_switch": "--showcase-workflows",
+      "api_url": "/api/project/",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
       "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example project-milestone-timeline",
       "downloads": [
         {
@@ -7000,10 +7035,137 @@
           "project-dependency-network"
         ]
       },
-      "search_text": "Release milestone timeline Build a release timeline with phase bars and milestone diamonds, then export a PowerPoint report and editable Excel data. Project walkthrough code sample Release phases and decision milestones .NET C#",
+      "search_text": "Release milestone timeline Build a release timeline in C# or PowerShell with phase bars and milestone diamonds, then export a PowerPoint report and editable Excel data. Project walkthrough code sample Release phases and decision milestones .NET C# PowerShell PSWriteOffice",
       "source_language": "csharp",
+      "powershell": {
+        "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/project-milestone-timeline.ps1",
+        "source_sha256": "",
+        "file_name": "milestones.pdf",
+        "artifact_url": "/downloads/showcase/workflows/project-milestone-timeline/powershell.pdf",
+        "artifact_label": "Download PDF",
+        "image": "/downloads/showcase/workflows/project-milestone-timeline/powershell.webp",
+        "image_width": 0,
+        "image_height": 0,
+        "image_alt": "A release timeline with milestones, written by the PowerShell version of the example",
+        "guide_url": "/docs/project/"
+      },
       "languages": [
-        "csharp"
+        "csharp",
+        "powershell"
+      ]
+    },
+    {
+      "id": "project-team-workload",
+      "format": "Project",
+      "format_id": "project",
+      "operations": [
+        "create",
+        "edit",
+        "render"
+      ],
+      "operation_tags": "create edit render",
+      "tags": "dotnet csharp powershell project schedule resource workload leveling",
+      "badge_tags": [
+        "Create",
+        "Edit",
+        "Render"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/project-team-workload/preview.png",
+      "image_width": 6667,
+      "image_height": 2705,
+      "image_alt": "Daily hours for three people after leveling, with nobody above eight hours",
+      "title": "Team workload before and after leveling",
+      "description": "Find people who are booked twice on the same day in C# or PowerShell, level the plan, and compare the daily workload before and after.",
+      "input": "Tasks, durations and the person assigned to each",
+      "output": "XML + PNG + PDF",
+      "proof": "The example writes the leveled Project XML, a PDF report and a picture of each state. The runner reopens and validates the XML and checks the PDF page count.",
+      "limit": "Leveling delays whole tasks; it does not reassign work to another person. Allow splitting in the leveling options to interrupt a task instead.",
+      "artifact_url": "/downloads/showcase/workflows/project-team-workload/example.xml",
+      "artifact_label": "Download Project XML",
+      "evidence_url": "/downloads/showcase/workflows/project-team-workload/preview.png",
+      "evidence_label": "Open the workload picture after leveling",
+      "source_url": "/downloads/showcase/workflows/project-team-workload/TeamWorkload.cs.txt",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/TeamWorkload.cs",
+      "guide_url": "/docs/project/",
+      "api_url": "/api/project/",
+      "generator_switch": [
+        "--showcase-workflows",
+        "--showcase-powershell"
+      ],
+      "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example project-team-workload",
+      "downloads": [
+        {
+          "label": "Project XML",
+          "url": "/downloads/showcase/workflows/project-team-workload/example.xml"
+        },
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/project-team-workload/preview.pdf"
+        },
+        {
+          "label": "Picture before leveling",
+          "url": "/downloads/showcase/workflows/project-team-workload/before.png"
+        },
+        {
+          "label": "Picture after leveling",
+          "url": "/downloads/showcase/workflows/project-team-workload/preview.png"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/project-team-workload/preview.png",
+          "label": "After leveling",
+          "width": 0,
+          "height": 0
+        },
+        {
+          "url": "/downloads/showcase/workflows/project-team-workload/before.png",
+          "label": "Before leveling",
+          "width": 0,
+          "height": 0
+        }
+      ],
+      "walkthrough_url": "/showcase/project-team-workload/",
+      "walkthrough": {
+        "use_case": "Check a plan before the work starts: see who has two full days of work booked on the same date, and let the plan move those tasks instead of doing it by hand.",
+        "steps": [
+          {
+            "title": "Assign people to tasks",
+            "body": "Create the tasks with their durations and assign one person to each. Two links say what has to finish first."
+          },
+          {
+            "title": "Show the workload",
+            "body": "Calculate the schedule and draw the hours per person and day. Two people have days with sixteen hours."
+          },
+          {
+            "title": "Level the plan",
+            "body": "Leveling delays tasks until each person has eight hours a day at most and lists every move. Draw the same report again to compare."
+          }
+        ],
+        "adapt": "Use part-time units on an assignment for people who share their time. Choose weekly buckets for a longer plan.",
+        "related": [
+          "project-delivery-gantt",
+          "project-dependency-network"
+        ]
+      },
+      "search_text": "Team workload before and after leveling Find people who are booked twice on the same day in C# or PowerShell, level the plan, and compare the daily workload before and after. Project walkthrough code sample Tasks, durations and the person assigned to each .NET C# PowerShell PSWriteOffice",
+      "source_language": "csharp",
+      "powershell": {
+        "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/project-team-workload.ps1",
+        "source_sha256": "",
+        "file_name": "workload.pdf",
+        "artifact_url": "/downloads/showcase/workflows/project-team-workload/powershell.pdf",
+        "artifact_label": "Download PDF",
+        "image": "/downloads/showcase/workflows/project-team-workload/powershell.webp",
+        "image_width": 0,
+        "image_height": 0,
+        "image_alt": "Daily hours per person after leveling, written by the PowerShell version of the example",
+        "guide_url": "/docs/project/"
+      },
+      "languages": [
+        "csharp",
+        "powershell"
       ]
     },
     {
@@ -13487,6 +13649,110 @@
       "source": "WorkflowsPowerShell/word-statement-of-work/powershell.webp",
       "destination": "workflows/word-statement-of-work/powershell.webp",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-statement-of-work",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "project-team-workload-example.xml",
+      "sourceRoot": "documents",
+      "source": "Workflows/project-team-workload/example.xml",
+      "destination": "workflows/project-team-workload/example.xml",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example project-team-workload",
+      "evidence": "The example writes the leveled Project XML, a PDF report and a picture of each state. The runner reopens and validates the XML and checks the PDF page count."
+    },
+    {
+      "id": "project-team-workload-preview.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/project-team-workload/preview.png",
+      "destination": "workflows/project-team-workload/preview.png",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example project-team-workload",
+      "evidence": "The example writes the leveled Project XML, a PDF report and a picture of each state. The runner reopens and validates the XML and checks the PDF page count."
+    },
+    {
+      "id": "project-team-workload-before.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/project-team-workload/before.png",
+      "destination": "workflows/project-team-workload/before.png",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example project-team-workload",
+      "evidence": "The example writes the leveled Project XML, a PDF report and a picture of each state. The runner reopens and validates the XML and checks the PDF page count."
+    },
+    {
+      "id": "project-team-workload-preview.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/project-team-workload/preview.pdf",
+      "destination": "workflows/project-team-workload/preview.pdf",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example project-team-workload",
+      "evidence": "The example writes the leveled Project XML, a PDF report and a picture of each state. The runner reopens and validates the XML and checks the PDF page count."
+    },
+    {
+      "id": "project-team-workload-source",
+      "sourceRoot": "repository",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/TeamWorkload.cs",
+      "destination": "workflows/project-team-workload/TeamWorkload.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
+    },
+    {
+      "id": "project-delivery-gantt-powershell.pdf",
+      "sourceRoot": "documents",
+      "source": "WorkflowsPowerShell/project-delivery-gantt/powershell.pdf",
+      "destination": "workflows/project-delivery-gantt/powershell.pdf",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId project-delivery-gantt",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "project-delivery-gantt-powershell.webp",
+      "sourceRoot": "documents",
+      "source": "WorkflowsPowerShell/project-delivery-gantt/powershell.webp",
+      "destination": "workflows/project-delivery-gantt/powershell.webp",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId project-delivery-gantt",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "project-dependency-network-powershell.pdf",
+      "sourceRoot": "documents",
+      "source": "WorkflowsPowerShell/project-dependency-network/powershell.pdf",
+      "destination": "workflows/project-dependency-network/powershell.pdf",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId project-dependency-network",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "project-dependency-network-powershell.webp",
+      "sourceRoot": "documents",
+      "source": "WorkflowsPowerShell/project-dependency-network/powershell.webp",
+      "destination": "workflows/project-dependency-network/powershell.webp",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId project-dependency-network",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "project-milestone-timeline-powershell.pdf",
+      "sourceRoot": "documents",
+      "source": "WorkflowsPowerShell/project-milestone-timeline/powershell.pdf",
+      "destination": "workflows/project-milestone-timeline/powershell.pdf",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId project-milestone-timeline",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "project-milestone-timeline-powershell.webp",
+      "sourceRoot": "documents",
+      "source": "WorkflowsPowerShell/project-milestone-timeline/powershell.webp",
+      "destination": "workflows/project-milestone-timeline/powershell.webp",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId project-milestone-timeline",
+      "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "project-team-workload-powershell.pdf",
+      "sourceRoot": "documents",
+      "source": "WorkflowsPowerShell/project-team-workload/powershell.pdf",
+      "destination": "workflows/project-team-workload/powershell.pdf",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId project-team-workload",
+      "evidence": "The PowerShell code on the walkthrough writes this file."
+    },
+    {
+      "id": "project-team-workload-powershell.webp",
+      "sourceRoot": "documents",
+      "source": "WorkflowsPowerShell/project-team-workload/powershell.webp",
+      "destination": "workflows/project-team-workload/powershell.webp",
+      "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId project-team-workload",
       "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
     }
   ],
