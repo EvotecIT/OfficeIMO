@@ -146,7 +146,7 @@ internal static class SalesApplicationProbe {
 
     private static void VerifyRewrite(AccessDocument expected, AccessDocument actual, string file) {
         using var orders = actual.Tables["Orders"].OpenDataReader();
-        var remaining = new Dictionary<int, string> { [1] = "Open", [2] = "Reviewed", [3] = "Open" };
+        var remaining = new Dictionary<int, string> { [1] = "Open", [2] = "Reviewed", [3] = "Open", [4] = "Open" };
         while (orders.Read()) {
             if (!remaining.Remove((int)orders["OrderId"], out var status) || !Equals(orders["OrderStatus"], status))
                 throw new InvalidDataException($"Unexpected order status after DAO update in {file}.");
@@ -211,7 +211,8 @@ internal static class SalesApplicationProbe {
         employees.AppendRow(new AccessRowValues { ["FullName"] = "Anna Nowak" });
         products.AppendRow(new AccessRowValues { ["Sku"] = "P01", ["Price"] = 2.50m, ["WeightKg"] = 0.125m, ["Stock"] = 40 });
         products.AppendRow(new AccessRowValues { ["Sku"] = "P02", ["Price"] = 7m, ["WeightKg"] = 1.250m, ["Stock"] = 16 });
-        foreach (var (month, customer, amount) in new[] { (1, 1, 12m), (1, 2, 5m), (2, 1, 21m) })
+        // The last order has no lines or amount yet. Count(OrderId) and Count(Amount) must differ.
+        foreach (var (month, customer, amount) in new (int, int, decimal?)[] { (1, 1, 12m), (1, 2, 5m), (2, 1, 21m), (2, 2, null) })
             orders.AppendRow(new AccessRowValues { ["CustomerId"] = customer, ["EmployeeId"] = 1,
                 ["OrderedOn"] = new DateTime(2026, month, 10), ["SalesMonth"] = 202600 + month,
                 ["OrderStatus"] = "Open", ["Amount"] = amount });
@@ -418,7 +419,7 @@ internal static class SalesApplicationProbe {
         var orders = Read("Orders", "SalesMonth", "Amount");
         var customers = Read("Customers", "Company", "City", "Active");
         if (Read("Employees", "FullName").Single()["FullName"] as string != "Anna Nowak" ||
-            products.Count != 2 || lines.Length != 4 || orders.Length != 3 || customers.Length != 2)
+            products.Count != 2 || lines.Length != 4 || orders.Length != 4 || customers.Length != 2)
             throw new InvalidDataException("Unexpected sales rows.");
 
         var culture = CultureInfo.GetCultureInfo("pl-PL");
@@ -457,6 +458,9 @@ internal static class SalesApplicationProbe {
                 .Select(s => s.Content.Values[control]).ToArray();
             if (!values.SequenceEqual(expected))
                 throw new InvalidDataException($"Unexpected {control}: {string.Join(", ", values)}");
+            if (report == "MonthlySales" && !page.Sections.Where(s => s.Content.Section == AccessSection.Detail)
+                .Select(s => s.Content.Values["Sale"]).SequenceEqual(new object?[] { 12m, 5m, 21m, null }))
+                throw new InvalidDataException("Expected a blank amount for the unpriced February order.");
             if (report == "CustomerDirectory" && !page.Sections.Where(s => s.Content.Section == AccessSection.Detail)
                 .Select(s => s.Content.Values["ActiveCustomer"]).SequenceEqual(new object[] { true, false }))
                 throw new InvalidDataException("Unexpected customer check box states.");
@@ -489,13 +493,15 @@ internal static class SalesApplicationProbe {
                 "InvoiceTotal", labels, new object[] { Money(invoice.Total) }, $"-{invoice.Order}");
         }
         Render("Invoice", "InvoiceLines", lines, "InvoiceTotal", combined.ToArray(), invoices.Select(invoice => Money(invoice.Total)).ToArray());
-        // Supply the grouped query outputs in report order without executing the saved query.
+        // Supply grouped outputs without executing the saved query. The plan applies the report order.
         var coverRows = orders.GroupBy(r => (int)r["SalesMonth"]!).Select(g => new AccessRowValues {
-            ["Revenue"] = g.Sum(r => (decimal)r["Amount"]!), ["OrderCount"] = g.Count(),
+            ["Revenue"] = g.Sum(r => (decimal?)r["Amount"]), ["OrderCount"] = g.Count(),
             ["PricedCount"] = g.Count(r => r["Amount"] != null)
         }).ToArray();
+        int february = edited ? 1 : 2;
         Render("SalesCover", "MonthlyRevenue", coverRows, "OrderTally",
-            new[] { "Sales Management", Money(21), "1", "Sales Management", Money(17), "2" }, new object[] { 1, 2 });
+            new[] { "Sales Management", Money(21), february.ToString(culture), "Sales Management", Money(17), "2" },
+            new object[] { february, 2 });
         Render("MonthlySales", "Orders", orders, "MonthlyTotal",
             new[] { "202601", Money(12), Money(5), Money(17), "202602", Money(21), Money(21) }, new[] { Money(17), Money(21) });
         Render("CustomerDirectory", "Customers", customers, "Location",

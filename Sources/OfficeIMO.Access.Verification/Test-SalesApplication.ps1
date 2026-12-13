@@ -35,6 +35,22 @@ function Test-SalesTotals($Database, $Sql, $ExpectedKeys, $ExpectedAmounts) {
     } finally { $rows.Close() }
 }
 
+function Test-SalesMonthlyAmounts($Database) {
+    $rows = $Database.OpenRecordset('SELECT [SalesMonth], Sum([Amount]), Count([OrderId]), Count([Amount]) FROM [Orders] GROUP BY [SalesMonth] ORDER BY [SalesMonth]', 4)
+    try {
+        foreach ($month in 202601,202602) {
+            $sum = if ($month -eq 202601) { 17 } else { 21 }
+            $priced = if ($month -eq 202601) { 2 } else { 1 }
+            if ($rows.EOF -or $rows.Fields.Item(0).Value -ne $month -or $rows.Fields.Item(1).Value -ne $sum -or
+                $rows.Fields.Item(2).Value -ne 2 -or $rows.Fields.Item(3).Value -ne $priced) {
+                throw "Incorrect revenue or order counts for $month."
+            }
+            $rows.MoveNext()
+        }
+        if (!$rows.EOF) { throw 'Extra sales months.' }
+    } finally { $rows.Close() }
+}
+
 function Test-MonthlyRevenue($queries) {
     $totals = $queries.Item('MonthlyRevenue')
     $totals.Fields.Refresh()
@@ -235,14 +251,20 @@ function Test-SalesCatalog($Database) {
     $join = $queries.Item('InvoiceLines')
     $pivot = $queries.Item('OrdersByMonth')
     $change = $queries.Item('ChangeStatus')
+    Test-SalesReportQueries $queries
     Test-MonthlyRevenue $queries
     $join.Fields.Refresh()
+    $searchSql = 'PARAMETERS CustomerKey Long; SELECT [Orders].[OrderId], [Orders].[OrderedOn], [Orders].[Amount] FROM Orders WHERE [Orders].[CustomerId] = [CustomerKey] ORDER BY [Orders].[OrderId];'
+    $pivotSql = 'TRANSFORM Count([OrderId]) SELECT [SalesMonth] FROM Orders GROUP BY [SalesMonth] PIVOT [OrderStatus];'
+    $changeSql = 'PARAMETERS OrderKey Long, NewStatus Text ( 255 ); UPDATE Orders SET OrderStatus = [NewStatus] WHERE [Orders].[OrderId] = [OrderKey];'
+    if ($queries.Count -ne 5 -or ($search.SQL.Trim() -replace '\s+', ' ') -cne $searchSql -or
+        ($pivot.SQL.Trim() -replace '\s+', ' ') -cne $pivotSql -or ($change.SQL.Trim() -replace '\s+', ' ') -cne $changeSql) {
+        throw 'Unexpected search, crosstab or update query definition.'
+    }
     if ($search.Type -ne 0 -or $search.Parameters.Count -ne 1 -or $search.Parameters.Item('CustomerKey').Type -ne 4 -or
-        $search.SQL -notlike '*ORDER BY*OrderId*' -or $join.Type -ne 0 -or $join.Fields.Count -ne 4 -or
-        $join.Fields.Item('Sku').Type -ne 10 -or $join.SQL -notlike '*INNER JOIN Products*' -or
-        $pivot.Type -ne 16 -or $pivot.SQL -notlike '*TRANSFORM Count*GROUP BY*SalesMonth*PIVOT*OrderStatus*' -or
+        $join.Fields.Count -ne 4 -or $join.Fields.Item('Sku').Type -ne 10 -or $pivot.Type -ne 16 -or
         $change.Type -ne 48 -or $change.Parameters.Count -ne 2 -or $change.Parameters.Item('OrderKey').Type -ne 4 -or
-        $change.Parameters.Item('NewStatus').Type -ne 10 -or $change.SQL -notlike '*UPDATE Orders SET OrderStatus*') {
+        $change.Parameters.Item('NewStatus').Type -ne 10) {
         throw 'Unexpected sales query metadata.'
     }
 }
@@ -320,7 +342,7 @@ function Test-SalesFiles($Engine, $Folder, $Files, [switch]$Rewritten) {
             $status = if ($Rewritten) { 'Reviewed' } else { 'Open' }
             $rows = $db.OpenRecordset('SELECT [OrderId], [OrderStatus] FROM [Orders] ORDER BY [OrderId]', 4)
             try {
-                foreach ($id in 1,2,3) {
+                foreach ($id in 1,2,3,4) {
                     $expected = if ($id -eq 2) { $status } else { 'Open' }
                     if ($rows.EOF -or $rows.Fields.Item(0).Value -ne $id -or $rows.Fields.Item(1).Value -cne $expected) {
                         throw "Unexpected order $id in $file."
@@ -336,7 +358,7 @@ function Test-SalesFiles($Engine, $Folder, $Files, [switch]$Rewritten) {
             if (!$edited) { $orderBlobs.Add($extension, $order) }
             elseif ($order -cne $orderBlobs[$extension]) { throw "Unrelated OrderEditor bytes changed in $file." }
             Test-SalesTotals $db 'SELECT [OrderId], Sum([Units]*[UnitPrice]) FROM [OrderLines] GROUP BY [OrderId] ORDER BY [OrderId]' @(1,2,3) @(12,5,21)
-            Test-SalesTotals $db 'SELECT [SalesMonth], Sum([Amount]) FROM [Orders] GROUP BY [SalesMonth] ORDER BY [SalesMonth]' @(202601,202602) @(17,21)
+            Test-SalesMonthlyAmounts $db
             $rows = $db.OpenRecordset('SELECT [City], [Active] FROM [Customers] ORDER BY [CustomerId]', 4)
             try {
                 if ($rows.Fields.Item(0).Value -cne 'Łódź' -or $rows.Fields.Item(1).Value -isnot [bool] -or

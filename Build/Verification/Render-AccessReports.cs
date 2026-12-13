@@ -159,10 +159,10 @@ void RenderSales() {
             if (!byOrder.Contains(id)) throw new InvalidDataException($"Missing invoice {id}.");
             Render("Invoice", byOrder[id].ToArray(), $"-{id}");
         }
-        var orders = Read("Orders", 3, "SalesMonth", "Amount");
+        var orders = Read("Orders", 4, "SalesMonth", "Amount");
         Render("MonthlySales", orders);
         Render("SalesCover", orders.GroupBy(r => (int)r["SalesMonth"]!).Select(g => new AccessRowValues {
-            ["Revenue"] = g.Sum(r => (decimal)r["Amount"]!), ["OrderCount"] = g.Count(),
+            ["Revenue"] = g.Sum(r => (decimal?)r["Amount"]), ["OrderCount"] = g.Count(),
             ["PricedCount"] = g.Count(r => r["Amount"] != null)
         }).ToArray());
         Render("CustomerDirectory", Read("Customers", 2, "Company", "City", "Active"));

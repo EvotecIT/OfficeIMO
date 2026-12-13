@@ -1,9 +1,19 @@
-# Only the separately generated print applications are eligible for desktop export.
-function Test-SalesPrintCatalog($Engine, [string]$Path) {
+function Test-SalesReportQueries($Queries) {
     $expected = @{
         InvoiceLines = 'SELECT [OrderLines].[OrderId], [Products].[Sku], [OrderLines].[Units], [OrderLines].[UnitPrice] FROM OrderLines INNER JOIN Products ON [OrderLines].[ProductId] = [Products].[ProductId];'
         MonthlyRevenue = 'SELECT [Orders].[SalesMonth], Sum([Orders].[Amount]) AS Revenue, Count([Orders].[OrderId]) AS OrderCount, Count([Orders].[Amount]) AS PricedCount FROM Orders GROUP BY [Orders].[SalesMonth];'
     }
+    foreach ($name in $expected.Keys) {
+        $query = $Queries.Item($name)
+        if ($query.Type -ne 0 -or $query.Parameters.Count -or $query.Connect -or
+            ($query.SQL.Trim() -replace '\s+', ' ') -cne $expected[$name]) {
+            throw "Unexpected report query $name."
+        }
+    }
+}
+
+# Only the separately generated print applications are eligible for desktop export.
+function Test-SalesPrintCatalog($Engine, [string]$Path) {
     $hash = (Get-FileHash -LiteralPath $Path).Hash
     $db = Open-AccessFixture $Engine $Path
     try {
@@ -15,16 +25,11 @@ function Test-SalesPrintCatalog($Engine, [string]$Path) {
         foreach ($name in 'Invoice','SalesCover','MonthlySales','CustomerDirectory') {
             if ($reports.Item($name).Name -cne $name) { throw "Missing $name in $Path." }
         }
-        foreach ($name in $expected.Keys) {
-            $query = $db.QueryDefs.Item($name)
-            if ($query.Type -ne 0 -or $query.Parameters.Count -or $query.Connect -or
-                ($query.SQL.Trim() -replace '\s+', ' ') -cne $expected[$name]) {
-                throw "Unexpected print query $name in $Path."
-            }
-        }
         foreach ($name in 'Products','Customers','Employees','Orders','OrderLines') {
             if ($db.TableDefs.Item($name).Connect) { throw "Linked print source $name in $Path." }
         }
+        Test-SalesReportQueries $db.QueryDefs
+        Test-SalesMonthlyAmounts $db
     } finally { $db.Close() }
     if ($hash -ne (Get-FileHash -LiteralPath $Path).Hash) { throw "DAO changed $Path." }
     return $hash
