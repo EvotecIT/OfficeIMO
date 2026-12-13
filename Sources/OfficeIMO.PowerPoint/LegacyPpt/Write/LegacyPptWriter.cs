@@ -45,7 +45,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             ArgumentNullException.ThrowIfNull(presentation);
             using LegacyPptPackageView view = LegacyPptPackageView.Capture(presentation);
             LegacyPptWritePreflightReport preflight = LegacyPptWritePreflight.Analyze(view, presentation);
-            LegacyPptWritePreflight.ThrowIfBlocked(preflight, options);
+            presentation.AcceptLegacyPptLoss(preflight, options);
             if (!TryReadAllClassicComments(view, presentation,
                     out IReadOnlyDictionary<string, IReadOnlyList<LegacyPptWriterComment>> commentsBySlide,
                     out _)) {

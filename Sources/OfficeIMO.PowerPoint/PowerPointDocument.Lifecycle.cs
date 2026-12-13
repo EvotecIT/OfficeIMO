@@ -111,7 +111,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>
         /// Creates a new presentation associated with a file path. The path is not created until
-        /// <see cref="Save()"/> is called or SaveOnDispose is explicitly enabled.
+        /// <see cref="Save(PowerPointSaveOptions?, System.Threading.CancellationToken)"/> is called or SaveOnDispose is explicitly enabled.
         /// </summary>
         public static PowerPointDocument Create(string filePath, PowerPointCreateOptions? options = null) {
             ArgumentNullException.ThrowIfNull(filePath);
@@ -122,7 +122,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>
         /// Creates a new presentation associated with a caller-owned stream. The stream is not written until
-        /// <see cref="Save()"/> is called or SaveOnDispose is explicitly enabled.
+        /// <see cref="Save(PowerPointSaveOptions?, System.Threading.CancellationToken)"/> is called or SaveOnDispose is explicitly enabled.
         /// </summary>
         public static PowerPointDocument Create(Stream stream, PowerPointCreateOptions? options = null) {
             OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));

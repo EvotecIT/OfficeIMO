@@ -8,5 +8,12 @@ namespace OfficeIMO.PowerPoint {
             ThrowIfDisposed();
             return LegacyPptWritePreflight.Analyze(this);
         }
+
+        /// <summary>Refuses content a binary PPT can't carry unless the options accept it, and adds it to the report of this save.</summary>
+        /// <remarks>Only for a full rewrite: an exact copy or a preserving rewrite keeps the source records the findings name.</remarks>
+        internal void AcceptLegacyPptLoss(LegacyPptWritePreflightReport preflight, PowerPointSaveOptions? options) {
+            LegacyPptWritePreflight.ThrowIfBlocked(preflight, options);
+            _saveReport.Add(preflight.Diagnostics);
+        }
     }
 }

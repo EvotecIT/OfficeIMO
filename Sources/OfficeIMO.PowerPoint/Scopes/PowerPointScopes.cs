@@ -6,7 +6,7 @@ public sealed partial class PowerPointDocument {
     /// <summary>
     /// Creates a presentation associated with <paramref name="filePath"/> and composes its slides with the scoped DSL.
     /// </summary>
-    /// <param name="filePath">Destination associated with the presentation, written on <see cref="Save()"/>.</param>
+    /// <param name="filePath">Destination associated with the presentation, written on <see cref="Save(PowerPointSaveOptions?, System.Threading.CancellationToken)"/>.</param>
     /// <param name="compose">Builds the content through the presentation's scope: slides, titles, text boxes, tables and charts.</param>
     /// <param name="options">Creation and persistence options.</param>
     /// <returns>The composed presentation. Saving it stays a separate call, as with every other way of building a presentation.</returns>
