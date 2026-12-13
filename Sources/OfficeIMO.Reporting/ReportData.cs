@@ -64,6 +64,7 @@ public sealed class ReportData {
     /// <remarks>
     /// It runs once per subreport occurrence and the returned rows are copied. Return a table with the requested
     /// <see cref="ReportSubreportRequest.Columns"/>; returning <see langword="null"/> reports the child rows as missing.
+    /// An asynchronous save calls it on a background thread.
     /// </remarks>
     public Func<ReportSubreportRequest, CancellationToken, DataTable?>? SubreportResolver { get; set; }
 

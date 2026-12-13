@@ -18,39 +18,41 @@ public static class RdlExportExtensions {
     public static OfficeConversionReport SaveAsRdl(this ReportDocument report, string path, RdlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var (bytes, conversion, conflict) = Build(report, options, cancellationToken);
-        return conversion.WithOutputPath(OfficeImageExportPath.CommitAllBytes(Path.GetFullPath(path), bytes, conflict));
+        string destination = Path.GetFullPath(path);
+        var (bytes, conversion, effective) = Build(report, destination, options, cancellationToken);
+        return Complete(conversion.WithOutputPath(OfficeImageExportPath.CommitAllBytes(destination, bytes, effective.FileConflict)), bytes, effective);
     }
 
     /// <summary>Writes the report layout as RDL to a stream and leaves the stream open.</summary>
     public static OfficeConversionReport SaveAsRdl(this ReportDocument report, Stream destination, RdlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
-        var (bytes, conversion, _) = Build(report, options, cancellationToken);
+        var (bytes, conversion, effective) = Build(report, null, options, cancellationToken);
         OfficeStreamWriter.WriteAllBytesWithCancellation(destination, bytes, cancellationToken);
-        return conversion;
+        return Complete(conversion, bytes, effective);
     }
 
     /// <summary>Asynchronously saves the report layout as RDL.</summary>
     public static async Task<OfficeConversionReport> SaveAsRdlAsync(this ReportDocument report, string path, RdlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var (bytes, conversion, conflict) = Build(report, options, cancellationToken);
-        return conversion.WithOutputPath(await OfficeImageExportPath.CommitAllBytesAsync(Path.GetFullPath(path), bytes, conflict, cancellationToken)
-            .ConfigureAwait(false));
+        string destination = Path.GetFullPath(path);
+        var (bytes, conversion, effective) = await Task.Run(() => Build(report, destination, options, cancellationToken), cancellationToken).ConfigureAwait(false);
+        string written = await OfficeImageExportPath.CommitAllBytesAsync(destination, bytes, effective.FileConflict, cancellationToken).ConfigureAwait(false);
+        return Complete(conversion.WithOutputPath(written), bytes, effective);
     }
 
     /// <summary>Asynchronously writes the report layout as RDL to a stream and leaves the stream open.</summary>
     public static async Task<OfficeConversionReport> SaveAsRdlAsync(this ReportDocument report, Stream destination, RdlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
-        var (bytes, conversion, _) = Build(report, options, cancellationToken);
+        var (bytes, conversion, effective) = await Task.Run(() => Build(report, null, options, cancellationToken), cancellationToken).ConfigureAwait(false);
         await OfficeStreamWriter.WriteAllBytesAsync(destination, bytes, cancellationToken).ConfigureAwait(false);
-        return conversion;
+        return Complete(conversion, bytes, effective);
     }
 
-    private static (byte[] Bytes, OfficeConversionReport Report, OfficeFileConflictPolicy Conflict) Build(ReportDocument report,
-        RdlExportOptions? options, CancellationToken token) {
+    private static (byte[] Bytes, OfficeConversionReport Report, RdlExportOptions Options) Build(ReportDocument report,
+        string? path, RdlExportOptions? options, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(report);
         var effective = RdlExportOptions.CreateEffective(options);
         effective.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, 0));
@@ -59,7 +61,13 @@ public static class RdlExportExtensions {
             : RdlWriter.Build(report, OfficeLossPolicy.Report, token);
         if (effective.LossPolicy == OfficeLossPolicy.Fail) conversion.ThrowIfLoss();
         OfficeBoundedDocumentSave.EnsureWithinLimit(bytes.LongLength, effective);
-        effective.Progress?.Report(new OfficeProgress(OfficeProgressStage.Saving, 0, 1));
-        return (bytes, conversion, effective.FileConflict);
+        effective.Progress?.Report(new OfficeProgress(OfficeProgressStage.Saving, 0, 1, destinationPath: path));
+        return (bytes, conversion, effective);
+    }
+
+    private static OfficeConversionReport Complete(OfficeConversionReport report, byte[] bytes, RdlExportOptions options) {
+        options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, destinationPath: report.OutputPath,
+            completedBytes: bytes.LongLength));
+        return report;
     }
 }

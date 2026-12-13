@@ -42,7 +42,7 @@ public static partial class RdlReport {
         options.Validate();
         XDocument document = ReadDocument(source, cancellationToken, options.MaxInputCharacters);
         cancellationToken.ThrowIfCancellationRequested();
-        return new RdlReader(document).Read();
+        return new RdlReader(document, cancellationToken).Read();
     }
 
     /// <summary>Asynchronously reads and loads an RDL or RDLC file.</summary>

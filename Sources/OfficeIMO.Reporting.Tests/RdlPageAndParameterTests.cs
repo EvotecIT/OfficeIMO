@@ -125,6 +125,9 @@ public sealed class RdlPageAndParameterTests {
 
         using var saved = new MemoryStream();
         report.SaveAsRdl(saved);
+        string written = Encoding.UTF8.GetString(saved.ToArray());
+        Assert.Contains("<InitialPageName>Sales</InitialPageName>", written);
+        Assert.Contains("<KeepTogether>true</KeepTogether>", written);
         saved.Position = 0;
         var restored = RdlReport.Load(saved);
         Assert.Equal(report.Parameters.Select(parameter => parameter.Name), restored.Parameters.Select(parameter => parameter.Name));
@@ -214,6 +217,7 @@ public sealed class RdlPageAndParameterTests {
         string items = body.Length == 0 ? "" : $"<ReportItems>{body}</ReportItems>";
         string definition = $"""
             <Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition">
+              <InitialPageName>Sales</InitialPageName>
               <EmbeddedImages><EmbeddedImage Name="Logo"><MIMEType>image/png</MIMEType><ImageData>{Convert.ToBase64String(logo)}</ImageData></EmbeddedImage></EmbeddedImages>
               <ReportParameters>
                 <ReportParameter Name="Region"><DataType>String</DataType><Prompt>Region</Prompt>

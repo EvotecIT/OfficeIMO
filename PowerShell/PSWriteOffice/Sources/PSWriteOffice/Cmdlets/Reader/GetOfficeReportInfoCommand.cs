@@ -22,7 +22,7 @@ public sealed class GetOfficeReportInfoCommand : OfficeInputCmdlet {
     /// <inheritdoc />
     protected override Task ProcessRecordAsync() =>
         RunBatchAsync(ResolveInputs(), (path, token) => {
-            var result = PSObject.AsPSObject(OfficeReportInspection.Inspect(path, FormatKey, token));
+            var result = PSObject.AsPSObject(OfficeReportInspection.Inspect(path, FormatKey, cancellationToken: token));
             result.Properties.Add(new PSNoteProperty("Path", path));
             return Task.FromResult<object?>(result);
         }, "Inspecting reports");

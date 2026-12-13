@@ -41,6 +41,7 @@ internal sealed partial class RdlWriter {
         var visibility = (RdlReader.RdlPageBandVisibility)band.HidesContent!;
         return new XElement(_ns + name, Size("Height", band.Rectangle.Height, location),
             new XElement(_ns + "PrintOnFirstPage", visibility.OnFirstPage), new XElement(_ns + "PrintOnLastPage", visibility.OnLastPage),
+            visibility.BetweenSections ? new XElement(_ns + "PrintBetweenSections", true) : null,
             band.Items.Count == 0 ? null : new XElement(_ns + "ReportItems", band.Items.Select(item => WriteItem(item, location))));
     }
 
@@ -72,6 +73,7 @@ internal sealed partial class RdlWriter {
         return new XElement(_ns + "Textbox", new XAttribute("Name", name),
             new XElement(_ns + "Paragraphs", new XElement(_ns + "Paragraph", new XElement(_ns + "TextRuns", runs))),
             text.Grows ? new XElement(_ns + "CanGrow", true) : null,
+            text.KeepsTogether ? new XElement(_ns + "KeepTogether", true) : null,
             WriteRectangle(text.Rectangle, name));
     }
 

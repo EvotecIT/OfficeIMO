@@ -48,7 +48,7 @@ internal sealed partial class RdlReader {
         }
 
         return new ReportTextItem(Rectangle(element, cellWidth, cellHeight), values, fontSize ?? 10, ReportTextAlignment.NumericRight,
-            name: element.Attribute("Name")?.Value) { Grows = grows };
+            name: element.Attribute("Name")?.Value) { Grows = grows, KeepsTogether = HasTrueValue(element, "KeepTogether") };
     }
 
     private bool HasTrueValue(XElement element, string property) {

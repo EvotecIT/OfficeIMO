@@ -29,6 +29,8 @@ internal static class OfficeReportInput {
             ReadFile(report, json.RootElement, data, budget, token);
         } else if (options.Data is { } rows) {
             foreach (var entry in rows) {
+                if (entry.Key.Length == 0 && report.DatasetNames.Count != 1)
+                    throw new InvalidDataException("Name the dataset for each set of rows. This report has: " + string.Join(", ", report.DatasetNames) + ".");
                 string name = rows.Count == 1 && report.DatasetNames.Count == 1 ? report.DatasetNames[0] : entry.Key;
                 AddRows(report, name, entry.Value, data, budget, token);
             }
@@ -135,7 +137,8 @@ internal static class OfficeReportInput {
         JsonValueKind.Number when type == typeof(int) => field.GetInt32(),
         JsonValueKind.Number when type == typeof(double) => field.GetDouble(),
         JsonValueKind.Number when type == typeof(decimal) || type == typeof(object) => ExactDecimal(field),
-        JsonValueKind.String when type == typeof(DateTime) => field.GetDateTime(),
+        // Every input keeps the written clock time, so the result does not depend on this computer's time zone.
+        JsonValueKind.String when type == typeof(DateTime) => field.TryGetDateTimeOffset(out var moment) ? moment.DateTime : field.GetDateTime(),
         JsonValueKind.String when type == typeof(string) || type == typeof(object) => field.GetString(),
         _ => throw new InvalidDataException("Expected a scalar value matching the report field or parameter type.")
     };
@@ -144,8 +147,12 @@ internal static class OfficeReportInput {
         if (value is null or DBNull || type.IsInstanceOfType(value)) return value;
         try {
             if (value is DateTimeOffset moment && type == typeof(DateTime)) return moment.DateTime;
-            if (type == typeof(DateTime) && value is string date)
-                return DateTime.Parse(date, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+            if (value is string written) {
+                // Thousands separators stay out: "1,5" would otherwise become 15.
+                if (type == typeof(DateTime)) return DateTimeOffset.Parse(written, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal).DateTime;
+                if (type == typeof(decimal)) return decimal.Parse(written, NumberStyles.Float, CultureInfo.InvariantCulture);
+                if (type == typeof(double)) return double.Parse(written, NumberStyles.Float, CultureInfo.InvariantCulture);
+            }
             if (type == typeof(string) && value is IFormattable text) return text.ToString(null, CultureInfo.InvariantCulture);
             if (value is IConvertible) {
                 object converted = Convert.ChangeType(value, type, CultureInfo.InvariantCulture);

@@ -15,11 +15,22 @@ public sealed record OfficeReportInspection(
     internal static bool IsCrystal(string path) => string.Equals(Path.GetExtension(path), ".rpt", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Checks which outputs a local report supports, without reading its rows or running it.</summary>
+    /// <param name="path">The RPT, RDL or RDLC file.</param>
+    /// <param name="crystalFormatKey">The 16-byte key for encrypted Crystal reports. OfficeIMO does not include it.</param>
+    /// <param name="useUntrustedLimits">Whether to apply the lower size limits meant for files from outside sources.</param>
+    /// <param name="cancellationToken">Cancels the inspection.</param>
     /// <remarks>An output marked as supported still needs matching rows and parameter values.</remarks>
-    public static OfficeReportInspection Inspect(string path, byte[]? crystalFormatKey = null, CancellationToken cancellationToken = default) {
+    public static OfficeReportInspection Inspect(string path, byte[]? crystalFormatKey = null, bool useUntrustedLimits = false,
+        CancellationToken cancellationToken = default) {
         if (!Supports(path)) throw new NotSupportedException("Expected an RPT, RDL or RDLC file.");
-        var format = IsCrystal(path)
-            ? CrystalReport.CreateFormat(new CrystalReportLoadOptions { FormatKey = crystalFormatKey }) : RdlReport.Format;
+        ReportFormat format;
+        if (IsCrystal(path)) {
+            var load = useUntrustedLimits ? CrystalReportLoadOptions.UntrustedDefaults : new CrystalReportLoadOptions();
+            load.FormatKey = crystalFormatKey;
+            format = CrystalReport.CreateFormat(load);
+        } else {
+            format = useUntrustedLimits ? RdlReport.CreateFormat(RdlReportLoadOptions.UntrustedDefaults) : RdlReport.Format;
+        }
         var entry = ReportInventory.Inspect(path, format, cancellationToken: cancellationToken);
         return new OfficeReportInspection(entry.Format, entry.Profile, entry.SourceSha256,
             entry.DefinitionFingerprint, entry.FingerprintMethod, entry.DatasetNames.Count, entry.Parameters.Count,

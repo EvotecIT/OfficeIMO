@@ -22,13 +22,15 @@ internal sealed partial class RdlReader {
     };
     private static readonly Regex LengthPattern = new(@"^(\d+(?:\.\d+)?|\.\d+)\s*(in|cm|mm|pt|pc)$", RegexOptions.CultureInvariant);
 
+    private readonly CancellationToken _token;
     private readonly XElement _root;
     private readonly XNamespace _ns;
     private readonly string _version;
     private IReadOnlyDictionary<string, ReportDataset> _datasets = new Dictionary<string, ReportDataset>();
     private readonly HashSet<string> _scopeNames = new(StringComparer.Ordinal);
 
-    internal RdlReader(XDocument document) {
+    internal RdlReader(XDocument document, CancellationToken token = default) {
+        _token = token;
         _root = document.Root ?? throw new ReportException("RDL_INVALID_XML", "Report", "The definition is empty.");
         _ns = _root.Name.Namespace;
         _version = _ns.NamespaceName switch {
@@ -56,8 +58,9 @@ internal sealed partial class RdlReader {
 
         var metadata = new ReportSourceMetadata(Optional(_root, "Author")?.Value, Optional(_root, "Description")?.Value,
             HasExternalDataBinding()) {
-            Declarations = _root.Elements().Where(element => element.Name.Namespace == _ns
-                && element.Name.LocalName is "ReportParameters" or "ReportParametersLayout" or "EmbeddedImages").ToArray()
+            // The author and description are written from the metadata itself.
+            Declarations = _root.Elements().Where(element => element.Name.Namespace == _ns && (element.Name.LocalName == "ReportParameters"
+                || (element.Name.LocalName is not ("Author" or "Description") && InertRootElements.Contains(element.Name.LocalName)))).ToArray()
         };
         try {
             CultureInfo culture = ReadCulture();

@@ -22,6 +22,10 @@ public static class OfficeReportExport {
     public static Task<OfficeConversionReport> ExportAsync(string reportPath, string destination, OfficeReportExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         if (!SupportsOutput(destination)) throw UnsupportedOutput();
+        foreach (string? source in new[] { reportPath, options?.DataPath }) {
+            if (source != null && OfficePathIdentity.AreEquivalent(source, destination))
+                throw new ArgumentException("The destination is also an input file. Choose another name.", nameof(destination));
+        }
         return SaveAsync(Load(reportPath, options, cancellationToken), destination, options, cancellationToken);
     }
 

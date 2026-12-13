@@ -25,7 +25,8 @@ internal static class ReportExporter {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string destination = Path.GetFullPath(path);
-        var (bytes, conversion) = Build(report, data, options, output, target, write, token);
+        // Layout and rendering are processor work. An asynchronous save must not hold the calling thread, such as a user interface.
+        var (bytes, conversion) = await Task.Run(() => Build(report, data, options, output, target, write, token), token).ConfigureAwait(false);
         Saving(options, destination);
         string written = await OfficeImageExportPath.CommitAllBytesAsync(destination, bytes, options.FileConflict, token).ConfigureAwait(false);
         return Complete(options, conversion.WithOutputPath(written), bytes);
@@ -45,7 +46,7 @@ internal static class ReportExporter {
         ReportOutputs output, string target, Func<ReportResult, Stream, CancellationToken, ReportWritten> write, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(destination);
-        var (bytes, conversion) = Build(report, data, options, output, target, write, token);
+        var (bytes, conversion) = await Task.Run(() => Build(report, data, options, output, target, write, token), token).ConfigureAwait(false);
         Saving(options, null);
         await OfficeStreamWriter.WriteAllBytesAsync(destination, bytes, token).ConfigureAwait(false);
         return Complete(options, conversion, bytes);

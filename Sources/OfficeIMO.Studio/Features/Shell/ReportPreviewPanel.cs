@@ -146,10 +146,15 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
         if (!string.Equals(System.IO.Path.GetExtension(path), "." + extension, StringComparison.OrdinalIgnoreCase))
             throw new IOException(_localizer.Get("Provenance.Status.SelectFile"));
         var options = new OfficeReportExportOptions {
-            ExcelLayout = ReportExcelLayout.Pages, FileConflict = OfficeFileConflictPolicy.Fail, PublicationGuard = _publicationGuard
+            ExcelLayout = ReportExcelLayout.Pages, FileConflict = OfficeFileConflictPolicy.Rename, PublicationGuard = _publicationGuard
         };
-        await Task.Run(() => OfficeReportExport.SaveAsync(snapshot, path, options, token), token).ConfigureAwait(true);
-        if (!_disposed) _status.Text = System.IO.Path.GetFileName(path);
+        var saved = await Task.Run(() => OfficeReportExport.SaveAsync(snapshot, path, options, token), token).ConfigureAwait(true);
+        if (_disposed) return;
+        _status.Text = System.IO.Path.GetFileName(saved.OutputPath);
+        if (saved.Diagnostics.Count != 0) {
+            _status.Text += "\n" + _localizer.Get("Conversion.Job.CompletedWithWarnings") + ": "
+                + string.Join(", ", saved.Diagnostics.Select(diagnostic => diagnostic.Code).Distinct(StringComparer.Ordinal));
+        }
     }
 
     private void ClearPreview() {

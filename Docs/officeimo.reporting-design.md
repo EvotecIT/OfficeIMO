@@ -230,7 +230,7 @@ A root print date or data-refresh parameter marked optional is required only whe
 
 - **Workflows** owns the shared host path. `OfficeReportExport` loads Crystal, RDL and RDLC files, reads rows and parameters from objects or a JSON file, and saves the format named by the destination's extension. `OfficeReportInspection` returns the outputs a definition supports.
 - **OfficeIMO.Tool CLI**: `report inspect` and `report export`, with JSON output. Scanning a folder, comparison and conversion remain open.
-- **OfficeIMO.Tool MCP**: `officeimo_inspect_report` and `officeimo_export_report`. The Crystal format key comes from a file named by the server's `OFFICEIMO_CRYSTAL_FORMAT_KEY_FILE` environment variable, so an agent never handles it.
+- **OfficeIMO.Tool MCP**: `officeimo_inspect_report` and `officeimo_export_report`. The Crystal format key comes from a file named by the server's `OFFICEIMO_CRYSTAL_FORMAT_KEY_FILE` environment variable, so an agent never handles it. Report files and data opened through MCP use the limits for untrusted input.
 - **PSWriteOffice**: `Get-OfficeReportInfo` and `Export-OfficeReport`, with rows from pipeline-friendly objects, `DataTable`, `DataSet` or a JSON file. Comparison and conversion remain open.
 - **Studio**: open supported definitions; inspection tree, render with a sample data file, export, and side-by-side comparison of two PDFs. Studio text ships in every shipped language in the same change, and `Website/data/studio_features.json` records where each capability works.
 - **Reader**: `OfficeIMO.Reader.Reporting` exposes report text and structure to search and ingestion pipelines.

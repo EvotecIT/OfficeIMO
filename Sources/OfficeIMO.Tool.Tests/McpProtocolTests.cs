@@ -218,6 +218,11 @@ public sealed class McpProtocolTests {
             Assert.True(File.ReadAllBytes(pdf).AsSpan().StartsWith("%PDF-"u8));
             var duplicate = await client.CallToolAsync("officeimo_export_report", arguments, cancellationToken: timeout.Token);
             Assert.True(duplicate.IsError);
+            File.WriteAllText(bindings, """{"datasets":{"Sales":[{"Region":"East"}]}}""");
+            arguments["overwrite"] = true;
+            var incomplete = await client.CallToolAsync("officeimo_export_report", arguments, cancellationToken: timeout.Token);
+            Assert.True(incomplete.IsError);
+            Assert.Contains("Amount", Assert.IsType<TextContentBlock>(Assert.Single(incomplete.Content)).Text, StringComparison.Ordinal);
         } finally {
             Directory.Delete(root, recursive: true);
         }

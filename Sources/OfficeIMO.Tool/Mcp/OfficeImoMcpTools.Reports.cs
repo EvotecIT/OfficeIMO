@@ -26,8 +26,9 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Output file. The extension selects the format: .pdf, .xlsx, .docx, .html, .rtf, .csv, .json or .xml.")] string outputPath,
         [Description("JSON file: {\"datasets\":{\"name\":[{\"field\":value}]}}, or an array of rows for a report with one dataset.")] string? dataPath = null,
         [Description("Report parameter values by name.")] Dictionary<string, string>? parameters = null,
+        [Description("Dataset written to a .csv file. Needed when the report has several.")] string? datasetName = null,
         [Description("Use the rows saved in a Crystal report instead of dataPath. Works only when the server was started with a format key.")] bool useSavedData = false,
         [Description("Replace an existing output file.")] bool overwrite = false, CancellationToken cancellationToken = default) =>
-        await ExecuteAsync(() => _service.ExportReportAsync(path, outputPath, dataPath, parameters, useSavedData, overwrite, cancellationToken),
+        await ExecuteAsync(() => _service.ExportReportAsync(path, outputPath, dataPath, parameters, datasetName, useSavedData, overwrite, cancellationToken),
             result => result.Format + (result.PageCount is { } pages ? " / " + pages + " pages" : null)).ConfigureAwait(false);
 }

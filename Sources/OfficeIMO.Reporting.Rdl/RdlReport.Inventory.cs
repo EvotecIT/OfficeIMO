@@ -6,14 +6,23 @@ namespace OfficeIMO.Reporting.Rdl;
 
 public static partial class RdlReport {
     /// <summary>Gets the RDL and RDLC format for <see cref="ReportInventory"/>.</summary>
-    public static ReportFormat Format { get; } = new("RDL", [".rdl", ".rdlc"], InspectDefinition);
+    public static ReportFormat Format { get; } = CreateFormat(new RdlReportLoadOptions());
+
+    /// <summary>Creates the RDL and RDLC format for <see cref="ReportInventory"/> with load settings, such as a smaller size limit.</summary>
+    /// <param name="options">The load settings. They are copied now.</param>
+    public static ReportFormat CreateFormat(RdlReportLoadOptions options) {
+        ArgumentNullException.ThrowIfNull(options);
+        options.Validate();
+        int maxCharacters = options.MaxInputCharacters;
+        return new ReportFormat("RDL", [".rdl", ".rdlc"], (source, token) => InspectDefinition(source, maxCharacters, token));
+    }
 
     /// <summary>The inventory format for RDL definitions stored in the internal exchange format.</summary>
     internal static ReportFormat ExchangeFormat { get; } = new("RDL exchange", [".report.json"], InspectExchange);
 
-    private static ReportInventoryInspection InspectDefinition(Stream source, CancellationToken token) {
-        var document = ReadDocument(source, token);
-        var reader = new RdlReader(document);
+    private static ReportInventoryInspection InspectDefinition(Stream source, int maxCharacters, CancellationToken token) {
+        var document = ReadDocument(source, token, maxCharacters);
+        var reader = new RdlReader(document, token);
         var root = document.Root!;
         var features = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var element in root.Descendants()) {

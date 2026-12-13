@@ -43,7 +43,7 @@ internal static class ReportCommand {
                 options.CrystalFormatKey = OfficeReportExportResult.ReadFormatKey(keyFile);
             }
             if (!export) {
-                var inspection = OfficeReportInspection.Inspect(input, options.CrystalFormatKey, token);
+                var inspection = OfficeReportInspection.Inspect(input, options.CrystalFormatKey, cancellationToken: token);
                 await output.WriteLineAsync(AgentJson.Serialize(inspection)).ConfigureAwait(false);
                 return (int)OfficeImoToolExitCode.Success;
             }
@@ -63,14 +63,7 @@ internal static class ReportCommand {
                 InvalidOperationException => OfficeImoToolExitCode.OperationFailed,
                 _ => OfficeImoToolExitCode.UnsupportedInput
             };
-            // Parser and file-system messages can quote report content or full paths, so only our own wording is shown.
-            string message = ex switch {
-                ReportException report => $"{report.Code} ({report.Location}): {report.Message}",
-                OfficeConversionException loss => "The export would change the report: " +
-                    string.Join(", ", loss.Report.Diagnostics.Select(diagnostic => diagnostic.Code).Distinct(StringComparer.Ordinal)),
-                InvalidDataException or NotSupportedException or ArgumentException or FileNotFoundException => ex.Message,
-                _ => OfficeImoToolExitCodes.Describe(code)
-            };
+            string message = OfficeReportExportResult.DescribeFailure(ex) ?? OfficeImoToolExitCodes.Describe(code);
             await error.WriteLineAsync(message).ConfigureAwait(false);
             return (int)code;
         }
