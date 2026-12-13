@@ -21,12 +21,11 @@ namespace OfficeIMO.Access {
         internal IReadOnlyList<Output> Outputs { get; }
         internal AccessColumn? Find(string name) => _names.TryGetValue(name, out var output) ? output.Column : null;
         internal bool Contains(AccessColumn field) => _columns.ContainsKey(field);
-        internal bool IsAmbiguous(AccessColumn field) => _columns.TryGetValue(field, out var output) && !output.HasValue;
         internal Output Resolve(string name) => _names.TryGetValue(name, out var output) ? output :
             throw new ArgumentException($"The record source does not project [{name}].", nameof(name));
         internal string OutputName(AccessColumn field) => Resolve(field).Name;
         internal AccessDataType OutputType(AccessColumn field) => Resolve(field).Type;
-        private Output Resolve(AccessColumn field) {
+        internal Output Resolve(AccessColumn field) {
             if (!_columns.TryGetValue(field, out var output))
                 throw new ArgumentException($"The record source does not project [{field.Name}].", nameof(field));
             return output ?? throw new ArgumentException($"[{field.Name}] has multiple outputs. Bind the text box by output name.", nameof(field));

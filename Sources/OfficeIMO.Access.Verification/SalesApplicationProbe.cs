@@ -28,6 +28,7 @@ internal static class SalesApplicationProbe {
             }
             loaded.Forms["CustomerEditor"].SetCaption("Customer details");
             loaded.Reports["SalesCover"].SetCaption("Sales summary");
+            loaded.Reports["SalesCover"].BindTextBox("OrderTally", "PricedCount");
             string edited = Path.Combine(directory, "Edited" + Path.GetFileName(path));
             loaded.Save(edited);
             using var reopened = AccessDocument.Load(edited);
@@ -151,7 +152,7 @@ internal static class SalesApplicationProbe {
             .Bind(app.Queries["MonthlyRevenue"])
             .Label("TitleText", "Sales Management", 100, 0, 3000, 360)
             .TextBox("GrossAmount", "Revenue", 3200, 0, 1800, 360)
-            .TextBox("PricedOrders", "PricedCount", 5200, 0, 1600, 360));
+            .TextBox("OrderTally", "OrderCount", 5200, 0, 1600, 360));
         cover.CodeBehind("Private Sub Report_Open(Cancel As Integer)\r\nEnd Sub\r\n");
         cover.BindProcedure(AccessEventKind.Open);
         var project = app.GetVbaProject();

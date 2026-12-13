@@ -68,6 +68,49 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void NamedBindingsRequireTheSameOutputAndSupportExplicitRetargeting(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var orders = model.Tables.Add("Orders");
+            var period = orders.Columns.Add("Period", AccessDataType.Int32);
+            var amount = orders.Columns.Add("Amount", AccessDataType.Currency);
+            var group = AccessTotals.GroupBy(period);
+            model.Queries.Add("Gross", group.Sum(amount, "Revenue"));
+            model.Queries.Add("Counts", group.Count(amount, "Revenue"));
+            model.Queries.Add("Both", group.Sum(amount, "Revenue").Count(amount, "Priced"));
+            using var app = model.BuildApplication();
+            var design = new AccessDesign("Summary").Bind(app.Queries["Gross"])
+                .TextBox("ValueBox", "Revenue", 0, 0, 1500, 360);
+            Assert.Throws<ArgumentException>(() => design.Bind(app.Queries["Counts"]));
+            Assert.Throws<InvalidOperationException>(() => design.Bind(app.Tables["Orders"]));
+            app.Reports.Add("Original", design);
+            var report = app.Reports.Add("Summary", design.Bind(app.Queries["Both"]));
+            var form = app.Forms.Add("Entry", new AccessDesign("Entry")
+                .TextBox("AmountBox", app.Tables["Orders"].Columns["Amount"], 0, 0, 1500, 360));
+            Assert.Throws<InvalidOperationException>(() => form.BindTextBox("AmountBox", "Revenue"));
+            Assert.Throws<ArgumentException>(() => report.BindTextBox("ValueBox", app.Tables["Orders"].Columns["Amount"]));
+            Assert.Throws<ArgumentException>(() => report.BindTextBox("ValueBox", "Missing"));
+            Assert.Throws<OperationCanceledException>(() => report.BindTextBox("ValueBox", "Priced", new CancellationToken(true)));
+            using (app.BeginUpdate()) {
+                report.BindTextBox("ValueBox", "priced");
+                Assert.Equal(AccessDataType.Int32, report.PrepareReport().RequiredFields["Priced"]);
+            }
+            Assert.Equal(AccessDataType.Currency, report.PrepareReport().RequiredFields["Revenue"]);
+            report.BindTextBox("ValueBox", "priced");
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var reopened = AccessDocument.Load(stream);
+            var original = reopened.Reports["Original"];
+            Assert.Throws<ArgumentException>(() => original.EditLayout(d => d.Bind(reopened.Queries["Counts"])));
+            Assert.Equal(AccessDataType.Currency, original.PrepareReport().RequiredFields["Revenue"]);
+            var plan = reopened.Reports["Summary"].PrepareReport();
+            Assert.Equal("Priced", Assert.Single(plan.RequiredFields).Key);
+            Assert.Equal(AccessDataType.Int32, plan.RequiredFields["Priced"]);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void RepeatedAggregateInputsBindByOutputAcrossSaveAndLayoutEdit(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var fields = model.Tables.Add("Orders").Columns;

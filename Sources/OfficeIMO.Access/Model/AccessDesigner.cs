@@ -181,7 +181,7 @@ namespace OfficeIMO.Access {
 
         /// <summary>Changes the explicit caption of this form, report or a named label or button in its designer.</summary>
         public void SetCaption(string caption, string? controlName = null, CancellationToken cancellationToken = default) =>
-            Document.EditDesigner(this, controlName, null, caption, cancellationToken);
+            Document.EditCaption(this, controlName, caption, cancellationToken);
 
         private AccessNativeDatabase.CompactEdit GeometryEdit =>
             Definition is { NativeKind: 151, RecordSource: null } root && root.Children.FirstOrDefault()?.NativeKind == 100
@@ -233,7 +233,14 @@ namespace OfficeIMO.Access {
         public void BindTextBox(string controlName, AccessColumn field, CancellationToken cancellationToken = default) {
             if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a text box name.", nameof(controlName));
             if (field == null) throw new ArgumentNullException(nameof(field));
-            Document.EditDesigner(this, controlName, field, field.Name, cancellationToken);
+            Document.BindTextBox(this, controlName, field, null, cancellationToken);
+        }
+
+        /// <summary>Rebinds an existing text box to a named output of its saved query, including repeated aggregate inputs.</summary>
+        public void BindTextBox(string controlName, string outputName, CancellationToken cancellationToken = default) {
+            if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a text box name.", nameof(controlName));
+            if (string.IsNullOrWhiteSpace(outputName)) throw new ArgumentException("Supply the saved query output name.", nameof(outputName));
+            Document.BindTextBox(this, controlName, null, outputName, cancellationToken);
         }
     }
 }

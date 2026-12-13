@@ -165,7 +165,7 @@ namespace OfficeIMO.Access {
             var output = _projection.Resolve(outputName);
             if (!SupportsTextBox(output.Type)) throw new NotSupportedException("Choose a query output supported by text boxes.");
             return Add(109, name, null, output.Column, left, top, width, height, section,
-                outputName: _projection.IsAmbiguous(output.Column) ? output.Name : null);
+                outputName: output.Name);
         }
 
         /// <summary>Adds a calculated text box in Detail, a form or page header or footer, or a group or report footer. Page sections can reference the one-based [Page] number and total [Pages].</summary>
@@ -193,12 +193,15 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Use a single-line expression beginning with '='.", nameof(expression));
         }
 
-        internal static AccessRecordProjection ResolveFields(AccessDocument document, string? name) {
+        internal static AccessRecordProjection ResolveFields(AccessDocument document, string? name, bool requireQuery = false) {
             var table = document.Tables.SingleOrDefault(t => t.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             var query = document.Queries.SingleOrDefault(q => q.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-            if (table != null && !table.IsLinked && query == null) return new AccessRecordProjection(table.Columns);
+            if (table != null && !table.IsLinked && query == null) {
+                if (requireQuery) throw new InvalidOperationException("Bind the designer to a saved query before choosing an output name.");
+                return new AccessRecordProjection(table.Columns);
+            }
             if (table == null && query != null) return AccessNativeWriter.RequireRecordProjection(document, query);
-            throw new NotSupportedException("Use a local table, single-table SELECT, two-table join or multi-branch UNION as the record source.");
+            throw new NotSupportedException("Use a local table, single-table SELECT, grouped totals query, two-table join or multi-branch UNION as the record source.");
         }
 
         internal static void ValidateCalculationFields(AccessExpression expression, AccessRecordProjection fields, string name, AccessSection section) {

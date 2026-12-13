@@ -77,11 +77,13 @@ function Test-SalesEvents($Blobs, [bool]$Compact, [bool]$Edited) {
     }
     $customer = HostBlob 'CompanyText'
     $cover = HostBlob 'TitleText'
-    foreach ($output in 'MonthlyRevenue','Revenue','PricedCount') {
+    $tally = if ($Edited) { 'PricedCount' } else { 'OrderCount' }
+    foreach ($output in 'MonthlyRevenue','Revenue','OrderCount','PricedCount') {
         $pattern = [BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes($output))
         $header = if ($Compact) { '{0:X2}-' -f ($output.Length * 2) }
             else { '{0:X2}-00-00-00-' -f ($output.Length * 2) }
-        if (!$cover.Contains($header + $pattern)) { throw "Missing SalesCover binding for $output." }
+        $expected = $output -in 'MonthlyRevenue','Revenue',$tally
+        if ($cover.Contains($header + $pattern) -ne $expected) { throw "Unexpected SalesCover binding for $output." }
     }
     $procedure = '[Event Procedure]'
     $open = EventRecord 227 77 $procedure

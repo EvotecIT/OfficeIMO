@@ -3,9 +3,15 @@ namespace OfficeIMO.Access {
         /// <summary>Uses the local table directly, replacing a saved query over the same table.</summary>
         public AccessDesign Bind(AccessTable table) {
             if (table == null) throw new ArgumentNullException(nameof(table));
-            if (Controls.Any(c => c.Output != null))
-                throw new InvalidOperationException("Remove controls bound to repeated query outputs before binding a table.");
+            foreach (var control in Controls) {
+                if (control.Output == null) continue;
+                var output = _projection!.Resolve(control.Output);
+                if (output.Column.Table != table || output.Name != output.Column.Name || output.Type != output.Column.DataType)
+                    throw new InvalidOperationException("Remove aliased or calculated controls or provide an explicit column map before binding a table.");
+            }
             UseTable(table);
+            for (int i = 0; i < Controls.Count; i++)
+                if (Controls[i].Output != null) Controls[i] = Controls[i] with { Output = null };
             Query = null;
             _projection = null;
             return this;

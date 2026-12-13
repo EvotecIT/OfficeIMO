@@ -153,33 +153,41 @@ namespace OfficeIMO.Access {
                 new OfficeVbaWriteOptions(), cancellation);
         }
 
-        internal void EditDesigner(AccessDesigner host, string? controlName, AccessColumn? field,
-            string text, CancellationToken cancellation) {
+        private AccessNativeDatabase RequireEditableDesigner(AccessDesigner host, CancellationToken cancellation) {
             EnsureMutationAllowed();
             cancellation.ThrowIfCancellationRequested();
             ValidateVbaHost(host);
             if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14))
                 throw new NotSupportedException("Designer edits require a Jet 4 or ACE 12 or 14 application.");
+            return _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form or report.");
+        }
+
+        internal void EditCaption(AccessDesigner host, string? controlName, string text, CancellationToken cancellation) {
+            var native = RequireEditableDesigner(host, cancellation);
             AccessDesign.ValidateCaption(text);
-            if (field != null) {
-                field.EnsureAttached();
-                if (Reports.Contains(host) && host.Definition?.Children.Any(section => section.NativeKind is 154 or 155 or 156 &&
-                    section.Children.Any(c => string.Equals(c.Name, controlName, StringComparison.OrdinalIgnoreCase))) == true)
-                    throw new NotSupportedException("Use an aggregate expression in the report footer or a page expression in page sections.");
-                var fields = AccessDesign.ResolveFields(this, host.Definition?.RecordSource);
-                if (field.Document != this || !Tables.Contains(field.Table) || field.Table.IsLinked ||
-                    !fields.Contains(field) ||
-                    field.Name.StartsWith("=", StringComparison.Ordinal) ||
-                    !AccessDesign.SupportsTextBox(fields.OutputType(field)) ||
-                    (Profile == AccessFormatProfile.Ace14 && fields.OutputType(field) is not
-                        (AccessDataType.ShortText or AccessDataType.Int32 or AccessDataType.AutoNumber)))
-                    throw new ArgumentException("Choose a supported local text box field in the record source.", nameof(field));
-                text = fields.OutputName(field);
-                if (text != field.Name) AccessDesign.ValidateBindingName(text);
-            }
-            var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form or report.");
-            EditDesignerString(host, native, controlName, (ushort)(field == null ? 17 : 27), text,
-                field == null ? "designer.caption" : "designer.bind", new OfficeVbaWriteOptions(), cancellation);
+            EditDesignerString(host, native, controlName, 17, text, "designer.caption", new OfficeVbaWriteOptions(), cancellation);
+        }
+
+        internal void BindTextBox(AccessDesigner host, string controlName, AccessColumn? field, string? outputName,
+            CancellationToken cancellation) {
+            var native = RequireEditableDesigner(host, cancellation);
+            if (Reports.Contains(host) && host.Definition?.Children.Any(section => section.NativeKind is 154 or 155 or 156 &&
+                section.Children.Any(c => string.Equals(c.Name, controlName, StringComparison.OrdinalIgnoreCase))) == true)
+                throw new NotSupportedException("Use an aggregate expression in the report footer or a page expression in page sections.");
+            var fields = AccessDesign.ResolveFields(this, host.Definition?.RecordSource, requireQuery: outputName != null);
+            var output = outputName != null ? fields.Resolve(outputName) : fields.Resolve(field!);
+            field = output.Column;
+            field.EnsureAttached();
+            if (field.Document != this || !Tables.Contains(field.Table) || field.Table.IsLinked ||
+                field.Name.StartsWith("=", StringComparison.Ordinal))
+                throw new ArgumentException("Choose a local field from the record source.", nameof(field));
+            AccessDesign.ValidateCaption(output.Name);
+            if (!AccessDesign.SupportsTextBox(output.Type) ||
+                (Profile == AccessFormatProfile.Ace14 && output.Type is not
+                    (AccessDataType.ShortText or AccessDataType.Int32 or AccessDataType.AutoNumber)))
+                throw new ArgumentException("Choose a supported field from the record source.", nameof(field));
+            if (output.Name != field.Name) AccessDesign.ValidateBindingName(output.Name);
+            EditDesignerString(host, native, controlName, 27, output.Name, "designer.bind", new OfficeVbaWriteOptions(), cancellation);
         }
 
         internal void EditComboBoxRowSource(AccessDesigner host, string controlName, AccessColumn valueField,
