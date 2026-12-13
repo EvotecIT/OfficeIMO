@@ -142,6 +142,12 @@ namespace OfficeIMO.Excel {
                 && !(vbaProjectKept && finding.Code == "XLS-COMPOUND-VBAPROJECT")));
         }
 
+        private OfficeConversionException RefuseSourceLoss(string message, bool vbaProjectKept = false) {
+            using SaveReportScope refused = BeginSaveReport(CancellationToken.None);
+            ReportSourceLoss(vbaProjectKept);
+            return refused.Report.Refused(message);
+        }
+
         private SaveReportScope BeginSaveReport(CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             return new SaveReportScope(this);

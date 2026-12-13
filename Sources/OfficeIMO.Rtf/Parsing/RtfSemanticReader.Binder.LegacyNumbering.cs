@@ -4,13 +4,14 @@ namespace OfficeIMO.Rtf;
 
 internal static partial class RtfSemanticReader {
     private sealed partial class Binder {
-        private static void ReadLegacyNumbering(RtfGroup group, CharacterState state) {
+        private void ReadLegacyNumbering(RtfGroup group, CharacterState state) {
             state.LegacyNumbering.Clear();
             state.LegacyNumbering.Enabled = true;
             state.ListKind = RtfListKind.Decimal;
 
             foreach (RtfNode node in group.Children) {
                 if (node is RtfControlWord control) {
+                    if (control.Name == "pnlvl") _usesSectionNumbering = true;
                     TryApplyLegacyNumberingControl(control, state);
                 } else if (node is RtfGroup childGroup) {
                     if (childGroup.Destination == "pntxtb") {

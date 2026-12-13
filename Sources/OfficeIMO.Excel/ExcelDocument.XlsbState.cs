@@ -57,7 +57,7 @@ namespace OfficeIMO.Excel {
             OfficeDiagnostic? loss = Volatile.Read(ref _sourceLoadDiagnostics).FirstOrDefault(static finding => finding.LossKind != OfficeConversionLossKind.None);
             if (loss == null) return;
             if (options?.LossPolicy != OfficeLossPolicy.Report) {
-                throw new NotSupportedException("Saving is blocked because this workbook was loaded from an XLSB file with content that only an XLSB file can keep, such as: "
+                throw RefuseSourceLoss("Saving is blocked because this workbook was loaded from an XLSB file with content that only an XLSB file can keep, such as: "
                     + loss.Message + " Save it as .xlsb, or set ExcelSaveOptions.LossPolicy to Report when that loss is intentional.");
             }
             ReportSourceLoss();

@@ -166,7 +166,7 @@ namespace OfficeIMO.Word {
                                 cancellationToken: cancellationToken).ConfigureAwait(false);
                         }
                     }
-                } catch (NotSupportedException exception) {
+                } catch (Exception exception) when (exception is NotSupportedException or OfficeConversionException) {
                     diagnostics.Add(new OfficeConversionDiagnostic(
                         "word-destination-feature-unsupported",
                         OfficeConversionDiagnosticCategory.DestinationFormat,

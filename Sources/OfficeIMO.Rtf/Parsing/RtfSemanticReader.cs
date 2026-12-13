@@ -108,6 +108,7 @@ internal static partial class RtfSemanticReader {
             FlushParagraphIfNeeded(force: _document.Blocks.Count == 0,
                 _finalParagraphState ?? CreateInitialState(ansiCodePage, hasExplicitAnsiCodePage, unicodeSkipCount));
             CompleteOpenSection();
+            RecordUnboundSource(root);
             _document.HtmlEncapsulation = htmlEncapsulation;
             return _document;
         }
@@ -222,7 +223,7 @@ internal static partial class RtfSemanticReader {
             if (allowDestinationSkip && (RtfDestinationRegistry.ShouldSkipSemanticBinding(destination) || isIgnorableDestination)) {
                 if (RtfDestinationRegistry.IsUnsupportedSemanticDestination(destination) ||
                     (isIgnorableDestination && !RtfDestinationRegistry.IsKnown(destination))) {
-                    _document.RecordUnboundDestination(destination, group.Position);
+                    _unboundDestinations.Add(group);
                 }
                 if (_options.WarnOnUnsupportedDestinations &&
                     (RtfDestinationRegistry.IsUnsupportedSemanticDestination(destination) ||
@@ -336,6 +337,7 @@ internal static partial class RtfSemanticReader {
         private void AppendText(string text, CharacterState state) {
             if (string.IsNullOrEmpty(text)) return;
 
+            InspectScripts(text, state);
             ApplyParagraphState(_currentParagraph, state);
             var run = new RtfRun(text) {
                 UseDefaultCharacterFormatting = state.UseDefaultCharacterFormatting,

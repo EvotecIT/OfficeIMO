@@ -129,7 +129,7 @@ public sealed partial class PowerPointDocument {
                         carriedBytes,
                         cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
-            } catch (NotSupportedException exception) {
+            } catch (Exception exception) when (exception is NotSupportedException or OfficeConversionException) {
                 diagnostics.Add(new OfficeConversionDiagnostic(
                     "power-point-destination-feature-unsupported",
                     OfficeConversionDiagnosticCategory.DestinationFormat,

@@ -165,7 +165,7 @@ namespace OfficeIMO.Excel {
                                 cancellationToken: cancellationToken).ConfigureAwait(false);
                         }
                     }
-                } catch (NotSupportedException exception) {
+                } catch (Exception exception) when (exception is NotSupportedException or OfficeConversionException) {
                     diagnostics.Add(new OfficeConversionDiagnostic(
                         "excel-destination-feature-unsupported",
                         OfficeConversionDiagnosticCategory.DestinationFormat,

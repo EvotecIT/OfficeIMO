@@ -4679,7 +4679,7 @@
           ]
         }
       ],
-      "notes": "Use Assess to review a save without writing, or AsReport to return the conversion report after saving.",
+      "notes": "Use Assess to review a save without writing, or ReportVariable to keep the conversion report of a completed or refused save.",
       "examples": [
         {
           "title": "Save a database",

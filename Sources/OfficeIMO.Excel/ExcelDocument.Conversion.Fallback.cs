@@ -47,7 +47,7 @@ public partial class ExcelDocument {
         try {
             ProbeNativeBinaryWriter(document, destinationFormat);
             return null;
-        } catch (NotSupportedException exception) {
+        } catch (Exception exception) when (exception is NotSupportedException or OfficeConversionException) {
             bool permitsVisualFallback = mode is OfficeCompatibilityMode.PreferVisual
                 or OfficeCompatibilityMode.BestEffort
                 or OfficeCompatibilityMode.PreservationOnly;

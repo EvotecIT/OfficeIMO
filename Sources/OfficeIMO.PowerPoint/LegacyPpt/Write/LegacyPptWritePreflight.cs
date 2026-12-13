@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
@@ -647,7 +648,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         internal static void ThrowIfBlocked(LegacyPptWritePreflightReport report, PowerPointSaveOptions? options) {
             if (!report.HasConversionLoss || options?.ConversionLossPolicy == OfficeConversionLossPolicy.Allow) return;
             string details = string.Join("; ", report.Findings.Take(8));
-            throw new NotSupportedException(
+            var refused = new OfficeSaveReport("PowerPoint");
+            refused.Add(report.Diagnostics);
+            throw refused.Refused(
                 "Native PPT/POT/PPS saving is blocked because known content cannot be encoded without loss. "
                 + details + " Set PowerPointSaveOptions.LossPolicy to Report only when that loss is intentional.");
         }

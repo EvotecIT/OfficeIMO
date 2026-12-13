@@ -91,4 +91,22 @@ Describe 'Save-Office commands' {
         "$warnings" | Should -BeLike '*-ReportVariable*'
         Test-Path -LiteralPath $path | Should -BeTrue
     }
+
+    It 'save an ordinary Word RTF file without a warning, and name real loss once with its count' {
+        $source = Join-Path $TestDrive 'word.rtf'
+        $path = Join-Path $TestDrive 'edited.rtf'
+        $rtf = '{\rtf1\ansi\deff0{\fonttbl{\f0 Arial;}}{\stylesheet{\ql\lin0\rin0\kerning0\ltrch\lang1033 Normal;}{\s1\kerning0 heading 1;}{\s2\kerning0 heading 2;}}' +
+            '{\*\latentstyles\lsdstimax376}{\*\themedata 504b}\pard\plain Plain text\par}'
+
+        foreach ($real in $false, $true) {
+            Set-Content -LiteralPath $source -NoNewline -Encoding ascii -Value $(if ($real) { $rtf.Replace('\kerning0 heading', '\scaps heading') } else { $rtf })
+            $document = Open-OfficeRtf -Path $source
+            $null = $document.AddParagraph('Added')
+            $warnings = $null
+            Save-OfficeRtf -Document $document -Path $path -ReportVariable report -WarningVariable warnings -WarningAction SilentlyContinue
+            $report.HasLoss | Should -Be $real
+            @($warnings).Count | Should -Be ([int] $real)
+        }
+        "$warnings" | Should -BeLike "*'scaps'*(2 times)*-ReportVariable*"
+    }
 }

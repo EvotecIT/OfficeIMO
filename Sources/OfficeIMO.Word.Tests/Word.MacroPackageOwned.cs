@@ -60,9 +60,9 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             if (macros) Assert.True(new FileInfo(sourcePath).Length > written + 128);
 
             document.AddParagraph("Edited");
-            document.SaveCopy(target, new WordSaveOptions { MaxOutputBytes = written + 128 });
+            document.SaveCopy(target, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report, MaxOutputBytes = written + 128 });
             byte[] kept = File.ReadAllBytes(target);
-            Assert.Throws<IOException>(() => document.SaveCopy(target, new WordSaveOptions { MaxOutputBytes = written / 2 }));
+            Assert.Throws<IOException>(() => document.SaveCopy(target, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report, MaxOutputBytes = written / 2 }));
 
             Assert.Equal(kept, File.ReadAllBytes(target));
             using WordDocument reopened = WordDocument.Load(target);
@@ -87,7 +87,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             document.SaveCopy(path);
             long written = new FileInfo(path).Length;
 
-            document.SaveCopy(path, new WordSaveOptions { MaxOutputBytes = written });
+            document.SaveCopy(path, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report, MaxOutputBytes = written });
 
             Assert.Equal(written, new FileInfo(path).Length);
         } finally {

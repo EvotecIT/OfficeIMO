@@ -62,7 +62,8 @@ public abstract class OfficeSaveCmdlet : OfficeCmdlet {
 
     private static string Losses(OfficeConversionReport report) {
         string[] messages = report.Diagnostics.Where(diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None)
-            .Select(diagnostic => diagnostic.Message).Distinct(StringComparer.Ordinal).ToArray();
+            .GroupBy(diagnostic => diagnostic.Message, StringComparer.Ordinal)
+            .Select(kind => kind.Count() == 1 ? kind.Key : kind.Key + " (" + kind.Count() + " times)").ToArray();
         string named = string.Join(" ", messages.Take(MaximumNamedLosses));
         return messages.Length > MaximumNamedLosses ? named + " And " + (messages.Length - MaximumNamedLosses) + " more." : named;
     }

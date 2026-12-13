@@ -22,6 +22,7 @@ internal static partial class RtfSemanticReader {
 
         private RtfStyle? ReadStyle(RtfGroup styleGroup, int ansiCodePage, int unicodeSkipCount) {
             int? id = null;
+            var unbound = new HashSet<RtfControlWord>();
             RtfStyleKind kind = RtfStyleKind.Paragraph;
             int? basedOn = null;
             int? next = null;
@@ -368,7 +369,7 @@ internal static partial class RtfSemanticReader {
                             ApplyStyleBorderColor(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, control.Parameter);
                             break;
                         default:
-                            _document.RecordUnboundStyleSyntax(control.Name, control.Position, isDestination: false);
+                            unbound.Add(control);
                             break;
                     }
                 } else if (node is RtfGroup childGroup) {
@@ -379,11 +380,12 @@ internal static partial class RtfSemanticReader {
                         tabState.UnicodeSkipCount = unicodeSkipCount;
                         ReadLegacyNumbering(childGroup, tabState);
                     } else {
-                        _document.RecordUnboundStyleSyntax(childGroup.Destination ?? "unnamed", childGroup.Position, isDestination: true);
+                        _document.RecordUnboundStyleSyntax(childGroup.Destination ?? "unnamed", childGroup.Position, isDestination: true, isLoss: true);
                     }
                 }
             }
 
+            if (unbound.Count > 0) _unboundStyles.Add((styleGroup, unbound));
             if (!id.HasValue) {
                 return null;
             }

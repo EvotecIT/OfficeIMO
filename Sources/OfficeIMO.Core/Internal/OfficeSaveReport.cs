@@ -30,6 +30,9 @@ internal sealed class OfficeSaveReport {
         if (report.HasLoss) throw new OfficeConversionException(message, report);
     }
 
+    /// <summary>The refusal of a save whose caller has already found the loss, with everything collected so far.</summary>
+    internal OfficeConversionException Refused(string message) => new(message, Complete(_format, null, 0));
+
     /// <summary>The report of a completed save to a path. The target is the file type its extension names.</summary>
     internal OfficeConversionReport ToPath(string path, long itemsWritten) {
         string extension = Path.GetExtension(path);
