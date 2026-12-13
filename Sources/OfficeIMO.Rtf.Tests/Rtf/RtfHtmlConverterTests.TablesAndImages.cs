@@ -92,7 +92,7 @@ public partial class RtfHtmlConverterTests {
         RtfDocument document = RtfDocument.Create();
         document.AddImage(RtfImageFormat.Png, new byte[] { 0x89, 0x50, 0x4E, 0x47 });
         var options = new RtfHtmlExportOptions {
-            EmbedImagesAsDataUri = false
+            ImageExportMode = OfficeImageExportMode.None
         };
 
         RtfToHtmlResult result = document.ConvertToHtmlWithEvidence(options);

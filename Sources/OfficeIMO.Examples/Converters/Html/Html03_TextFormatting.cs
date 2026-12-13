@@ -19,7 +19,7 @@ namespace OfficeIMO.Examples.Html {
             doc.Save(docxPath);
 
             string htmlOut = Path.Combine(folderPath, "Html03_TextFormatting.roundtrip.html");
-            File.WriteAllText(htmlOut, doc.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = true, IncludeFontStyles = true }));
+            File.WriteAllText(htmlOut, doc.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.Inline }, IncludeFontStyles = true }));
 
             Console.WriteLine($"✓ Created: {docxPath}");
             Console.WriteLine($"✓ Round-trip HTML: {htmlOut}");

@@ -81,7 +81,7 @@ public class RtfHtmlStylesheetTests {
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true, FragmentOnly = false, NewLine = "\n" });
+            ImageExportMode = OfficeImageExportMode.Embedded, DocumentOutput = { Shell = OfficeHtmlShell.Document, NewLine = "\n" } });
 
         Assert.Contains("<meta name=\"officeimo-rtf-styles\" content=\"", html, StringComparison.Ordinal);
         Assert.Contains("data-officeimo-rtf-style-id=\"7\" data-officeimo-rtf-style-kind=\"paragraph\"", html, StringComparison.Ordinal);
@@ -220,7 +220,7 @@ public class RtfHtmlStylesheetTests {
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true, FragmentOnly = false, NewLine = "\n" });
+            ImageExportMode = OfficeImageExportMode.Embedded, DocumentOutput = { Shell = OfficeHtmlShell.Document, NewLine = "\n" } });
 
         Assert.Contains("<meta name=\"officeimo-rtf-styles\" content=\"", html, StringComparison.Ordinal);
 

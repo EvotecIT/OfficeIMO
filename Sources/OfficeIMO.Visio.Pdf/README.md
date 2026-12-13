@@ -7,6 +7,7 @@ projection, and `OfficeIMO.Pdf` owns PDF composition. Reader packages are not
 part of this conversion boundary.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Pdf;
 
@@ -42,6 +43,7 @@ Artwork crossing a page edge keeps its original placement; the PDF page bounds
 clip the visible result.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Pdf;
 
@@ -86,7 +88,7 @@ throws instead of ignoring settings.
 
 The report carries the page-qualified diagnostics of the
 `VisioDrawingConversionReport` and of PDF composition. `FailOnLoss` on the
-drawing options rejects reported loss before PDF composition; `FailOnLoss` on
+drawing options rejects reported loss before PDF composition; `LossPolicy = Fail` on
 the conversion options rejects it before the destination is written. A strict
 failure throws `OfficeConversionException`, whose `Report` keeps the source
 report and its page-qualified diagnostics, and leaves the destination unchanged.

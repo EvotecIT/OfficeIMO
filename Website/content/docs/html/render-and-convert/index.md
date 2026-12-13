@@ -172,7 +172,7 @@ foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
 ### PowerShell
 
 ```powershell
-$options = New-OfficeHtmlWordOptions -StylesheetPath .\report.css -RenderPreAsTable
+$options = New-OfficeHtmlWordOptions -StylesheetPath .\report.css -PreformattedTextAsTable
 Convert-OfficeDocument -Path .\Report.html -To Word -OutputPath .\Report.docx -Options $options
 ```
 

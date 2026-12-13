@@ -141,7 +141,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 Content = PowerPointPdfContent.Default
             });
             var htmlOptions = new PowerPointHtmlExportOptions {
-                Profile = OfficeHtmlConversionProfile.PowerPointVisualReview
+                ExportProfile = PowerPointHtmlExportProfile.VisualReview
             };
             string htmlResult = presentation.ToHtml(htmlOptions, out OfficeConversionReport htmlResultReport);
             File.WriteAllText(htmlPath, htmlResult, Encoding.UTF8);

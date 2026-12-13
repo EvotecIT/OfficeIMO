@@ -20,8 +20,8 @@ namespace OfficeIMO.Tests {
             var options = new WordHtmlExportOptions {
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = 4096,
-                ExportFootnotes = true,
-                ExportEndnotes = true
+                IncludeFootnotes = true,
+                IncludeEndnotes = true
             };
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(
@@ -45,8 +45,8 @@ namespace OfficeIMO.Tests {
             var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = 4096,
-                ExportFootnotes = true,
-                ExportEndnotes = true,
+                IncludeFootnotes = true,
+                IncludeEndnotes = true,
                 TrackedChangePolicy = WordTrackedChangeExportPolicy.Original
             });
             Assert.True(result.Succeeded);
@@ -470,7 +470,7 @@ namespace OfficeIMO.Tests {
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    ExportComments = true,
+                    IncludeComments = true,
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 4096
                 }));
@@ -584,7 +584,7 @@ namespace OfficeIMO.Tests {
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    ExportHeadersAndFooters = true,
+                    IncludeHeadersAndFooters = true,
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 5_000
                 }));
@@ -619,7 +619,7 @@ namespace OfficeIMO.Tests {
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    ExportHeadersAndFooters = true,
+                    IncludeHeadersAndFooters = true,
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     IncludeFontStyles = true,
                     MaxOutputCharacters = 5_000
@@ -686,7 +686,7 @@ namespace OfficeIMO.Tests {
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    ExportFootnotes = true,
+                    IncludeFootnotes = true,
                     DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 10_000
                 }));

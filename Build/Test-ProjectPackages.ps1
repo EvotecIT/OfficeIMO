@@ -325,13 +325,11 @@ internal static class Program
     {
         var output = new OfficeHtmlDocumentOptions
         {
-            EmitDocumentShell = true,
-            IncludeDefaultStyles = true,
             Title = "Package contract",
             Language = "en",
             NewLine = "\n"
         };
-        WordToHtmlOptions word = WordToHtmlOptions.CreateDocumentRoundTripProfile();
+        WordHtmlExportOptions word = WordHtmlExportOptions.CreateDocumentRoundTripProfile();
         word.DocumentOutput = output.Clone();
         ExcelHtmlExportOptions excel = new ExcelHtmlExportOptions { ExportProfile = ExcelHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
         excel.DocumentOutput = output.Clone();
@@ -339,7 +337,7 @@ internal static class Program
         powerPoint.DocumentOutput = output.Clone();
         RtfHtmlExportOptions rtf = new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview };
         rtf.DocumentOutput = output.Clone();
-        PdfHtmlSaveOptions pdf = PdfHtmlSaveOptions.CreatePositionedReviewProfile();
+        PdfHtmlExportOptions pdf = PdfHtmlExportOptions.CreatePositionedReviewProfile();
         pdf.DocumentOutput = output.Clone();
 
         HtmlTargetCapabilityContract contract = HtmlTargetCapabilityContracts.Get(HtmlConversionTarget.Pdf);

@@ -24,7 +24,7 @@ public sealed class NewOfficePdfHtmlOptionsCommand : OfficeCmdlet {
     public OfficeImageExportMode? ImageExportMode { get; set; }
     /// <summary>Maximum source image bytes embedded in the HTML; zero embeds no nonempty image.</summary>
     [Parameter, ValidateRange(0, long.MaxValue)]
-    public long? MaxEmbeddedImageSize { get; set; }
+    public long? MaxEmbeddedImageBytes { get; set; }
     /// <summary>Exclude source document metadata.</summary>
     [Parameter]
     public SwitchParameter NoMetadata { get; set; }
@@ -54,7 +54,7 @@ public sealed class NewOfficePdfHtmlOptionsCommand : OfficeCmdlet {
     public string? Title { get; set; }
     /// <summary>Document title used when the source PDF has no title.</summary>
     [Parameter, AllowEmptyString, ValidateNotNull]
-    public string? DocumentTitleFallback { get; set; }
+    public string? TitleFallback { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -76,8 +76,8 @@ public sealed class NewOfficePdfHtmlOptionsCommand : OfficeCmdlet {
         if (MyInvocation.BoundParameters.ContainsKey(nameof(IncludeFormWidgets)))
             options.IncludeFormWidgets = IncludeFormWidgets.IsPresent;
         if (ImageExportMode.HasValue) options.ImageExportMode = ImageExportMode.Value;
-        if (MaxEmbeddedImageSize.HasValue) options.MaxEmbeddedImageBytes = MaxEmbeddedImageSize.Value;
-        if (DocumentTitleFallback != null) options.DocumentOutput.TitleFallback = DocumentTitleFallback;
+        if (MaxEmbeddedImageBytes.HasValue) options.MaxEmbeddedImageBytes = MaxEmbeddedImageBytes.Value;
+        if (TitleFallback != null) options.DocumentOutput.TitleFallback = TitleFallback;
         if (Title != null) options.DocumentOutput.Title = Title;
         WriteObject(options);
     }

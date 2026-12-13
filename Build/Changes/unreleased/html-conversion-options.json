@@ -1,0 +1,27 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Html",
+    "OfficeIMO.Excel.Html",
+    "OfficeIMO.PowerPoint.Html",
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Html.Rtf",
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Workflows",
+    "PSWriteOffice"
+  ],
+  "description": "HTML export and import options for Word, Excel, PowerPoint, RTF and PDF share one shape: `OfficeOutputOptions` for loss policy, file conflicts and size limits, `DocumentOutput` for the page, `Style` and `Theme` for the look. HTML is a complete, styled page by default, and Word HTML keeps fonts, lists, spacing and table columns without extra options. The stylesheet can be linked or written to its own file, Word HTML can write its images as files, and page and sheet headings can be left out. Linked and inline SVG images in Word documents no longer fail.",
+  "breaking": [
+    "html/html-document-output",
+    "html/excel-html-options",
+    "html/powerpoint-html-options",
+    "html/word-html-options",
+    "html/html-to-office-options",
+    "html/rtf-html-options",
+    "html/pdf-html-options",
+    "other-formats/onix-product-metadata",
+    "pswriteoffice/html-option-cmdlets"
+  ]
+}

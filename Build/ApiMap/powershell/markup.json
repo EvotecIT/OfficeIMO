@@ -4215,7 +4215,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates RTF-to-HTML options for Convert-OfficeDocument -To Html.",
-      "outputType": "OfficeIMO.Word.Html.WordToHtmlOptions",
+      "outputType": "OfficeIMO.Word.Html.WordHtmlExportOptions",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -4225,18 +4225,6 @@
             {
               "name": "Font",
               "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IncludeFontStyles",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IncludeListStyles",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -4253,14 +4241,26 @@
               "pipeline": "none"
             },
             {
-              "name": "IncludeDefaultCss",
+              "name": "NoFontStyles",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "UseImagePaths",
+              "name": "NoListStyles",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DefaultStyles",
+              "type": "OfficeHtmlStyleDelivery",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ImageExportMode",
+              "type": "OfficeImageExportMode",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -4270,14 +4270,14 @@
       "notes": "RTF reaches HTML through Word; these are the HTML settings of the former ConvertFrom-OfficeRtf -As Html.",
       "examples": [
         {
-          "title": "Convert RTF to HTML with default CSS",
-          "description": "Adds the default stylesheet to the generated page.",
-          "code": "Convert-OfficeDocument -Path .\\Article.rtf -To Html -OutputPath .\\Article.html -Options (New-OfficeRtfHtmlOptions -IncludeDefaultCss)"
+          "title": "Convert RTF to HTML in a chosen font",
+          "description": "Writes a complete, styled page that uses Segoe UI.",
+          "code": "Convert-OfficeDocument -Path .\\Article.rtf -To Html -OutputPath .\\Article.html -Options (New-OfficeRtfHtmlOptions -Font 'Segoe UI')"
         },
         {
           "title": "Publish help-desk articles as HTML",
           "description": "Writes class-based HTML with a site font so the knowledge base stylesheet controls the look.",
-          "code": "$html = New-OfficeRtfHtmlOptions -Font 'Segoe UI' -IncludeParagraphClasses -IncludeRunClasses -IncludeListStyles -UseImagePaths\nGet-ChildItem -Path .\\HelpDesk -Filter *.rtf | Convert-OfficeDocument -To Html -OutputDirectory .\\KnowledgeBase -Options $html"
+          "code": "$html = New-OfficeRtfHtmlOptions -Font 'Segoe UI' -IncludeParagraphClasses -IncludeRunClasses -ImageExportMode Files\nGet-ChildItem -Path .\\HelpDesk -Filter *.rtf | Convert-OfficeDocument -To Html -OutputDirectory .\\KnowledgeBase -Options $html"
         }
       ]
     },
@@ -12804,12 +12804,12 @@
         "OutPath": "OutputPath",
         "Text": "Text",
         "FontFamily": "New-OfficeRtfHtmlOptions -Font",
-        "IncludeFontStyles": "New-OfficeRtfHtmlOptions -IncludeFontStyles",
-        "IncludeListStyles": "New-OfficeRtfHtmlOptions -IncludeListStyles",
+        "IncludeFontStyles": "New-OfficeRtfHtmlOptions -NoFontStyles:$false",
+        "IncludeListStyles": "New-OfficeRtfHtmlOptions -NoListStyles:$false",
         "IncludeParagraphClasses": "New-OfficeRtfHtmlOptions -IncludeParagraphClasses",
         "IncludeRunClasses": "New-OfficeRtfHtmlOptions -IncludeRunClasses",
-        "IncludeDefaultCss": "New-OfficeRtfHtmlOptions -IncludeDefaultCss",
-        "UseImagePaths": "New-OfficeRtfHtmlOptions -UseImagePaths",
+        "IncludeDefaultCss": "New-OfficeRtfHtmlOptions -DefaultStyles Inline",
+        "UseImagePaths": "New-OfficeRtfHtmlOptions -ImageExportMode Files",
         "IncludeHiddenText": "New-OfficeRtfPdfOptions -Content All | New-OfficeRtfMarkdownOptions -IncludeHiddenText",
         "ExcludeImages": "New-OfficeRtfPdfOptions -Content",
         "ExcludeTables": "New-OfficeRtfPdfOptions -Content",

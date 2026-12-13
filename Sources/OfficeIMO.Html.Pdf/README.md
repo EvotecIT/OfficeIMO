@@ -32,15 +32,18 @@ See the [shared HTML/PDF font and shaping settings](https://github.com/EvotecIT/
 ## PDF to HTML
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html.Pdf;
 using OfficeIMO.Pdf;
 
 PdfDocument sourcePdf = PdfDocument.Load("quarterly-update.pdf");
-PdfHtmlExportOptions semanticOptions = new PdfHtmlExportOptions { Style = OfficeVisualThemeKind.TechnicalDocument };
-semanticOptions.ReadOptions = new PdfLoadOptions {
-    PageSelection = PdfPageSelection.Parse("1-20"),
-    Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 20 }
+var semanticOptions = new PdfHtmlExportOptions {
+    Style = OfficeVisualThemeKind.TechnicalDocument,
+    ReadOptions = new PdfLoadOptions {
+        PageSelection = PdfPageSelection.Parse("1-20"),
+        Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 20 }
+    }
 };
 string semantic = sourcePdf.ToHtml(semanticOptions);
 
@@ -54,11 +57,11 @@ foreach (OfficeIMO.OfficeDiagnostic diagnostic in report.Diagnostics) {
 }
 ```
 
-The named profiles emit the shared responsive OfficeIMO document shell, stable profile metadata, and adapter-owned PDF review styles. `ToHtml(options, out report)`, its async result and `SaveAsHtml` expose immutable `OfficeConversionReport` snapshots after conversion completes. The positioned-review profile also enables inert link and form-widget overlays. Set `IncludeDefaultStyles = false` to omit the theme and presentation layer. Positioned output still emits its minimal structural CSS because absolute page geometry is part of that profile's fidelity contract.
+The named profiles emit the shared responsive OfficeIMO document shell, stable profile metadata, and adapter-owned PDF review styles. `ToHtml(options, out report)`, its async result and `SaveAsHtml` expose immutable `OfficeConversionReport` snapshots after conversion completes. The positioned-review profile also enables inert link and form-widget overlays. `Style` picks the built-in look and `Theme` replaces its colors and fonts. Set `DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.None` to leave the stylesheet out, or `Link` or `ExternalFile` to keep it outside the page. `DocumentOutput.Title` replaces the title stored in the PDF; `TitleFallback` applies only when there is none. Positioned output still emits its minimal structural CSS because absolute page geometry is part of that profile's fidelity contract.
 
 Choose semantic HTML when readable headings, paragraphs, lists, and tables matter most. Choose positioned review when page geometry and visual comparison matter most. Semantic output reports its unavoidable reflow as a typed approximation. Both profiles report omitted vectors, images, links, forms, annotations, and outlines as typed omissions when the selected profile or options cannot represent them. `report.HasLoss` and `report.ThrowIfLoss()` therefore provide a strict acceptance gate; ordinary semantic conversion is expected to report approximation rather than claim pixel fidelity.
 
-`OfficeImageExportMode.Placeholder` retains readable image metadata but omits the source pixels and reports that omission. `EmbeddedDataUri` embeds supported image files within the configured byte and output-size limits and reports any fallback to a placeholder. Fully transparent and unplaced resources are suppressed, while images whose clips, soft masks, unresolved transparency masks, or unsupported blend modes could reveal hidden pixels are represented without the raw data URI and reported as typed omissions. Supported opacity and blend modes are mapped to CSS with diagnostics where browser compositing can differ from PDF compositing.
+`OfficeImageExportMode.Placeholder` retains readable image metadata but omits the source pixels and reports that omission; `None` leaves images out and reports them too. `Embedded`, which `Auto` selects, embeds supported image files within the configured byte and output-size limits and reports any fallback to a placeholder. Fully transparent and unplaced resources are suppressed, while images whose clips, soft masks, unresolved transparency masks, or unsupported blend modes could reveal hidden pixels are represented without the raw data URI and reported as typed omissions. Supported opacity and blend modes are mapped to CSS with diagnostics where browser compositing can differ from PDF compositing.
 
 PDF-to-HTML profiles describe how an existing PDF is projected to review HTML. They are unrelated to HTML-to-PDF, which has one direct rendering path. HTML-to-PDF and HTML-to-PNG/JPEG/TIFF/SVG/WebP use the same `HtmlRenderOptions` scene and diagnostics; `HtmlPdfExportOptions` extends that shared options type with PDF-only settings. PDF page images use `OfficeIMO.Pdf`'s `ToImage(options)` / `ToImages(...)` API instead of routing through HTML. An image is embedded into HTML as a resource; turning image pixels into document structure is an OCR workflow, not an image-rendering profile.
 
@@ -66,7 +69,7 @@ When the source is an opened `PdfDocument`, positioned review uses the shared PD
 
 The logical positioned projection is used for pages with form widgets, restricted reading-order projection, or image settings that require placeholders, omission, or a smaller byte limit. OCR-only pages keep the visual appearance layer and add a transparent searchable text overlay. Check the report for content that could not be reproduced; positioned review is not a guarantee of identical appearance for every PDF.
 
-Semantic output uses the shared crop-, rotation-, spanning-band-, and column-aware PDF reading order by default. Set `PdfHtmlExportOptions.UseSharedPageReadingOrder = false` only when source sequence is deliberately preferred; positioned-review output always retains source geometry.
+Semantic output uses the shared crop-, rotation-, spanning-band-, and column-aware PDF reading order by default. Set `PdfHtmlExportOptions.SharedPageReadingOrder = false` only when source sequence is deliberately preferred; positioned-review output always retains source geometry.
 
 `PdfHtmlExportOptions.ReadOptions` configures the canonical semantic read for an opened `PdfDocument`. Existing `PageRanges` take precedence over `ReadOptions.PageSelection`; the profile, layout, and semantic budgets still come from `ReadOptions`. The native read uses the loaded source document and these semantic settings.
 

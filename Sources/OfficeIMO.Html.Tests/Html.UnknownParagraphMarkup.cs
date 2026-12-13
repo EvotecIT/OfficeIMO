@@ -63,7 +63,7 @@ public sealed class HtmlUnknownParagraphMarkupTests {
         }
 
         return document.ToHtml(new WordHtmlExportOptions {
-            ExportHeadersAndFooters = true
+            IncludeHeadersAndFooters = true
         });
     }
 

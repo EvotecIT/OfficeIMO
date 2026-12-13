@@ -226,11 +226,11 @@ public partial class Html {
         string headerXml = ReviewPackageXml(document, package => package.MainDocumentPart!.HeaderParts.Single().Header!);
 
         string finalHtml = document.ToHtml(new WordHtmlExportOptions {
-            ExportHeadersAndFooters = true,
+            IncludeHeadersAndFooters = true,
             TrackedChangePolicy = WordTrackedChangeExportPolicy.Final
         });
         string originalHtml = document.ToHtml(new WordHtmlExportOptions {
-            ExportHeadersAndFooters = true,
+            IncludeHeadersAndFooters = true,
             TrackedChangePolicy = WordTrackedChangeExportPolicy.Original
         });
         string markupHtml = document.ToHtml(WordHtmlExportOptions.CreateDocumentRoundTripProfile());
@@ -276,12 +276,12 @@ public partial class Html {
         body.Edit(xml => xml.Append(deletedField));
 
         HtmlTextConversionResult result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-            ExportHeadersAndFooters = false,
+            IncludeHeadersAndFooters = false,
             TrackedChangePolicy = WordTrackedChangeExportPolicy.Markup,
             FieldPolicy = WordFieldExportPolicy.VisibleResultWithReviewMetadata
         });
         HtmlTextConversionResult finalResult = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-            ExportHeadersAndFooters = false,
+            IncludeHeadersAndFooters = false,
             TrackedChangePolicy = WordTrackedChangeExportPolicy.Final,
             FieldPolicy = WordFieldExportPolicy.VisibleResultWithReviewMetadata
         });
@@ -304,8 +304,8 @@ public partial class Html {
         document.EndNotes[0].Paragraphs!.Last().AddField(WordFieldType.NumPages);
 
         HtmlTextConversionResult result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-            ExportFootnotes = true,
-            ExportEndnotes = true,
+            IncludeFootnotes = true,
+            IncludeEndnotes = true,
             FieldPolicy = WordFieldExportPolicy.VisibleResultWithReviewMetadata
         });
 

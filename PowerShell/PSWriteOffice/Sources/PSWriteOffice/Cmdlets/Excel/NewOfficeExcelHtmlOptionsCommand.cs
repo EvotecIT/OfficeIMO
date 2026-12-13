@@ -41,6 +41,14 @@ public sealed class NewOfficeExcelHtmlOptionsCommand : PSCmdlet {
     [Parameter(ParameterSetName = "Default")]
     public string? Title { get; set; }
 
+    /// <summary>Whether the page starts with a visible heading. Include is the default; Omit keeps the HTML title.</summary>
+    [Parameter]
+    public OfficeHeadingMode Heading { get; set; }
+
+    /// <summary>Whether each worksheet starts with a heading that shows its name. Include is the default.</summary>
+    [Parameter]
+    public OfficeHeadingMode SheetHeadings { get; set; }
+
     /// <summary>Maximum number of used rows to emit per worksheet.</summary>
     [Parameter(ParameterSetName = "Default")]
     public int? MaxRowsPerSheet { get; set; }
@@ -67,7 +75,7 @@ public sealed class NewOfficeExcelHtmlOptionsCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var options = new ExcelHtmlExportOptions { ExportProfile = Profile };
+        var options = new ExcelHtmlExportOptions { ExportProfile = Profile, Heading = Heading, SheetHeadings = SheetHeadings };
         options.DocumentOutput.Title = Title;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Style))) options.Style = Style;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Shell))) options.DocumentOutput.Shell = Shell;

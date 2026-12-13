@@ -86,7 +86,7 @@ internal static class EditableTargetExporter {
                 OfficeConversionReport report = source.SaveAsRtf(artifact);
                 RtfDocument loaded = RtfDocument.Load(artifact).Document;
                 return new EditableExport(report, artifact, loaded.ToHtml(new RtfHtmlExportOptions {
-                    EmbedImagesAsDataUri = true,
+                    ImageExportMode = OfficeImageExportMode.Embedded,
                     MaxEmbeddedImageBytes = 16 * 1024 * 1024
                 }), NativeTables: EditableNativeTableEvidence.FromRtf(loaded));
             }

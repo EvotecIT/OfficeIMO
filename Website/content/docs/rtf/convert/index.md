@@ -24,11 +24,11 @@ related:
   - /docs/rtf/
   - /docs/rtf/read/
   - /docs/html/render-and-convert/
-limits: Paragraph frames become ordinary text flow in Word and PDF, and Markdown output omits headers, footers and annotations; each case is reported, and FailOnLoss turns it into an error.
+limits: Paragraph frames become ordinary text flow in Word and PDF, and Markdown output omits headers, footers and annotations; each case is reported, and LossPolicy = Fail turns it into an error.
 verified: 2026-11-14
 ---
 
-Each destination has its own small adapter package, and every adapter reports what it preserved, flattened, omitted or blocked. Set `FailOnLoss = true` on the options, or call `ThrowIfLoss()` on the report, when a conversion has to be exact. PDF export is a layout conversion; Word, Markdown and HTML are semantic conversions that keep the document editable.
+Each destination has its own small adapter package, and every adapter reports what it preserved, flattened, omitted or blocked. Set `LossPolicy = OfficeLossPolicy.Fail` on the options, or call `ThrowIfLoss()` on the report, when a conversion has to be exact. PDF export is a layout conversion; Word, Markdown and HTML are semantic conversions that keep the document editable.
 
 | Destination | Package | Call |
 |---|---|---|
@@ -135,7 +135,7 @@ officeimo convert release-notes.rtf release-notes.md
 
 ## Convert RTF to HTML
 
-The web-safe profile writes bounded semantic HTML; the print-review profile writes a complete styled page.
+The result is a complete, styled page that keeps only web and mail links. Ask for a fragment to place the content in your own page.
 
 ### C#
 
@@ -148,10 +148,11 @@ using OfficeIMO.Rtf;
 RtfDocument rtf = RtfDocument.Create();
 rtf.AddParagraph("Hello from RTF");
 
-string fragment = rtf.ToHtml(new RtfHtmlExportOptions(), out OfficeConversionReport report);
-string page = rtf.ToHtml(new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview, Style = OfficeVisualThemeKind.WordLike });
+rtf.SaveAsHtml("hello.html", new RtfHtmlExportOptions { Style = OfficeVisualThemeKind.Report });
 
-File.WriteAllText("hello.html", page);
+string fragment = rtf.ToHtml(new RtfHtmlExportOptions {
+    DocumentOutput = { Shell = OfficeHtmlShell.Fragment }
+}, out OfficeConversionReport report);
 Console.WriteLine(fragment);
 ```
 

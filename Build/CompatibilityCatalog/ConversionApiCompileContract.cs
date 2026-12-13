@@ -75,8 +75,8 @@ internal static class ConversionApiCompileContract {
         WordDocument word,
         GoogleWorkspaceSession session) {
         OfficeHtmlDocumentOptions output = new OfficeHtmlDocumentOptions {
-            EmitDocumentShell = true,
-            IncludeDefaultStyles = true,
+            Shell = OfficeHtmlShell.Document,
+            DefaultStyles = OfficeHtmlStyleDelivery.Inline,
             Language = "en",
             NewLine = "\n"
         };
@@ -91,10 +91,6 @@ internal static class ConversionApiCompileContract {
         rtfOptions.DocumentOutput = output.Clone();
         PdfHtmlExportOptions pdfOptions = PdfHtmlExportOptions.CreatePositionedReviewProfile();
         pdfOptions.DocumentOutput = output.Clone();
-        HtmlConversionProfile wordSharedProfile = wordOptions.SharedProfile;
-        HtmlConversionProfile excelSharedProfile = excelOptions.SharedProfile;
-        HtmlConversionProfile powerPointSharedProfile = powerPointOptions.SharedProfile;
-        HtmlConversionProfile rtfSharedProfile = rtfOptions.SharedProfile;
         HtmlTargetCapabilityContract target = HtmlTargetCapabilityContracts.Get(HtmlConversionTarget.Pdf);
         HtmlToTargetCapabilityContract htmlToTarget = target.HtmlToTarget;
         TargetToHtmlCapabilityContract? targetToHtml = target.TargetToHtml;

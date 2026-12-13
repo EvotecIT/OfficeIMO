@@ -19,7 +19,7 @@ public class RtfHtmlLineSpacingRegressionTests {
         RtfParagraph paragraph = Assert.Single(document.Paragraphs);
         Assert.Null(paragraph.LineSpacingTwips);
 
-        string html = document.ToHtml();
+        string html = document.ToHtml(RtfHtmlTestOptions.CreateFragment());
 
         Assert.Contains("Natural", html, StringComparison.Ordinal);
         Assert.Contains("<br>", html, StringComparison.Ordinal);
@@ -38,7 +38,7 @@ public class RtfHtmlLineSpacingRegressionTests {
         source.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Cell text");
         RtfDocument document = RtfDocument.Parse(source.ToRtf().Value).Document;
 
-        string html = document.ToHtml();
+        string html = document.ToHtml(RtfHtmlTestOptions.CreateFragment());
 
         Assert.Contains("<li", html, StringComparison.Ordinal);
         Assert.Contains("List item", html, StringComparison.Ordinal);

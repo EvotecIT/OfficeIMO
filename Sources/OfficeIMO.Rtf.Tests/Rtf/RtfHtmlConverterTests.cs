@@ -13,7 +13,7 @@ public partial class RtfHtmlConverterTests {
         paragraph.AddText("Za").FontSize(11).FontId = fontId;
         paragraph.AddText("żółć").FontSize(11).FontId = fontId;
 
-        string semanticHtml = document.ToHtml(new RtfHtmlExportOptions());
+        string semanticHtml = document.ToHtml(RtfHtmlTestOptions.CreateFragment());
         string roundTripHtml = document.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile());
 
         Assert.Equal("<p><span style=\"font-family:&quot;Calibri&quot;;font-size:11pt;\">Zaż&#243;łć</span></p>", semanticHtml);
@@ -31,8 +31,8 @@ public partial class RtfHtmlConverterTests {
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true,
-            FragmentOnly = false
+            ImageExportMode = OfficeImageExportMode.Embedded,
+            DocumentOutput = { Shell = OfficeHtmlShell.Document }
         });
 
         Assert.Contains("<title>Clinical note</title>", html, StringComparison.Ordinal);
@@ -48,9 +48,10 @@ public partial class RtfHtmlConverterTests {
         document.AddParagraph("Medication").ListKind = RtfListKind.Bullet;
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
+            DocumentOutput = { Shell = OfficeHtmlShell.Fragment },
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true,
-            NewLine = "\n"
+            ImageExportMode = OfficeImageExportMode.Embedded,
+            DocumentOutput = { NewLine = "\n" }
         });
 
         Assert.Equal("<ul><li>Allergy</li><li>Medication</li></ul>", html);
@@ -194,9 +195,10 @@ public partial class RtfHtmlConverterTests {
         document.AddParagraph("Plain");
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
+            DocumentOutput = { Shell = OfficeHtmlShell.Fragment },
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true,
-            NewLine = "\n"
+            ImageExportMode = OfficeImageExportMode.Embedded,
+            DocumentOutput = { NewLine = "\n" }
         });
 
         Assert.Equal("<p style=\"background-color:#E6F2FF;\">Assessment</p>\n<p>Plain</p>", html);
@@ -240,9 +242,10 @@ public partial class RtfHtmlConverterTests {
             .LineSpacing(360, multiple: true);
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
+            DocumentOutput = { Shell = OfficeHtmlShell.Fragment },
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true,
-            NewLine = "\n"
+            ImageExportMode = OfficeImageExportMode.Embedded,
+            DocumentOutput = { NewLine = "\n" }
         });
 
         Assert.Equal("<p style=\"margin-top:6pt;margin-bottom:12pt;line-height:18pt;\">Exact</p>\n<p style=\"line-height:1.5;\">Multiple</p>", html);
@@ -325,9 +328,10 @@ public partial class RtfHtmlConverterTests {
         document.AddParagraph("Plan").OutlineLevel(2).Alignment(RtfTextAlignment.Right);
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
+            DocumentOutput = { Shell = OfficeHtmlShell.Fragment },
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true,
-            NewLine = "\n"
+            ImageExportMode = OfficeImageExportMode.Embedded,
+            DocumentOutput = { NewLine = "\n" }
         });
 
         Assert.Equal("<h1>Assessment</h1>\n<h3 style=\"text-align:right;\">Plan</h3>", html);
@@ -396,9 +400,10 @@ public partial class RtfHtmlConverterTests {
         after.AddPageBreak();
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
+            DocumentOutput = { Shell = OfficeHtmlShell.Fragment },
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true,
-            NewLine = "\n"
+            ImageExportMode = OfficeImageExportMode.Embedded,
+            DocumentOutput = { NewLine = "\n" }
         });
 
         Assert.Equal("<p style=\"page-break-before:always;break-before:page;\">Before</p>\n<p>After<br data-officeimo-rtf-break=\"page\" style=\"page-break-before:always;break-before:page;\"></p>", html);

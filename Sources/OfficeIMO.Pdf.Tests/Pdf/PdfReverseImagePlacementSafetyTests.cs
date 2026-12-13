@@ -61,7 +61,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         Assert.Single(Assert.Single(logical.Pages).Images);
         PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.Semantic,
-            IncludeImagePlaceholders = false
+            ImageExportMode = OfficeImageExportMode.None
         });
 
         Assert.False(html.HasLoss);

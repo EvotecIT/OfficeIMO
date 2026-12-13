@@ -5592,7 +5592,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates PowerPoint-to-HTML settings for Convert-OfficeDocument -To Html -Options.",
-      "outputType": "PowerPointHtmlExportOptions",
+      "outputType": "OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -5654,26 +5654,44 @@
               "pipeline": "none"
             },
             {
-              "name": "NoHeading",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoSlideHeadings",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "NoRenderDiagnostics",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "NoDefaultStyles",
-              "type": "switch",
+              "name": "Heading",
+              "type": "OfficeHeadingMode",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SlideHeadings",
+              "type": "OfficeHeadingMode",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Style",
+              "type": "OfficeVisualThemeKind",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Shell",
+              "type": "OfficeHtmlShell",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DefaultStyles",
+              "type": "OfficeHtmlStyleDelivery",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StylesheetHref",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }

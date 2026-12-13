@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Hello").AddFootNote("footnote text");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportFootnotes = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true });
 
             Assert.Contains("<sup", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("footnote text", html, StringComparison.OrdinalIgnoreCase);
@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
             Assert.True(footnote.Paragraphs!.Count > 1);
             Assert.Equal("footnote text", footnote.Paragraphs![1].Text);
 
-            string html2 = roundTrip.ToHtml(new WordHtmlExportOptions { ExportFootnotes = true });
+            string html2 = roundTrip.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true });
             Assert.Contains("footnote text", html2, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
             var noteReference = doc.AddParagraph("Hello").AddFootNote("First paragraph").Paragraph;
             noteReference.FootNote!.Paragraphs!.Last().AddParagraph("Second paragraph");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportFootnotes = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true });
 
             Assert.Contains("<p>First paragraph</p><p>Second paragraph</p>", html, StringComparison.OrdinalIgnoreCase);
 
@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Hello").AddFootNote("omitted note");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportFootnotes = false });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = false });
 
             Assert.DoesNotContain("<sup", html, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("omitted note", html, StringComparison.OrdinalIgnoreCase);
@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Hello").AddEndNote("endnote text");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportEndnotes = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeEndnotes = true });
 
             Assert.Contains("href=\"#en1\"", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("class=\"endnotes\"", html, StringComparison.OrdinalIgnoreCase);
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
             Assert.True(endNote.Paragraphs!.Count > 1);
             Assert.Equal("endnote text", endNote.Paragraphs![1].Text);
 
-            string html2 = roundTrip.ToHtml(new WordHtmlExportOptions { ExportEndnotes = true });
+            string html2 = roundTrip.ToHtml(new WordHtmlExportOptions { IncludeEndnotes = true });
             Assert.Contains("class=\"endnotes\"", html2, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("endnote text", html2, StringComparison.OrdinalIgnoreCase);
         }
@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Hello").AddEndNote("hidden endnote");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportEndnotes = false });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeEndnotes = false });
 
             Assert.DoesNotContain("href=\"#en", html, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("class=\"endnotes\"", html, StringComparison.OrdinalIgnoreCase);
@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
             if (innerEndnote) paragraph.AddEndNote("Nested note");
             else paragraph.AddFootNote("Nested note");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportFootnotes = true, ExportEndnotes = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true, IncludeEndnotes = true });
             string target = (innerEndnote ? "en" : "fn") + (innerEndnote == outerEndnote ? "2" : "1");
             Assert.Contains("href=\"#" + target + "\"", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("id=\"" + target + "\"", html, StringComparison.OrdinalIgnoreCase);

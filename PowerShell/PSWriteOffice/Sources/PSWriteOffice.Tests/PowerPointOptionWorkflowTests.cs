@@ -22,8 +22,8 @@ public sealed partial class PowerPointOptionWorkflowTests {
     [InlineData("OpenDocument", "-NoImages -NoSpeakerNotes -NoBasicFormatting -LossPolicy Fail", false)]
     [InlineData("OpenDocument", "-NoImages:$false -NoSpeakerNotes:$false -NoBasicFormatting:$false", true)]
     [InlineData("Html", "", true)]
-    [InlineData("Html", "-NoNotes -NoTables -NoHeading -NoSlideHeadings -NoRenderDiagnostics -NoMasterInventory -NoExtractionProof", false)]
-    [InlineData("Html", "-NoNotes:$false -NoTables:$false -NoHeading:$false -NoSlideHeadings:$false -NoRenderDiagnostics:$false -NoMasterInventory:$false -NoExtractionProof:$false", true)]
+    [InlineData("Html", "-NoNotes -NoTables -Heading Omit -SlideHeadings Omit -NoRenderDiagnostics -NoMasterInventory -NoExtractionProof", false)]
+    [InlineData("Html", "-NoNotes:$false -NoTables:$false -Heading Include -SlideHeadings Include -NoRenderDiagnostics:$false -NoMasterInventory:$false -NoExtractionProof:$false", true)]
     public void NegativeRenderFlagsPreserveDefaultsAndExplicitFalse(string format, string arguments, bool included) {
         using var runspace = Open();
         using var shell = PowerShell.Create();
@@ -48,8 +48,8 @@ public sealed partial class PowerPointOptionWorkflowTests {
             var options = Assert.IsType<PowerPointHtmlExportOptions>(value);
             Assert.Equal(included, options.IncludeNotes);
             Assert.Equal(included, options.IncludeTables);
-            Assert.Equal(included, options.IncludeHeading);
-            Assert.Equal(included, options.IncludeSlideHeadings);
+            Assert.Equal(included ? OfficeHeadingMode.Include : OfficeHeadingMode.Omit, options.Heading);
+            Assert.Equal(included ? OfficeHeadingMode.Include : OfficeHeadingMode.Omit, options.SlideHeadings);
             Assert.Equal(included, options.IncludeRenderDiagnostics);
             Assert.Equal(included, options.IncludeMasterInventory);
             Assert.Equal(included, options.IncludeExtractionProof);

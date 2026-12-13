@@ -20,7 +20,7 @@ public class RtfHtmlParagraphFrameTests {
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true, NewLine = "\n" });
+            ImageExportMode = OfficeImageExportMode.Embedded, DocumentOutput = { NewLine = "\n" } });
 
         Assert.Contains("data-officeimo-rtf-paragraph-frame=\"", html, StringComparison.Ordinal);
 
@@ -68,7 +68,7 @@ public class RtfHtmlParagraphFrameTests {
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true, FragmentOnly = false, NewLine = "\n" });
+            ImageExportMode = OfficeImageExportMode.Embedded, DocumentOutput = { Shell = OfficeHtmlShell.Document, NewLine = "\n" } });
 
         Assert.Contains("<meta name=\"officeimo-rtf-styles\" content=\"", html, StringComparison.Ordinal);
 

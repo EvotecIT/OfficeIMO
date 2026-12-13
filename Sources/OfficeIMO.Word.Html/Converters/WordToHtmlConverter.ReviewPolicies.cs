@@ -15,10 +15,10 @@ namespace OfficeIMO.Word.Html {
             try {
                 snapshot.FilePath = document.FilePath;
                 var roots = new List<OfficeXmlNode> { snapshot.BodyNode() };
-                if (options.ExportHeadersAndFooters) roots.AddRange(snapshot.HeaderFooterRootNodes());
-                if (options.ExportFootnotes) roots.Add(snapshot.FootnotesNode());
-                if (options.ExportEndnotes) roots.Add(snapshot.EndnotesNode());
-                if (options.ExportComments) roots.Add(snapshot.CommentsNode());
+                if (options.IncludeHeadersAndFooters) roots.AddRange(snapshot.HeaderFooterRootNodes());
+                if (options.IncludeFootnotes) roots.Add(snapshot.FootnotesNode());
+                if (options.IncludeEndnotes) roots.Add(snapshot.EndnotesNode());
+                if (options.IncludeComments) roots.Add(snapshot.CommentsNode());
                 foreach (OfficeXmlNode root in roots) {
                     if (root.Exists) ApplyTrackedChangePolicy(root, options.TrackedChangePolicy);
                 }
@@ -103,16 +103,16 @@ namespace OfficeIMO.Word.Html {
         }
 
         private static bool IsSelectedFieldLocation(WordFieldLocationKind location, WordHtmlExportOptions options) => location switch {
-            WordFieldLocationKind.Header or WordFieldLocationKind.Footer => options.ExportHeadersAndFooters,
-            WordFieldLocationKind.Footnote => options.ExportFootnotes,
-            WordFieldLocationKind.Endnote => options.ExportEndnotes,
+            WordFieldLocationKind.Header or WordFieldLocationKind.Footer => options.IncludeHeadersAndFooters,
+            WordFieldLocationKind.Footnote => options.IncludeFootnotes,
+            WordFieldLocationKind.Endnote => options.IncludeEndnotes,
             _ => true
         };
 
         private static bool IsSelectedReviewLocation(WordReviewLocationKind location, WordHtmlExportOptions options) => location switch {
-            WordReviewLocationKind.Header or WordReviewLocationKind.Footer => options.ExportHeadersAndFooters,
-            WordReviewLocationKind.Footnote => options.ExportFootnotes,
-            WordReviewLocationKind.Endnote => options.ExportEndnotes,
+            WordReviewLocationKind.Header or WordReviewLocationKind.Footer => options.IncludeHeadersAndFooters,
+            WordReviewLocationKind.Footnote => options.IncludeFootnotes,
+            WordReviewLocationKind.Endnote => options.IncludeEndnotes,
             _ => true
         };
 

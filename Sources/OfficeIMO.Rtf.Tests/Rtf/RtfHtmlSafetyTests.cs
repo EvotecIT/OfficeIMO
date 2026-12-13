@@ -13,7 +13,7 @@ public class RtfHtmlSafetyTests {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph().AddText("Visible link").Hyperlink(new Uri(target, UriKind.RelativeOrAbsolute));
 
-        var options = new RtfHtmlExportOptions();
+        var options = RtfHtmlTestOptions.CreateFragment();
         RtfToHtmlResult result = document.ConvertToHtmlWithEvidence(options);
         string html = result.Value;
 
@@ -32,7 +32,7 @@ public class RtfHtmlSafetyTests {
         RtfField field = document.AddParagraph().AddField("HYPERLINK \"javascript:alert(1)\"");
         field.AddText("Visible field result");
 
-        var options = new RtfHtmlExportOptions();
+        var options = RtfHtmlTestOptions.CreateFragment();
         RtfToHtmlResult result = document.ConvertToHtmlWithEvidence(options);
         string html = result.Value;
 
@@ -49,7 +49,7 @@ public class RtfHtmlSafetyTests {
         rtfObject.ClassName = "Package";
         rtfObject.Result.AddText("Attachment").Bold();
 
-        var options = new RtfHtmlExportOptions();
+        var options = RtfHtmlTestOptions.CreateFragment();
         RtfToHtmlResult result = document.ConvertToHtmlWithEvidence(options);
         string html = result.Value;
 
@@ -64,6 +64,7 @@ public class RtfHtmlSafetyTests {
         RtfDocument document = RtfDocument.Create();
         document.AddImage(RtfImageFormat.Png, new byte[] { 1, 2, 3 });
         var options = new RtfHtmlExportOptions {
+            DocumentOutput = { Shell = OfficeHtmlShell.Fragment },
             ImageSourceResolver = _ => "https://cdn.example.test/image.png"
         };
 
@@ -79,6 +80,7 @@ public class RtfHtmlSafetyTests {
         RtfDocument document = RtfDocument.Create();
         document.AddImage(RtfImageFormat.Png, new byte[] { 1, 2, 3 });
         var options = new RtfHtmlExportOptions {
+            DocumentOutput = { Shell = OfficeHtmlShell.Fragment },
             ImageSourceResolver = _ => "file:///C:/private/image.png"
         };
 

@@ -19,9 +19,7 @@ using OfficeIMO.Excel.Html;
 using ExcelDocument workbook = ExcelDocument.Load("report.xlsx", new ExcelLoadOptions {
     AccessMode = DocumentAccessMode.ReadOnly
 });
-string html = workbook.ToHtml(new ExcelHtmlExportOptions {
-    HeaderMode = ExcelHtmlHeaderMode.FirstRow
-});
+string html = workbook.ToHtml();
 
 HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
 OfficeConversionReport report = source.SaveAsExcel("report-roundtrip.xlsx");
@@ -31,16 +29,17 @@ Semantic output carries a versioned OfficeIMO envelope and preserves worksheet n
 
 Named Excel tables export as worksheet cells without their native table definitions. Table names, table-scoped filters, table styles and totals metadata are not restored; workbook and worksheet export reports mark this omission. Ordinary HTML table IDs do not create named Excel tables.
 
-Semantic tables show the worksheet as it reads in Excel: cell and table-style fills with their font colours, conditional fills and data bars, number formats (dates, percentages, grouping), Excel's general alignment for numbers, dates and Boolean values, and charts drawn as inline SVG with their data in a collapsible table. Gradient and patterned backgrounds currently use a flat colour and report an approximation; authored text colours remain intact. The raw value of every cell stays in `data-officeimo-value` for round trips. Set `ApplyCellPresentation = false` for raw cell text, and `RenderCharts = false` to keep charts as data tables only. The formula inventory (`IncludeFormulaInventory`) and visible object metadata such as chart type, anchor cell and pixel size (`IncludeObjectMetadata`) are opt-in; formulas still travel with their cells. The page title uses the `Title` option, then the workbook's title property, then the file name.
+Semantic tables show the worksheet as it reads in Excel: cell and table-style fills with their font colours, conditional fills and data bars, number formats (dates, percentages, grouping), Excel's general alignment for numbers, dates and Boolean values, and charts drawn as inline SVG with their data in a collapsible table. Gradient and patterned backgrounds currently use a flat colour and report an approximation; authored text colours remain intact. The raw value of every cell stays in `data-officeimo-value` for round trips. Set `IncludeCellPresentation = false` for raw cell text, and `IncludeCharts = false` to keep charts as data tables only. The formula inventory (`IncludeFormulaInventory`) and visible object metadata such as chart type, anchor cell and pixel size (`IncludeObjectMetadata`) are opt-in; formulas still travel with their cells. The page title uses `DocumentOutput.Title`, then the workbook's title property, then the file name.
 
-`HeaderMode` defaults to `None`, so ordinary worksheet rows remain data. Select
-`FirstRow` to emit a `thead` with column headers. Source cell borders and text
+`HeaderMode` defaults to `FirstRow`, which writes the first used row as a `thead`
+with column headers. Set `None` when every row is data. Source cell borders and text
 formatting are serialized directly, including the workbook font with browser
-fallbacks for unavailable families. The default document shell adds no theme
-stylesheet; choose a named presentation profile or enable
-`DocumentOutput.IncludeDefaultStyles` explicitly to add one.
+fallbacks for unavailable families. The page includes the built-in stylesheet:
+choose its look with `Style`, use your own colors and fonts with `Theme`, or set
+`DocumentOutput.DefaultStyles` to `None`, `Link` or `ExternalFile`. `Heading` and
+`SheetHeadings` can leave out the page and worksheet headings.
 
-`ToExcel(options, out report)` returns the workbook with its `OfficeConversionReport` and throws `HtmlConversionException` when no semantic `section.officeimo-sheet` envelope exists; `SaveAsExcel` writes it and returns the report. Set `FailOnLoss` to make reported loss an error. Export callers use `ToHtml(options, out report)` or `SaveAsHtml` for the same report.
+`ToExcel(options, out report)` returns the workbook with its `OfficeConversionReport` and throws `HtmlConversionException` when no semantic `section.officeimo-sheet` envelope exists; `SaveAsExcel` writes it and returns the report. Set `LossPolicy = OfficeLossPolicy.Fail` to make reported loss an error. Export callers use `ToHtml(options, out report)` or `SaveAsHtml` for the same report.
 
 Ordinary HTML tables are available explicitly through the shared generic projector:
 
@@ -88,7 +87,7 @@ The [multi-format report example](https://github.com/EvotecIT/OfficeIMO/blob/mas
 
 ## Visual review
 
-Use `new ExcelHtmlExportOptions { ExportProfile = ExcelHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report }` or set `ExportProfile = ExcelHtmlExportProfile.VisualReview` to emit review HTML through OfficeIMO's dependency-free SVG renderer. `SharedProfile` exposes the corresponding generic engine lane. `DocumentOutput` controls full-document versus fragment output, title, language, theme, default styles, and newlines. Visual-review HTML is presentation evidence; use semantic tables when the HTML must be imported back into Excel.
+Set `ExportProfile = ExcelHtmlExportProfile.VisualReview` to write review HTML through OfficeIMO's dependency-free SVG renderer; `Style = OfficeVisualThemeKind.Report` suits it well. `DocumentOutput` sets the title, language, stylesheet delivery and newlines, and whether the result is a complete page or a fragment. Visual-review HTML is presentation evidence; use semantic tables when the HTML must be imported back into Excel.
 
 ## Targets
 

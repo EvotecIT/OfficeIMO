@@ -8528,7 +8528,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates Word-to-HTML settings for Convert-OfficeDocument -To Html.",
-      "outputType": "WordHtmlExportOptions",
+      "outputType": "OfficeIMO.Word.Html.WordHtmlExportOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -8537,18 +8537,6 @@
             {
               "name": "Font",
               "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IncludeFontStyles",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IncludeListStyles",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -8565,20 +8553,56 @@
               "pipeline": "none"
             },
             {
-              "name": "IncludeDefaultCss",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseImagePaths",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "ExcludeFootnotes",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoFontStyles",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoListStyles",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Style",
+              "type": "OfficeVisualThemeKind",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Shell",
+              "type": "OfficeHtmlShell",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DefaultStyles",
+              "type": "OfficeHtmlStyleDelivery",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StylesheetHref",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ImageExportMode",
+              "type": "OfficeImageExportMode",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ImageDirectory",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -8595,7 +8619,7 @@
         {
           "title": "Publish guides to the intranet",
           "description": "Converts each guide to HTML with style classes for the site stylesheet and image files instead of embedded data.",
-          "code": "$options = New-OfficeWordHtmlOptions -IncludeParagraphClasses -IncludeRunClasses -UseImagePaths\nGet-ChildItem -Path .\\Guides -Filter *.docx |\n    Convert-OfficeDocument -To Html -OutputDirectory .\\Site\\Guides -Options $options"
+          "code": "$options = New-OfficeWordHtmlOptions -IncludeParagraphClasses -IncludeRunClasses -ImageExportMode Files\nGet-ChildItem -Path .\\Guides -Filter *.docx |\n    Convert-OfficeDocument -To Html -OutputDirectory .\\Site\\Guides -Options $options"
         }
       ]
     },
@@ -8662,7 +8686,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates HTML-to-Word settings for Convert-OfficeDocument -To Word.",
-      "outputType": "HtmlWordExportOptions",
+      "outputType": "OfficeIMO.Word.Html.HtmlWordExportOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -8711,12 +8735,6 @@
               "pipeline": "none"
             },
             {
-              "name": "RenderPreAsTable",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "TableCaptionPosition",
               "type": "WordHtmlTableCaptionPosition",
               "mandatory": false,
@@ -8742,6 +8760,12 @@
             },
             {
               "name": "IgnoreCssFormatting",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PreformattedTextAsTable",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -9474,7 +9498,7 @@
         "IncludeListStyles": "New-OfficeHtmlWordOptions -IncludeListStyles",
         "ContinueNumbering": "New-OfficeHtmlWordOptions -ContinueNumbering",
         "SupportsHeadingNumbering": "New-OfficeHtmlWordOptions -SupportsHeadingNumbering",
-        "RenderPreAsTable": "New-OfficeHtmlWordOptions -RenderPreAsTable",
+        "RenderPreAsTable": "New-OfficeHtmlWordOptions -PreformattedTextAsTable",
         "TableCaptionPosition": "New-OfficeHtmlWordOptions -TableCaptionPosition",
         "SectionTagHandling": "New-OfficeHtmlWordOptions -SectionTagHandling"
       },
@@ -9539,12 +9563,12 @@
       "parameterSet": "PathFile | Document",
       "parameters": {
         "FontFamily": "New-OfficeWordHtmlOptions -Font",
-        "IncludeFontStyles": "New-OfficeWordHtmlOptions -IncludeFontStyles",
-        "IncludeListStyles": "New-OfficeWordHtmlOptions -IncludeListStyles",
+        "IncludeFontStyles": "New-OfficeWordHtmlOptions -NoFontStyles:$false",
+        "IncludeListStyles": "New-OfficeWordHtmlOptions -NoListStyles:$false",
         "IncludeParagraphClasses": "New-OfficeWordHtmlOptions -IncludeParagraphClasses",
         "IncludeRunClasses": "New-OfficeWordHtmlOptions -IncludeRunClasses",
-        "IncludeDefaultCss": "New-OfficeWordHtmlOptions -IncludeDefaultCss",
-        "UseImagePaths": "New-OfficeWordHtmlOptions -UseImagePaths",
+        "IncludeDefaultCss": "New-OfficeWordHtmlOptions -DefaultStyles Inline",
+        "UseImagePaths": "New-OfficeWordHtmlOptions -ImageExportMode Files",
         "ExcludeFootnotes": "New-OfficeWordHtmlOptions -ExcludeFootnotes"
       },
       "hint": "Convert-OfficeDocument -Path .\\report.docx -To Html -OutputPath .\\report.html",

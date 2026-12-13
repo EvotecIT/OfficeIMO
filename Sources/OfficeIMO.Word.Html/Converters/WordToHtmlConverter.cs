@@ -194,7 +194,7 @@ namespace OfficeIMO.Word.Html {
             List<(int Number, WordComment Comment)> comments = new();
             Dictionary<long, int> footnoteMap = new();
             Dictionary<long, int> endnoteMap = new();
-            Dictionary<string, WordComment> commentsById = options.ExportComments
+            Dictionary<string, WordComment> commentsById = options.IncludeComments
                 ? document.Comments
                     .Where(comment => !string.IsNullOrEmpty(comment.Id))
                     .ToDictionary(comment => comment.Id!, comment => comment, StringComparer.OrdinalIgnoreCase)
@@ -896,9 +896,9 @@ namespace OfficeIMO.Word.Html {
                 // A text-only code block cannot carry rendered inline artifacts.
                 if (para.GetRuns().Any(run => run.IsChart || HasExtendedChart(run.RunNode()) || run.IsImage ||
                     run.IsStructuredDocumentTag || run.IsEquation ||
-                    (options.ExportFootnotes && run.FootNote != null) ||
-                    (options.ExportEndnotes && run.EndNote != null) ||
-                    (options.ExportComments && run.RunNode().Elements(WordXml.W, "commentReference").Any(WordConverterNodes.IsModelElement)))) return false;
+                    (options.IncludeFootnotes && run.FootNote != null) ||
+                    (options.IncludeEndnotes && run.EndNote != null) ||
+                    (options.IncludeComments && run.RunNode().Elements(WordXml.W, "commentReference").Any(WordConverterNodes.IsModelElement)))) return false;
                 if (string.Equals(para.StyleId, "Code", StringComparison.Ordinal) ||
                     string.Equals(para.StyleId, "HTMLPreformatted", StringComparison.Ordinal) ||
                     (para.StyleId?.StartsWith("CodeLang_", StringComparison.Ordinal) ?? false)) {
@@ -1738,7 +1738,7 @@ namespace OfficeIMO.Word.Html {
                         }
                     }
                 }
-                if (options.ExportHeadersAndFooters) {
+                if (options.IncludeHeadersAndFooters) {
                     CloseLists();
                     AppendHeaderFooterRegions(htmlDoc, sectionParent, section, sectionIndex, false, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
                 }

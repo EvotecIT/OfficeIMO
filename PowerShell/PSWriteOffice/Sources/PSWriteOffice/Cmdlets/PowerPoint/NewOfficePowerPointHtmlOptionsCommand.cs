@@ -53,13 +53,13 @@ public sealed class NewOfficePowerPointHtmlOptionsCommand : OfficeCmdlet {
     [Parameter]
     public SwitchParameter NoMasterInventory { get; set; }
 
-    /// <summary>Omit the visible document heading; the HTML title is retained.</summary>
+    /// <summary>Whether the page starts with a visible heading. Include is the default; Omit keeps the HTML title.</summary>
     [Parameter]
-    public SwitchParameter NoHeading { get; set; }
+    public OfficeHeadingMode Heading { get; set; }
 
-    /// <summary>Omit the heading before each slide.</summary>
+    /// <summary>Whether each slide starts with a heading such as "Slide 1". Include is the default.</summary>
     [Parameter]
-    public SwitchParameter NoSlideHeadings { get; set; }
+    public OfficeHeadingMode SlideHeadings { get; set; }
 
     /// <summary>Omit visible visual-review render diagnostics.</summary>
     [Parameter]
@@ -89,8 +89,8 @@ public sealed class NewOfficePowerPointHtmlOptionsCommand : OfficeCmdlet {
             IncludeTables = FeatureEnabled("Tables"),
             IncludeExtractionProof = FeatureEnabled("ExtractionProof"),
             IncludeMasterInventory = FeatureEnabled("MasterInventory"),
-            Heading = FeatureEnabled("Heading") ? OfficeHeadingMode.Auto : OfficeHeadingMode.None,
-            SlideHeadings = FeatureEnabled("SlideHeadings") ? OfficeHeadingMode.Auto : OfficeHeadingMode.None,
+            Heading = Heading,
+            SlideHeadings = SlideHeadings,
             IncludeRenderDiagnostics = FeatureEnabled("RenderDiagnostics")
         };
         if (Theme != null) options.Theme = Theme.Resolve(OfficeTheme.FromDocument);

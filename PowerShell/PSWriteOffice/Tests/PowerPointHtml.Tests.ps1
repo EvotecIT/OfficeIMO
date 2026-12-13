@@ -37,8 +37,8 @@ Describe 'PowerPoint HTML output controls' {
 
             $outputChoices = @{
                 Profile = $Profile
-                NoHeading = $true
-                NoSlideHeadings = $true
+                Heading = 'Omit'
+                SlideHeadings = 'Omit'
                 NoRenderDiagnostics = $true
                 NoMasterInventory = $true
                 NoExtractionProof = $true

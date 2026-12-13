@@ -132,7 +132,7 @@ public class RtfParsedParagraphStateTests {
         RtfDocument source = RtfDocument.Parse(@"{\rtf1\ansi" + styleControls + @" Plain\par}").Document;
         RtfDocument cloned = source.Clone();
         AssertParsedState(cloned);
-        string html = source.ToHtml(new RtfHtmlExportOptions { IncludeRoundTripMetadata = true, FragmentOnly = false });
+        string html = source.ToHtml(new RtfHtmlExportOptions { IncludeRoundTripMetadata = true, DocumentOutput = { Shell = OfficeHtmlShell.Document } });
         RtfDocument fromHtml = HtmlConversionDocument.Parse(html).ToRtf();
         AssertParsedState(fromHtml);
         if (hasStyles) {

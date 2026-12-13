@@ -17694,7 +17694,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates PDF-to-HTML options for Convert-OfficeDocument -To Html.",
-      "outputType": "PdfHtmlExportOptions",
+      "outputType": "OfficeIMO.Html.Pdf.PdfHtmlExportOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -17708,13 +17708,7 @@
             },
             {
               "name": "ImageExportMode",
-              "type": "PdfHtmlImageExportMode",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxEmbeddedImageSize",
-              "type": "long",
+              "type": "OfficeImageExportMode",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -17726,12 +17720,6 @@
             },
             {
               "name": "NoPageContainers",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoImagePlaceholders",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -17749,13 +17737,43 @@
               "pipeline": "none"
             },
             {
-              "name": "Fragment",
-              "type": "switch",
+              "name": "MaxEmbeddedImageBytes",
+              "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "DocumentTitleFallback",
+              "name": "Style",
+              "type": "OfficeVisualThemeKind",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Shell",
+              "type": "OfficeHtmlShell",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DefaultStyles",
+              "type": "OfficeHtmlStyleDelivery",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StylesheetHref",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Title",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "TitleFallback",
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
@@ -17768,12 +17786,12 @@
         {
           "title": "Create PDF-to-HTML options",
           "description": "Creates options that produce an HTML fragment without page containers.",
-          "code": "$options = New-OfficePdfHtmlOptions -Fragment -NoPageContainers"
+          "code": "$options = New-OfficePdfHtmlOptions -Shell Fragment -NoPageContainers"
         },
         {
           "title": "Publish a PDF on an intranet page",
           "description": "Converts a policy PDF to an HTML fragment that keeps its links and can be pasted into a CMS page.",
-          "code": "$options = New-OfficePdfHtmlOptions -Fragment -IncludeLinkAnnotations -NoMetadata\nConvert-OfficeDocument -Path .\\Policies\\Remote-Work-Policy.pdf -To Html -OutputPath .\\Intranet\\remote-work-policy.html -Options $options"
+          "code": "$options = New-OfficePdfHtmlOptions -Shell Fragment -IncludeLinkAnnotations -NoMetadata\nConvert-OfficeDocument -Path .\\Policies\\Remote-Work-Policy.pdf -To Html -OutputPath .\\Intranet\\remote-work-policy.html -Options $options"
         }
       ]
     },
@@ -19119,17 +19137,17 @@
         "PageRange": "Page",
         "Profile": "New-OfficePdfHtmlOptions -Profile",
         "ImageExportMode": "New-OfficePdfHtmlOptions -ImageExportMode",
-        "MaxEmbeddedImageBytes": "New-OfficePdfHtmlOptions -MaxEmbeddedImageSize",
+        "MaxEmbeddedImageBytes": "New-OfficePdfHtmlOptions -MaxEmbeddedImageBytes",
         "NoMetadata": "New-OfficePdfHtmlOptions -NoMetadata",
         "NoPageContainers": "New-OfficePdfHtmlOptions -NoPageContainers",
-        "NoImagePlaceholders": "New-OfficePdfHtmlOptions -NoImagePlaceholders",
+        "NoImagePlaceholders": "New-OfficePdfHtmlOptions -ImageExportMode None",
         "IncludeLinkAnnotations": "New-OfficePdfHtmlOptions -IncludeLinkAnnotations",
         "IncludeFormWidgets": "New-OfficePdfHtmlOptions -IncludeFormWidgets",
-        "Fragment": "New-OfficePdfHtmlOptions -Fragment",
-        "DocumentTitleFallback": "New-OfficePdfHtmlOptions -DocumentTitleFallback",
+        "Fragment": "New-OfficePdfHtmlOptions -Shell Fragment",
+        "DocumentTitleFallback": "New-OfficePdfHtmlOptions -TitleFallback",
         "IgnorePermissionRestrictions": "New-OfficePdfReadOptions -IgnorePermissionRestrictions"
       },
-      "hint": "Convert-OfficeDocument -Path .\\In.pdf -To Html -OutputPath .\\In.html -Options (New-OfficePdfHtmlOptions -Fragment)   (string: add -AsString)",
+      "hint": "Convert-OfficeDocument -Path .\\In.pdf -To Html -OutputPath .\\In.html -Options (New-OfficePdfHtmlOptions -Shell Fragment)   (string: add -AsString)",
       "reason": "Conversion; PDF-to-HTML switches move into New-OfficePdfHtmlOptions, and the old string output (no -OutputPath) is -AsString."
     },
     {

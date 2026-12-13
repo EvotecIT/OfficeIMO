@@ -58,11 +58,11 @@ namespace OfficeIMO.Tests {
                 .AddInsertedText("revision", "Reviewer");
 
             HtmlTextConversionResult excluded = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                ExportHeadersAndFooters = false,
+                IncludeHeadersAndFooters = false,
                 TrackedChangePolicy = WordTrackedChangeExportPolicy.Final
             });
             HtmlTextConversionResult included = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                ExportHeadersAndFooters = true,
+                IncludeHeadersAndFooters = true,
                 TrackedChangePolicy = WordTrackedChangeExportPolicy.Final
             });
 
@@ -682,7 +682,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("Header text", defaultHtml, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("Footer text", defaultHtml, StringComparison.OrdinalIgnoreCase);
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportHeadersAndFooters = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeHeadersAndFooters = true });
 
             Assert.Contains("<header class=\"word-header word-header-default\" data-section-index=\"0\" data-type=\"default\"><p>Header text</p></header>", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("<p>Body text</p>", html, StringComparison.OrdinalIgnoreCase);
@@ -697,7 +697,7 @@ namespace OfficeIMO.Tests {
             section.PageSetup.Header.AddParagraph("Header text");
             section.PageSetup.Footer.AddParagraph("Footer text");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportHeadersAndFooters = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeHeadersAndFooters = true });
 
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
@@ -722,7 +722,7 @@ namespace OfficeIMO.Tests {
             second.AddParagraph("Second body");
             second.PageSetup.Header.AddParagraph("Second header");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportHeadersAndFooters = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeHeadersAndFooters = true });
 
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 

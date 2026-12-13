@@ -1245,7 +1245,7 @@ using OfficeIMO.Word.Html;
 using OfficeIMO.Word.Markdown;
 using OfficeIMO.Word.Pdf;
 
-string html = document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = true });
+string html = document.ToHtml();
 using var markdownDocument = document.ToMarkdown(new WordMarkdownExportOptions());
 string markdown = markdownDocument.ToMarkdown();
 document.SaveAsPdf("report.pdf");

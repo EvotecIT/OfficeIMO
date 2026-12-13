@@ -123,32 +123,37 @@ foreach (OfficeIMO.OfficeDiagnostic diagnostic in report.Diagnostics) {
 ```
 
 `HtmlConversionDocument` is the parsed source model; the document and cell
-`AddHtml` string overloads create it with bounded, untrusted-input defaults. It keeps parsing, base-URI handling, resource policy, and source diagnostics in one owner. `HtmlWordExportOptions.Limits` uses the shared `HtmlConversionLimits` contract; `MaxHtmlNodes`, `MaxHtmlDepth`, `MaxCssBytes`, and `MaxTotalCssBytes` remain forwarding properties for compatibility. `HtmlWordExportOptions.StyleMissingHandler` scopes custom class mapping to one conversion.
+`AddHtml` string overloads create it with bounded, untrusted-input defaults. It keeps parsing, base-URI handling, resource policy, and source diagnostics in one owner. `HtmlWordExportOptions.Limits` (`HtmlConversionLimits`) bounds HTML nodes, nesting depth and CSS size. `HtmlWordExportOptions.StyleMissingHandler` scopes custom class mapping to one conversion.
 
 The document result path projects bounded, single-surface `position:absolute`, `position:fixed`, and left/right floating regions into editable page-relative DrawingML text-box anchors. Exact offsets, size, native wrapping, solid fill, and z-order are retained. Repeated or fragmented paged regions stay in semantic flow, and CSS background layers or shadows without a Word-native editable equivalent produce stable layout diagnostics. Set `ImportEditableLayoutRegions = false` to keep every region in semantic flow.
 
 ## Export profiles and themes
 
-Word export has named profiles for the intended fidelity contract:
+The default options produce readable, accessible HTML that keeps the document's fonts, lists, spacing and table columns. Two factories set up other goals:
 
-- `CreateSemanticDocumentProfile()` produces readable, accessible document HTML.
 - `CreateDocumentRoundTripProfile()` enables editable structure, comments, section metadata, headers, footers, and trusted round-trip details.
 - `CreatePrintReviewProfile()` produces a static browser and print review without claiming browser/Word pagination parity.
 
 `ToHtml()` and `SaveAsHtml(path)` produce a complete HTML5 document with source
 table formatting and basic document CSS. They do not infer numeric alignment or
-add table decoration. Set `IncludeDefaultCss = false` to supply your own CSS, or
-combine it with `EmitDocumentShell = false` to embed a fragment in another page.
+add table decoration. Set `DocumentOutput.DefaultStyles` to `None` to supply your
+own CSS, to `Link` for a hosted stylesheet, or to `ExternalFile` to write it beside
+the saved page. `DocumentOutput.Shell = OfficeHtmlShell.Fragment` returns content
+for another page.
 
-Each named profile uses the shared responsive OfficeIMO document shell and accepts an `OfficeVisualThemeKind`. The shell styles headings, tables, forms, figures, code, document regions, compact screens, and print output. It does not enable JavaScript, remote execution, or live browser behavior. `UseSharedDocumentShell` selects this shell explicitly for custom options.
+Images are embedded by default. `ImageExportMode = OfficeImageExportMode.Files`
+writes them to `<name>.assets` beside the saved page, or to `ImageDirectory`, and
+links them.
 
-`WordHtmlExportProfile` is the Word-only profile enum; `WordHtmlExportOptions.SharedProfile` exposes its mapping to the generic engine profile. Use `DocumentOutput` to select a full document or fragment and configure title, language, theme, default styles, and newlines as one settings object. `TrackedChangePolicy` selects final, original, or static markup projection without mutating the source document. `FieldPolicy` keeps stored field results by default and can add inert instruction metadata for review; HTML never evaluates Word fields. Named profiles also expose floating-picture wrap, anchor, offset, crop, transform, and supported effect values as inert review metadata with an explicit approximation diagnostic rather than claiming Word/browser layout parity.
+The other `Style` values, a `Theme`, and both factories use the shared responsive OfficeIMO stylesheet. It styles headings, tables, forms, figures, code, document regions, compact screens, and print output. It does not enable JavaScript, remote execution, or live browser behavior.
+
+`TrackedChangePolicy` selects final, original, or static markup projection without mutating the source document. `FieldPolicy` keeps stored field results by default and can add inert instruction metadata for review; HTML never evaluates Word fields. Floating-picture wrap, anchor, offset, crop, transform, and supported effect values are written as inert review metadata with an explicit approximation diagnostic rather than claiming Word/browser layout parity.
 
 ## What it maps
 
 - HTML headings, paragraphs, inline formatting, links, images, SVG, lists, tables, captions, form controls, notes, headers, footers, and sections into Word content where supported.
 - Word document metadata, paragraph/run styles, lists, tables, images, SVG, footnotes, endnotes, disabled form controls, comments, headers, footers, and optional CSS back to HTML.
-- Supported Word charts as static SVG images using the shared Drawing projection, including pie/doughnut point styles, bubbles, and supported combinations. Generated chart images are embedded in the HTML, including when `EmbedImagesAsBase64` is false for source images. `WordChartRenderedAsImage` reports the loss of native editability; unprojectable charts report `WordChartOmitted`. Chart images share the per-image, aggregate image-byte, and HTML output-character limits.
+- Supported Word charts as static SVG images using the shared Drawing projection, including pie/doughnut point styles, bubbles, and supported combinations. Generated chart images are always embedded in the HTML, including when source images are written as files. `WordChartRenderedAsImage` reports the loss of native editability; unprojectable charts report `WordChartOmitted`. Chart images share the per-image, aggregate image-byte, and HTML output-character limits.
 - Stylesheets, inline CSS, local/remote resources, image policies, resource limits, and diagnostics through explicit options.
 - Document language metadata between HTML `lang` and Word settings.
 

@@ -26,7 +26,7 @@ public class RtfHtmlTableCellMetadataTests {
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true, NewLine = "\n" });
+            ImageExportMode = OfficeImageExportMode.Embedded, DocumentOutput = { NewLine = "\n" } });
 
         Assert.Contains("data-officeimo-rtf-cell=\"", html, StringComparison.Ordinal);
 
@@ -71,7 +71,7 @@ public class RtfHtmlTableCellMetadataTests {
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true, NewLine = "\n" });
+            ImageExportMode = OfficeImageExportMode.Embedded, DocumentOutput = { NewLine = "\n" } });
 
         Assert.Contains("colspan=\"2\"", html, StringComparison.Ordinal);
         Assert.Contains("data-officeimo-rtf-cell=\"", html, StringComparison.Ordinal);

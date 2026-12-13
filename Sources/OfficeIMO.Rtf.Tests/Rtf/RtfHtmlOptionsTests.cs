@@ -46,36 +46,33 @@ public class RtfHtmlOptionsTests {
     [Fact]
     public void RtfToHtmlOptions_Clone_Copies_Configuration() {
         var options = new RtfHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.RtfPrintReview,
-            Theme = OfficeVisualThemeKind.Report,
-            IncludeDefaultStyles = true,
-            FragmentOnly = false,
+            ExportProfile = RtfHtmlExportProfile.PrintReview,
+            Style = OfficeVisualThemeKind.Report,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.Inline, Shell = OfficeHtmlShell.Document, Title = "Clinical note", NewLine = "\n" },
             IncludeMetadata = false,
-            Title = "Clinical note",
             UrlPolicy = HtmlUrlPolicy.CreateHyperlinkProfile(),
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = false,
+            ImageExportMode = OfficeImageExportMode.None,
             MaxEmbeddedImageBytes = 123,
-            ImageSourceResolver = _ => "https://example.test/image.png",
-            NewLine = "\n"
+            ImageSourceResolver = _ => "https://example.test/image.png"
         };
 
         RtfHtmlExportOptions clone = options.Clone();
 
         Assert.NotSame(options, clone);
-        Assert.Equal(options.Profile, clone.Profile);
-        Assert.Equal(options.Theme, clone.Theme);
-        Assert.Equal(options.IncludeDefaultStyles, clone.IncludeDefaultStyles);
-        Assert.Equal(options.FragmentOnly, clone.FragmentOnly);
+        Assert.Equal(options.ExportProfile, clone.ExportProfile);
+        Assert.Equal(options.Style, clone.Style);
+        Assert.Equal(options.DocumentOutput.DefaultStyles, clone.DocumentOutput.DefaultStyles);
+        Assert.Equal(options.DocumentOutput.Shell, clone.DocumentOutput.Shell);
         Assert.Equal(options.IncludeMetadata, clone.IncludeMetadata);
-        Assert.Equal(options.Title, clone.Title);
+        Assert.Equal(options.DocumentOutput.Title, clone.DocumentOutput.Title);
         Assert.NotSame(options.UrlPolicy, clone.UrlPolicy);
         Assert.True(clone.UrlPolicy.DisallowFileUrls);
         Assert.Equal(options.IncludeRoundTripMetadata, clone.IncludeRoundTripMetadata);
-        Assert.Equal(options.EmbedImagesAsDataUri, clone.EmbedImagesAsDataUri);
+        Assert.Equal(options.ImageExportMode, clone.ImageExportMode);
         Assert.Equal(options.MaxEmbeddedImageBytes, clone.MaxEmbeddedImageBytes);
         Assert.Same(options.ImageSourceResolver, clone.ImageSourceResolver);
-        Assert.Equal(options.NewLine, clone.NewLine);
+        Assert.Equal(options.DocumentOutput.NewLine, clone.DocumentOutput.NewLine);
     }
 
     [Fact]
@@ -86,8 +83,6 @@ public class RtfHtmlOptionsTests {
         RtfHtmlExportOptions options = new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview, Style = OfficeVisualThemeKind.GitHubLike };
         string html = document.ToHtml(options);
 
-        Assert.Equal(OfficeHtmlConversionProfile.RtfPrintReview, options.Profile);
-        Assert.False(options.FragmentOnly);
         Assert.Contains("class=\"officeimo-html officeimo-rtf-html\"", html, StringComparison.Ordinal);
         Assert.Contains("data-officeimo-profile=\"RtfPrintReview\"", html, StringComparison.Ordinal);
         Assert.Contains("--officeimo-accent:#0969DA", html, StringComparison.Ordinal);
@@ -114,12 +109,6 @@ public class RtfHtmlOptionsTests {
         Assert.Contains("--officeimo-accent:#1D4ED8", html, StringComparison.Ordinal);
         Assert.DoesNotContain(import.Report.NativeDiagnostics, diagnostic => diagnostic.Severity == HtmlDiagnosticSeverity.Error);
         Assert.DoesNotContain(export.Report.NativeDiagnostics, diagnostic => diagnostic.Severity == HtmlDiagnosticSeverity.Error);
-    }
-
-    [Fact]
-    public void RtfToHtmlOptions_RejectsNonRtfProfile() {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new RtfHtmlExportOptions().Profile = OfficeHtmlConversionProfile.WordSemanticDocument);
     }
 
     [Fact]

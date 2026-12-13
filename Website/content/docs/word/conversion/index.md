@@ -26,7 +26,7 @@ commands:
 verified: 2026-11-14
 ---
 
-Each destination format has its own package so an application only takes the converter it ships. Install `OfficeIMO.Word` plus the converter, then call the `SaveAs...` extension method it adds to `WordDocument`. Every conversion returns an `OfficeConversionReport`; its `Diagnostics` list content that was approximated or dropped, so check them, or set `FailOnLoss` on the options to throw instead.
+Each destination format has its own package so an application only takes the converter it ships. Install `OfficeIMO.Word` plus the converter, then call the `SaveAs...` extension method it adds to `WordDocument`. Every conversion returns an `OfficeConversionReport`; its `Diagnostics` list content that was approximated or dropped, so check them, or set `LossPolicy = OfficeLossPolicy.Fail` on the options to throw instead.
 
 | Destination | Package | Method |
 |---|---|---|
@@ -73,13 +73,14 @@ officeimo convert contract.docx contract.pdf --require-no-loss
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 
 using WordDocument document = WordDocument.Load("contract.docx");
 document.SaveAsPdf("contract.pdf", new WordPdfExportOptions {
-    FailOnLoss = true,
-    FontFamily = "Arial"
+    LossPolicy = OfficeLossPolicy.Fail,
+    PdfOptions = { FontFamily = "Arial" }
 });
 ```
 

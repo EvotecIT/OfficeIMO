@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Word {
                 document.Save(docPath);
                 Console.WriteLine($"✓ Created: {docPath}");
 
-                string roundTrip = document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = true });
+                string roundTrip = document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.Inline } });
                 Console.WriteLine("Round-trip HTML:");
                 Console.WriteLine(roundTrip);
             }

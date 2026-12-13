@@ -76,7 +76,7 @@ public sealed class NewOfficeWordHtmlOptionsCommand : OfficeCmdlet {
         if (StylesheetHref != null) options.DocumentOutput.StylesheetHref = StylesheetHref;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(ImageExportMode))) options.ImageExportMode = ImageExportMode;
         if (ImageDirectory != null) options.ImageDirectory = ResolveOutputDirectory(ImageDirectory);
-        if (BoundSwitch(nameof(ExcludeFootnotes)) is bool footnotes) options.ExportFootnotes = !footnotes;
+        if (BoundSwitch(nameof(ExcludeFootnotes)) is bool footnotes) options.IncludeFootnotes = !footnotes;
         WriteObject(options);
     }
 }

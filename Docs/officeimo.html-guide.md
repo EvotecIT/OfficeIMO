@@ -251,23 +251,21 @@ replaced public DOM signatures.
 Office adapters use `OfficeHtmlDocumentShell` and `OfficeVisualThemeKind` for consistent semantic, editable round-trip, positioned-review, and print-review output. The embedded stylesheet supplies explicit palettes, readable typography, responsive page regions, tables, forms, figures, code, adapter panels, and print rules without making each adapter maintain a separate CSS implementation.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 
 string review = OfficeHtmlDocumentShell.WrapBody(
     "<main class=\"officeimo-document\"><h1>Review</h1></main>",
     new OfficeHtmlDocumentOptions {
-        EmitDocumentShell = true,
         Title = "Conversion review",
         Language = "en-GB",
-        Theme = OfficeVisualThemeKind.Report,
-        IncludeDefaultStyles = true,
-        BodyClass = "customer-review",
-        NewLine = "\n"
-    });
+        BodyClass = "customer-review"
+    },
+    OfficeVisualThemeKind.Report);
 ```
 
-Set `EmitDocumentShell = false` to return a fragment. Adapter save options expose this object through `DocumentOutput`; their older title, language, theme, style, fragment, and newline properties remain synchronized aliases. Adapter-required body classes are retained and `BodyClass` values are appended with stable de-duplication. The shell is presentation only. Parsing, resource policy, layout interpretation, conversion diagnostics, and static execution boundaries remain owned by the managed HTML engine and the destination adapter.
+Pass an `OfficeTheme` as the last argument to use your own colors and fonts. Export options hold the same object as `DocumentOutput`, next to their own `Style` and `Theme`. Set `Shell = OfficeHtmlShell.Fragment` to return a fragment. `DefaultStyles` decides how the stylesheet reaches the page: `Inline`, `Link` to `StylesheetHref`, `ExternalFile` written beside an HTML file saved to a path, or `None`. Adapter-required body classes are retained and `BodyClass` values are appended with stable de-duplication. The shell is presentation only. Parsing, resource policy, layout interpretation, conversion diagnostics, and static execution boundaries remain owned by the managed HTML engine and the destination adapter.
 
 `HtmlTargetCapabilityContracts` describes conversion routes directionally. `HtmlToTarget` and `TargetToHtml` have independent entry points, result contracts, I/O boundaries, diagnostics, profiles, and feature classifications; a missing reverse route is represented by `TargetToHtml == null`. Catalog collections and finalized gallery or conversion results are defensive snapshots; mutable reports remain available only while callers or converters assemble a result.
 

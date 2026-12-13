@@ -49,7 +49,7 @@ The packages target `netstandard2.0` and .NET 10; Windows builds also target .NE
 | <!-- capability:cancellation --> Cancellation | Full | String, byte, file, and stream routes support cooperative cancellation through tokenization and semantic binding. |
 | <!-- capability:unknown-diagnostics --> Unknown and preserve-only destinations | Full | Stable diagnostics identify unknown ignorable destinations and classified advanced families while the lossless path retains syntax. |
 | <!-- capability:shared-report --> Shared conversion truth | Full | `RtfConversionReport` is used across semantic adapters. `ThrowIfLoss()` rejects flattened, omitted, blocked, or error diagnostics. `ToRtf()` reports normalization loss, including unbound syntax and stale encapsulated HTML. PDF uses `PdfConversionReport` with `RtfAction` details. |
-| <!-- capability:web-safe-html --> HTML output profiles | Full | `CreateWebSafeProfile()` blocks unsafe URL schemes, private metadata, and inline payloads by default. `CreateRoundTripProfile()` is explicit trusted output. |
+| <!-- capability:web-safe-html --> HTML output profiles | Full | The default options block unsafe URL schemes, private metadata, and embedded images. `CreateRoundTripProfile()` is explicit trusted output. |
 
 The untrusted profile is intentionally conservative. Applications can clone or create `RtfLoadOptions` with different limits, but uploaded RTF should not use the compatibility-oriented default without a host boundary.
 

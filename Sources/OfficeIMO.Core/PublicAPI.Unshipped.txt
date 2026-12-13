@@ -349,3 +349,43 @@ OfficeIMO.OfficeImageSourcePolicy.IncludeDataUris.get -> bool
 OfficeIMO.OfficeImageSourcePolicy.IncludeDataUris.set -> void
 OfficeIMO.OfficeImageSourcePolicy.MaxDataUriBytes.get -> long
 OfficeIMO.OfficeImageSourcePolicy.MaxDataUriBytes.set -> void
+OfficeIMO.OfficeHeadingMode
+OfficeIMO.OfficeHeadingMode.Include = 0 -> OfficeIMO.OfficeHeadingMode
+OfficeIMO.OfficeHeadingMode.Omit = 1 -> OfficeIMO.OfficeHeadingMode
+OfficeIMO.OfficeHtmlDocumentOptions
+OfficeIMO.OfficeHtmlDocumentOptions.BodyClass.get -> string!
+OfficeIMO.OfficeHtmlDocumentOptions.BodyClass.set -> void
+OfficeIMO.OfficeHtmlDocumentOptions.Clone() -> OfficeIMO.OfficeHtmlDocumentOptions!
+OfficeIMO.OfficeHtmlDocumentOptions.DefaultStyles.get -> OfficeIMO.OfficeHtmlStyleDelivery
+OfficeIMO.OfficeHtmlDocumentOptions.DefaultStyles.set -> void
+OfficeIMO.OfficeHtmlDocumentOptions.Language.get -> string?
+OfficeIMO.OfficeHtmlDocumentOptions.Language.set -> void
+OfficeIMO.OfficeHtmlDocumentOptions.NewLine.get -> string!
+OfficeIMO.OfficeHtmlDocumentOptions.NewLine.set -> void
+OfficeIMO.OfficeHtmlDocumentOptions.OfficeHtmlDocumentOptions() -> void
+OfficeIMO.OfficeHtmlDocumentOptions.Shell.get -> OfficeIMO.OfficeHtmlShell
+OfficeIMO.OfficeHtmlDocumentOptions.Shell.set -> void
+OfficeIMO.OfficeHtmlDocumentOptions.StylesheetHref.get -> string?
+OfficeIMO.OfficeHtmlDocumentOptions.StylesheetHref.set -> void
+OfficeIMO.OfficeHtmlDocumentOptions.Title.get -> string?
+OfficeIMO.OfficeHtmlDocumentOptions.Title.set -> void
+OfficeIMO.OfficeHtmlDocumentOptions.TitleFallback.get -> string?
+OfficeIMO.OfficeHtmlDocumentOptions.TitleFallback.set -> void
+OfficeIMO.OfficeHtmlDocumentOptions.Validate() -> void
+OfficeIMO.OfficeHtmlDocumentOptionsFluent
+OfficeIMO.OfficeHtmlShell
+OfficeIMO.OfficeHtmlShell.Document = 0 -> OfficeIMO.OfficeHtmlShell
+OfficeIMO.OfficeHtmlShell.Fragment = 1 -> OfficeIMO.OfficeHtmlShell
+OfficeIMO.OfficeHtmlStyleDelivery
+OfficeIMO.OfficeHtmlStyleDelivery.ExternalFile = 3 -> OfficeIMO.OfficeHtmlStyleDelivery
+OfficeIMO.OfficeHtmlStyleDelivery.Inline = 0 -> OfficeIMO.OfficeHtmlStyleDelivery
+OfficeIMO.OfficeHtmlStyleDelivery.Link = 2 -> OfficeIMO.OfficeHtmlStyleDelivery
+OfficeIMO.OfficeHtmlStyleDelivery.None = 1 -> OfficeIMO.OfficeHtmlStyleDelivery
+static OfficeIMO.OfficeHtmlDocumentOptionsFluent.BodyClass(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string! value) -> OfficeIMO.OfficeHtmlDocumentOptions!
+static OfficeIMO.OfficeHtmlDocumentOptionsFluent.DefaultStyles(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, OfficeIMO.OfficeHtmlStyleDelivery value) -> OfficeIMO.OfficeHtmlDocumentOptions!
+static OfficeIMO.OfficeHtmlDocumentOptionsFluent.Language(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string? value) -> OfficeIMO.OfficeHtmlDocumentOptions!
+static OfficeIMO.OfficeHtmlDocumentOptionsFluent.NewLine(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string! value) -> OfficeIMO.OfficeHtmlDocumentOptions!
+static OfficeIMO.OfficeHtmlDocumentOptionsFluent.Shell(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, OfficeIMO.OfficeHtmlShell value) -> OfficeIMO.OfficeHtmlDocumentOptions!
+static OfficeIMO.OfficeHtmlDocumentOptionsFluent.StylesheetHref(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string? value) -> OfficeIMO.OfficeHtmlDocumentOptions!
+static OfficeIMO.OfficeHtmlDocumentOptionsFluent.Title(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string? value) -> OfficeIMO.OfficeHtmlDocumentOptions!
+static OfficeIMO.OfficeHtmlDocumentOptionsFluent.TitleFallback(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string? value) -> OfficeIMO.OfficeHtmlDocumentOptions!

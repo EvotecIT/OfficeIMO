@@ -59,11 +59,13 @@ BibliographyWriteResult normalized = read.Document.Write(
 Every write returns a `BibliographyConversionReport`. Native fields that cannot be represented by another format are reported as `Approximated` or `Omitted`; they are never silently discarded.
 
 ```csharp
+using OfficeIMO;
+
 BibliographyWriteResult csl = read.Document.Write(
     new BibliographyWriteOptions {
         Format = BibliographyFormat.CslJson,
         Mode = BibliographyWriterMode.Canonical,
-        FailOnLoss = true
+        LossPolicy = OfficeLossPolicy.Fail
     });
 ```
 

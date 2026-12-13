@@ -871,6 +871,24 @@
         "before": "source.SaveAsWord(\"report.docx\", new PagesWordExportOptions {\n    ConversionOptions = new IWorkConversionOptions { AllowPartialEditableReconstruction = true }\n});",
         "after": "source.SaveAsWord(\"report.docx\", new IWorkConversionOptions {\n    KeepPartialEditableContent = true,\n    FileConflict = OfficeFileConflictPolicy.Fail\n});"
       }
+    },
+    {
+      "id": "onix-product-metadata",
+      "title": "ONIX product metadata",
+      "action": "rename",
+      "old": [
+        "BookOnixExportOptions"
+      ],
+      "new": [
+        "BookOnixProductMetadata"
+      ],
+      "replacement": "`BookOnixExportOptions` describes the product record, not how a file is written, so it is now `BookOnixProductMetadata`. Its members are unchanged, and the first parameter of `BookProject.ExportOnix` is `metadata`.",
+      "renames": [
+        {
+          "old": "BookOnixExportOptions",
+          "new": "BookOnixProductMetadata"
+        }
+      ]
     }
   ]
 }

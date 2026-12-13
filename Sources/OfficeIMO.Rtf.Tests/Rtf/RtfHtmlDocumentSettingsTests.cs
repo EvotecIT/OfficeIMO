@@ -29,7 +29,7 @@ public class RtfHtmlDocumentSettingsTests {
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true, FragmentOnly = false, NewLine = "\n" });
+            ImageExportMode = OfficeImageExportMode.Embedded, DocumentOutput = { Shell = OfficeHtmlShell.Document, NewLine = "\n" } });
 
         Assert.Contains("<meta name=\"officeimo-rtf-document-settings\" content=\"", html, StringComparison.Ordinal);
 
@@ -84,7 +84,7 @@ public class RtfHtmlDocumentSettingsTests {
         metadataDocument.Settings.MirrorMargins = true;
         string settingsMeta = ExtractDocumentSettingsMeta(metadataDocument.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true, FragmentOnly = false }));
+            ImageExportMode = OfficeImageExportMode.Embedded, DocumentOutput = { Shell = OfficeHtmlShell.Document } }));
         string html = "<html lang=\"ar-SA\" dir=\"rtl\"><head>" + settingsMeta + "</head><body><p>Body</p></body></html>";
 
         RtfDocument document = HtmlConversionDocument.Parse(html).ToRtf();

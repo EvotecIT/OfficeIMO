@@ -6,7 +6,11 @@
   "packages": [
     "OfficeIMO.Html",
     "OfficeIMO.Html.Pdf",
-    "OfficeIMO.Word.Html"
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Core",
+    "OfficeIMO.Excel.Html",
+    "OfficeIMO.PowerPoint.Html",
+    "OfficeIMO.Html.Rtf"
   ],
   "entries": [
     {
@@ -163,6 +167,499 @@
         "HtmlRenderOptions.SystemFontFallback"
       ],
       "replacement": "`AllowSystemFontFallback` → `SystemFontFallback`. The setting is inherited, so the same rename applies to `HtmlPdfExportOptions`, `EmailImageExportOptions` and `EpubImageExportOptions`, and the generated fluent method follows the property name."
+    },
+    {
+      "id": "html-document-output",
+      "title": "HTML page settings",
+      "action": "change",
+      "old": [
+        "OfficeHtmlDocumentOptions.DocumentTheme",
+        "OfficeHtmlDocumentOptions.EmitDocumentShell",
+        "OfficeHtmlDocumentOptions.IncludeDefaultStyles",
+        "OfficeHtmlDocumentOptions.Theme"
+      ],
+      "new": [
+        "OfficeHtmlShell",
+        "OfficeHtmlStyleDelivery",
+        "OfficeHtmlDocumentOptions.StylesheetHref",
+        "OfficeHtmlDocumentOptions.TitleFallback"
+      ],
+      "replacement": "`OfficeHtmlDocumentOptions` is in OfficeIMO.Core and describes the page only. `EmitDocumentShell` is `Shell`, `IncludeDefaultStyles` is `DefaultStyles`, and the look moved to the exporter's own `Style` and `Theme`. `OfficeHtmlDocumentShell.WrapBody` takes the style and theme as arguments. `TitleFallback` names pages whose source has no title. Every exporter writes a complete document with inline styles and `\\n` line endings unless told otherwise.",
+      "renames": [
+        {
+          "old": "OfficeHtmlDocumentOptions.EmitDocumentShell",
+          "new": "OfficeHtmlDocumentOptions.Shell"
+        },
+        {
+          "old": "OfficeHtmlDocumentOptions.IncludeDefaultStyles",
+          "new": "OfficeHtmlDocumentOptions.DefaultStyles"
+        },
+        {
+          "old": "OfficeHtmlDocumentOptions.Theme",
+          "new": "Style on the exporter's options"
+        },
+        {
+          "old": "OfficeHtmlDocumentOptions.DocumentTheme",
+          "new": "Theme on the exporter's options"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "options.DocumentOutput.EmitDocumentShell = false;\noptions.DocumentOutput.IncludeDefaultStyles = false;\noptions.DocumentOutput.DocumentTheme = OfficeTheme.Dark;",
+        "after": "options.DocumentOutput.Shell = OfficeHtmlShell.Fragment;\noptions.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.None;\noptions.Theme = OfficeTheme.Dark;"
+      }
+    },
+    {
+      "id": "excel-html-options",
+      "title": "Excel to HTML options",
+      "action": "change",
+      "old": [
+        "ExcelHtmlExportOptions.ApplyCellPresentation",
+        "ExcelHtmlExportOptions.CreateSemanticTablesProfile",
+        "ExcelHtmlExportOptions.CreateVisualReviewProfile",
+        "ExcelHtmlExportOptions.EmitDocumentShell",
+        "ExcelHtmlExportOptions.FailOnLoss",
+        "ExcelHtmlExportOptions.IncludeDefaultStyles",
+        "ExcelHtmlExportOptions.Language",
+        "ExcelHtmlExportOptions.NewLine",
+        "ExcelHtmlExportOptions.Profile",
+        "ExcelHtmlExportOptions.RenderCharts",
+        "ExcelHtmlExportOptions.SharedProfile",
+        "ExcelHtmlExportOptions.Theme",
+        "ExcelHtmlExportOptions.Title"
+      ],
+      "new": [
+        "ExcelHtmlExportOptions.Heading",
+        "ExcelHtmlExportOptions.SheetHeadings"
+      ],
+      "replacement": "- `ExcelHtmlExportOptions` derives from `OfficeOutputOptions` and is sealed; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`, and `FileConflict` and `MaxOutputBytes` apply to saves.\n- The page settings are in `DocumentOutput` only: `Title`, `Language`, `NewLine`, `Shell` (`Document` or `Fragment`), `BodyClass` and `DefaultStyles` (`Inline`, `Link`, `ExternalFile` or `None`, with `StylesheetHref`). `ExternalFile` writes the stylesheet beside an HTML file saved to a path.\n- The built-in look is `Style` (`OfficeVisualThemeKind`); `Theme` now takes an `OfficeTheme` with your colors and fonts.\n- `new ExcelHtmlExportOptions()` and a call without options now write what `CreateSemanticTablesProfile()` wrote: built-in styles on and the first row as the header. For the earlier plain output set `DefaultStyles = None` and `HeaderMode = None`.\n- `CreateVisualReviewProfile()` → `ExportProfile = VisualReview` with `Style = OfficeVisualThemeKind.Report`. `Profile` and `SharedProfile` are gone; read `ExportProfile`.\n- New `Heading` and `SheetHeadings` leave out the page and worksheet headings.",
+      "renames": [
+        {
+          "old": "ExcelHtmlExportOptions.Title",
+          "new": "ExcelHtmlExportOptions.DocumentOutput.Title"
+        },
+        {
+          "old": "ExcelHtmlExportOptions.Language",
+          "new": "ExcelHtmlExportOptions.DocumentOutput.Language"
+        },
+        {
+          "old": "ExcelHtmlExportOptions.NewLine",
+          "new": "ExcelHtmlExportOptions.DocumentOutput.NewLine"
+        },
+        {
+          "old": "ExcelHtmlExportOptions.EmitDocumentShell",
+          "new": "ExcelHtmlExportOptions.DocumentOutput.Shell"
+        },
+        {
+          "old": "ExcelHtmlExportOptions.IncludeDefaultStyles",
+          "new": "ExcelHtmlExportOptions.DocumentOutput.DefaultStyles"
+        },
+        {
+          "old": "ExcelHtmlExportOptions.Theme",
+          "new": "ExcelHtmlExportOptions.Style"
+        },
+        {
+          "old": "ExcelHtmlExportOptions.FailOnLoss",
+          "new": "ExcelHtmlExportOptions.LossPolicy"
+        },
+        {
+          "old": "ExcelHtmlExportOptions.ApplyCellPresentation",
+          "new": "ExcelHtmlExportOptions.IncludeCellPresentation"
+        },
+        {
+          "old": "ExcelHtmlExportOptions.RenderCharts",
+          "new": "ExcelHtmlExportOptions.IncludeCharts"
+        },
+        {
+          "old": "ExcelHtmlExportOptions.Profile",
+          "new": "ExcelHtmlExportOptions.ExportProfile"
+        },
+        {
+          "old": "ExcelHtmlExportOptions.SharedProfile",
+          "new": "ExcelHtmlExportOptions.ExportProfile"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var options = ExcelHtmlExportOptions.CreateVisualReviewProfile();\noptions.Title = \"Operations\";\noptions.FailOnLoss = true;",
+        "after": "var options = new ExcelHtmlExportOptions {\n    ExportProfile = ExcelHtmlExportProfile.VisualReview,\n    Style = OfficeVisualThemeKind.Report,\n    DocumentOutput = { Title = \"Operations\" },\n    LossPolicy = OfficeLossPolicy.Fail\n};"
+      }
+    },
+    {
+      "id": "powerpoint-html-options",
+      "title": "PowerPoint to HTML options",
+      "action": "change",
+      "old": [
+        "PowerPointHtmlExportOptions.CreateSemanticSlidesProfile",
+        "PowerPointHtmlExportOptions.CreateVisualReviewProfile",
+        "PowerPointHtmlExportOptions.EmitDocumentShell",
+        "PowerPointHtmlExportOptions.FailOnLoss",
+        "PowerPointHtmlExportOptions.IncludeDefaultStyles",
+        "PowerPointHtmlExportOptions.IncludeHeading",
+        "PowerPointHtmlExportOptions.IncludeSlideHeadings",
+        "PowerPointHtmlExportOptions.Language",
+        "PowerPointHtmlExportOptions.NewLine",
+        "PowerPointHtmlExportOptions.Profile",
+        "PowerPointHtmlExportOptions.SharedProfile",
+        "PowerPointHtmlExportOptions.Theme",
+        "PowerPointHtmlExportOptions.Title"
+      ],
+      "new": [
+        "OfficeHeadingMode"
+      ],
+      "replacement": "- `PowerPointHtmlExportOptions` derives from `OfficeOutputOptions` and is sealed; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.\n- The page settings are in `DocumentOutput` only: `Title`, `Language`, `NewLine`, `Shell` (`Document` or `Fragment`), `BodyClass` and `DefaultStyles` (`Inline`, `Link`, `ExternalFile` or `None`, with `StylesheetHref`). `ExternalFile` writes the stylesheet beside an HTML file saved to a path.\n- The built-in look is `Style` (`OfficeVisualThemeKind`); `Theme` now takes an `OfficeTheme` with your colors and fonts.\n- `new PowerPointHtmlExportOptions()` and a call without options now include the built-in styles, as `CreateSemanticSlidesProfile()` did.\n- `CreateVisualReviewProfile()` → `ExportProfile = VisualReview` with `Style = OfficeVisualThemeKind.Report`. `Profile` and `SharedProfile` are gone; read `ExportProfile`.\n- `IncludeHeading = false` and `IncludeSlideHeadings = false` → `Heading = OfficeHeadingMode.Omit` and `SlideHeadings = OfficeHeadingMode.Omit`.",
+      "renames": [
+        {
+          "old": "PowerPointHtmlExportOptions.Title",
+          "new": "PowerPointHtmlExportOptions.DocumentOutput.Title"
+        },
+        {
+          "old": "PowerPointHtmlExportOptions.Language",
+          "new": "PowerPointHtmlExportOptions.DocumentOutput.Language"
+        },
+        {
+          "old": "PowerPointHtmlExportOptions.NewLine",
+          "new": "PowerPointHtmlExportOptions.DocumentOutput.NewLine"
+        },
+        {
+          "old": "PowerPointHtmlExportOptions.EmitDocumentShell",
+          "new": "PowerPointHtmlExportOptions.DocumentOutput.Shell"
+        },
+        {
+          "old": "PowerPointHtmlExportOptions.IncludeDefaultStyles",
+          "new": "PowerPointHtmlExportOptions.DocumentOutput.DefaultStyles"
+        },
+        {
+          "old": "PowerPointHtmlExportOptions.Theme",
+          "new": "PowerPointHtmlExportOptions.Style"
+        },
+        {
+          "old": "PowerPointHtmlExportOptions.FailOnLoss",
+          "new": "PowerPointHtmlExportOptions.LossPolicy"
+        },
+        {
+          "old": "PowerPointHtmlExportOptions.IncludeHeading",
+          "new": "PowerPointHtmlExportOptions.Heading"
+        },
+        {
+          "old": "PowerPointHtmlExportOptions.IncludeSlideHeadings",
+          "new": "PowerPointHtmlExportOptions.SlideHeadings"
+        },
+        {
+          "old": "PowerPointHtmlExportOptions.Profile",
+          "new": "PowerPointHtmlExportOptions.ExportProfile"
+        },
+        {
+          "old": "PowerPointHtmlExportOptions.SharedProfile",
+          "new": "PowerPointHtmlExportOptions.ExportProfile"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var options = PowerPointHtmlExportOptions.CreateSemanticSlidesProfile();\noptions.IncludeHeading = false;",
+        "after": "var options = new PowerPointHtmlExportOptions { Heading = OfficeHeadingMode.Omit };"
+      }
+    },
+    {
+      "id": "word-html-options",
+      "title": "Word to HTML options",
+      "action": "change",
+      "old": [
+        "WordHtmlExportOptions.CreateSemanticDocumentProfile",
+        "WordHtmlExportOptions.EmbedImagesAsBase64",
+        "WordHtmlExportOptions.EmitDocumentShell",
+        "WordHtmlExportOptions.ExportComments",
+        "WordHtmlExportOptions.ExportEndnotes",
+        "WordHtmlExportOptions.ExportFootnotes",
+        "WordHtmlExportOptions.ExportHeadersAndFooters",
+        "WordHtmlExportOptions.FailOnLoss",
+        "WordHtmlExportOptions.IncludeDefaultCss",
+        "WordHtmlExportOptions.Language",
+        "WordHtmlExportOptions.NewLine",
+        "WordHtmlExportOptions.Profile",
+        "WordHtmlExportOptions.SharedProfile",
+        "WordHtmlExportOptions.Theme",
+        "WordHtmlExportOptions.Title",
+        "WordHtmlExportOptions.UseSharedDocumentShell"
+      ],
+      "new": [
+        "WordHtmlExportOptions.ImageDirectory",
+        "WordHtmlExportOptions.Clone"
+      ],
+      "replacement": "- `WordHtmlExportOptions` derives from `OfficeOutputOptions`; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.\n- The page settings are in `DocumentOutput` only: `Title`, `Language`, `NewLine`, `Shell` (`Document` or `Fragment`), `BodyClass` and `DefaultStyles` (`Inline`, `Link`, `ExternalFile` or `None`, with `StylesheetHref`). `ExternalFile` writes the stylesheet beside an HTML file saved to a path.\n- The built-in look is `Style` (`OfficeVisualThemeKind`); `Theme` now takes an `OfficeTheme` with your colors and fonts.\n- `new WordHtmlExportOptions()` and a call without options now write the document with its fonts, list styles, paragraph spacing and indentation, table columns and image details, plus the built-in stylesheet, as `CreateSemanticDocumentProfile()` did. Turn off what you don't need, for example `IncludeFontStyles = false`.\n- `UseSharedDocumentShell` is gone. `Style = WordLike`, the default, leaves tables as the Word document formats them; pick another `Style` for a fully styled page.\n- `EmbedImagesAsBase64 = false` → `ImageExportMode = OfficeImageExportMode.Files`. It now writes the image files, to `<name>.assets` beside the saved HTML or to `ImageDirectory`, and links them. Before, the page named files that did not exist.\n- `CreateDocumentRoundTripProfile()` and `CreatePrintReviewProfile()` stay; their parameter is named `style`. `Profile` and `SharedProfile` are gone; read `ExportProfile`.\n- The `Export…` switches for footnotes, endnotes, comments, and headers and footers start with `Include`, like the rest.\n- Linked SVG images are exported as links instead of failing.",
+      "renames": [
+        {
+          "old": "WordHtmlExportOptions.Title",
+          "new": "WordHtmlExportOptions.DocumentOutput.Title"
+        },
+        {
+          "old": "WordHtmlExportOptions.Language",
+          "new": "WordHtmlExportOptions.DocumentOutput.Language"
+        },
+        {
+          "old": "WordHtmlExportOptions.NewLine",
+          "new": "WordHtmlExportOptions.DocumentOutput.NewLine"
+        },
+        {
+          "old": "WordHtmlExportOptions.EmitDocumentShell",
+          "new": "WordHtmlExportOptions.DocumentOutput.Shell"
+        },
+        {
+          "old": "WordHtmlExportOptions.Theme",
+          "new": "WordHtmlExportOptions.Style"
+        },
+        {
+          "old": "WordHtmlExportOptions.FailOnLoss",
+          "new": "WordHtmlExportOptions.LossPolicy"
+        },
+        {
+          "old": "WordHtmlExportOptions.IncludeDefaultCss",
+          "new": "WordHtmlExportOptions.DocumentOutput.DefaultStyles"
+        },
+        {
+          "old": "WordHtmlExportOptions.EmbedImagesAsBase64",
+          "new": "WordHtmlExportOptions.ImageExportMode"
+        },
+        {
+          "old": "WordHtmlExportOptions.ExportFootnotes",
+          "new": "WordHtmlExportOptions.IncludeFootnotes"
+        },
+        {
+          "old": "WordHtmlExportOptions.ExportEndnotes",
+          "new": "WordHtmlExportOptions.IncludeEndnotes"
+        },
+        {
+          "old": "WordHtmlExportOptions.ExportComments",
+          "new": "WordHtmlExportOptions.IncludeComments"
+        },
+        {
+          "old": "WordHtmlExportOptions.ExportHeadersAndFooters",
+          "new": "WordHtmlExportOptions.IncludeHeadersAndFooters"
+        },
+        {
+          "old": "WordHtmlExportOptions.Profile",
+          "new": "WordHtmlExportOptions.ExportProfile"
+        },
+        {
+          "old": "WordHtmlExportOptions.SharedProfile",
+          "new": "WordHtmlExportOptions.ExportProfile"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var options = WordHtmlExportOptions.CreateSemanticDocumentProfile();\noptions.Title = \"Handbook\";\noptions.EmbedImagesAsBase64 = false;\ndocument.SaveAsHtml(\"handbook.html\", options);",
+        "after": "document.SaveAsHtml(\"handbook.html\", new WordHtmlExportOptions {\n    DocumentOutput = { Title = \"Handbook\" },\n    ImageExportMode = OfficeImageExportMode.Files\n});"
+      }
+    },
+    {
+      "id": "html-to-office-options",
+      "title": "HTML to Word, Excel and PowerPoint options",
+      "action": "change",
+      "old": [
+        "HtmlExcelExportOptions.AllowUntrustedFormulas",
+        "HtmlExcelExportOptions.FailOnLoss",
+        "HtmlExcelExportOptions.ImportImages",
+        "HtmlExcelExportOptions.MaxTableCells",
+        "HtmlPowerPointExportOptions.FailOnLoss",
+        "HtmlPowerPointExportOptions.ImportPictures",
+        "HtmlPowerPointExportOptions.MaxTableCells",
+        "HtmlWordExportOptions.AllowDocumentStylesheetLinks",
+        "HtmlWordExportOptions.AllowPrivateNetworkAddresses",
+        "HtmlWordExportOptions.EnableAccessibilityDiagnostics",
+        "HtmlWordExportOptions.FailOnLoss",
+        "HtmlWordExportOptions.MaxCssBytes",
+        "HtmlWordExportOptions.MaxHtmlDepth",
+        "HtmlWordExportOptions.MaxHtmlNodes",
+        "HtmlWordExportOptions.MaxTotalCssBytes",
+        "HtmlWordExportOptions.RenderPreAsTable"
+      ],
+      "new": [],
+      "replacement": "- `HtmlWordExportOptions`, `HtmlExcelExportOptions` and `HtmlPowerPointExportOptions` derive from `OfficeOutputOptions`; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.\n- Limits have one place, `Limits`: the flat `MaxHtmlNodes`, `MaxHtmlDepth`, `MaxCssBytes` and `MaxTotalCssBytes` on the Word options and `MaxTableCells` on the Excel and PowerPoint options are gone.\n- URL policies and limits are never null; assigning null throws.\n- Switches are named for what they include.",
+      "renames": [
+        {
+          "old": "HtmlWordExportOptions.FailOnLoss",
+          "new": "HtmlWordExportOptions.LossPolicy"
+        },
+        {
+          "old": "HtmlWordExportOptions.AllowDocumentStylesheetLinks",
+          "new": "HtmlWordExportOptions.IncludeDocumentStylesheetLinks"
+        },
+        {
+          "old": "HtmlWordExportOptions.AllowPrivateNetworkAddresses",
+          "new": "HtmlWordExportOptions.IncludePrivateNetworkAddresses"
+        },
+        {
+          "old": "HtmlWordExportOptions.EnableAccessibilityDiagnostics",
+          "new": "HtmlWordExportOptions.IncludeAccessibilityDiagnostics"
+        },
+        {
+          "old": "HtmlWordExportOptions.RenderPreAsTable",
+          "new": "HtmlWordExportOptions.PreformattedTextAsTable"
+        },
+        {
+          "old": "HtmlWordExportOptions.MaxHtmlNodes",
+          "new": "HtmlWordExportOptions.Limits.MaxHtmlNodes"
+        },
+        {
+          "old": "HtmlWordExportOptions.MaxHtmlDepth",
+          "new": "HtmlWordExportOptions.Limits.MaxHtmlDepth"
+        },
+        {
+          "old": "HtmlWordExportOptions.MaxCssBytes",
+          "new": "HtmlWordExportOptions.Limits.MaxCssBytes"
+        },
+        {
+          "old": "HtmlWordExportOptions.MaxTotalCssBytes",
+          "new": "HtmlWordExportOptions.Limits.MaxTotalCssBytes"
+        },
+        {
+          "old": "HtmlExcelExportOptions.FailOnLoss",
+          "new": "HtmlExcelExportOptions.LossPolicy"
+        },
+        {
+          "old": "HtmlExcelExportOptions.AllowUntrustedFormulas",
+          "new": "HtmlExcelExportOptions.ImportUntrustedFormulas"
+        },
+        {
+          "old": "HtmlExcelExportOptions.ImportImages",
+          "new": "HtmlExcelExportOptions.IncludeImages"
+        },
+        {
+          "old": "HtmlExcelExportOptions.MaxTableCells",
+          "new": "HtmlExcelExportOptions.Limits.MaxTableCells"
+        },
+        {
+          "old": "HtmlPowerPointExportOptions.FailOnLoss",
+          "new": "HtmlPowerPointExportOptions.LossPolicy"
+        },
+        {
+          "old": "HtmlPowerPointExportOptions.ImportPictures",
+          "new": "HtmlPowerPointExportOptions.IncludeImages"
+        },
+        {
+          "old": "HtmlPowerPointExportOptions.MaxTableCells",
+          "new": "HtmlPowerPointExportOptions.Limits.MaxTableCells"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var options = new HtmlWordExportOptions { MaxHtmlNodes = 10_000, RenderPreAsTable = true, FailOnLoss = true };",
+        "after": "var options = new HtmlWordExportOptions {\n    Limits = { MaxHtmlNodes = 10_000 },\n    PreformattedTextAsTable = true,\n    LossPolicy = OfficeLossPolicy.Fail\n};"
+      }
+    },
+    {
+      "id": "rtf-html-options",
+      "title": "RTF and HTML options",
+      "action": "change",
+      "old": [
+        "HtmlRtfExportOptions.CreateOfficeIMOProfile",
+        "HtmlRtfExportOptions.FailOnLoss",
+        "RtfHtmlExportOptions.CreatePrintReviewProfile",
+        "RtfHtmlExportOptions.CreateWebSafeProfile",
+        "RtfHtmlExportOptions.EmbedImagesAsDataUri",
+        "RtfHtmlExportOptions.FailOnLoss",
+        "RtfHtmlExportOptions.FragmentOnly",
+        "RtfHtmlExportOptions.IncludeDefaultStyles",
+        "RtfHtmlExportOptions.Language",
+        "RtfHtmlExportOptions.NewLine",
+        "RtfHtmlExportOptions.Profile",
+        "RtfHtmlExportOptions.SharedProfile",
+        "RtfHtmlExportOptions.Theme",
+        "RtfHtmlExportOptions.Title"
+      ],
+      "new": [],
+      "replacement": "- `RtfHtmlExportOptions` and `HtmlRtfExportOptions` derive from `OfficeOutputOptions` and are sealed; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.\n- The page settings are in `DocumentOutput` only: `Title`, `Language`, `NewLine`, `Shell` (`Document` or `Fragment`), `BodyClass` and `DefaultStyles` (`Inline`, `Link`, `ExternalFile` or `None`, with `StylesheetHref`). `ExternalFile` writes the stylesheet beside an HTML file saved to a path.\n- The built-in look is `Style` (`OfficeVisualThemeKind`); `Theme` now takes an `OfficeTheme` with your colors and fonts.\n- `new RtfHtmlExportOptions()` and a call without options write a complete, styled page. Set `Shell = OfficeHtmlShell.Fragment` for the earlier fragment.\n- `EmbedImagesAsDataUri = true` → `ImageExportMode = OfficeImageExportMode.Embedded`. Images stay out by default.\n- `CreateWebSafeProfile()` → `new RtfHtmlExportOptions()`; `CreatePrintReviewProfile()` → `ExportProfile = RtfHtmlExportProfile.PrintReview`. `CreateRoundTripProfile()` stays. `HtmlRtfExportOptions.CreateOfficeIMOProfile()` → `new HtmlRtfExportOptions()`.\n- `UrlPolicy` and `SaveOptions` are never null; assigning null throws.",
+      "renames": [
+        {
+          "old": "RtfHtmlExportOptions.Title",
+          "new": "RtfHtmlExportOptions.DocumentOutput.Title"
+        },
+        {
+          "old": "RtfHtmlExportOptions.Language",
+          "new": "RtfHtmlExportOptions.DocumentOutput.Language"
+        },
+        {
+          "old": "RtfHtmlExportOptions.NewLine",
+          "new": "RtfHtmlExportOptions.DocumentOutput.NewLine"
+        },
+        {
+          "old": "RtfHtmlExportOptions.IncludeDefaultStyles",
+          "new": "RtfHtmlExportOptions.DocumentOutput.DefaultStyles"
+        },
+        {
+          "old": "RtfHtmlExportOptions.Theme",
+          "new": "RtfHtmlExportOptions.Style"
+        },
+        {
+          "old": "RtfHtmlExportOptions.FailOnLoss",
+          "new": "RtfHtmlExportOptions.LossPolicy"
+        },
+        {
+          "old": "RtfHtmlExportOptions.FragmentOnly",
+          "new": "RtfHtmlExportOptions.DocumentOutput.Shell"
+        },
+        {
+          "old": "RtfHtmlExportOptions.EmbedImagesAsDataUri",
+          "new": "RtfHtmlExportOptions.ImageExportMode"
+        },
+        {
+          "old": "RtfHtmlExportOptions.Profile",
+          "new": "RtfHtmlExportOptions.ExportProfile"
+        },
+        {
+          "old": "RtfHtmlExportOptions.SharedProfile",
+          "new": "RtfHtmlExportOptions.ExportProfile"
+        },
+        {
+          "old": "HtmlRtfExportOptions.FailOnLoss",
+          "new": "HtmlRtfExportOptions.LossPolicy"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "string html = document.ToHtml(new RtfHtmlExportOptions { FragmentOnly = true, EmbedImagesAsDataUri = true });",
+        "after": "string html = document.ToHtml(new RtfHtmlExportOptions {\n    DocumentOutput = { Shell = OfficeHtmlShell.Fragment },\n    ImageExportMode = OfficeImageExportMode.Embedded\n});"
+      }
+    },
+    {
+      "id": "pdf-html-options",
+      "title": "PDF to HTML options",
+      "action": "change",
+      "old": [
+        "PdfHtmlExportOptions.CreateSemanticProfile",
+        "PdfHtmlExportOptions.IncludeImagePlaceholders",
+        "PdfHtmlExportSummary.Theme",
+        "PdfHtmlImageExportMode.EmbeddedDataUri",
+        "PdfHtmlImageExportMode.PlaceholderOnly"
+      ],
+      "new": [
+        "PdfHtmlExportOptions.Style",
+        "PdfHtmlExportOptions.Theme"
+      ],
+      "replacement": "- `ImageExportMode` takes `OfficeImageExportMode`: `Auto` (the default) and `Embedded` embed images, `Placeholder` marks them, and `None` leaves them out, which replaces `IncludeImagePlaceholders = false`.\n- The look is `Style` on `PdfHtmlExportOptions`, with `Theme` for an `OfficeTheme`; `PdfHtmlExportSummary.Theme` is `Style`.\n- `DocumentOutput.Title` replaces the title stored in the PDF. Use `TitleFallback` for a title that applies only when the PDF has none.\n- `CreateSemanticProfile(theme)` → `new PdfHtmlExportOptions { Style = theme }`. `CreatePositionedReviewProfile()` stays.",
+      "renames": [
+        {
+          "old": "PdfHtmlImageExportMode.EmbeddedDataUri",
+          "new": "OfficeImageExportMode.Embedded"
+        },
+        {
+          "old": "PdfHtmlImageExportMode.PlaceholderOnly",
+          "new": "OfficeImageExportMode.Placeholder"
+        },
+        {
+          "old": "PdfHtmlExportOptions.IncludeImagePlaceholders",
+          "new": "PdfHtmlExportOptions.ImageExportMode"
+        },
+        {
+          "old": "PdfHtmlExportSummary.Theme",
+          "new": "PdfHtmlExportSummary.Style"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var options = PdfHtmlExportOptions.CreateSemanticProfile(OfficeVisualThemeKind.TechnicalDocument);\noptions.ImageExportMode = PdfHtmlImageExportMode.PlaceholderOnly;",
+        "after": "var options = new PdfHtmlExportOptions {\n    Style = OfficeVisualThemeKind.TechnicalDocument,\n    ImageExportMode = OfficeImageExportMode.Placeholder\n};"
+      }
     }
   ]
 }

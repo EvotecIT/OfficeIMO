@@ -11,8 +11,6 @@ using OfficeIMO.Word.Html;
 using OfficeIMO.Pdf;
 
 var output = new OfficeHtmlDocumentOptions {
-    EmitDocumentShell = true,
-    IncludeDefaultStyles = true,
     Title = "Packed API contract",
     Language = "en",
     BodyClass = "packed-consumer",
@@ -44,24 +42,19 @@ _ = new HtmlCapabilityGalleryManifest(
 
 WordHtmlExportOptions word = WordHtmlExportOptions.CreateDocumentRoundTripProfile();
 word.DocumentOutput = output.Clone();
-word.Profile = OfficeHtmlConversionProfile.WordDocumentRoundTrip;
 ExcelHtmlExportOptions excel = new ExcelHtmlExportOptions { ExportProfile = ExcelHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
 excel.DocumentOutput = output.Clone();
-excel.Profile = OfficeHtmlConversionProfile.ExcelVisualReview;
 PowerPointHtmlExportOptions powerPoint = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
 powerPoint.DocumentOutput = output.Clone();
-powerPoint.Profile = OfficeHtmlConversionProfile.PowerPointVisualReview;
 RtfHtmlExportOptions rtf = new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview };
 rtf.DocumentOutput = output.Clone();
-rtf.Profile = OfficeHtmlConversionProfile.RtfPrintReview;
 PdfHtmlExportOptions pdf = PdfHtmlExportOptions.CreatePositionedReviewProfile();
 pdf.DocumentOutput = output.Clone();
 
-if (word.SharedProfile != HtmlConversionProfile.Document ||
-    excel.SharedProfile != HtmlConversionProfile.PositionedReview ||
-    powerPoint.SharedProfile != HtmlConversionProfile.PositionedReview ||
-    rtf.SharedProfile != HtmlConversionProfile.HighFidelityPrint) {
-    throw new InvalidOperationException("The packed adapter profile mappings are inconsistent.");
+if (word.Clone().DocumentOutput.BodyClass != "packed-consumer" || excel.Clone().DocumentOutput.BodyClass != "packed-consumer" ||
+    powerPoint.Clone().DocumentOutput.BodyClass != "packed-consumer" || rtf.Clone().DocumentOutput.BodyClass != "packed-consumer" ||
+    pdf.Clone().DocumentOutput.BodyClass != "packed-consumer") {
+    throw new InvalidOperationException("The packed HTML options do not keep their page settings when copied.");
 }
 
 HtmlTargetCapabilityContract pdfContract = HtmlTargetCapabilityContracts.Get(HtmlConversionTarget.Pdf);
@@ -76,7 +69,7 @@ if (htmlToPdf.Profiles.Contains("PositionedReview", StringComparer.Ordinal) ||
 }
 
 string fragment = OfficeHtmlDocumentShell.WrapBody("<p>fragment</p>", new OfficeHtmlDocumentOptions {
-    EmitDocumentShell = false,
+    Shell = OfficeHtmlShell.Fragment,
     Language = "en",
     NewLine = "\n"
 });

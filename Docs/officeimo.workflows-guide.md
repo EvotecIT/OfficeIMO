@@ -2132,6 +2132,7 @@ Set `ExpectedSourceSha256` to the SHA-256 hex digest of a reviewed snapshot to r
 
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 using OfficeIMO.Workflows;
@@ -2164,6 +2165,7 @@ validation; they are not prerequisites for running these conversions.
 
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Workflows;
 
 var runner = new OfficeWorkflowRunner();
@@ -2648,6 +2650,7 @@ The provenance workflow keeps format logic in its owning package. `OfficeIMO.Wor
 The workflow requires a registered extension and matching structural format. It does not infer ownership for unknown extensions or generic containers. Applications that already own such a format context can call the lower-level `OfficeProvenanceInspector` API directly for signature-based inspection.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Workflows;
 
 var runner = new OfficeWorkflowRunner();

@@ -21,7 +21,7 @@ namespace OfficeIMO.Word.Html {
             WordFootNote? footnote = artifactElement.IsW("footnoteReference") && artifactElement.IsModelElement()
                 ? run.FootNoteForReference(artifactElement)
                 : artifactElement.IsNone ? run.FootNote : null;
-            if (options.ExportFootnotes && footnote != null) {
+            if (options.IncludeFootnotes && footnote != null) {
                 if (IsBlockquoteCiteReference(run.CharacterStyleId)) {
                     return true;
                 }
@@ -50,7 +50,7 @@ namespace OfficeIMO.Word.Html {
             WordEndNote? endnote = artifactElement.IsW("endnoteReference") && artifactElement.IsModelElement()
                 ? run.EndNoteForReference(artifactElement)
                 : artifactElement.IsNone ? run.EndNote : null;
-            if (options.ExportEndnotes && endnote != null) {
+            if (options.IncludeEndnotes && endnote != null) {
                 if (IsBlockquoteCiteReference(run.CharacterStyleId)) {
                     return true;
                 }
@@ -185,7 +185,7 @@ namespace OfficeIMO.Word.Html {
                         foreach (OfficeXmlNode child in children) {
                             foreach (OfficeXmlNode reference in child.IsW("footnoteReference") && child.IsModelElement()
                                 ? new[] { child } : child.ModelDescendants("footnoteReference")) {
-                                if (!options.ExportFootnotes) continue;
+                                if (!options.IncludeFootnotes) continue;
                                 var note = run.FootNoteForReference(reference);
                                 long id = note.ReferenceId ?? 0;
                                 if (footnoteMap.ContainsKey(id)) continue;
@@ -195,7 +195,7 @@ namespace OfficeIMO.Word.Html {
                             }
                             foreach (OfficeXmlNode reference in child.IsW("endnoteReference") && child.IsModelElement()
                                 ? new[] { child } : child.ModelDescendants("endnoteReference")) {
-                                if (!options.ExportEndnotes) continue;
+                                if (!options.IncludeEndnotes) continue;
                                 var note = run.EndNoteForReference(reference);
                                 long id = note.ReferenceId ?? 0;
                                 if (endnoteMap.ContainsKey(id)) continue;
@@ -229,7 +229,7 @@ namespace OfficeIMO.Word.Html {
             List<(int Number, WordFootNote Note)> footnotes,
             WordHtmlExportOptions options,
             CancellationToken cancellationToken, AppendWordParagraphHtml appendParagraph, Action resetParagraphFlow) {
-            if (!options.ExportFootnotes || footnotes.Count == 0) {
+            if (!options.IncludeFootnotes || footnotes.Count == 0) {
                 return;
             }
 
@@ -263,7 +263,7 @@ namespace OfficeIMO.Word.Html {
             List<(int Number, WordEndNote Note)> endnotes,
             WordHtmlExportOptions options,
             CancellationToken cancellationToken, AppendWordParagraphHtml appendParagraph, Action resetParagraphFlow) {
-            if (!options.ExportEndnotes || endnotes.Count == 0) {
+            if (!options.IncludeEndnotes || endnotes.Count == 0) {
                 return;
             }
 

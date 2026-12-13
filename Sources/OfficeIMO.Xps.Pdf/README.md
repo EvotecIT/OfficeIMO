@@ -10,6 +10,7 @@ dotnet add package OfficeIMO.Xps.Pdf
 ```
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Xps;
 
 XpsDocument document = XpsDocument.Load("report.xps");
@@ -19,9 +20,10 @@ OfficeConversionReport report = document.SaveAsPdf("report.pdf");
 `ToPdf(options, out report)` returns the PDF model, `ToPdfAsync` returns it with
 the report, and `SaveAsPdf`/`SaveAsPdfAsync` write a path or a caller-owned
 stream, which stays open. `XpsPdfExportOptions` carries the PDF output settings
-and `FailOnLoss`:
+and `LossPolicy`:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 using var output = File.Create("report.pdf");

@@ -33,7 +33,7 @@ public class RtfHtmlSectionLayoutTests {
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true, FragmentOnly = false, NewLine = "\n" });
+            ImageExportMode = OfficeImageExportMode.Embedded, DocumentOutput = { Shell = OfficeHtmlShell.Document, NewLine = "\n" } });
 
         Assert.Contains("<meta name=\"officeimo-rtf-colors\" content=\"", html, StringComparison.Ordinal);
         Assert.Contains("<meta name=\"officeimo-rtf-document-layout\" content=\"", html, StringComparison.Ordinal);
@@ -117,7 +117,7 @@ public class RtfHtmlSectionLayoutTests {
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true, FragmentOnly = true, NewLine = "\n" });
+            ImageExportMode = OfficeImageExportMode.Embedded, DocumentOutput = { Shell = OfficeHtmlShell.Fragment, NewLine = "\n" } });
 
         Assert.Contains("data-officeimo-rtf-section=\"true\"", html, StringComparison.Ordinal);
         Assert.Contains("data-officeimo-rtf-section-layout=\"", html, StringComparison.Ordinal);

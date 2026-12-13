@@ -15,7 +15,7 @@ namespace OfficeIMO.Examples.Html {
             string docxPath = Path.Combine(folderPath, "Html01_Basics.docx");
             doc.Save(docxPath);
 
-            string roundTrip = doc.ToHtml(new WordHtmlExportOptions { IncludeFontStyles = true, IncludeListStyles = true, IncludeDefaultCss = true });
+            string roundTrip = doc.ToHtml(new WordHtmlExportOptions { IncludeFontStyles = true, IncludeListStyles = true, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.Inline } });
             string htmlOut = Path.Combine(folderPath, "Html01_Basics.roundtrip.html");
             File.WriteAllText(htmlOut, roundTrip);
 

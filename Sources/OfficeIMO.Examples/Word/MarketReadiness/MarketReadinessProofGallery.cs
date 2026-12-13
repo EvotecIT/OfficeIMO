@@ -230,7 +230,7 @@ namespace OfficeIMO.Examples.Word {
                 HtmlWordExportOptions options = HtmlWordExportOptions.UntrustedDefaults;
                 using WordDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(scenario.Value).ToWord(options, out OfficeConversionReport conversion);
                 document.Save(docxPath);
-                File.WriteAllText(roundTripPath, document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = true }), Encoding.UTF8);
+                File.WriteAllText(roundTripPath, document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.Inline } }), Encoding.UTF8);
                 WriteHtmlDiagnostics(diagnosticsPath, conversion.Diagnostics);
             }
 

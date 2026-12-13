@@ -55,7 +55,7 @@ public sealed partial class PowerPointOptionWorkflowTests {
             Assert.Contains("<title>Service review</title>", html, StringComparison.Ordinal);
             Assert.Equal(html, Assert.IsType<string>(output[2].BaseObject));
             var options = Assert.IsType<PowerPointHtmlExportOptions>(output[3].BaseObject);
-            Assert.Same(OfficeTheme.Dark, options.DocumentOutput.DocumentTheme);
+            Assert.Same(OfficeTheme.Dark, options.Theme);
             Assert.Equal(include, options.IncludeTables);
             Assert.Throws<InvalidOperationException>(() => live.Save());
             Assert.Equal(original, File.ReadAllBytes(source));

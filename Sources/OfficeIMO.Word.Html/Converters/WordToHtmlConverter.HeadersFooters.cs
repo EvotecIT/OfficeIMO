@@ -19,7 +19,7 @@ namespace OfficeIMO.Word.Html {
             Action resetParagraphFlow,
             WordHtmlExportOptions options,
             CancellationToken cancellationToken) {
-            if (!options.ExportHeadersAndFooters) {
+            if (!options.IncludeHeadersAndFooters) {
                 return;
             }
 

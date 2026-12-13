@@ -23,8 +23,8 @@ namespace OfficeIMO.Word.Html {
                 IncludeListDefinitions = true,
                 IncludeParagraphClasses = true,
                 IncludeRunClasses = true,
-                ExportComments = true,
-                ExportHeadersAndFooters = true,
+                IncludeComments = true,
+                IncludeHeadersAndFooters = true,
                 IncludeCustomProperties = true,
                 IncludeSectionMetadata = true,
                 FieldPolicy = WordFieldExportPolicy.VisibleResultWithReviewMetadata
@@ -37,8 +37,8 @@ namespace OfficeIMO.Word.Html {
             new WordHtmlExportOptions {
                 ExportProfile = WordHtmlExportProfile.PrintReview,
                 Style = style,
-                ExportComments = true,
-                ExportHeadersAndFooters = true,
+                IncludeComments = true,
+                IncludeHeadersAndFooters = true,
                 IncludeCustomProperties = true,
                 IncludeSectionMetadata = true,
                 FieldPolicy = WordFieldExportPolicy.VisibleResultWithReviewMetadata
@@ -156,25 +156,25 @@ namespace OfficeIMO.Word.Html {
         /// <summary>
         /// When true, footnotes are exported to HTML. Set to false to omit footnotes.
         /// </summary>
-        public bool ExportFootnotes { get; set; } = true;
+        public bool IncludeFootnotes { get; set; } = true;
 
         /// <summary>
         /// When true, endnotes are exported to HTML. Set to false to omit endnotes.
         /// </summary>
-        public bool ExportEndnotes { get; set; } = true;
+        public bool IncludeEndnotes { get; set; } = true;
 
         /// <summary>
         /// When true, Word comments are exported as linked HTML references and a comments section.
         /// Default is false so review metadata is not exposed unless requested.
         /// </summary>
-        public bool ExportComments { get; set; }
+        public bool IncludeComments { get; set; }
 
         /// <summary>
         /// When true, Word section headers and footers are exported as semantic HTML
         /// <c>header</c> and <c>footer</c> regions with section/type metadata.
         /// Default is false to preserve the legacy body-only output.
         /// </summary>
-        public bool ExportHeadersAndFooters { get; set; }
+        public bool IncludeHeadersAndFooters { get; set; }
 
         /// <summary>
         /// When true, custom document properties are exported as typed HTML meta tags.
@@ -258,10 +258,10 @@ namespace OfficeIMO.Word.Html {
                 IncludeRunHighlightStyles = IncludeRunHighlightStyles,
                 IncludeParagraphSpacingStyles = IncludeParagraphSpacingStyles,
                 IncludeParagraphIndentationStyles = IncludeParagraphIndentationStyles,
-                ExportFootnotes = ExportFootnotes,
-                ExportEndnotes = ExportEndnotes,
-                ExportComments = ExportComments,
-                ExportHeadersAndFooters = ExportHeadersAndFooters,
+                IncludeFootnotes = IncludeFootnotes,
+                IncludeEndnotes = IncludeEndnotes,
+                IncludeComments = IncludeComments,
+                IncludeHeadersAndFooters = IncludeHeadersAndFooters,
                 IncludeCustomProperties = IncludeCustomProperties,
                 IncludeSectionMetadata = IncludeSectionMetadata,
                 IncludeTableColumnGroups = IncludeTableColumnGroups,

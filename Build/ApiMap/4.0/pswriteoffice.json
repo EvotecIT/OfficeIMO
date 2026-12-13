@@ -447,6 +447,90 @@
         "before": "New-OfficeWordMarkdownOptions -EnableUnderline -ImageExportMode File",
         "after": "New-OfficeWordMarkdownOptions -IncludeUnderline -ImageExportMode Files"
       }
+    },
+    {
+      "id": "html-option-cmdlets",
+      "title": "HTML option cmdlets",
+      "action": "change",
+      "old": [
+        "New-OfficeExcelHtmlOptions -NoDefaultStyles",
+        "New-OfficePowerPointHtmlOptions -NoDefaultStyles",
+        "New-OfficePowerPointHtmlOptions -NoHeading",
+        "New-OfficePowerPointHtmlOptions -NoSlideHeadings",
+        "New-OfficePdfHtmlOptions -Fragment",
+        "New-OfficePdfHtmlOptions -DocumentTitleFallback",
+        "New-OfficePdfHtmlOptions -MaxEmbeddedImageSize",
+        "New-OfficePdfHtmlOptions -NoImagePlaceholders",
+        "New-OfficeWordHtmlOptions -IncludeFontStyles",
+        "New-OfficeWordHtmlOptions -IncludeListStyles",
+        "New-OfficeWordHtmlOptions -IncludeDefaultCss",
+        "New-OfficeWordHtmlOptions -UseImagePaths",
+        "New-OfficeRtfHtmlOptions -IncludeDefaultCss",
+        "New-OfficeRtfHtmlOptions -UseImagePaths",
+        "New-OfficeHtmlWordOptions -RenderPreAsTable"
+      ],
+      "new": [
+        "-Heading",
+        "-SheetHeadings",
+        "-SlideHeadings",
+        "-Style",
+        "-Shell",
+        "-DefaultStyles",
+        "-StylesheetHref",
+        "-ImageExportMode",
+        "-ImageDirectory",
+        "-NoFontStyles",
+        "-NoListStyles",
+        "-PreformattedTextAsTable"
+      ],
+      "replacement": "The cmdlets follow the new HTML options, and HTML from Excel, PowerPoint, Word and RTF is styled by default.\n\n- `-Style` picks the built-in look, `-Shell Fragment` writes a fragment, and `-DefaultStyles None|Inline|Link|ExternalFile` with `-StylesheetHref` chooses how styles reach the page.\n- `New-OfficePowerPointHtmlOptions`: `-Heading Omit` and `-SlideHeadings Omit` replace the `-No…` switches. `New-OfficeExcelHtmlOptions` has `-Heading` and `-SheetHeadings`.\n- `New-OfficeWordHtmlOptions` and `New-OfficeRtfHtmlOptions`: fonts and list styles are on by default; `-NoFontStyles` and `-NoListStyles` turn them off. `-ImageExportMode Files` writes the image files that `-UseImagePaths` only named.\n- `New-OfficePdfHtmlOptions -TitleFallback` applies only when the PDF has no title; `-Title` replaces the PDF's title.",
+      "renames": [
+        {
+          "old": "-NoDefaultStyles",
+          "new": "-DefaultStyles None"
+        },
+        {
+          "old": "-NoHeading",
+          "new": "-Heading Omit"
+        },
+        {
+          "old": "-NoSlideHeadings",
+          "new": "-SlideHeadings Omit"
+        },
+        {
+          "old": "-Fragment",
+          "new": "-Shell Fragment"
+        },
+        {
+          "old": "-DocumentTitleFallback",
+          "new": "-TitleFallback"
+        },
+        {
+          "old": "-MaxEmbeddedImageSize",
+          "new": "-MaxEmbeddedImageBytes"
+        },
+        {
+          "old": "-NoImagePlaceholders",
+          "new": "-ImageExportMode None"
+        },
+        {
+          "old": "-IncludeDefaultCss",
+          "new": "-DefaultStyles Inline"
+        },
+        {
+          "old": "-UseImagePaths",
+          "new": "-ImageExportMode Files"
+        },
+        {
+          "old": "-RenderPreAsTable",
+          "new": "-PreformattedTextAsTable"
+        }
+      ],
+      "example": {
+        "language": "powershell",
+        "before": "New-OfficeWordHtmlOptions -IncludeFontStyles -IncludeDefaultCss -UseImagePaths",
+        "after": "New-OfficeWordHtmlOptions -ImageExportMode Files"
+      }
     }
   ]
 }

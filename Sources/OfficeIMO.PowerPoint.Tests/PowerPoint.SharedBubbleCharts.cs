@@ -330,7 +330,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("Hidden Portfolio", svg, StringComparison.Ordinal);
 
             string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-                Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+                ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
             });
             Assert.Contains("data-officeimo-show-in-legend=\"false\"", html,
                 StringComparison.Ordinal);
@@ -780,7 +780,7 @@ namespace OfficeIMO.Tests {
                 diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
 
             string htmlResult = presentation.ToHtml(new PowerPointHtmlExportOptions {
-                Profile = OfficeHtmlConversionProfile.PowerPointVisualReview
+                ExportProfile = PowerPointHtmlExportProfile.VisualReview
             }, out OfficeConversionReport htmlResultReport);
             string html = htmlResult;
             PdfDocumentConversionResult pdfResult = presentation.ConvertToPdfWithEvidence();

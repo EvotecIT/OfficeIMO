@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
             var comment = Assert.Single(doc.Comments);
             comment.AddReply("Alex Roe", "AR", "Reply note");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportComments = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeComments = true });
 
             Assert.Contains("href=\"#comment1\"", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("id=\"commentref1\"", html, StringComparison.OrdinalIgnoreCase);
@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
             paragraph.GetRuns().ElementAt(1).Remove();
             Assert.Equal(2, doc.Comments.Count);
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportComments = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeComments = true });
 
             Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "id=\"commentref1\"").Cast<System.Text.RegularExpressions.Match>());
             Assert.DoesNotContain("commentref2", html, StringComparison.OrdinalIgnoreCase);
@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests {
 
             stream.Position = 0;
             using var doc = WordDocument.Load(stream);
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportComments = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeComments = true });
 
             Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "id=\"commentref1\"").Cast<System.Text.RegularExpressions.Match>());
             Assert.DoesNotContain("commentref2", html, StringComparison.OrdinalIgnoreCase);
@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests {
             var comment = Assert.Single(doc.Comments);
             comment.AddReply("Alex Roe", "AR", "Reply note");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportComments = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeComments = true });
 
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests {
             var reply = comment.AddReply("Alex Roe", "AR", "Reply note");
             reply.DateTime = replyDate;
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportComments = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeComments = true });
 
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
@@ -160,7 +160,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("HR", loadedComment.Initials);
             Assert.Equal("reviewer note", loadedComment.Text);
 
-            string roundTrip = loaded.ToHtml(new WordHtmlExportOptions { ExportComments = true });
+            string roundTrip = loaded.ToHtml(new WordHtmlExportOptions { IncludeComments = true });
             Assert.Contains("class=\"comments\"", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("data-author=\"HTML Reviewer\"", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("data-initials=\"HR\"", roundTrip, StringComparison.OrdinalIgnoreCase);

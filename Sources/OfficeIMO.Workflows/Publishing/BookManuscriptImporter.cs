@@ -29,8 +29,8 @@ public static partial class BookManuscriptImporter {
         wordOptions.DocumentOutput.Language = options.Language;
         wordOptions.MaxEmbeddedImageBytes = options.MaxResourceBytes;
         wordOptions.MaxTotalEmbeddedImageBytes = options.MaxTotalResourceBytes;
-        wordOptions.ExportFootnotes = true;
-        wordOptions.ExportEndnotes = true;
+        wordOptions.IncludeFootnotes = true;
+        wordOptions.IncludeEndnotes = true;
         HtmlTextConversionResult html = document.ConvertToHtmlWithEvidence(wordOptions);
         cancellationToken.ThrowIfCancellationRequested();
         HtmlConversionDocument manuscript = HtmlConversionDocument.Parse(html.Value, htmlOptions, cancellationToken);

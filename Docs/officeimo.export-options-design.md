@@ -58,7 +58,7 @@ rather than on each format's options.
 | Generated per-part headings | `<Part>Headings` (`OfficeHeadingMode`): `SheetHeadings`, `SlideHeadings`, `ChapterHeadings` | per format | `IncludeSheetHeadings`, `IncludeSlideHeadings`, `IncludeChapterTitle`, `IncludeSourceTitles` |
 | Source metadata carried into the output | `Metadata` (`OfficeMetadataMode`: `Include` = 0, `Omit` = 1) | per format | `IncludeMetadata`; one meaning: copy source properties where the target has a place for them |
 | Built-in stylesheet | `DefaultStyles` (`OfficeHtmlStyleDelivery`: `Inline` = 0, `None` = 1, `Link` = 2, `ExternalFile` = 3) with `StylesheetHref` for `Link`; `ExternalFile` writes the generated stylesheet beside a path save and links it | HTML group | `IncludeDefaultStyles`, `IncludeDefaultCss`, Markdown `CssDelivery`/`CssHref`/`IncludeCssInFragment`, `ApplyDefaultTheme` (where it means the built-in CSS) |
-| Stylesheet preset | `Style` (`OfficeHtmlStyle`; `MarkdownHtmlStyle` for Markdown) | each format's HTML options, beside the group | `Theme` of type `OfficeVisualThemeKind` |
+| Stylesheet preset | `Style` (`OfficeVisualThemeKind`; `MarkdownHtmlStyle` for Markdown) | each format's HTML options, beside the group | `Theme` of type `OfficeVisualThemeKind` |
 | Palette and typography | `Theme` (`OfficeTheme?`; `MarkdownVisualTheme` for Markdown) | each format's HTML options, beside the group; flat elsewhere | `DocumentTheme` |
 | Body CSS class | `BodyClass` (string) | HTML group | Markdown's own `BodyClass` |
 | Output language (BCP 47) | `Language` (string?) | HTML group; `PdfCreateOptions.Language` | unchanged |
@@ -122,14 +122,15 @@ rather than on each format's options.
 | `OfficeImageExportOptions` (base type) | raster and SVG output: format, scale, limits, `Fonts`, `Progress` | `OfficeIMO.Core` (unchanged) | Excel, PowerPoint, Word, Visio, OneNote, PDF page images, HTML rendering |
 | `OfficeImageExportMode` (enum) | `Embedded`, `Files`, `Placeholder`, `None` | new in `OfficeIMO.Core` | every exporter that can embed or link images |
 
-`OfficeVisualThemeKind` becomes `OfficeHtmlStyle` (values unchanged: `Plain`,
-`WordLike`, `TechnicalDocument`, `GitHubLike`, `Compact`, `Report`), since it
-chooses a stylesheet rather than a theme.
+`Style` keeps the type `OfficeVisualThemeKind` (`Plain`, `WordLike`,
+`TechnicalDocument`, `GitHubLike`, `Compact`, `Report`). Diagrams, PDF styles and
+the image renderer use the same presets, so a name that mentions HTML would be
+wrong for them.
 
 `Style` and `Theme` are not group members. Their types differ by format, and
 `OfficeIMO.Core` can't reference `MarkdownHtmlStyle` or `MarkdownVisualTheme`,
 so each format's HTML options declare both next to `DocumentOutput`: Excel,
-PowerPoint, Word, PDF, RTF and the other Office exporters with `OfficeHtmlStyle`
+PowerPoint, Word, PDF, RTF and the other Office exporters with `OfficeVisualThemeKind`
 and `OfficeTheme?`, Markdown with its own types. Nothing shadows a group member.
 
 ## Defaults that differ, and why
@@ -152,7 +153,7 @@ renames listed after the table.
 
 | Package | Limits | Other | Notes |
 | --- | ---: | ---: | --- |
-| OfficeIMO.Core | 58 | 6 | receives `OfficeHtmlDocumentOptions` and `OfficeImageExportMode`; `OfficeVisualThemeKind` → `OfficeHtmlStyle`; 3 cancellation tokens move to parameters |
+| OfficeIMO.Core | 58 | 6 | receives `OfficeHtmlDocumentOptions` and `OfficeImageExportMode`; 3 cancellation tokens move to parameters |
 | OfficeIMO.Pdf | 40 | 3 | PDF logical table and Markdown HTML/image switches |
 | OfficeIMO.Workflows | 26 | 0 | |
 | OfficeIMO.PowerPoint | 19 | 2 | `AllowLoss`, animation inspection token |
@@ -475,8 +476,10 @@ Each options type must be able to grow later without breaking callers.
 - `OfficeDrawingRasterRenderOptions` becomes internal; drawings render through
   `OfficeImageExportOptions`. `OneNoteMarkdownProjection` becomes internal.
 - `ReaderPdfOptions` keeps one `PdfLoadOptions` and no separate `Password`.
-- Excel and PowerPoint to HTML get one options group per profile (semantic and
-  visual review). Today each profile ignores most of the other's members.
+- Excel and PowerPoint to HTML keep one flat set of options. Most content
+  switches and limits apply to both profiles, and the few that belong to one
+  say so in their documentation, so a group per profile would split settings
+  that callers share.
 - Smaller removals:
   - Word: `ExportFlatOpc`, folded into `Save` with `Format = FlatOpc`.
   - OpenDocument: `OdfDocument.Serialize`, which duplicates `ToBytes`.
@@ -562,9 +565,10 @@ Each item below comes with the exact code location in the review notes.
    separate change if their fields fit.
 5. **The HTML group moves to Core** so `OfficeIMO.Markdown` (no `OfficeIMO.Html`
    reference) can compose it. The property keeps the name `DocumentOutput`.
-6. **Word HTML loses `UseSharedDocumentShell`.** It only exists for pre-4.0
-   output compatibility; Word HTML then uses the shared shell whenever default
-   styles are on, like the other exporters. This changes Word HTML's default CSS.
+6. **Word HTML loses `UseSharedDocumentShell`.** It writes the same page as the
+   other exporters. Its `WordLike` style keeps a stylesheet of its own, because
+   the shared one adds borders and shading to tables whose look comes from the
+   Word document. Every other `Style`, and any `Theme`, uses the shared one.
 7. **`DocumentTitleFallback` (PDF to HTML) becomes `TitleFallback` on the
    HTML group.** `Title` overrides the source title, while the fallback
    applies only when the source has none, so they stay separate settings.
@@ -653,9 +657,8 @@ Each item below comes with the exact code location in the review notes.
      unused: `OfficeOutputOptions` and `OfficeProgress` with the image family
      (`OfficeImageExportOptions` is the first type to derive from the base);
      `OfficeImageExportMode` with the HTML and Markdown families, which are its
-     only consumers; the HTML group's move to Core and the
-     `OfficeVisualThemeKind` rename with the HTML family, which also removes the
-     flat aliases over the group; `OfficeImageSourcePolicy` with the Markdown
+     only consumers; the HTML group's move to Core with the HTML family,
+     which also removes the flat aliases over the group; `OfficeImageSourcePolicy` with the Markdown
      family; `OfficeLimits` constants with the limit renames in each package.
 3. The work is too large for one reviewable PR, so it is split into one PR per
    format family. In order: image and rendering, PDF, HTML, Markdown, native
