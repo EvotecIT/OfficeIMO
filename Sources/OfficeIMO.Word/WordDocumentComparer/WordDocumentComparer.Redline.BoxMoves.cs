@@ -90,6 +90,8 @@ namespace OfficeIMO.Word {
                     if (RestorationAnchor(target.Table).IsNone) BoxedTables.Add(target.Table);
                 }
                 if (RedlineStories.IncludesScope(options, WordComparisonScope.Table)) {
+                    var rows = result.Findings.Where(finding => finding.Scope == WordComparisonScope.TableRow)
+                        .ToLookup(finding => TryParseTableRowLocation(finding.Location, out int table, out _) ? table : -1);
                     foreach (var pair in RedlinePairs(result, WordComparisonScope.Table, sources.Count, targets.Count)) {
                         var original = sources[pair.SourceIndex].Table;
                         var edited = targets[pair.TargetIndex].Table;
@@ -97,11 +99,10 @@ namespace OfficeIMO.Word {
                             if (BoxedTables.Count != 0) TablePairs.Add(pair);
                             if (BoxedTables.Contains(edited)) Add(original, edited);
                         }
-                        // A block wrapper can surround a retained table. Its outer
-                        // table already includes all nested cell paragraphs.
+                        // Nested tables have their own row findings and table index.
                         if (sources[pair.SourceIndex].PartKey == BodyPartKey && targets[pair.TargetIndex].PartKey == BodyPartKey &&
-                            !IsNestedTable(original) && !IsNestedTable(edited) && !HasAncestorW(edited, "txbxContent")) {
-                            PairRetainedCells(original, edited);
+                            !HasAncestorW(edited, "txbxContent")) {
+                            PairRetainedCells(original, edited, rows[pair.TargetIndex]);
                         }
                     }
                 }
@@ -118,15 +119,21 @@ namespace OfficeIMO.Word {
 
             // The paragraph matcher excludes cells. Keep the corresponding
             // paragraph for range endpoints and pictures in unchanged cells.
-            private void PairRetainedCells(OfficeXmlNode original, OfficeXmlNode edited) {
-                var paragraphs = original.DescendantElements(W, "p").ToList();
-                var retained = edited.DescendantElements(W, "p").ToList();
-                if (paragraphs.Count != retained.Count) return;
-                for (int i = 0; i < paragraphs.Count; i++) {
-                    var paragraph = paragraphs[i];
-                    if (paragraph.InnerText == retained[i].InnerText && (HasPictures(paragraph) || paragraph.Children().ToList().Any(node =>
-                        IsPermission(node) || IsCommentMarker(node) || node.Is(W, "bookmarkStart") || node.Is(W, "bookmarkEnd")))) {
-                        KeptCells[paragraph] = retained[i];
+            private void PairRetainedCells(OfficeXmlNode original, OfficeXmlNode edited, IEnumerable<WordComparisonFinding> rows) {
+                var sourceRows = TableRows(original);
+                var targetRows = TableRows(edited);
+                foreach (var row in RedlinePairs(rows, sourceRows.Count, targetRows.Count)) {
+                    var cells = RowCells(sourceRows[row.SourceIndex]);
+                    var retained = RowCells(targetRows[row.TargetIndex]);
+                    for (int i = 0; i < Math.Min(cells.Count, retained.Count); i++) {
+                        var paragraphs = BlocksIn(cells[i], "p").ToList();
+                        if (!paragraphs.Any(p => HasPictures(p) || p.Children().ToList().Any(node =>
+                            IsPermission(node) || IsCommentMarker(node) || node.Is(W, "bookmarkStart") || node.Is(W, "bookmarkEnd")))) continue;
+                        var targets = BlocksIn(retained[i], "p").ToList();
+                        foreach (var match in FindMatchingIndexes(paragraphs.Select(GetParagraphText).ToList(),
+                            targets.Select(GetParagraphText).ToList(), StringComparer.Ordinal)) {
+                            KeptCells[paragraphs[match.SourceIndex]] = targets[match.TargetIndex];
+                        }
                     }
                 }
             }

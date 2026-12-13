@@ -17,6 +17,9 @@ namespace OfficeIMO.Tests {
                 yield return new object[] { "body", "wrapper", wrapper };
                 yield return new object[] { "body", "bookmark", wrapper };
             }
+            foreach (string extent in new[] { "keptCellRow", "keptCellTab", "keptCellBreak" }) {
+                yield return new object[] { "cell", "picture", extent };
+            }
             yield return new object[] { "cell", "picture", "keptCellMiddle" };
             yield return new object[] { "cell", "picture", "keptCellHeading" };
             foreach (string location in new[] { "cell", "nested" }) {
@@ -91,6 +94,9 @@ namespace OfficeIMO.Tests {
                     var picture = first.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Single();
                     picture.Remove();
                     var runWithPicture = new Run(picture);
+                    if (edited && extent == "keptCellRow") block.Append(new TableRow(new TableCell(new Paragraph(new Run(new Text("Extra row"))))));
+                    if (extent == "keptCellTab") first.Append(new Run(new TabChar()));
+                    if (extent == "keptCellBreak") first.Append(new Run(new Break()));
                     if (extent == "mergedRun") {
                         first.RemoveAllChildren<Run>();
                         first.Append(new Run(new RunProperties(new Bold()), new Text(edited ? "BeforeAfter" : "Before")));
@@ -102,6 +108,7 @@ namespace OfficeIMO.Tests {
                     } else if (extent == "keptCellReplacement") first.Elements<Run>().First().InsertBeforeSelf(runWithPicture);
                     else first.Append(runWithPicture);
                     if (!edited && extent == "mergedRun") first.Append(new Run(new RunProperties(new Bold()), new Text("After")));
+                    if (extent is "keptCellTab" or "keptCellBreak") first.Append(new Run(new Text("After")));
                     if (extent == "keptCellMiddle") first.Append(new Run(new Text("City")));
                     continue;
                 }
@@ -309,6 +316,16 @@ namespace OfficeIMO.Tests {
                         break;
                     case "picture":
                         var blip = Assert.Single(body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+                        if (extent == "keptCellRow") {
+                            Assert.Equal(accept ? new[] { "Address", "Extra row" } : new[] { "Address" },
+                                body.Elements<Table>().Single().Elements<TableRow>().Select(r => r.InnerText));
+                        }
+                        if (extent is "keptCellTab" or "keptCellBreak") {
+                            string separator = extent == "keptCellTab" ? "tab" : "br";
+                            Assert.Equal(accept ? new[] { "Address", separator, "After" } : new[] { "Address", separator, "drawing", "After" },
+                                text.Ancestors<Paragraph>().First().Descendants().Where(n => n.LocalName is "t" or "tab" or "br" or "drawing")
+                                    .Select(n => n is Text t ? t.Text : n.LocalName));
+                        }
                         if (retainedText && accept) Assert.Empty(blip.Ancestors<TableCell>());
                         else Assert.Equal(text.Parent!.Parent, blip.Ancestors<Paragraph>().First());
                         if (retainedText && !accept) {

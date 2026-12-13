@@ -94,13 +94,16 @@ namespace OfficeIMO.Word {
             }
         }
 
-        // Table and picture comparisons pair in order after skipping insertions
+        // Table, row and picture comparisons pair in order after skipping insertions
         // and deletions. Unchanged pairs have no finding of their own.
         private static IEnumerable<MatchedIndexPair> RedlinePairs(WordComparisonResult result, WordComparisonScope scope,
-            int sourceCount, int targetCount) {
+            int sourceCount, int targetCount) =>
+            RedlinePairs(result.Findings.Where(item => item.Scope == scope), sourceCount, targetCount);
+
+        private static IEnumerable<MatchedIndexPair> RedlinePairs(IEnumerable<WordComparisonFinding> findings, int sourceCount, int targetCount) {
             var deleted = new HashSet<int>();
             var inserted = new HashSet<int>();
-            foreach (var finding in result.Findings.Where(item => item.Scope == scope)) {
+            foreach (var finding in findings) {
                 if (finding.ChangeKind == WordComparisonChangeKind.Deleted && finding.SourceIndex is int oldIndex) deleted.Add(oldIndex);
                 if (finding.ChangeKind == WordComparisonChangeKind.Inserted && finding.TargetIndex is int newIndex) inserted.Add(newIndex);
             }
