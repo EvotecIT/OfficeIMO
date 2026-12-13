@@ -1,0 +1,109 @@
+using OfficeIMO.Word.OpenXml;
+
+namespace OfficeIMO.Word {
+    public static partial class WordDocumentComparer {
+        // The insertion owns the whole drawing. Collect the source blocks before any
+        // are restored, including the cell paragraphs that the text matcher skips.
+        private sealed class BoxMoves {
+            internal HashSet<OfficeXmlNode> Runs { get; } = new();
+            internal HashSet<OfficeXmlNode> Paragraphs { get; } = new();
+            internal HashSet<OfficeXmlNode> BoxedTables { get; } = new();
+            internal Dictionary<OfficeXmlNode, OfficeXmlNode> KeptCells { get; } = new();
+            internal List<MatchedIndexPair> TablePairs { get; } = new();
+            internal Dictionary<string, string> Permissions { get; } = new(StringComparer.Ordinal);
+            private readonly List<OfficeXmlNode> _originals = new();
+            private readonly HashSet<OfficeXmlNode> _boxes = new();
+            private HashSet<string> _bookmarks = new();
+            private HashSet<string>? _comments;
+
+            internal void Add(OfficeXmlNode original, OfficeXmlNode edited) {
+                _originals.Add(original);
+                _boxes.Add(AncestorW(edited, "txbxContent"));
+                if (original.Is(W, "p")) Paragraphs.Add(original);
+                else Paragraphs.UnionWith(original.DescendantElements(W, "p"));
+            }
+
+            internal void Prepare(IReadOnlyList<RedlineTableEntry> sources, IReadOnlyList<RedlineTableEntry> targets,
+                WordComparisonResult result, WordComparisonOptions options, RedlineStories stories,
+                Func<OfficeXmlNode, bool> sharesMark, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
+                foreach (var target in targets) {
+                    if (InsertedBoxHolder(target.Table, Runs).Exists) BoxedTables.Add(target.Table);
+                }
+                if (RedlineStories.IncludesScope(options, WordComparisonScope.Table)) {
+                    foreach (var pair in RedlinePairs(result, WordComparisonScope.Table, sources.Count, targets.Count)) {
+                        var original = sources[pair.SourceIndex].Table;
+                        if (!original.Parent.Is(W, "body")) continue;
+                        var edited = targets[pair.TargetIndex].Table;
+                        if (BoxedTables.Count != 0) TablePairs.Add(pair);
+                        if (BoxedTables.Contains(edited)) Add(original, edited);
+                        else if (edited.Parent.Is(W, "body")) PairRetainedEndpoints(original, edited);
+                    }
+                }
+                if (_originals.Count == 0) return;
+                // Either edited endpoint can be in an unmatched paragraph, even
+                // outside a table. Search the complete target stories once.
+                var boxes = _boxes.ToList();
+                _bookmarks = PrepareBoxBookmarks(_originals, boxes, sharesMark);
+                _comments = CommentStateFor(stories.Target.Main)?.PrepareBoxComments(_originals, boxes);
+                stories.ReleaseBoxNotes(boxes);
+                PreparePermissions(stories.Target.Main);
+                RestoreOutsideMarkers(targetForSourceParagraph, options);
+            }
+
+            // The paragraph matcher excludes cells. A range can leave the moved
+            // block and end in an unchanged table, including a nested cell.
+            private void PairRetainedEndpoints(OfficeXmlNode original, OfficeXmlNode edited) {
+                var paragraphs = original.DescendantElements(W, "p").ToList();
+                var retained = edited.DescendantElements(W, "p").ToList();
+                if (paragraphs.Count != retained.Count) return;
+                for (int i = 0; i < paragraphs.Count; i++) {
+                    var paragraph = paragraphs[i];
+                    if (paragraph.InnerText == retained[i].InnerText && paragraph.Children().ToList().Any(node =>
+                        IsPermission(node) || IsCommentMarker(node) || node.Is(W, "bookmarkStart") || node.Is(W, "bookmarkEnd"))) {
+                        KeptCells[paragraph] = retained[i];
+                    }
+                }
+            }
+
+            private void PreparePermissions(WordPartView? target) {
+                var markers = BoxMarkers(_originals, "permStart", "permEnd");
+                if (markers.Count == 0 || target == null) return;
+                int next = 0;
+                foreach (var marker in target.Root.DescendantElements(W, "permStart")) {
+                    if (int.TryParse(marker.Attribute(W, "id"), out int id) && id >= next) next = id + 1;
+                }
+                foreach (var marker in markers) {
+                    if (marker.Attribute(W, "id") is { } id && !Permissions.ContainsKey(id)) {
+                        Permissions[id] = (next++).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                }
+            }
+
+            // The other end can be in a retained paragraph. It belongs to the
+            // rejected range only, just like the markers in the restored copy.
+            private void RestoreOutsideMarkers(Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph, WordComparisonOptions options) {
+                if ((_comments == null || _comments.Count == 0) && Permissions.Count == 0) return;
+                foreach (var paragraph in _originals[0].Parent.Children(W, "p").ToList().Concat(KeptCells.Keys)) {
+                    if (Paragraphs.Contains(paragraph)) continue;
+                    var target = targetForSourceParagraph(paragraph);
+                    if (!target.Exists) continue;
+                    if (_comments?.Count > 0 && HasCommentMarkers(paragraph)) CarryParagraphComments(paragraph, target);
+                    foreach (var marker in paragraph.Children().ToList()) {
+                        if (!IsPermission(marker) || marker.Attribute(W, "id") is not { } id ||
+                            !Permissions.TryGetValue(id, out var mapped)) continue;
+                        var copy = ImportWordDiffElement(target, marker);
+                        copy.SetAttribute(W, "id", mapped);
+                        if (marker.Is(W, "permStart")) target.InsertBefore(copy, target.Children().ToList().FirstOrDefault(n => !n.Is(W, "pPr")));
+                        else target.Append(copy);
+                    }
+                    TrackMarkers(target, options);
+                }
+            }
+
+            internal void TrackMarkers(OfficeXmlNode paragraph, WordComparisonOptions options) =>
+                TrackRestoredBoxMarkers(paragraph, _bookmarks, _comments, Permissions, options);
+        }
+
+        private static bool IsPermission(OfficeXmlNode marker) => marker.Is(W, "permStart") || marker.Is(W, "permEnd");
+    }
+}

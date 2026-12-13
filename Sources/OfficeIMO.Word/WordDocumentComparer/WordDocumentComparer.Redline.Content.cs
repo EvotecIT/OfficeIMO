@@ -79,15 +79,17 @@ namespace OfficeIMO.Word {
             WordPartView? sourcePart = WordPackageView.OwnedPartContaining(sourceContext);
             WordPartView? targetPart = WordPackageView.OwnedPartContaining(context);
             var holder = context.CreateElement(W, "p");
+            var boxes = RedlineStories.Active?.Boxes;
+            bool moved = boxes?.Paragraphs.Contains(sourceContext) == true;
             foreach (OfficeXmlNode child in sourceNodes) {
-                if (child.NamespaceId == W && DeletedCopyDroppedElements.Contains(child.LocalName) &&
+                if (child.NamespaceId == W && DeletedCopyDroppedElements.Contains(child.LocalName) && !(moved && IsPermission(child)) &&
                     child.LocalName is not ("bookmarkStart" or "bookmarkEnd" or "commentRangeStart" or "commentRangeEnd")) {
                     continue;
                 }
                 holder.Append(ImportWordDiffElement(holder, child));
             }
 
-            PrepareDeletedCopy(holder, sourcePart, targetPart, deletedText: revisionName == "del", RedlineStories.Active, keepPictures);
+            PrepareDeletedCopy(holder, sourcePart, targetPart, deletedText: revisionName == "del", RedlineStories.Active, keepPictures, moved ? boxes?.Permissions : null);
             WrapTrackedContent(holder, revisionName, options, date);
             // A kept text box holds deleted text too: Word can't open deleted text outside a revision, so its paragraphs'
             // runs are wrapped as well.
@@ -113,7 +115,7 @@ namespace OfficeIMO.Word {
 
         private const string CustomXmlPropertiesNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/customXml";
 
-        private static void PrepareDeletedCopy(OfficeXmlNode holder, WordPartView? sourcePart, WordPartView? targetPart, bool deletedText, RedlineStories? stories, bool keepPictures = false) {
+        private static void PrepareDeletedCopy(OfficeXmlNode holder, WordPartView? sourcePart, WordPartView? targetPart, bool deletedText, RedlineStories? stories, bool keepPictures, Dictionary<string, string>? permissions) {
             ExpandSimpleFields(holder);
             foreach (OfficeXmlNode element in holder.DescendantElements(excludeUnknownContent: false).ToArray()) {
                 // The holder is detached, so check that the element is still in it rather than attached to a part.
@@ -123,6 +125,11 @@ namespace OfficeIMO.Word {
                     continue;
                 }
                 if (IsCommentMarker(element) && CarryCommentMarker(element, targetPart)) continue;
+                if (permissions != null && IsPermission(element) && element.Attribute(W, "id") is { } sourceId &&
+                    permissions.TryGetValue(sourceId, out var mapped)) {
+                    element.SetAttribute(W, "id", mapped);
+                    continue;
+                }
                 if (element.NamespaceId == W && DeletedCopyDroppedElements.Contains(element.LocalName)) {
                     element.Remove();
                 } else if (element.Parent.Is(W, "sdtPr") && DeletedCopyDroppedControlProperties.Contains(element.LocalName) &&
@@ -251,7 +258,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         private static void KeepOnlyTrackedContent(OfficeXmlNode container, string revisionName) {
             foreach (OfficeXmlNode child in container.Children().ToList()) {
-                if (child.Is(W, revisionName) || child.Is(W, "bookmarkStart") || child.Is(W, "bookmarkEnd") ||
+                if (child.Is(W, revisionName) || IsPermission(child) || child.Is(W, "bookmarkStart") || child.Is(W, "bookmarkEnd") ||
                     child.Is(W, "commentRangeStart") || child.Is(W, "commentRangeEnd") || IsCommentReferenceRun(child)) {
                     continue;
                 }
@@ -357,7 +364,8 @@ namespace OfficeIMO.Word {
                 }
 
                 OfficeXmlNode targetLink = targetHyperlinks[targetIndex];
-                if (!targetLink.IsAttached || IsTrackedAlready(targetLink)) {
+                if (!targetLink.IsAttached || IsTrackedAlready(targetLink) ||
+                    RedlineStories.Active is { } stories && InsertedBoxHolder(targetLink, stories.Boxes.Runs).Exists) {
                     if (targetLink.IsAttached) tracked.Add(finding);
                     continue;
                 }

@@ -315,8 +315,9 @@ namespace OfficeIMO.Word {
                 foreach (var paragraph in boxed) ReleaseCarriedMarkers(paragraph);
                 var retained = new HashSet<string>(StringComparer.Ordinal);
                 var targets = BoxMarkers(boxed, "commentReference");
-                foreach (var marker in BoxMarkers(originals, "commentReference")) {
-                    if (marker.Attribute(W, "id") is not { } sourceId || !_sourceComments.TryGetValue(sourceId, out var comment)) continue;
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var marker in BoxMarkers(originals, "commentRangeStart", "commentRangeEnd", "commentReference")) {
+                    if (marker.Attribute(W, "id") is not { } sourceId || !seen.Add(sourceId) || !_sourceComments.TryGetValue(sourceId, out var comment)) continue;
                     string signature = Signature(comment);
                     foreach (var reference in targets) {
                         if (reference.Attribute(W, "id") is not { } id || !_targetComments.TryGetValue(id, out var other) ||

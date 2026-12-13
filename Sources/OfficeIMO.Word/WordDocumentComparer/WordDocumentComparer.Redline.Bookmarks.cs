@@ -36,7 +36,7 @@ namespace OfficeIMO.Word {
 
         // A range can start and end in different paragraphs. Match names across
         // the group, pairing each side's endpoints by that document's own ids.
-        private static HashSet<string> PrepareBoxBookmarks(List<OfficeXmlNode> originals, List<OfficeXmlNode> boxed, bool reuseMark) {
+        private static HashSet<string> PrepareBoxBookmarks(List<OfficeXmlNode> originals, List<OfficeXmlNode> boxed, Func<OfficeXmlNode, bool> sharesMark) {
             var deletedIds = new HashSet<string>(StringComparer.Ordinal);
             var movedMarkers = BoxMarkers(originals, "bookmarkStart", "bookmarkEnd");
             if (movedMarkers.Count == 0 || WordPackageView.OwnedPartContaining(originals[0]) is not { } sourcePart ||
@@ -57,7 +57,8 @@ namespace OfficeIMO.Word {
 
                 // Only a whole-paragraph range on a shared mark can surround both alternatives.
                 // A carried range has no independent target copy either.
-                bool shared = reuseMark && originals.Count == 1 && CoversParagraph(original, originalEnd) && CoversParagraph(start, end);
+                bool shared = sharesMark(original.Parent) && CoversParagraph(original, originalEnd) && CoversParagraph(start, end) &&
+                    start.Parent.Parent.Is(W, "txbxContent") && start.Parent.Parent.Children().ToList().Count == 1;
                 if (shared || state.Carried.ContainsKey(id)) {
                     start.RemoveKeepingLeadingMarkup();
                     end.RemoveKeepingLeadingMarkup();
@@ -82,15 +83,17 @@ namespace OfficeIMO.Word {
         private static List<OfficeXmlNode> BoxMarkers(List<OfficeXmlNode> blocks, params string[] names) =>
             blocks.SelectMany(block => block.DescendantElements(excludeUnknownContent: false)
                 .Where(node => node.NamespaceId == W && names.Contains(node.LocalName) &&
-                    (block.Is(W, "tbl") || AncestorW(node, "p") == block))).ToList();
+                    (!block.Is(W, "p") || AncestorW(node, "p") == block))).ToList();
 
-        private static void TrackRestoredBoxMarkers(OfficeXmlNode paragraph, HashSet<string> bookmarks, HashSet<string>? comments,
+        private static void TrackRestoredBoxMarkers(OfficeXmlNode paragraph, HashSet<string> bookmarks, HashSet<string>? comments, Dictionary<string, string> permissions,
             WordComparisonOptions options) {
-            if (bookmarks.Count == 0 && (comments == null || comments.Count == 0)) return;
+            if (permissions.Count == 0 && bookmarks.Count == 0 && (comments == null || comments.Count == 0)) return;
             foreach (var marker in paragraph.DescendantElements(excludeUnknownContent: false).ToList()) {
                 if (marker.Attribute(W, "id") is not { } id || AncestorW(marker, "p") != paragraph) continue;
                 if (marker.Is(W, "bookmarkStart") || marker.Is(W, "bookmarkEnd")) {
                     if (!bookmarks.Contains(id)) continue;
+                } else if (IsPermission(marker)) {
+                    if (!permissions.ContainsValue(id)) continue;
                 } else if (!IsCommentMarker(marker) || comments?.Contains(id) != true) continue;
                 var node = marker.Is(W, "commentReference") ? marker.Parent : marker;
                 if (IsInRevision(node, paragraph)) continue;

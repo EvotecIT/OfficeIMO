@@ -4,7 +4,7 @@ namespace OfficeIMO.Word {
     public static partial class WordDocumentComparer {
         private static void ApplyTableFindings(IReadOnlyList<RedlineTableEntry> sourceTables, IReadOnlyList<RedlineTableEntry> targetTables,
             HashSet<OfficeXmlNode> trackedRows, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options,
-            Func<OfficeXmlNode, OfficeXmlNode>? targetForSourceParagraph, HashSet<OfficeXmlNode> insertedBoxRuns) {
+            Func<OfficeXmlNode, OfficeXmlNode>? targetForSourceParagraph, BoxMoves moves) {
             var allDeletedTables = new HashSet<OfficeXmlNode>();
             var deletedSourceTables = new HashSet<OfficeXmlNode>();
             var insertedTables = new HashSet<OfficeXmlNode>();
@@ -27,23 +27,21 @@ namespace OfficeIMO.Word {
             }
             var paragraphAnchors = new DeletedTableParagraphAnchors(targetForSourceParagraph, allDeletedTables);
             var anchors = targetTables;
-            if (insertedBoxRuns.Count != 0) {
+            if (moves.BoxedTables.Count != 0) {
                 // Keep the original indices for findings. Neither a boxed table nor any
                 // of its nested tables survives rejection to anchor a deleted copy.
-                anchors = targetTables.Where(entry => !InsertedBoxHolder(entry.Table, insertedBoxRuns).Exists).ToList();
+                anchors = targetTables.Where(entry => !moves.BoxedTables.Contains(entry.Table)).ToList();
             }
-            if (anchors.Count != targetTables.Count && RedlineStories.IncludesScope(options, WordComparisonScope.Table)) {
-                var originals = new List<OfficeXmlNode>();
-                var boxed = new List<OfficeXmlNode>();
-                foreach (var pair in RedlinePairs(result, WordComparisonScope.Table, sourceTables.Count, targetTables.Count)) {
+            if (moves.TablePairs.Count != 0) {
+                bool restored = false;
+                foreach (var pair in moves.TablePairs) {
                     var original = sourceTables[pair.SourceIndex].Table;
-                    if (!original.Parent.Is(W, "body")) continue;
                     var edited = targetTables[pair.TargetIndex].Table;
                     if (edited.Parent.Is(W, "body")) {
                         paragraphAnchors.KeptTables[original] = edited;
                         continue;
                     }
-                    var holder = InsertedBoxHolder(edited, insertedBoxRuns);
+                    var holder = InsertedBoxHolder(edited, moves.Runs);
                     if (!holder.Exists) continue;
                     // A standalone table has no paragraph mark to share with its new drawing.
                     // Keep the mark if the holder also restores a paragraph or picture.
@@ -57,18 +55,14 @@ namespace OfficeIMO.Word {
                         }
                         TrackParagraphMark(holder, "ins", options);
                     }
-                    originals.Add(original);
-                    boxed.Add(edited);
+                    restored = true;
                     allDeletedTables.Add(original);
                     if (deletedSourceTables.Add(original)) changes.Add((WordComparisonChangeKind.Deleted, pair.SourceIndex));
                 }
                 static bool IsEmptyRun(OfficeXmlNode child) => child.Is(W, "r") &&
                     child.Children().ToList().All(node => node.Is(W, "rPr") || node.Is(W, "t") && node.InnerText.Length == 0);
 
-                if (originals.Count != 0) {
-                    // A range can cross cells or tables. Deleted rows already control
-                    // the lifetime of the restored markers on acceptance.
-                    PrepareBoxBookmarks(originals, boxed, reuseMark: false);
+                if (restored) {
                     // Ordinary deletions and moves can share the same surviving anchor.
                     changes = changes.OrderBy(change => change.Kind == WordComparisonChangeKind.Deleted ? change.Index : -1).ToList();
                 }

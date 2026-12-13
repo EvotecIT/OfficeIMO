@@ -126,6 +126,14 @@ namespace OfficeIMO.Word {
             foreach (var child in content) {
                 if (shape.Exists && child.Is(W, "bookmarkStart")) {
                     holder.InsertBefore(child, shape);
+                } else if (child.Is(W, "sdt")) {
+                    // The run revisions remove the control's value. Track its
+                    // markup too, so acceptance leaves no empty control.
+                    var start = holder.Append(holder.CreateElement(W, "customXmlDelRangeStart"));
+                    SetRevisionAttributes(start, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+                    holder.Append(child);
+                    holder.Append(holder.CreateElement(W, "customXmlDelRangeEnd")).SetAttribute(W, "id", start.Attribute(W, "id")!);
+                    shape = default;
                 } else {
                     holder.Append(child);
                     if (child.Is(W, "del")) shape = default;

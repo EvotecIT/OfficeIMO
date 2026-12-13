@@ -126,6 +126,8 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
+            // Moving the paragraph or its enclosing table already restores the whole control.
+            if (RedlineStories.Active?.Boxes.Paragraphs.Contains(AncestorW(sourceControls[sourceIndex].ContentControl, "p")) == true) return true;
             if (HasAncestorContentControlRedlineFinding(sourceControls[sourceIndex].ContentControl, sourceControls, deletedSourceIndexes)) {
                 return true;
             }
