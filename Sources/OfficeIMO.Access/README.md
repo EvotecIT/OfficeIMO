@@ -846,7 +846,7 @@ document.Save("directory.accdb");
 
 Use `form.BindMacro(AccessEventKind.Click, document.Macros["Review"], "Done")` to reference a decoded standalone macro on a button. Omit the control name for a form or report event. The macro must belong to the same document. Startup macros, detached objects and opaque definitions are rejected. Use `form.SetEventBinding(AccessEventKind.Click, null, "Done")` to clear the reference. These operations never run the macro.
 
-On an existing Jet 4 or ACE 12 database, replace a supported non-startup macro with 1 to 32 ordered actions. `AccessMacro.Definition.Actions` exposes the same `AccessMacroAction` values in storage order. Saving never runs them.
+Jet 4 and ACE 12 support adding and replacing standalone macros. On ACE 14, use `SetActions` to replace a decoded, single-stream non-startup macro. Supply 1 to 32 ordered actions. `AccessMacro.Definition.Actions` exposes the same `AccessMacroAction` values in storage order. Saving never runs them.
 
 ```csharp
 using var document = AccessDocument.Load("objects-jet4.mdb");

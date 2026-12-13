@@ -26,8 +26,9 @@ namespace OfficeIMO.Access {
             macro.EnsureAttached();
             if (!Macros.Contains(macro) || macro.StoragePath == null || macro.Definition == null ||
                 macro.Name.Equals("AutoExec", StringComparison.OrdinalIgnoreCase) || macro.Name.Equals("AutoKeys", StringComparison.OrdinalIgnoreCase) ||
-                Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
-                throw new NotSupportedException("Choose a supported stand-alone non-startup macro in Jet 4 or ACE 12.");
+                !(Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12 ||
+                    Profile == AccessFormatProfile.Ace14 && macro.Streams.Count == 1 && macro.Streams[0].Path == macro.StoragePath + "Blob"))
+                throw new NotSupportedException("Choose a supported non-startup macro in Jet 4, ACE 12 or single-stream ACE 14.");
             ValidateSourceIdentity(default);
             var options = new OfficeVbaWriteOptions();
             ValidateNativeApplicationMutation(options);

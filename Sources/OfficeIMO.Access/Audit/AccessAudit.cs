@@ -67,11 +67,7 @@ namespace OfficeIMO.Access {
                 references.Add(new AccessAuditReference("vba-module", module.Name, "vba-references", "unresolved", null, null, null));
             }
 
-            foreach (AccessDataMacroInfo macro in document.DataMacros) {
-                cancellationToken.ThrowIfCancellationRequested();
-                objects.Add(new AccessAuditObject("data-macro", macro.CatalogEntry.Name + "." + macro.Event, "decoded",
-                    new[] { new AccessAuditProperty("definitionSha256", DigestText(macro.Xml)) }));
-            }
+            AddDataMacros(document, objects, references, cancellationToken);
 
             AddDiagnostics(diagnostics, document.VbaProject.Diagnostics);
             foreach (AccessDependency dependency in document.Dependencies) {
@@ -176,6 +172,7 @@ namespace OfficeIMO.Access {
                     handlers.TryGetValue(designer, out var declarations);
                     AddDesigner(definition, "designer", designer, kind, properties, references, declarations, cancellationToken);
                 }
+                if (item is AccessMacro { Definition: { } macro }) AddActions(properties, "actions", macro);
                 foreach (var payload in item.CatalogEntry.NativePayloads.OrderBy(value => value.Key, StringComparer.Ordinal)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     Add(properties, "catalogPayloads." + payload.Key + ".sha256", DigestOpaque(payload.Value));
@@ -230,6 +227,11 @@ namespace OfficeIMO.Access {
             foreach (AccessDesignerEvent binding in node.EventBindings.OrderBy(value => value.Name, StringComparer.Ordinal)) {
                 string member = path + ".events." + binding.Name;
                 Add(properties, member + ".sha256", DigestText(binding.Expression));
+                if (binding.Expression.Equals("[Embedded Macro]", StringComparison.OrdinalIgnoreCase) ||
+                    (binding.Kind == AccessEventKind.Click && node.Properties.Any(p => p.NativeCode == 491))) {
+                    AddEmbeddedBinding(node, binding, member, kind, item.Name, properties, references);
+                    continue;
+                }
                 if (binding.Expression.Equals("[Event Procedure]", StringComparison.OrdinalIgnoreCase)) {
                     string status = ProcedureStatus(node, binding.Kind, declarations);
                     Add(properties, member + ".procedureStatus", status);

@@ -430,12 +430,17 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Theory]
-        [InlineData("Application/objects-jet4.mdb")]
-        [InlineData("Application/objects-ace12.accdb")]
-        public void StandaloneActionsPreserveVbaAndRollBackInOrder(string file) {
+        [InlineData("Application/objects-jet4.mdb", "FixtureMacro")]
+        [InlineData("Application/objects-ace12.accdb", "FixtureMacro")]
+        [InlineData("CodeBehind/code-behind-ace12.accdb", "StopHere")]
+        public void StandaloneActionsPreserveVbaAndRollBackInOrder(string file, string name) {
             using var document = AccessDocument.Load(Fixture(file));
-            var macro = document.Macros["FixtureMacro"];
-            var source = document.VbaProject.Modules.Single().Source;
+            var macro = document.Macros[name];
+            var source = document.VbaProject.Modules.Select(m => (m.Name, m.Source)).ToArray();
+            if (document.Profile == AccessFormatProfile.Ace14) {
+                Assert.Throws<NotSupportedException>(() => document.Macros["AutoExec"].SetActions(AccessMacroAction.Beep));
+                Assert.Throws<NotSupportedException>(() => document.Macros.Add("Another", AccessMacroAction.Beep));
+            }
             Assert.Throws<ArgumentException>(() => macro.SetActions(new AccessMacroAction[] { null! }));
             using (document.BeginUpdate()) {
                 macro.SetActions(AccessMacroAction.StopAllMacros);
@@ -446,8 +451,15 @@ namespace OfficeIMO.Access.Tests {
             using var stream = new MemoryStream();
             document.Save(stream);
             using var reopened = AccessDocument.Load(stream);
-            Assert.Equal(new[] { AccessMacroAction.Beep, AccessMacroAction.StopMacro }, reopened.Macros["FixtureMacro"].Definition!.Actions);
-            Assert.Equal(source, reopened.VbaProject.Modules.Single().Source);
+            Assert.Equal(new[] { AccessMacroAction.Beep, AccessMacroAction.StopMacro }, reopened.Macros[name].Definition!.Actions);
+            Assert.Equal(source, reopened.VbaProject.Modules.Select(m => (m.Name, m.Source)));
+            if (document.Profile == AccessFormatProfile.Ace14) {
+                using var original = AccessDocument.Load(Fixture(file));
+                var streams = reopened.ApplicationStreams.ToDictionary(s => s.Path);
+                Assert.Equal(original.ApplicationStreams.Count, streams.Count);
+                foreach (var streamInfo in original.ApplicationStreams.Where(s => s.Path != macro.StoragePath + "Blob"))
+                    Assert.Equal(streamInfo.Payload.GetBytes(), streams[streamInfo.Path].Payload.GetBytes());
+            }
         }
 
         [Theory]
@@ -683,6 +695,13 @@ namespace OfficeIMO.Access.Tests {
             using var document = AccessDocument.Load(input);
             var form = document.Forms["BoundForm1"];
             Assert.Null(Click(form).EmbeddedMacro);
+            var audit = AccessAudit.Inspect(document);
+            var binding = Assert.Single(audit.References, r => r.SourceName == form.Name && r.Kind == "event-binding");
+            Assert.Equal("unresolved", binding.Status);
+            Assert.Equal("embedded-macro", binding.TargetKind);
+            Assert.Null(binding.TargetName);
+            Assert.Contains(audit.Objects.Single(o => o.Kind == "form" && o.Name == form.Name).Properties,
+                p => p.Name == binding.SourceMember + ".embeddedMacro.status" && p.Value == "opaque");
             Assert.Contains(document.AssessSave("copy.mdb").Diagnostics, d =>
                 d.Code == "access.conversion.loss.embedded-macro" && d.ObjectId == form.Id);
             Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Click, null, "Title1"));

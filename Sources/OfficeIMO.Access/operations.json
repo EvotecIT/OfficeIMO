@@ -119,7 +119,7 @@
     {
       "operation": "application.macro.edit",
       "supported": true,
-      "boundary": "Existing standalone non-startup macros in Jet 4 and ACE 12. 1 to 32 ordered Beep, FindNext, ShowAllRecords, StopMacro, StopAllMacros or literal GoToPage, Hourglass and MsgBox actions."
+      "boundary": "Existing standalone non-startup macros in Jet 4, ACE 12 and single-stream ACE 14 layouts. 1 to 32 ordered Beep, FindNext, ShowAllRecords, StopMacro, StopAllMacros or literal GoToPage, Hourglass and MsgBox actions."
     },
     {
       "operation": "application.designer.remove",

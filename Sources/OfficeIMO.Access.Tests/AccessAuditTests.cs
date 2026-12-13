@@ -53,6 +53,60 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void MixedMacroEditsPreserveThemeAndVbaAndIdentifyNestedFieldReads() {
+            string path = Fixture("Designer", "designer-ace12.accdb");
+            using var before = AccessDocument.Load(path);
+            using var app = AccessDocument.Load(path);
+            byte[] Theme(AccessDocument document) =>
+                Assert.Single(Assert.Single(document.Resources).Data!.EnumerateAttachments()).GetEncodedBytes();
+            var originalTheme = Theme(before);
+            var form = app.Forms["BoundForm1"];
+            const string privateText = "Unpublished customer note";
+            using (var update = app.BeginUpdate()) {
+                form.SetClickMacro("Title1", AccessMacroAction.MessageBox(privateText), AccessMacroAction.StopMacro);
+                app.Macros["StopHere"].SetActions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
+                app.Tables["Contacts"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                    AccessDataMacroStatement.IfFields("Id", AccessComparison.Equal, "GroupId",
+                        AccessDataMacroStatement.SetLocalVariableFromField("Customer", "DisplayName"))
+                    .Else(AccessDataMacroStatement.IfNull("GroupId", AccessDataMacroStatement.RaiseError(5101, privateText))));
+                update.Commit();
+            }
+
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var after = AccessDocument.Load(stream);
+            Assert.Equal(originalTheme, Theme(after));
+            Assert.Equal(Assert.Single(before.VbaProject.Modules).Source, Assert.Single(after.VbaProject.Modules).Source);
+            var audit = AccessAudit.Inspect(after);
+            var click = Assert.Single(audit.References, r => r.SourceName == "BoundForm1" && r.Kind == "event-binding");
+            Assert.Equal("resolved", click.Status);
+            Assert.Equal("embedded-macro", click.TargetKind);
+            Assert.Equal(click.SourceMember + ".embeddedMacro", click.TargetName);
+            var designer = Assert.Single(audit.Objects, o => o.Kind == "form" && o.Name == "BoundForm1");
+            var macro = Assert.Single(audit.Objects, o => o.Kind == "macro" && o.Name == "StopHere");
+            Assert.Contains(macro.Properties, p => p.Name == "actions[0].name" && p.Value == "Beep");
+            Assert.Contains(designer.Properties, p => p.Name == click.TargetName + ".actions[0].name" && p.Value == "MsgBox");
+            var fields = audit.References.Where(r => r.Kind == "macro-field").ToDictionary(r => r.SourceMember!, r => r);
+            Assert.Equal(4, fields.Count);
+            Assert.All(fields.Values, r => {
+                Assert.Equal("Contacts.BeforeChange", r.SourceName);
+                Assert.Equal("resolved", r.Status);
+                Assert.Equal("Contacts", r.TargetTable);
+            });
+            Assert.Equal("Id", fields["body[0].field"].TargetName);
+            Assert.Equal("GroupId", fields["body[0].otherField"].TargetName);
+            Assert.Equal("DisplayName", fields["body[0].then[0].value"].TargetName);
+            Assert.Equal("GroupId", fields["body[0].else[0].field"].TargetName);
+            Assert.DoesNotContain(audit.Objects.SelectMany(o => o.Properties), p => p.Value?.Contains(privateText) == true);
+            var changes = AccessAudit.Compare(before, after);
+            var edited = Assert.Single(changes.ObjectChanges, c => c.Kind == "form" && c.Name == "BoundForm1");
+            Assert.Contains(click.TargetName + ".payloads[0].sha256", edited.Properties);
+            Assert.Equal(4, changes.AddedReferences.Count(r => r.Kind == "macro-field"));
+            Assert.DoesNotContain(changes.ObjectChanges, c => c.Kind == "vba-module" || c.Name == "AutoExec");
+        }
+
+        [Fact]
         public void InspectionUsesStableObjectNamesAndLeavesDynamicReferencesUnresolved() {
             string path = Fixture("Application", "objects-ace12.accdb");
             using var before = AccessDocument.Load(path);
