@@ -25,7 +25,40 @@ internal static class SalesApplicationProbe {
             using var loaded = AccessDocument.Load(path);
             Verify(loaded, path, AccessEventKind.Click);
             Edit(loaded, Path.Combine(directory, "Edited" + Path.GetFileName(path)));
+            WritePrintCopies(directory, format);
         }
+    }
+
+    // Build only the print surface. Never copy or strip a database containing code.
+    private static void WritePrintCopies(string directory, AccessFileFormat format) {
+        string output = Directory.CreateDirectory(Path.Combine(directory, "print")).FullName;
+        using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+        DefineData(model);
+        DefineReportQueries(model);
+        using var app = model.BuildApplication();
+        var cover = DefineReports(app);
+        foreach (bool edited in new[] { false, true }) {
+            string name = (edited ? "EditedSales" : "Sales") + (format == AccessFileFormat.Mdb ? ".mdb" : ".accdb");
+            if (edited) {
+                cover.SetCaption("Sales summary");
+                cover.BindTextBox("OrderTally", "PricedCount");
+                if (format == AccessFileFormat.Accdb)
+                    app.Reports["Invoice"].ReplaceEmbeddedImage("InvoiceLogo", LogoImage(true, 2));
+            }
+            string path = Path.Combine(output, name);
+            app.Save(path);
+            VerifyPrintCopy(directory, path, edited);
+        }
+    }
+
+    private static void VerifyPrintCopy(string directory, string path, bool edited) {
+        string name = Path.GetFileName(path);
+        using var copy = AccessDocument.Load(path);
+        if (copy.Forms.Count != 0 || copy.Macros.Count != 0 || copy.DataMacros.Count != 0 ||
+            copy.VbaProject.Modules.Count != 0 || copy.Reports.Count != 4 || copy.Queries.Count != 2 ||
+            copy.Tables.Any(t => t.IsLinked) || AccessAudit.Inspect(copy).References.Any(r => r.Kind == "event-binding"))
+            throw new InvalidDataException($"Unexpected print fixture content in {name}.");
+        VerifyViews(copy, path, edited, Path.Combine(directory, name));
     }
 
     private static void Edit(AccessDocument loaded, string edited) {
@@ -85,6 +118,13 @@ internal static class SalesApplicationProbe {
     internal static void VerifyCompaction(string originals, string compacted) {
         if (Directory.EnumerateFiles(compacted, "*.svg").Any())
             throw new IOException("Supply a fresh compaction output directory.");
+        foreach (string file in new[] { "Sales.mdb", "Sales.accdb", "EditedSales.mdb", "EditedSales.accdb" }) {
+            string path = Path.Combine(compacted, "print", file);
+            using var source = AccessDocument.Load(Path.Combine(originals, "print", file));
+            using var copy = AccessDocument.Load(path);
+            VerifyStreams(source, copy, path);
+            VerifyPrintCopy(originals, path, file.StartsWith("Edited", StringComparison.Ordinal));
+        }
         foreach (string file in new[] { "Sales.mdb", "Sales.accdb" }) {
             string source = Path.Combine(compacted, file);
             string edited = Path.Combine(compacted, "Edited" + file);
@@ -182,16 +222,21 @@ internal static class SalesApplicationProbe {
 
     private static void DefineQueries(AccessDocument model) {
         var orders = model.Tables["Orders"].Columns;
-        var lines = model.Tables["OrderLines"].Columns;
-        var products = model.Tables["Products"].Columns;
         model.Queries.Add("OrderSearch", new AccessSelect(orders["OrderId"], orders["OrderedOn"], orders["Amount"])
             .WhereEqual(orders["CustomerId"], "CustomerKey").OrderBy(orders["OrderId"]));
+        DefineReportQueries(model);
+        model.Queries.Add("OrdersByMonth", new AccessCrosstab(orders["SalesMonth"], orders["OrderStatus"], orders["OrderId"]));
+        model.Queries.Add("ChangeStatus", AccessAction.UpdateWhereEqual(orders["OrderId"], "OrderKey", orders["OrderStatus"], "NewStatus"));
+    }
+
+    private static void DefineReportQueries(AccessDocument model) {
+        var orders = model.Tables["Orders"].Columns;
+        var lines = model.Tables["OrderLines"].Columns;
+        var products = model.Tables["Products"].Columns;
         model.Queries.Add("InvoiceLines", AccessJoin.Inner(lines["ProductId"], products["ProductId"],
             lines["OrderId"], products["Sku"], lines["Units"], lines["UnitPrice"]));
         model.Queries.Add("MonthlyRevenue", AccessTotals.GroupBy(orders["SalesMonth"])
             .Sum(orders["Amount"], "Revenue").Count(orders["OrderId"], "OrderCount").Count(orders["Amount"], "PricedCount"));
-        model.Queries.Add("OrdersByMonth", new AccessCrosstab(orders["SalesMonth"], orders["OrderStatus"], orders["OrderId"]));
-        model.Queries.Add("ChangeStatus", AccessAction.UpdateWhereEqual(orders["OrderId"], "OrderKey", orders["OrderStatus"], "NewStatus"));
     }
 
     private static void DefineDesigners(AccessDocument app) {
@@ -218,6 +263,26 @@ internal static class SalesApplicationProbe {
         if (app.Format == AccessFileFormat.Accdb)
             lineLayout.FormSections(780, 60).EmbeddedImage("LineLogo", LogoImage(false), 100, 30, AccessSection.FormHeader);
         app.Forms.Add("LineEditor", lineLayout);
+        var cover = DefineReports(app);
+        customer.CodeBehind("Option Explicit\r\nPrivate Sub Form_Open(ByRef Cancel As Integer)\r\nEnd Sub\r\n" +
+            "Private Sub CompanyText_BeforeUpdate(ByRef Cancel As Integer)\r\nEnd Sub\r\n" +
+            "Private Sub CityText_AfterUpdate()\r\nEnd Sub\r\n");
+        customer.BindProcedure(AccessEventKind.Open);
+        customer.BindProcedure(AccessEventKind.BeforeUpdate, "CompanyText");
+        customer.BindProcedure(AccessEventKind.AfterUpdate, "CityText");
+        cover.CodeBehind("Private Sub Report_Open(Cancel As Integer)\r\nEnd Sub\r\n");
+        cover.BindProcedure(AccessEventKind.Open);
+        var project = app.GetVbaProject();
+        project.AddModule("SalesConstants", "Public Const VersionNumber As Long = 1\r\n");
+        project.AddModule("SalesItem", "Option Explicit\r\n", OfficeVbaModuleKind.Class);
+        app.SetVbaProject(project);
+    }
+
+    private static AccessDesigner DefineReports(AccessDocument app) {
+        var customers = app.Tables["Customers"].Columns;
+        var orders = app.Tables["Orders"].Columns;
+        var lines = app.Tables["OrderLines"].Columns;
+        var products = app.Tables["Products"].Columns;
         var invoice = new AccessDesign("Invoice", 7200, 500).Bind(app.Queries["InvoiceLines"])
             .GroupBy(lines["OrderId"], 900, 600, AccessGroupKeepTogether.WholeGroup)
             .Label("InvoiceTitle", "Invoice", 100, 0, 1200, 360, AccessSection.GroupHeader)
@@ -244,24 +309,12 @@ internal static class SalesApplicationProbe {
             .OrderBy(customers["Company"]).TextBox("Business", customers["Company"], 100, 0, 3000, 360)
             .TextBox("Location", customers["City"], 3200, 0, 2600, 360)
             .CheckBox("ActiveCustomer", customers["Active"], 6000, 100, 360, 360));
-        customer.CodeBehind("Option Explicit\r\nPrivate Sub Form_Open(ByRef Cancel As Integer)\r\nEnd Sub\r\n" +
-            "Private Sub CompanyText_BeforeUpdate(ByRef Cancel As Integer)\r\nEnd Sub\r\n" +
-            "Private Sub CityText_AfterUpdate()\r\nEnd Sub\r\n");
-        customer.BindProcedure(AccessEventKind.Open);
-        customer.BindProcedure(AccessEventKind.BeforeUpdate, "CompanyText");
-        customer.BindProcedure(AccessEventKind.AfterUpdate, "CityText");
-        var cover = app.Reports.Add("SalesCover", new AccessDesign("Sales overview", 7200, 500)
+        return app.Reports.Add("SalesCover", new AccessDesign("Sales overview", 7200, 500)
             .Bind(app.Queries["MonthlyRevenue"])
             .GroupBy("PricedCount", 420).OrderBy("Revenue")
             .Label("TitleText", "Sales Management", 100, 0, 3000, 360)
             .TextBox("GrossAmount", "Revenue", 3200, 0, 1800, 360)
             .TextBox("OrderTally", "OrderCount", 5200, 0, 1600, 360));
-        cover.CodeBehind("Private Sub Report_Open(Cancel As Integer)\r\nEnd Sub\r\n");
-        cover.BindProcedure(AccessEventKind.Open);
-        var project = app.GetVbaProject();
-        project.AddModule("SalesConstants", "Public Const VersionNumber As Long = 1\r\n");
-        project.AddModule("SalesItem", "Option Explicit\r\n", OfficeVbaModuleKind.Class);
-        app.SetVbaProject(project);
     }
 
     private static byte[] Logo(bool edited) => OfficePngWriter.Encode(LogoImage(edited));
@@ -321,6 +374,11 @@ internal static class SalesApplicationProbe {
         CheckBinding(app.Reports["SalesCover"], null, AccessEventKind.Open);
         CheckBinding(app.Forms["OrderEditor"], "Review", reviewEvent, "ReviewOrder");
 
+        VerifyViews(app, path, reviewEvent == AccessEventKind.DoubleClick);
+        Console.WriteLine($"{path}: {app.Relationships.Count} relationships, {app.Queries.Count} queries, {app.Forms.Count} forms, {app.Reports.Count} reports, {app.Macros.Count} macros, {modules.Modules.Count} modules");
+    }
+
+    private static void VerifyViews(AccessDocument app, string path, bool edited, string? fullApplication = null) {
         AccessRowValues[] Read(string table, params string[] fields) {
             using var reader = app.Tables[table].OpenDataReader();
             var rows = new List<AccessRowValues>();
@@ -335,22 +393,24 @@ internal static class SalesApplicationProbe {
         // Assemble explicit input rows without running the saved join or any action query.
         var products = Read("Products", "ProductId", "Sku").ToDictionary(r => (int)r["ProductId"]!);
         var lines = Read("OrderLines", "OrderId", "ProductId", "Units", "UnitPrice");
-        var productFields = app.Tables["Products"].Columns;
-        var lookup = new AccessComboBoxLookup(productFields["ProductId"], productFields["Sku"],
-            products.ToDictionary(p => p.Key, p => (string?)p.Value["Sku"]));
-        var editor = app.Forms["LineEditor"];
-        var drawing = editor.CreateContinuousFormPreview("OrderLines", lines, CultureInfo.InvariantCulture,
-            new DateTime(2026, 1, 1), lookups: new[] { lookup });
-        if (app.Format == AccessFileFormat.Accdb &&
-            !OfficeRasterImageDecoder.Decode(drawing.Images.Single().Bytes).GetPixels().SequenceEqual(LogoImage(false).GetPixels()))
-            throw new InvalidDataException("The embedded form logo changed.");
-        string preview = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);
-        var codes = XDocument.Parse(preview).Descendants(XName.Get("text", "http://www.w3.org/2000/svg"))
-            .Select(t => t.Value).Where(t => t.StartsWith("P", StringComparison.Ordinal));
-        if (!codes.SequenceEqual(new[] { "P01", "P02", "P01", "P02" }) ||
-            !app.Forms["OrderEditor"].GetTabOrder().SequenceEqual(new[] { "CustomerKey", "EmployeeKey", "StatusText", "Review" }))
-            throw new InvalidDataException("Unexpected combo box labels or input order.");
-        File.WriteAllText($"{path}-LineEditor.svg", preview);
+        if (fullApplication == null) {
+            var productFields = app.Tables["Products"].Columns;
+            var lookup = new AccessComboBoxLookup(productFields["ProductId"], productFields["Sku"],
+                products.ToDictionary(p => p.Key, p => (string?)p.Value["Sku"]));
+            var editor = app.Forms["LineEditor"];
+            var drawing = editor.CreateContinuousFormPreview("OrderLines", lines, CultureInfo.InvariantCulture,
+                new DateTime(2026, 1, 1), lookups: new[] { lookup });
+            if (app.Format == AccessFileFormat.Accdb &&
+                !OfficeRasterImageDecoder.Decode(drawing.Images.Single().Bytes).GetPixels().SequenceEqual(LogoImage(false).GetPixels()))
+                throw new InvalidDataException("The embedded form logo changed.");
+            string preview = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);
+            var codes = XDocument.Parse(preview).Descendants(XName.Get("text", "http://www.w3.org/2000/svg"))
+                .Select(t => t.Value).Where(t => t.StartsWith("P", StringComparison.Ordinal));
+            if (!codes.SequenceEqual(new[] { "P01", "P02", "P01", "P02" }) ||
+                !app.Forms["OrderEditor"].GetTabOrder().SequenceEqual(new[] { "CustomerKey", "EmployeeKey", "StatusText", "Review" }))
+                throw new InvalidDataException("Unexpected combo box labels or input order.");
+            File.WriteAllText($"{path}-LineEditor.svg", preview);
+        }
         foreach (var line in lines) {
             line["Sku"] = products[(int)line["ProductId"]!]["Sku"];
             line.Remove("ProductId");
@@ -362,32 +422,34 @@ internal static class SalesApplicationProbe {
             throw new InvalidDataException("Unexpected sales rows.");
 
         var culture = CultureInfo.GetCultureInfo("pl-PL");
-        void PreviewEditor(string name, string table, AccessRowValues row, string[] expected,
-            params AccessComboBoxLookup[] lookups) {
-            var form = app.Forms[name];
-            var view = form.CreateFormPreview(table, row, culture, new DateTime(2026, 1, 1),
-                lookups: lookups, mode: AccessPreviewMode.StoredLayout);
-            string svg = OfficeDrawingSvgExporter.ToSvg(view, 1, OfficeSvgSizeUnit.Point);
-            var text = XDocument.Parse(svg).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value);
-            if (!text.SequenceEqual(expected))
-                throw new InvalidDataException($"Unexpected {name} preview: {string.Join(", ", text)}");
-            File.WriteAllText($"{path}-{name}.svg", svg);
-        }
-        var companies = Read("Customers", "CustomerId", "Company", "City");
-        var selected = companies.Single(r => Equals(r["CustomerId"], 1));
-        var order = Read("Orders", "OrderId", "CustomerId", "EmployeeId", "OrderStatus").Single(r => Equals(r["OrderId"], 1));
-        var customerFields = app.Tables["Customers"].Columns;
-        var employeeFields = app.Tables["Employees"].Columns;
-        PreviewEditor("OrderEditor", "Orders", order, new[] { "Atelier", "Anna Nowak", "Open", "Review" },
-            new AccessComboBoxLookup(customerFields["CustomerId"], customerFields["Company"],
-                companies.ToDictionary(r => (int)r["CustomerId"]!, r => (string?)r["Company"])),
-            new AccessComboBoxLookup(employeeFields["EmployeeId"], employeeFields["FullName"],
-                Read("Employees", "EmployeeId", "FullName").ToDictionary(r => (int)r["EmployeeId"]!, r => (string?)r["FullName"])));
-        PreviewEditor("CustomerEditor", "Customers", selected, new[] { "Atelier", "Łódź" });
+        if (fullApplication == null) {
+            void PreviewEditor(string name, string table, AccessRowValues row, string[] expected,
+                params AccessComboBoxLookup[] lookups) {
+                var form = app.Forms[name];
+                var view = form.CreateFormPreview(table, row, culture, new DateTime(2026, 1, 1),
+                    lookups: lookups, mode: AccessPreviewMode.StoredLayout);
+                string svg = OfficeDrawingSvgExporter.ToSvg(view, 1, OfficeSvgSizeUnit.Point);
+                var text = XDocument.Parse(svg).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value);
+                if (!text.SequenceEqual(expected))
+                    throw new InvalidDataException($"Unexpected {name} preview: {string.Join(", ", text)}");
+                File.WriteAllText($"{path}-{name}.svg", svg);
+            }
+            var companies = Read("Customers", "CustomerId", "Company", "City");
+            var selected = companies.Single(r => Equals(r["CustomerId"], 1));
+            var order = Read("Orders", "OrderId", "CustomerId", "EmployeeId", "OrderStatus").Single(r => Equals(r["OrderId"], 1));
+            var customerFields = app.Tables["Customers"].Columns;
+            var employeeFields = app.Tables["Employees"].Columns;
+            PreviewEditor("OrderEditor", "Orders", order, new[] { "Atelier", "Anna Nowak", "Open", "Review" },
+                new AccessComboBoxLookup(customerFields["CustomerId"], customerFields["Company"],
+                    companies.ToDictionary(r => (int)r["CustomerId"]!, r => (string?)r["Company"])),
+                new AccessComboBoxLookup(employeeFields["EmployeeId"], employeeFields["FullName"],
+                    Read("Employees", "EmployeeId", "FullName").ToDictionary(r => (int)r["EmployeeId"]!, r => (string?)r["FullName"])));
+            PreviewEditor("CustomerEditor", "Customers", selected, new[] { "Atelier", "Łódź" });
 
+        }
         string Money(decimal amount) => amount.ToString("C", culture);
         void Render(string report, string source, AccessRowValues[] rows, string control, string[] text, object?[] expected, string suffix = "") {
-            var plan = app.Reports[report].PrepareReport(report == "SalesCover"
+            var plan = app.Reports[report].PrepareReport(fullApplication == null && report == "SalesCover"
                 ? AccessPreviewMode.StoredLayout : AccessPreviewMode.RequireEventFree);
             var paper = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360);
             var page = plan.Paginate(source, plan.SortRows(rows, maxRows: 1000), culture, new DateTime(2026, 1, 1), paper).Single();
@@ -400,7 +462,7 @@ internal static class SalesApplicationProbe {
                 throw new InvalidDataException("Unexpected customer check box states.");
             var pageDrawing = page.CreateDrawing();
             if (report == "Invoice" && app.Format == AccessFileFormat.Accdb) {
-                var pixels = LogoImage(reviewEvent == AccessEventKind.DoubleClick, 2).GetPixels();
+                var pixels = LogoImage(edited, 2).GetPixels();
                 if (pageDrawing.Images.Count != expected.Length || pageDrawing.Images.Any(i =>
                     !OfficeRasterImageDecoder.Decode(i.Bytes).GetPixels().SequenceEqual(pixels)))
                     throw new InvalidDataException("Unexpected invoice logo.");
@@ -409,6 +471,8 @@ internal static class SalesApplicationProbe {
             var labels = XDocument.Parse(svg).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
             if (!labels.SequenceEqual(text))
                 throw new InvalidDataException($"Unexpected text in {report}: {string.Join(", ", labels)}");
+            if (fullApplication != null && File.ReadAllText($"{fullApplication}-{report}{suffix}.svg") != svg)
+                throw new InvalidDataException($"Report drawing differs from the full application for {report}{suffix}.");
             File.WriteAllText($"{path}-{report}{suffix}.svg", svg);
         }
         var invoices = new[] {
@@ -436,6 +500,5 @@ internal static class SalesApplicationProbe {
             new[] { "202601", Money(12), Money(5), Money(17), "202602", Money(21), Money(21) }, new[] { Money(17), Money(21) });
         Render("CustomerDirectory", "Customers", customers, "Location",
             new[] { "Atelier", "Łódź", "Bakery" }, new object?[] { "Łódź", null });
-        Console.WriteLine($"{path}: {app.Relationships.Count} relationships, {app.Queries.Count} queries, {app.Forms.Count} forms, {app.Reports.Count} reports, {app.Macros.Count} macros, {app.GetVbaProject().Modules.Count} modules");
     }
 }

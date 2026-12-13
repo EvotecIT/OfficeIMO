@@ -1,11 +1,13 @@
 ﻿param(
     [Parameter(Mandatory)][string] $OutputDirectory,
-    [Parameter(Mandatory)][string] $ArtifactsDirectory
+    [Parameter(Mandatory)][string] $ArtifactsDirectory,
+    [switch] $ExportNativeReports
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 . (Join-Path $PSScriptRoot 'Test-ScriptStorage.ps1')
+. (Join-Path $PSScriptRoot 'Test-SalesPrint.ps1')
 if ($env:OS -ne 'Windows_NT') { throw 'Independent query verification needs Windows DAO.' }
 $root = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $root) { throw 'Use a fresh directory for synthetic query evidence.' }
@@ -430,6 +432,8 @@ try {
     $copies = Join-Path $compacted 'applications'
     New-Item -ItemType Directory -Path $copies | Out-Null
     Test-SalesMacroStorage $engine $directory $copies $probe
+    $printFiles = Test-SalesPrintCopies $engine $directory $copies $files
+    $printFiles | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'print.json') -Encoding UTF8
     foreach ($result in $results) {
         $copy = Join-Path $copies $result.File
         Copy-CompactedSales $engine (Join-Path $directory $result.File) $copy $result.Sha256
@@ -460,3 +464,16 @@ try {
     $results | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'sales.json') -Encoding UTF8
     $results
 } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($engine) }
+
+if ($ExportNativeReports) {
+    if (Get-Process MSACCESS -ErrorAction SilentlyContinue) { throw 'Use an isolated desktop without another Access instance.' }
+    if ([Globalization.CultureInfo]::CurrentCulture.Name -ne 'pl-PL') { throw 'Sales PDF comparison requires pl-PL formatting.' }
+    $application = New-Object -ComObject Access.Application
+    try {
+        $application.AutomationSecurity = 3
+        Export-SalesPrintFiles $application $directory (Join-Path $root 'native') $printFiles
+    } finally {
+        try { $application.Quit(2) }
+        finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($application) }
+    }
+}
