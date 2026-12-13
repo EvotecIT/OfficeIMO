@@ -236,7 +236,9 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                if (!string.Equals(sourceTables[sourceIndex].PartKey, targetTables[targetIndex].PartKey, StringComparison.Ordinal)) {
+                // Row revisions cannot move a table into or out of a cell.
+                if (!string.Equals(sourceTables[sourceIndex].PartKey, targetTables[targetIndex].PartKey, StringComparison.Ordinal) ||
+                    IsNestedTable(sourceTables[sourceIndex].Table) != IsNestedTable(targetTables[targetIndex].Table)) {
                     AddDeletedTableFinding(sourceTables, sourceIndex, result);
                     AddInsertedTableFinding(targetTables, targetIndex, result);
                     sourceIndex++;
@@ -616,8 +618,8 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                string sourceText = GetCellText(sourceCells[sourceIndex]);
-                string targetText = GetCellText(targetCells[targetIndex]);
+                string sourceText = GetCellText(sourceCells[sourceIndex], out bool sourceMixed);
+                string targetText = GetCellText(targetCells[targetIndex], out bool targetMixed);
                 string sourceMatchText = GetCellMatchText(sourceCells[sourceIndex], sourcePart, options);
                 string targetMatchText = GetCellMatchText(targetCells[targetIndex], targetPart, options);
                 string sourceCellShape = GetCellShape(sourceCells[sourceIndex]);
@@ -633,7 +635,7 @@ namespace OfficeIMO.Word {
                         targetIndex,
                         sourceText,
                         targetText,
-                        AreComparisonTextEqual(sourceText, targetText, options) ? "Table cell structure changed." : "Table cell text changed.") { ModifiedCellSourceRow = sourceRowIndex },
+                        AreComparisonTextEqual(sourceText, targetText, options) ? "Table cell structure changed." : "Table cell text changed.") { ModifiedCellSourceRow = sourceRowIndex, MixedCell = sourceMixed || targetMixed },
                         GetTableChildDocumentOrder(tableDocumentOrder, targetCells[targetIndex]));
                 } else {
                     AnalyzeCellFormatting(sourceCells[sourceIndex], targetCells[targetIndex], sourcePart, targetPart, tableIndex, tableDocumentOrder, targetRowIndex, sourceIndex, targetIndex, result, options);
@@ -908,7 +910,22 @@ namespace OfficeIMO.Word {
         }
 
         private static IEnumerable<OfficeXmlNode> CellParagraphs(OfficeXmlNode cell) =>
-            DescendantsW(cell, "p").Where(paragraph => AncestorW(paragraph, "tc") == cell);
+            EnumerateComparableDescendants(cell).Where(node => IsCellParagraph(node, cell));
+
+        private static bool IsCellParagraph(OfficeXmlNode node, OfficeXmlNode cell) =>
+            node.Is(W, "p") && AncestorW(node, "tc") == cell;
+
+        // Classify the cell during the same walk that reads its text.
+        private static string GetCellText(OfficeXmlNode cell, out bool mixed) {
+            mixed = false;
+            var lines = new List<string>();
+            foreach (var node in EnumerateComparableDescendants(cell)) {
+                if (IsCellParagraph(node, cell)) lines.Add(GetParagraphText(node));
+                if (node.NamespaceId == W && node.LocalName is "tbl" or "customXml" or "sdt" or "txbxContent" ||
+                    node.Is(Mc, "AlternateContent") && node.Parent == cell) mixed = true;
+            }
+            return string.Join(CellParagraphSeparator, lines);
+        }
 
         private static string GetCellText(OfficeXmlNode cell) {
             return string.Join(CellParagraphSeparator, CellParagraphs(cell).Select(GetParagraphText).ToArray());
@@ -1036,8 +1053,22 @@ namespace OfficeIMO.Word {
             OfficeXmlNode target,
             string targetComparisonText,
             ComparisonWorkBudget comparisonWorkBudget) {
-            if (RowCells(source).Count != RowCells(target).Count) {
-                return 0;
+            var left = RowCells(source);
+            var right = RowCells(target);
+            if (left.Count != right.Count) {
+                // Inserting a column must not hide a matching row when a row was also
+                // inserted. Require the populated cells of the narrower row in order.
+                if (left.Count > right.Count) (left, right) = (right, left);
+                int matched = 0, index = 0;
+                foreach (var cell in left) {
+                    var text = GetCellText(cell);
+                    if (string.IsNullOrWhiteSpace(text)) continue;
+                    while (index < right.Count && GetCellText(right[index]) != text) index++;
+                    if (index == right.Count) return 0;
+                    index++;
+                    matched++;
+                }
+                return matched >= 2 ? 1 : 0;
             }
 
             return GetContainmentAwareTextSimilarity(sourceComparisonText, targetComparisonText, comparisonWorkBudget);
