@@ -416,6 +416,10 @@ Each options type must be able to grow later without breaking callers.
     Assigning null throws. The exception is a value whose absence means "off"
     and that has no meaningful default, such as `PdfSaveOptions.Encryption`,
     which needs a password; the contract test lists these by type.
+    `OfficeConversionOptions` and `DataConversionOptions` are the other
+    exception: they hold settings for every route or format, a conversion reads
+    only its own, and null leaves that route's defaults in place. Those can
+    differ by output profile, or between CSV and TSV.
 13. **One base for every output options type.** `OfficeOutputOptions`
     (abstract, in Core) carries the members every export, conversion, render and
     save shares: `LossPolicy`, `FileConflict`, `Culture`, `Progress` and

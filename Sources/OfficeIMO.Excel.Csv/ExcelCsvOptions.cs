@@ -60,10 +60,10 @@ public sealed class ExcelCsvOptions {
     public bool AutoFit { get; set; }
 
     /// <summary>
-    /// Gets or sets whether a conversion (<c>ToExcel</c>, <c>SaveAsExcel</c>, <c>ToCsv</c>, <c>SaveAsCsv</c>) fails before
-    /// writing when its report describes loss. Imports into an existing workbook only report it.
+    /// Gets or sets whether a conversion (<c>ToExcel</c>, <c>SaveAsExcel</c>, <c>ToCsv</c>, <c>SaveAsCsv</c>) reports loss
+    /// or fails before writing. Imports into an existing workbook only report it.
     /// </summary>
-    public bool FailOnLoss { get; set; }
+    public OfficeLossPolicy LossPolicy { get; set; }
 
     internal static CsvReaderOptions CreateCsvReader() => new CsvReaderOptions { DetectDelimiter = true, InferSchema = true };
 }

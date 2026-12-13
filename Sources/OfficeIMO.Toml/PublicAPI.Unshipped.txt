@@ -1,3 +1,4 @@
 #nullable enable
 OfficeIMO.Toml.TomlWriterOptions.Clone() -> OfficeIMO.Toml.TomlWriterOptions!
 static OfficeIMO.Toml.TomlDocument.ParseUtf8(System.ReadOnlyMemory<byte> utf8, OfficeIMO.Toml.TomlLoadOptions? options = null) -> OfficeIMO.Toml.TomlDocument!
+OfficeIMO.Toml.TomlReaderOptions.Clone() -> OfficeIMO.Toml.TomlReaderOptions!

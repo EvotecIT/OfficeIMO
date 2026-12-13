@@ -185,7 +185,7 @@ public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
         copy.ReaderPipeline = ReaderPipeline;
         copy.ReaderPdf = ReaderPdf?.Snapshot();
         copy.EmailPdf = EmailPdf?.Clone();
-        copy.Html = Html?.Clone(); copy.PdfHtml = PdfHtml?.CloneForConversion(); copy.PlainText = PlainText?.Clone();
+        copy.Html = Html?.Clone(); copy.PdfHtml = PdfHtml?.Clone(); copy.PlainText = PlainText?.Clone();
         copy.Markdown = Markdown?.Clone(); copy.PdfLoad = PdfLoad?.Clone();
         copy.JupyterPdf = JupyterPdf?.Clone();
         copy.JupyterHtml = JupyterHtml?.Clone();

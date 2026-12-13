@@ -53,7 +53,7 @@ public class ExcelCsvExtensionsTests {
         }
         using var output = new MemoryStream();
         OfficeConversionException loss = await Assert.ThrowsAsync<OfficeConversionException>(() =>
-            sheet.SaveAsCsvAsync(output, new ExcelCsvOptions { FailOnLoss = true }));
+            sheet.SaveAsCsvAsync(output, new ExcelCsvOptions { LossPolicy = OfficeLossPolicy.Fail }));
         Assert.True(loss.Report.HasLoss);
         Assert.Equal(0, output.Length);
         Assert.True(output.CanWrite);

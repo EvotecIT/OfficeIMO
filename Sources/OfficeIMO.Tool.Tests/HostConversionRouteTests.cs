@@ -381,7 +381,7 @@ public sealed class HostConversionRouteTests {
 
             using (System.Text.Json.JsonDocument data = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(json)))
                 Assert.Equal(2, data.RootElement.GetProperty("data").GetProperty("items")[1].GetProperty("id").GetInt32());
-            Assert.Equal(["name,id", "first,1", "second,2"], (await File.ReadAllTextAsync(csv)).Split('\n', StringSplitOptions.RemoveEmptyEntries));
+            Assert.Equal(["name,id", "first,1", "second,2"], (await File.ReadAllTextAsync(csv)).Split("\r\n", StringSplitOptions.RemoveEmptyEntries));
         } finally { Directory.Delete(directory, true); }
     }
 

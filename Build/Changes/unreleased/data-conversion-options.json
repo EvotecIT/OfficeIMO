@@ -3,9 +3,11 @@
   "kind": "changed",
   "packages": [
     "OfficeIMO.Data.Conversions",
-    "OfficeIMO.Data.Conversions.Excel"
+    "OfficeIMO.Data.Conversions.Excel",
+    "OfficeIMO.Yaml",
+    "OfficeIMO.Toml"
   ],
-  "description": "Data conversions take `LossPolicy`, `FileConflict` and `MaxOutputBytes` from `DataConversionOptions`, like the other conversions, and write CSV with CRLF line endings from every source.",
+  "description": "Data conversions take `LossPolicy`, `FileConflict` and `MaxOutputBytes` from `DataConversionOptions`, like the other conversions, and write CSV with CRLF line endings from every source. `YamlReaderOptions` and `TomlReaderOptions` have `Clone()`.",
   "breaking": [
     "csv/data-conversion-options-base"
   ]

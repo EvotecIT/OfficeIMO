@@ -174,6 +174,10 @@
         {
           "old": "HeadersInFirstRow",
           "new": "HeaderRow"
+        },
+        {
+          "old": "FailOnLoss = true",
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
         }
       ]
     },

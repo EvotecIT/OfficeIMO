@@ -71,7 +71,7 @@ public static class ExcelSheetCsvExtensions {
         CancellationToken cancellationToken = default) => sheet.ToCsv(options, out _, cancellationToken);
 
     /// <summary>Reads the worksheet's values into a CSV document and reports what CSV does not keep.</summary>
-    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvOptions.FailOnLoss"/> is set.</exception>
+    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>.</exception>
     public static CsvDocument ToCsv(this ExcelSheet sheet, ExcelCsvOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(sheet);
@@ -102,7 +102,7 @@ public static class ExcelSheetCsvExtensions {
         OfficeConversionOutput.RunAsync(() => (sheet.ToCsv(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
 
     /// <summary>Streams the worksheet's values to a CSV file without building a CSV document.</summary>
-    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvOptions.FailOnLoss"/> is set.</exception>
+    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>.</exception>
     public static OfficeConversionReport SaveAsCsv(this ExcelSheet sheet, string path, ExcelCsvOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(sheet);
@@ -115,7 +115,7 @@ public static class ExcelSheetCsvExtensions {
     }
 
     /// <summary>Streams the worksheet's values as CSV to a stream, left open.</summary>
-    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvOptions.FailOnLoss"/> is set.</exception>
+    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>.</exception>
     public static OfficeConversionReport SaveAsCsv(this ExcelSheet sheet, Stream stream, ExcelCsvOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(sheet);
@@ -143,7 +143,7 @@ public static class ExcelSheetCsvExtensions {
                 "CSV holds the selected cell values. Workbook formatting, formulas, drawings and other native features are not assessed for preservation.",
                 sheet.Name, "Excel.Csv", OfficeConversionLossKind.Unassessed)
         });
-        if (options.FailOnLoss) report.ThrowIfLoss();
+        if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
         return report;
     }
 

@@ -51,6 +51,13 @@ public sealed class OptionsContractTests {
         "ChartForgeX.VisualArtifacts.VisualArtifactRenderOptions"
     };
 
+    // Types that hold one settings group per route or format. Null keeps the route's own defaults, which can differ by
+    // output profile (routed conversions) or between CSV and TSV (data conversions).
+    private static readonly HashSet<string> RouteSettings = new(StringComparer.Ordinal) {
+        "OfficeIMO.OfficeConversionOptions",
+        "OfficeIMO.Data.Conversions.DataConversionOptions"
+    };
+
     [Fact]
     public void ShippedLibrariesAreReferenced() {
         string root = RepositoryRoot();
@@ -139,7 +146,7 @@ public sealed class OptionsContractTests {
                 return violations;
             }
             foreach (PropertyInfo property in PublicProperties(type)) {
-                if (IsReadable(property) && IsNestedOptions(property.PropertyType) && !OptionalValues.Contains(property.PropertyType.FullName!)
+                if (!RouteSettings.Contains(type.FullName!) && IsReadable(property) && IsNestedOptions(property.PropertyType) && !OptionalValues.Contains(property.PropertyType.FullName!)
                     && property.GetValue(instance) == null) {
                     violations.Add(property.Name + " is null on a new instance");
                 }
@@ -203,6 +210,9 @@ public sealed class OptionsContractTests {
             } else if (property.SetMethod is not { IsPublic: true } && Read(() => property.GetValue(instance)) is { } collection && IsCollection(collection)) {
                 TryAddItem(collection);
             }
+            // Assign each route's settings, so Clone() is checked for every one of them.
+            if (RouteSettings.Contains(instance.GetType().FullName!) && IsNestedOptions(property.PropertyType) && property.GetValue(instance) == null)
+                property.SetValue(instance, Activator.CreateInstance(property.PropertyType));
             if (depth < 3 && IsNestedOptions(property.PropertyType) && Read(() => property.GetValue(instance)) is { } nested) {
                 Populate(nested, prefix + property.Name + ".", depth + 1, unset);
             }
@@ -409,7 +419,8 @@ public sealed class OptionsContractTests {
     // Stands in for an interface-typed setting such as a codec or a provider; the copy must keep the same instance.
     public class StandInProxy : DispatchProxy {
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
-            targetMethod == null || targetMethod.ReturnType == typeof(void) || !targetMethod.ReturnType.IsValueType ? null : Activator.CreateInstance(targetMethod.ReturnType);
+            targetMethod?.Name == "Clone" ? this
+            : targetMethod == null || targetMethod.ReturnType == typeof(void) || !targetMethod.ReturnType.IsValueType ? null : Activator.CreateInstance(targetMethod.ReturnType);
     }
 
     // Equal values, or two instances of the same type whose public settings match: a Clone() may share or deep-copy a setting object.

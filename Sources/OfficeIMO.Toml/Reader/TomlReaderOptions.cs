@@ -65,5 +65,6 @@ public sealed class TomlReaderOptions {
 
     private long? _maxInputBytes;
 
-    internal TomlReaderOptions Clone() => (TomlReaderOptions)MemberwiseClone();
+    /// <summary>Returns an independent copy.</summary>
+    public TomlReaderOptions Clone() => (TomlReaderOptions)MemberwiseClone();
 }

@@ -70,7 +70,7 @@ public static class ExcelDocumentCsvExtensions {
         CancellationToken cancellationToken = default) => csv.ToExcel(options, out _, cancellationToken);
 
     /// <summary>Converts CSV into a new workbook and reports what the workbook does not keep.</summary>
-    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvOptions.FailOnLoss"/> is set and the report describes loss.</exception>
+    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the report describes loss.</exception>
     public static ExcelDocument ToExcel(this CsvDocument csv, ExcelCsvOptions? options, out ExcelCsvReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(csv);
@@ -79,7 +79,7 @@ public static class ExcelDocumentCsvExtensions {
         ExcelDocument document = ExcelDocument.Create(resolved.ExcelCreate);
         try {
             report = document.ImportCsv(csv, resolved, cancellationToken);
-            if (resolved.FailOnLoss) report.ThrowIfLoss();
+            if (resolved.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             return document;
         } catch {
             document.Dispose();

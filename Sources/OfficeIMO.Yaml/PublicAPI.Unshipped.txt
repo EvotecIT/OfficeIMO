@@ -12,3 +12,4 @@ OfficeIMO.Yaml.YamlSaveOptions.SequenceIndent.get -> int?
 OfficeIMO.Yaml.YamlSaveOptions.SequenceIndent.set -> void
 OfficeIMO.Yaml.YamlWriterOptions.Clone() -> OfficeIMO.Yaml.YamlWriterOptions!
 OfficeIMO.Yaml.YamlNode.Descendants<TNode>() -> System.Collections.Generic.IEnumerable<TNode!>!
+OfficeIMO.Yaml.YamlReaderOptions.Clone() -> OfficeIMO.Yaml.YamlReaderOptions!
