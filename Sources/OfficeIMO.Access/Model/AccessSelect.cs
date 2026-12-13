@@ -17,10 +17,10 @@ namespace OfficeIMO.Access {
         private bool HasAlias(string name) => _aliases != null && _aliases.Values.Any(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Names an explicit output field. UNION ordering uses the first projection's output names.</summary>
-        public AccessSelect As(AccessColumn field, string alias) => Project(field, alias, "", Array.Empty<string>());
+        public AccessSelect As(AccessColumn field, string alias) => Project(field, alias, "", Array.Empty<AccessProjectionCalculation.Function>());
 
         /// <summary>Replace an explicit output with a named calculation. The output type follows the operators, operands and functions.</summary>
-        /// <remarks>Use local fields and integer constants, for example =[Price]*[Units], =[Distance]/1000 or =Abs([Code] Mod 10). Use Len, Trim, LTrim, RTrim, UCase or LCase on Short Text and Year, Month, Day, Hour, Minute or Second on Date/Time. Wrap numeric results in Abs, Fix, Int or Sgn.</remarks>
+        /// <remarks>Use local fields and integer constants, for example =[Price]*[Units], =[Distance]/1000 or =Abs([Code] Mod 10). Use Len, Trim, LTrim, RTrim, UCase, LCase, Left, Right or Mid on Short Text with literal substring positions and lengths and Year, Month, Day, Hour, Minute or Second on Date/Time. Wrap numeric results in Abs, Fix, Int or Sgn.</remarks>
         public AccessSelect As(AccessColumn field, string alias, AccessExpression expression) {
             CheckField(field);
             if (expression == null) throw new ArgumentNullException(nameof(expression));
@@ -31,7 +31,7 @@ namespace OfficeIMO.Access {
             return Project(field, alias, core.Substring(prefix.Length), functions);
         }
 
-        internal AccessSelect Project(AccessColumn field, string alias, string suffix, string[] functions, bool qualified = false) {
+        internal AccessSelect Project(AccessColumn field, string alias, string suffix, AccessProjectionCalculation.Function[] functions, bool qualified = false) {
             CheckField(field);
             var calculation = suffix.Length == 0 && functions.Length == 0 ? null : AccessProjectionCalculation.Parse(field, suffix, qualified, functions);
             AccessNativeWriter.ValidateName(AccessNamedObject.ValidateName(alias));

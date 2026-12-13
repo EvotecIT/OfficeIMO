@@ -7,10 +7,46 @@ namespace OfficeIMO.Access {
     internal sealed class AccessProjectionCalculation {
         private readonly (string Operator, AccessColumn? Field, string? Literal)[] _terms;
 
-        private readonly string[] _functions;
+        internal readonly struct Function {
+            internal readonly string Name;
+            private readonly int? _argument;
+            private readonly int? _length;
+
+            internal Function(string name, ref string body) {
+                Name = name;
+                _argument = _length = null;
+                if (name is not ("Left" or "Right" or "Mid")) return;
+                int last = TakeLiteral(ref body);
+                if (name == "Mid" && body.Length > 0 && body[body.Length - 1] is >= '0' and <= '9') {
+                    _length = last;
+                    last = TakeLiteral(ref body);
+                }
+                if (name == "Mid" && last == 0) throw new NotSupportedException("Mid starts at position one.");
+                _argument = last;
+            }
+
+            // Consume only trailing comma-delimited integers. Bracketed names
+            // and inner calls may themselves contain commas.
+            private static int TakeLiteral(ref string body) {
+                int comma = body.LastIndexOf(',');
+                if (comma < 1 || !int.TryParse(body.Substring(comma + 1).Trim(), NumberStyles.None,
+                    CultureInfo.InvariantCulture, out int value))
+                    throw new NotSupportedException("Use nonnegative integer literals for substring arguments.");
+                body = body.Substring(0, comma).TrimEnd();
+                return value;
+            }
+
+            internal void Close(StringBuilder result) {
+                if (_argument is int argument) result.Append(',').Append(argument.ToString(CultureInfo.InvariantCulture));
+                if (_length is int length) result.Append(',').Append(length.ToString(CultureInfo.InvariantCulture));
+                result.Append(')');
+            }
+        }
+
+        private readonly Function[] _functions;
         internal AccessDataType ResultType { get; }
 
-        private AccessProjectionCalculation((string, AccessColumn?, string?)[] terms, string[] functions, AccessDataType resultType) {
+        private AccessProjectionCalculation((string, AccessColumn?, string?)[] terms, Function[] functions, AccessDataType resultType) {
             _terms = terms;
             _functions = functions;
             ResultType = resultType;
@@ -20,35 +56,37 @@ namespace OfficeIMO.Access {
 
         internal string Sql(AccessSelect select, AccessColumn first) {
             var result = new StringBuilder();
-            foreach (string function in _functions) result.Append(function).Append('(');
+            foreach (var function in _functions) result.Append(function.Name).Append('(');
             result.Append(select.Field(first));
             foreach (var term in _terms)
                 result.Append(term.Operator).Append(term.Field == null ? term.Literal : select.Field(term.Field));
-            return result.Append(')', _functions.Length).ToString();
+            for (int i = _functions.Length - 1; i >= 0; i--) _functions[i].Close(result);
+            return result.ToString();
         }
 
         // The same restricted syntax is used for authored expressions and native query records.
-        internal static string Unwrap(string expression, out string[] functions) {
-            var names = new List<string>();
+        internal static string Unwrap(string expression, out Function[] functions) {
+            var calls = new List<Function>();
             while (expression.Length >= 5 && expression[expression.Length - 1] == ')') {
                 int open = expression.IndexOf('(');
                 if (open is < 3 or > 6) break;
                 string name = expression.Substring(0, open).ToUpperInvariant() switch {
                     "ABS" => "Abs", "FIX" => "Fix", "INT" => "Int", "SGN" => "Sgn",
+                    "LEFT" => "Left", "RIGHT" => "Right", "MID" => "Mid",
                     "LEN" => "Len", "TRIM" => "Trim", "LTRIM" => "LTrim", "RTRIM" => "RTrim",
                     "UCASE" => "UCase", "LCASE" => "LCase", "YEAR" => "Year", "MONTH" => "Month",
                     "DAY" => "Day", "HOUR" => "Hour", "MINUTE" => "Minute", "SECOND" => "Second", _ => ""
                 };
                 if (name.Length == 0) break;
-                if (names.Count >= 32) throw new NotSupportedException("The calculation exceeds the nesting limit.");
-                names.Add(name);
+                if (calls.Count >= 32) throw new NotSupportedException("The calculation exceeds the nesting limit.");
                 expression = expression.Substring(open + 1, expression.Length - open - 2);
+                calls.Add(new Function(name, ref expression));
             }
-            functions = names.ToArray();
+            functions = calls.ToArray();
             return expression;
         }
 
-        internal static AccessProjectionCalculation Parse(AccessColumn first, string suffix, bool qualified, string[] functions) {
+        internal static AccessProjectionCalculation Parse(AccessColumn first, string suffix, bool qualified, Function[] functions) {
             NotSupportedException Invalid() => new NotSupportedException(
                 "Use local numeric or Yes/No operands and positive literal divisors.");
             if (suffix.Length != 0 && !IsNumeric(first.DataType)) throw Invalid();
@@ -91,7 +129,7 @@ namespace OfficeIMO.Access {
             }
             var type = terms.Count == 0 ? first.DataType : InferType(first.DataType, terms);
             for (int i = functions.Length - 1; i >= 0; i--) {
-                type = ApplyFunction(functions[i], type);
+                type = ApplyFunction(functions[i].Name, type);
             }
             return new AccessProjectionCalculation(terms.ToArray(), functions, type);
         }
@@ -103,7 +141,7 @@ namespace OfficeIMO.Access {
             switch (input) {
                 case AccessDataType.ShortText:
                     if (function == "Len") return AccessDataType.Int32;
-                    if (function is "Trim" or "LTrim" or "RTrim" or "UCase" or "LCase") return input;
+                    if (function is "Trim" or "LTrim" or "RTrim" or "UCase" or "LCase" or "Left" or "Right" or "Mid") return input;
                     break;
                 case AccessDataType.DateTime:
                     if (function is "Year" or "Month" or "Day" or "Hour" or "Minute" or "Second") return AccessDataType.Int16;

@@ -63,7 +63,7 @@ namespace OfficeIMO.Access {
             var fields = table.Columns.ToDictionary(c => $"[{table.Name}].[{c.Name}]", StringComparer.Ordinal);
             var columns = new AccessColumn[outputs.Length];
             var suffixes = new string[outputs.Length];
-            var functions = new string[outputs.Length][];
+            var functions = new AccessProjectionCalculation.Function[outputs.Length][];
             string prefix = $"[{table.Name}].[";
             for (int i = 0; i < outputs.Length; i++) {
                 var (expression, alias) = outputs[i];

@@ -73,7 +73,7 @@ function Get-ScalarOrdering($Direction) {
     $ratio = if ($Direction) { '[Items].[Code]/2' } else { '[Items].[Price]/1000' }
     $amount = if ($Direction) { '*[Items].[Rate]-[Items].[Price]' } else { '+[Items].[Code]/2' }
     $length = if ($Direction) { '*[Items].[Price]-[Items].[LevelId]' } else { '+[Items].[Price]*[Items].[Rate]' }
-    $size = if ($Direction) { 'Len(UCase([Items].[Item label]))' } else { 'Len(Trim([Items].[Item label]))' }
+    $size = if ($Direction) { 'Len(Right(Mid(UCase([Items].[Item label]),2),4))' } else { 'Len(Mid(Left(Trim([Items].[Item label]),8),2,3))' }
     $period = if ($Direction) { 'Minute([Items].[Recorded])' } else { 'Year([Items].[Recorded])' }
     $magnitude = if ($Direction) { 'Abs(Fix([Items].[Price]))' } else { 'Abs([Items].[Price]-[Items].[Code])' }
     $sign = if ($Direction) { 'Int([Items].[Sold])' } else { 'Sgn([Items].[Sold])' }

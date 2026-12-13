@@ -168,7 +168,7 @@ namespace OfficeIMO.Access.Verification {
             var label = fields["Item label"];
             var recorded = fields["Recorded"];
             var parts = new AccessSelect(label, recorded)
-                .As(label, "LabelSize", AccessExpression.Parse(replace ? "=Len(UCase([Item label]))" : "=Len(Trim([Item label]))"))
+                .As(label, "LabelSize", AccessExpression.Parse(replace ? "=Len(Right(Mid(UCase([Item label]),2),4))" : "=Len(Mid(Left(Trim([Item label]),8),2,3))"))
                 .As(recorded, "PeriodId", AccessExpression.Parse(replace ? "=Minute([Recorded])" : "=Year([Recorded])"));
             var periods = new AccessUnion(parts, new AccessSelect(fields["Code"], weight), all: true)
                 .OrderBy(recorded, replace).ThenBy(label);

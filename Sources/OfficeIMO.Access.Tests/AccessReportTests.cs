@@ -538,12 +538,18 @@ namespace OfficeIMO.Access.Tests {
             var code = fields.Add("Code", AccessDataType.ShortText, 20);
             var date = fields.Add("Posted", AccessDataType.DateTime);
             var source = new AccessSelect(title, code, date);
-            var projected = source.As(title, "Display", AccessExpression.Parse("=UCase(Trim([Title]))"))
-                .As(code, "SizeId", AccessExpression.Parse("=Len(RTrim([Code]))"))
+            var projected = source.As(title, "Display", AccessExpression.Parse("=UCase(Mid(Trim([Title]), 2, 6))"))
+                .As(code, "SizeId", AccessExpression.Parse("=Len(Right(Mid(RTrim([Code]),2),6))"))
                 .As(date, "PeriodId", AccessExpression.Parse("=month([Posted])"));
             Assert.Throws<NotSupportedException>(() => source.As(title, "Invalid", AccessExpression.Parse("=Year([Title])")));
             Assert.Throws<NotSupportedException>(() => source.As(date, "Invalid", AccessExpression.Parse("=Len([Posted])")));
             Assert.Throws<NotSupportedException>(() => source.As(code, "Invalid", AccessExpression.Parse("=Trim(Len([Code]))")));
+            Assert.Throws<NotSupportedException>(() => source.As(date, "Invalid", AccessExpression.Parse("=Left([Posted],1)")));
+            foreach (string invalid in new[] { "=Mid([Title],0)", "=Right([Title],-1)", "=Left([Title],Len([Code]))",
+                "=Mid([Title],1,[Code])", "=Left([Title],2+1)" }) {
+                var expression = AccessExpression.Parse(invalid);
+                Assert.Throws<NotSupportedException>(() => source.As(title, "Invalid", expression));
+            }
             Assert.Throws<ArgumentException>(() => new AccessUnion(projected, source));
             var prior = new AccessSelect(title, fields.Add("WidthId", AccessDataType.Int32), fields.Add("MonthId", AccessDataType.Int16));
             model.Queries.Add("Listing", new AccessUnion(projected, prior, all: true).OrderBy(date).ThenBy(title));
@@ -559,6 +565,8 @@ namespace OfficeIMO.Access.Tests {
             output.Position = 0;
             using var copy = AccessDocument.Load(output);
             Assert.Contains("Month([Samples].[Recorded]) AS [PeriodId]", copy.Queries["Listing"].Sql);
+            Assert.Contains("UCase(Mid(Trim([Samples].[Title]),2,6)) AS [Display]", copy.Queries["Listing"].Sql);
+            Assert.Contains("Len(Right(Mid(RTrim([Samples].[Code]),2),6)) AS [SizeId]", copy.Queries["Listing"].Sql);
             var plan = copy.Reports["Summary"].PrepareReport();
             Assert.Equal(AccessDataType.ShortText, plan.RequiredFields["Display"]);
             Assert.Equal(AccessDataType.Int32, plan.RequiredFields["SizeId"]);

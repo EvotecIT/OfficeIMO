@@ -124,7 +124,7 @@ var byYear = new AccessUnion(currentYear, new AccessSelect(archivedYear), all: t
 database.Queries.Add("ByYear", byYear);
 ```
 
-For Short Text, `=UCase(Trim([Title]))` produces Short Text and `=Len(Trim([Title]))` produces Int32. Supply query results under their aliases when preparing a report.
+For Short Text, `=UCase(Mid(Trim([Title]),2,6))` produces Short Text and `=Len(Right([Title],4))` produces Int32. `Left`, `Right` and `Mid` use literal lengths. `Mid` starts at position one and can omit the length to keep the remaining text. Supply query results under their aliases when preparing a report.
 
 Use `Fix` to truncate, `Int` to round down or `Sgn` to return the sign as an Int16. Functions can wrap the entire field or calculation, including another supported function.
 
