@@ -32,7 +32,7 @@ $report = Convert-OfficeEmailStore -Path ./Archive.pst -OutputDirectory ./Migrat
 
 ### EXAMPLE 2
 ```powershell
-$migration = @{ Path = './Archive.pst'; OutputDirectory = './Migrated'; LossPolicy = 'Warn'; MaxItems = 5000 }
+$migration = @{ Path = './Archive.pst'; OutputDirectory = './Migrated'; LossPolicy = 'Report'; MaxItems = 5000 }
 Convert-OfficeEmailStore @migration
 # After interruption, if the checkpoint exists:
 Convert-OfficeEmailStore @migration -Resume

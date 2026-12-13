@@ -71485,7 +71485,7 @@ and item limit match the original migration.</maml:para>
       </command:example>
       <command:example>
         <maml:title>Start a migration with explicit settings and reuse them to resume from a checkpoint.</maml:title>
-        <dev:code>$migration = @{ Path = './Archive.pst'; OutputDirectory = './Migrated'; LossPolicy = 'Warn'; MaxItems = 5000 }
+        <dev:code>$migration = @{ Path = './Archive.pst'; OutputDirectory = './Migrated'; LossPolicy = 'Report'; MaxItems = 5000 }
             Convert-OfficeEmailStore @migration
             # After interruption, if the checkpoint exists:
             Convert-OfficeEmailStore @migration -Resume</dev:code>
