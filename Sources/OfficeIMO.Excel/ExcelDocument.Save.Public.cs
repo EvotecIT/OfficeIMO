@@ -58,7 +58,9 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void EnsureDestinationFileWritable(string path) {
+        private void EnsureDestinationFileWritable(string path) {
+            // The .xlt, .xla, .xlm and .xlw refusal explains the binary limits itself.
+            if (!ExcelDocumentLoadRouting.HasLegacyBinaryExcelExtension(path)) OfficeDestinationFormat.RequireOwn(path, "Excel", WritableFormats, FilePath);
             if (File.Exists(path) && new FileInfo(path).IsReadOnly) {
                 throw new IOException($"Failed to save to '{path}'. The file is read-only.");
             }

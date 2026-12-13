@@ -14,8 +14,8 @@ using OfficeIMO.Jupyter.Pdf;
 
 using var notebook = JupyterDocument.Load("analysis.ipynb");
 var report = notebook.SaveAsPdf("analysis.pdf", new JupyterPdfExportOptions {
-    Title = "Lab results",
-    IncludeCode = false
+    IncludeCode = false,
+    MarkdownOptions = { PdfOptions = { Metadata = { Title = "Lab results" } } }
 });
 ```
 

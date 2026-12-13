@@ -174,3 +174,17 @@ document.SaveAsPdf(path, new WordPdfExportOptions { LossPolicy = OfficeLossPolic
 ## PDF conversions use neutral page styling
 
 Converting a document to PDF no longer applies `OfficeTheme.Default` page styling unless `PdfOptions.Theme` is set. Documents composed with `PdfDocument.Create` still use the default theme. Set `PdfOptions.Theme = OfficeTheme.Default` to get the previous look.
+
+## A path's extension must match the format being written
+
+Word, Excel and PowerPoint documents no longer save under an extension that belongs to another format. `Save("report.pdf")` used to write an Office file under a PDF name; it now throws `NotSupportedException`, and the message names the package and method to use, such as `SaveAsPdf` from `OfficeIMO.Word.Pdf`. This also covers another Office family, and `.ppa` for PowerPoint unless the presentation was loaded from a `.ppa` add-in. `Create("report.pdf")` is refused for the same reason. `Save()` still writes back to the file a document was loaded from, whatever its name. A path without an extension still works with `Save`, and so does a name such as `.tmp` or `.bak`.
+
+Conversions that save to a Word, Excel or PowerPoint path now write the type the extension names, such as `.doc`, `.xlsb` or `.potx`, and accept only those extensions or none.
+
+```csharp
+// Before
+document.Save("report.pdf");
+
+// After
+document.SaveAsPdf("report.pdf");
+```

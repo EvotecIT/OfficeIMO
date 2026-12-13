@@ -67,7 +67,7 @@ When the source is an opened `PdfDocument`, positioned review uses the shared PD
 
 The logical positioned projection is used for pages with form widgets, restricted reading-order projection, or image settings that require placeholders, omission, or a smaller byte limit. OCR-only pages keep the visual appearance layer and add a transparent searchable text overlay. Check the report for content that could not be reproduced; positioned review is not a guarantee of identical appearance for every PDF.
 
-Semantic output uses the shared crop-, rotation-, spanning-band-, and column-aware PDF reading order by default. Set `PdfHtmlExportOptions.UseSharedPageReadingOrder = false` only when source sequence is deliberately preferred; positioned-review output always retains source geometry.
+Semantic output uses the shared crop-, rotation-, spanning-band-, and column-aware PDF reading order by default. Set `PdfHtmlExportOptions.SharedPageReadingOrder = false` only when source sequence is deliberately preferred; positioned-review output always retains source geometry.
 
 `PdfHtmlExportOptions.ReadOptions` configures the canonical semantic read for an opened `PdfDocument`. Existing `PageRanges` take precedence over `ReadOptions.PageSelection`; the profile, layout, and semantic budgets still come from `ReadOptions`. The native read uses the loaded source document and these semantic settings.
 

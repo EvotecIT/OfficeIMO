@@ -52,7 +52,7 @@ visual brushes is excluded.
 Radial Repeat/Reflect brushes remain vector PDF shadings even when tangent
 bounds or high-frequency fields prevent finite stop expansion. Color interpolation,
 stop alpha and native outside-cone endpoint paint are retained. Print-condition
-conversion configured through `XpsPdfExportOptions.PdfCreateOptions` uses the caller-supplied
+conversion configured through `XpsPdfExportOptions.PdfOptions` uses the caller-supplied
 CMYK ICC profile and bounded vector color samples; alpha remains independent.
 This color conversion alone does not establish PDF/X conformance.
 
@@ -80,7 +80,9 @@ ownership reject strict export. To retain the fixed canvas and markup-order sear
 text without mapping native semantics, use:
 
 ```csharp
-document.SaveAsPdf("report.pdf", new XpsPdfExportOptions { PreserveLogicalStructure = false });
+document.SaveAsPdf("report.pdf", new XpsPdfExportOptions {
+    PdfOptions = { TaggedStructureMode = PdfTaggedStructureMode.None }
+});
 ```
 
 Safe web/mail links and native page, document and sequence targets become PDF

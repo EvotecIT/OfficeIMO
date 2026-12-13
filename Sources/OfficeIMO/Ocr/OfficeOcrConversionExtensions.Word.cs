@@ -44,6 +44,7 @@ public static partial class OfficeOcrConversionExtensions {
     /// <summary>Saves accepted OCR content as Word, retaining reconstruction findings.</summary>
     public static OfficeConversionReport SaveAsWord(this PdfOcrMergeResult source, string path,
         PdfWordExportOptions? options = null, CancellationToken cancellationToken = default) {
+        WordDocument.RequireDestination(path);
         options = (options ?? new PdfWordExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         using WordDocument value = source.ToWord(options, out OfficeConversionReport report, cancellationToken);
@@ -65,6 +66,7 @@ public static partial class OfficeOcrConversionExtensions {
     /// <summary>Asynchronously saves accepted OCR content as Word.</summary>
     public static async Task<OfficeConversionReport> SaveAsWordAsync(this PdfOcrMergeResult source, string path,
         PdfWordExportOptions? options = null, CancellationToken cancellationToken = default) {
+        WordDocument.RequireDestination(path);
         options = (options ?? new PdfWordExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         using WordDocument value = source.ToWord(options, out OfficeConversionReport report, cancellationToken);

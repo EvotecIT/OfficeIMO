@@ -32,7 +32,8 @@ public static partial class WordIWorkConverter {
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
         cancellationToken = package.GetConversionCancellation(cancellationToken);
         path = package.GetConversionDestination(path, cancellationToken);
-        (byte[] bytes, OfficeConversionReport report) = ConvertForSave(package, effective, cancellationToken);
+        WordDocument.RequireDestination(path);
+        (byte[] bytes, OfficeConversionReport report) = ConvertForSave(package, path, effective, cancellationToken);
         return package.SaveConverted(report, path, bytes, effective, cancellationToken);
     }
 
@@ -42,7 +43,7 @@ public static partial class WordIWorkConverter {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
         cancellationToken = package.GetConversionCancellation(cancellationToken);
-        (byte[] bytes, OfficeConversionReport report) = ConvertForSave(package, effective, cancellationToken);
+        (byte[] bytes, OfficeConversionReport report) = ConvertForSave(package, null, effective, cancellationToken);
         return OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
     }
 
@@ -54,7 +55,8 @@ public static partial class WordIWorkConverter {
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
         cancellationToken = package.GetConversionCancellation(cancellationToken);
         path = package.GetConversionDestination(path, cancellationToken);
-        var (bytes, report) = await Task.Run(() => ConvertForSave(package, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        WordDocument.RequireDestination(path);
+        var (bytes, report) = await Task.Run(() => ConvertForSave(package, path, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         return await package.SaveConvertedAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
@@ -65,13 +67,14 @@ public static partial class WordIWorkConverter {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
         cancellationToken = package.GetConversionCancellation(cancellationToken);
-        var (bytes, report) = await Task.Run(() => ConvertForSave(package, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        var (bytes, report) = await Task.Run(() => ConvertForSave(package, null, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
-    private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkSourceDocument package, IWorkConversionOptions effective,
+    private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkSourceDocument package, string? path, IWorkConversionOptions effective,
         CancellationToken cancellationToken) {
         using PagesToWordResult result = package.ToWord(effective, cancellationToken);
-        return (OfficeConversionOutput.Encode(result.Report, () => result.Value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), result.Report);
+        var save = new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes };
+        return (OfficeConversionOutput.Encode(result.Report, () => path == null ? result.Value.ToBytes(save) : result.Value.EncodeForPath(path, save)), result.Report);
     }
 }

@@ -277,7 +277,7 @@ ordinary batch registration; checkpoints still require supported built-in routes
 
 Use `--source-password-env NAME` and `--pdf-password-env NAME` for runtime secret
 references. Saved jobs never contain password values. PowerShell runs the same
-definition with `Invoke-OfficeConversionJob -Path ./monthly.officeimojob.json`.
+definition with `Convert-OfficeDocument -JobPath ./monthly.officeimojob.json`.
 Studio's local-folder workbench loads source-folder jobs that target PDF using
 automatic route selection and have no password references. Use the CLI or
 PowerShell for explicit-file lists, other targets, fixed conversion routes or
