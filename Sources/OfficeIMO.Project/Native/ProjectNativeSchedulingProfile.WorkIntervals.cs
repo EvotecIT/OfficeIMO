@@ -67,8 +67,8 @@ internal static partial class ProjectNativeSchedulingProfile {
                 if (options.MaxTimephasedValues - count < needed)
                     throw new InvalidDataException("Project exceeds MaxTimephasedValues.");
                 count += needed;
-                AddInterval(assignment, 2, start, end, assignment.ActualWork.Value);
-                if (resume.HasValue) AddInterval(assignment, 1, resume.Value, finish, assignment.RemainingWork!.Value);
+                AddInterval(assignment, ProjectTimephasedType.AssignmentActualWork, start, end, assignment.ActualWork.Value);
+                if (resume.HasValue) AddInterval(assignment, ProjectTimephasedType.AssignmentRemainingWork, resume.Value, finish, assignment.RemainingWork!.Value);
                 assignment.ActualStart = start;
                 if (!resume.HasValue) assignment.ActualFinish = end;
                 assignment.PercentWorkComplete = assignment.Task.PercentWorkComplete;
@@ -117,16 +117,16 @@ internal static partial class ProjectNativeSchedulingProfile {
                 throw new InvalidDataException("Project exceeds MaxTimephasedValues.");
             count += intervals?.Length ?? 1;
             if (intervals == null) {
-                AddInterval(assignment, 1, start, finish, work);
+                AddInterval(assignment, ProjectTimephasedType.AssignmentRemainingWork, start, finish, work);
             } else {
                 foreach (var interval in intervals)
-                    AddInterval(assignment, 1, interval.Range.Start, interval.Range.Finish, new ProjectWork(interval.Work));
+                    AddInterval(assignment, ProjectTimephasedType.AssignmentRemainingWork, interval.Range.Start, interval.Range.Finish, new ProjectWork(interval.Work));
             }
             assignment.WorkContour = contour;
             if (document.NativeSource!.CreatedByOfficeIMO) assignment.PercentWorkComplete ??= 0;
         }
     }
-    private static void AddInterval(ProjectAssignment assignment, int kind, DateTime start, DateTime end, ProjectWork work) {
+    private static void AddInterval(ProjectAssignment assignment, ProjectTimephasedType kind, DateTime start, DateTime end, ProjectWork work) {
         var interval = assignment.TimephasedData.Add();
         interval.Type = kind;
         interval.Uid = assignment.Uid;

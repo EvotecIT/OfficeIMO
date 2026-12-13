@@ -1,4 +1,42 @@
 #nullable enable
+*REMOVED*OfficeIMO.Project.ProjectAssignment.MaterialRateScale.get -> int?
+*REMOVED*OfficeIMO.Project.ProjectAssignmentEstimate.EstimatedWorkMinutes.get -> decimal?
+*REMOVED*OfficeIMO.Project.ProjectAssignmentEstimate.StoredWorkMinutes.get -> decimal?
+*REMOVED*OfficeIMO.Project.ProjectBaseline.Bcwp.get -> decimal?
+*REMOVED*OfficeIMO.Project.ProjectBaseline.Bcwp.set -> void
+*REMOVED*OfficeIMO.Project.ProjectBaseline.Bcws.get -> decimal?
+*REMOVED*OfficeIMO.Project.ProjectBaseline.Bcws.set -> void
+*REMOVED*OfficeIMO.Project.ProjectCustomFieldDefinition.FieldType.get -> int?
+*REMOVED*OfficeIMO.Project.ProjectCustomFieldDefinition.Guid.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectCustomFieldDefinition.LookupTableGuid.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectCustomFieldDefinition.LookupTableGuid.set -> void
+*REMOVED*OfficeIMO.Project.ProjectCustomFieldDefinition.LookupValues.get -> OfficeIMO.Project.ProjectCollection<OfficeIMO.Project.ProjectLookupValue!>!
+*REMOVED*OfficeIMO.Project.ProjectCustomFieldDefinition.RollupType.get -> int?
+*REMOVED*OfficeIMO.Project.ProjectCustomFieldDefinition.SummaryCalculation.get -> int?
+*REMOVED*OfficeIMO.Project.ProjectCustomFieldValue.DurationFormat.get -> int?
+*REMOVED*OfficeIMO.Project.ProjectCustomFieldValue.ValueGuid.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectDataExportResult.Notices.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Project.ProjectDataImportResult.Notices.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Project.ProjectDependencyCollection.Add(OfficeIMO.Project.ProjectTask! predecessor, OfficeIMO.Project.ProjectTask! successor, OfficeIMO.Project.ProjectDependencyType type = OfficeIMO.Project.ProjectDependencyType.FinishToStart) -> OfficeIMO.Project.ProjectDependency!
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagImpactResult
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagImpactResult.After.get -> OfficeIMO.Project.ProjectDependencyLagSchedule!
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagImpactResult.AfterRestriction.get -> OfficeIMO.Project.ProjectDependencyLagRestriction
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagImpactResult.Before.get -> OfficeIMO.Project.ProjectDependencyLagSchedule!
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagImpactResult.BeforeRestriction.get -> OfficeIMO.Project.ProjectDependencyLagRestriction
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagImpactResult.ModelRevision.get -> long
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagImpactResult.OriginalLag.get -> OfficeIMO.Project.ProjectDuration
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagImpactResult.PredecessorTaskUid.get -> int
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagImpactResult.ProposedLag.get -> OfficeIMO.Project.ProjectDuration
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagImpactResult.SuccessorTaskUid.get -> int
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagRestriction
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagRestriction.EarliestSuccessorStart.get -> System.DateTime
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagRestriction.PredecessorFinish.get -> System.DateTime
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagRestriction.ProjectDependencyLagRestriction() -> void
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagRestriction.WorkingLagMinutes.get -> decimal
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagSchedule
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagSchedule.Assignments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectAssignmentSchedule!>!
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagSchedule.Report.get -> OfficeIMO.Project.ProjectReport!
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagSchedule.Tasks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskSchedule!>!
 *REMOVED*OfficeIMO.Project.ProjectDiagnostic
 *REMOVED*OfficeIMO.Project.ProjectDiagnostic.Code.get -> string!
 *REMOVED*OfficeIMO.Project.ProjectDiagnostic.Location.get -> string!
@@ -10,15 +48,240 @@
 *REMOVED*OfficeIMO.Project.ProjectDiagnosticSeverity.Error = 2 -> OfficeIMO.Project.ProjectDiagnosticSeverity
 *REMOVED*OfficeIMO.Project.ProjectDiagnosticSeverity.Information = 0 -> OfficeIMO.Project.ProjectDiagnosticSeverity
 *REMOVED*OfficeIMO.Project.ProjectDiagnosticSeverity.Warning = 1 -> OfficeIMO.Project.ProjectDiagnosticSeverity
+*REMOVED*OfficeIMO.Project.ProjectDocument.ApplyDependencyLag(OfficeIMO.Project.ProjectDependencyLagImpactResult! impact, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+*REMOVED*OfficeIMO.Project.ProjectDocument.Clone(OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken), OfficeIMO.Project.ProjectLoadOptions? loadOptions = null) -> OfficeIMO.Project.ProjectDocument!
+*REMOVED*OfficeIMO.Project.ProjectDocument.CreateView(OfficeIMO.Project.ProjectScheduleResult! schedule, OfficeIMO.Project.ProjectViewOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectView!
 *REMOVED*OfficeIMO.Project.ProjectDocument.End() -> OfficeIMO.Project.ProjectDocument!
+*REMOVED*OfficeIMO.Project.ProjectDocument.ExportTables(bool allowLossyProjection = false, int maxRows = 100000, int maxCells = 2000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectDataExportResult!
+*REMOVED*OfficeIMO.Project.ProjectDocument.GetCustomFieldLookupTable(OfficeIMO.Project.ProjectCustomFieldDefinition! definition) -> OfficeIMO.Project.ProjectOutlineCodeDefinition?
+*REMOVED*OfficeIMO.Project.ProjectDocument.GetOutlineCodeText(OfficeIMO.Project.ProjectEntity! entity, string! fieldId) -> string?
+*REMOVED*OfficeIMO.Project.ProjectDocument.NormalizeDisplayIds() -> void
+*REMOVED*OfficeIMO.Project.ProjectDocument.OutlineCodes.get -> OfficeIMO.Project.ProjectCollection<OfficeIMO.Project.ProjectOutlineCodeDefinition!>!
+*REMOVED*OfficeIMO.Project.ProjectDocument.PreviewDependencyLag(OfficeIMO.Project.ProjectDependency! dependency, OfficeIMO.Project.ProjectDuration proposedLag, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectDependencyLagImpactResult!
 *REMOVED*OfficeIMO.Project.ProjectDocument.ReadDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectDiagnostic!>!
+*REMOVED*OfficeIMO.Project.ProjectDocument.SetCustomFieldLookupValue(OfficeIMO.Project.ProjectEntity! entity, OfficeIMO.Project.ProjectCustomFieldDefinition! definition, OfficeIMO.Project.ProjectLookupValue! lookup) -> void
+*REMOVED*OfficeIMO.Project.ProjectDocument.SetCustomFieldLookupValue(OfficeIMO.Project.ProjectEntity! entity, OfficeIMO.Project.ProjectCustomFieldDefinition! definition, OfficeIMO.Project.ProjectOutlineCodeLookupValue! lookup) -> void
+*REMOVED*OfficeIMO.Project.ProjectDocument.SetOutlineCodeValue(OfficeIMO.Project.ProjectEntity! entity, string! fieldId, OfficeIMO.Project.ProjectOutlineCodeLookupValue! value) -> void
+*REMOVED*OfficeIMO.Project.ProjectDocument.StandardWorkingWeek(string! name = "Standard") -> OfficeIMO.Project.ProjectDocument!
+*REMOVED*OfficeIMO.Project.ProjectDocument.StartsOn(System.DateTime date) -> OfficeIMO.Project.ProjectDocument!
+*REMOVED*OfficeIMO.Project.ProjectLookupValue.Guid.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.Alias.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.Alias.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.AllLevelsRequired.get -> bool?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.AllLevelsRequired.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.FieldId.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.FieldId.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.FieldName.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.FieldName.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.Guid.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.Guid.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.LeafOnly.get -> bool?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.LeafOnly.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.Masks.get -> OfficeIMO.Project.ProjectCollection<OfficeIMO.Project.ProjectOutlineCodeMask!>!
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.OnlyTableValuesAllowed.get -> bool?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.OnlyTableValuesAllowed.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.Values.get -> OfficeIMO.Project.ProjectCollection<OfficeIMO.Project.ProjectOutlineCodeLookupValue!>!
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinitionFluent
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeLookupValue
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeLookupValue.Description.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeLookupValue.Description.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeLookupValue.Guid.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeLookupValue.Guid.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeLookupValue.ParentValueId.get -> int?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeLookupValue.ParentValueId.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeLookupValue.Type.get -> int?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeLookupValue.Type.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeLookupValue.Value.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeLookupValue.Value.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeLookupValue.ValueId.get -> int?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeLookupValue.ValueId.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeLookupValueFluent
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeMask
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeMask.Length.get -> int?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeMask.Length.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeMask.Level.get -> int?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeMask.Level.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeMask.Separator.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeMask.Separator.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeMask.Type.get -> int?
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeMask.Type.set -> void
+*REMOVED*OfficeIMO.Project.ProjectOutlineCodeMaskFluent
 *REMOVED*OfficeIMO.Project.ProjectReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectDiagnostic!>!
+*REMOVED*OfficeIMO.Project.ProjectResourceRate.OvertimeRateFormat.get -> int?
+*REMOVED*OfficeIMO.Project.ProjectResourceRate.StandardRateFormat.get -> int?
+*REMOVED*OfficeIMO.Project.ProjectResourceTotals.ActualWorkMinutes.get -> decimal?
+*REMOVED*OfficeIMO.Project.ProjectResourceTotals.RemainingWorkMinutes.get -> decimal?
+*REMOVED*OfficeIMO.Project.ProjectResourceTotals.WorkMinutes.get -> decimal?
+*REMOVED*OfficeIMO.Project.ProjectSaveOptions.AllowLoss.get -> bool
+*REMOVED*OfficeIMO.Project.ProjectSaveOptions.AllowLoss.set -> void
+*REMOVED*OfficeIMO.Project.ProjectSaveOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
+*REMOVED*OfficeIMO.Project.ProjectSaveOptions.FileConflict.set -> void
+*REMOVED*OfficeIMO.Project.ProjectSaveOptions.MaxOutputBytes.get -> long
+*REMOVED*OfficeIMO.Project.ProjectSaveOptions.MaxOutputBytes.set -> void
+*REMOVED*OfficeIMO.Project.ProjectScheduleOptions.CriticalSlackMinutes.get -> decimal
+*REMOVED*OfficeIMO.Project.ProjectScheduleOptions.RequireQualifiedNativeInput.get -> bool
+*REMOVED*OfficeIMO.Project.ProjectScheduleOptions.RequireQualifiedNativeInput.set -> void
+*REMOVED*OfficeIMO.Project.ProjectTask.After(string! alias, OfficeIMO.Project.ProjectDependencyType type = OfficeIMO.Project.ProjectDependencyType.FinishToStart, OfficeIMO.Project.ProjectDuration? lag = null) -> OfficeIMO.Project.ProjectTask!
+*REMOVED*OfficeIMO.Project.ProjectTask.Assign(string! alias, OfficeIMO.Project.ProjectUnits? units = null) -> OfficeIMO.Project.ProjectTask!
 *REMOVED*OfficeIMO.Project.ProjectTask.SetText(string! fieldId, string! value) -> OfficeIMO.Project.ProjectTask!
+*REMOVED*OfficeIMO.Project.ProjectTimephasedValue.Type.get -> int?
+*REMOVED*OfficeIMO.Project.ProjectTimephasedValue.Unit.get -> int?
+*REMOVED*OfficeIMO.Project.ProjectView.PageHeight.get -> double
+*REMOVED*OfficeIMO.Project.ProjectView.PageMargin.get -> double
+*REMOVED*OfficeIMO.Project.ProjectView.PageWidth.get -> double
+*REMOVED*OfficeIMO.Project.ProjectView.Render(OfficeIMO.Drawing.OfficeRenderingProfile! typography, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectViewPage!>!
+*REMOVED*OfficeIMO.Project.ProjectView.Render(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectViewPage!>!
+*REMOVED*OfficeIMO.Project.ProjectViewOptions.Margin.get -> double
+*REMOVED*OfficeIMO.Project.ProjectViewOptions.PageHeight.get -> double
+*REMOVED*OfficeIMO.Project.ProjectViewOptions.PageWidth.get -> double
+*REMOVED*OfficeIMO.Project.ProjectWorkEquation
 *REMOVED*override OfficeIMO.Project.ProjectReport.HasLoss.get -> bool
-OfficeIMO.Project.ProjectDocument.DiscardPendingReferences() -> void
+*REMOVED*static OfficeIMO.Project.ProjectAssignmentFluent.MaterialRateScale(this OfficeIMO.Project.ProjectAssignment! projectAssignment, int? value) -> OfficeIMO.Project.ProjectAssignment!
+*REMOVED*static OfficeIMO.Project.ProjectBaselineFluent.Bcwp(this OfficeIMO.Project.ProjectBaseline! projectBaseline, decimal? value) -> OfficeIMO.Project.ProjectBaseline!
+*REMOVED*static OfficeIMO.Project.ProjectBaselineFluent.Bcws(this OfficeIMO.Project.ProjectBaseline! projectBaseline, decimal? value) -> OfficeIMO.Project.ProjectBaseline!
+*REMOVED*static OfficeIMO.Project.ProjectCustomFieldDefinitionFluent.FieldType(this OfficeIMO.Project.ProjectCustomFieldDefinition! projectCustomFieldDefinition, int? value) -> OfficeIMO.Project.ProjectCustomFieldDefinition!
+*REMOVED*static OfficeIMO.Project.ProjectCustomFieldDefinitionFluent.Guid(this OfficeIMO.Project.ProjectCustomFieldDefinition! projectCustomFieldDefinition, string? value) -> OfficeIMO.Project.ProjectCustomFieldDefinition!
+*REMOVED*static OfficeIMO.Project.ProjectCustomFieldDefinitionFluent.LookupTableGuid(this OfficeIMO.Project.ProjectCustomFieldDefinition! projectCustomFieldDefinition, string? value) -> OfficeIMO.Project.ProjectCustomFieldDefinition!
+*REMOVED*static OfficeIMO.Project.ProjectCustomFieldDefinitionFluent.RollupType(this OfficeIMO.Project.ProjectCustomFieldDefinition! projectCustomFieldDefinition, int? value) -> OfficeIMO.Project.ProjectCustomFieldDefinition!
+*REMOVED*static OfficeIMO.Project.ProjectCustomFieldDefinitionFluent.SummaryCalculation(this OfficeIMO.Project.ProjectCustomFieldDefinition! projectCustomFieldDefinition, int? value) -> OfficeIMO.Project.ProjectCustomFieldDefinition!
+*REMOVED*static OfficeIMO.Project.ProjectCustomFieldValueFluent.DurationFormat(this OfficeIMO.Project.ProjectCustomFieldValue! projectCustomFieldValue, int? value) -> OfficeIMO.Project.ProjectCustomFieldValue!
+*REMOVED*static OfficeIMO.Project.ProjectCustomFieldValueFluent.ValueGuid(this OfficeIMO.Project.ProjectCustomFieldValue! projectCustomFieldValue, string? value) -> OfficeIMO.Project.ProjectCustomFieldValue!
+*REMOVED*static OfficeIMO.Project.ProjectDocument.Create() -> OfficeIMO.Project.ProjectDocument!
+*REMOVED*static OfficeIMO.Project.ProjectLookupValueFluent.Guid(this OfficeIMO.Project.ProjectLookupValue! projectLookupValue, string? value) -> OfficeIMO.Project.ProjectLookupValue!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeDefinitionFluent.Alias(this OfficeIMO.Project.ProjectOutlineCodeDefinition! projectOutlineCodeDefinition, string? value) -> OfficeIMO.Project.ProjectOutlineCodeDefinition!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeDefinitionFluent.AllLevelsRequired(this OfficeIMO.Project.ProjectOutlineCodeDefinition! projectOutlineCodeDefinition, bool? value = true) -> OfficeIMO.Project.ProjectOutlineCodeDefinition!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeDefinitionFluent.FieldId(this OfficeIMO.Project.ProjectOutlineCodeDefinition! projectOutlineCodeDefinition, string? value) -> OfficeIMO.Project.ProjectOutlineCodeDefinition!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeDefinitionFluent.FieldName(this OfficeIMO.Project.ProjectOutlineCodeDefinition! projectOutlineCodeDefinition, string? value) -> OfficeIMO.Project.ProjectOutlineCodeDefinition!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeDefinitionFluent.Guid(this OfficeIMO.Project.ProjectOutlineCodeDefinition! projectOutlineCodeDefinition, string? value) -> OfficeIMO.Project.ProjectOutlineCodeDefinition!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeDefinitionFluent.LeafOnly(this OfficeIMO.Project.ProjectOutlineCodeDefinition! projectOutlineCodeDefinition, bool? value = true) -> OfficeIMO.Project.ProjectOutlineCodeDefinition!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeDefinitionFluent.OnlyTableValuesAllowed(this OfficeIMO.Project.ProjectOutlineCodeDefinition! projectOutlineCodeDefinition, bool? value = true) -> OfficeIMO.Project.ProjectOutlineCodeDefinition!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeLookupValueFluent.Description(this OfficeIMO.Project.ProjectOutlineCodeLookupValue! projectOutlineCodeLookupValue, string? value) -> OfficeIMO.Project.ProjectOutlineCodeLookupValue!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeLookupValueFluent.Guid(this OfficeIMO.Project.ProjectOutlineCodeLookupValue! projectOutlineCodeLookupValue, string? value) -> OfficeIMO.Project.ProjectOutlineCodeLookupValue!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeLookupValueFluent.ParentValueId(this OfficeIMO.Project.ProjectOutlineCodeLookupValue! projectOutlineCodeLookupValue, int? value) -> OfficeIMO.Project.ProjectOutlineCodeLookupValue!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeLookupValueFluent.Type(this OfficeIMO.Project.ProjectOutlineCodeLookupValue! projectOutlineCodeLookupValue, int? value) -> OfficeIMO.Project.ProjectOutlineCodeLookupValue!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeLookupValueFluent.Value(this OfficeIMO.Project.ProjectOutlineCodeLookupValue! projectOutlineCodeLookupValue, string? value) -> OfficeIMO.Project.ProjectOutlineCodeLookupValue!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeLookupValueFluent.ValueId(this OfficeIMO.Project.ProjectOutlineCodeLookupValue! projectOutlineCodeLookupValue, int? value) -> OfficeIMO.Project.ProjectOutlineCodeLookupValue!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeMaskFluent.Length(this OfficeIMO.Project.ProjectOutlineCodeMask! projectOutlineCodeMask, int? value) -> OfficeIMO.Project.ProjectOutlineCodeMask!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeMaskFluent.Level(this OfficeIMO.Project.ProjectOutlineCodeMask! projectOutlineCodeMask, int? value) -> OfficeIMO.Project.ProjectOutlineCodeMask!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeMaskFluent.Separator(this OfficeIMO.Project.ProjectOutlineCodeMask! projectOutlineCodeMask, string? value) -> OfficeIMO.Project.ProjectOutlineCodeMask!
+*REMOVED*static OfficeIMO.Project.ProjectOutlineCodeMaskFluent.Type(this OfficeIMO.Project.ProjectOutlineCodeMask! projectOutlineCodeMask, int? value) -> OfficeIMO.Project.ProjectOutlineCodeMask!
+*REMOVED*static OfficeIMO.Project.ProjectResourceFluent.Alias(this OfficeIMO.Project.ProjectResource! projectResource, string! alias) -> OfficeIMO.Project.ProjectResource!
+*REMOVED*static OfficeIMO.Project.ProjectResourceRateFluent.OvertimeRateFormat(this OfficeIMO.Project.ProjectResourceRate! projectResourceRate, int? value) -> OfficeIMO.Project.ProjectResourceRate!
+*REMOVED*static OfficeIMO.Project.ProjectResourceRateFluent.StandardRateFormat(this OfficeIMO.Project.ProjectResourceRate! projectResourceRate, int? value) -> OfficeIMO.Project.ProjectResourceRate!
+*REMOVED*static OfficeIMO.Project.ProjectSaveOptionsFluent.AllowLoss(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, bool value = true) -> OfficeIMO.Project.ProjectSaveOptions!
+*REMOVED*static OfficeIMO.Project.ProjectScheduleOptionsFluent.CriticalSlackMinutes(this OfficeIMO.Project.ProjectScheduleOptions! projectScheduleOptions, decimal value) -> OfficeIMO.Project.ProjectScheduleOptions!
+*REMOVED*static OfficeIMO.Project.ProjectScheduleOptionsFluent.RequireQualifiedNativeInput(this OfficeIMO.Project.ProjectScheduleOptions! projectScheduleOptions, bool value = true) -> OfficeIMO.Project.ProjectScheduleOptions!
+*REMOVED*static OfficeIMO.Project.ProjectTaskFluent.Alias(this OfficeIMO.Project.ProjectTask! projectTask, string! alias) -> OfficeIMO.Project.ProjectTask!
+*REMOVED*static OfficeIMO.Project.ProjectTimephasedValueFluent.Type(this OfficeIMO.Project.ProjectTimephasedValue! projectTimephasedValue, int? value) -> OfficeIMO.Project.ProjectTimephasedValue!
+*REMOVED*static OfficeIMO.Project.ProjectTimephasedValueFluent.Unit(this OfficeIMO.Project.ProjectTimephasedValue! projectTimephasedValue, int? value) -> OfficeIMO.Project.ProjectTimephasedValue!
+*REMOVED*static OfficeIMO.Project.ProjectView.ColumnTitle(OfficeIMO.Project.ProjectViewColumn column) -> string!
+*REMOVED*static OfficeIMO.Project.ProjectView.KindTitle(OfficeIMO.Project.ProjectViewKind kind) -> string!
+*REMOVED*static OfficeIMO.Project.ProjectViewOptionsFluent.Margin(this OfficeIMO.Project.ProjectViewOptions! projectViewOptions, double value) -> OfficeIMO.Project.ProjectViewOptions!
+*REMOVED*static OfficeIMO.Project.ProjectViewOptionsFluent.PageHeight(this OfficeIMO.Project.ProjectViewOptions! projectViewOptions, double value) -> OfficeIMO.Project.ProjectViewOptions!
+*REMOVED*static OfficeIMO.Project.ProjectViewOptionsFluent.PageWidth(this OfficeIMO.Project.ProjectViewOptions! projectViewOptions, double value) -> OfficeIMO.Project.ProjectViewOptions!
+*REMOVED*static OfficeIMO.Project.ProjectWorkEquation.DurationMinutes(OfficeIMO.Project.ProjectWork work, OfficeIMO.Project.ProjectUnits totalUnits) -> decimal
+*REMOVED*static OfficeIMO.Project.ProjectWorkEquation.MaterialCost(decimal quantity, decimal unitPrice, decimal costPerUse = 0) -> decimal
+*REMOVED*static OfficeIMO.Project.ProjectWorkEquation.Units(OfficeIMO.Project.ProjectWork work, decimal workingMinutes) -> OfficeIMO.Project.ProjectUnits
+*REMOVED*static OfficeIMO.Project.ProjectWorkEquation.Work(decimal workingMinutes, OfficeIMO.Project.ProjectUnits units) -> OfficeIMO.Project.ProjectWork
+*REMOVED*static OfficeIMO.Project.ProjectWorkEquation.WorkCost(OfficeIMO.Project.ProjectWork totalWork, OfficeIMO.Project.ProjectWork overtimeWork, decimal standardHourlyRate, decimal overtimeHourlyRate, decimal costPerUse = 0) -> decimal
+OfficeIMO.Project.ProjectAssignment.MaterialRateScale.get -> OfficeIMO.Project.ProjectRateUnit?
+OfficeIMO.Project.ProjectAssignment.ReadRichNotes(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument?
+OfficeIMO.Project.ProjectAssignment.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Project.ProjectAssignmentEstimate.EstimatedWork.get -> OfficeIMO.Project.ProjectWork?
+OfficeIMO.Project.ProjectAssignmentEstimate.StoredWork.get -> OfficeIMO.Project.ProjectWork?
+OfficeIMO.Project.ProjectBaseline.EarnedValue.get -> decimal?
+OfficeIMO.Project.ProjectBaseline.EarnedValue.set -> void
+OfficeIMO.Project.ProjectBaseline.PlannedValue.get -> decimal?
+OfficeIMO.Project.ProjectBaseline.PlannedValue.set -> void
+OfficeIMO.Project.ProjectBaselineVariance
+OfficeIMO.Project.ProjectBaselineVariance.CostChange.get -> decimal?
+OfficeIMO.Project.ProjectBaselineVariance.FinishChange.get -> System.TimeSpan?
+OfficeIMO.Project.ProjectBaselineVariance.StartChange.get -> System.TimeSpan?
+OfficeIMO.Project.ProjectBaselineVariance.TaskUid.get -> int
+OfficeIMO.Project.ProjectBaselineVariance.WorkChangeMinutes.get -> decimal?
+OfficeIMO.Project.ProjectCalendarException.GetRecurrence() -> OfficeIMO.Project.ProjectRecurrenceRule?
+OfficeIMO.Project.ProjectCalendarException.SetRecurrence(OfficeIMO.Project.ProjectRecurrenceRule! rule) -> OfficeIMO.Project.ProjectCalendarException!
+OfficeIMO.Project.ProjectChange
+OfficeIMO.Project.ProjectChange.After.get -> object?
+OfficeIMO.Project.ProjectChange.Before.get -> object?
+OfficeIMO.Project.ProjectChange.EntityUid.get -> int?
+OfficeIMO.Project.ProjectChange.Path.get -> string!
+OfficeIMO.Project.ProjectChange.PropertyName.get -> string!
+OfficeIMO.Project.ProjectChange.Target.get -> OfficeIMO.Project.ProjectChangeTarget
+OfficeIMO.Project.ProjectChangeTarget
+OfficeIMO.Project.ProjectChangeTarget.Assignment = 4 -> OfficeIMO.Project.ProjectChangeTarget
+OfficeIMO.Project.ProjectChangeTarget.Calendar = 5 -> OfficeIMO.Project.ProjectChangeTarget
+OfficeIMO.Project.ProjectChangeTarget.CustomField = 7 -> OfficeIMO.Project.ProjectChangeTarget
+OfficeIMO.Project.ProjectChangeTarget.Dependency = 6 -> OfficeIMO.Project.ProjectChangeTarget
+OfficeIMO.Project.ProjectChangeTarget.LookupTable = 8 -> OfficeIMO.Project.ProjectChangeTarget
+OfficeIMO.Project.ProjectChangeTarget.Project = 0 -> OfficeIMO.Project.ProjectChangeTarget
+OfficeIMO.Project.ProjectChangeTarget.Resource = 3 -> OfficeIMO.Project.ProjectChangeTarget
+OfficeIMO.Project.ProjectChangeTarget.Settings = 1 -> OfficeIMO.Project.ProjectChangeTarget
+OfficeIMO.Project.ProjectChangeTarget.Task = 2 -> OfficeIMO.Project.ProjectChangeTarget
+OfficeIMO.Project.ProjectCustomFieldDefinition.FieldType.get -> OfficeIMO.Project.ProjectCustomFieldType?
+OfficeIMO.Project.ProjectCustomFieldDefinition.Guid.get -> System.Guid?
+OfficeIMO.Project.ProjectCustomFieldDefinition.LookupTable.get -> OfficeIMO.Project.ProjectLookupTable?
+OfficeIMO.Project.ProjectCustomFieldDefinition.LookupTable.set -> void
+OfficeIMO.Project.ProjectCustomFieldDefinition.RollupType.get -> OfficeIMO.Project.ProjectRollupType?
+OfficeIMO.Project.ProjectCustomFieldDefinition.SummaryCalculation.get -> OfficeIMO.Project.ProjectSummaryCalculation?
+OfficeIMO.Project.ProjectCustomFieldType
+OfficeIMO.Project.ProjectCustomFieldType.Cost = 0 -> OfficeIMO.Project.ProjectCustomFieldType
+OfficeIMO.Project.ProjectCustomFieldType.Date = 1 -> OfficeIMO.Project.ProjectCustomFieldType
+OfficeIMO.Project.ProjectCustomFieldType.Duration = 2 -> OfficeIMO.Project.ProjectCustomFieldType
+OfficeIMO.Project.ProjectCustomFieldType.Finish = 3 -> OfficeIMO.Project.ProjectCustomFieldType
+OfficeIMO.Project.ProjectCustomFieldType.Flag = 4 -> OfficeIMO.Project.ProjectCustomFieldType
+OfficeIMO.Project.ProjectCustomFieldType.Number = 5 -> OfficeIMO.Project.ProjectCustomFieldType
+OfficeIMO.Project.ProjectCustomFieldType.Start = 6 -> OfficeIMO.Project.ProjectCustomFieldType
+OfficeIMO.Project.ProjectCustomFieldType.Text = 7 -> OfficeIMO.Project.ProjectCustomFieldType
+OfficeIMO.Project.ProjectCustomFieldValue.DurationFormat.get -> OfficeIMO.Project.ProjectDurationFormat?
+OfficeIMO.Project.ProjectCustomFieldValue.ValueGuid.get -> System.Guid?
+OfficeIMO.Project.ProjectDataExportResult.Report.get -> OfficeIMO.Project.ProjectReport!
+OfficeIMO.Project.ProjectDataImportResult.Report.get -> OfficeIMO.Project.ProjectReport!
+OfficeIMO.Project.ProjectDependencyCollection.Add(OfficeIMO.Project.ProjectTask! predecessor, OfficeIMO.Project.ProjectTask! successor, OfficeIMO.Project.ProjectDependencyType type = OfficeIMO.Project.ProjectDependencyType.FinishToStart, OfficeIMO.Project.ProjectDuration? lag = null) -> OfficeIMO.Project.ProjectDependency!
+OfficeIMO.Project.ProjectDocument.AddTaskTextLookup(int number, string? alias = null) -> OfficeIMO.Project.ProjectCustomFieldDefinition!
+OfficeIMO.Project.ProjectDocument.AnalyzeSchedule(OfficeIMO.Project.ProjectScheduleResult! schedule, int baselineNumber = 0, int maxIntervals = 1000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectScheduleAnalysis!
+OfficeIMO.Project.ProjectDocument.Clone(OfficeIMO.Project.ProjectSaveOptions? options = null, OfficeIMO.Project.ProjectLoadOptions? loadOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectDocument!
+OfficeIMO.Project.ProjectDocument.Compare(OfficeIMO.Project.ProjectDocument! other, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectChange!>!
+OfficeIMO.Project.ProjectDocument.CreateView(OfficeIMO.Project.ProjectViewOptions? options = null, OfficeIMO.Project.ProjectScheduleResult? schedule = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectView!
+OfficeIMO.Project.ProjectDocument.ExportTables(int maxRows = 100000, int maxCells = 2000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectDataExportResult!
+OfficeIMO.Project.ProjectDocument.GetCustomFieldValue(OfficeIMO.Project.ProjectEntity! entity, OfficeIMO.Project.ProjectCustomFieldDefinition! definition) -> string?
 OfficeIMO.Project.ProjectDocument.Inspect(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectInspection!
+OfficeIMO.Project.ProjectDocument.LookupTables.get -> OfficeIMO.Project.ProjectCollection<OfficeIMO.Project.ProjectLookupTable!>!
+OfficeIMO.Project.ProjectDocument.Merge(OfficeIMO.Project.ProjectDocument! ancestor, OfficeIMO.Project.ProjectDocument! incoming, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectDocument!
+OfficeIMO.Project.ProjectDocument.NormalizeDisplayIds(bool overwriteExplicit = true) -> void
+OfficeIMO.Project.ProjectDocument.PreviewScenario(System.Action<OfficeIMO.Project.ProjectDocument!>! edit, OfficeIMO.Project.ProjectScheduleOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectScenarioResult!
 OfficeIMO.Project.ProjectDocument.ReadDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
-OfficeIMO.Project.ProjectDocument.ResolveReferences() -> OfficeIMO.Project.ProjectDocument!
+OfficeIMO.Project.ProjectDocument.SetCustomFieldValue(OfficeIMO.Project.ProjectEntity! entity, OfficeIMO.Project.ProjectCustomFieldDefinition! definition, OfficeIMO.Project.ProjectLookupValue! value) -> void
+OfficeIMO.Project.ProjectDocument.SetCustomFieldValue(OfficeIMO.Project.ProjectEntity! entity, OfficeIMO.Project.ProjectCustomFieldDefinition! definition, string! value) -> void
+OfficeIMO.Project.ProjectDocument.ToBytes(OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.Days = 7 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.ElapsedDays = 8 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.ElapsedHours = 6 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.ElapsedMinutes = 4 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.ElapsedMonths = 12 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.ElapsedPercent = 20 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.ElapsedWeeks = 10 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.EstimatedDays = 39 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.EstimatedElapsedDays = 40 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.EstimatedElapsedHours = 38 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.EstimatedElapsedMinutes = 36 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.EstimatedElapsedMonths = 44 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.EstimatedElapsedPercent = 52 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.EstimatedElapsedWeeks = 42 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.EstimatedHours = 37 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.EstimatedMinutes = 35 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.EstimatedMonths = 43 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.EstimatedPercent = 51 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.EstimatedUnspecified = 53 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.EstimatedWeeks = 41 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.Hours = 5 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.Minutes = 3 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.Months = 11 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.Percent = 19 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.Unspecified = 21 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectDurationFormat.Weeks = 9 -> OfficeIMO.Project.ProjectDurationFormat
 OfficeIMO.Project.ProjectInspection
 OfficeIMO.Project.ProjectInspection.AssignmentCount.get -> int
 OfficeIMO.Project.ProjectInspection.CalendarCount.get -> int
@@ -26,67 +289,71 @@ OfficeIMO.Project.ProjectInspection.DefaultSaveFormat.get -> OfficeIMO.Project.P
 OfficeIMO.Project.ProjectInspection.DependencyCount.get -> int
 OfficeIMO.Project.ProjectInspection.MilestoneCount.get -> int
 OfficeIMO.Project.ProjectInspection.ModelRevision.get -> long
+OfficeIMO.Project.ProjectInspection.NativeEditSupport.get -> OfficeIMO.Project.ProjectNativeEditSupport?
 OfficeIMO.Project.ProjectInspection.NativeInfo.get -> OfficeIMO.Project.ProjectNativeInfo?
 OfficeIMO.Project.ProjectInspection.ReadDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
 OfficeIMO.Project.ProjectInspection.ResourceCount.get -> int
 OfficeIMO.Project.ProjectInspection.SummaryCount.get -> int
 OfficeIMO.Project.ProjectInspection.TaskCount.get -> int
-static OfficeIMO.Project.ProjectLoadOptions.UntrustedDefaults.get -> OfficeIMO.Project.ProjectLoadOptions!
-OfficeIMO.Project.ProjectDocument.SetCustomFieldValue(OfficeIMO.Project.ProjectEntity! entity, OfficeIMO.Project.ProjectCustomFieldDefinition! definition, string! value) -> void
-OfficeIMO.Project.ProjectCalendarException.GetRecurrence() -> OfficeIMO.Project.ProjectRecurrenceRule?
-OfficeIMO.Project.ProjectCalendarException.SetRecurrence(OfficeIMO.Project.ProjectRecurrenceRule! rule) -> OfficeIMO.Project.ProjectCalendarException!
-OfficeIMO.Project.ProjectRecurrenceRule.UseLastDayOfShortMonths.get -> bool
-OfficeIMO.Project.ProjectRecurrenceRule.UseLastDayOfShortMonths.set -> void
-static OfficeIMO.Project.ProjectRecurrenceRuleFluent.UseLastDayOfShortMonths(this OfficeIMO.Project.ProjectRecurrenceRule! projectRecurrenceRule, bool value = true) -> OfficeIMO.Project.ProjectRecurrenceRule!
-OfficeIMO.Project.ProjectTask.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-*REMOVED*OfficeIMO.Project.ProjectView.Render(OfficeIMO.Drawing.OfficeRenderingProfile! typography, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectViewPage!>!
-*REMOVED*OfficeIMO.Project.ProjectView.Render(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectViewPage!>!
-OfficeIMO.Project.ProjectView.Render(OfficeIMO.Drawing.OfficeRenderingProfile? typography = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectViewPage!>!
-OfficeIMO.Project.ProjectNativeStreamInfo.Presentation.get -> OfficeIMO.Project.ProjectPresentationKind?
-OfficeIMO.Project.ProjectPresentationKind
-OfficeIMO.Project.ProjectPresentationKind.Drawing = 4 -> OfficeIMO.Project.ProjectPresentationKind
-OfficeIMO.Project.ProjectPresentationKind.Filter = 2 -> OfficeIMO.Project.ProjectPresentationKind
-OfficeIMO.Project.ProjectPresentationKind.Group = 3 -> OfficeIMO.Project.ProjectPresentationKind
-OfficeIMO.Project.ProjectPresentationKind.Report = 5 -> OfficeIMO.Project.ProjectPresentationKind
-OfficeIMO.Project.ProjectPresentationKind.Table = 1 -> OfficeIMO.Project.ProjectPresentationKind
-OfficeIMO.Project.ProjectPresentationKind.View = 0 -> OfficeIMO.Project.ProjectPresentationKind
-static OfficeIMO.Project.ProjectNativeInfo.Read(System.IO.Stream! stream, OfficeIMO.Project.ProjectLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectNativeInfo!
-*REMOVED*OfficeIMO.Project.ProjectDependencyLagImpactResult.After.get -> OfficeIMO.Project.ProjectDependencyLagSchedule!
-*REMOVED*OfficeIMO.Project.ProjectDependencyLagImpactResult.Before.get -> OfficeIMO.Project.ProjectDependencyLagSchedule!
-*REMOVED*OfficeIMO.Project.ProjectDependencyLagSchedule
-*REMOVED*OfficeIMO.Project.ProjectDependencyLagSchedule.Assignments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectAssignmentSchedule!>!
-*REMOVED*OfficeIMO.Project.ProjectDependencyLagSchedule.Report.get -> OfficeIMO.Project.ProjectReport!
-*REMOVED*OfficeIMO.Project.ProjectDependencyLagSchedule.Tasks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskSchedule!>!
-OfficeIMO.Project.ProjectDependencyLagImpactResult.After.get -> OfficeIMO.Project.ProjectScheduleSnapshot!
-OfficeIMO.Project.ProjectDependencyLagImpactResult.Before.get -> OfficeIMO.Project.ProjectScheduleSnapshot!
-OfficeIMO.Project.ProjectDocument.PreviewScenario(System.Action<OfficeIMO.Project.ProjectDocument!>! edit, OfficeIMO.Project.ProjectScheduleOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectScenarioResult!
-OfficeIMO.Project.ProjectScenarioResult
-OfficeIMO.Project.ProjectScenarioResult.After.get -> OfficeIMO.Project.ProjectScheduleSnapshot!
-OfficeIMO.Project.ProjectScenarioResult.Before.get -> OfficeIMO.Project.ProjectScheduleSnapshot!
-OfficeIMO.Project.ProjectScenarioResult.Changes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskImpact!>!
-OfficeIMO.Project.ProjectScenarioResult.ModelRevision.get -> long
-OfficeIMO.Project.ProjectScheduleSnapshot
-OfficeIMO.Project.ProjectScheduleSnapshot.Assignments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectAssignmentSchedule!>!
-OfficeIMO.Project.ProjectScheduleSnapshot.Report.get -> OfficeIMO.Project.ProjectReport!
-OfficeIMO.Project.ProjectScheduleSnapshot.Tasks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskSchedule!>!
-OfficeIMO.Project.ProjectTaskImpact
-OfficeIMO.Project.ProjectTaskImpact.After.get -> OfficeIMO.Project.ProjectTaskSchedule?
-OfficeIMO.Project.ProjectTaskImpact.Before.get -> OfficeIMO.Project.ProjectTaskSchedule?
-OfficeIMO.Project.ProjectTaskImpact.CostChange.get -> decimal?
-OfficeIMO.Project.ProjectTaskImpact.FinishChange.get -> System.TimeSpan?
-OfficeIMO.Project.ProjectTaskImpact.TaskUid.get -> int
-OfficeIMO.Project.ProjectChange
-OfficeIMO.Project.ProjectChange.After.get -> object?
-OfficeIMO.Project.ProjectChange.Before.get -> object?
-OfficeIMO.Project.ProjectChange.Path.get -> string!
-OfficeIMO.Project.ProjectDocument.Compare(OfficeIMO.Project.ProjectDocument! other, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectChange!>!
-OfficeIMO.Project.ProjectDocument.Merge(OfficeIMO.Project.ProjectDocument! ancestor, OfficeIMO.Project.ProjectDocument! incoming, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectDocument!
+OfficeIMO.Project.ProjectLoadOptions.SourceName.get -> string?
+OfficeIMO.Project.ProjectLoadOptions.SourceName.set -> void
+OfficeIMO.Project.ProjectLookupMask
+OfficeIMO.Project.ProjectLookupMask.Length.get -> int?
+OfficeIMO.Project.ProjectLookupMask.Length.set -> void
+OfficeIMO.Project.ProjectLookupMask.Level.get -> int?
+OfficeIMO.Project.ProjectLookupMask.Level.set -> void
+OfficeIMO.Project.ProjectLookupMask.Separator.get -> string?
+OfficeIMO.Project.ProjectLookupMask.Separator.set -> void
+OfficeIMO.Project.ProjectLookupMask.Type.get -> OfficeIMO.Project.ProjectLookupMaskType?
+OfficeIMO.Project.ProjectLookupMask.Type.set -> void
+OfficeIMO.Project.ProjectLookupMaskFluent
+OfficeIMO.Project.ProjectLookupMaskType
+OfficeIMO.Project.ProjectLookupMaskType.Characters = 3 -> OfficeIMO.Project.ProjectLookupMaskType
+OfficeIMO.Project.ProjectLookupMaskType.LowercaseLetters = 2 -> OfficeIMO.Project.ProjectLookupMaskType
+OfficeIMO.Project.ProjectLookupMaskType.Numbers = 0 -> OfficeIMO.Project.ProjectLookupMaskType
+OfficeIMO.Project.ProjectLookupMaskType.UppercaseLetters = 1 -> OfficeIMO.Project.ProjectLookupMaskType
+OfficeIMO.Project.ProjectLookupTable
+OfficeIMO.Project.ProjectLookupTable.AddTextValue(string! value, string? description = null) -> OfficeIMO.Project.ProjectLookupValue!
+OfficeIMO.Project.ProjectLookupTable.Alias.get -> string?
+OfficeIMO.Project.ProjectLookupTable.Alias.set -> void
+OfficeIMO.Project.ProjectLookupTable.AllLevelsRequired.get -> bool?
+OfficeIMO.Project.ProjectLookupTable.AllLevelsRequired.set -> void
+OfficeIMO.Project.ProjectLookupTable.Field.get -> OfficeIMO.Project.ProjectCustomFieldDefinition?
+OfficeIMO.Project.ProjectLookupTable.FieldId.get -> string?
+OfficeIMO.Project.ProjectLookupTable.FieldId.set -> void
+OfficeIMO.Project.ProjectLookupTable.FieldName.get -> string?
+OfficeIMO.Project.ProjectLookupTable.FieldName.set -> void
+OfficeIMO.Project.ProjectLookupTable.Guid.get -> System.Guid?
+OfficeIMO.Project.ProjectLookupTable.Guid.set -> void
+OfficeIMO.Project.ProjectLookupTable.LeafOnly.get -> bool?
+OfficeIMO.Project.ProjectLookupTable.LeafOnly.set -> void
+OfficeIMO.Project.ProjectLookupTable.Masks.get -> OfficeIMO.Project.ProjectCollection<OfficeIMO.Project.ProjectLookupMask!>!
+OfficeIMO.Project.ProjectLookupTable.OnlyTableValuesAllowed.get -> bool?
+OfficeIMO.Project.ProjectLookupTable.OnlyTableValuesAllowed.set -> void
+OfficeIMO.Project.ProjectLookupTable.Values.get -> OfficeIMO.Project.ProjectCollection<OfficeIMO.Project.ProjectLookupValue!>!
+OfficeIMO.Project.ProjectLookupTableFluent
+OfficeIMO.Project.ProjectLookupValue.Guid.get -> System.Guid?
+OfficeIMO.Project.ProjectLookupValue.ParentId.get -> int?
+OfficeIMO.Project.ProjectLookupValue.ParentId.set -> void
+OfficeIMO.Project.ProjectLookupValue.Type.get -> OfficeIMO.Project.ProjectLookupValueType?
+OfficeIMO.Project.ProjectLookupValue.Type.set -> void
+OfficeIMO.Project.ProjectLookupValueType
+OfficeIMO.Project.ProjectLookupValueType.Cost = 9 -> OfficeIMO.Project.ProjectLookupValueType
+OfficeIMO.Project.ProjectLookupValueType.Date = 4 -> OfficeIMO.Project.ProjectLookupValueType
+OfficeIMO.Project.ProjectLookupValueType.Duration = 6 -> OfficeIMO.Project.ProjectLookupValueType
+OfficeIMO.Project.ProjectLookupValueType.FinishDate = 27 -> OfficeIMO.Project.ProjectLookupValueType
+OfficeIMO.Project.ProjectLookupValueType.Flag = 17 -> OfficeIMO.Project.ProjectLookupValueType
+OfficeIMO.Project.ProjectLookupValueType.Number = 15 -> OfficeIMO.Project.ProjectLookupValueType
+OfficeIMO.Project.ProjectLookupValueType.Text = 21 -> OfficeIMO.Project.ProjectLookupValueType
 OfficeIMO.Project.ProjectMergeConflict
 OfficeIMO.Project.ProjectMergeConflict.Ancestor.get -> object?
+OfficeIMO.Project.ProjectMergeConflict.EntityUid.get -> int?
 OfficeIMO.Project.ProjectMergeConflict.Incoming.get -> object?
 OfficeIMO.Project.ProjectMergeConflict.Kind.get -> OfficeIMO.Project.ProjectMergeConflictKind
 OfficeIMO.Project.ProjectMergeConflict.Local.get -> object?
 OfficeIMO.Project.ProjectMergeConflict.Path.get -> string!
+OfficeIMO.Project.ProjectMergeConflict.PropertyName.get -> string!
+OfficeIMO.Project.ProjectMergeConflict.Target.get -> OfficeIMO.Project.ProjectChangeTarget
 OfficeIMO.Project.ProjectMergeConflictException
 OfficeIMO.Project.ProjectMergeConflictException.Conflicts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectMergeConflict!>!
 OfficeIMO.Project.ProjectMergeConflictKind
@@ -95,6 +362,76 @@ OfficeIMO.Project.ProjectMergeConflictKind.DivergentValue = 0 -> OfficeIMO.Proje
 OfficeIMO.Project.ProjectMergeConflictKind.ExternalReference = 3 -> OfficeIMO.Project.ProjectMergeConflictKind
 OfficeIMO.Project.ProjectMergeConflictKind.Identity = 2 -> OfficeIMO.Project.ProjectMergeConflictKind
 OfficeIMO.Project.ProjectMergeConflictKind.UnsupportedChange = 4 -> OfficeIMO.Project.ProjectMergeConflictKind
+OfficeIMO.Project.ProjectNativeContent
+OfficeIMO.Project.ProjectNativeContent.Embedded = 4 -> OfficeIMO.Project.ProjectNativeContent
+OfficeIMO.Project.ProjectNativeContent.Macro = 1 -> OfficeIMO.Project.ProjectNativeContent
+OfficeIMO.Project.ProjectNativeContent.None = 0 -> OfficeIMO.Project.ProjectNativeContent
+OfficeIMO.Project.ProjectNativeContent.Signature = 2 -> OfficeIMO.Project.ProjectNativeContent
+OfficeIMO.Project.ProjectNativeEditSupport
+OfficeIMO.Project.ProjectNativeEditSupport.PreserveSource = 0 -> OfficeIMO.Project.ProjectNativeEditSupport
+OfficeIMO.Project.ProjectNativeEditSupport.Rebuild = 1 -> OfficeIMO.Project.ProjectNativeEditSupport
+OfficeIMO.Project.ProjectNativeEditSupport.Signed = 2 -> OfficeIMO.Project.ProjectNativeEditSupport
+OfficeIMO.Project.ProjectNativeInfo.MacroProjects.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectNativeMacroInfo!>!
+OfficeIMO.Project.ProjectNativeInfo.PresentationRecords.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectNativePresentationInfo!>!
+OfficeIMO.Project.ProjectNativeInfo.StorageClassIds.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Guid>!
+OfficeIMO.Project.ProjectNativeMacroInfo
+OfficeIMO.Project.ProjectNativeMacroInfo.CodePage.get -> int?
+OfficeIMO.Project.ProjectNativeMacroInfo.DirectoryPath.get -> string!
+OfficeIMO.Project.ProjectNativeMacroInfo.Limitation.get -> string?
+OfficeIMO.Project.ProjectNativeMacroInfo.ModuleNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Project.ProjectNativeMacroInfo.Name.get -> string?
+OfficeIMO.Project.ProjectNativePresentationInfo
+OfficeIMO.Project.ProjectNativePresentationInfo.Id.get -> int
+OfficeIMO.Project.ProjectNativePresentationInfo.Kind.get -> OfficeIMO.Project.ProjectPresentationKind
+OfficeIMO.Project.ProjectNativePresentationInfo.Name.get -> string!
+OfficeIMO.Project.ProjectNativeStreamInfo.Content.get -> OfficeIMO.Project.ProjectNativeContent
+OfficeIMO.Project.ProjectNativeStreamInfo.Presentation.get -> OfficeIMO.Project.ProjectPresentationKind?
+OfficeIMO.Project.ProjectPresentationKind
+OfficeIMO.Project.ProjectPresentationKind.Drawing = 4 -> OfficeIMO.Project.ProjectPresentationKind
+OfficeIMO.Project.ProjectPresentationKind.Filter = 2 -> OfficeIMO.Project.ProjectPresentationKind
+OfficeIMO.Project.ProjectPresentationKind.Group = 3 -> OfficeIMO.Project.ProjectPresentationKind
+OfficeIMO.Project.ProjectPresentationKind.Report = 5 -> OfficeIMO.Project.ProjectPresentationKind
+OfficeIMO.Project.ProjectPresentationKind.Table = 1 -> OfficeIMO.Project.ProjectPresentationKind
+OfficeIMO.Project.ProjectPresentationKind.View = 0 -> OfficeIMO.Project.ProjectPresentationKind
+OfficeIMO.Project.ProjectRateUnit
+OfficeIMO.Project.ProjectRateUnit.Day = 3 -> OfficeIMO.Project.ProjectRateUnit
+OfficeIMO.Project.ProjectRateUnit.Hour = 2 -> OfficeIMO.Project.ProjectRateUnit
+OfficeIMO.Project.ProjectRateUnit.MaterialUnit = 8 -> OfficeIMO.Project.ProjectRateUnit
+OfficeIMO.Project.ProjectRateUnit.Minute = 1 -> OfficeIMO.Project.ProjectRateUnit
+OfficeIMO.Project.ProjectRateUnit.Month = 5 -> OfficeIMO.Project.ProjectRateUnit
+OfficeIMO.Project.ProjectRateUnit.Week = 4 -> OfficeIMO.Project.ProjectRateUnit
+OfficeIMO.Project.ProjectRateUnit.Year = 7 -> OfficeIMO.Project.ProjectRateUnit
+OfficeIMO.Project.ProjectRecurrenceRule.UseLastDayOfShortMonths.get -> bool
+OfficeIMO.Project.ProjectRecurrenceRule.UseLastDayOfShortMonths.set -> void
+OfficeIMO.Project.ProjectResource.ReadRichNotes(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument?
+OfficeIMO.Project.ProjectResource.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Project.ProjectResourceRate.OvertimeRateFormat.get -> OfficeIMO.Project.ProjectRateUnit?
+OfficeIMO.Project.ProjectResourceRate.StandardRateFormat.get -> OfficeIMO.Project.ProjectRateUnit?
+OfficeIMO.Project.ProjectResourceTotals.ActualWork.get -> OfficeIMO.Project.ProjectWork?
+OfficeIMO.Project.ProjectResourceTotals.RemainingWork.get -> OfficeIMO.Project.ProjectWork?
+OfficeIMO.Project.ProjectResourceTotals.Work.get -> OfficeIMO.Project.ProjectWork?
+OfficeIMO.Project.ProjectRollupType
+OfficeIMO.Project.ProjectRollupType.Average = 4 -> OfficeIMO.Project.ProjectRollupType
+OfficeIMO.Project.ProjectRollupType.AverageFirstSublevel = 5 -> OfficeIMO.Project.ProjectRollupType
+OfficeIMO.Project.ProjectRollupType.CountAll = 2 -> OfficeIMO.Project.ProjectRollupType
+OfficeIMO.Project.ProjectRollupType.CountFirstSublevel = 6 -> OfficeIMO.Project.ProjectRollupType
+OfficeIMO.Project.ProjectRollupType.CountNonSummaries = 7 -> OfficeIMO.Project.ProjectRollupType
+OfficeIMO.Project.ProjectRollupType.Maximum = 0 -> OfficeIMO.Project.ProjectRollupType
+OfficeIMO.Project.ProjectRollupType.Minimum = 1 -> OfficeIMO.Project.ProjectRollupType
+OfficeIMO.Project.ProjectRollupType.Sum = 3 -> OfficeIMO.Project.ProjectRollupType
+OfficeIMO.Project.ProjectSaveOptions.Clone() -> OfficeIMO.Project.ProjectSaveOptions!
+OfficeIMO.Project.ProjectScenarioResult
+OfficeIMO.Project.ProjectScenarioResult.After.get -> OfficeIMO.Project.ProjectScheduleSnapshot!
+OfficeIMO.Project.ProjectScenarioResult.Before.get -> OfficeIMO.Project.ProjectScheduleSnapshot!
+OfficeIMO.Project.ProjectScenarioResult.Changes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskImpact!>!
+OfficeIMO.Project.ProjectScenarioResult.Edits.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectChange!>!
+OfficeIMO.Project.ProjectScenarioResult.ModelRevision.get -> long
+OfficeIMO.Project.ProjectScheduleAnalysis
+OfficeIMO.Project.ProjectScheduleAnalysis.BaselineNumber.get -> int
+OfficeIMO.Project.ProjectScheduleAnalysis.BaselineVariances.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectBaselineVariance!>!
+OfficeIMO.Project.ProjectScheduleAnalysis.Capacity.get -> OfficeIMO.Project.ProjectResourceAllocationResult!
+OfficeIMO.Project.ProjectScheduleAnalysis.CriticalTasks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskSchedule!>!
+OfficeIMO.Project.ProjectScheduleAnalysis.MissedDeadlines.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskSchedule!>!
 OfficeIMO.Project.ProjectScheduleDecision
 OfficeIMO.Project.ProjectScheduleDecision.AssignmentUid.get -> int?
 OfficeIMO.Project.ProjectScheduleDecision.Constraint.get -> OfficeIMO.Project.ProjectConstraintType?
@@ -105,8 +442,13 @@ OfficeIMO.Project.ProjectScheduleDecision.LagMinutes.get -> decimal?
 OfficeIMO.Project.ProjectScheduleDecision.RelatedTaskUid.get -> int?
 OfficeIMO.Project.ProjectScheduleDecision.Rule.get -> OfficeIMO.Project.ProjectScheduleRule
 OfficeIMO.Project.ProjectScheduleDecision.Start.get -> System.DateTime?
+OfficeIMO.Project.ProjectScheduleOptions.CriticalSlackMinutes.get -> decimal?
 OfficeIMO.Project.ProjectScheduleOptions.ExplainDates.get -> bool
 OfficeIMO.Project.ProjectScheduleOptions.ExplainDates.set -> void
+OfficeIMO.Project.ProjectScheduleOptions.RejectUnsupportedNativeTiming.get -> bool
+OfficeIMO.Project.ProjectScheduleOptions.RejectUnsupportedNativeTiming.set -> void
+OfficeIMO.Project.ProjectScheduleOptions.TaskDurationOverrides.get -> System.Collections.Generic.IReadOnlyDictionary<int, OfficeIMO.Project.ProjectDuration>?
+OfficeIMO.Project.ProjectScheduleOptions.TaskDurationOverrides.set -> void
 OfficeIMO.Project.ProjectScheduleRule
 OfficeIMO.Project.ProjectScheduleRule.Actuals = 2 -> OfficeIMO.Project.ProjectScheduleRule
 OfficeIMO.Project.ProjectScheduleRule.Assignment = 8 -> OfficeIMO.Project.ProjectScheduleRule
@@ -119,82 +461,163 @@ OfficeIMO.Project.ProjectScheduleRule.Leveling = 6 -> OfficeIMO.Project.ProjectS
 OfficeIMO.Project.ProjectScheduleRule.Manual = 1 -> OfficeIMO.Project.ProjectScheduleRule
 OfficeIMO.Project.ProjectScheduleRule.ProjectBoundary = 0 -> OfficeIMO.Project.ProjectScheduleRule
 OfficeIMO.Project.ProjectScheduleRule.Task = 9 -> OfficeIMO.Project.ProjectScheduleRule
-OfficeIMO.Project.ProjectTaskSchedule.Decisions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectScheduleDecision!>!
-static OfficeIMO.Project.ProjectScheduleOptionsFluent.ExplainDates(this OfficeIMO.Project.ProjectScheduleOptions! projectScheduleOptions, bool value = true) -> OfficeIMO.Project.ProjectScheduleOptions!
-OfficeIMO.Project.ProjectLoadOptions.SourceName.get -> string?
-OfficeIMO.Project.ProjectLoadOptions.SourceName.set -> void
-static OfficeIMO.Project.ProjectLoadOptionsFluent.SourceName(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, string? value) -> OfficeIMO.Project.ProjectLoadOptions!
-OfficeIMO.Project.ProjectBaselineVariance
-OfficeIMO.Project.ProjectBaselineVariance.CostChange.get -> decimal?
-OfficeIMO.Project.ProjectBaselineVariance.FinishChange.get -> System.TimeSpan?
-OfficeIMO.Project.ProjectBaselineVariance.StartChange.get -> System.TimeSpan?
-OfficeIMO.Project.ProjectBaselineVariance.TaskUid.get -> int
-OfficeIMO.Project.ProjectBaselineVariance.WorkChangeMinutes.get -> decimal?
-OfficeIMO.Project.ProjectDocument.AnalyzeSchedule(OfficeIMO.Project.ProjectScheduleResult! schedule, int baselineNumber = 0, int maxIntervals = 1000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectScheduleAnalysis!
-OfficeIMO.Project.ProjectScenarioResult.Edits.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectChange!>!
-OfficeIMO.Project.ProjectScheduleAnalysis
-OfficeIMO.Project.ProjectScheduleAnalysis.BaselineNumber.get -> int
-OfficeIMO.Project.ProjectScheduleAnalysis.BaselineVariances.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectBaselineVariance!>!
-OfficeIMO.Project.ProjectScheduleAnalysis.Capacity.get -> OfficeIMO.Project.ProjectResourceAllocationResult!
-OfficeIMO.Project.ProjectScheduleAnalysis.CriticalTasks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskSchedule!>!
-OfficeIMO.Project.ProjectScheduleAnalysis.MissedDeadlines.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskSchedule!>!
-OfficeIMO.Project.ProjectInspection.NativeEditProfile.get -> OfficeIMO.Project.ProjectNativeEditProfile?
-OfficeIMO.Project.ProjectNativeEditProfile
-OfficeIMO.Project.ProjectNativeEditProfile.PreserveSource = 0 -> OfficeIMO.Project.ProjectNativeEditProfile
-OfficeIMO.Project.ProjectNativeEditProfile.Rebuild = 2 -> OfficeIMO.Project.ProjectNativeEditProfile
-OfficeIMO.Project.ProjectNativeEditProfile.Signed = 3 -> OfficeIMO.Project.ProjectNativeEditProfile
-OfficeIMO.Project.ProjectNativeEditProfile.WeeklyAssignments = 1 -> OfficeIMO.Project.ProjectNativeEditProfile
-OfficeIMO.Project.ProjectNativeContent
-OfficeIMO.Project.ProjectNativeContent.Embedded = 4 -> OfficeIMO.Project.ProjectNativeContent
-OfficeIMO.Project.ProjectNativeContent.Macro = 1 -> OfficeIMO.Project.ProjectNativeContent
-OfficeIMO.Project.ProjectNativeContent.None = 0 -> OfficeIMO.Project.ProjectNativeContent
-OfficeIMO.Project.ProjectNativeContent.Signature = 2 -> OfficeIMO.Project.ProjectNativeContent
-OfficeIMO.Project.ProjectNativeStreamInfo.Content.get -> OfficeIMO.Project.ProjectNativeContent
-OfficeIMO.Project.ProjectScheduleOptions.TaskDurationOverrides.get -> System.Collections.Generic.IReadOnlyDictionary<int, OfficeIMO.Project.ProjectDuration>?
-OfficeIMO.Project.ProjectScheduleOptions.TaskDurationOverrides.set -> void
-static OfficeIMO.Project.ProjectScheduleOptionsFluent.TaskDurationOverrides(this OfficeIMO.Project.ProjectScheduleOptions! projectScheduleOptions, System.Collections.Generic.IReadOnlyDictionary<int, OfficeIMO.Project.ProjectDuration>? value) -> OfficeIMO.Project.ProjectScheduleOptions!
-OfficeIMO.Project.ProjectDocument.CreateStoredView(OfficeIMO.Project.ProjectViewOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectView!
-OfficeIMO.Project.ProjectNativeInfo.StorageClassIds.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Guid>!
-OfficeIMO.Project.ProjectNativeInfo.MacroProjects.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectNativeMacroInfo!>!
-OfficeIMO.Project.ProjectNativeMacroInfo
-OfficeIMO.Project.ProjectNativeMacroInfo.CodePage.get -> int?
-OfficeIMO.Project.ProjectNativeMacroInfo.DirectoryPath.get -> string!
-OfficeIMO.Project.ProjectNativeMacroInfo.Limitation.get -> string?
-OfficeIMO.Project.ProjectNativeMacroInfo.ModuleNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Project.ProjectNativeMacroInfo.Name.get -> string?
-OfficeIMO.Project.ProjectNativeInfo.PresentationRecords.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectNativePresentationInfo!>!
-OfficeIMO.Project.ProjectNativePresentationInfo
-OfficeIMO.Project.ProjectNativePresentationInfo.Id.get -> int
-OfficeIMO.Project.ProjectNativePresentationInfo.Kind.get -> OfficeIMO.Project.ProjectPresentationKind
-OfficeIMO.Project.ProjectNativePresentationInfo.Name.get -> string!
-*REMOVED*OfficeIMO.Project.ProjectDocument.NormalizeDisplayIds() -> void
-OfficeIMO.Project.ProjectDocument.NormalizeDisplayIds(bool overwriteExplicit = true) -> void
-OfficeIMO.Project.ProjectAssignment.ReadRichNotes(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument?
-OfficeIMO.Project.ProjectAssignment.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Project.ProjectResource.ReadRichNotes(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument?
-OfficeIMO.Project.ProjectResource.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Project.ProjectScheduleSnapshot
+OfficeIMO.Project.ProjectScheduleSnapshot.Assignments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectAssignmentSchedule!>!
+OfficeIMO.Project.ProjectScheduleSnapshot.Report.get -> OfficeIMO.Project.ProjectReport!
+OfficeIMO.Project.ProjectScheduleSnapshot.Tasks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskSchedule!>!
 OfficeIMO.Project.ProjectSettings.MultipleCriticalPaths.get -> bool?
 OfficeIMO.Project.ProjectSettings.MultipleCriticalPaths.set -> void
-static OfficeIMO.Project.ProjectSettingsFluent.MultipleCriticalPaths(this OfficeIMO.Project.ProjectSettings! projectSettings, bool? value = true) -> OfficeIMO.Project.ProjectSettings!
 OfficeIMO.Project.ProjectSubprojectReference
 OfficeIMO.Project.ProjectSubprojectReference.IsReadOnly.get -> bool?
 OfficeIMO.Project.ProjectSubprojectReference.Name.get -> string!
+OfficeIMO.Project.ProjectSummaryCalculation
+OfficeIMO.Project.ProjectSummaryCalculation.Formula = 2 -> OfficeIMO.Project.ProjectSummaryCalculation
+OfficeIMO.Project.ProjectSummaryCalculation.None = 0 -> OfficeIMO.Project.ProjectSummaryCalculation
+OfficeIMO.Project.ProjectSummaryCalculation.Rollup = 1 -> OfficeIMO.Project.ProjectSummaryCalculation
+OfficeIMO.Project.ProjectTask.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Project.ProjectTask.Subproject.get -> OfficeIMO.Project.ProjectSubprojectReference?
-*REMOVED*OfficeIMO.Project.ProjectDocument.Clone(OfficeIMO.Project.ProjectSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken), OfficeIMO.Project.ProjectLoadOptions? loadOptions = null) -> OfficeIMO.Project.ProjectDocument!
-OfficeIMO.Project.ProjectDocument.Clone(OfficeIMO.Project.ProjectSaveOptions? options = null, OfficeIMO.Project.ProjectLoadOptions? loadOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectDocument!
-*REMOVED*OfficeIMO.Project.ProjectSaveOptions.AllowLoss.get -> bool
-*REMOVED*OfficeIMO.Project.ProjectSaveOptions.AllowLoss.set -> void
-*REMOVED*OfficeIMO.Project.ProjectSaveOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
-*REMOVED*OfficeIMO.Project.ProjectSaveOptions.FileConflict.set -> void
-*REMOVED*OfficeIMO.Project.ProjectSaveOptions.MaxOutputBytes.get -> long
-*REMOVED*OfficeIMO.Project.ProjectSaveOptions.MaxOutputBytes.set -> void
-*REMOVED*static OfficeIMO.Project.ProjectSaveOptionsFluent.AllowLoss(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, bool value = true) -> OfficeIMO.Project.ProjectSaveOptions!
-OfficeIMO.Project.ProjectSaveOptions.Clone() -> OfficeIMO.Project.ProjectSaveOptions!
+OfficeIMO.Project.ProjectTaskImpact
+OfficeIMO.Project.ProjectTaskImpact.After.get -> OfficeIMO.Project.ProjectTaskSchedule?
+OfficeIMO.Project.ProjectTaskImpact.Before.get -> OfficeIMO.Project.ProjectTaskSchedule?
+OfficeIMO.Project.ProjectTaskImpact.CostChange.get -> decimal?
+OfficeIMO.Project.ProjectTaskImpact.FinishChange.get -> System.TimeSpan?
+OfficeIMO.Project.ProjectTaskImpact.TaskUid.get -> int
+OfficeIMO.Project.ProjectTaskSchedule.Decisions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectScheduleDecision!>!
+OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentActualCost = 6 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentActualOvertimeWork = 3 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentActualWork = 2 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline10Cost = 71 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline10Work = 70 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline1Cost = 17 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline1Work = 16 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline2Cost = 23 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline2Work = 22 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline3Cost = 29 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline3Work = 28 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline4Cost = 35 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline4Work = 34 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline5Cost = 41 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline5Work = 40 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline6Cost = 47 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline6Work = 46 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline7Cost = 53 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline7Work = 52 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline8Cost = 59 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline8Work = 58 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline9Cost = 65 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaseline9Work = 64 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaselineCost = 5 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentBaselineWork = 4 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.AssignmentRemainingWork = 1 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline10Cost = 75 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline10Work = 74 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline1Cost = 21 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline1Work = 20 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline2Cost = 27 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline2Work = 26 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline3Cost = 33 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline3Work = 32 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline4Cost = 39 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline4Work = 38 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline5Cost = 45 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline5Work = 44 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline6Cost = 51 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline6Work = 50 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline7Cost = 57 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline7Work = 56 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline8Cost = 63 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline8Work = 62 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline9Cost = 69 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaseline9Work = 68 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaselineCost = 8 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.ResourceBaselineWork = 7 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline10Cost = 73 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline10Work = 72 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline1Cost = 19 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline1Work = 18 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline2Cost = 25 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline2Work = 24 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline3Cost = 31 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline3Work = 30 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline4Cost = 37 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline4Work = 36 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline5Cost = 43 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline5Work = 42 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline6Cost = 49 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline6Work = 48 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline7Cost = 55 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline7Work = 54 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline8Cost = 61 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline8Work = 60 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline9Cost = 67 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaseline9Work = 66 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaselineCost = 10 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskBaselineWork = 9 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedType.TaskPercentComplete = 11 -> OfficeIMO.Project.ProjectTimephasedType
+OfficeIMO.Project.ProjectTimephasedUnit
+OfficeIMO.Project.ProjectTimephasedUnit.Day = 2 -> OfficeIMO.Project.ProjectTimephasedUnit
+OfficeIMO.Project.ProjectTimephasedUnit.Hour = 1 -> OfficeIMO.Project.ProjectTimephasedUnit
+OfficeIMO.Project.ProjectTimephasedUnit.Minute = 0 -> OfficeIMO.Project.ProjectTimephasedUnit
+OfficeIMO.Project.ProjectTimephasedUnit.Month = 5 -> OfficeIMO.Project.ProjectTimephasedUnit
+OfficeIMO.Project.ProjectTimephasedUnit.Week = 3 -> OfficeIMO.Project.ProjectTimephasedUnit
+OfficeIMO.Project.ProjectTimephasedUnit.Year = 8 -> OfficeIMO.Project.ProjectTimephasedUnit
+OfficeIMO.Project.ProjectTimephasedValue.Type.get -> OfficeIMO.Project.ProjectTimephasedType?
+OfficeIMO.Project.ProjectTimephasedValue.Unit.get -> OfficeIMO.Project.ProjectTimephasedUnit?
+OfficeIMO.Project.ProjectView.PageHeight.get -> OfficeIMO.OfficeLength
+OfficeIMO.Project.ProjectView.PageMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.Project.ProjectView.PageWidth.get -> OfficeIMO.OfficeLength
+OfficeIMO.Project.ProjectView.Render(OfficeIMO.Drawing.OfficeRenderingProfile? typography = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectViewPage!>!
+OfficeIMO.Project.ProjectViewOptions.Margin.get -> OfficeIMO.OfficeLength
+OfficeIMO.Project.ProjectViewOptions.PageHeight.get -> OfficeIMO.OfficeLength
+OfficeIMO.Project.ProjectViewOptions.PageWidth.get -> OfficeIMO.OfficeLength
+OfficeIMO.Project.ProjectWork.TotalHours.get -> decimal
+override OfficeIMO.Project.ProjectUnits.ToString() -> string!
+override OfficeIMO.Project.ProjectWork.ToString() -> string!
+static OfficeIMO.Project.ProjectAssignmentFluent.MaterialRateScale(this OfficeIMO.Project.ProjectAssignment! projectAssignment, OfficeIMO.Project.ProjectRateUnit? value) -> OfficeIMO.Project.ProjectAssignment!
+static OfficeIMO.Project.ProjectBaselineFluent.EarnedValue(this OfficeIMO.Project.ProjectBaseline! projectBaseline, decimal? value) -> OfficeIMO.Project.ProjectBaseline!
+static OfficeIMO.Project.ProjectBaselineFluent.PlannedValue(this OfficeIMO.Project.ProjectBaseline! projectBaseline, decimal? value) -> OfficeIMO.Project.ProjectBaseline!
+static OfficeIMO.Project.ProjectCustomFieldDefinitionFluent.FieldType(this OfficeIMO.Project.ProjectCustomFieldDefinition! projectCustomFieldDefinition, OfficeIMO.Project.ProjectCustomFieldType? value) -> OfficeIMO.Project.ProjectCustomFieldDefinition!
+static OfficeIMO.Project.ProjectCustomFieldDefinitionFluent.Guid(this OfficeIMO.Project.ProjectCustomFieldDefinition! projectCustomFieldDefinition, System.Guid? value) -> OfficeIMO.Project.ProjectCustomFieldDefinition!
+static OfficeIMO.Project.ProjectCustomFieldDefinitionFluent.LookupTable(this OfficeIMO.Project.ProjectCustomFieldDefinition! projectCustomFieldDefinition, OfficeIMO.Project.ProjectLookupTable? value) -> OfficeIMO.Project.ProjectCustomFieldDefinition!
+static OfficeIMO.Project.ProjectCustomFieldDefinitionFluent.LookupTable(this OfficeIMO.Project.ProjectCustomFieldDefinition! projectCustomFieldDefinition, System.Action<OfficeIMO.Project.ProjectLookupTable!>! configure) -> OfficeIMO.Project.ProjectCustomFieldDefinition!
+static OfficeIMO.Project.ProjectCustomFieldDefinitionFluent.RollupType(this OfficeIMO.Project.ProjectCustomFieldDefinition! projectCustomFieldDefinition, OfficeIMO.Project.ProjectRollupType? value) -> OfficeIMO.Project.ProjectCustomFieldDefinition!
+static OfficeIMO.Project.ProjectCustomFieldDefinitionFluent.SummaryCalculation(this OfficeIMO.Project.ProjectCustomFieldDefinition! projectCustomFieldDefinition, OfficeIMO.Project.ProjectSummaryCalculation? value) -> OfficeIMO.Project.ProjectCustomFieldDefinition!
+static OfficeIMO.Project.ProjectCustomFieldValueFluent.DurationFormat(this OfficeIMO.Project.ProjectCustomFieldValue! projectCustomFieldValue, OfficeIMO.Project.ProjectDurationFormat? value) -> OfficeIMO.Project.ProjectCustomFieldValue!
+static OfficeIMO.Project.ProjectCustomFieldValueFluent.ValueGuid(this OfficeIMO.Project.ProjectCustomFieldValue! projectCustomFieldValue, System.Guid? value) -> OfficeIMO.Project.ProjectCustomFieldValue!
+static OfficeIMO.Project.ProjectDocument.Create(OfficeIMO.Project.ProjectCreateOptions? options = null) -> OfficeIMO.Project.ProjectDocument!
+static OfficeIMO.Project.ProjectLoadOptions.UntrustedDefaults.get -> OfficeIMO.Project.ProjectLoadOptions!
+static OfficeIMO.Project.ProjectLoadOptionsFluent.SourceName(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, string? value) -> OfficeIMO.Project.ProjectLoadOptions!
+static OfficeIMO.Project.ProjectLookupMaskFluent.Length(this OfficeIMO.Project.ProjectLookupMask! projectLookupMask, int? value) -> OfficeIMO.Project.ProjectLookupMask!
+static OfficeIMO.Project.ProjectLookupMaskFluent.Level(this OfficeIMO.Project.ProjectLookupMask! projectLookupMask, int? value) -> OfficeIMO.Project.ProjectLookupMask!
+static OfficeIMO.Project.ProjectLookupMaskFluent.Separator(this OfficeIMO.Project.ProjectLookupMask! projectLookupMask, string? value) -> OfficeIMO.Project.ProjectLookupMask!
+static OfficeIMO.Project.ProjectLookupMaskFluent.Type(this OfficeIMO.Project.ProjectLookupMask! projectLookupMask, OfficeIMO.Project.ProjectLookupMaskType? value) -> OfficeIMO.Project.ProjectLookupMask!
+static OfficeIMO.Project.ProjectLookupTableFluent.Alias(this OfficeIMO.Project.ProjectLookupTable! projectLookupTable, string? value) -> OfficeIMO.Project.ProjectLookupTable!
+static OfficeIMO.Project.ProjectLookupTableFluent.AllLevelsRequired(this OfficeIMO.Project.ProjectLookupTable! projectLookupTable, bool? value = true) -> OfficeIMO.Project.ProjectLookupTable!
+static OfficeIMO.Project.ProjectLookupTableFluent.Field(this OfficeIMO.Project.ProjectLookupTable! projectLookupTable, System.Action<OfficeIMO.Project.ProjectCustomFieldDefinition!>! configure) -> OfficeIMO.Project.ProjectLookupTable!
+static OfficeIMO.Project.ProjectLookupTableFluent.FieldId(this OfficeIMO.Project.ProjectLookupTable! projectLookupTable, string? value) -> OfficeIMO.Project.ProjectLookupTable!
+static OfficeIMO.Project.ProjectLookupTableFluent.FieldName(this OfficeIMO.Project.ProjectLookupTable! projectLookupTable, string? value) -> OfficeIMO.Project.ProjectLookupTable!
+static OfficeIMO.Project.ProjectLookupTableFluent.Guid(this OfficeIMO.Project.ProjectLookupTable! projectLookupTable, System.Guid? value) -> OfficeIMO.Project.ProjectLookupTable!
+static OfficeIMO.Project.ProjectLookupTableFluent.LeafOnly(this OfficeIMO.Project.ProjectLookupTable! projectLookupTable, bool? value = true) -> OfficeIMO.Project.ProjectLookupTable!
+static OfficeIMO.Project.ProjectLookupTableFluent.OnlyTableValuesAllowed(this OfficeIMO.Project.ProjectLookupTable! projectLookupTable, bool? value = true) -> OfficeIMO.Project.ProjectLookupTable!
+static OfficeIMO.Project.ProjectLookupValueFluent.Guid(this OfficeIMO.Project.ProjectLookupValue! projectLookupValue, System.Guid? value) -> OfficeIMO.Project.ProjectLookupValue!
+static OfficeIMO.Project.ProjectLookupValueFluent.ParentId(this OfficeIMO.Project.ProjectLookupValue! projectLookupValue, int? value) -> OfficeIMO.Project.ProjectLookupValue!
+static OfficeIMO.Project.ProjectLookupValueFluent.Type(this OfficeIMO.Project.ProjectLookupValue! projectLookupValue, OfficeIMO.Project.ProjectLookupValueType? value) -> OfficeIMO.Project.ProjectLookupValue!
+static OfficeIMO.Project.ProjectNativeInfo.Read(System.IO.Stream! stream, OfficeIMO.Project.ProjectLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectNativeInfo!
+static OfficeIMO.Project.ProjectRecurrenceRuleFluent.UseLastDayOfShortMonths(this OfficeIMO.Project.ProjectRecurrenceRule! projectRecurrenceRule, bool value = true) -> OfficeIMO.Project.ProjectRecurrenceRule!
+static OfficeIMO.Project.ProjectResourceRateFluent.OvertimeRateFormat(this OfficeIMO.Project.ProjectResourceRate! projectResourceRate, OfficeIMO.Project.ProjectRateUnit? value) -> OfficeIMO.Project.ProjectResourceRate!
+static OfficeIMO.Project.ProjectResourceRateFluent.StandardRateFormat(this OfficeIMO.Project.ProjectResourceRate! projectResourceRate, OfficeIMO.Project.ProjectRateUnit? value) -> OfficeIMO.Project.ProjectResourceRate!
 static OfficeIMO.Project.ProjectSaveOptionsFluent.Culture(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Project.ProjectSaveOptions!
 static OfficeIMO.Project.ProjectSaveOptionsFluent.Culture(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Project.ProjectSaveOptions!
 static OfficeIMO.Project.ProjectSaveOptionsFluent.LossPolicy(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Project.ProjectSaveOptions!
 static OfficeIMO.Project.ProjectSaveOptionsFluent.Progress(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Project.ProjectSaveOptions!
-OfficeIMO.Project.ProjectOutlineCodeDefinition.AddTextValue(string! value, string? description = null) -> OfficeIMO.Project.ProjectOutlineCodeLookupValue!
-*REMOVED*OfficeIMO.Project.ProjectDocument.GetCustomFieldLookupTable(OfficeIMO.Project.ProjectCustomFieldDefinition! definition) -> OfficeIMO.Project.ProjectOutlineCodeDefinition?
-OfficeIMO.Project.ProjectCustomFieldDefinition.GetLookupTable() -> OfficeIMO.Project.ProjectOutlineCodeDefinition?
-OfficeIMO.Project.ProjectDocument.AddTaskTextLookup(int number, string? alias = null) -> OfficeIMO.Project.ProjectCustomFieldDefinition!
+static OfficeIMO.Project.ProjectScheduleOptionsFluent.CriticalSlackMinutes(this OfficeIMO.Project.ProjectScheduleOptions! projectScheduleOptions, decimal? value) -> OfficeIMO.Project.ProjectScheduleOptions!
+static OfficeIMO.Project.ProjectScheduleOptionsFluent.ExplainDates(this OfficeIMO.Project.ProjectScheduleOptions! projectScheduleOptions, bool value = true) -> OfficeIMO.Project.ProjectScheduleOptions!
+static OfficeIMO.Project.ProjectScheduleOptionsFluent.RejectUnsupportedNativeTiming(this OfficeIMO.Project.ProjectScheduleOptions! projectScheduleOptions, bool value = true) -> OfficeIMO.Project.ProjectScheduleOptions!
+static OfficeIMO.Project.ProjectScheduleOptionsFluent.TaskDurationOverrides(this OfficeIMO.Project.ProjectScheduleOptions! projectScheduleOptions, System.Collections.Generic.IReadOnlyDictionary<int, OfficeIMO.Project.ProjectDuration>? value) -> OfficeIMO.Project.ProjectScheduleOptions!
+static OfficeIMO.Project.ProjectSettingsFluent.MultipleCriticalPaths(this OfficeIMO.Project.ProjectSettings! projectSettings, bool? value = true) -> OfficeIMO.Project.ProjectSettings!
+static OfficeIMO.Project.ProjectTimephasedValueFluent.Type(this OfficeIMO.Project.ProjectTimephasedValue! projectTimephasedValue, OfficeIMO.Project.ProjectTimephasedType? value) -> OfficeIMO.Project.ProjectTimephasedValue!
+static OfficeIMO.Project.ProjectTimephasedValueFluent.Unit(this OfficeIMO.Project.ProjectTimephasedValue! projectTimephasedValue, OfficeIMO.Project.ProjectTimephasedUnit? value) -> OfficeIMO.Project.ProjectTimephasedValue!
+static OfficeIMO.Project.ProjectViewOptionsFluent.Margin(this OfficeIMO.Project.ProjectViewOptions! projectViewOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Project.ProjectViewOptions!
+static OfficeIMO.Project.ProjectViewOptionsFluent.PageHeight(this OfficeIMO.Project.ProjectViewOptions! projectViewOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Project.ProjectViewOptions!
+static OfficeIMO.Project.ProjectViewOptionsFluent.PageWidth(this OfficeIMO.Project.ProjectViewOptions! projectViewOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Project.ProjectViewOptions!

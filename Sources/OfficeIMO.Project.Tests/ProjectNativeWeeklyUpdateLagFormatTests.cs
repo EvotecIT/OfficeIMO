@@ -29,7 +29,8 @@ public sealed class ProjectNativeWeeklyUpdateLagFormatTests {
         Assert.Equal(ProjectDuration.WorkingDays(0), dependency.Lag);
 
         var lag = ProjectDuration.WorkingDays(1);
-        document.ApplyDependencyLag(document.PreviewDependencyLag(dependency, lag));
+        dependency.Lag = lag;
+        document.Recalculate().Report.ThrowIfErrors();
         var assessment = document.AssessSave();
         assessment.ThrowIfErrors();
         assessment.ThrowIfLoss();

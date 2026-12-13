@@ -17,7 +17,7 @@ internal sealed partial class ProjectNativeWriter {
         for (int i = 0; i < _document.CustomFields.Count; i++) {
             _token.ThrowIfCancellationRequested();
             var field = _document.CustomFields[i];
-            if (field.SummaryCalculation != 2 || field.Formula is not string formula ||
+            if (field.SummaryCalculation != ProjectSummaryCalculation.Formula || field.Formula is not string formula ||
                 string.IsNullOrWhiteSpace(formula) || formula.Length > 65536 || formula.Any(char.IsControl) ||
                 !uint.TryParse(field.FieldId, NumberStyles.None, CultureInfo.InvariantCulture, out uint id)) continue;
             var identity = ProjectCustomFieldIdentity.TaskFields.Concat(ProjectCustomFieldIdentity.ResourceFields)

@@ -15,12 +15,11 @@ public sealed class ProjectInspection {
         DefaultSaveFormat = format;
         ModelRevision = document.Revision;
         NativeInfo = document.NativeInfo;
-        NativeEditProfile = document.NativeSource switch {
+        NativeEditSupport = document.NativeSource switch {
             null => null,
-            { Info.HasSignatureStorage: true } => ProjectNativeEditProfile.Signed,
-            { CanRecalculate: true } => ProjectNativeEditProfile.Rebuild,
-            { WeeklyAssignmentProfileQualified: true, Info.IsTemplate: false } => ProjectNativeEditProfile.WeeklyAssignments,
-            _ => ProjectNativeEditProfile.PreserveSource
+            { Info.HasSignatureStorage: true } => ProjectNativeEditSupport.Signed,
+            { CanRecalculate: true } => ProjectNativeEditSupport.Rebuild,
+            _ => ProjectNativeEditSupport.PreserveSource
         };
         ReadDiagnostics = Array.AsReadOnly(document.ReadDiagnostics.ToArray());
         CalendarCount = document.Calendars.Count;
@@ -63,20 +62,18 @@ public sealed class ProjectInspection {
     public int CalendarCount { get; }
     /// <summary>Retained native inventory, when present. This can differ from the default save format.</summary>
     public ProjectNativeInfo? NativeInfo { get; }
-    /// <summary>Recognized native source profile. Read-only inspection skips reconstruction. Use AssessSave for the intended edit.</summary>
-    public ProjectNativeEditProfile? NativeEditProfile { get; }
+    /// <summary>How edits to the loaded MPP or MPT are saved, or null for XML, MPX and new documents. Use AssessSave to check a particular edit. Documents opened read-only report PreserveSource.</summary>
+    public ProjectNativeEditSupport? NativeEditSupport { get; }
     /// <summary>Observations from parsing the input file.</summary>
     public IReadOnlyList<OfficeDiagnostic> ReadDiagnostics { get; }
 }
 
-/// <summary>Native source handling recognized at inspection time. Access permissions and individual edit checks still apply.</summary>
-public enum ProjectNativeEditProfile {
-    /// <summary>Keep unmodeled records and assess each edit against the source.</summary>
+/// <summary>How the native writer handles edits to a loaded MPP or MPT.</summary>
+public enum ProjectNativeEditSupport {
+    /// <summary>Edits are written into the source file. Records the model does not cover stay unchanged, and edits that would contradict them are reported.</summary>
     PreserveSource,
-    /// <summary>Weekly assignment records were decoded. Dependency previews also require a compatible task graph.</summary>
-    WeeklyAssignments,
-    /// <summary>The writer can rebuild the source model, subject to validating any changes.</summary>
+    /// <summary>The model covers the whole file, so it can be written again from the model.</summary>
     Rebuild,
-    /// <summary>Signature storage was detected. Edits invalidate existing signatures.</summary>
+    /// <summary>The file is signed. Any edit invalidates the signature.</summary>
     Signed
 }

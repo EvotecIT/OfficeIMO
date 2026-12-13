@@ -5,7 +5,9 @@ public sealed class ProjectAssignmentDelayTests {
     [InlineData(ProjectFileFormat.Mpp14)]
     [InlineData(ProjectFileFormat.Mpp12)]
     public void FlatIntervalsOutsideTaskDatesAreNotReportedAsPreserved(ProjectFileFormat format) {
-        using var plan = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        using var plan = ProjectDocument.Create();
+        plan.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        plan.Calendar = plan.Calendars.AddStandardWorkingWeek();
         var task = plan.Tasks.Add("Install");
         task.Duration = ProjectDuration.WorkingHours(4);
         var owner = plan.Resources.AddWork("Owner");
@@ -24,7 +26,9 @@ public sealed class ProjectAssignmentDelayTests {
     public void SiteCalendarOverrideUsesTheSameWorkingTimeForCalculationAndNativeSave(string name, ProjectFileFormat format) {
         using var native = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".mpp", "Project2024Contours"));
         using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".xml", "Project2024Contours"));
-        using var plan = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        using var plan = ProjectDocument.Create();
+        plan.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        plan.Calendar = plan.Calendars.AddStandardWorkingWeek();
         var engineer = plan.Resources.AddWork("Engineer");
         engineer.StandardRate = 125;
         engineer.Calendar = plan.Calendars.Add("Engineer", plan.Calendar);
@@ -68,7 +72,9 @@ public sealed class ProjectAssignmentDelayTests {
     public void PairedAssignmentsKeepIndividualWorkingDelaysThroughCalculationAndNativeSave(string name, ProjectFileFormat format) {
         using var native = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".mpp", "Project2024Contours"));
         using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".xml", "Project2024Contours"));
-        using var plan = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        using var plan = ProjectDocument.Create();
+        plan.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        plan.Calendar = plan.Calendars.AddStandardWorkingWeek();
         var engineer = plan.Resources.AddWork("Engineer");
         engineer.StandardRate = 125;
         var projection = native.CalculateSchedule();

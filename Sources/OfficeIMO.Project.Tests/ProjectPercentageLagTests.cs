@@ -29,7 +29,7 @@ public sealed class ProjectPercentageLagTests {
         var finish = result.Tasks.Single(t => t.TaskUid == successor.Uid).Start;
         bool elapsed = format == 20 || format == 52;
         Assert.Equal(elapsed ? new DateTime(2026, 10, 9, 23, 0, 0) : new DateTime(2026, 10, 12, 15, 0, 0), finish);
-        var view = document.CreateView(result);
+        var view = document.CreateView(schedule: result);
         Assert.Equal("75" + (elapsed ? "e%" : "%"), Assert.Single(view.Links).LagText);
     }
 
@@ -82,7 +82,7 @@ public sealed class ProjectPercentageLagTests {
     public void LagFlagsInvalidateSchedulesAndAreClearedWithPercentage() {
         using var document = Create(); var result = document.CalculateSchedule(); var link = document.Dependencies.Single();
         link.LagPercentIsElapsed = true;
-        Assert.Throws<InvalidOperationException>(() => document.CreateView(result));
+        Assert.Throws<InvalidOperationException>(() => document.CreateView(schedule: result));
         using var copied = document.Clone(); Assert.True(copied.Dependencies.Single().LagPercentIsElapsed);
         link.LagPercentIsEstimated = true; link.LagPercent = null;
         Assert.False(link.LagPercentIsElapsed); Assert.False(link.LagPercentIsEstimated);

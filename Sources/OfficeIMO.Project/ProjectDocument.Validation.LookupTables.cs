@@ -1,24 +1,30 @@
 namespace OfficeIMO.Project;
 
 public sealed partial class ProjectDocument {
-    private void CheckOutlineCodes(Finding add, CancellationToken token) {
+    private void CheckLookupTables(Finding add, CancellationToken token) {
         var guids = new HashSet<Guid>();
-        var indexes = new Dictionary<ProjectOutlineCodeDefinition, ProjectOutlineCodeIndex>();
+        var indexes = new Dictionary<ProjectLookupTable, ProjectLookupTableIndex>();
         var scalarFields = new Dictionary<string, ProjectCustomFieldDefinition>(StringComparer.Ordinal);
-        foreach (var table in OutlineCodes) {
+        void Index(ProjectLookupTable table, string path) {
+            try { indexes.Add(table, new ProjectLookupTableIndex(table, token)); }
+            catch (InvalidDataException exception) { add("PROJECT_OUTLINE_HIERARCHY", exception.Message, path); }
+        }
+        foreach (var table in LookupTables) {
             token.ThrowIfCancellationRequested();
-            if (table.Guid != null && (!System.Guid.TryParse(table.Guid, out var guid) || !guids.Add(guid)))
-                add("PROJECT_OUTLINE_IDENTITY", "Outline-code table GUIDs must be valid and unique.", "/OutlineCodes");
-            try { indexes.Add(table, new ProjectOutlineCodeIndex(table, token)); }
-            catch (InvalidDataException exception) { add("PROJECT_OUTLINE_HIERARCHY", exception.Message, "/OutlineCodes"); }
+            if (table.Guid is Guid guid && !guids.Add(guid))
+                add("PROJECT_OUTLINE_IDENTITY", "Lookup table GUIDs must be unique.", "/LookupTables");
+            Index(table, "/LookupTables");
         }
         foreach (var definition in CustomFields) {
             token.ThrowIfCancellationRequested();
             string id = ProjectCustomFieldIdentity.NormalizeId(definition.FieldId ?? "");
             if (definition.LookupTableGuid != null) {
-                try { _ = GetCustomFieldLookupTable(definition); }
+                try { _ = ResolveLookupTable(definition); }
                 catch (InvalidDataException exception) { add("PROJECT_LOOKUP_TABLE_REFERENCE", exception.Message, "/Definition/" + id); }
             }
+            else if (definition.InlineLookup.Values.Count != 0 &&
+                (IsOutlineField(definition.FieldId, TaskOutlineFields) || IsOutlineField(definition.FieldId, ResourceOutlineFields)))
+                Index(definition.InlineLookup, "/Definition/" + id);
             // Duplicate definition identities are diagnosed by the general custom-field validation.
             if (!scalarFields.ContainsKey(id)) scalarFields.Add(id, definition);
         }
@@ -46,7 +52,7 @@ public sealed partial class ProjectDocument {
                     add("PROJECT_OUTLINE_SELECTION", "Outline-code selections store value identities, not scalar values or durations.", path); continue;
                 }
                 try {
-                    _ = OutlineSelections(entity, selection.FieldId);
+                    if (!IsOutlineField(selection.FieldId, entity)) throw new ArgumentException("The outline-code field does not belong to this kind of entity.");
                     var table = FindOutlineTable(selection.FieldId);
                     if (indexes.TryGetValue(table, out var index)) _ = index.Text(index.Resolve(selection), true);
                 }

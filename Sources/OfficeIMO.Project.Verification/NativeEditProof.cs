@@ -68,7 +68,7 @@ internal static class NativeEditProof {
                     string id = field.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
                     var value = fields.FirstOrDefault(f => f.FieldId == id) ?? fields.Add(); value.FieldId = id;
                     value.Value = field.Kind switch { "Text" => "Custom scalar edit", "Number" => "12.5", "Cost" => "12345", "Flag" => "1", "Date" => "2026-10-06T08:00:00", "Duration" => "PT16H0M0S", _ => throw new InvalidOperationException() };
-                    if (field.Kind == "Duration" && tasks) value.DurationFormat = 7;
+                    if (field.Kind == "Duration" && tasks) value.DurationFormat = ProjectDurationFormat.Days;
                 }
             }
         });

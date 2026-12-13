@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Project;
+using OfficeIMO.Project.Pdf;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Examples.Showcase.Workflows;
@@ -28,10 +29,10 @@ internal static class ProjectDependencyNetwork {
 
         var schedule = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
         schedule.Report.ThrowIfErrors();
-        var view = project.CreateView(schedule, new ProjectViewOptions {
+        var view = project.CreateView(new ProjectViewOptions {
             Kind = ProjectViewKind.Network, NetworkLayout = ProjectNetworkLayout.Dependency,
-            PageWidth = 1600, PageHeight = 900
-        });
+            PageWidth = OfficeLength.Points(1600), PageHeight = OfficeLength.Points(900)
+        }, schedule);
         project.ApplySchedule(schedule);
         project.Save(Path.Combine(folder, "example.xml"));
 
@@ -41,8 +42,8 @@ internal static class ProjectDependencyNetwork {
             .Add("Arial", File.ReadAllBytes(Path.Combine(fonts, "Carlito-Bold.ttf")), OfficeFontStyle.Bold);
         var typography = new OfficeRenderingProfile("network-report", faces, OfficeManagedTextShapingProvider.Instance);
         var images = new ProjectImageExportOptions().UseRenderingProfile(typography).UseQuality(OfficeImageExportQuality.Print);
-        File.WriteAllBytes(Path.Combine(folder, "preview.png"), ProjectReportWorkflow.ToImages(view, options: images).Single().Bytes);
-        File.WriteAllBytes(Path.Combine(folder, "preview.svg"), ProjectReportWorkflow.ToImages(view, options: new ProjectImageExportOptions { Format = OfficeImageExportFormat.Svg }.UseRenderingProfile(typography)).Single().Bytes);
-        File.WriteAllBytes(Path.Combine(folder, "preview.pdf"), ProjectReportWorkflow.ToPdf(view, typography: typography));
+        File.WriteAllBytes(Path.Combine(folder, "preview.png"), view.ToImages(options: images).Single().Bytes);
+        File.WriteAllBytes(Path.Combine(folder, "preview.svg"), view.ToImages(options: new ProjectImageExportOptions { Format = OfficeImageExportFormat.Svg }.UseRenderingProfile(typography)).Single().Bytes);
+        view.SaveAsPdf(Path.Combine(folder, "preview.pdf"), new ProjectPdfExportOptions { Typography = typography });
     }
 }

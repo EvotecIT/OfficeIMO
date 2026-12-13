@@ -133,4 +133,19 @@ public sealed class ProjectComparisonTests {
         Assert.Contains(failure.Conflicts, c => c.Kind == ProjectMergeConflictKind.ExternalReference);
         Assert.ThrowsAny<OperationCanceledException>(() => ancestor.Compare(incoming, new CancellationToken(true)));
     }
+
+    [Fact]
+    public void ChangesNameTheirTargetEntityAndProperty() {
+        using var before = ProjectDocument.Create();
+        var task = before.Tasks.Add("Draft");
+        before.AddTaskTextLookup(1).LookupTable!.AddTextValue("Open");
+        using var after = before.Clone();
+        after.Tasks[0].Cost = 25m;
+        after.LookupTables[0].Alias = "Status";
+        var changes = before.Compare(after);
+        var cost = Assert.Single(changes, c => c.Target == ProjectChangeTarget.Task);
+        Assert.Equal((task.Uid, "Cost", (object?)null, (object?)25m), (cost.EntityUid, cost.PropertyName, cost.Before, cost.After));
+        var alias = Assert.Single(changes, c => c.Target == ProjectChangeTarget.LookupTable);
+        Assert.Equal((null, "Alias"), (alias.EntityUid, alias.PropertyName));
+    }
 }

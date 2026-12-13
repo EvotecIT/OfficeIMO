@@ -8,7 +8,7 @@ public sealed class ProjectDurationOverrideTests {
     public void ResizingStartedTasksMatchesDesktopWithoutReplacingDatedActuals() {
         using var source = Load("Started");
         using var expected = Load("Resized");
-        var actuals = source.Assignments.Select(a => a.TimephasedData.Single(i => i.Type == 2)).ToArray();
+        var actuals = source.Assignments.Select(a => a.TimephasedData.Single(i => i.Type == ProjectTimephasedType.AssignmentActualWork)).ToArray();
         var original = source.ToXml();
         var overrides = new Dictionary<int, ProjectDuration>();
         foreach (int uid in new[] { 1, 2, 3, 4 }) overrides[uid] = ProjectDuration.WorkingDays(uid <= 2 ? 1 : 3);
@@ -30,14 +30,40 @@ public sealed class ProjectDurationOverrideTests {
                 assignment.RemainingWork, assignment.Cost, assignment.ActualCost, assignment.PercentWorkComplete));
             var decision = proposal.Tasks.Single(t => t.TaskUid == assignment.Task!.Uid).Decisions.Single(d => d.AssignmentUid == assignment.Uid);
             Assert.Equal((reference.Start, reference.Finish), (decision.Start, decision.Finish));
-            var actual = assignment.TimephasedData.Single(i => i.Type == 2);
+            var actual = assignment.TimephasedData.Single(i => i.Type == ProjectTimephasedType.AssignmentActualWork);
             Assert.Contains(actual, actuals);
-            var prior = reference.TimephasedData.Single(i => i.Type == 2);
+            var prior = reference.TimephasedData.Single(i => i.Type == ProjectTimephasedType.AssignmentActualWork);
             Assert.Equal((prior.Start, prior.Finish, prior.Value), (actual.Start, actual.Finish, actual.Value));
         }
         var repeated = source.CalculateSchedule(options);
         repeated.Report.ThrowIfErrors();
         Assert.Equal(new decimal?[] { 3, 3, 3, 9 }, repeated.Assignments.Where(a => a.MaterialQuantity.HasValue).Select(a => a.MaterialQuantity));
+    }
+
+    [Fact]
+    public void AScheduledNewPlanTakesANewDurationAndMovesItsSuccessor() {
+        using var project = ProjectDocument.Create();
+        project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        project.Calendar = project.Calendars.AddStandardWorkingWeek();
+        var engineer = project.Resources.AddWork("Engineer");
+        engineer.StandardRate = 100m;
+        var build = project.Tasks.Add("Build");
+        build.Duration = ProjectDuration.WorkingDays(2);
+        var test = project.Tasks.Add("Test");
+        test.Duration = ProjectDuration.WorkingDays(1);
+        project.Dependencies.Add(build, test);
+        project.Assignments.Add(build, engineer, ProjectUnits.Percent(50));
+        project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+
+        project.Recalculate(new ProjectScheduleOptions {
+            CalculateAssignments = true,
+            TaskDurationOverrides = new Dictionary<int, ProjectDuration> { [build.Uid] = ProjectDuration.WorkingDays(4) }
+        });
+
+        Assert.Equal(ProjectDuration.WorkingDays(4), build.Duration);
+        Assert.Equal(16m, build.Work!.Value.TotalHours);
+        Assert.Equal(1600m, build.Cost);
+        Assert.Equal(new DateTime(2026, 10, 9, 8, 0, 0), test.Start);
     }
 
     [Fact]
@@ -60,7 +86,7 @@ public sealed class ProjectDurationOverrideTests {
     public void UnevenConsumptionCannotBeFlattenedByADurationOverride() {
         using var source = Load("Started");
         var parts = source.Assignments.Single(a => a.Uid == 6);
-        var curve = parts.TimephasedData.Where(i => i.Type == 1).ToArray();
+        var curve = parts.TimephasedData.Where(i => i.Type == ProjectTimephasedType.AssignmentRemainingWork).ToArray();
         curve[0].Value = "PT2H";
         curve[1].Value = "PT2H30M";
         var proposal = source.CalculateSchedule(new ProjectScheduleOptions {

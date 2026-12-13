@@ -45,9 +45,7 @@ public sealed class AddOfficeProjectDependencyCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         Document ??= OfficeDocumentContext.Find<ProjectDocument>() ?? throw new PSInvalidOperationException("Provide -Document or use a Project content block.");
-        var dependency = Document.Dependencies.Add(Predecessor.Resolve(Document), Successor.Resolve(Document));
-        dependency.Type = Type;
-        dependency.Lag = ProjectDuration.WorkingDays(LagDays);
+        var dependency = Document.Dependencies.Add(Predecessor.Resolve(Document), Successor.Resolve(Document), Type, ProjectDuration.WorkingDays(LagDays));
         if (PassThru.IsPresent) WriteObject(dependency);
     }
 }

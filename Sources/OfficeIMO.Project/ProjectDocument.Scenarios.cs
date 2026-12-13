@@ -56,8 +56,6 @@ public sealed partial class ProjectDocument {
         cancellationToken.ThrowIfCancellationRequested();
         edit(scenario);
         cancellationToken.ThrowIfCancellationRequested();
-        if (scenario.HasPendingReferences)
-            throw new InvalidOperationException("Resolve pending scenario references before comparison.");
         foreach (var task in scenario.AllTasks) {
             cancellationToken.ThrowIfCancellationRequested();
             if (identities.TryGetValue(task.Uid, out var previous) && previous != task)
@@ -66,7 +64,7 @@ public sealed partial class ProjectDocument {
         var after = scenario.CalculateSchedule(settings, cancellationToken);
         after.Report.ThrowIfErrors();
         EnsureNotDisposed();
-        if (Revision != revision || HasActiveUpdate || HasPendingReferences)
+        if (Revision != revision || HasActiveUpdate)
             throw new InvalidOperationException("The source project changed during the scenario.");
         var edited = new ProjectComparisonIndex(scenario, cancellationToken);
         var edits = initial.ChangesTo(edited, cancellationToken).ToList().AsReadOnly();

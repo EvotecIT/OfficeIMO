@@ -20,10 +20,8 @@ try {
     $project | Add-OfficeProjectDependency -Predecessor $draft -Successor $review
     $project | Invoke-OfficeProjectSchedule -Apply | Out-Null
     $project | Save-OfficeProject -Path (Join-Path $OutputDirectory 'delivery.xml')
-    if ($PSVersionTable.PSVersion.Major -ge 7) {
-        $project | Get-OfficeProjectView -Kind Gantt |
-            Export-OfficeProjectReport -Path (Join-Path $OutputDirectory 'delivery.pdf')
-    }
+    $project | Get-OfficeProjectView -Kind Gantt |
+        Export-OfficeProjectReport -Path (Join-Path $OutputDirectory 'delivery.pdf')
     $project | Get-OfficeProjectTask | Select-Object Uid, Name, Start, Finish
 } finally {
     $project | Close-OfficeProject

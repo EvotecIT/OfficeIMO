@@ -11,9 +11,9 @@ internal static partial class ProjectXmlFields {
         new ProjectXmlField<ProjectResourceRate>("RatesTo", (m,d) => ProjectXmlValue.Date(m.To), (m,v,d,e) => m.To = ProjectXmlValue.ParseDate(v)),
         new ProjectXmlField<ProjectResourceRate>("RateTable", (m,d) => ProjectXmlValue.Integer((int?)m.Table), (m,v,d,e) => m.Table = (ProjectCostRateTable)ProjectXmlValue.ParseInt(v)),
         new ProjectXmlField<ProjectResourceRate>("StandardRate", (m,d) => ProjectXmlValue.Number(m.StandardRate), (m,v,d,e) => m.StandardRate = ProjectXmlValue.ParseNumber(v)),
-        new ProjectXmlField<ProjectResourceRate>("StandardRateFormat", (m,d) => ProjectXmlValue.Integer(m.StandardRateFormat), (m,v,d,e) => m.StandardRateFormat = ProjectXmlValue.ParseInt(v)),
+        new ProjectXmlField<ProjectResourceRate>("StandardRateFormat", (m,d) => ProjectXmlValue.Integer((int?)m.StandardRateFormat), (m,v,d,e) => m.StandardRateFormat = (ProjectRateUnit)ProjectXmlValue.ParseInt(v)),
         new ProjectXmlField<ProjectResourceRate>("OvertimeRate", (m,d) => ProjectXmlValue.Number(m.OvertimeRate), (m,v,d,e) => m.OvertimeRate = ProjectXmlValue.ParseNumber(v)),
-        new ProjectXmlField<ProjectResourceRate>("OvertimeRateFormat", (m,d) => ProjectXmlValue.Integer(m.OvertimeRateFormat), (m,v,d,e) => m.OvertimeRateFormat = ProjectXmlValue.ParseInt(v)),
+        new ProjectXmlField<ProjectResourceRate>("OvertimeRateFormat", (m,d) => ProjectXmlValue.Integer((int?)m.OvertimeRateFormat), (m,v,d,e) => m.OvertimeRateFormat = (ProjectRateUnit)ProjectXmlValue.ParseInt(v)),
         new ProjectXmlField<ProjectResourceRate>("CostPerUse", (m,d) => ProjectXmlValue.Money(m.CostPerUse), (m,v,d,e) => m.CostPerUse = ProjectXmlValue.ParseMoney(v))
     };
 }

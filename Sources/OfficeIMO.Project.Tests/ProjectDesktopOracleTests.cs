@@ -8,7 +8,7 @@ public sealed class ProjectDesktopOracleTests {
         AssertWorkshop(native);
         var work = Assert.Single(native.Assignments, entry => entry.Resource?.Name == "Inventory clerk");
         var interval = Assert.Single(work.TimephasedData);
-        Assert.Equal(1, interval.Type);
+        Assert.Equal(ProjectTimephasedType.AssignmentRemainingWork, interval.Type);
         Assert.Equal(new DateTime(2026, 2, 3, 8, 0, 0), interval.Start);
         Assert.Equal(new DateTime(2026, 2, 3, 12, 0, 0), interval.Finish);
         Assert.Equal(TimeSpan.FromHours(2), System.Xml.XmlConvert.ToTimeSpan(interval.Value!));
@@ -26,7 +26,7 @@ public sealed class ProjectDesktopOracleTests {
         using var converted = ProjectDocument.Parse(native.ToXml(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         AssertWorkshop(converted);
         Assert.Equal(ProjectFileFormat.Xml, converted.Inspect().DefaultSaveFormat);
-        Assert.Null(converted.Inspect().NativeEditProfile);
+        Assert.Null(converted.Inspect().NativeEditSupport);
 
         var phase = native.Tasks.AddSummary("Packing");
         phase.Children.Add("Seal boxes");

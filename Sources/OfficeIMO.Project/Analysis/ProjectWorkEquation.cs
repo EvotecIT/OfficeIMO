@@ -1,7 +1,7 @@
 namespace OfficeIMO.Project;
 
 /// <summary>Explicit, calendar-independent work/units/duration equations for uniform work-resource assignments.</summary>
-public static class ProjectWorkEquation {
+internal static class ProjectWorkEquation {
     /// <summary>Computes work from working minutes and allocation units. Elapsed durations must first be resolved against a calendar.</summary>
     public static ProjectWork Work(decimal workingMinutes, ProjectUnits units) {
         ArgumentOutOfRangeException.ThrowIfLessThan(workingMinutes, 0m);

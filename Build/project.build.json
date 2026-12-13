@@ -96,6 +96,7 @@
     "OfficeIMO.Jupyter.Word": "4.0.X",
     "OfficeIMO.Jupyter.Excel": "4.0.X",
     "OfficeIMO.Project": "4.0.X",
+    "OfficeIMO.Project.Pdf": "4.0.X",
     "OfficeIMO.Opml": "4.0.X",
     "OfficeIMO.Ocr": "4.0.X",
     "OfficeIMO.Ocr.Process": "4.0.X",

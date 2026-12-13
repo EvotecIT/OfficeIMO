@@ -38,15 +38,16 @@ Uid Name   Start               Finish
 Review starts on the next working day after Draft finishes, and the weekend is skipped. `Invoke-OfficeProjectSchedule` without `-Apply` returns the calculated dates without changing the project, which is useful for a what-if check.
 
 - **Resources and assignments:** `Add-OfficeProjectResource` and `Add-OfficeProjectAssignment`, read back with `Get-OfficeProjectResource` and `Get-OfficeProjectAssignment`.
-- **Tables in and out:** `ConvertTo-OfficeProjectTable` maps ordinary rows, such as a CSV export from a tracker, to a task, resource, assignment, or calendar table, and `Import-OfficeProjectTable` builds a new project from those tables. `Get-OfficeProjectTable` goes the other way and returns a project's tables as rows for Excel or a report.
+- **Tables in and out:** `ConvertTo-OfficeProjectTable` maps ordinary rows, such as a CSV export from a tracker, to a task, resource, assignment, or calendar table, and `Import-OfficeProjectTable` builds a new project from those tables. `Get-OfficeProjectTable -Kind Tasks` goes the other way and returns the rows of one table as objects.
 
   ```powershell
-  $tasks = Import-Csv .	asks.csv | ConvertTo-OfficeProjectTable -Kind Tasks -ColumnMap @{ Uid = 'ID'; Name = 'Task' }
+  $tasks = Import-Csv .\tasks.csv | ConvertTo-OfficeProjectTable -Kind Tasks -ColumnMap @{ Uid = 'ID'; Name = 'Task' }
   $project = $tasks | Import-OfficeProjectTable -Name Delivery -ReportVariable importReport
   ```
 
 - **Native MPP:** saving to `.mpp` reports anything that version of the format cannot carry. Inspect it with `-ReportVariable` and add `-AllowLoss` only after reviewing those reductions. Project XML keeps the full supported scheduling model.
-- **Rendering:** `Export-OfficeProjectReport` needs PowerShell 7.6 or newer.
+- **Reports:** `Export-OfficeProjectReport` saves a view as `.pdf`, `.html`, `.docx`, `.xlsx` or `.pptx`, chosen by the file extension.
+- **Baselines, what-if checks, comparison and leveling:** `Set-OfficeProjectBaseline`, `Test-OfficeProjectScenario`, `Compare-OfficeProject` and `Invoke-OfficeProjectLeveling`.
 
 ## Access table databases
 

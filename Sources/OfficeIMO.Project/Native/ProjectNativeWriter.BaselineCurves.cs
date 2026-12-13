@@ -53,7 +53,7 @@ internal sealed partial class ProjectNativeWriter {
         if (owner is ProjectAssignment) {
             foreach (var item in values) {
                 _token.ThrowIfCancellationRequested();
-                if (item.Type is 1 or 2) represented++;
+                if (item.Type is ProjectTimephasedType.AssignmentRemainingWork or ProjectTimephasedType.AssignmentActualWork) represented++;
             }
             if (represented == values.Count) return true;
         }
@@ -112,7 +112,7 @@ internal static partial class ProjectNativeSchedulingProfile {
                 token.ThrowIfCancellationRequested();
                 var h = hours[i];
                 var c = costs[i];
-                if (h.Uid != owner.Uid || c.Uid != owner.Uid || h.Unit != 1 || c.Unit != 1 ||
+                if (h.Uid != owner.Uid || c.Uid != owner.Uid || h.Unit != ProjectTimephasedUnit.Hour || c.Unit != ProjectTimephasedUnit.Hour ||
                     h.Start is not DateTime from || h.Finish is not DateTime to || to <= from || from < cursor ||
                     from != c.Start || to != c.Finish || h.Value == null || c.Value == null ||
                     math.Snap(cursor, true) != from || math.Snap(to, false) != to) return false;

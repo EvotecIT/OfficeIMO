@@ -119,6 +119,7 @@
     <ProjectReference Include="../OfficeIMO.PowerPoint.OpenDocument/OfficeIMO.PowerPoint.OpenDocument.csproj" />
     <ProjectReference Include="../OfficeIMO.PowerPoint.Pdf/OfficeIMO.PowerPoint.Pdf.csproj" />
     <ProjectReference Include="../OfficeIMO.PowerPoint/OfficeIMO.PowerPoint.csproj" />
+    <ProjectReference Include="../OfficeIMO.Project.Pdf/OfficeIMO.Project.Pdf.csproj" />
     <ProjectReference Include="../OfficeIMO.Project/OfficeIMO.Project.csproj" />
     <ProjectReference Include="../OfficeIMO.Provenance.C2pa/OfficeIMO.Provenance.C2pa.csproj" />
     <ProjectReference Include="../OfficeIMO.Publisher.Pdf/OfficeIMO.Publisher.Pdf.csproj" />

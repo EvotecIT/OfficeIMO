@@ -3,7 +3,7 @@ using OfficeIMO.Project;
 
 namespace OfficeIMO.Workflows;
 
-public static partial class ProjectReportWorkflow {
+public static partial class ProjectReportExtensions {
     private sealed class TablePart {
         internal string Title = "";
         internal string[] Headers = Array.Empty<string>();
