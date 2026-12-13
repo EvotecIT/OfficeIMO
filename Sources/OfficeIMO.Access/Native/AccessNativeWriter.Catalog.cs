@@ -25,12 +25,8 @@ namespace OfficeIMO.Access {
                 }
             }
             if (storage != 0) {
-                rows.Add(Permission(storage, 0x0103, 1048575));
-                rows.Add(Permission(storage, 0x0102, 1048575));
-                for (int i = 0; i < ApplicationGroups.Length; i++) {
-                    int id = int.MinValue + 2 + i;
-                    foreach (int sid in new[] { 0x0102, 0x0103, 0x0402 }) rows.Add(Permission(id, sid, 1048575, true));
-                }
+                foreach (var grant in ApplicationGrants(storage, int.MinValue + 2))
+                    rows.Add(Permission(grant.Id, grant.Sid, 1048575, grant.Inherited));
             }
             foreach (int id in tableIds) { rows.Add(Permission(id,0x0103,983294)); rows.Add(Permission(id,0x0102,1048319)); }
             foreach (int id in relationshipIds) { rows.Add(Permission(id,0x0103,983294)); rows.Add(Permission(id,0x0102,1048575)); }

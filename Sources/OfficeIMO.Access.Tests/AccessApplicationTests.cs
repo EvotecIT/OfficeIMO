@@ -41,6 +41,39 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void BuildApplicationExtendsOnlyTheCompleteRelationalCopy(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var items = model.Tables.Add("Items");
+            var id = items.Columns.Add("Id", AccessDataType.Int32);
+            model.Queries.Add("ById", new AccessSelect(id).WhereEqual(id, "MatchId"));
+            using var source = new MemoryStream();
+            model.Save(source);
+            byte[] original = source.ToArray();
+            source.Position = 0;
+            using var loaded = AccessDocument.Load(source);
+            Assert.True(loaded.Capabilities.Single(c => c.Operation == "application.create").IsSupported);
+            using var application = loaded.BuildApplication();
+            application.Forms.Add("Editor", new AccessDesign("Items")
+                .TextBox("ItemId", application.Tables["Items"].Columns["Id"], 100, 100, 900, 360));
+            using var output = new MemoryStream();
+            application.Save(output);
+            output.Position = 0;
+            using var reopened = AccessDocument.Load(output);
+            Assert.Equal("Editor", Assert.Single(reopened.Forms).Name);
+            Assert.Equal(loaded.Queries["ById"].Sql, reopened.Queries["ById"].Sql);
+            Assert.All(loaded.Catalog, entry => Assert.Equal(entry.NativeId, reopened.Catalog[entry.Name].NativeId));
+            Assert.Empty(loaded.ApplicationStreams);
+            Assert.Equal(original, source.ToArray());
+            Assert.Throws<NotSupportedException>(() => loaded.BuildApplication(new AccessApplicationOptions { IncludeSharedResources = true }));
+            source.Position = 0;
+            using var partial = AccessDocument.Load(source, new AccessLoadOptions { TableNames = new[] { "Items" } });
+            Assert.False(partial.Capabilities.Single(c => c.Operation == "application.create").IsSupported);
+            Assert.Throws<NotSupportedException>(() => partial.BuildApplication());
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void BuildApplicationIsolatesTheSchemaAndKeepsBoundObjects(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format, DatabaseTitle = "Inventory" });
             var items = model.Tables.Add("Items");

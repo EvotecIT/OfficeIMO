@@ -206,7 +206,9 @@ For `PrepareReport().Evaluate`, supply the already filtered and ordered rows for
 
 ## Create a bound form and report
 
-Start with a new relational model or load a Jet 4 or ACE 12 application containing the local `Batches` table. `BuildApplication()` creates a separate editable database in memory from the model's tables, relationships and typed queries. Finish schema changes first and use fields from the returned database for bindings.
+Call `BuildApplication()` on a new relational model or on a freshly loaded Jet 4 or ACE 12 relational database. It returns a separate editable database in memory. Bind controls to fields from that copy and save it to a new path. For a database that already contains application storage, edit the loaded application directly.
+
+For an existing relational file, load the complete database with application decoding enabled. Save and reload any pending changes first. OfficeIMO adds storage to a copy of the native pages, preserving table, relationship and query identifiers. This requires local tables, built-in permissions and supported local query definitions. Shared resource creation requires a new ACE 12 model.
 
 <!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="BuildApplication" -->
 ```csharp

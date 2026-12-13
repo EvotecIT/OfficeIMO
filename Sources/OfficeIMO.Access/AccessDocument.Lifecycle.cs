@@ -14,18 +14,35 @@ namespace OfficeIMO.Access {
             document.CodePage = 1252; document.SortOrder = 1033;
             return document;
         }
-        /// <summary>Builds a separate editable native application from a new table and query model, entirely in memory.</summary>
+        private bool CanInitializeApplication => !IsModified && ApplicationStreams.Count == 0 &&
+            SupportsCatalogEdit(allowSavedQueries: true) && Queries.All(query => query.NativeFlags != 0x70);
+
+        /// <summary>Builds a separate editable native application from a new or fully loaded relational model, entirely in memory.</summary>
         /// <remarks>Resolve fields from the returned document before binding controls. The original model remains unchanged.</remarks>
         public AccessDocument BuildApplication(CancellationToken cancellationToken = default) =>
             BuildApplication(new AccessApplicationOptions(), cancellationToken);
 
-        /// <summary>Builds a separate editable native application with the requested storage from a new model.</summary>
+        /// <summary>Builds a separate editable native application with the requested storage. Shared resources require a new model.</summary>
         public AccessDocument BuildApplication(AccessApplicationOptions options, CancellationToken cancellationToken = default) {
             if (options == null) throw new ArgumentNullException(nameof(options));
             EnsureNotDisposed();
             cancellationToken.ThrowIfCancellationRequested();
-            if (Inspection != null || HasActiveUpdate)
-                throw new InvalidOperationException("Complete the new model before building an application.");
+            if (HasActiveUpdate || ApplicationStreams.Count != 0)
+                throw new InvalidOperationException("Build an application from a completed relational model without application storage.");
+            if (Inspection != null) {
+                if (options.IncludeSharedResources)
+                    throw new NotSupportedException("Shared application resources require a new ACCDB model.");
+                if (!CanInitializeApplication)
+                    throw new NotSupportedException("Load a complete, unchanged Jet 4 or ACE 12 relational database with local queries.");
+                var source = NativeDatabase!;
+                ValidateSourceIdentity(cancellationToken);
+                using var allowance = source.PreserveMutationMetadataAllowance();
+                AccessNativeWriter.RequireTableCatalog(this, source, cancellationToken, allowSavedQueries: true);
+                long limit = new AccessLoadOptions().MaxInputBytes;
+                var writer = AccessNativeWriter.StartTableEdit(source, limit, cancellationToken);
+                writer.AddApplicationStorage(source);
+                return OpenCandidate(writer, limit, cancellationToken);
+            }
             if (options.IncludeSharedResources && Format != AccessFileFormat.Accdb)
                 throw new NotSupportedException("Shared application resources require ACCDB.");
             var load = new AccessLoadOptions();

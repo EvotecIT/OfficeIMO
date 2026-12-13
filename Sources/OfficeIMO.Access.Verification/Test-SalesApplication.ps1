@@ -100,16 +100,32 @@ function Test-DaoSalesRoundTrip($Engine, $Extension, $Format, $Folder, $Copies, 
     $edited = Join-Path $Folder "EditedDaoSales.$Extension"
     New-DaoSales $Engine $source $Format
     $before = (Get-FileHash -LiteralPath $source).Hash
-    dotnet $Probe --edit-dao-sales $source $edited | Out-Host
+    $app = Join-Path $Folder "DaoApplication.$Extension"
+    dotnet $Probe --edit-dao-sales $source $edited $app | Out-Host
     if ($LASTEXITCODE) { throw "Cannot edit DAO Sales definitions in $source." }
     if ($before -ne (Get-FileHash -LiteralPath $source).Hash) { throw "Editing changed $source." }
     $hash = (Get-FileHash -LiteralPath $edited).Hash
     $copy = Join-Path $Copies "EditedDaoSales.$Extension"
     Copy-CompactedSales $Engine $edited $copy $hash
-    foreach ($path in $edited,$copy) {
+    $views = @(Get-ChildItem -LiteralPath $Folder -Filter "Sales.$Extension-*.svg" -File)
+    if ($views.Count -ne 10) { throw "Expected ten Sales previews for $Extension." }
+    foreach ($view in $views) {
+        $counterpart = Join-Path $Folder ($view.Name -replace '^Sales', 'DaoApplication')
+        if ((Get-FileHash -LiteralPath $view.FullName).Hash -ne (Get-FileHash -LiteralPath $counterpart).Hash) {
+            throw "DAO-derived application differs from the original Sales preview in $counterpart."
+        }
+    }
+    $appHash = (Get-FileHash -LiteralPath $app).Hash
+    $appCopy = Join-Path $Copies "DaoApplication.$Extension"
+    Copy-CompactedSales $Engine $app $appCopy $appHash
+    foreach ($path in $edited,$copy,$app,$appCopy) {
         $db = Open-AccessFixture $Engine $path
         try {
             Test-SalesQueries $db.QueryDefs
+            if ($path -in $app,$appCopy) {
+                Test-SalesModules $db $false
+                $null = Test-SalesDesigners $db ($Extension -eq 'mdb') $false
+            }
             Test-SalesMonthlyAmounts $db
             Test-SalesTotals $db 'SELECT [OrderId], Sum([Units]*[UnitPrice]) FROM [OrderLines] GROUP BY [OrderId] ORDER BY [OrderId]' @(1,2,3) @(12,5,21)
             $rows = $db.OpenRecordset("SELECT Count(*) FROM Orders WHERE OrderStatus='Open'", 4)
@@ -118,9 +134,11 @@ function Test-DaoSalesRoundTrip($Engine, $Extension, $Format, $Folder, $Copies, 
             } finally { $rows.Close() }
         } finally { $db.Close() }
     }
+    if ($appHash -ne (Get-FileHash -LiteralPath $app).Hash) { throw "DAO changed $app." }
     if ($hash -ne (Get-FileHash -LiteralPath $edited).Hash) { throw "DAO changed $edited." }
     [pscustomobject]@{
         Format = $Extension; DaoVersion = $Engine.Version; SourceSha256 = $before
+        ApplicationSha256 = $appHash; CompactedApplicationSha256 = (Get-FileHash -LiteralPath $appCopy).Hash
         EditedSha256 = $hash; CompactedSha256 = (Get-FileHash -LiteralPath $copy).Hash
     }
 }

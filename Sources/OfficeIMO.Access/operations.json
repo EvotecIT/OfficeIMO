@@ -99,7 +99,7 @@
     {
       "operation": "application.create",
       "supported": true,
-      "boundary": "Build an independent editable Jet 4 or ACE 12 application from a new relational model with optional typed saved queries. ACE 12 applications can include an empty shared resource catalog."
+      "boundary": "Build an independent editable Jet 4 or ACE 12 application from a new model or an unchanged, fully loaded local relational catalog with built-in permissions and qualified local queries. Shared resource creation requires a new ACE 12 model."
     },
     {
       "operation": "application.resource.png.create",

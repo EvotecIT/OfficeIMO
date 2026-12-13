@@ -221,7 +221,7 @@ internal static class SalesApplicationProbe {
                 ["Units"] = units, ["UnitPrice"] = product == 1 ? 2.50m : 7m });
     }
 
-    internal static void EditDaoSales(string source, string destination) {
+    internal static void EditDaoSales(string source, string destination, string application) {
         using var original = AccessDocument.Load(source);
         using var model = AccessDocument.Load(source);
         if (model.Tables.Count != 5 || model.Relationships.Count != 4 || model.Queries.Count != 5 ||
@@ -251,6 +251,17 @@ internal static class SalesApplicationProbe {
             if (audit.ObjectChanges.Count != 5 || audit.ObjectChanges.Any(c => c.Kind != "query" || c.Change != "modified"))
                 throw new InvalidDataException("Expected only the five saved queries to change.");
         }
+        using var app = saved.BuildApplication();
+        DefineDesigners(app);
+        app.Save(application);
+        using var reopened = AccessDocument.Load(application);
+        Verify(reopened, application, AccessEventKind.Click, sharedResources: false);
+        foreach (var item in saved.Catalog)
+            if (reopened.Catalog[item.Name].NativeId != item.NativeId)
+                throw new InvalidDataException($"Changed native identifier for {item.Name}.");
+        foreach (var table in saved.Tables)
+            if (AccessAudit.Compare(saved, reopened, table.Name, maxRows: 10).RowChanges.Count != 0)
+                throw new InvalidDataException($"Changed data in {table.Name}.");
     }
 
     private static void DefineQueries(AccessDocument model, bool reportsOnly = false, bool replace = false) {
@@ -367,13 +378,13 @@ internal static class SalesApplicationProbe {
         return image;
     }
 
-    private static void Verify(AccessDocument app, string path, AccessEventKind reviewEvent) {
-        if (app.Format == AccessFileFormat.Accdb) {
+    private static void Verify(AccessDocument app, string path, AccessEventKind reviewEvent, bool sharedResources = true) {
+        if (sharedResources && app.Format == AccessFileFormat.Accdb) {
             var logo = app.Resources.Single();
             if (logo.Name != "SalesLogo" || logo.NativeId != 1 ||
                 !logo.Data!.EnumerateAttachments().Single().GetBytes().SequenceEqual(Logo(reviewEvent == AccessEventKind.DoubleClick)))
                 throw new InvalidDataException($"Changed sales logo in {path}.");
-        } else if (app.Resources.Count != 0) throw new InvalidDataException("Unexpected MDB resource.");
+        } else if (app.Resources.Count != 0) throw new InvalidDataException("Unexpected shared resource.");
         var modules = app.GetVbaProject();
         if (app.Relationships.Count != 4 || app.Queries.Count != 5 || app.Forms.Count != 3 ||
             app.Reports.Count != 4 || app.Macros.Count != 1 || modules.Modules.Count != 4)

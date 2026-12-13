@@ -2,6 +2,45 @@ namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
         private static readonly string[] ApplicationGroups = { "Forms", "Reports", "Scripts", "Modules", "SysRel", "DataAccessPages" };
 
+        private static IEnumerable<(int Id, int Sid, bool Inherited)> ApplicationGrants(int storage, int firstGroup) {
+            yield return (storage, 0x103, false);
+            yield return (storage, 0x102, false);
+            for (int i = 0; i < ApplicationGroups.Length; i++)
+                foreach (int sid in new[] { 0x102, 0x103, 0x402 }) yield return (firstGroup + i, sid, true);
+        }
+
+        internal void AddApplicationStorage(AccessNativeDatabase database) {
+            var objects = database.Definition(2, "MSysObjects", _cancellation);
+            var permissions = database.Definition(3, "MSysACEs", _cancellation);
+            // Relationships and query definitions already occupy the low end of the negative ID range.
+            int last = database.Document.Catalog.Where(e => e.NativeId < 0).Select(e => e.NativeId).DefaultIfEmpty().Max();
+            int first = last == 0 ? int.MinValue : last + 1;
+            if (first > -2 - ApplicationGroups.Length)
+                throw new NotSupportedException("The catalog has exhausted the application identifier range.");
+            int storage = Allocate();
+            byte[] mask = SidMask(_pages[0], out double timestamp);
+            byte[] Principal(int sid) => new[] { (byte)(mask[0] ^ (byte)sid), (byte)(mask[1] ^ (byte)(sid >> 8)) };
+            CreateApplicationStorage(storage, DateTime.FromOADate(timestamp));
+            WriteTable(_tables.Single());
+
+            var records = new List<object?[]>();
+            void Add(int id, int parent, string name, short type, int flags = 0) =>
+                records.Add(CatalogValues(objects, new Dictionary<string, object?> {
+                    ["Id"] = id, ["Name"] = name, ["ParentId"] = parent, ["Type"] = type,
+                    ["Flags"] = flags, ["Owner"] = Principal(0x103), ["DateCreate"] = timestamp, ["DateUpdate"] = timestamp
+                }));
+            Add(storage, 0x0f000001, "MSysAccessStorage", 1, 10);
+            Add(first, 0x0f000002, "SummaryInfo", -32757);
+            Add(first + 1, 0x0f000002, "UserDefined", -32757);
+            for (int i = 0; i < ApplicationGroups.Length; i++) Add(first + 2 + i, 0x0f000000, ApplicationGroups[i], 3);
+            var grants = ApplicationGrants(storage, first + 2).Select(g =>
+                CatalogValues(permissions, new Dictionary<string, object?> {
+                    ["ObjectId"] = g.Id, ["SID"] = Principal(g.Sid), ["FInheritable"] = g.Inherited, ["ACM"] = 1048575
+                })).ToList();
+            MutateApplicationRows(database, objects, records, new HashSet<uint>());
+            MutateApplicationRows(database, permissions, grants, new HashSet<uint>(), rowLimit: (long)database.MaxCatalogObjects * 16);
+        }
+
         private void CreateApplicationStorage(int definition, DateTime created) {
             var properties = new byte[13];
             properties[4] = 2;
