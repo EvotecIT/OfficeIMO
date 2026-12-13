@@ -59,7 +59,7 @@ public partial class Excel {
             sheet.Cell(3, 2).Value(20);
             sheet.PageSetup.Header.Center.Text = "&U&\"Arial,Bold\"&14&KFF0000Styled &D &T &A";
             sheet.PageSetup.Footer.Right.Text = "Page &P of &N";
-            sheet.AddChart(OfficeChartType.Bubble, new[] { new ExcelChartSeriesRange("Values", "B2:B3", "B2:B3", "B2:B3") },
+            sheet.AddChart(OfficeChartType.Bubble, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Values", "B2:B3", "B2:B3", "B2:B3") }),
                 new ExcelChartOptions { Column = 4, Title = "Unsupported Bubble Chart", Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180) });
 
             // Truncated producer data must remain an unreadable-chart diagnostic.

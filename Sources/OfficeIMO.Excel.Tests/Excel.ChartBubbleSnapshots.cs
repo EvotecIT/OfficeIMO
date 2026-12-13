@@ -18,10 +18,10 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
             (3, 1, 8d), (3, 2, 17d), (3, 3, 16d),
             (2, 5, -3d), (2, 6, 23d), (2, 7, 9d)
         }, null);
-        sheet.AddChart(OfficeChartType.Bubble, new[] {
+        sheet.AddChart(OfficeChartType.Bubble, ExcelChartDataRange.From(new[] {
             new ExcelChartSeriesRange("First", "A2:A3", "B2:B3", "C2:C3"),
             new ExcelChartSeriesRange("Second", "E2:E2", "F2:F2", "G2:G2")
-        },
+        }),
             new ExcelChartOptions { Row = 8, Column = 4, Title = "Bubble snapshot", Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320) });
         using var stream = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = ExcelDocument.Load(stream);
@@ -50,7 +50,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         using ExcelDocument reopened = ExcelDocument.Load(stream);
         ExcelChart chart = reopened.Sheets.Single().Charts.Single();
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
-        ExcelChartSeries series = Assert.Single(snapshot.Data.Series);
+        OfficeSeries series = Assert.Single(snapshot.Data.Series);
         Assert.Equal("Cached bubbles", series.Name);
         Assert.Equal(new[] { 2d, 8d }, series.XValues);
         Assert.Equal(new[] { 11d, 17d }, series.Values);
@@ -85,8 +85,8 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         Assert.Equal("Draw first", snapshot.Data.Series[0].Name);
         Assert.Equal(new[] { -7d, 8d }, snapshot.Data.Series[0].XValues);
         Assert.Equal(new[] { 25d, 16d }, snapshot.Data.Series[0].BubbleSizes);
-        Assert.Equal("0000FF", snapshot.Data.Series[0].SeriesColorArgb);
-        Assert.Equal("FF0000", snapshot.Data.Series[1].SeriesColorArgb);
+        Assert.Equal("0000FF", snapshot.Data.Series[0].Color?.ToRgbHex());
+        Assert.Equal("FF0000", snapshot.Data.Series[1].Color?.ToRgbHex());
     }
 
     [Theory]
@@ -123,9 +123,9 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
 
     private static ExcelDocument CreateLiteralChart(bool cached, Action<C.BubbleChart>? edit = null) {
         using ExcelDocument source = ExcelDocument.Create();
-        source.AddSheet("Bubble data").AddChart(OfficeChartType.Bubble, new[] {
+        source.AddSheet("Bubble data").AddChart(OfficeChartType.Bubble, ExcelChartDataRange.From(new[] {
             new ExcelChartSeriesRange("Unused", "A2:A3", "B2:B3", "C2:C3")
-        },
+        }),
             new ExcelChartOptions { Row = 8, Column = 4, Title = "Bubble snapshot", Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320) });
         return SdkPackageSnapshot.EditAndLoad(source, package => {
             C.BubbleChart native = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single()

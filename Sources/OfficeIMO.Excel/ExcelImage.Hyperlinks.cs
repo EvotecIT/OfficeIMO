@@ -32,7 +32,8 @@ namespace OfficeIMO.Excel {
         /// <param name="target">The external hyperlink target. It is stored in the workbook and never opened by OfficeIMO.</param>
         /// <param name="toolTip">The tooltip text, or <see langword="null"/> for no tooltip.</param>
         /// <returns>The same picture.</returns>
-        public ExcelImage SetHyperlink(Uri target, string? toolTip = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelImage SetHyperlink(Uri target, string? toolTip = null) {
             ArgumentNullException.ThrowIfNull(target);
             SetHyperlinkCore(target, toolTip, replaceToolTip: true);
             return this;

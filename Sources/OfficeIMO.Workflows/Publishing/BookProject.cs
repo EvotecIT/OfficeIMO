@@ -130,9 +130,10 @@ public sealed partial class BookProject {
             proposed.Navigation(reading.TableOfContents.Select(item => ToNavigation(item, primary, title)));
     }
     /// <summary>Changes the project typography stylesheet without replacing imported source CSS.</summary>
-    public void SetStylesheet(string css, CancellationToken cancellationToken = default) {
+    public BookProject Stylesheet(string css, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(css);
         Mutate(proposed => ApplyStylesheet(proposed, css), cancellationToken);
+        return this;
     }
     private static void ApplyStylesheet(EpubPublication proposed, string css) {
             const string id = "book-project-style";
@@ -184,7 +185,7 @@ public sealed partial class BookProject {
         }, cancellationToken);
     }
     /// <summary>Selects newly supplied image bytes as the package cover, retaining earlier resources and content references.</summary>
-    public void SetCoverImage(byte[] bytes, string mediaType, CancellationToken cancellationToken = default) {
+    public BookProject CoverImage(byte[] bytes, string mediaType, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(bytes);
         if ((mediaType == null || string.IsNullOrWhiteSpace(mediaType))) throw new ArgumentException("A non-empty value is required.", nameof(mediaType));
         Mutate(proposed => {
@@ -201,6 +202,7 @@ public sealed partial class BookProject {
             proposed.AddResource(id, path, mediaType.ToLowerInvariant(), bytes);
             proposed.CoverImage(id);
         }, cancellationToken);
+        return this;
     }
     /// <summary>Renders one current chapter through the existing EPUB image owner, using retained package resources only.</summary>
     public IReadOnlyList<OfficeImageExportResult> PreviewChapter(int index, double width = 816,

@@ -26,7 +26,8 @@ namespace OfficeIMO.PowerPoint {
         /// Replaces the shape's outline, preset or freeform, with <paramref name="geometry"/> scaled to the shape's bounds.
         /// The fill, outline and text are kept, and so are a freeform's connection sites and text area.
         /// </summary>
-        public void SetCustomGeometry(OfficeShape geometry) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetCustomGeometry(OfficeShape geometry) {
             ArgumentNullException.ThrowIfNull(geometry);
             OfficeXmlNode properties = ShapePropertiesElement(create: true);
             OfficeXmlNode transform = properties.Child(GeometryDrawing, "xfrm");

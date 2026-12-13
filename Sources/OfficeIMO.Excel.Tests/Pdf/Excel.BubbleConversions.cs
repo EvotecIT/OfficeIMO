@@ -33,7 +33,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         Assert.True(chart.TryGetSnapshot(out var snapshot));
         Assert.Equal(scale, snapshot.BubbleScalePercent);
         Assert.Equal(width ? OfficeChartBubbleSizeMode.Width : OfficeChartBubbleSizeMode.Area, snapshot.BubbleSizeMode);
-        OfficeColor color = OfficeColor.Parse(snapshot.Data.Series[0].SeriesColorArgb!);
+        OfficeColor color = snapshot.Data.Series[0].Color!.Value;
         double ratio = width ? 0.25D : 0.5D;
 
         var pdf = document.ConvertToPdfWithEvidence(WideBubblePage());
@@ -80,7 +80,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         Assert.True(chart.TryGetSnapshot(out var snapshot));
         Assert.Equal(-4D, snapshot.Data.Series[0].BubbleSizes![0]);
         Assert.Equal(show, snapshot.ShowNegativeBubbles);
-        OfficeColor color = OfficeColor.Parse(snapshot.Data.Series[0].SeriesColorArgb!);
+        OfficeColor color = snapshot.Data.Series[0].Color!.Value;
         var pdf = document.ConvertToPdfWithEvidence(WideBubblePage());
         Assert.Single(PdfBubbleDiameters(pdf.ToBytes(), color));
         Assert.Equal(show, pdf.Warnings.Any(warning => warning.Code == ExcelImageExportDiagnosticCodes.ChartBubbleNegativeSizesUnsupported));
@@ -104,7 +104,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         });
         ExcelChart chart = BubbleConversionChart(document);
         Assert.True(chart.TryGetSnapshot(out var snapshot));
-        var colors = snapshot.Data.Series.Select(series => OfficeColor.Parse(series.SeriesColorArgb!)).ToArray();
+        var colors = snapshot.Data.Series.Select(series => series.Color!.Value).ToArray();
         Assert.NotEqual(colors[0], colors[1]);
         byte[] pdf = document.ToPdf(WideBubblePage()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         byte[] png = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png }).Bytes;
@@ -136,7 +136,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         ExcelChart chart = BubbleConversionChart(document);
         if (printArea) sheet.PageSetup.PrintArea = "B2:C3";
         Assert.True(chart.TryGetSnapshot(out var snapshot));
-        OfficeColor color = OfficeColor.Parse(snapshot.Data.Series[0].SeriesColorArgb!);
+        OfficeColor color = snapshot.Data.Series[0].Color!.Value;
         Assert.Equal(printArea ? 0 : 2, PdfBubbleDiameters(document.ToPdf(WideBubblePage()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }), color).Length);
     }
 
@@ -194,9 +194,9 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
 
     /// <summary>Adds the bubble chart whose series <see cref="ReloadBubbleConversion"/> replaces with literal values.</summary>
     private static void AddBubbleChart(ExcelDocument document) =>
-        document.AddSheet("Bubble data").AddChart(OfficeChartType.Bubble, new[] {
+        document.AddSheet("Bubble data").AddChart(OfficeChartType.Bubble, ExcelChartDataRange.From(new[] {
             new ExcelChartSeriesRange("Unused", "A2:A3", "B2:B3", "C2:C3")
-        },
+        }),
             new ExcelChartOptions { Row = 8, Column = 4, Title = "Bubble snapshot", Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320) });
 
     /// <summary>

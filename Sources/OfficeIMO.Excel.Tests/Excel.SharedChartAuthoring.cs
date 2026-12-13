@@ -66,12 +66,12 @@ namespace OfficeIMO.Tests {
                     snapshot.Data.Series,
                     series => {
                         Assert.Equal("Adoption", series.Name);
-                        Assert.Equal(OfficeChartType.ColumnClustered, series.ChartType);
+                        Assert.Equal(OfficeChartType.ColumnClustered, series.RenderKind ?? snapshot.ChartType);
                         Assert.Equal(OfficeChartAxisGroup.Primary, series.AxisGroup);
                     },
                     series => {
                         Assert.Equal("Conversion", series.Name);
-                        Assert.Equal(OfficeChartType.Line, series.ChartType);
+                        Assert.Equal(OfficeChartType.Line, series.RenderKind ?? snapshot.ChartType);
                         Assert.Equal(OfficeChartAxisGroup.Secondary, series.AxisGroup);
                     });
             }
@@ -179,14 +179,14 @@ namespace OfficeIMO.Tests {
             using ExcelDocument reopened = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
             ExcelChart chart = Assert.Single(reopened.Sheets[0].Charts);
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
-            ExcelChartSeries series = Assert.Single(snapshot.Data.Series);
-            Assert.Equal("2563EB", series.SeriesColorArgb);
-            Assert.Equal(2.25D, series.SeriesLineWidth?.ToPoints());
-            Assert.Equal(OfficeStrokeDashStyle.Dash, series.SeriesLineDashStyle);
-            Assert.Equal(new[] { "DC2626", "16A34A" }, series.PointColorArgb);
+            OfficeSeries series = Assert.Single(snapshot.Data.Series);
+            Assert.Equal("2563EB", series.Color?.ToRgbHex());
+            Assert.Equal(2.25D, series.StrokeWidth?.ToPoints());
+            Assert.Equal(OfficeStrokeDashStyle.Dash, series.StrokeDashStyle);
+            Assert.Equal(new[] { "DC2626", "16A34A" }, series.PointColors!.Select(color => color?.ToRgbHex()));
             Assert.Equal(10, series.MarkerSize?.ToPoints());
             Assert.Equal(OfficeChartMarkerShape.Diamond, series.MarkerShape);
-            Assert.Equal("111827", series.MarkerOutlineColorArgb);
+            Assert.Equal("111827", series.MarkerOutlineColor?.ToRgbHex());
             Assert.Equal(1.5D, series.MarkerOutlineWidth?.ToPoints());
         }
 
@@ -236,9 +236,9 @@ namespace OfficeIMO.Tests {
             using ExcelDocument reopened = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
             ExcelChart chart = Assert.Single(reopened.Sheets[0].Charts);
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
-            Assert.Equal("DC2626", snapshot.Data.Series.Single(series => series.Name == "Columns A").SeriesColorArgb);
-            Assert.Equal("16A34A", snapshot.Data.Series.Single(series => series.Name == "Trend").SeriesColorArgb);
-            Assert.Equal("2563EB", snapshot.Data.Series.Single(series => series.Name == "Columns B").SeriesColorArgb);
+            Assert.Equal("DC2626", snapshot.Data.Series.Single(series => series.Name == "Columns A").Color?.ToRgbHex());
+            Assert.Equal("16A34A", snapshot.Data.Series.Single(series => series.Name == "Trend").Color?.ToRgbHex());
+            Assert.Equal("2563EB", snapshot.Data.Series.Single(series => series.Name == "Columns B").Color?.ToRgbHex());
         }
 
         [Fact]
@@ -246,18 +246,17 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelCharts.Update.ScatterCombo.xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Shared");
-            ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(
+            ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
-                    new ExcelChartSeries("Columns", new[] { 1D, 2D }, OfficeChartType.ColumnClustered),
-                    new ExcelChartSeries("Trend", new[] { 2D, 3D }, OfficeChartType.Line)
+                    new OfficeSeries("Columns", new[] { 1D, 2D }).WithRenderKind(OfficeChartType.ColumnClustered),
+                    new OfficeSeries("Trend", new[] { 2D, 3D }).WithRenderKind(OfficeChartType.Line)
                 }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5 });
 
             NotSupportedException exception = Assert.Throws<NotSupportedException>(() => chart.UpdateData(
-                new ExcelChartData(new[] { "Q1", "Q2" }, new[] {
-                    new ExcelChartSeries("Scatter", new[] { 2D, 4D }, new[] { 1D, 2D },
-                        OfficeChartType.Scatter),
-                    new ExcelChartSeries("Line", new[] { 3D, 5D }, OfficeChartType.Line)
+                new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
+                    new OfficeSeries("Scatter", new[] { 2D, 4D }, new[] { 1D, 2D }).WithRenderKind(OfficeChartType.Scatter),
+                    new OfficeSeries("Line", new[] { 3D, 5D }).WithRenderKind(OfficeChartType.Line)
                 })));
 
             Assert.Equal("Scatter charts cannot be combined with other chart types.", exception.Message);

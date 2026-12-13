@@ -269,12 +269,12 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool HasRenderablePdfChartData(ExcelChartInfo snapshot) {
-            return snapshot.Data.Categories.Count > 0 && snapshot.Data.Series.Count > 0;
+            return snapshot.SourceData.Categories.Count > 0 && snapshot.SourceData.Series.Count > 0;
         }
 
         private static List<string> GetPdfUnsupportedComboChartDetails(ExcelChartInfo snapshot, string sheetName) {
             var details = new List<string>();
-            bool hasMixedSeries = snapshot.Data.Series.Any(series =>
+            bool hasMixedSeries = snapshot.SourceData.Series.Any(series =>
                 series.ChartType.HasValue && series.ChartType.Value != snapshot.ChartType);
             if (!hasMixedSeries) {
                 return details;
@@ -285,7 +285,7 @@ namespace OfficeIMO.Excel {
                 return details;
             }
 
-            foreach (ExcelChartSeries series in snapshot.Data.Series) {
+            foreach (ExcelChartSeries series in snapshot.SourceData.Series) {
                 OfficeChartType effectiveType = series.ChartType ?? snapshot.ChartType;
                 if (effectiveType == snapshot.ChartType) {
                     continue;

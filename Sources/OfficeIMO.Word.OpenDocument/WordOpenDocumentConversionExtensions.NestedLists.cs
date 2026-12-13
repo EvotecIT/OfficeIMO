@@ -86,7 +86,7 @@ public static partial class WordOpenDocumentConversionExtensions {
                     "The Word counter format or composite pattern was replaced with decimal numbering.");
                 return;
             }
-            list.SetNumbering(format.Value, pattern.Substring(0, token.Index), pattern.Substring(token.Index + token.Length),
+            list.Numbering(format.Value, pattern.Substring(0, token.Index), pattern.Substring(token.Index + token.Length),
                 paragraph.CounterSeparator switch {
                     WordListLevelSuffix.Space => OdtLabelSpacing.Space,
                     WordListLevelSuffix.Nothing => OdtLabelSpacing.Nothing,

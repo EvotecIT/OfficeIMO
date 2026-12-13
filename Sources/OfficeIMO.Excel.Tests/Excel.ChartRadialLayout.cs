@@ -61,7 +61,7 @@ public sealed class ExcelChartRadialLayoutTests {
         using var bytes = new MemoryStream(authored.ToBytes());
         using ExcelDocument reopened = ExcelDocument.Load(bytes);
         ExcelChart chart = reopened.Sheets.Single(sheet => sheet.Name == "Results").Charts.Single();
-        chart.UpdateData(new ExcelChartData(new[] { "A", "B" }, new[] { new ExcelChartSeries("Status", new[] { 8d, 2d }) }));
+        chart.UpdateData(new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Status", new[] { 8d, 2d }) }));
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.Equal(135, snapshot.RadialLayout.FirstSliceAngleDegrees);
         Assert.Equal(kind == OfficeChartType.Doughnut ? 75 : 50, snapshot.RadialLayout.DoughnutHolePercent);

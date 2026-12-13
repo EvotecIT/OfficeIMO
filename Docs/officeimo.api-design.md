@@ -123,9 +123,9 @@ There is one authoring model per format: the object model. The `AsFluent()` APIs
 
 ```csharp
 doc.AddTable(rows);                                         // IEnumerable<T>, columns from properties
-doc.AddChart(OfficeChartType.Line, trend, t => t.Week,
-    OfficeSeries.From(trend, t => t.Complete, "Complete"));
-doc.AddChart(OfficeChartType.Column, trend, nameof(Trend.Week), nameof(Trend.Revenue), nameof(Trend.Margin));
+doc.AddChart(OfficeChartType.Line, OfficeChartData.From(trend, t => t.Week,
+    OfficeSeries.From(trend, t => t.Complete, "Complete")));
+doc.AddChart(OfficeChartType.Column, OfficeChartData.From(trend, nameof(Trend.Week), nameof(Trend.Revenue), nameof(Trend.Margin)));
 ```
 
   Series values accept any numeric type, and series names come from the property name or are given explicitly.
@@ -442,6 +442,7 @@ New-OfficePowerPoint -Path .\Review.pptx -Theme Boardroom {
 ### C\#
 
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Excel;
 using OfficeIMO.Word;
@@ -459,7 +460,7 @@ book.Save();
 using var doc = WordDocument.Create("Status.docx");
 doc.AddHeading("Northwind migration", level: 1);
 doc.AddTable(milestones);
-doc.AddChart(OfficeChartType.Line, trend, nameof(Trend.Week), nameof(Trend.Complete));
+doc.AddChart(OfficeChartType.Line, OfficeChartData.From(trend, nameof(Trend.Week), nameof(Trend.Complete)));
 doc.Save();
 OfficeConversionReport pdf = doc.SaveAsPdf("Status.pdf");
 ```

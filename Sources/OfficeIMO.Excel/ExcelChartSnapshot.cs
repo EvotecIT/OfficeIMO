@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel {
             Name = name ?? string.Empty;
             Title = title;
             ChartType = chartType;
-            Data = data ?? throw new ArgumentNullException(nameof(data));
+            SourceData = data ?? throw new ArgumentNullException(nameof(data));
             RowIndex = rowIndex;
             ColumnIndex = columnIndex;
             OffsetX = offsetX;
@@ -51,8 +51,14 @@ namespace OfficeIMO.Excel {
         /// <summary>Detected chart type.</summary>
         public OfficeChartType ChartType { get; }
 
-        /// <summary>Cached or worksheet-backed chart data.</summary>
-        public ExcelChartData Data { get; }
+        /// <summary>Cached or worksheet-backed chart data. A series has its own chart type only when it differs from <see cref="ChartType"/>,
+        /// and a negative bubble size reads as zero.</summary>
+        public OfficeChartData Data => _data ??= SourceData.ToShared(ChartType);
+
+        private OfficeChartData? _data;
+
+        /// <summary>The values and native appearance <see cref="Data"/> is made from.</summary>
+        internal ExcelChartData SourceData { get; }
 
         /// <summary>One-based worksheet row where the chart is anchored when known.</summary>
         public int RowIndex { get; }

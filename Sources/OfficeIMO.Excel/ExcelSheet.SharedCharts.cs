@@ -13,22 +13,22 @@ namespace OfficeIMO.Excel {
         /// introduced in Excel 2016.
         /// </remarks>
         [PowerForge.Fluent.FluentScope]
-#pragma warning disable RS0026, RS0027 // The typed AddChart overloads take other data arguments, so no call is ambiguous.
-        public ExcelChart AddChart(OfficeChartType chartKind, OfficeChartData data, OfficeChartOptions? options = null) {
-#pragma warning restore RS0026, RS0027
+#pragma warning disable RS0026 // The other AddChart overload takes a worksheet range, so no call is ambiguous.
+        public ExcelChart AddChart(OfficeChartType type, OfficeChartData data, OfficeChartOptions? options = null) {
+#pragma warning restore RS0026
             ArgumentNullException.ThrowIfNull(data);
-            if (IsCalculatedChartType(chartKind)) {
-                OfficeSeries source = SingleCalculatedSeries(chartKind, data.Series, series => series.RenderKind);
+            if (IsCalculatedChartType(type)) {
+                OfficeSeries source = SingleCalculatedSeries(type, data.Series, series => series.RenderKind);
                 if (source.PointExplosions != null)
                     throw new NotSupportedException("Point explosions require a pie or doughnut chart.");
-                return AddCalculatedChart(chartKind, data.Categories, source.Values,
+                return AddCalculatedChart(type, data.Categories, source.Values,
                     source.Color.HasValue ? _excelDocument.ResolveColor(source.Color.Value)?.ToArgbHex() : null, options, source.ShowInLegend);
             }
-            ExcelChartData excelData = ToExcelChartData(data, chartKind);
+            ExcelChartData excelData = ToExcelChartData(data, type);
             var placement = options as ExcelChartOptions;
             return PlaceChart(() => {
                 ExcelChart chart = AddChart(excelData, placement?.Row ?? 1, placement?.Column ?? 1,
-                    options?.Width, options?.Height, chartKind, options?.Title);
+                    options?.Width, options?.Height, type, options?.Title);
                 chart.ApplyAuthoredSeriesStyles(excelData.Series,
                     data.Series.Select(series => series.ShowInLegend).ToList(), data.Series);
                 chart.ApplySharedPointStyles(data.Series);
@@ -37,7 +37,11 @@ namespace OfficeIMO.Excel {
             }, options);
         }
 
-        private ExcelChartData ToExcelChartData(OfficeChartData data, OfficeChartType defaultKind) {
+        /// <summary>Resolves shared chart data against this workbook's theme.</summary>
+        /// <param name="data">The shared data.</param>
+        /// <param name="defaultKind">The chart's type, used by series without their own.</param>
+        /// <param name="keepChartType">Leaves a series without its own type untyped, so data written into an existing chart keeps the type there.</param>
+        internal ExcelChartData ToExcelChartData(OfficeChartData data, OfficeChartType defaultKind, bool keepChartType = false) {
             string? ResolveColor(OfficeColor? color) => color.HasValue
                 ? _excelDocument.ResolveColor(color.Value)?.ToArgbHex() : null;
             var series = new List<ExcelChartSeries>(data.Series.Count);
@@ -49,10 +53,11 @@ namespace OfficeIMO.Excel {
                 OfficeChartAxisGroup axisGroup = item.AxisGroup == OfficeChartAxisGroup.Secondary
                     ? OfficeChartAxisGroup.Secondary
                     : OfficeChartAxisGroup.Primary;
+                OfficeChartType? authoredType = keepChartType ? item.RenderKind : chartType;
                 ExcelChartSeries mapped = item.XValues == null
-                    ? new ExcelChartSeries(item.Name, item.Values, chartType, axisGroup,
+                    ? new ExcelChartSeries(item.Name, item.Values, authoredType, axisGroup,
                         ResolveColor(item.Color))
-                    : new ExcelChartSeries(item.Name, item.Values, item.XValues, chartType, axisGroup,
+                    : new ExcelChartSeries(item.Name, item.Values, item.XValues, authoredType, axisGroup,
                         ResolveColor(item.Color));
                 mapped = mapped.WithImageExportStyle(
                     ResolveColor(item.Color), item.StrokeWidth?.ToPoints(), item.StrokeDashStyle,

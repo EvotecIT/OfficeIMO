@@ -21,9 +21,9 @@ namespace OfficeIMO.Tests {
             return sheet;
         }
 
-        private static ExcelChartData ErrorBarChartData() => new(
+        private static OfficeChartData ErrorBarChartData() => new(
             new[] { "Jan", "Feb", "Mar" },
-            new[] { new ExcelChartSeries("Sales", new[] { 10d, 20d, 15d }) });
+            new[] { new OfficeSeries("Sales", new[] { 10d, 20d, 15d }) });
 
         [Fact]
         public void ErrorBars_AuthorReadBackAndClearOnCategorySeries() {
@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = AddErrorBarData(document);
                 for (int row = 2; row <= 4; row++) sheet.CellValue(row, 1, row * 1.5);
                 ExcelChart scatter = sheet.AddChart(OfficeChartType.Scatter,
-                    new[] { new ExcelChartSeriesRange("Sales", "A2:A4", "B2:B4") }, new ExcelChartOptions { Row = 6, Column = 1 });
+                    ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Sales", "A2:A4", "B2:B4") }), new ExcelChartOptions { Row = 6, Column = 1 });
                 scatter.SetSeriesErrorBars(0, OfficeChartErrorBarValueType.StandardError)
                     .SetSeriesErrorBars(0, OfficeChartErrorBarValueType.Fixed, 0.25D, direction: OfficeChartErrorBarDirection.X)
                     .SetSeriesErrorBars(0, OfficeChartErrorBarValueType.Fixed, 2D, OfficeChartErrorBarType.Plus);
@@ -140,7 +140,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Sales Chart", column.ChartSheet!.Name);
                 column.SetSeriesErrorBars(0, OfficeChartErrorBarValueType.Custom, plusRange: "C2:C4");
                 sheet.AddChart(OfficeChartType.Pie, "A1:B4", new ExcelChartOptions { ChartSheetName = string.Empty });
-                sheet.AddChart(OfficeChartType.Scatter, new[] { new ExcelChartSeriesRange("Sales", "C2:C4", "B2:B4") },
+                sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Sales", "C2:C4", "B2:B4") }),
                     new ExcelChartOptions { ChartSheetName = "Spread" });
                 sheet.AddChart(OfficeChartType.Line, ErrorBarChartData(), new ExcelChartOptions { Row = 6, Column = 1 });
                 Assert.Empty(sheet.Charts.Where(chart => chart.ChartSheet != null));

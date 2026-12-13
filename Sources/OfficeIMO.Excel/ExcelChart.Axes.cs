@@ -135,7 +135,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the category axis tick label position.
         /// </summary>
-        public ExcelChart SetCategoryAxisTickLabelPosition(OfficeChartAxisTickLabelPosition position,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetCategoryAxisTickLabelPosition(OfficeChartAxisTickLabelPosition position,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             return SetAxisTickLabelPosition(axisGroup, AxisKind.Category, position);
         }
@@ -143,7 +144,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the value axis tick label position.
         /// </summary>
-        public ExcelChart SetValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition position,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition position,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             return SetAxisTickLabelPosition(axisGroup, AxisKind.Value, position);
         }

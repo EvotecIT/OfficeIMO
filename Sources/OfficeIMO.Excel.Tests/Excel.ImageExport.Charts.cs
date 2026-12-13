@@ -157,10 +157,10 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 3).Value(200);
             sheet.Cell(2, 4).Value(30);
             sheet.Cell(3, 4).Value(40);
-            sheet.AddChart(OfficeChartType.Scatter, new[] {
+            sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(new[] {
                     new ExcelChartSeriesRange("First", "A2:A3", "B2:B3"),
                     new ExcelChartSeriesRange("Second", "C2:C3", "D2:D3")
-                },
+                }),
                 new ExcelChartOptions { Column = 6, Title = "Scatter", Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170) });
             SetScatterChartSeriesIndexes(document, 1U, 3U);
 
@@ -192,10 +192,10 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 3).Value(200);
             sheet.Cell(2, 4).Value(40);
             sheet.Cell(3, 4).Value(50);
-            sheet.AddChart(OfficeChartType.Scatter, new[] {
+            sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(new[] {
                     new ExcelChartSeriesRange("First", "A2:A4", "B2:B4"),
                     new ExcelChartSeriesRange("Second", "C2:C3", "D2:D3")
-                },
+                }),
                 new ExcelChartOptions { Column = 6, Title = "Scatter", Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170) });
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:J10").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
@@ -218,7 +218,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 1).Value(2);
             sheet.Cell(2, 2).Value(10);
             sheet.Cell(3, 2).Value(20);
-            sheet.AddChart(OfficeChartType.Scatter, new[] { new ExcelChartSeriesRange("Points", "A2:A3", "B2:B3") },
+            sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Points", "A2:A3", "B2:B3") }),
                 new ExcelChartOptions { Column = 4, Title = "Markers", Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170) });
 
             ExcelVisualChart visualChart = Assert.Single(sheet.Range("A1:H10").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null }).Charts);
@@ -238,7 +238,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 1).Value(2);
             sheet.Cell(2, 2).Value(10);
             sheet.Cell(3, 2).Value(20);
-            sheet.AddChart(OfficeChartType.Scatter, new[] { new ExcelChartSeriesRange("Points", "A2:A3", "B2:B3") },
+            sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Points", "A2:A3", "B2:B3") }),
                 new ExcelChartOptions { Column = 4, Title = "Marker Only", Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170) });
             SetFirstScatterStyle(document, ScatterStyleValues.Marker);
 
@@ -254,11 +254,11 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Combo");
-            var data = new ExcelChartData(
+            var data = new OfficeChartData(
                 new[] { "Jan", "Feb", "Mar" },
                 new[] {
-                    new ExcelChartSeries("Sales", new[] { 10D, 20D, 30D }, OfficeChartType.ColumnClustered),
-                    new ExcelChartSeries("Trend", new[] { 12D, 18D, 28D }, OfficeChartType.Line)
+                    new OfficeSeries("Sales", new[] { 10D, 20D, 30D }).WithRenderKind(OfficeChartType.ColumnClustered),
+                    new OfficeSeries("Trend", new[] { 12D, 18D, 28D }).WithRenderKind(OfficeChartType.Line)
                 });
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170), Title = "Combo" });
             chart.SetSeriesLineColor(1, OfficeColor.Parse("DC2626"), width: OfficeLength.Points(2.5D));
@@ -290,11 +290,11 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ComboIdx");
-            var data = new ExcelChartData(
+            var data = new OfficeChartData(
                 new[] { "Jan", "Feb" },
                 new[] {
-                    new ExcelChartSeries("Sales", new[] { 10D, 20D }, OfficeChartType.ColumnClustered),
-                    new ExcelChartSeries("Trend", new[] { 12D, 22D }, OfficeChartType.Line)
+                    new OfficeSeries("Sales", new[] { 10D, 20D }).WithRenderKind(OfficeChartType.ColumnClustered),
+                    new OfficeSeries("Trend", new[] { 12D, 22D }).WithRenderKind(OfficeChartType.Line)
                 });
             sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170), Title = "Combo Idx" });
             SetChartSeriesIndexes(document, 1U, 2U);
@@ -303,8 +303,8 @@ namespace OfficeIMO.Tests {
 
             Assert.Collection(
                 visualChart.Snapshot.Data.Series,
-                series => Assert.Equal(OfficeChartType.ColumnClustered, series.ChartType),
-                series => Assert.Equal(OfficeChartType.Line, series.ChartType));
+                series => Assert.Equal(OfficeChartType.ColumnClustered, series.RenderKind ?? visualChart.Snapshot.ChartType),
+                series => Assert.Equal(OfficeChartType.Line, series.RenderKind ?? visualChart.Snapshot.ChartType));
         }
 
         [Fact]
@@ -312,11 +312,11 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("StyleIdx");
-            var data = new ExcelChartData(
+            var data = new OfficeChartData(
                 new[] { "Jan", "Feb" },
                 new[] {
-                    new ExcelChartSeries("Sales", new[] { 10D, 20D }),
-                    new ExcelChartSeries("Trend", new[] { 12D, 22D })
+                    new OfficeSeries("Sales", new[] { 10D, 20D }),
+                    new OfficeSeries("Trend", new[] { 12D, 22D })
                 });
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170), Title = "Style Idx" });
             chart.SetSeriesFillColor(0, OfficeColor.Parse("22C55E"));
@@ -325,8 +325,8 @@ namespace OfficeIMO.Tests {
 
             ExcelVisualChart visualChart = Assert.Single(sheet.Range("A1:H10").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null }).Charts);
 
-            Assert.Equal("22C55E", visualChart.Snapshot.Data.Series[0].SeriesColorArgb);
-            Assert.Equal("F97316", visualChart.Snapshot.Data.Series[1].SeriesColorArgb);
+            Assert.Equal("22C55E", visualChart.Snapshot.Data.Series[0].Color?.ToRgbHex());
+            Assert.Equal("F97316", visualChart.Snapshot.Data.Series[1].Color?.ToRgbHex());
         }
 
         [Fact]
@@ -520,7 +520,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 1).Value(2D);
             sheet.Cell(1, 3).Value(10D);
             sheet.Cell(2, 3).Value(20D);
-            sheet.AddChart(OfficeChartType.Scatter, new[] { new ExcelChartSeriesRange("Points", "A1:A2", "C1:C2") },
+            sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Points", "A1:A2", "C1:C2") }),
                 new ExcelChartOptions { Column = 5, Title = "Budget", Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170) });
             OfficeIMO.Excel.OpenXml.ExcelPartRef chartPart = GetFirstChartPartRef(document);
             Type utilities = typeof(ExcelDocument).Assembly.GetType("OfficeIMO.Excel.ExcelChartUtils")!;
@@ -551,12 +551,12 @@ namespace OfficeIMO.Tests {
             for (int column = 1; column <= 8; column++) {
                 sheet.Cell(1, column).Value(column);
             }
-            sheet.AddChart(OfficeChartType.Scatter, new[] {
+            sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(new[] {
                     new ExcelChartSeriesRange("One", "A1:A1", "B1:B1"),
                     new ExcelChartSeriesRange("Two", "C1:C1", "D1:D1"),
                     new ExcelChartSeriesRange("Three", "E1:E1", "F1:F1"),
                     new ExcelChartSeriesRange("Four", "G1:G1", "H1:H1")
-                },
+                }),
                 new ExcelChartOptions { Column = 10, Title = "XY budget", Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170) });
 
             EditFirstChartPart(document, chartPart => {
@@ -590,7 +590,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 2).Value("Referenced caption");
             sheet.Cell(1, 3).Value(10D);
             sheet.Cell(2, 3).Value(20D);
-            sheet.AddChart(OfficeChartType.Scatter, new[] { new ExcelChartSeriesRange("Placeholder", "A1:A2", "C1:C2") },
+            sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Placeholder", "A1:A2", "C1:C2") }),
                 new ExcelChartOptions { Column = 5, Title = "Budget", Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170) });
             EditFirstChartPart(document, editedPart => {
                 ScatterChartSeries chartSeries = editedPart.ChartSpace!.Descendants<ScatterChartSeries>().First();
@@ -673,7 +673,7 @@ namespace OfficeIMO.Tests {
 
             ExcelVisualChart visualChart = Assert.Single(sheet.Range("A1:H10").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null }).Charts);
 
-            ExcelChartSeries series = Assert.Single(visualChart.Snapshot.Data.Series);
+            OfficeSeries series = Assert.Single(visualChart.Snapshot.Data.Series);
             Assert.Equal(new[] { 10D, 20D, 30D }, series.Values);
         }
 
@@ -752,7 +752,7 @@ namespace OfficeIMO.Tests {
             ExcelVisualChart visualChart = Assert.Single(sheet.Range("A1:H10").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null }).Charts);
 
             Assert.Equal(new[] { "1", "2", "3" }, visualChart.Snapshot.Data.Categories);
-            ExcelChartSeries series = Assert.Single(visualChart.Snapshot.Data.Series);
+            OfficeSeries series = Assert.Single(visualChart.Snapshot.Data.Series);
             Assert.Equal("Actual", series.Name);
             Assert.Equal(new[] { 10D, 20D, 30D }, series.Values);
         }
@@ -783,14 +783,14 @@ namespace OfficeIMO.Tests {
             ExcelVisualChart visualChart = Assert.Single(sheet.Range("A1:J10").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null }).Charts);
 
             Assert.Equal(new[] { "Jan", "Feb", "Mar" }, visualChart.Snapshot.Data.Categories);
-            ExcelChartSeries series = Assert.Single(visualChart.Snapshot.Data.Series);
+            OfficeSeries series = Assert.Single(visualChart.Snapshot.Data.Series);
             Assert.Equal("Actual", series.Name);
             Assert.Equal(new[] { 10D, 20D, 30D }, series.Values);
 
             ExcelChart chart = Assert.Single(sheet.Charts);
-            chart.UpdateData(new ExcelChartData(
+            chart.UpdateData(new OfficeChartData(
                 new[] { "Apr", "May", "Jun" },
-                new[] { new ExcelChartSeries("Forecast", new[] { 40D, 50D, 60D }) }));
+                new[] { new OfficeSeries("Forecast", new[] { 40D, 50D, 60D }) }));
 
             Assert.True(sheet.TryGetCellText(1, 2, out string? firstCategory));
             Assert.Equal("Apr", firstCategory);
@@ -1137,7 +1137,7 @@ namespace OfficeIMO.Tests {
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
-            Assert.Equal("DC7536", visualChart.Snapshot.Data.Series[0].SeriesColorArgb);
+            Assert.Equal("DC7536", visualChart.Snapshot.Data.Series[0].Color?.ToRgbHex());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
             Assert.Contains("#DC7536", svg, StringComparison.OrdinalIgnoreCase);
@@ -1422,11 +1422,11 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("SecondaryAxis");
-            ExcelChartData data = new(
+            OfficeChartData data = new(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
-                    new ExcelChartSeries("Sales", new[] { 120D, 180D, 160D }, OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary),
-                    new ExcelChartSeries("Margin", new[] { 0.12D, 0.18D, 0.16D }, OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+                    new OfficeSeries("Sales", new[] { 120D, 180D, 160D }).WithRenderKind(OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary),
+                    new OfficeSeries("Margin", new[] { 0.12D, 0.18D, 0.16D }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
                 });
             sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Combo" });
 
@@ -1437,7 +1437,7 @@ namespace OfficeIMO.Tests {
                 new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null, Scale = 2D });
 
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            ExcelChartSeries margin = Assert.Single(visualChart.Snapshot.Data.Series,
+            OfficeSeries margin = Assert.Single(visualChart.Snapshot.Data.Series,
                 series => series.Name == "Margin");
             Assert.Equal(OfficeChartAxisGroup.Secondary, margin.AxisGroup);
             Assert.DoesNotContain(png.Diagnostics,
@@ -1541,7 +1541,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(4, 1).Value("Mar");
             sheet.Cell(4, 2).Value(160);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "No Category Labels" })
-                .SetCategoryAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.None);
+                .CategoryAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.None);
 
             ExcelRange range = sheet.Range("D1:H9");
             var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
@@ -1574,7 +1574,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(4, 2).Value(160);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "No Value Labels" })
                 .ValueAxisNumberFormat("0.0")
-                .SetValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.None);
+                .ValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.None);
 
             ExcelRange range = sheet.Range("D1:H9");
             var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
@@ -1672,7 +1672,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(4, 1).Value("Mar");
             sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Axis Ticks" });
-            chart.SetValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.High);
+            chart.ValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.High);
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };

@@ -128,7 +128,7 @@ public class ExcelTextEscapingTests {
         using (var document = ExcelDocument.Create(new MemoryStream())) {
             var sheet = document.AddSheet("Text");
             sheet.Cell(1, 1).Value(value);
-            sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "One" }, new[] { new ExcelChartSeries("Values", new[] { 1.0 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 3, Title = "Values" });
+            sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "One" }, new[] { new OfficeSeries("Values", new[] { 1.0 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 3, Title = "Values" });
             document.Save(stream);
             Assert.Equal(ExcelSavePackageWriter.ExtendedPackage, document.LastSaveDiagnostics.Writer);
         }
@@ -158,7 +158,7 @@ public class ExcelTextEscapingTests {
             cells["C1"].ValueType = ExcelCellValueType.String;
             cells["C1"].ValueText = value;
             cells["D1"].ValueType = ExcelCellValueType.Error;
-            sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "One" }, new[] { new ExcelChartSeries("Values", new[] { 1.0 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 3, Title = "Values" });
+            sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "One" }, new[] { new OfficeSeries("Values", new[] { 1.0 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 3, Title = "Values" });
             sheet.MarkRequiresSavePreparation();
             document.Save(stream);
             Assert.Equal(ExcelSavePackageWriter.ExtendedPackage, document.LastSaveDiagnostics.Writer);

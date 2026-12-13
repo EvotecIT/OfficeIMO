@@ -12,7 +12,7 @@
       "id": "excel",
       "label": "Read Excel (C#)",
       "language": "csharp",
-      "code": "using var doc = ExcelDocument.Load(\"sales-data.xlsx\");\nvar sheet = doc.Sheets[0];\n\n// Read typed data from rows\nvar rows = sheet.RowsAs<SalesRecord>(r => new SalesRecord {\n    Region = r.GetString(r.GetOrdinal(\"Region\")),\n    Revenue = r.GetDecimal(r.GetOrdinal(\"Revenue\")),\n    Growth = r.GetDouble(r.GetOrdinal(\"Growth\"))\n});\n\n// Add a summary chart\nvar data = new ExcelChartData(\n    rows.Select(r => r.Region).ToArray(),\n    new[] { new ExcelChartSeries(\"Revenue\", rows.Select(r => (double)r.Revenue).ToArray()) });\nsheet.AddChart(OfficeChartType.ColumnClustered, data,\n    new ExcelChartOptions { Row = 2, Column = 6, Title = \"Revenue by Region\" });\n\ndoc.Save(\"sales-report.xlsx\");"
+      "code": "using var doc = ExcelDocument.Load(\"sales-data.xlsx\");\nvar sheet = doc.Sheets[0];\n\n// Read typed data from rows\nvar rows = sheet.RowsAs<SalesRecord>(r => new SalesRecord {\n    Region = r.GetString(r.GetOrdinal(\"Region\")),\n    Revenue = r.GetDecimal(r.GetOrdinal(\"Revenue\")),\n    Growth = r.GetDouble(r.GetOrdinal(\"Growth\"))\n});\n\n// Add a summary chart\nvar data = new OfficeChartData(\n    rows.Select(r => r.Region).ToArray(),\n    new[] { new OfficeSeries(\"Revenue\", rows.Select(r => (double)r.Revenue).ToArray()) });\nsheet.AddChart(OfficeChartType.ColumnClustered, data,\n    new ExcelChartOptions { Row = 2, Column = 6, Title = \"Revenue by Region\" });\n\ndoc.Save(\"sales-report.xlsx\");"
     },
     {
       "id": "powerpoint",

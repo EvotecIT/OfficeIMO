@@ -66,27 +66,27 @@ namespace OfficeIMO.Tests {
         public void Test_OwnedChartDataWorksheet_CannotBeRemovedWhileChartsReferenceIt() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet dashboard = document.AddSheet("Dashboard");
-            ExcelModernChart chart = dashboard.AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
+            ExcelModernChart chart = dashboard.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
                     new[] { "A", "B" },
-                    new[] { new ExcelChartSeries("Value", new[] { 1d, 2d }) }));
+                    new[] { new OfficeSeries("Value", new[] { 1d, 2d }) }));
             string dataSheetName = chart.DataRange!.SheetName;
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 document.RemoveWorksheet(dataSheetName));
 
             Assert.Contains("referenced by OfficeIMO-authored charts", exception.Message, StringComparison.Ordinal);
-            chart.UpdateData(new ExcelChartData(
+            chart.UpdateData(new OfficeChartData(
                 new[] { "A", "B" },
-                new[] { new ExcelChartSeries("Value", new[] { 3d, 4d }) }));
+                new[] { new OfficeSeries("Value", new[] { 3d, 4d }) }));
             Assert.Contains(document.Sheets, sheet => sheet.Name == dataSheetName);
 
             chart.Remove();
             document.RemoveWorksheet(dataSheetName);
             Assert.DoesNotContain(document.Sheets, sheet => sheet.Name == dataSheetName);
 
-            ExcelModernChart replacement = dashboard.AddChart(ExcelModernChartType.Treemap, new ExcelChartData(
+            ExcelModernChart replacement = dashboard.AddChart(ExcelModernChartType.Treemap, new OfficeChartData(
                     new[] { "A" },
-                    new[] { new ExcelChartSeries("Value", new[] { 5d }) }));
+                    new[] { new OfficeSeries("Value", new[] { 5d }) }));
             Assert.True(document[replacement.DataRange!.SheetName].Hidden);
             Assert.Empty(document.StructuralFindings());
         }

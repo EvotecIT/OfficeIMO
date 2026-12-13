@@ -163,9 +163,9 @@ namespace OfficeIMO.Tests
         public void Test_ModernChart_RenameRejectsDuplicateWorksheetDrawingName() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            var data = new ExcelChartData(
+            var data = new OfficeChartData(
                 new[] { "A" },
-                new[] { new ExcelChartSeries("Value", new[] { 1d }) });
+                new[] { new OfficeSeries("Value", new[] { 1d }) });
             ExcelModernChart first = sheet.AddChart(ExcelModernChartType.Funnel, data);
             ExcelModernChart second = sheet.AddChart(ExcelModernChartType.Treemap, data, new ExcelChartOptions { Row = 20 });
             first.Name = "SharedName";

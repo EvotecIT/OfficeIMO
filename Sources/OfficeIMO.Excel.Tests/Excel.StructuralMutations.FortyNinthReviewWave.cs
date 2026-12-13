@@ -40,9 +40,9 @@ namespace OfficeIMO.Tests {
         public async Task Test_ModernChartProperties_WaitForWorkbookWriter() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
+            ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
                     new[] { "A" },
-                    new[] { new ExcelChartSeries("Value", new[] { 1d }) }))
+                    new[] { new OfficeSeries("Value", new[] { 1d }) }))
                 .Title("Pipeline");
 
             IReadOnlyList<string?> values = await AssertWorkbookReadWaitsForWriter(
@@ -137,9 +137,9 @@ namespace OfficeIMO.Tests {
         public void Test_LineAndScatterChartAuthoring_UsesStraightSegments() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Charts");
-            var data = new ExcelChartData(
+            var data = new OfficeChartData(
                 new[] { "1", "2", "3" },
-                new[] { new ExcelChartSeries("Series", new[] { 1d, 3d, 2d }) });
+                new[] { new OfficeSeries("Series", new[] { 1d, 3d, 2d }) });
 
             sheet.AddChart(OfficeChartType.Line, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5 });
             sheet.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 18, Column = 5 });

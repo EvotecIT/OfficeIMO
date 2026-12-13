@@ -55,7 +55,7 @@ public sealed partial class OdtList {
     };
 
     /// <summary>Defines this list's numbered level without changing other lists that share its style.</summary>
-    public void SetNumbering(OdtNumberFormat format, string prefix = "", string suffix = ".", OdtLabelSpacing spacing = OdtLabelSpacing.Tab) {
+    public OdtList Numbering(OdtNumberFormat format, string prefix = "", string suffix = ".", OdtLabelSpacing spacing = OdtLabelSpacing.Tab) {
         string token = format switch {
             OdtNumberFormat.Decimal => "1", OdtNumberFormat.UpperLetter => "A", OdtNumberFormat.LowerLetter => "a",
             OdtNumberFormat.UpperRoman => "I", OdtNumberFormat.LowerRoman => "i",
@@ -88,6 +88,7 @@ public sealed partial class OdtList {
                 new XAttribute(OdfNamespaces.Fo + "text-indent", "-18pt"))));
         _element.SetAttributeValue(Text + "style-name", name);
         _document.MarkPartDirty(part);
+        return this;
     }
 
     /// <summary>Identifier of the preceding list explicitly continued by this list.</summary>

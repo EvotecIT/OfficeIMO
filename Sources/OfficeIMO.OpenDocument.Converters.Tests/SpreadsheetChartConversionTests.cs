@@ -2,6 +2,7 @@ using System.Text;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.OpenDocument;
 using OfficeIMO.OpenDocument;
@@ -29,7 +30,7 @@ public sealed class SpreadsheetChartConversionTests {
         Assert.Equal(OfficeIMO.Excel.ExcelColumnWidth.Characters(8.43), converted["Data"].DefaultColumnWidth);
         Assert.Equal(expectedType, chart.ChartType);
         Assert.Equal("Sales", chart.Title);
-        Assert.True(chart.TryGetData(out ExcelChartData data));
+        Assert.True(chart.TryGetData(out OfficeChartData data));
         Assert.Equal(new[] { "Jan", "Feb" }, data.Categories);
         Assert.Equal(new[] { 10d, 20d }, Assert.Single(data.Series).Values);
 
@@ -224,7 +225,7 @@ public sealed class SpreadsheetChartConversionTests {
         OdsDocument source = OdsDocument.Load(new MemoryStream(package));
         using ExcelDocument converted = source.ConvertToExcelWithEvidence().Value;
         ExcelChart chart = Assert.Single(converted["Data"].Charts);
-        Assert.True(chart.TryGetData(out ExcelChartData data));
+        Assert.True(chart.TryGetData(out OfficeChartData data));
         Assert.Equal("Series 1", Assert.Single(data.Series).Name);
     }
 

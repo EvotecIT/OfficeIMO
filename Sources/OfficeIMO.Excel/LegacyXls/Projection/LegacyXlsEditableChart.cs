@@ -157,9 +157,9 @@ internal sealed class LegacyXlsEditableChart {
                     var definition = series[index];
                     Group group = groups[definition.GroupIndex!.Value];
                     definition.Type = group.Type;
-                    return new ExcelChartSeries(item.Name, item.Values, group.Type, group.Axis);
+                    return new OfficeSeries(item.Name, item.Values).WithRenderKind(group.Type, group.Axis);
                 }).ToArray();
-                options.CachedData = new ExcelChartData(values.Categories, editable);
+                options.CachedData = new OfficeChartData(values.Categories, editable);
             }
         } catch (ArgumentException) {
             return null;
@@ -170,7 +170,7 @@ internal sealed class LegacyXlsEditableChart {
     }
 
     internal void Write(ExcelSheet sheet) {
-        ExcelChart chart = sheet.AddChart(_type, _ranges, _options);
+        ExcelChart chart = sheet.AddChart(_type, ExcelChartDataRange.From(_ranges), _options);
         chart.ApplyLegacyChartMetadata(_series.Select(series => series.NameFormula).ToArray(), _bar, _properties, _anchor, _legend.HasValue);
         if (_legend.HasValue) chart.SetLegend(_legend, overlay: false);
 

@@ -649,6 +649,15 @@
         "before": "$report = $message | Save-OfficeEmail -Path ./message.eml -PassThru",
         "after": "$message | Save-OfficeEmail -Path ./message.eml -ReportVariable report"
       }
+    },
+    {
+      "id": "excel-save-options-fast-writer",
+      "title": "`New-OfficeExcelSaveOptions -NoFastPackageWriter`",
+      "action": "remove",
+      "old": [
+        "New-OfficeExcelSaveOptions -NoFastPackageWriter"
+      ],
+      "replacement": "Remove the switch, and the `NoFastPackageWriter` key from save option hashtables. Excel picks the fast package writer by itself when the workbook allows it."
     }
   ]
 }

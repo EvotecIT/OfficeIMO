@@ -9,12 +9,12 @@ namespace OfficeIMO.Tests {
         public void Test_ModernChart_RejectsInvalidXmlTextBeforeAnyMutation() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            var validData = new ExcelChartData(
+            var validData = new OfficeChartData(
                 new[] { "A" },
-                new[] { new ExcelChartSeries("Value", new[] { 1d }) });
-            var invalidData = new ExcelChartData(
+                new[] { new OfficeSeries("Value", new[] { 1d }) });
+            var invalidData = new OfficeChartData(
                 new[] { "Bad\u0001Category" },
-                new[] { new ExcelChartSeries("Value", new[] { 2d }) });
+                new[] { new OfficeSeries("Value", new[] { 2d }) });
 
             Assert.Throws<ArgumentException>(() => sheet.AddChart(ExcelModernChartType.Funnel, invalidData));
             Assert.Throws<ArgumentException>(() => sheet.AddChart(ExcelModernChartType.Funnel, validData,
@@ -28,9 +28,9 @@ namespace OfficeIMO.Tests {
             double originalValue = document[range.SheetName]
                 .Cell(range.CategoryStartRow, range.SeriesStartColumn)
                 .GetValue<double>();
-            var invalidUpdate = new ExcelChartData(
+            var invalidUpdate = new OfficeChartData(
                 new[] { "A" },
-                new[] { new ExcelChartSeries("Bad\u0001Series", new[] { 9d }) });
+                new[] { new OfficeSeries("Bad\u0001Series", new[] { 9d }) });
 
             Assert.Throws<ArgumentException>(() => chart.UpdateData(invalidUpdate));
             Assert.Equal(originalValue, document[range.SheetName]
@@ -82,9 +82,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_FeatureReport_HandlesChartExWithMissingRelationship() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Dashboard").AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
+            source.AddSheet("Dashboard").AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
                     new[] { "A" },
-                    new[] { new ExcelChartSeries("Value", new[] { 1d }) }));
+                    new[] { new OfficeSeries("Value", new[] { 1d }) }));
             using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
                 WorkbookPart workbookPart = package.WorkbookPart!;
                 var entry = workbookPart.Workbook.Sheets!.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>().Single(item => item.Name?.Value == "Dashboard");

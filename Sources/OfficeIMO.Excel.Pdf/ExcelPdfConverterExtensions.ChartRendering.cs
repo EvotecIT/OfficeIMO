@@ -50,10 +50,10 @@ namespace OfficeIMO.Excel.Pdf {
                 throw new NotSupportedException("Excel chart type '" + snapshot.ChartType + "' is not supported by the shared OfficeIMO chart renderer.");
             }
 
-            var series = snapshot.Data.Series
+            var series = snapshot.SourceData.Series
                 .Select(item => CreateOfficeChartSeries(item, snapshot.ChartType, chartKind, options.ChartStyle != null))
                 .ToList();
-            var data = new OfficeChartData(snapshot.Data.Categories, series);
+            var data = new OfficeChartData(snapshot.SourceData.Categories, series);
             return new OfficeChartSnapshot(
                 snapshot.Name,
                 snapshot.Title,
@@ -205,7 +205,7 @@ namespace OfficeIMO.Excel.Pdf {
                 new[] { "Series", "Values" }
             };
 
-            foreach (ExcelChartSeries series in snapshot.Data.Series) {
+            foreach (ExcelChartSeries series in snapshot.SourceData.Series) {
                 rows.Add(new[] {
                     series.Name,
                     string.Join(", ", series.Values.Select(value => value.ToString("0.##", CultureInfo.InvariantCulture)))
@@ -220,8 +220,8 @@ namespace OfficeIMO.Excel.Pdf {
                 new[] { "Category", "Value" }
             };
 
-            IReadOnlyList<string> categories = snapshot.Data.Categories;
-            IReadOnlyList<ExcelChartSeries> series = snapshot.Data.Series;
+            IReadOnlyList<string> categories = snapshot.SourceData.Categories;
+            IReadOnlyList<ExcelChartSeries> series = snapshot.SourceData.Series;
             ExcelChartSeries? values = series.Count > 0 ? series[0] : null;
             for (int i = 0; i < categories.Count; i++) {
                 string category = string.IsNullOrWhiteSpace(categories[i])
@@ -238,15 +238,15 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static int GetChartLegendColorCount(ExcelChartInfo snapshot) {
             if (IsPieLikeChart(snapshot.ChartType)) {
-                return snapshot.Data.Categories.Count;
+                return snapshot.SourceData.Categories.Count;
             }
 
-            return snapshot.Data.Series.Count;
+            return snapshot.SourceData.Series.Count;
         }
 
         private static bool HasStyledRadialPoints(ExcelChartInfo snapshot) {
             if (!IsPieLikeChart(snapshot.ChartType)) return false;
-            return snapshot.Data.Series.Any(series =>
+            return snapshot.SourceData.Series.Any(series =>
                 series.PointStyles?.Any(style => style != null) == true ||
                 series.PointColorArgb?.Any(color => !string.IsNullOrWhiteSpace(color)) == true);
         }

@@ -115,8 +115,8 @@ public sealed class ExcelChartDataSourceIntegrityTests {
     private static DocumentFormat.OpenXml.Packaging.ChartPart ChartPart(DocumentFormat.OpenXml.Packaging.WorkbookPart workbook) =>
         workbook.WorksheetParts.Single(p => p.DrawingsPart != null).DrawingsPart!.ChartParts.Single();
 
-    private static ExcelChartData Data(OfficeChartType kind) => new ExcelChartData(new[] { "1", "2" },
-        new[] { new ExcelChartSeries("Updated", new[] { 5d, 6d }, kind) });
+    private static OfficeChartData Data(OfficeChartType kind) => new OfficeChartData(new[] { "1", "2" },
+        new[] { new OfficeSeries("Updated", new[] { 5d, 6d }).WithRenderKind(kind) });
 
     private static void AssertValidAfterReopen(ExcelDocument document) {
         Assert.Empty(document.ValidateDocument());

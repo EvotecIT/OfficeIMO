@@ -271,6 +271,64 @@ OfficeIMO.Drawing.OfficeShapeFillKind.Solid = 0 -> OfficeIMO.Drawing.OfficeShape
 OfficeIMO.OfficeChartType.Histogram = 40 -> OfficeIMO.OfficeChartType
 OfficeIMO.OfficeChartType.Pareto = 41 -> OfficeIMO.OfficeChartType
 OfficeIMO.OfficeConversionTextFormattingKind.GeneratedReport = 9 -> OfficeIMO.OfficeConversionTextFormattingKind
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.CompatibilityLevel.get -> OfficeIMO.OfficeOpenXmlCompatibilityLevel
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.CompatibilityLevel.set -> void
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MarkupCompatibilityMode.get -> OfficeIMO.OfficeOpenXmlMarkupCompatibilityMode
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MarkupCompatibilityMode.set -> void
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MarkupCompatibilityTargetVersion.get -> OfficeIMO.OfficeOpenXmlFileFormatVersion
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MarkupCompatibilityTargetVersion.set -> void
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MaxCharactersInPart.get -> long
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MaxCharactersInPart.set -> void
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.OfficeOpenXmlLoadSettings() -> void
+OfficeIMO.OfficeImageExportMode
+OfficeIMO.OfficeImageExportMode.Auto = 0 -> OfficeIMO.OfficeImageExportMode
+OfficeIMO.OfficeImageExportMode.Embedded = 1 -> OfficeIMO.OfficeImageExportMode
+OfficeIMO.OfficeImageExportMode.Files = 2 -> OfficeIMO.OfficeImageExportMode
+OfficeIMO.OfficeImageExportMode.None = 4 -> OfficeIMO.OfficeImageExportMode
+OfficeIMO.OfficeImageExportMode.Placeholder = 3 -> OfficeIMO.OfficeImageExportMode
+OfficeIMO.OfficeOpenXmlPackageOptions
+OfficeIMO.OfficeOpenXmlPackageOptions.CompatibilityLevel.get -> OfficeIMO.OfficeOpenXmlCompatibilityLevel
+OfficeIMO.OfficeOpenXmlPackageOptions.CompatibilityLevel.set -> void
+OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityMode.get -> OfficeIMO.OfficeOpenXmlMarkupCompatibilityMode
+OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityMode.set -> void
+OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityTargetVersion.get -> OfficeIMO.OfficeOpenXmlFileFormatVersion
+OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityTargetVersion.set -> void
+OfficeIMO.OfficeOpenXmlPackageOptions.MaxCharactersInPart.get -> long
+OfficeIMO.OfficeOpenXmlPackageOptions.MaxCharactersInPart.set -> void
+OfficeIMO.OfficeOpenXmlPackageOptions.OfficeOpenXmlPackageOptions() -> void
+OfficeIMO.OfficeSeries.WithRenderKind(OfficeIMO.OfficeChartType? renderKind, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.OfficeSeries!
+OfficeIMO.OfficeUnsupportedContentMode
+OfficeIMO.OfficeUnsupportedContentMode.Keep = 0 -> OfficeIMO.OfficeUnsupportedContentMode
+OfficeIMO.OfficeUnsupportedContentMode.Omit = 1 -> OfficeIMO.OfficeUnsupportedContentMode
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.get -> bool
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.set -> void
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.get -> bool
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.set -> void
+static OfficeIMO.Drawing.OfficeChartData.From<T, TCategory>(System.Collections.Generic.IEnumerable<T>! items, System.Func<T, TCategory>! category, params OfficeIMO.OfficeSeries![]! series) -> OfficeIMO.Drawing.OfficeChartData!
+static OfficeIMO.Drawing.OfficeChartData.From<T>(System.Collections.Generic.IEnumerable<T>! items, string! category, params string![]! series) -> OfficeIMO.Drawing.OfficeChartData!
+static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, params OfficeIMO.OfficeColor[]! colors) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.PathGradient(OfficeIMO.Drawing.OfficeGradientPathShape path, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.Patterned(OfficeIMO.Drawing.OfficePresetPatternType pattern, OfficeIMO.OfficeColor foreground, OfficeIMO.OfficeColor background) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.Picture(byte[]! imageBytes, string? contentType = null) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.Solid(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.implicit operator OfficeIMO.Drawing.OfficeShapeFill!(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.FailIfExists = 0 -> OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.Replace = 1 -> OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
+*REMOVED*OfficeIMO.OfficePublicationPolicy.Rename = 2 -> OfficeIMO.OfficePublicationPolicy
+*REMOVED*OfficeIMO.OfficeConversionFileConflictPolicy.Replace = 1 -> OfficeIMO.OfficeConversionFileConflictPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportResult.Save(string! path, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy conflictPolicy = OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.FailIfExists) -> OfficeIMO.Drawing.OfficeImageExportResult!
+*REMOVED*OfficeIMO.OfficePublicationPolicy
+*REMOVED*OfficeIMO.OfficeConversionFileConflictPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.FileConflictPolicy.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.CreateUnique = 2 -> OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
+*REMOVED*OfficeIMO.OfficePublicationPolicy.Fail = 0 -> OfficeIMO.OfficePublicationPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportResult.SaveAsync(string! path, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy conflictPolicy = OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.FailIfExists, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Drawing.OfficeImageExportResult!>!
+*REMOVED*OfficeIMO.OfficePublicationPolicy.Replace = 1 -> OfficeIMO.OfficePublicationPolicy
+*REMOVED*OfficeIMO.OfficeConversionFileConflictPolicy.FailIfExists = 0 -> OfficeIMO.OfficeConversionFileConflictPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.FileConflictPolicy.get -> OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
 OfficeIMO.OfficeFileConflictPolicy
 OfficeIMO.OfficeFileConflictPolicy.Fail = 1 -> OfficeIMO.OfficeFileConflictPolicy
 OfficeIMO.OfficeFileConflictPolicy.Rename = 2 -> OfficeIMO.OfficeFileConflictPolicy

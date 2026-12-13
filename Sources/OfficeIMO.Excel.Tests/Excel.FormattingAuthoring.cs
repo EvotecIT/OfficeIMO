@@ -143,8 +143,8 @@ public sealed class ExcelFormattingAuthoringTests {
     public void PartialChartUpdatesPreserveOmittedGeometryFlagsAndSymbols() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Chart");
-        var chart = sheet.AddChart(OfficeChartType.Line, new ExcelChartData(new[] { "A", "B" },
-            new[] { new ExcelChartSeries("Revenue", new[] { 1D, 2D }) }), new ExcelChartOptions { Row = 1, Column = 3 });
+        var chart = sheet.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" },
+            new[] { new OfficeSeries("Revenue", new[] { 1D, 2D }) }), new ExcelChartOptions { Row = 1, Column = 3 });
         chart.Legend(OfficeChartLegendPosition.Left, overlay: true)
             .DataLabels(true, true, true, true, true, OfficeChartDataLabelPosition.Right, "0.00", true)
             .CategoryAxisGridlines(true, true).ValueAxisGridlines(true, true)

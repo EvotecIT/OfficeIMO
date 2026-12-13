@@ -357,24 +357,24 @@ internal sealed partial class OfficeMarkupExcelExporter {
         return new[] { "2563EB", "F97316", "10B981", "A855F7", "EF4444", "14B8A6" };
     }
 
-    private static ExcelChartData ToChartData(OfficeMarkupChartBlock chart) {
+    private static OfficeChartData ToChartData(OfficeMarkupChartBlock chart) {
         var header = chart.Data[0];
         if (header.Count < 2) {
             throw new InvalidOperationException("Chart data requires one category column and at least one value column.");
         }
 
         var categories = chart.Data.Skip(1).Select(row => row.Count > 0 ? row[0] : string.Empty).ToList();
-        var series = new List<ExcelChartSeries>();
+        var series = new List<OfficeSeries>();
         for (var column = 1; column < header.Count; column++) {
             var values = new List<double>();
             foreach (var row in chart.Data.Skip(1)) {
                 values.Add(row.Count > column && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(row[column], NumberStyles.Any, CultureInfo.InvariantCulture, out double number) ? number : 0d);
             }
 
-            series.Add(new ExcelChartSeries(header[column], values));
+            series.Add(new OfficeSeries(header[column], values));
         }
 
-        return new ExcelChartData(categories, series);
+        return new OfficeChartData(categories, series);
     }
 
     private static void SetCell(ExcelSheet sheet, int row, int column, string value) {

@@ -98,7 +98,7 @@ namespace OfficeIMO.Excel {
         /// When true (the default), new and lightly edited workbooks are written by the direct package writers. When false, every save
         /// uses the standard save finalization path.
         /// </summary>
-        public bool FastPackageWriter { get; set; } = true;
+        internal bool FastPackageWriter { get; set; } = true;
 
         /// <summary>
         /// Selects string storage when creating a native XLSB workbook. <c>true</c> deduplicates

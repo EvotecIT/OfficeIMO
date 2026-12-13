@@ -107,7 +107,7 @@ public sealed partial class BookWorkbenchViewModel {
             ".png" => "image/png", ".jpg" or ".jpeg" => "image/jpeg", ".gif" => "image/gif", ".svg" => "image/svg+xml",
             _ => throw new NotSupportedException("Cover import supports PNG, JPEG, GIF and static SVG.")
         };
-        await Task.Run(() => _project!.SetCoverImage(bytes, mime, token), token);
+        await Task.Run(() => _project!.CoverImage(bytes, mime, token), token);
         IsDirty = true; Status = T("CoverSelected", "Package cover selected. Existing cover pages and resources are retained.");
     });
     [RelayCommand(CanExecute = nameof(CanPreview))]

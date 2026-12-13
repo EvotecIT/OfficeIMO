@@ -42,7 +42,7 @@ internal static class BudgetScenarios {
         // The chart follows the worksheet cells, so it changes with the assumptions.
         document.Calculate();
         sheet.AddChart(OfficeChartType.ColumnClustered,
-            [new ExcelChartSeriesRange("Contribution", "A5:A7", "F5:F7")],
+            ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Contribution", "A5:A7", "F5:F7") }),
             new ExcelChartOptions { Row = 10, Column = 1, Width = OfficeLength.Pixels(660), Height = OfficeLength.Pixels(260), Title = "Contribution by scenario (EUR)" });
 
         sheet.Range("A1:F24").ToImage(new ExcelImageExportOptions { Gridlines = null })
