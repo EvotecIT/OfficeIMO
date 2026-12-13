@@ -32,5 +32,6 @@
   "description": "Conversions saved to a Word, Excel or PowerPoint path write the file type the extension names, including the binary, template, slide show and macro-enabled types. Several used to write DOCX, XLSX or PPTX bytes under names such as `.doc`, `.xlsb` or `.potx`. Saving a Word, Excel or PowerPoint document under another format's extension, such as `.pdf` or `.csv`, is now refused before anything is written, and the message names the package and method to use. Names such as `.tmp` still work, and `Save()` still writes back to the file a document was loaded from.",
   "breaking": [
     "general/save-paths-match-their-format"
-  ]
+  ],
+  "pr": 4510
 }

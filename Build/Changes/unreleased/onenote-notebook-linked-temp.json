@@ -4,5 +4,6 @@
   "packages": [
     "OfficeIMO.Workflows"
   ],
-  "description": "Converting a OneNote notebook from its `.onetoc2` file works when the temporary folder is behind a symbolic link, as it is by default on macOS."
+  "description": "Converting a OneNote notebook from its `.onetoc2` file works when the temporary folder is behind a symbolic link, as it is by default on macOS.",
+  "pr": 4510
 }
