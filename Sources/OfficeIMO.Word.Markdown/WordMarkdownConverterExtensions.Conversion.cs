@@ -126,7 +126,7 @@ public static partial class WordMarkdownConverterExtensions {
 
         var value = document.ToWord(options, out var report, cancellationToken);
         try {
-            byte[] bytes = value.EncodeForPath(path);
+            byte[] bytes = OfficeConversionOutput.Encode(report, () => value.EncodeForPath(path));
             OfficeConversionFailures.Run(report, () => OfficeFileCommit.Write(path, output => OfficeStreamWriter.CopyBytes(output, bytes, cancellationToken), cancellationToken));
             return new OfficeConversionReport(report.Source, report.Target, path, report.ItemsWritten, report.Elapsed, report.Diagnostics);
         } finally { if (options?.Template == null) value.Dispose(); }
@@ -141,7 +141,7 @@ public static partial class WordMarkdownConverterExtensions {
         var value = converted.Value;
         var report = converted.Report;
         try {
-            byte[] bytes = value.EncodeForPath(path);
+            byte[] bytes = OfficeConversionOutput.Encode(report, () => value.EncodeForPath(path));
             await OfficeConversionFailures.RunAsync(report, () => OfficeFileCommit.WriteAllBytesAsync(path, bytes, cancellationToken: cancellationToken)).ConfigureAwait(false);
             return new OfficeConversionReport(report.Source, report.Target, path, report.ItemsWritten, report.Elapsed, report.Diagnostics);
         } finally { if (options?.Template == null) value.Dispose(); }

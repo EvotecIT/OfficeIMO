@@ -33,7 +33,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         CancellationToken cancellationToken = default) {
         PowerPointDocument.RequireDestination(path);
         using PptCore.PowerPointDocument value = document.ToPowerPoint(options, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, value.EncodeForPath(path));
+        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.EncodeForPath(path)));
     }
 
     /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
@@ -51,7 +51,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         options = options?.Clone();
         var (bytes, report) = await Task.Run(() => {
             using PptCore.PowerPointDocument value = document.ToPowerPoint(options, out OfficeConversionReport converted, cancellationToken);
-            return (value.EncodeForPath(path), converted);
+            return (OfficeConversionOutput.Encode(converted, () => value.EncodeForPath(path)), converted);
         }, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, path, bytes, cancellationToken).ConfigureAwait(false);
     }
