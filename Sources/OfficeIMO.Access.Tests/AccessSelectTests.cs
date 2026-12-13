@@ -733,11 +733,70 @@ namespace OfficeIMO.Access.Tests {
                     Assert.Equal(0, icons[9]);
                     Assert.Equal(7, icons[11]);
                 }
+                if (selected == 9) {
+                    copy.Queries.Remove("RenamedLookup");
+                    using var deleted = new MemoryStream();
+                    copy.Save(deleted);
+                    deleted.Position = 0;
+                    using var reopened = AccessDocument.Load(deleted);
+                    Assert.Empty(reopened.Queries);
+                    using var categories = reopened.SystemTables["MSysNavPaneGroupCategories"].OpenDataReader();
+                    while (categories.Read()) Assert.True(categories.IsDBNull(3));
+                    continue;
+                }
                 Assert.Throws<NotSupportedException>(() => copy.Queries.Remove("RenamedLookup"));
                 using var unchanged = new MemoryStream();
                 copy.Save(unchanged);
                 Assert.Equal(output.ToArray(), unchanged.ToArray());
             }
+        }
+
+        [Theory]
+        [InlineData("CustomGroups.mdb.gz", 184193, 7)]
+        [InlineData("CustomGroups.accdb.gz", 278401, 7)]
+        [InlineData("CustomGroups.mdb.gz", 184193, 9)]
+        [InlineData("CustomGroups.accdb.gz", 278401, 9)]
+        public void RemovingSelectedCustomShortcutClearsOnlyRemovedLinks(string fixture, int start, int defaultSelection) {
+            using var input = DesktopDatabase(fixture);
+            var bytes = input.ToArray();
+            // The final category row uses variable-width fields. Shorten Custom to Cust
+            // to make room for a selected shortcut without relocating the record.
+            Assert.Equal("Custom", System.Text.Encoding.Unicode.GetString(bytes, start + 6, 12));
+            BitConverter.GetBytes(4).CopyTo(bytes, start + 14);
+            BitConverter.GetBytes(11).CopyTo(bytes, start + 18);
+            bytes[start + 38] = 18;
+            bytes[start + 40] = 14;
+            bytes[start + 48] |= 8;
+            BitConverter.GetBytes(defaultSelection).CopyTo(bytes, start + 59);
+            using var db = AccessDocument.Load(new MemoryStream(bytes));
+            using (db.BeginUpdate()) db.Queries.Remove("AddedLookup");
+            using var rolledBack = new MemoryStream();
+            db.Save(rolledBack);
+            Assert.Equal(bytes, rolledBack.ToArray());
+
+            db.Queries.Remove("AddedLookup");
+            using var output = new MemoryStream();
+            db.Save(output);
+            output.Position = 0;
+            using var reopened = AccessDocument.Load(output);
+            Assert.Equal("LookupItem", Assert.Single(reopened.Queries).Name);
+            using var categories = reopened.SystemTables["MSysNavPaneGroupCategories"].OpenDataReader();
+            var selections = new Dictionary<int, int?>();
+            while (categories.Read()) {
+                int id = (int)categories["Id"];
+                selections.Add(id, categories["SelectedObjectID"] as int?);
+                if (id == 6) Assert.Equal("Cust", categories["Name"]);
+            }
+            Assert.Equal(defaultSelection == 7 ? (int?)7 : null, selections[5]);
+            Assert.Null(selections[6]);
+
+            // The same shortcut selected by a category that does not own it is ambiguous.
+            BitConverter.GetBytes(11).CopyTo(bytes, start + 59);
+            using var invalid = AccessDocument.Load(new MemoryStream(bytes));
+            Assert.Throws<NotSupportedException>(() => invalid.Queries.Remove("AddedLookup"));
+            using var unchanged = new MemoryStream();
+            invalid.Save(unchanged);
+            Assert.Equal(bytes, unchanged.ToArray());
         }
 
         [Theory]

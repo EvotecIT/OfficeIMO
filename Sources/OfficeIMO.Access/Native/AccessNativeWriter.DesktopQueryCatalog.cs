@@ -24,7 +24,8 @@ namespace OfficeIMO.Access {
             }
             var objects = Navigation("ObjectIDs");
             var mappings = Navigation("GroupToObjects");
-            var navigation = QueryNavigation.Read(Navigation("GroupCategories"), Navigation("Groups"), id,
+            var categories = Navigation("GroupCategories");
+            var navigation = QueryNavigation.Read(categories, Navigation("Groups"), id,
                 renaming: previous != null && name != null);
             if (previous == null) {
                 MatchingRows(objects, "Id", id, 0);
@@ -55,6 +56,8 @@ namespace OfficeIMO.Access {
             uint record = Find(objects, "Id", id, ("Name", previous), ("Type", 5));
             var links = navigation.FindLinks(mappings, id, removing: name == null);
             if (name == null) {
+                MutateRows(database, categories, Array.Empty<object?[]>(), new HashSet<uint>(), database.MaxCatalogObjects,
+                    editedRows: navigation.ClearSelections(categories, _cancellation));
                 MutateApplicationRows(database, mappings, Array.Empty<object?[]>(), links);
                 MutateApplicationRows(database, objects, Array.Empty<object?[]>(), new HashSet<uint> { record });
             } else {
