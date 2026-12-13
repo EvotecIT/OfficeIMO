@@ -52,24 +52,26 @@ The [Access guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/office
 
 ## Save a parameter query
 
-Bind the projection and filter to columns in a new database. `WhereEqual` and action queries infer parameter types from Boolean, Byte, Int16, Int32, Currency, Single, Double, DateTime, ShortText and Guid fields. An AutoNumber filter takes an Int32 parameter. Each call to `WhereEqual` or `OrderBy` returns a new definition, so you can reuse the projection. Saving leaves the query inert. For example, `new AccessSelect(price, recorded).OrderBy(recorded).ThenBy(price)` orders by a Date/Time column and breaks ties by Currency. The same columns can serve as report grouping and detail keys. Supply the ordered rows when evaluating the report.
+Import `OfficeIMO.Access` and bind the projection and filter to columns in a new database. `WhereEqual` and action queries infer parameter types from Boolean, Byte, Int16, Int32, Currency, Single, Double, DateTime, ShortText and Guid fields. An AutoNumber filter takes an Int32 parameter. Each call to `WhereEqual` or `OrderBy` returns a new definition, so you can reuse the projection. Saving leaves the query inert. For example, `new AccessSelect(price, recorded).OrderBy(recorded).ThenBy(price)` orders by a Date/Time column and breaks ties by Currency. The same columns can serve as report grouping and detail keys. Supply the ordered rows when evaluating the report.
 
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="ParameterQuery" -->
 ```csharp
-using OfficeIMO.Access;
-
 using var database = AccessDocument.Create();
 var customers = database.Tables.Add("Customers");
 var id = customers.Columns.Add("CustomerId", AccessDataType.Int32);
 var name = customers.Columns.Add("LastName", AccessDataType.ShortText);
+customers.AppendRow(new AccessRowValues { ["CustomerId"] = 1, ["LastName"] = "Lee" });
 var projection = new AccessSelect(id, name);
 database.Queries.Add("ById", projection.WhereEqual(id, "MatchId").OrderBy(name));
 database.Save("Customers.accdb");
 ```
+<!-- /powerforge:code -->
 
 Use `AccessSelect.All(table)` for a native `SELECT *` that follows the local table schema. In the example above, insert `database.Queries.Add("CustomerListAll", AccessSelect.All(customers).OrderBy(id))` before `Save` to include columns added before saving. To keep the output fixed, pass explicit columns to `new AccessSelect(...)`. A UNION can mix wildcard and explicit branches. For example, `new AccessUnion(AccessSelect.All(current), AccessSelect.All(archive), all: true)` retains duplicates. The tables must still have matching scalar types in the same positions when saved.
 
 While the database is still a new model, use `database.Queries["ById"].Replace(projection.OrderBy(id))` to change the query and its parameters. Call `Rename("CustomerList")` on the same query or `database.Queries.Remove("ById")` to discard the original. A `BeginUpdate()` scope rolls back all three operations if disposed without committing. For a local Jet 4 or ACE 12 database containing only tables, relationships and supported local queries, use fields from the reopened document to replace a query.
 
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="EditQueries" -->
 ```csharp
 using var loaded = AccessDocument.Load("Customers.accdb");
 var fields = loaded.Tables["Customers"].Columns;
@@ -81,6 +83,7 @@ loaded.Queries.Add("ChangeName", AccessAction.UpdateWhereEqual(
     fields["CustomerId"], "MatchId", fields["LastName"], "NewName"));
 loaded.Save("Updated.accdb");
 ```
+<!-- /powerforge:code -->
 
 The example stores the UPDATE definition without changing customer records. Loaded files also accept `AccessAction.DeleteWhereEqual` and `AccessCrosstab`. Use `Replace` with the same query kind. For a supported DAO parameter SELECT, `Rename` keeps the stored SQL and parameter spelling. `Replace` writes the new projection and its parameter names. Other saved queries retain their native records. When Access stores extra metadata on the UPDATE filter, keep the source table unchanged. You can replace the match field, assigned field and both parameters. See the [supported query layouts](SUPPORT.md).
 
@@ -205,6 +208,7 @@ For `PrepareReport().Evaluate`, supply the already filtered and ordered rows for
 
 Start with a new relational model or load a Jet 4 or ACE 12 application containing the local `Batches` table. `BuildApplication()` creates a separate editable database in memory from the model's tables, relationships and typed queries. Finish schema changes first and use fields from the returned database for bindings.
 
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="BuildApplication" -->
 ```csharp
 using var model = AccessDocument.Create();
 var batches = model.Tables.Add("Batches");
@@ -213,9 +217,11 @@ batches.Columns.Add("GroupId", AccessDataType.Int32);
 batches.Columns.Add("Units", AccessDataType.Int32);
 using var database = model.BuildApplication();
 ```
+<!-- /powerforge:code -->
 
 For an existing file, use `using var database = AccessDocument.Load("Batches.accdb");` instead. Dimensions and positions use twips (1,440 per inch). Each bound text box takes an `AccessColumn` from the same table. The form binds its Done button to a named macro. Saving stores the binding without executing it.
 
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="DesignObjects" -->
 ```csharp
 var item = database.Tables["Batches"].Columns["Item"];
 var layout = new AccessDesign("Batch items", width: 7200, detailHeight: 1440)
@@ -232,15 +238,28 @@ itemsForm.BindMacro(AccessEventKind.KeyDown, stopReview, "ItemText");
 itemsForm.BindMacro(AccessEventKind.BeforeUpdate, stopReview, "ItemText");
 database.Save("Directory.accdb");
 ```
+<!-- /powerforge:code -->
 
-Use `database.Forms.Remove("ItemsForm")` or `database.Reports.Remove("ItemList")` to remove a simple designer without code-behind in a qualified application created with `BuildApplication()`. The operation removes the controls and their event bindings. The record source, standalone macros and any same-named object in the other collection remain available. Save the document to persist the removal.
+Use `database.Forms.Remove("ItemsForm")` or `database.Reports.Remove("ItemsReport")` to remove a simple designer without code-behind in a qualified application created with `BuildApplication()`. The operation removes the controls and their event bindings. The record source, standalone macros and any same-named object in the other collection remain available. Save the document to persist the removal.
 
 For a designer with a class, `Remove` refuses to discard code. Use `RemoveWithCodeBehind` to remove the designer, event bindings and class together. The application must contain only [qualified designer classes](SUPPORT.md#event-procedures-retained-by-layout-edits) with matching, reference-free handlers. The method rejects a designer without a class.
 
+This example adds a separate review form to the saved directory, binds an inert Click handler and removes the form and its class from a second copy.
+
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="DesignerClass" -->
 ```csharp
-database.Forms.RemoveWithCodeBehind("ItemsForm");
-database.Save("without-items-form.accdb");
+using var directory = AccessDocument.Load("Directory.accdb");
+var review = directory.Forms.Add("Review", new AccessDesign("Review", 5000, 800)
+    .Label("Title", "Review items", 100, 100, 2000, 360));
+review.CodeBehind("Private Sub Title_Click()\r\nEnd Sub\r\n");
+review.BindProcedure(AccessEventKind.Click, "Title");
+directory.Save("WithReview.accdb");
+
+using var copy = AccessDocument.Load("WithReview.accdb");
+copy.Forms.RemoveWithCodeBehind("Review");
+copy.Save("WithoutReview.accdb");
 ```
+<!-- /powerforge:code -->
 
 To set the keyboard order on a simple Jet 4 or ACE 12 form, list each text box, button and check box in the section exactly once. Leave out static labels. You can set the order when creating the form or later through `EditLayout`.
 
@@ -262,8 +281,9 @@ entry.EditLayout(layout => layout.TabOrder("SurnameBox", "FirstNameBox", "Active
 
 `TabOrder` and `GetTabOrder` default to Detail. Pass `AccessSection.FormHeader` or `AccessSection.FormFooter` to set or read either section independently. This example uses a Yes/No `Active` field. `GetTabOrder()` rejects an ambiguous order, including several controls with no saved indexes. Supply a complete order through `EditLayout` to assign missing indexes. Tab order leaves the control positions and drawing order unchanged. After setting the order, use `SetControlBounds`, `SetSectionHeight` and `SetWidth` to adjust the layout without resetting the keyboard sequence.
 
-For a table with Int32 `GroupId` and `Units` columns, display the group number in the header and a total in the footer. Positions are relative to each section.
+Continue with the `Batches` table and `item` column from [Create a bound form and report](#create-a-bound-form-and-report). Display the group number in the header and a total in the footer. Positions are relative to each section.
 
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="GroupReport" -->
 ```csharp
 var group = database.Tables["Batches"].Columns["GroupId"];
 var grouped = new AccessDesign("Items by group")
@@ -285,7 +305,9 @@ var grouped = new AccessDesign("Items by group")
     .TextBox("GroupNumber", group, 200, 20, 2000, 400, AccessSection.GroupHeader)
     .TextBox("ItemText", item, 200, 20, 2800, 360);
 database.Reports.Add("GroupedItems", grouped);
+database.Save("Grouped.accdb");
 ```
+<!-- /powerforge:code -->
 
 In a bound report, `Paginate` supplies `[Page]` and `[Pages]` to the page header and footer. The page number starts at one and advances once per sheet, including when records flow across several columns. Leave these references out of the input rows. If a control or source field uses a referenced name, rename the control or alias the field first. Page expressions can use the supplied clock and culture. They cannot read row fields or aggregates.
 
@@ -521,17 +543,18 @@ Use `=IIf([Product]="Paper","Office","Other")` to compare a General Legacy Short
 
 Use `=Min([Product])` or `=Max([Product])` in a footer for General Legacy Short Text containing ASCII letters, digits, spaces and underscores. Both ignore Null and keep the first spelling when case or trailing spaces differ.
 
-For the grouped report above, supply rows ordered by `GroupId`, then `Units`, with nulls first. `OrderBy` stores a native detail sort level. Without it, Access can rearrange rows with the same group key. The streaming evaluator checks the supplied order and leaves sorting to the caller. For General Legacy Short Text group and detail keys, use ASCII letters, digits, spaces and underscores. Case and trailing spaces do not split groups. Underscores sort before digits, followed by letters. The supplied display culture does not change this order. The plan checks the report before reading any data. Each section exposes its layout in twips and values keyed by control name.
+Load `Grouped.accdb` into `database` or continue with the grouped report above. Use `plan.SortRows` to buffer and sort unordered input up to a row limit. To stream input directly, supply rows ordered by `GroupId`, then `Units`, with nulls first. `OrderBy` stores a native detail sort level. Without it, Access can rearrange rows with the same group key. The streaming evaluator checks the supplied order. For General Legacy Short Text group and detail keys, use ASCII letters, digits, spaces and underscores. Case and trailing spaces do not split groups. Underscores sort before digits, followed by letters. The supplied display culture does not change this order. The plan checks the report before reading any data. Each section exposes its layout in twips and values keyed by control name.
 
 Group and detail sort keys can be Byte, Int16, Int32, AutoNumber, Single, Double, Date/Time or Currency. For example, `.GroupBy(fields["RecordedAt"], 420).OrderBy(fields["Price"])` groups by exact timestamp and sorts prices within each group. `section.GroupKey` returns an `int` (including widened Byte and Int16), `double`, `DateTime`, `decimal` or null. Use `plan.RequiredFields` to check the declared types.
 
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="EvaluateReport" -->
 ```csharp
 var plan = database.Reports["GroupedItems"].PrepareReport();
-var records = new[] {
-    new AccessRowValues { ["GroupId"] = 1, ["Item"] = "Apple", ["Units"] = 4 },
+var records = plan.SortRows(new[] {
+    new AccessRowValues { ["GroupId"] = 2, ["Item"] = "Plum", ["Units"] = 7 },
     new AccessRowValues { ["GroupId"] = 1, ["Item"] = "Pear", ["Units"] = 12 },
-    new AccessRowValues { ["GroupId"] = 2, ["Item"] = "Plum", ["Units"] = 7 }
-};
+    new AccessRowValues { ["GroupId"] = 1, ["Item"] = "Apple", ["Units"] = 4 }
+}, maxRows: 100);
 foreach (var section in plan.Evaluate("Batches", records,
     System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23))) {
     if (section.Section == AccessSection.GroupFooter)
@@ -540,6 +563,7 @@ foreach (var section in plan.Evaluate("Batches", records,
         Console.WriteLine(section.Values["GrandTotal"]); // 23
 }
 ```
+<!-- /powerforge:code -->
 
 The plan snapshots the layout and does not open a database or execute saved queries. Evaluation streams results, so an invalid later row can fail after earlier sections have been returned. Finish enumeration before publishing output. Use `plan.RequiredFields` to project the input columns, including fields used only in expressions, grouping or ordering. Use `plan.PageHeader` and `plan.PageFooter` to inspect the repeating sections.
 
@@ -549,6 +573,7 @@ For a loaded Jet 4 or ACE 12 report, `report.ReadPageSettings()` reads the orien
 
 Use the plan and records above. Specify paper dimensions and margins in twips (1,440 per inch). This example uses A4 with quarter-inch margins and returns one SVG string per page. Complete enumeration before saving the output so that a later invalid row cannot leave a partial report.
 
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="DrawReport" -->
 ```csharp
 var paper = new AccessReportPageSettings(
     width: 11908, height: 16840,
@@ -562,6 +587,7 @@ foreach (var page in pages) {
         drawing, 1, OfficeIMO.Drawing.OfficeSvgSizeUnit.Point));
 }
 ```
+<!-- /powerforge:code -->
 
 To reuse a single page sequence for PDF, PNG and fixed HTML, call [`AccessReportWorkflow.Prepare`](../OfficeIMO.Workflows/README.md#export-an-access-report). For searchable PDF output alone, pass a fresh page sequence to [`AccessReportWorkflow.CreatePdf`](../OfficeIMO.Workflows/README.md#export-an-access-report) with a regular TrueType font. For self-contained HTML with inline SVG, pass the pages to `AccessReportWorkflow.ToFixedHtml`. Use `AccessReportWorkflow.ToImages` or `SaveAsImages` for ordered page selection and image output with batch limits.
 
