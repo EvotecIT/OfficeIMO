@@ -27,6 +27,7 @@ namespace OfficeIMO.Access {
             AccessSelect select => new[] { select.Source },
             AccessJoin join => new[] { join.LeftKey.Table, join.RightKey.Table },
             AccessAction action => new[] { action.Match.Table },
+            AccessTotals totals => new[] { totals.Key.Table },
             AccessCrosstab crosstab => new[] { crosstab.Row.Table },
             AccessUnion union => union.Sources.ToArray(),
             AccessPassThrough => Array.Empty<AccessTable>(),

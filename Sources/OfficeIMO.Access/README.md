@@ -132,11 +132,14 @@ Use `Fix` to truncate, `Int` to round down or `Sgn` to return the sign as an Int
 
 Use `new AccessUnion(first, second, all: true)` to combine two unordered projections and retain duplicate rows. Append another projection with `.Union(third, all: true)`. Each step has its own duplicate policy. All projections must have matching scalar types and no parameters. Omit `all` for distinct rows. To sort the combined output, call `new AccessUnion(first, second).OrderBy(item, descending: true)` with a projected column from `first`. The branches stay unordered. Both `AccessSelect` and `AccessUnion` support `.OrderBy(item).ThenBy(id, descending: true)` to break ties. For a UNION, `.OrderByOrdinal(2, descending: true).ThenByOrdinal(1)` sorts by the second output column and breaks ties with the first. Positions start at one and can be mixed with named keys. Each output column can appear only once. Calling `OrderBy` or `OrderByOrdinal` again replaces the previous ordering. On a loaded database, `Replace` can swap the two branches or change duplicate handling. `Dependencies` lists each distinct source table once.
 
-Use these definitions with the same table to save actions and a count crosstab. Saving an action leaves the records untouched.
+Use `AccessTotals` to group by one field and name each aggregate. For example, `AccessTotals.GroupBy(orders["SalesMonth"]).Sum(orders["Amount"], "Revenue").Count(orders["OrderId"], "OrderCount")` produces a Currency sum and a count of non-null order IDs. Supply grouped rows under their output names when evaluating a report. Use distinct source fields for each output when binding a designer.
+
+Use these definitions with the same table to save actions, grouped counts and a count crosstab. Saving an action leaves the records untouched.
 
 ```csharp
 database.Queries.Add("RenameCustomer", AccessAction.UpdateWhereEqual(id, "MatchId", name, "NewName"));
 database.Queries.Add("RemoveCustomer", AccessAction.DeleteWhereEqual(id, "MatchId"));
+database.Queries.Add("CustomersByName", AccessTotals.GroupBy(name).Count(id, "CustomerCount"));
 database.Queries.Add("CustomerCounts", new AccessCrosstab(name, id, id));
 database.Queries.Add("RemoteExample", new AccessPassThrough("SELECT 1 AS Example"));
 database.Save("CustomersWithQueries.accdb");

@@ -44,14 +44,7 @@ namespace OfficeIMO.Access {
                 if (sort.Expression == null || !fields.TryGetValue(sort.Expression, out var field)) throw Unsupported();
                 model = model.Order.Keys.Count == 0 ? model.OrderBy(field, sort.Name1 == "d") : model.ThenBy(field, sort.Name1 == "d");
             }
-            model.Validate(document);
-            var expected = QueryRows(0, model, source: records).OrderBy(r => (byte)r[1]!).ToArray();
-            if (expected.Length != records.Count) throw Unsupported();
-            int index = 0;
-            foreach (var record in records.OrderBy(r => r.Attribute)) {
-                var row = expected[index++];
-                if (!MatchesQueryRow(record, row, record.Expression) || record.Extra != (int?)row[7]) throw Unsupported();
-            }
+            VerifyQueryLayout(document, model, records);
             return model;
         }
     }

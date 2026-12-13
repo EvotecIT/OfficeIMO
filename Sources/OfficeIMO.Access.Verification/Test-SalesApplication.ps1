@@ -32,6 +32,33 @@ function Test-SalesTotals($Database, $Sql, $ExpectedKeys, $ExpectedAmounts) {
     } finally { $rows.Close() }
 }
 
+function Test-MonthlyRevenue($queries) {
+    $totals = $queries.Item('MonthlyRevenue')
+    $totals.Fields.Refresh()
+    if ($totals.Type -ne 0 -or $totals.Fields.Count -ne 3 -or $totals.Fields.Item('SalesMonth').Type -ne 4 -or
+        $totals.Fields.Item('Revenue').Type -ne 5 -or $totals.Fields.Item('OrderCount').Type -ne 4 -or
+        $totals.SQL -notlike '*Sum(*Amount*) AS Revenue*Count(*OrderId*) AS OrderCount*GROUP BY*SalesMonth*') {
+        throw "Unexpected grouped query definition $($totals.SQL)"
+    }
+}
+
+function Test-DaoTotalsRoundTrip($Engine, $Extension, $Format) {
+    $source = Join-Path $directory "DaoTotals.$Extension"
+    $edited = Join-Path $directory "EditedDaoTotals.$Extension"
+    $db = $Engine.CreateDatabase($source, ';LANGID=0x0409;CP=1252;COUNTRY=0', $Format)
+    try {
+        $db.Execute('CREATE TABLE Orders (OrderId COUNTER, SalesMonth LONG, Amount CURRENCY)')
+        $query = $db.CreateQueryDef('MonthlyRevenue', 'SELECT [Orders].[SalesMonth], Sum([Orders].[Amount]) AS [Gross], Count([Orders].[Amount]) AS [Priced] FROM [Orders] GROUP BY [Orders].[SalesMonth];')
+        [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($query)
+    } finally { $db.Close() }
+    $before = (Get-FileHash -LiteralPath $source).Hash
+    dotnet $probe --edit-dao-totals $source $edited
+    if ($LASTEXITCODE) { throw "Cannot edit DAO totals in $source." }
+    if ($before -ne (Get-FileHash -LiteralPath $source).Hash) { throw "Editing changed $source." }
+    $db = Open-AccessFixture $Engine $edited
+    try { Test-MonthlyRevenue $db.QueryDefs } finally { $db.Close() }
+}
+
 function Test-SalesCatalog($Database) {
     $objects = @{
         Forms = 'CustomerEditor','OrderEditor','LineEditor'
@@ -61,6 +88,7 @@ function Test-SalesCatalog($Database) {
     $join = $queries.Item('InvoiceLines')
     $pivot = $queries.Item('OrdersByMonth')
     $change = $queries.Item('ChangeStatus')
+    Test-MonthlyRevenue $queries
     $join.Fields.Refresh()
     if ($search.Type -ne 0 -or $search.Parameters.Count -ne 1 -or $search.Parameters.Item('CustomerKey').Type -ne 4 -or
         $search.SQL -notlike '*ORDER BY*OrderId*' -or $join.Type -ne 0 -or $join.Fields.Count -ne 4 -or
@@ -74,6 +102,8 @@ function Test-SalesCatalog($Database) {
 
 $engine = New-Object -ComObject DAO.DBEngine.120
 try {
+    Test-DaoTotalsRoundTrip $engine 'mdb' 64
+    Test-DaoTotalsRoundTrip $engine 'accdb' 128
     $results = foreach ($file in 'Sales.mdb','Sales.accdb','EditedSales.mdb','EditedSales.accdb') {
         $path = Join-Path $directory $file
         $before = (Get-FileHash -LiteralPath $path).Hash

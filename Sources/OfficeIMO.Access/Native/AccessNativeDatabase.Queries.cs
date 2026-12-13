@@ -39,9 +39,10 @@ namespace OfficeIMO.Access {
         }
         private string? QuerySql(int flags, AccessQueryRecord[] records) {
             int kind = flags & 0xf0;
-            if (flags == 0 && records.Any(r => r.Attribute == 7)) {
+            if (flags == 0 && records.Any(r => r.Attribute is 7 or 9)) {
                 if (_document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12)) return null;
                 try {
+                    if (records.Any(r => r.Attribute == 9)) return AccessNativeWriter.ReadTotals(_document, records).Sql;
                     var join = AccessNativeWriter.ReadJoin(_document, records);
                     return ParameterDeclarations(records)?.Append(join.SelectSql).ToString();
                 }

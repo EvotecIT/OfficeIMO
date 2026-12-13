@@ -91,6 +91,8 @@ internal static class SalesApplicationProbe {
             .WhereEqual(orders["CustomerId"], "CustomerKey").OrderBy(orders["OrderId"]));
         model.Queries.Add("InvoiceLines", AccessJoin.Inner(lines["ProductId"], products["ProductId"],
             lines["OrderId"], products["Sku"], lines["Units"], lines["UnitPrice"]));
+        model.Queries.Add("MonthlyRevenue", AccessTotals.GroupBy(orders["SalesMonth"])
+            .Sum(orders["Amount"], "Revenue").Count(orders["OrderId"], "OrderCount"));
         model.Queries.Add("OrdersByMonth", new AccessCrosstab(orders["SalesMonth"], orders["OrderStatus"], orders["OrderId"]));
         model.Queries.Add("ChangeStatus", AccessAction.UpdateWhereEqual(orders["OrderId"], "OrderKey", orders["OrderStatus"], "NewStatus"));
     }
@@ -142,7 +144,7 @@ internal static class SalesApplicationProbe {
     }
 
     private static void Verify(AccessDocument app, string path) {
-        if (app.Relationships.Count != 4 || app.Queries.Count != 4 || app.Forms.Count != 3 ||
+        if (app.Relationships.Count != 4 || app.Queries.Count != 5 || app.Forms.Count != 3 ||
             app.Reports.Count != 4 || app.Macros.Count != 1 || app.GetVbaProject().Modules.Count != 4)
             throw new InvalidDataException("Incomplete sales application.");
         var events = AccessAudit.Inspect(app).References.Where(r => r.Kind == "event-binding").ToArray();

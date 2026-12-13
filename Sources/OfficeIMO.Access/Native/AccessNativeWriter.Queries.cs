@@ -18,6 +18,16 @@ namespace OfficeIMO.Access {
                 yield return Row(255);
                 yield break;
             }
+            if (model is AccessTotals totals) {
+                yield return Row(5, name: totals.Key.Table.Name);
+                yield return Row(6, expression: AccessJoin.Field(totals.Key), flag: 0);
+                int output = 1;
+                foreach (var measure in totals.Measures)
+                    yield return Row(6, ++output, measure.Alias, AccessTotals.Expression(measure.Field, measure.Sum), 0);
+                yield return Row(9, expression: AccessJoin.Field(totals.Key), flag: 0);
+                yield return Row(255);
+                yield break;
+            }
             if (model is AccessCrosstab pivot) {
                 yield return Row(1, flag: 6);
                 yield return Row(5, name: pivot.Row.Table.Name);

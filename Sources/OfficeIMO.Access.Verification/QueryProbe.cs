@@ -3,6 +3,7 @@ namespace OfficeIMO.Access.Verification {
         internal static bool TryRun(string[] args) {
             if (args.Length == 0) return false;
             switch ((args[0], args.Length)) {
+                case ("--edit-dao-totals", 3): EditDaoTotals(args[1], args[2]); return true;
                 case ("--edit-navigation", 3): EditNavigation(args[1], args[2]); return true;
                 case ("--add-select", 3): AddSelect(args[1], args[2]); return true;
                 case ("--add-pass-through", 3): AddPassThrough(args[1], args[2]); return true;
@@ -28,6 +29,16 @@ namespace OfficeIMO.Access.Verification {
             try { action(); }
             catch (NotSupportedException) { return; }
             throw new InvalidDataException("A saved query edit with unresolved dependencies unexpectedly succeeded.");
+        }
+
+        private static void EditDaoTotals(string inputPath, string outputPath) {
+            using var db = AccessDocument.Load(inputPath);
+            var query = db.Queries["MonthlyRevenue"];
+            if (query.Sql != "SELECT [Orders].[SalesMonth], Sum([Orders].[Amount]) AS [Gross], Count([Orders].[Amount]) AS [Priced]\nFROM [Orders]\nGROUP BY [Orders].[SalesMonth];")
+                throw new InvalidDataException("Unexpected DAO grouped projection.");
+            var fields = db.Tables["Orders"].Columns;
+            query.Replace(AccessTotals.GroupBy(fields["SalesMonth"]).Sum(fields["Amount"], "Revenue").Count(fields["OrderId"], "OrderCount"));
+            db.Save(outputPath);
         }
 
         private static void EditNavigation(string inputPath, string outputPath) {

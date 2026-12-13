@@ -9,7 +9,7 @@ namespace OfficeIMO.Access {
             return this;
         }
 
-        /// <summary>Uses a saved SELECT, two-table join or UNION. Its projection must retain the layout’s first source table
+        /// <summary>Uses a saved SELECT, grouped totals query, two-table join or UNION. Its projection must retain the layout’s first source table
         /// and expose every referenced field. Bind controls by column identity and supply values under their query output names.</summary>
         public AccessDesign Bind(AccessQueryDefinition query) {
             if (query == null) throw new ArgumentNullException(nameof(query));

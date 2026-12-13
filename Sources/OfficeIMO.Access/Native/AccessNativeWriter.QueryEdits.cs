@@ -3,6 +3,10 @@ namespace OfficeIMO.Access {
         // UNION output names come from the first projection. RequireCanonicalUnion
         // validates both sources and their positional types before exposing any fields.
         internal static AccessRecordProjection RequireRecordProjection(AccessDocument document, AccessQueryDefinition query) {
+            if (query.NativeFlags == 0 && query.NativeRecords.Any(r => r.Attribute == 9)) {
+                if (!query.HasSql) throw new NotSupportedException("Unqualified totals records.");
+                return ReadTotals(document, query.NativeRecords).Projection();
+            }
             if (query.NativeFlags == 0 && query.NativeRecords.Any(r => r.Attribute == 7)) {
                 if (!query.HasSql) throw new NotSupportedException("Unqualified join records.");
                 var join = ReadJoin(document, query.NativeRecords);
@@ -140,6 +144,10 @@ namespace OfficeIMO.Access {
                 VerifyRecords(query, new AccessPassThrough(query.Sql));
                 return;
             }
+            if (query.NativeFlags == 0 && query.HasSql && query.NativeRecords.Any(r => r.Attribute == 9)) {
+                ReadTotals(document, query.NativeRecords);
+                return;
+            }
             if (query.NativeFlags is 0 or 0x80) {
                 RequireRecordProjection(document, query);
                 return;
@@ -170,6 +178,18 @@ namespace OfficeIMO.Access {
             } else throw Unsupported();
             model.Validate(document);
             VerifyRecords(query, model);
+        }
+
+        private static void VerifyQueryLayout(AccessDocument document, AccessQuery model, IReadOnlyList<AccessQueryRecord> records) {
+            NotSupportedException Unsupported() => new NotSupportedException("Unqualified saved query layout.");
+            model.Validate(document);
+            var expected = QueryRows(0, model, source: records).OrderBy(r => (byte)r[1]!).ToArray();
+            if (expected.Length != records.Count) throw Unsupported();
+            int index = 0;
+            foreach (var record in records.OrderBy(r => r.Attribute)) {
+                var row = expected[index++];
+                if (!MatchesQueryRow(record, row, record.Expression) || record.Extra != (int?)row[7]) throw Unsupported();
+            }
         }
 
         private static bool MatchesQueryRow(AccessQueryRecord record, object?[] row, string? expression) =>
