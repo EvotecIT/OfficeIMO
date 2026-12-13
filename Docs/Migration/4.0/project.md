@@ -143,7 +143,7 @@ Reports are extension methods on `ProjectView`, with the same names as every oth
 
 ## Project tables
 
-`ExportTables()` works without a switch. Its `Report` names what the tables leave out, one finding for each kind of data. Row and cell limits are in `ProjectDataExportOptions`.
+`ExportTables()` works without a switch. Its `Report` names what the tables leave out, one finding for each kind of data.
 
 | Before | After | Notes |
 | --- | --- | --- |

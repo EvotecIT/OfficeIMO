@@ -66,6 +66,10 @@ Edit the source, then regenerate. Never hand-edit the output.
   `powerforge docs sync --config Build/docs-sync.json --apply`.
 - `PowerShell/PSWriteOffice/Docs/*.md` and external help: from cmdlet XML
   comments via the Documentation run mode above.
+- `PowerShell/PSWriteOffice/WebsiteArtifacts`, `PowerShell/PSWriteOffice/Docs/Generated`,
+  `Website/data/apidocs/powershell` and `Website/content/docs/pswriteoffice` are release
+  snapshots. Don't refresh them in a pull request; the site build exports current
+  commands itself (see `Docs/building-and-releasing.md`, "Website documentation").
 - `Website/data/format_map.json` and format map clips: `./Build/Record-FormatMap.ps1`
   (see `Docs/officeimo.format-map-media.md`). Don't commit clips or frames.
 - Agent plugin compatibility manifests: from `plugin.json` and `mcp.json` with

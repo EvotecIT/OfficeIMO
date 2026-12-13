@@ -118,7 +118,7 @@ project.Save("Delivery-baseline.xml");
 
 using var monday = ProjectDocument.Load("Delivery.xml");
 using var friday = ProjectDocument.Load("Delivery-updated.xml");
-foreach (var change in monday.Compare(friday).Where(change => change.Target == "Task"))
+foreach (var change in monday.Compare(friday).Where(change => change.Target == ProjectChangeTarget.Task))
     Console.WriteLine($"{change.Target} {change.EntityUid} {change.PropertyName}: {change.Before} to {change.After}");
 ```
 
