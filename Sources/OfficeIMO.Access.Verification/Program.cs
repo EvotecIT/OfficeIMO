@@ -4,6 +4,11 @@ using System.Data;
 using System.Text;
 using System.Text.Json;
 
+if (args.Length == 2 && args[0] is "--write-join-keys" or "--verify-join-keys") {
+    OfficeIMO.Access.Verification.JoinKeyProbe.Run(args[1], args[0] == "--verify-join-keys");
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--verify-event-metadata") {
     if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Access type library verification requires Windows.");
     OfficeIMO.Access.Verification.EventMetadataProbe.Verify(args[1], args[2]);

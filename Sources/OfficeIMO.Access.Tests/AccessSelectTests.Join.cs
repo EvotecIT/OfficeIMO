@@ -60,11 +60,19 @@ namespace OfficeIMO.Access.Tests {
             var parent = children.Add("ParentId", AccessDataType.Int32);
             var units = children.Add("Units", AccessDataType.Int32);
             var date = children.Add("Recorded", AccessDataType.DateTime);
-            var listing = AccessJoin.Inner(id, parent, units).WhereEqual(name, "Category")
+            var title = children.Add("ParentTitle", AccessDataType.ShortText, 80);
+            var active = parents.Add("Active", AccessDataType.Boolean);
+            var enabled = children.Add("Enabled", AccessDataType.Boolean);
+            Assert.Throws<ArgumentException>(() => AccessJoin.Inner(active, parent, units));
+            Assert.Throws<ArgumentException>(() => AccessJoin.Inner(name, title, units).AndOn(active, date));
+            var listing = AccessJoin.Inner(name, title, units).AndOn(id, parent).AndOn(active, enabled)
+                .WhereEqual(name, "Category")
                 .WhereEqual(date, "AsOfDate").OrderBy(name).ThenBy(units, descending: true).As(units, "Quantity");
             schema.Queries.Add("Listing", listing);
             using var app = schema.BuildApplication();
             var query = app.Queries["Listing"];
+            Assert.Contains("[Parents].[Title] = [Children].[ParentTitle]", query.Sql);
+            Assert.Contains("[Parents].[Active] = [Children].[Enabled]", query.Sql);
             Assert.Equal(new[] { AccessDataType.ShortText, AccessDataType.DateTime }, query.Parameters.Select(p => p.DataType));
             var layout = new AccessDesign("Example").Bind(query)
                 .CalculatedTextBox("Pairs", AccessExpression.Parse("=[Quantity]*2"), 0, 0, 1200, 360);

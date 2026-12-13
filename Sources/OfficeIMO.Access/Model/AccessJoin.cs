@@ -14,7 +14,7 @@ namespace OfficeIMO.Access {
         internal enum JoinKind { Inner = 1, Left = 2, Right = 3 }
         internal JoinKind Kind { get; }
 
-        /// <summary>Selects matching rows from both tables using Int32 or AutoNumber keys.</summary>
+        /// <summary>Selects matching rows from both tables using matching scalar keys. AutoNumber and Int32 are interchangeable.</summary>
         public static AccessJoin Inner(AccessColumn left, AccessColumn right, params AccessColumn[] columns) =>
             new AccessJoin(JoinKind.Inner, left, right, columns);
 
@@ -114,12 +114,19 @@ namespace OfficeIMO.Access {
             foreach (var pair in _keys) {
                 CheckKey(pair.Left);
                 CheckKey(pair.Right);
+                if (KeyType(pair.Left) != KeyType(pair.Right))
+                    throw new ArgumentException("Join fields must have matching types. AutoNumber matches Int32.");
+            }
+            static AccessDataType KeyType(AccessColumn field) {
+                return field.DataType == AccessDataType.AutoNumber ? AccessDataType.Int32 : field.DataType;
             }
             void CheckKey(AccessColumn key) {
                 key.EnsureAttached();
                 if (key.Document != document || !document.Tables.Contains(key.Table) || key.Table.IsLinked || key.Table.IsSystem ||
-                    key.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber))
-                    throw new ArgumentException("Join local Int32 or AutoNumber fields in this document.");
+                    key.IsCalculated || KeyType(key) is not (AccessDataType.Byte or AccessDataType.Int16 or AccessDataType.Int32
+                        or AccessDataType.Single or AccessDataType.Double or AccessDataType.Currency or AccessDataType.DateTime
+                        or AccessDataType.Boolean or AccessDataType.Guid or AccessDataType.ShortText))
+                    throw new ArgumentException("Join stored scalar fields from local tables in this document.");
                 AccessNativeWriter.ValidateName(key.Table.Name);
                 AccessNativeWriter.ValidateName(key.Name);
             }
