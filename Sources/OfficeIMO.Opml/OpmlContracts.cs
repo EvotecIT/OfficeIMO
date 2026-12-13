@@ -106,6 +106,9 @@ public sealed class OpmlConversionOptions {
     /// <summary>Maximum detailed diagnostics retained for each diagnostic code before one summary is emitted. Defaults to 100.</summary>
     public int MaxDetailedDiagnosticsPerCode { get; set; } = 100;
 
+    /// <summary>Creates an independent copy of these limits.</summary>
+    public OpmlConversionOptions Clone() => (OpmlConversionOptions)MemberwiseClone();
+
     internal void Validate() {
         if (MaxStructureDepth < 1 || MaxStructureDepth > OfficeDocumentModelStructureTraversal.MaximumSupportedDepth)
             throw new ArgumentOutOfRangeException(nameof(MaxStructureDepth));

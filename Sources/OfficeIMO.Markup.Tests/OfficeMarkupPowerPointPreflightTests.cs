@@ -28,10 +28,10 @@ Second overlapping box
 """;
         OfficeMarkupParseResult parsed = OfficeMarkupParser.Parse(markup);
 
-        var bounded = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions { RenderMermaidDiagrams = false }, out OfficeIMO.OfficeConversionReport conversionReport1);
+        var bounded = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false }, out OfficeIMO.OfficeConversionReport conversionReport1);
         var boundedReport = (OfficeMarkupPowerPointConversionReport)conversionReport1;
         var explicitCollisionScan = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions {
-                RenderMermaidDiagrams = false,
+                MermaidDiagramsAsImages = false,
                 PreflightOptions = new PowerPointDeckPreflightOptions {
                     DetectShapeCollisions = true,
                     IncludeVisualSnapshotDiagnostics = false
@@ -70,7 +70,7 @@ This shape is outside the slide.
 """;
         OfficeMarkupParseResult parsed = OfficeMarkupParser.Parse(markup);
         var result = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions {
-                RenderMermaidDiagrams = false,
+                MermaidDiagramsAsImages = false,
                 PreflightOptions = new PowerPointDeckPreflightOptions {
                     DetectShapeCollisions = false,
                     DetectMissingVisualAssets = false,
@@ -93,8 +93,8 @@ This shape is outside the slide.
         using var output = new MemoryStream();
         OfficeConversionException error = Assert.Throws<OfficeConversionException>(() =>
             parsed.Document.SaveAsPowerPoint(output, new MarkupPowerPointExportOptions {
-                RenderMermaidDiagrams = false,
-                FailOnLoss = true,
+                MermaidDiagramsAsImages = false,
+                LossPolicy = OfficeLossPolicy.Fail,
                 PreflightOptions = new PowerPointDeckPreflightOptions {
                     DetectShapeCollisions = false,
                     DetectMissingVisualAssets = false,
@@ -130,7 +130,7 @@ title: Report Demo
             OfficeConversionReport conversion = parsed.Document.SaveAsPowerPoint(
                 presentationPath,
                 new MarkupPowerPointExportOptions {
-                    RenderMermaidDiagrams = false,
+                    MermaidDiagramsAsImages = false,
                     PreflightOptions = new PowerPointDeckPreflightOptions {
                         DetectShapeCollisions = false,
                         IncludeVisualSnapshotDiagnostics = false
@@ -176,7 +176,7 @@ A deliberately long paragraph that cannot fit inside the very short slide used b
             Assert.Throws<PowerPointDeckPreflightException>(() =>
                 parsed.Document.SaveAsPowerPoint(presentationPath,
                     new MarkupPowerPointExportOptions {
-                        RenderMermaidDiagrams = false,
+                        MermaidDiagramsAsImages = false,
                         SlideHeightInches = 1D,
                         FailOnPreflightFindings = true,
                         PreflightOptions = new PowerPointDeckPreflightOptions {

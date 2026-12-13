@@ -141,10 +141,24 @@ public sealed class AdfConversionResult<T> : OfficeConversionResult<T> where T :
         : base(value, new AdfConversionReport(diagnostics)) { }
 }
 
-/// <summary>Options for ADF projections.</summary>
-public sealed class AdfConversionOptions : AdfProcessingOptions {
-    /// <summary>When true, visible placeholders are emitted for unsupported nodes with no projectable text.</summary>
-    public bool EmitUnsupportedPlaceholders { get; set; }
+/// <summary>Options for converting ADF to and from Markdown and HTML.</summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Report"/>, and
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits converted Markdown and HTML text as UTF-8. The conversions return values in memory, so
+/// <see cref="OfficeOutputOptions.FileConflict"/> has no effect, and <see cref="OfficeOutputOptions.Culture"/> and
+/// <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
+public sealed class AdfConversionOptions : OfficeOutputOptions {
+    private AdfProcessingOptions _limits = new AdfProcessingOptions();
+
+    /// <summary>Input, graph and text limits for the conversion. Never null.</summary>
+    public AdfProcessingOptions Limits {
+        get => _limits;
+        set => _limits = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    /// <summary>What ADF to Markdown writes for an unsupported node with no projectable text. Defaults to <see cref="OfficeUnsupportedContentMode.Omit"/>; <see cref="OfficeUnsupportedContentMode.Keep"/> writes a visible placeholder that names the node.</summary>
+    public OfficeUnsupportedContentMode UnsupportedContent { get; set; } = OfficeUnsupportedContentMode.Omit;
 
     /// <summary>Optional caller-owned projection for extension nodes. Returning null uses the normal fallback. Native extension metadata remains in the ADF model.</summary>
     /// <remarks>Handles extension, bodiedExtension and inlineExtension nodes. An inline projection must contain at most one paragraph.</remarks>
@@ -153,7 +167,38 @@ public sealed class AdfConversionOptions : AdfProcessingOptions {
     /// <summary>Optional factory for task localId values, called with a stable structural path. Values must be nonempty and unique within a conversion. The default derives deterministic IDs from the document content and path.</summary>
     public Func<string, string>? LocalIdFactory { get; set; }
 
-    /// <summary>Optional validation of generated ADF, including a full-schema contract and caller-defined destination policy.</summary>
-    /// <remarks>Validation errors appear in the conversion report. The generated document remains available for inspection and editing.</remarks>
+    /// <summary>Optional validation of generated ADF, including a full-schema contract and caller-defined destination policy. Null skips it.</summary>
+    /// <remarks>Validation errors appear in the conversion report. The generated document remains available for inspection and editing unless <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>.</remarks>
     public AdfValidationOptions? DestinationValidation { get; set; }
+
+    /// <summary>Creates an independent copy.</summary>
+    public AdfConversionOptions Clone() => (AdfConversionOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new AdfConversionOptions {
+            Limits = Limits.Clone(),
+            UnsupportedContent = UnsupportedContent,
+            ExtensionResolver = ExtensionResolver,
+            LocalIdFactory = LocalIdFactory,
+            DestinationValidation = DestinationValidation?.Clone()
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("ADF");
+        if (Progress != null) throw new ArgumentException("ADF conversion reports no progress, so Progress must stay null.", nameof(Progress));
+        if (!Enum.IsDefined(typeof(OfficeUnsupportedContentMode), UnsupportedContent)) throw new ArgumentOutOfRangeException(nameof(UnsupportedContent));
+    }
+
+    /// <summary>The validated copy one conversion works on, with the operation's token on its limits.</summary>
+    internal static AdfConversionOptions CreateEffective(AdfConversionOptions? options, CancellationToken cancellationToken) {
+        AdfConversionOptions effective = options?.Clone() ?? new AdfConversionOptions();
+        effective.Validate();
+        effective.Limits = AdfProcessingOptions.Snapshot(effective.Limits, cancellationToken);
+        return effective;
+    }
 }

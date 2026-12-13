@@ -23,7 +23,7 @@
       "old": "ChmConversionOptions + EpubManuscriptOptions + EpubSaveOptions parameters",
       "kind": "type",
       "action": "change",
-      "new": "OfficeIMO.Chm.ChmEpubExportOptions { ConversionOptions, EpubOptions, SaveOptions, FailOnLoss }",
+      "new": "OfficeIMO.Chm.ChmEpubExportOptions { ConversionOptions, EpubOptions, Output, LossPolicy }",
       "reason": "Converter options are named {Source}{Target}ExportOptions and carry FailOnLoss.",
       "category": "options",
       "applied": true

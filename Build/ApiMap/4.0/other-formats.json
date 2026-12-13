@@ -777,6 +777,66 @@
           "new": "LossPolicy = OfficeLossPolicy.Fail"
         }
       ]
+    },
+    {
+      "id": "chm-conversion-options-base",
+      "title": "CHM conversion options use the shared output options",
+      "action": "change",
+      "old": [
+        "ChmEpubExportOptions.FailOnLoss",
+        "ChmEpubExportOptions.SaveOptions",
+        "ChmMarkdownExportOptions.FailOnLoss"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeOutputOptions.MaxOutputBytes",
+        "ChmEpubExportOptions.Output"
+      ],
+      "replacement": "`ChmConversionOptions`, `ChmEpubExportOptions` and `ChmMarkdownExportOptions` derive from `OfficeOutputOptions`.\n\n- `MaxOutputBytes` defaults to 1 GiB (was 128 MiB). Set it on the EPUB, Markdown or PDF options; those replace the output settings on their nested `ConversionOptions`.\n- `ChmEpubExportOptions.SaveOptions` is `Output`. `EpubOptions`, `Output` and `MarkdownOptions` are never null.\n- `ToHtmlDocumentResult` throws on loss when `LossPolicy` is `Fail`.",
+      "renames": [
+        {
+          "old": "FailOnLoss = true",
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
+        },
+        {
+          "old": "ChmEpubExportOptions.SaveOptions",
+          "new": "ChmEpubExportOptions.Output"
+        },
+        {
+          "old": "ConversionOptions = new ChmConversionOptions { MaxOutputBytes = limit }",
+          "new": "MaxOutputBytes = limit"
+        }
+      ]
+    },
+    {
+      "id": "djvu-render-options-names",
+      "title": "DjVu render options use the image option names",
+      "action": "change",
+      "old": [
+        "DjVuRenderOptions.ApplyRotation",
+        "DjVuRenderOptions.MaxBytes",
+        "DjVuRenderOptions.Background"
+      ],
+      "new": [
+        "DjVuRenderOptions.Rotation",
+        "DjVuRenderOptions.MaxWorkingBytes",
+        "DjVuRenderOptions.BackgroundColor"
+      ],
+      "replacement": "`DjVuRenderOptions` uses the same names as `DjVuImageExportOptions`.",
+      "renames": [
+        {
+          "old": "ApplyRotation = false",
+          "new": "Rotation = DjVuImageRotation.None"
+        },
+        {
+          "old": "DjVuRenderOptions.MaxBytes",
+          "new": "DjVuRenderOptions.MaxWorkingBytes"
+        },
+        {
+          "old": "DjVuRenderOptions.Background",
+          "new": "DjVuRenderOptions.BackgroundColor"
+        }
+      ]
     }
   ]
 }

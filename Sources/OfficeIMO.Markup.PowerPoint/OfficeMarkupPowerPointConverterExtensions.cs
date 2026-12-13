@@ -14,61 +14,64 @@ public static class OfficeMarkupPowerPointConverterExtensions {
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
-        MarkupPowerPointExportOptions resolved = options ?? new MarkupPowerPointExportOptions();
+        MarkupPowerPointExportOptions resolved = MarkupPowerPointExportOptions.CreateEffective(options);
         IReadOnlyList<OfficeMarkupDiagnostic> diagnostics = CollectDiagnostics(document, resolved);
         var result = new OfficeMarkupPowerPointExporter().Build(document, resolved, diagnostics);
         report = result.Report;
         try {
             cancellationToken.ThrowIfCancellationRequested();
             if (!result.Succeeded) throw new OfficeConversionException("Markup conversion failed validation.", report);
-            if (resolved.FailOnLoss && report.HasLoss) throw new OfficeConversionException("Markup conversion reported fidelity loss.", report);
+            if (resolved.LossPolicy == OfficeLossPolicy.Fail && report.HasLoss) throw new OfficeConversionException("Markup conversion reported fidelity loss.", report);
             return result.Value;
         } catch { result.Value.Dispose(); throw; }
     }
 
-    /// <summary>Converts markup asynchronously and returns the document with its completed report.</summary>
+    /// <summary>Converts markup on the thread pool and returns the document with its completed report.</summary>
     public static Task<OfficeConversionResult<PowerPointDocument>> ToPowerPointAsync(this OfficeMarkupDocument document,
-        MarkupPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeConversionOutput.RunAsync(() => (document.ToPowerPoint(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
-
-    /// <summary>Writes converted PowerPoint output and returns its report.</summary>
-    public static OfficeConversionReport SaveAsPowerPoint(
-        this OfficeMarkupDocument document, string path, MarkupPowerPointExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        using PowerPointDocument value = document.ToPowerPoint(options, out OfficeConversionReport report, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        OfficeConversionFailures.Run(report, () => value.Save(path));
-        return OfficeConversionOutput.WithPath(report, Path.GetFullPath(path));
+        MarkupPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) {
+        MarkupPowerPointExportOptions effective = MarkupPowerPointExportOptions.CreateEffective(options);
+        return OfficeConversionOutput.RunAsync(() => (document.ToPowerPoint(effective, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
     }
 
-    /// <summary>Writes converted PowerPoint output and returns its report.</summary>
-    public static OfficeConversionReport SaveAsPowerPoint(
-        this OfficeMarkupDocument document, Stream stream, MarkupPowerPointExportOptions? options = null,
+    /// <summary>Writes the converted presentation to a path and returns its report.</summary>
+    public static OfficeConversionReport SaveAsPowerPoint(this OfficeMarkupDocument document, string path, MarkupPowerPointExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        using PowerPointDocument value = document.ToPowerPoint(options, out OfficeConversionReport report, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        OfficeConversionFailures.Run(report, () => value.Save(stream));
-        return report;
+        MarkupPowerPointExportOptions effective = MarkupPowerPointExportOptions.CreateEffective(options);
+        var (bytes, report) = Encode(document, effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
     }
 
-    /// <summary>Asynchronously writes converted PowerPoint output and returns its report.</summary>
-    public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(
-        this OfficeMarkupDocument document, string path, MarkupPowerPointExportOptions? options = null,
+    /// <summary>Writes the converted presentation to a caller-owned stream and returns its report.</summary>
+    public static OfficeConversionReport SaveAsPowerPoint(this OfficeMarkupDocument document, Stream stream, MarkupPowerPointExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        using PowerPointDocument value = document.ToPowerPoint(options, out OfficeConversionReport report, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        await OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(path, cancellationToken)).ConfigureAwait(false);
-        return OfficeConversionOutput.WithPath(report, Path.GetFullPath(path));
+        MarkupPowerPointExportOptions effective = MarkupPowerPointExportOptions.CreateEffective(options);
+        var (bytes, report) = Encode(document, effective, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
     }
 
-    /// <summary>Asynchronously writes converted PowerPoint output and returns its report.</summary>
-    public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(
-        this OfficeMarkupDocument document, Stream stream, MarkupPowerPointExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        using PowerPointDocument value = document.ToPowerPoint(options, out OfficeConversionReport report, cancellationToken);
+    /// <summary>Asynchronously writes the converted presentation to a path and returns its report.</summary>
+    /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
+    public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(this OfficeMarkupDocument document, string path,
+        MarkupPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) {
+        MarkupPowerPointExportOptions effective = MarkupPowerPointExportOptions.CreateEffective(options);
+        var (bytes, report) = await Task.Run(() => Encode(document, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Asynchronously writes the converted presentation to a caller-owned stream and returns its report.</summary>
+    /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
+    public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(this OfficeMarkupDocument document, Stream stream,
+        MarkupPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) {
+        MarkupPowerPointExportOptions effective = MarkupPowerPointExportOptions.CreateEffective(options);
+        var (bytes, report) = await Task.Run(() => Encode(document, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static (byte[] Bytes, OfficeConversionReport Report) Encode(OfficeMarkupDocument document, MarkupPowerPointExportOptions effective,
+        CancellationToken cancellationToken) {
+        using PowerPointDocument value = document.ToPowerPoint(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        await OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(stream, cancellationToken)).ConfigureAwait(false);
-        return report;
+        return (OfficeConversionOutput.Encode(report, () => value.ToBytes()), report);
     }
 
     private static IReadOnlyList<OfficeMarkupDiagnostic> CollectDiagnostics(

@@ -76,12 +76,12 @@ public sealed class DjVuImageExportOptions : OfficeImageExportOptions {
     /// <summary>The native render settings for one page; density, pixel limit and background are set per page.</summary>
     internal DjVuRenderOptions CreateRenderOptions() => new DjVuRenderOptions {
         Region = Region,
-        ApplyRotation = Rotation == DjVuImageRotation.Declared,
+        Rotation = Rotation,
         Gamma = Gamma,
-        Background = BackgroundColor,
+        BackgroundColor = BackgroundColor,
         Resampling = Resampling,
         MaxPixels = MaxRasterPixels,
-        MaxBytes = MaxWorkingBytes,
+        MaxWorkingBytes = MaxWorkingBytes,
         MaxMaskPaintSamples = MaxMaskPaintSamples
     };
 }

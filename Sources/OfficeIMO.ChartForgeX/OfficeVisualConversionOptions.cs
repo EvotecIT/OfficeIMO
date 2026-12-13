@@ -13,7 +13,7 @@ namespace OfficeIMO.ChartForgeX;
 public sealed class OfficeVisualConversionOptions : OfficeOutputOptions {
     private OfficeFontFaceCollection _fonts = new OfficeFontFaceCollection();
 
-    /// <summary>Gets or sets core ChartForgeX topology rendering and raster encoding options. Null uses the ChartForgeX defaults.</summary>
+    /// <summary>Gets or sets core ChartForgeX topology rendering and raster encoding options. Null uses the ChartForgeX defaults; an assigned instance is used as it is.</summary>
     public VisualArtifactRenderOptions? RenderOptions { get; set; }
 
     /// <summary>Scoped licensed faces shared with chart preparation and document consumers.</summary>

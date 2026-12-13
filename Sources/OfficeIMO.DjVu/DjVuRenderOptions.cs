@@ -8,18 +8,18 @@ public sealed class DjVuRenderOptions {
     public int? Dpi { get; set; }
     /// <summary>Native, unrotated page region with a bottom-left origin. Null renders the whole page.</summary>
     public DjVuRectangle? Region { get; set; }
-    /// <summary>Apply the page's declared display rotation.</summary>
-    public bool ApplyRotation { get; set; } = true;
+    /// <summary>Which rotation the raster gets. Defaults to the page's declared display rotation.</summary>
+    public DjVuImageRotation Rotation { get; set; } = DjVuImageRotation.Declared;
     /// <summary>Output device gamma; the conventional display value is 2.2.</summary>
     public double Gamma { get; set; } = 2.2;
     /// <summary>Background for a bitonal page without a background layer.</summary>
-    public OfficeColor Background { get; set; } = OfficeColor.White;
+    public OfficeColor BackgroundColor { get; set; } = OfficeColor.White;
     /// <summary>Sampling used when changing the composed page's resolution.</summary>
     public OfficeRasterResamplingMode Resampling { get; set; } = OfficeRasterResamplingMode.Area;
     /// <summary>Maximum pixels in the returned image.</summary>
     public long MaxPixels { get; set; } = 32L * 1024 * 1024;
     /// <summary>Maximum retained codec and raster working bytes in this operation, also capped by read options.</summary>
-    public long MaxBytes { get; set; } = 256L * 1024 * 1024;
+    public long MaxWorkingBytes { get; set; } = 256L * 1024 * 1024;
     /// <summary>Maximum aggregate bitmap samples inspected while painting clipped mask placements, including overlap.</summary>
     public long MaxMaskPaintSamples { get; set; } = 128L * 1024 * 1024;
     /// <summary>
@@ -34,15 +34,16 @@ public sealed class DjVuRenderOptions {
     internal DjVuRenderOptions Snapshot() {
         var copy = Clone();
         if (copy.Dpi.HasValue && (copy.Dpi.Value < 1 || copy.Dpi.Value > 6000)) throw new ArgumentOutOfRangeException(nameof(Dpi));
+        if (!Enum.IsDefined(typeof(DjVuImageRotation), copy.Rotation)) throw new ArgumentOutOfRangeException(nameof(Rotation));
         if (copy.Gamma < 0.3 || copy.Gamma > 5 || double.IsNaN(copy.Gamma)) throw new ArgumentOutOfRangeException(nameof(Gamma));
         if (copy.MaxPixels <= 0 || copy.MaxPixels > 50_000_000) throw new ArgumentOutOfRangeException(nameof(MaxPixels));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxBytes, nameof(MaxBytes));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxWorkingBytes, nameof(MaxWorkingBytes));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copy.MaxMaskPaintSamples, nameof(MaxMaskPaintSamples));
         if (copy.RenderTimeout != System.Threading.Timeout.InfiniteTimeSpan &&
             (copy.RenderTimeout <= TimeSpan.Zero || copy.RenderTimeout.TotalMilliseconds > int.MaxValue))
             throw new ArgumentOutOfRangeException(nameof(RenderTimeout), "RenderTimeout must be positive and at most Int32.MaxValue milliseconds, or Timeout.InfiniteTimeSpan.");
         if (!Enum.IsDefined(typeof(OfficeRasterResamplingMode), copy.Resampling)) throw new ArgumentOutOfRangeException(nameof(Resampling));
-        if (copy.Background.A != 255) throw new ArgumentException("DjVu page rendering requires an opaque background.", nameof(Background));
+        if (copy.BackgroundColor.A != 255) throw new ArgumentException("DjVu page rendering requires an opaque background.", nameof(BackgroundColor));
         return copy;
     }
 }

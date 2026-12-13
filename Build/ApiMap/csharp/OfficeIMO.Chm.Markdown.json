@@ -15,7 +15,7 @@
       "old": "ChmConversionOptions + HtmlMarkdownExportOptions parameters",
       "kind": "type",
       "action": "change",
-      "new": "OfficeIMO.Chm.ChmMarkdownExportOptions { ConversionOptions, MarkdownOptions, FailOnLoss }",
+      "new": "OfficeIMO.Chm.ChmMarkdownExportOptions { ConversionOptions, MarkdownOptions, LossPolicy }",
       "reason": "Converter options are named {Source}{Target}ExportOptions and carry FailOnLoss.",
       "category": "options",
       "applied": true

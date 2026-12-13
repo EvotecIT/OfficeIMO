@@ -21,7 +21,7 @@ public sealed partial class DjVuPage {
 
     private DjVuRenderResult RenderSnapshot(DjVuRenderOptions settings, CancellationToken cancellationToken) {
         var limits = Document.ReadOptions.Snapshot();
-        limits.MaxCodecBytes = Math.Min(limits.MaxCodecBytes, settings.MaxBytes);
+        limits.MaxCodecBytes = Math.Min(limits.MaxCodecBytes, settings.MaxWorkingBytes);
         var budget = new DjVuReadBudget(limits, cancellationToken);
         var region = settings.Region ?? new DjVuRectangle(0, 0, Width, Height);
         if (region.X < 0 || region.Y < 0 || region.Width <= 0 || region.Height <= 0 ||
@@ -49,14 +49,14 @@ public sealed partial class DjVuPage {
             bool measured = simple
                 ? OfficeRasterResampler.TryGetSimpleWorkingSetBytes(image.Width, image.Height, width, height, 0, out working)
                 : OfficeRasterResampler.TryGetHighQualityWorkingSetBytes(image.Width, image.Height, width, height, settings.Resampling, out working);
-            if (!measured) throw new DjVuResourceLimitException(nameof(DjVuRenderOptions.MaxBytes));
+            if (!measured) throw new DjVuResourceLimitException(nameof(DjVuRenderOptions.MaxWorkingBytes));
             budget.WorkingBytes(working);
             image = OfficeRasterResampler.Resize(image, width, height, settings.Resampling, OfficeRasterResamplingColorSpace.EncodedSrgb, cancellationToken);
         }
-        int rotation = settings.ApplyRotation ? Rotation : 0;
+        int rotation = settings.Rotation == DjVuImageRotation.Declared ? Rotation : 0;
         if (rotation != 0) {
             budget.WorkingBytes((long)image.Width * image.Height * 8);
-            image = OfficeRasterTransforms.Rotate(image, rotation, settings.Background, cancellationToken);
+            image = OfficeRasterTransforms.Rotate(image, rotation, settings.BackgroundColor, cancellationToken);
         }
         return new DjVuRenderResult(image, dpi, region, rotation, diagnostics);
     }
@@ -87,7 +87,7 @@ public sealed partial class DjVuPage {
             for (int col = 0; col < region.Width; col++) {
                 int offset = (row * region.Width + col) * 4;
                 if (background != null) background.Paint(region.X + col, y, output, offset);
-                else { output[offset] = settings.Background.R; output[offset + 1] = settings.Background.G; output[offset + 2] = settings.Background.B; output[offset + 3] = 255; }
+                else { output[offset] = settings.BackgroundColor.R; output[offset + 1] = settings.BackgroundColor.G; output[offset + 2] = settings.BackgroundColor.B; output[offset + 3] = 255; }
             }
         }
         if (mask != null) PaintMask(mask, foreground, palette, region, output, settings.MaxMaskPaintSamples, budget.Cancellation);
