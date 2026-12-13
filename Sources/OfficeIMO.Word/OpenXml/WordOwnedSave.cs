@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -18,13 +19,13 @@ internal static class WordOwnedSave {
         _ => WordPackageModel.DocumentMainContentType
     };
 
-    internal static byte[] CopyWithMainContentType(byte[] bytes, string mainPart, string contentType, bool removeMacros) {
+    internal static byte[] CopyWithMainContentType(byte[] bytes, string mainPart, string contentType, bool removeMacros, long maxOutputBytes) {
         using var source = new MemoryStream(bytes, writable: false);
         using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, leaveOpen: true);
         package.SetOverride(mainPart, contentType);
         if (removeMacros) WordDocument.DeleteOwnedVbaProject(package, mainPart, includePackageRoot: true);
-        using var output = new MemoryStream(bytes.Length + 1024);
-        package.Save(output);
+        using var output = new MemoryStream((int)Math.Min(bytes.Length + 1024L, maxOutputBytes));
+        using (var limited = new OfficeLimitedWriteStream(output, maxOutputBytes, leaveOpen: true, seekable: true)) package.Save(limited);
         return output.ToArray();
     }
 
