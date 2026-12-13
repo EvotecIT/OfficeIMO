@@ -51,6 +51,38 @@ internal static class OfficeConversionOutput {
         return report;
     }
 
+    /// <summary>Saves to a path within the call's output limit and file conflict policy.</summary>
+    internal static OfficeConversionReport Save(OfficeConversionReport report, string path, byte[] bytes, OfficeOutputOptions options,
+        CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string fullPath = Path.GetFullPath(path);
+        OfficeConversionFailures.Run(report, () => OfficeOutputBytes.ToPath(fullPath, bytes, options, cancellationToken));
+        return WithPath(report, fullPath);
+    }
+
+    /// <summary>Saves to a caller-owned stream within the call's output limit.</summary>
+    internal static OfficeConversionReport Save(OfficeConversionReport report, Stream stream, byte[] bytes, OfficeOutputOptions options,
+        CancellationToken cancellationToken = default) {
+        OfficeConversionFailures.Run(report, () => OfficeOutputBytes.Check(bytes, options));
+        return Save(report, stream, bytes, cancellationToken);
+    }
+
+    /// <inheritdoc cref="Save(OfficeConversionReport, string, byte[], OfficeOutputOptions, CancellationToken)"/>
+    internal static async Task<OfficeConversionReport> SaveAsync(OfficeConversionReport report, string path, byte[] bytes, OfficeOutputOptions options,
+        CancellationToken cancellationToken) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string fullPath = Path.GetFullPath(path);
+        await OfficeConversionFailures.RunAsync(report, () => OfficeOutputBytes.ToPathAsync(fullPath, bytes, options, cancellationToken)).ConfigureAwait(false);
+        return WithPath(report, fullPath);
+    }
+
+    /// <inheritdoc cref="Save(OfficeConversionReport, Stream, byte[], OfficeOutputOptions, CancellationToken)"/>
+    internal static Task<OfficeConversionReport> SaveAsync(OfficeConversionReport report, Stream stream, byte[] bytes, OfficeOutputOptions options,
+        CancellationToken cancellationToken) {
+        OfficeConversionFailures.Run(report, () => OfficeOutputBytes.Check(bytes, options));
+        return SaveAsync(report, stream, bytes, cancellationToken);
+    }
+
     /// <summary>Runs CPU-bound conversion work on the thread pool and pairs the value with its report.</summary>
     internal static Task<OfficeConversionResult<T>> RunAsync<T>(Func<(T Value, OfficeConversionReport Report)> convert,
         CancellationToken cancellationToken) =>

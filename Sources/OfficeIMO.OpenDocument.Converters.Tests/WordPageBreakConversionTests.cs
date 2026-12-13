@@ -25,7 +25,7 @@ public sealed class WordPageBreakConversionTests {
         Assert.Equal(OdfConversionMappingStatus.Approximated, mapping.Status);
         Assert.Equal(1, mapping.Count);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+            LossPolicy = OfficeLossPolicy.Fail
         }));
     }
 
@@ -43,7 +43,7 @@ public sealed class WordPageBreakConversionTests {
         var result = source.ConvertToOpenDocumentWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "image-layout" && mapping.Count == 1);
         Assert.Throws<OfficeIMO.OpenDocument.OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(new WordOpenDocumentConversionOptions {
-            LossPolicy = OfficeIMO.OpenDocument.OdfConversionLossPolicy.ThrowOnAnyLoss
+            LossPolicy = OfficeIMO.OfficeLossPolicy.Fail
         }));
     }
 

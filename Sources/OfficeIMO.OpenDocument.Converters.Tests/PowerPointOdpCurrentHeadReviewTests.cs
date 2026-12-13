@@ -610,7 +610,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "text-lists" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -758,7 +758,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == feature &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     private static void AssertPowerPointLoss(PowerPointDocument source, string feature) {
@@ -766,6 +766,6 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == feature &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 }

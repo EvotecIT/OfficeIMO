@@ -24,9 +24,9 @@ public static partial class OfficeWorkflow {
             ExcelOpenDocumentConversionOptions excel = settings.ExcelOpenDocument ?? new();
             PowerPointOpenDocumentConversionOptions powerPoint = settings.PowerPointOpenDocument ?? new();
             if (options.FailOnLoss) {
-                word.LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss;
-                excel.LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss;
-                powerPoint.LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss;
+                word.LossPolicy = OfficeLossPolicy.Fail;
+                excel.LossPolicy = OfficeLossPolicy.Fail;
+                powerPoint.LossPolicy = OfficeLossPolicy.Fail;
             }
             string? sourceExtension = Path.GetExtension(options.SourceName)?.ToLowerInvariant();
             switch (Id) {

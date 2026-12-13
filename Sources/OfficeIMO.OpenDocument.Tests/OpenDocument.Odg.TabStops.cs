@@ -72,7 +72,7 @@ public sealed class OpenDocumentOdgTabStopTests {
         Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Tabs:text:tab-stops" && m.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Equal("A\tB", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
         Assert.Equal(before, document.GetXml("content.xml").ToString());
-        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing().RequireSupported());
         Assert.Throws<ArgumentException>(() => p.TabStops(new[] { new OdfTabStop(OdfLength.Points(40)), new OdfTabStop(OdfLength.Points(40)) }));
         Assert.Equal(before, document.GetXml("content.xml").ToString());
     }
@@ -86,6 +86,6 @@ public sealed class OpenDocumentOdgTabStopTests {
         Assert.Equal("\tA", text.PlainText);
         Assert.DoesNotContain(result.Report.Mappings, m => m.Feature == "shape:XmlSpaces:text:xml-whitespace");
         Assert.False(result.Report.HasSkippedOrUnsupported);
-        document.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        document.Pages[0].ToDrawing().RequireSupported();
     }
 }

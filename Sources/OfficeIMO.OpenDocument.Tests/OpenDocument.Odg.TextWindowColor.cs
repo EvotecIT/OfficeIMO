@@ -24,7 +24,7 @@ public sealed class OpenDocumentOdgTextWindowColorTests {
             var paint = Assert.Single(TextPaint(result.Value));
             Assert.Equal("Window", paint.Value); Assert.Equal("#FF0000", (string?)paint.Attribute("fill"));
             Assert.Null(paint.Attribute("fill-opacity"));
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
             var actual = read.Pages[0].Shapes.Single().Paragraphs.Single().Styles.First().TextProperties!;
             Assert.Equal(policy, (string?)actual.Attribute(OdfNamespaces.Style + "use-window-font-color"));
             Assert.Equal(opacity, (string?)actual.Attribute(OdfNamespaces.LoExt + "opacity"));
@@ -58,8 +58,8 @@ public sealed class OpenDocumentOdgTextWindowColorTests {
             Assert.Equal(color == null ? OfficeColor.FromRgba(255, 0, 0, alpha) : OfficeColor.FromRgba(0, 0, 255, alpha), run.Color);
             AssertLoss(result.Report, "text-window-color", windowColor);
             AssertLoss(result.Report, "text-opacity", windowColor);
-            if (windowColor) Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
-            else read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            if (windowColor) Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
+            else read.Pages[0].ToDrawing().RequireSupported();
             Assert.Equal(before, Parts(read));
         }
     }
@@ -107,8 +107,8 @@ public sealed class OpenDocumentOdgTextWindowColorTests {
                 Assert.Equal("#0000FF", (string?)glyph.Attribute("fill"));
                 Assert.Equal(opacity == "25%" ? OfficeSvgFormatting.FormatNumber(64 / 255D) : "1", (string?)glyph.Attribute("fill-opacity") ?? "1");
             }
-            if (windowColor) Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
-            else read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            if (windowColor) Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
+            else read.Pages[0].ToDrawing().RequireSupported();
             Assert.Equal(before, Parts(read));
         }
     }

@@ -34,7 +34,7 @@ public sealed class OpenDocumentOdgAlignedTabTests {
         using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
         foreach (var read in new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) }) {
             string before = read.GetXml("content.xml").ToString();
-            var result = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            var result = read.Pages[0].ToDrawing().RequireSupported();
             var paragraph = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).Paragraphs[0];
             Assert.Equal(alignment == "center" ? OfficeTextAlignment.Center : alignment == "justify" ? OfficeTextAlignment.Justify : OfficeTextAlignment.Right, paragraph.Alignment);
             Assert.Equal("A\t123,45", string.Concat(paragraph.Runs.Select(r => r.Text)));
@@ -51,7 +51,7 @@ public sealed class OpenDocumentOdgAlignedTabTests {
     public void ParagraphAlignmentMovesCompleteTabbedLinesWhileRetainingFieldSpacingAndPlainLineAlignment(string alignment) {
         static double X(XDocument svg, string text) => double.Parse(Assert.Single(svg.Descendants(), e => e.Name.LocalName == "text" && e.Value == text).Attribute("x")!.Value, System.Globalization.CultureInfo.InvariantCulture);
         var left = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(Document("left", hardBreaks: true).Pages[0].ToDrawing().Value));
-        var aligned = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(Document(alignment, hardBreaks: true).Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value));
+        var aligned = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(Document(alignment, hardBreaks: true).Pages[0].ToDrawing().RequireSupported().Value));
         Assert.True(X(aligned, "123,45") > X(left, "123,45"));
         Assert.InRange(Math.Abs((X(left, "123,45") - X(left, "A")) - (X(aligned, "123,45") - X(aligned, "A"))), 0, .002);
         Assert.True(X(aligned, "Before") > X(left, "Before")); Assert.True(X(aligned, "After") > X(left, "After"));
@@ -68,7 +68,7 @@ public sealed class OpenDocumentOdgAlignedTabTests {
         var result = document.Pages[0].ToDrawing();
         Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":tab-paragraph-alignment", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Equal("A\t123,45", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
-        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported)); Assert.Equal(before, document.GetXml("content.xml").ToString());
+        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing().RequireSupported()); Assert.Equal(before, document.GetXml("content.xml").ToString());
     }
 
     [Theory]
@@ -77,7 +77,7 @@ public sealed class OpenDocumentOdgAlignedTabTests {
     [InlineData("end")]
     [InlineData("justify")]
     public void PositiveFirstLineIndentUsesTheQualifiedTabAlignment(string alignment) {
-        var result = Document(alignment, indent: 25).Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = Document(alignment, indent: 25).Pages[0].ToDrawing().RequireSupported();
         var p = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).Paragraphs[0];
         Assert.Equal(25, p.Indent.FirstLineOffset); Assert.False(result.Report.HasSkippedOrUnsupported);
     }
@@ -91,7 +91,7 @@ public sealed class OpenDocumentOdgAlignedTabTests {
         p.TabStops(new[] { new OdfTabStop(OdfLength.Points(220)) });
         string before = document.GetXml("content.xml").ToString(); var result = document.Pages[0].ToDrawing();
         Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":tab-paragraph-alignment", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing().RequireSupported());
         Assert.Contains("123,45", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText); Assert.Equal(before, document.GetXml("content.xml").ToString());
     }
 

@@ -23,7 +23,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         var expected = transform.TransformPoint(new OfficePoint(130, 40));
         string content = document.GetXml("content.xml").ToString();
         foreach (var read in RoundTrips(document)) {
-            var projected = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            var projected = read.Pages[0].ToDrawing().RequireSupported();
             var frame = Assert.Single(Frames(projected.Value));
             Assert.Equal(expected.X, Center(frame).X, 6); Assert.Equal(expected.Y, Center(frame).Y, 6);
             var directed = line ? OfficeTransform.RotateDegrees(-degrees) : OfficeTransform.Identity;
@@ -56,7 +56,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         Assert.Empty(Frames(projected.Value));
         Assert.Contains(projected.Report.Mappings, m => m.Feature == "shape:Transform boundary:text" && m.Status == OdfConversionMappingStatus.Skipped);
         Assert.Contains("stroke", OfficeDrawingSvgExporter.ToSvg(projected.Value));
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
         Assert.Equal(content, document.GetXml("content.xml").ToString());
     }
 }

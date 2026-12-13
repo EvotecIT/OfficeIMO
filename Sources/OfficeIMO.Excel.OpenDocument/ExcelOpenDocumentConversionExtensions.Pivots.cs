@@ -28,7 +28,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                 if (!SpreadsheetRangeReference.TryParse(address, SpreadsheetAddressDialect.ExcelA1,
                         out SpreadsheetRangeReference? range) || range?.End == null
                     || !range.Start.IsCell || !range.End.IsCell
-                    || range.End.Row > options.MaximumRows || range.End.Column > options.MaximumColumns) continue;
+                    || range.End.Row > options.MaxRows || range.End.Column > options.MaxColumns) continue;
                 if (!neededRanges.TryGetValue(sourceSheetName, out List<SpreadsheetRangeReference>? ranges)) {
                     ranges = new List<SpreadsheetRangeReference>();
                     neededRanges.Add(sourceSheetName, ranges);
@@ -123,8 +123,8 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                 out SpreadsheetRangeReference? destination)
             || !source!.IsRange || !destination!.IsRange || !source.Start.IsCell || !source.End!.IsCell
             || !destination.Start.IsCell || !destination.End!.IsCell
-            || source.End.Row > options.MaximumRows || source.End.Column > options.MaximumColumns
-            || destination.End.Row > options.MaximumRows || destination.End.Column > options.MaximumColumns
+            || source.End.Row > options.MaxRows || source.End.Column > options.MaxColumns
+            || destination.End.Row > options.MaxRows || destination.End.Column > options.MaxColumns
             || source.End.Row < source.Start.Row || source.End.Column < source.Start.Column
             || destination.End.Row < destination.Start.Row || destination.End.Column < destination.Start.Column) return false;
         ExcelWorksheetInfo? sourceSheet = snapshot.Worksheets.FirstOrDefault(item =>
@@ -294,8 +294,8 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                 || HasAmbiguousPivotHeaders(rowRuns, sourceBounds, pivot.Fields, pair.Target)) continue;
             long generatedLastRow = destinationRow + 1;
             long generatedLastColumn = destinationColumn + rows.Count + columns.Count + data.Count - 1;
-            if (generatedLastRow > Math.Min(options.MaximumRows, 1_048_576)
-                || generatedLastColumn > Math.Min(options.MaximumColumns, 16_384)
+            if (generatedLastRow > Math.Min(options.MaxRows, 1_048_576)
+                || generatedLastColumn > Math.Min(options.MaxColumns, 16_384)
                 || generatedLastRow > targetBounds.End.Row!.Value
                 || generatedLastColumn > targetBounds.End.Column!.Value
                 || mergeIndexes[pair.Source.Name].Intersects(destinationRow, generatedLastRow,
@@ -409,8 +409,8 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         if (string.IsNullOrEmpty(sourceSheetName) || string.IsNullOrEmpty(targetSheetName)
             || !string.Equals(sourceSheetName, source.End.SheetName, StringComparison.Ordinal)
             || !string.Equals(targetSheetName, target.End.SheetName, StringComparison.Ordinal)
-            || source.End.Row > options.MaximumRows || source.End.Column > options.MaximumColumns
-            || target.End.Row > options.MaximumRows || target.End.Column > options.MaximumColumns
+            || source.End.Row > options.MaxRows || source.End.Column > options.MaxColumns
+            || target.End.Row > options.MaxRows || target.End.Column > options.MaxColumns
             || source.End.Row < source.Start.Row || source.End.Column < source.Start.Column
             || target.End.Row < target.Start.Row || target.End.Column < target.Start.Column) return false;
         sourceRange = SpreadsheetAddressConverter.ToA1((int)source.Start.Row!.Value, source.Start.Column!.Value)

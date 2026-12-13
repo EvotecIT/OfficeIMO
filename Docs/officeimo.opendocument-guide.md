@@ -305,8 +305,8 @@ paragraph.AddText(" of ");
 paragraph.AddField(OdfTextFieldKind.PageCount).NumberFormat = "1";
 document.ClonePage(0, "Review");
 // The shared master displays "Page 1 of 2" and "Page 2 of 2".
-var scene = document.Pages[1].ToDrawing(
-    OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+var scene = document.Pages[1].ToDrawing();
+scene.Report.RequireNoSkippedOrUnsupported();
 ```
 
 Document property fields use the same paragraph API. For example,
@@ -358,12 +358,12 @@ date.DateTimeAdjustmentLexical = "P1D";
 var fieldOptions = new OdfDateTimeFieldProjectionOptions {
     Mode = OdfDateTimeFieldProjectionMode.StoredValues
 };
-var formatted = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported,
+var formatted = page.ToDrawing(OfficeLossPolicy.Report,
     false, CancellationToken.None, fieldOptions); // 2024-03-01
 
 fieldOptions.Mode = OdfDateTimeFieldProjectionMode.RefreshDynamic;
 fieldOptions.RefreshTimestamp = new DateTimeOffset(2024, 3, 1, 13, 7, 9, TimeSpan.Zero);
-var refreshed = document.ToDrawings(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported,
+var refreshed = document.ToDrawings(OfficeLossPolicy.Report,
     false, 1000, CancellationToken.None, fieldOptions);
 ```
 
@@ -909,8 +909,8 @@ OdgShape caption = page.Shapes.AddTextBox(
     OdfRect.FromCentimeters(2, 2, 8, 3), "A caption that needs to fit its frame");
 caption.Paragraphs[0].FontSize = OdfLength.Points(18);
 caption.TextFitMode = OdfTextFitMode.ShrinkToFit;
-OdfConversionResult<OfficeDrawing> projected = page.ToDrawing(
-    OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+OdfConversionResult<OfficeDrawing> projected = page.ToDrawing();
+projected.Report.RequireNoSkippedOrUnsupported(); // Shrinking text is an approximation.
 ```
 
 `TextFitMode` edits the complete native fitting mode: `None`, `Stretch` or `ShrinkToFit`. The nearest graphic style declaring either `draw:fit-to-size` or `style:shrink-to-fit` owns that mode. Setters write both canonical booleans on an isolated style; `null` removes both local declarations and exposes inheritance. ODG/FODG and native ODP/FODP editing retain these modes. Unknown values, legacy fitting tokens and conflicting active declarations remain in XML; the typed getter throws without changing the document.
@@ -921,7 +921,7 @@ Controlled native resaves retain the three canonical fitting modes and the neare
 
 Use `ToDrawing(renderingProfile, lossPolicy)` or `ToDrawings(renderingProfile, lossPolicy)` to supply an `OfficeRenderingProfile` before projection. Its fonts and shaping settings guide fitting and clipping checks and remain on the returned drawings. ODG-to-PDF conversion uses the final `PdfCreateOptions` font selection for those checks.
 
-Fixed text frames and line/connector captions check shared layout and placed glyph, decoration, background and tab-leader paint for clipping with the conversion's current font resources. `text-clipped` reports an unsupported mapping when frame bounds, paragraph margins, padding, tabs or shared layout limits omit content or cut off text paint, including ordinary text without fitting. `ThrowOnSkippedOrUnsupported` rejects that projection. `ReportOnly` retains the supported preview and the original native text; adjust the frame, margins, padding, line spacing or font size and inspect the report before accepting output. A later font-provider replacement can change the measured result.
+Fixed text frames and line/connector captions check shared layout and placed glyph, decoration, background and tab-leader paint for clipping with the conversion's current font resources. `text-clipped` reports an unsupported mapping when frame bounds, paragraph margins, padding, tabs or shared layout limits omit content or cut off text paint, including ordinary text without fitting. `RequireNoSkippedOrUnsupported()` on the report rejects that projection, and so does `OfficeLossPolicy.Fail`, which also rejects every approximated shape. `OfficeLossPolicy.Report` retains the supported preview and the original native text; adjust the frame, margins, padding, line spacing or font size and inspect the report before accepting output. A later font-provider replacement can change the measured result.
 
 PDF clipping checks use the selected conversion metrics. Unembedded standard fonts use Adobe glyph bounds; a reader's substitute can paint outside them. Configure licensed embedded fonts through the PDF adapter's `PdfCreateOptions` when predictable font selection is required. Reader substitution and exact native typography remain outside this qualification.
 
@@ -935,8 +935,9 @@ box.AutoGrowWidth = false;
 box.WrapText = true;
 box.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Top;
 box.TextFitMode = OdfTextFitMode.None;
-OfficeDrawing drawing = page.ToDrawing(
-    OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+OdfConversionResult<OfficeDrawing> grown = page.ToDrawing();
+grown.Report.RequireNoSkippedOrUnsupported();
+OfficeDrawing drawing = grown.Value;
 ```
 
 `AutoGrowHeight` and `AutoGrowWidth` resolve independently through graphic-style inheritance. Setters isolate a shared style; `null` removes the local declaration. Omitted flags remain unspecified because producer defaults differ. Unknown boolean declarations stay in XML, and the typed getter throws without mutation.

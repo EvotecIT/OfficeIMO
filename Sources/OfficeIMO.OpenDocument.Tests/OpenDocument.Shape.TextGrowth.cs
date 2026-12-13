@@ -20,7 +20,7 @@ public sealed class OpenDocumentShapeTextGrowthTests {
         if (flat) document.SaveFlatXml(stream); else document.Save(stream);
         stream.Position = 0; var loaded = flat ? OdgDocument.LoadFlatXml(stream) : OdgDocument.Load(stream);
         string[] before = XmlState(loaded);
-        var result = loaded.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = loaded.Pages[0].ToDrawing().RequireSupported();
         var paint = Paint(result); var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.InRange(paint.Shape.Width, 160, 350); Assert.Equal(60, paint.Shape.Height);
         Assert.Equal(paint.Shape.Width, text.Width); Assert.Equal(paint.Shape.Height, text.Height);
@@ -42,12 +42,12 @@ public sealed class OpenDocumentShapeTextGrowthTests {
         box.TextBoxMinimumWidth = OdfLength.Points(40); box.TextBoxMaximumWidth = OdfLength.Points(160);
         box.TextBoxMinimumHeight = OdfLength.Points(24); box.TextBoxMaximumHeight = OdfLength.Points(400);
         string[] before = XmlState(document);
-        var capped = Paint(page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        var capped = Paint(page.ToDrawing().RequireSupported());
         Assert.Equal(160, capped.Shape.Width); Assert.InRange(capped.Shape.Height, 24.001, 399);
         Assert.Equal(before, XmlState(document));
         box.TextBoxMaximumHeight = OdfLength.Points(24);
         var clipped = page.ToDrawing(); Assert.Equal(24, Paint(clipped).Shape.Height); AssertClipped(clipped.Report);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
     }
 
     [Theory]
@@ -59,7 +59,7 @@ public sealed class OpenDocumentShapeTextGrowthTests {
         box.TextBoxMinimumWidth = OdfLength.Points(40); box.TextBoxMaximumWidth = OdfLength.Points(60);
         string[] before = XmlState(document); var result = page.ToDrawing();
         Assert.Equal(60, Paint(result).Shape.Width); Assert.Equal(24, Paint(result).Shape.Height); AssertClipped(result.Report);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
         Assert.Equal(before, XmlState(document));
     }
 
@@ -73,7 +73,7 @@ public sealed class OpenDocumentShapeTextGrowthTests {
         connector.AttachStart(box.AddGluePoint(OdgGluePointAlignment.Right)); connector.AttachEnd(target.AddGluePoint(OdgGluePointAlignment.Left));
         string[] before = XmlState(document); double[] widths = new double[2];
         foreach (bool wide in new[] { false, true }) {
-            var result = page.ToDrawing(OdfTextFittingTestFonts.Profile(wide), OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            var result = page.ToDrawing(OdfTextFittingTestFonts.Profile(wide), OfficeLossPolicy.Report).RequireSupported();
             var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()); widths[wide ? 1 : 0] = text.Width;
             var line = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>(), s => s.Shape.Kind == OfficeShapeKind.Line);
             Assert.InRange(Math.Abs(line.X + line.Shape.Points[0].X - (20 + text.Width)), 0, .001);
@@ -86,7 +86,7 @@ public sealed class OpenDocumentShapeTextGrowthTests {
         var document = Create("Body", height: 24); var box = document.Pages[0].Shapes[0];
         box.AutoGrowWidth = true; box.AutoGrowHeight = true;
         box.TextBoxMinimumWidth = OdfLength.Points(0); box.TextBoxMinimumHeight = OdfLength.Points(0);
-        var result = document.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = document.Pages[0].ToDrawing().RequireSupported();
         Assert.InRange(Paint(result).Shape.Width, 1, 39.999); Assert.InRange(Paint(result).Shape.Height, 1, 23.999);
     }
 
@@ -96,7 +96,7 @@ public sealed class OpenDocumentShapeTextGrowthTests {
         box.AutoGrowWidth = true; box.WrapText = false;
         box.Paragraphs[0].TextAlign = "right"; box.Paragraphs[0].Underline = true;
         string[] before = XmlState(document);
-        var result = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = page.ToDrawing().RequireSupported();
         Assert.False(result.Report.HasSkippedOrUnsupported); Assert.True(Paint(result).Shape.Width > 40);
         Assert.Contains("Alpha beta gamma delta END", OfficeDrawingSvgExporter.ToSvg(result.Value));
         Assert.Equal(before, XmlState(document));

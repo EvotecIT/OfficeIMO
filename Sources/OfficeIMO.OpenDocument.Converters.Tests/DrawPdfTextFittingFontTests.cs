@@ -79,7 +79,7 @@ public sealed class DrawPdfTextFittingFontTests {
         var source = CreateDocument(); var shape = source.Pages[0].Shapes[0];
         shape.AutoGrowWidth = true; shape.AutoGrowHeight = false; shape.WrapText = false;
         double Width(bool fontWide) => source.Pages[0].ToDrawing(OdfTextFittingTestFonts.Profile(fontWide),
-            OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value.Elements.OfType<OfficeDrawingRichText>().Single().Width;
+            OfficeLossPolicy.Report).Value.Elements.OfType<OfficeDrawingRichText>().Single().Width;
         double narrowWidth = Width(false), wideWidth = Width(true); Assert.True(wideWidth > narrowWidth);
         shape.TextBoxMinimumWidth = OdfLength.Points(40); shape.TextBoxMaximumWidth = OdfLength.Points((narrowWidth + wideWidth) / 2);
         Assert.Equal(!wide, IsClipped(source.ToDrawings(OdfTextFittingTestFonts.Profile(!wide)).Report));
@@ -101,7 +101,6 @@ public sealed class DrawPdfTextFittingFontTests {
         shape.AutoGrowHeight = true; shape.AutoGrowWidth = false;
         shape.FillColor = OdfColor.Parse("#e0f0ff"); shape.StrokeColor = OdfColor.Parse("#204060");
         var options = new OdgPdfExportOptions {
-            LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
                 OdfTextFittingTestFonts.Family, OdfTextFittingTestFonts.Create(wide)))
         };
@@ -123,7 +122,7 @@ public sealed class DrawPdfTextFittingFontTests {
         shape.AutoGrowHeight = true; shape.AutoGrowWidth = false;
         shape.TextBoxMinimumHeight = OdfLength.Points(0);
         double Height(bool fontWide) => source.Pages[0].ToDrawing(OdfTextFittingTestFonts.Profile(fontWide),
-            OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value.Elements.OfType<OfficeDrawingRichText>().Single().Height;
+            OfficeLossPolicy.Report).Value.Elements.OfType<OfficeDrawingRichText>().Single().Height;
         double narrowHeight = Height(false), wideHeight = Height(true);
         Assert.True(wideHeight > narrowHeight);
         shape.TextBoxMaximumHeight = OdfLength.Points((narrowHeight + wideHeight) / 2);

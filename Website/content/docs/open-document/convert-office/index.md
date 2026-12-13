@@ -100,7 +100,7 @@ using OfficeIMO.OpenDocument;
 
 using (ExcelDocument workbook = ExcelDocument.Load("report.xlsx")) {
     OfficeConversionReport report = workbook.SaveAsOpenDocument("report.ods", new ExcelOpenDocumentConversionOptions {
-        LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
+        LossPolicy = OfficeLossPolicy.Fail
     });
     Console.WriteLine($"{report.Diagnostics.Count} diagnostics");
 }
@@ -176,7 +176,7 @@ using OfficeIMO.OpenDocument;
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenDocument;
 
-var options = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss };
+var options = new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail };
 
 using OdtDocument source = OdtDocument.Load("contract.odt");
 try {

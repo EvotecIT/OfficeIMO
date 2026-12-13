@@ -26,7 +26,7 @@ public sealed class OpenDocumentOdgLineLeaderTests {
             foreach (var reopened in new[] { owner, OdgDocument.Load(package), OdgDocument.LoadFlatXml(flat) }) {
                 string before = reopened.GetXml("content.xml").ToString();
                 foreach (var reopenedPage in reopened.Pages) {
-                    var result = reopenedPage.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+                    var result = reopenedPage.ToDrawing().RequireSupported();
                     var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
                     var leader = text.Paragraphs[0].TabStops!.Stops[0].LineLeader!;
                     Assert.Equal(expected, leader.Style); Assert.True(leader.DoubleLine);
@@ -94,6 +94,6 @@ public sealed class OpenDocumentOdgLineLeaderTests {
         var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Equal(100, text.Paragraphs[0].TabStops!.Stops[0].Position); Assert.Null(text.Paragraphs[0].TabStops!.Stops[0].LineLeader);
         Assert.Equal(before, document.GetXml("content.xml").ToString());
-        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing().RequireSupported());
     }
 }

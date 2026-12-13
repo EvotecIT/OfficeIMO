@@ -59,7 +59,7 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
         paragraph.TabStops(new[] { stop });
         var reopened = OdgDocument.Load(new MemoryStream(source.ToBytes()));
         string[] before = Parts(reopened);
-        var result = reopened.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        var result = reopened.Pages[0].ToDrawing().RequireSupported();
         var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
         var projected = text.Paragraphs[0].TabStops!.Stops[0];
         Assert.Equal(OfficeLength.Emus(1), textual ? projected.LeaderStyle!.FontSize : projected.LineLeader!.Width);
@@ -76,7 +76,7 @@ public sealed class OpenDocumentOdgStyledLeaderTests {
         var first = p.AddRun("A\t"); first.FontSize = OdfLength.Points(24); first.Bold = true; first.Color = OdfColor.Parse("#008800"); first.TextOpacity = .5;
         var second = p.AddRun("B\tC"); second.FontSize = OdfLength.Points(12); second.Color = OdfColor.Parse("#008800"); second.TextOpacity = .25;
         p.TabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLeader(".").WithLeaderTextStyle(style), new OdfTabStop(OdfLength.Points(200)).WithLeader(".").WithLeaderTextStyle(style) });
-        string[] before = Parts(doc); var result = doc.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+        string[] before = Parts(doc); var result = doc.Pages[0].ToDrawing().RequireSupported();
         var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(result.Value));
         var glyphs = svg.Descendants().Where(e => e.Name.LocalName == "text" && e.Value.Length > 0 && e.Value.All(c => c == '.')).ToArray();
         Assert.Equal(2, glyphs.Length); Assert.Equal(new[] { "24", "12" }, glyphs.Select(e => (string?)e.Attribute("font-size")));

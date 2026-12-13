@@ -15,7 +15,6 @@ OfficeIMO.DocBook.DocBookConversionOptions
 OfficeIMO.Excel.Html.ExcelHtmlExportOptions
 OfficeIMO.Excel.Html.HtmlExcelExportOptions
 OfficeIMO.Excel.IWork.NumbersExcelExportOptions
-OfficeIMO.Excel.OpenDocument.ExcelOpenDocumentConversionOptions
 OfficeIMO.Html.HtmlRenderOptions
 OfficeIMO.Html.HtmlRtfExportOptions
 OfficeIMO.Html.RtfHtmlExportOptions
@@ -38,7 +37,6 @@ OfficeIMO.Opml.OpmlConversionOptions
 OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions
 OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions
 OfficeIMO.PowerPoint.IWork.KeynotePowerPointExportOptions
-OfficeIMO.PowerPoint.OpenDocument.PowerPointOpenDocumentConversionOptions
 OfficeIMO.Project.ProjectSaveOptions
 OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions
 OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions
@@ -48,7 +46,6 @@ OfficeIMO.Word.Html.WordHtmlExportOptions
 OfficeIMO.Word.IWork.PagesWordExportOptions
 OfficeIMO.Word.Markdown.MarkdownWordExportOptions
 OfficeIMO.Word.Markdown.WordMarkdownExportOptions
-OfficeIMO.Word.OpenDocument.WordOpenDocumentConversionOptions
 OfficeIMO.Word.Rtf.RtfWordExportOptions
 OfficeIMO.Word.Rtf.WordRtfExportOptions
 OfficeIMO.Workflows.BookOnixExportOptions

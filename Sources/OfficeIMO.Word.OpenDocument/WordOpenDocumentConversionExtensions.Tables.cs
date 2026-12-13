@@ -112,12 +112,8 @@ public static partial class WordOpenDocumentConversionExtensions {
     // Work from physical XML runs, before any logical-row enumeration, image
     // inspection or target allocation. Nested tables multiply with their parent cells.
     private static void ValidateOdtTableExpansion(OdtDocument source, WordOpenDocumentConversionOptions options) {
-        if (options.MaxTableRows < 1 || options.MaxTableColumns < 1 ||
-            options.MaxConvertedTableCells < 1 || options.MaxConvertedTableTextCharacters < 1 || options.MaxTableDepth < 1) {
-            throw new ArgumentOutOfRangeException(nameof(options), "Table expansion limits must be positive.");
-        }
-        long remaining = options.MaxConvertedTableCells;
-        long remainingCharacters = options.MaxConvertedTableTextCharacters;
+        long remaining = options.MaxTableCells;
+        long remainingCharacters = options.MaxTableTextCharacters;
         foreach (OdtContentBlock block in source.ContentBlocks) {
             if (block.Table != null) Inspect(block.Table.Element, 1, 1);
         }
@@ -139,7 +135,7 @@ public static partial class WordOpenDocumentConversionExtensions {
             }
             rows = Math.Max(1, rows);
             long perCopy = rows * columns;
-            if (copies > remaining / perCopy) throw new InvalidDataException("ODT tables exceed MaxConvertedTableCells.");
+            if (copies > remaining / perCopy) throw new InvalidDataException("ODT tables exceed MaxTableCells.");
             remaining -= copies * perCopy;
             foreach (XElement row in OdfTableRowElements.Enumerate(table)) foreach (XElement cell in Cells(row)) {
                 long rowRepeats = OdsRepeatModel.Read(row, OdfNamespaces.Table + "number-rows-repeated");
@@ -150,14 +146,14 @@ public static partial class WordOpenDocumentConversionExtensions {
                     element.Ancestors(OdfNamespaces.Table + "table").FirstOrDefault() == table)) {
                     int characters = new OdtParagraph(source, paragraph).Text.Length;
                     if (characters != 0 && occurrences > remainingCharacters / characters) {
-                        throw new InvalidDataException("ODT table text exceeds MaxConvertedTableTextCharacters.");
+                        throw new InvalidDataException("ODT table text exceeds MaxTableTextCharacters.");
                     }
                     remainingCharacters -= occurrences * characters;
                 }
                 foreach (XElement nested in cell.Descendants(OdfNamespaces.Table + "table")
                     .Where(candidate => candidate.Ancestors(OdfNamespaces.Table + "table").FirstOrDefault() == table)) {
                     // A nested table allocates at least one cell per copy.
-                    if (copies > remaining / rowRepeats / cellRepeats) throw new InvalidDataException("ODT tables exceed MaxConvertedTableCells.");
+                    if (copies > remaining / rowRepeats / cellRepeats) throw new InvalidDataException("ODT tables exceed MaxTableCells.");
                     Inspect(nested, copies * rowRepeats * cellRepeats, depth + 1);
                 }
             }

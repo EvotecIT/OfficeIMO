@@ -67,7 +67,7 @@ public sealed class DrawPdfConversionTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => source.ToPdf(new() { LossPolicy = (OfficeLossPolicy)42 }, out _));
         using var canceled = new CancellationTokenSource(); canceled.Cancel();
         Assert.Throws<OperationCanceledException>(() => source.ToPdf(null, out _, canceled.Token));
-        Assert.Throws<OperationCanceledException>(() => source.Pages[0].ToDrawing(OdfConversionLossPolicy.ReportOnly, true, canceled.Token));
+        Assert.Throws<OperationCanceledException>(() => source.Pages[0].ToDrawing(OfficeLossPolicy.Report, true, canceled.Token));
     }
 
     [Fact]

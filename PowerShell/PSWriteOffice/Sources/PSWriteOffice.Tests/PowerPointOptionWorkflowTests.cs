@@ -1,3 +1,4 @@
+using OfficeIMO;
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
 using OfficeIMO.PowerPoint;
@@ -42,7 +43,7 @@ public sealed partial class PowerPointOptionWorkflowTests {
             Assert.Equal(included, options.IncludeSpeakerNotes);
             Assert.Equal(included, options.IncludeBasicFormatting);
             Assert.Equal(arguments.Contains("ThrowOnSkippedOrUnsupported", StringComparison.Ordinal)
-                ? OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported : OdfConversionLossPolicy.ReportOnly, options.LossPolicy);
+                ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report, options.LossPolicy);
         } else if (format == "Html") {
             var options = Assert.IsType<PowerPointHtmlExportOptions>(value);
             Assert.Equal(included, options.IncludeNotes);

@@ -202,14 +202,14 @@ public sealed class ConversionPairRoutesTests {
     [Fact]
     public void RouteSnapshotsPreserveLossThresholdsWithoutSharingMutableLoadLimits() {
         var original = new OfficeWorkflowRouteOptions {
-            WordOpenDocument = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported },
+            WordOpenDocument = new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail },
             RtfLoad = new RtfLoadOptions(),
             AsciiDocLoad = new AsciiDocParseOptions { MaxTableCellCount = 11 }
         };
         OfficeWorkflowRouteOptions odf = original.ForRoute("docx-odt");
-        Assert.Equal(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported, odf.WordOpenDocument!.LossPolicy);
-        original.WordOpenDocument.LossPolicy = OdfConversionLossPolicy.ReportOnly;
-        Assert.Equal(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported, odf.WordOpenDocument.LossPolicy);
+        Assert.Equal(OfficeLossPolicy.Fail, odf.WordOpenDocument!.LossPolicy);
+        original.WordOpenDocument.LossPolicy = OfficeLossPolicy.Report;
+        Assert.Equal(OfficeLossPolicy.Fail, odf.WordOpenDocument.LossPolicy);
         OfficeWorkflowRouteOptions rtf = original.ForRoute("rtf-markdown");
         original.RtfLoad.Limits.MaxDepth = 3;
         Assert.NotEqual(3, rtf.RtfLoad!.Limits.MaxDepth);

@@ -24,46 +24,48 @@ public static partial class WordOpenDocumentConversionExtensions {
     /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
     public static Task<OfficeConversionResult<OdtDocument>> ToOpenDocumentAsync(this WordDocument source, WordOpenDocumentConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
-        return OfficeConversionOutput.RunAsync(() => (source.ToOpenDocument(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
+        WordOpenDocumentConversionOptions effective = WordOpenDocumentConversionOptions.CreateEffective(options);
+        return OfficeConversionOutput.RunAsync(() => (source.ToOpenDocument(effective, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
     }
 
     /// <summary>Writes the converted output to a path and returns the conversion report.</summary>
     public static OfficeConversionReport SaveAsOpenDocument(this WordDocument source, string path, WordOpenDocumentConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
-        using OdtDocument value = source.ToOpenDocument(options, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, value.ToBytes());
+        WordOpenDocumentConversionOptions effective = WordOpenDocumentConversionOptions.CreateEffective(options);
+        using OdtDocument value = source.ToOpenDocument(effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.Save(report, path, value.ToBytes(), effective, cancellationToken);
     }
 
     /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
     public static OfficeConversionReport SaveAsOpenDocument(this WordDocument source, Stream stream, WordOpenDocumentConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
-        using OdtDocument value = source.ToOpenDocument(options, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, value.ToBytes());
+        WordOpenDocumentConversionOptions effective = WordOpenDocumentConversionOptions.CreateEffective(options);
+        using OdtDocument value = source.ToOpenDocument(effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, value.ToBytes(), effective, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the converted output to a path and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsOpenDocumentAsync(this WordDocument source, string path, WordOpenDocumentConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
+        WordOpenDocumentConversionOptions effective = WordOpenDocumentConversionOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
-            using OdtDocument value = source.ToOpenDocument(options, out OfficeConversionReport converted, cancellationToken);
+            using OdtDocument value = source.ToOpenDocument(effective, out OfficeConversionReport converted, cancellationToken);
             return (value.ToBytes(), converted);
         }, cancellationToken).ConfigureAwait(false);
-        return await OfficeConversionOutput.SaveAsync(report, path, bytes, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes the converted output to a caller-owned stream and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsOpenDocumentAsync(this WordDocument source, Stream stream, WordOpenDocumentConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
+        WordOpenDocumentConversionOptions effective = WordOpenDocumentConversionOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
-            using OdtDocument value = source.ToOpenDocument(options, out OfficeConversionReport converted, cancellationToken);
+            using OdtDocument value = source.ToOpenDocument(effective, out OfficeConversionReport converted, cancellationToken);
             return (value.ToBytes(), converted);
         }, cancellationToken).ConfigureAwait(false);
-        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Converts an ODT text document to an in-memory Word document; the LossPolicy option rejects loss.</summary>
@@ -85,45 +87,47 @@ public static partial class WordOpenDocumentConversionExtensions {
     /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
     public static Task<OfficeConversionResult<WordDocument>> ToWordAsync(this OdtDocument source, WordOpenDocumentConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
-        return OfficeConversionOutput.RunAsync(() => (source.ToWord(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
+        WordOpenDocumentConversionOptions effective = WordOpenDocumentConversionOptions.CreateEffective(options);
+        return OfficeConversionOutput.RunAsync(() => (source.ToWord(effective, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
     }
 
     /// <summary>Writes the converted output to a path and returns the conversion report.</summary>
     public static OfficeConversionReport SaveAsWord(this OdtDocument source, string path, WordOpenDocumentConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
-        using WordDocument value = source.ToWord(options, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, value.ToBytes());
+        WordOpenDocumentConversionOptions effective = WordOpenDocumentConversionOptions.CreateEffective(options);
+        using WordDocument value = source.ToWord(effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.Save(report, path, value.ToBytes(), effective, cancellationToken);
     }
 
     /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
     public static OfficeConversionReport SaveAsWord(this OdtDocument source, Stream stream, WordOpenDocumentConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
-        using WordDocument value = source.ToWord(options, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, value.ToBytes());
+        WordOpenDocumentConversionOptions effective = WordOpenDocumentConversionOptions.CreateEffective(options);
+        using WordDocument value = source.ToWord(effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, value.ToBytes(), effective, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the converted output to a path and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsWordAsync(this OdtDocument source, string path, WordOpenDocumentConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
+        WordOpenDocumentConversionOptions effective = WordOpenDocumentConversionOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
-            using WordDocument value = source.ToWord(options, out OfficeConversionReport converted, cancellationToken);
+            using WordDocument value = source.ToWord(effective, out OfficeConversionReport converted, cancellationToken);
             return (value.ToBytes(), converted);
         }, cancellationToken).ConfigureAwait(false);
-        return await OfficeConversionOutput.SaveAsync(report, path, bytes, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes the converted output to a caller-owned stream and returns the conversion report.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsWordAsync(this OdtDocument source, Stream stream, WordOpenDocumentConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = options?.Clone();
+        WordOpenDocumentConversionOptions effective = WordOpenDocumentConversionOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
-            using WordDocument value = source.ToWord(options, out OfficeConversionReport converted, cancellationToken);
+            using WordDocument value = source.ToWord(effective, out OfficeConversionReport converted, cancellationToken);
             return (value.ToBytes(), converted);
         }, cancellationToken).ConfigureAwait(false);
-        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 }

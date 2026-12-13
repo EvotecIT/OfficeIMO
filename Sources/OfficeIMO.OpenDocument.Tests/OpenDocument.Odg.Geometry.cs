@@ -17,7 +17,7 @@ public class OpenDocumentOdgGeometryTests {
         var shape = kind == "path" ? page.Shapes.AddPath(bounds, box, "M0 0L11 0 11 11 0 11Z") :
             kind == "polygon" ? page.Shapes.AddPolygon(bounds, box, points) : page.Shapes.AddPolyline(bounds, box, points);
         foreach (var read in new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())) }) {
-            var projected = Assert.Single(read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value.Elements.OfType<OfficeDrawingShape>()).Shape;
+            var projected = Assert.Single(read.Pages[0].ToDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingShape>()).Shape;
             Assert.Equal(new OfficePoint(100, 100), projected.PathCommands[2].Point);
             Assert.Equal(100, projected.Width); Assert.Equal(100, projected.Height);
         }
@@ -84,7 +84,7 @@ public class OpenDocumentOdgGeometryTests {
         Assert.Equal(6, document.Pages.Count);
         foreach (OdgPage page in document.Pages) {
             OdgShape shape = Assert.Single(page.Shapes);
-            var result = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            var result = page.ToDrawing().RequireSupported();
             Assert.Single(result.Value.Elements.OfType<OfficeDrawingEffectGroup>());
             Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "page-style");
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "hairline-stroke");
@@ -134,7 +134,7 @@ public class OpenDocumentOdgGeometryTests {
         polygon.Points(Enumerable.Reverse(points));
         var read = OdgDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(Enumerable.Reverse(points), read.Pages[0].Shapes[0].Points);
-        var geometry = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value.Elements.OfType<OfficeDrawingShape>().ToList();
+        var geometry = read.Pages[0].ToDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingShape>().ToList();
         Assert.Equal(2, geometry.Count);
         Assert.Equal(OfficePathCommandKind.Close, geometry[0].Shape.PathCommands.Last().Kind);
         Assert.Equal(OfficePathCommandKind.LineTo, geometry[1].Shape.PathCommands.Last().Kind);
@@ -173,6 +173,6 @@ public class OpenDocumentOdgGeometryTests {
         Assert.Throws<ArgumentException>(() => shape.ViewBox = default);
         Assert.Single(page.Shapes);
         shape.Element.SetAttributeValue(OdfNamespaces.Svg + "d", "invalid");
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
     }
 }
