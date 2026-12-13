@@ -73,16 +73,26 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Each event procedure must match a designer or control binding.");
         }
 
+        internal static void ValidateStoredEvents(AccessDesigner host, AccessDesignerNode node, HashSet<string>? handlers) {
+            // The decoder requires a unique label Click marker and its matching action payload.
+            bool embedded = node.EventBindings.Any(e => e.Kind == AccessEventKind.Click && e.EmbeddedMacro != null);
+            if (!embedded && node.Properties.Any(p => p.NativeCode == 491))
+                throw new NotSupportedException("The designer has an unverified embedded action payload.");
+            ValidateEvents(host, node, true, handlers, embedded);
+        }
+
         private static void ValidateEvents(AccessDesigner host, AccessDesignerNode node, bool allowBindings,
-            HashSet<string>? handlers) {
+            HashSet<string>? handlers, bool embeddedClick = false) {
             var events = node.Properties.Where(p => AccessNativeDesigner.IsEventCode(p.NativeCode)).ToArray();
             if (events.Length != 0) {
                 if (!allowBindings || events.Length != events.Select(p => p.NativeCode).Distinct().Count())
                     throw new NotSupportedException("Designer events can change the layout.");
                 foreach (var binding in events) {
                     if (binding.NativeId != AccessNativeDesigner.PropertyId(node.NativeKind, binding.NativeCode) ||
+                        node.Properties.Any(p => p.NativeId == binding.NativeId && p.NativeCode != binding.NativeCode) ||
                         binding.NativeType != 12 || binding.NativeDefaultWidth != 4 || binding.Value is not string name)
                         throw new NotSupportedException("Unqualified designer event property.");
+                    if (embeddedClick && binding.NativeCode == 126) continue;
                     if (name.Equals("[Event Procedure]", StringComparison.OrdinalIgnoreCase)) {
                         if (handlers == null || !handlers.Remove(AccessNativeDesigner.LayoutProcedure(node, binding.NativeCode)))
                             throw new NotSupportedException("The event binding requires a matching private procedure.");

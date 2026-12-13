@@ -112,6 +112,10 @@ namespace OfficeIMO.Access {
         public AccessFormatProfile? Profile { get; set; }
         /// <summary>Allows a save that reports conversion loss. Unsupported codecs remain blocked either way. Default: false.</summary>
         public bool AllowLoss { get; set; }
+        /// <summary>Require recognized form, report and control events to resolve before writing. Default is false.</summary>
+        /// <remarks>Checks decoded named and embedded macros and supported private procedure declarations.
+        /// Opaque designers, pending deltas and unverified expressions block this check. No code is run.</remarks>
+        public bool RequireResolvedDesignerEvents { get; set; }
         /// <summary>Existing-file policy for a qualified writer.</summary>
         public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
         internal void Validate() {

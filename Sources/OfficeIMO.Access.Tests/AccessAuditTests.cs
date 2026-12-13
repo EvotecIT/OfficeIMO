@@ -24,12 +24,21 @@ namespace OfficeIMO.Access.Tests {
                 buffer.Position = 0;
                 return AccessDocument.Load(buffer);
             }
+            var strict = new AccessSaveOptions { RequireResolvedDesignerEvents = true };
+            Assert.Equal(AccessOperationStatus.Supported, app.AssessSave(strict).Status);
             using var before = Reopen();
             var original = AccessAudit.Inspect(before);
             Assert.Equal(2, original.References.Count(r => r.Kind == "event-binding" && r.Status == "resolved" &&
                 r.TargetKind == "vba-module" && r.TargetName == "Form_Inventory"));
             form.CodeBehind("Private Sub Form_Open(Cancel As Long)\r\n    ' Internal note\r\nEnd Sub\r\n");
+            using var destination = new MemoryStream(new byte[] { 1, 2, 3 });
+            var failure = Assert.Throws<AccessOperationNotSupportedException>(() => app.Save(destination, strict));
+            var issue = Assert.Single(failure.Report.Diagnostics);
+            Assert.Equal("access.events.unresolved", issue.Code);
+            Assert.Equal(form.Id, issue.ObjectId);
+            Assert.Equal(new byte[] { 1, 2, 3 }, destination.ToArray());
             using var after = Reopen();
+            Assert.Equal(AccessOperationStatus.Unsupported, after.AssessSave(strict).Status);
             var current = AccessAudit.Inspect(after);
             Assert.False(after.IsModified);
             Assert.Empty(after.ChangeJournal);
@@ -43,6 +52,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(2, changes.AddedReferences.Count(r => r.Kind == "event-binding" && r.Status == "unresolved" && r.TargetName == null));
 
             form.CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\n    Dim localValue As Long\r\nEnd Sub\r\n");
+            Assert.Equal(AccessOperationStatus.Unsupported, app.AssessSave(strict).Status);
             var limited = AccessAudit.Inspect(app);
             Assert.Equal(2, limited.Objects.Single(o => o.Name == "Inventory" && o.Kind == "form").Properties.Count(p => p.Value == "unverified"));
             Assert.Contains(limited.References, r => r.Kind == "event-binding" && r.Status == "resolved" && r.TargetName == "Report_Listing");

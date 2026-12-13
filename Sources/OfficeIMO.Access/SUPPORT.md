@@ -361,6 +361,18 @@ Run `Test-ReportPdfComparison.ps1` from the Access verification project with `-R
 | Embedded Click | `SetClickMacro` sets 1 to 32 actions from the standalone action profile on a named ACE 14 expanded form label. Unknown embedded payloads block the edit. The designer verification compares Access exports before and after a design save. |
 | Unqualified | General schema edits, other compact designer layouts, nonempty designer deltas beyond the qualified caption and print edits, other control/event layouts, other embedded actions, signed/protected edits, signature validation and other native generations |
 
+### Designer event checks
+
+`AccessSaveOptions.RequireResolvedDesignerEvents` defaults to `false` so an ordinary save can preserve opaque application content. When enabled, `AssessSave` and `Save` check the current bindings before writing a file or stream, including when copying an unchanged file. `AllowLoss` cannot override a failed check. The check accepts decoded non-startup named macros, decoded embedded label Click actions and matching private procedures in the attached class under the [handler rules](#event-procedures-retained-by-layout-edits). Unbound procedures are allowed.
+
+| Diagnostic | Meaning |
+| --- | --- |
+| `access.events.incomplete-catalog` | Load all tables with application decoding enabled. |
+| `access.events.unverified-designer` | A form or report has no decoded definition or has a pending incremental change. Fully decoded additive changes are checked with the base designer. |
+| `access.events.unresolved` | A recognized event has inconsistent native records, an opaque expression or an unverified target. |
+
+The last two diagnostics identify the designer by `ObjectId`. Use `AccessAudit.Inspect` to examine individual references. This check covers recognized designer event slots only. It does not compile code, resolve external libraries, run actions, validate data macros or establish the behavior of unknown native properties.
+
 ### Event procedures retained by layout edits
 
 `BindMacro` accepts an attached, decoded, non-startup standalone macro from the same document. Simple names use ASCII letters, digits and underscores. `Dependencies` exposes each simple event name as an `event-macro` reference and resolves the target identity when qualified. The audit identifies the macro at the event member and leaves expressions and missing targets unresolved. It checks procedure bindings against the designer class separately. DAO extraction of synthetic Jet 4 and ACE 12 files showed that binding a label Click and a report Open changed only their two designer Blobs. Clearing the bindings restored all 12 nonempty streams per format.

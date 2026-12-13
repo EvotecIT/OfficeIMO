@@ -702,6 +702,33 @@ namespace OfficeIMO.Access.Tests {
             Assert.False(document.IsModified);
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void CheckedSaveRequiresTheCurrentMacroTargetAndCompleteCatalog(AccessFileFormat format) {
+            var strict = new AccessSaveOptions { RequireResolvedDesignerEvents = true, AllowLoss = true };
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            using var app = model.BuildApplication();
+            var review = app.Macros.Add("Review", AccessMacroAction.StopMacro);
+            var form = app.Forms.Add("Editor", new AccessDesign("Items").Label("Title", "Items", 0, 0, 1200, 360));
+            form.SetEventBinding(AccessEventKind.Click, "Missing", "Title");
+            var issue = Assert.Single(app.AssessSave(strict).Diagnostics);
+            Assert.Equal("access.events.unresolved", issue.Code);
+            Assert.Equal(form.Id, issue.ObjectId);
+            using (app.BeginUpdate()) form.BindMacro(AccessEventKind.Click, review, "Title");
+            Assert.Equal(AccessOperationStatus.Unsupported, app.AssessSave(strict).Status);
+            form.BindMacro(AccessEventKind.Click, review, "Title");
+            using var stream = new MemoryStream();
+            app.Save(stream, strict);
+            stream.Position = 0;
+            using var partial = AccessDocument.Load(stream, new AccessLoadOptions { DecodeApplicationObjects = false });
+            Assert.Equal("access.events.incomplete-catalog", Assert.Single(partial.AssessSave(strict).Diagnostics).Code);
+            Assert.Equal(AccessOperationStatus.Supported, partial.AssessSave().Status);
+            stream.Position = 0;
+            using var complete = AccessDocument.Load(stream);
+            Assert.Equal(AccessOperationStatus.Supported, complete.AssessSave(strict).Status);
+        }
+
         [Fact]
         public void ClickMacroCanBeClearedRecreatedAndRolledBackWithoutChangingOtherControls() {
             using var document = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
@@ -776,6 +803,8 @@ namespace OfficeIMO.Access.Tests {
             var title = Title(form);
             if (variant == "orphan") Assert.Empty(title.EventBindings);
             else Assert.Null(Assert.Single(title.EventBindings).EmbeddedMacro);
+            var strict = new AccessSaveOptions { RequireResolvedDesignerEvents = true };
+            Assert.Contains(document.AssessSave(strict).Diagnostics, d => d.Code == "access.events.unresolved" && d.ObjectId == form.Id);
             var audit = AccessAudit.Inspect(document);
             var reference = Assert.Single(audit.References, r => r.SourceName == form.Name && r.TargetKind == "embedded-macro");
             Assert.Equal("unresolved", reference.Status);
@@ -1884,6 +1913,8 @@ namespace OfficeIMO.Access.Tests {
             byte[] bytes = File.ReadAllBytes(Fixture("Application/objects-jet4.mdb"));
             using var source = AccessDocument.Load(new MemoryStream(bytes));
             var delta = source.Forms["FixtureForm"].Streams.Single(s => s.Path.EndsWith("/BlobDelta", StringComparison.Ordinal));
+            var strict = new AccessSaveOptions { RequireResolvedDesignerEvents = true };
+            Assert.Equal(AccessOperationStatus.Supported, source.AssessSave(strict).Status);
             // The Jet file retains a previous copy of the same mini sector.
             // Change both copies and confirm which bytes the active stream exposes.
             var expected = delta.Payload.GetBytes();
@@ -1898,10 +1929,13 @@ namespace OfficeIMO.Access.Tests {
             var form = document.Forms["FixtureForm"];
             Assert.Equal(expected, form.Streams.Single(s => s.Path == delta.Path).Payload.GetBytes());
             Assert.Null(form.Definition);
+            Assert.Contains(document.AssessSave(strict).Diagnostics,
+                d => d.Code == "access.events.unverified-designer" && d.ObjectId == form.Id);
             Assert.Throws<NotSupportedException>(() => form.SetCaption("Unresolved"));
             Assert.Throws<NotSupportedException>(() => form.SetWidth(4100));
             Assert.Throws<NotSupportedException>(() => form.SetSectionHeight(AccessSection.Detail, 500));
-            var report = document.AssessSave("copy.accdb");
+            var report = document.AssessSave("copy.accdb", strict);
+            Assert.Contains(report.Diagnostics, d => d.Code == "access.events.unverified-designer" && d.ObjectId == form.Id);
             Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.opaque-designer" && d.ObjectId == form.Id);
             Assert.Single(report.Diagnostics, d => d.Code == "access.conversion.blocked.section-auto-height" && d.ObjectId == form.Id);
             Assert.DoesNotContain(report.Diagnostics, d => d.Code == "access.conversion.blocked.designer-delta" && d.ObjectId == form.Id);

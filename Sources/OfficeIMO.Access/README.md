@@ -255,7 +255,8 @@ var review = directory.Forms.Add("Review", new AccessDesign("Review", 5000, 800)
     .Label("Title", "Review items", 100, 100, 2000, 360));
 review.CodeBehind("Private Sub Title_Click()\r\nEnd Sub\r\n");
 review.BindProcedure(AccessEventKind.Click, "Title");
-directory.Save("WithReview.accdb");
+var options = new AccessSaveOptions { RequireResolvedDesignerEvents = true };
+directory.Save("WithReview.accdb", options);
 
 using var copy = AccessDocument.Load("WithReview.accdb");
 copy.Forms.RemoveWithCodeBehind("Review");
@@ -942,6 +943,8 @@ var contacts = database.Forms["BoundForm1"];
 contacts.SetEventBinding(AccessEventKind.AfterUpdate, "=Len(\"sample\")", "GroupChoice1");
 database.Save("contacts-with-binding.mdb");
 ```
+
+To check bindings again after changing code or macros, set `AccessSaveOptions.RequireResolvedDesignerEvents` to `true`. Pass the options to `AssessSave` for diagnostics or directly to `Save`. The check runs before writing and covers recognized events on forms, reports and their controls. Load the complete database with application decoding enabled. See [designer event checks](SUPPORT.md#designer-event-checks) for the supported targets and limits.
 
 Attach the class first, then call `BindProcedure` to check the native class identity, receiver and private procedure signature before storing the binding. Omit the control name for a form or report event. For example, `Private Sub Form_Open(ByRef Cancel As Integer)` and `Private Sub Form_Open(Cancel As Integer)` both match `AccessEventKind.Open`. The class must use the [supported event procedure declarations and bodies](SUPPORT.md#event-procedures-retained-by-layout-edits). OfficeIMO never compiles or runs the source.
 

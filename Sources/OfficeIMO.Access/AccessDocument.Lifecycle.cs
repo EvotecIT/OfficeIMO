@@ -158,6 +158,10 @@ namespace OfficeIMO.Access {
             if (sameProfile && readOnlyDiagnostic != null) {
                 return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] { readOnlyDiagnostic }));
             }
+            var eventIssues = options.RequireResolvedDesignerEvents && Inspection != null
+                ? AssessDesignerEvents(cancellationToken) : Array.Empty<AccessDiagnostic>();
+            if (sameProfile && eventIssues.Count != 0)
+                return new AccessOperationReport(Id, Revision, target, profile, eventIssues);
             if (Inspection != null && NativeDatabase != null && !IsModified && sameProfile) {
                 if (Inspection.Length > options.MaxOutputBytes) throw new InvalidDataException("Native Access output exceeds MaxOutputBytes.");
                 return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] {
@@ -188,6 +192,7 @@ namespace OfficeIMO.Access {
             }
             List<AccessDiagnostic> diagnostics = new List<AccessDiagnostic>();
             if (readOnlyDiagnostic != null) diagnostics.Add(readOnlyDiagnostic);
+            diagnostics.AddRange(eventIssues);
             if (!sameProfile) {
                 AddConversionBlockers(diagnostics, profile, cancellationToken);
                 if (Diagnostics.Any(x => x.Code.StartsWith("access.properties.", StringComparison.Ordinal)) || Properties.Values.Any(value => value is AccessOpaqueValue))

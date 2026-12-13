@@ -21,7 +21,7 @@ internal static class SalesMacroProbe {
                     .Else(AccessDataMacroStatement.SetLocalVariable("Minimum", 12.50m)));
             transaction.Commit();
         }
-        app.Save(path);
+        app.Save(path, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
         using var saved = AccessDocument.Load(path);
         Verify(saved);
         if (saved.DataMacros.Single(m => m.CatalogEntry.Name == "Contacts").Xml != original.DataMacros.Single().Xml)

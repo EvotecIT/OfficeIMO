@@ -21,7 +21,7 @@ internal static class SalesApplicationProbe {
             if (format == AccessFileFormat.Accdb)
                 app.Resources.AddPng("SalesLogo", Logo(false));
             DefineDesigners(app);
-            app.Save(path);
+            app.Save(path, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
             using var loaded = AccessDocument.Load(path);
             Verify(loaded, path, AccessEventKind.Click);
             Edit(loaded, Path.Combine(directory, "Edited" + Path.GetFileName(path)));
@@ -46,7 +46,7 @@ internal static class SalesApplicationProbe {
                     app.Reports["Invoice"].ReplaceEmbeddedImage("InvoiceLogo", LogoImage(true, 2));
             }
             string path = Path.Combine(output, name);
-            app.Save(path);
+            app.Save(path, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
             VerifyPrintCopy(directory, path, edited);
         }
     }
@@ -107,7 +107,7 @@ internal static class SalesApplicationProbe {
             ApplyChanges();
             edit.Commit();
         }
-        loaded.Save(edited);
+        loaded.Save(edited, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
         using var reopened = AccessDocument.Load(edited);
         if (reopened.Forms["CustomerEditor"].Definition?.Caption != "Customer details" ||
             reopened.Reports["SalesCover"].Definition?.Caption != "Sales summary")
@@ -253,7 +253,7 @@ internal static class SalesApplicationProbe {
         }
         using var app = saved.BuildApplication();
         DefineDesigners(app);
-        app.Save(application);
+        app.Save(application, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
         using var reopened = AccessDocument.Load(application);
         Verify(reopened, application, AccessEventKind.Click, sharedResources: false);
         foreach (var item in saved.Catalog)

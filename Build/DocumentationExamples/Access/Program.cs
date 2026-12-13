@@ -119,7 +119,8 @@ static void EditDesignerClass() {
         .Label("Title", "Review items", 100, 100, 2000, 360));
     review.CodeBehind("Private Sub Title_Click()\r\nEnd Sub\r\n");
     review.BindProcedure(AccessEventKind.Click, "Title");
-    directory.Save("WithReview.accdb");
+    var options = new AccessSaveOptions { RequireResolvedDesignerEvents = true };
+    directory.Save("WithReview.accdb", options);
 
     using var copy = AccessDocument.Load("WithReview.accdb");
     copy.Forms.RemoveWithCodeBehind("Review");
