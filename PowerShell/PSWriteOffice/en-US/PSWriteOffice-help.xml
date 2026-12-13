@@ -71165,16 +71165,15 @@ name.002, ...). Every volume is returned.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LossPolicy</maml:name>
           <maml:description>
-            <maml:para>Blocks known loss by default. Warn and Allow publish permitted omissions with diagnostics.</maml:para>
+            <maml:para>Fail blocks known loss and is the default. Report publishes the messages with their losses. The result lists up to 256 warnings; the manifest in the output directory holds the loss codes of every message.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">EmailConversionLossPolicy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
           <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">Block</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Warn</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Allow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>EmailConversionLossPolicy</maml:name>
+            <maml:name>OfficeLossPolicy</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -71184,8 +71183,8 @@ name.002, ...). Every volume is returned.</maml:para>
           <maml:description>
             <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.
 The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.
-If additional items remain, migration reports loss. Block prevents publication.
-Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
+If additional items remain, migration reports loss. Fail prevents publication.
+Report can publish a verified bundle of messages written within the limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -71284,16 +71283,15 @@ and item limit match the original migration.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LossPolicy</maml:name>
           <maml:description>
-            <maml:para>Blocks known loss by default. Warn and Allow publish permitted omissions with diagnostics.</maml:para>
+            <maml:para>Fail blocks known loss and is the default. Report publishes the messages with their losses. The result lists up to 256 warnings; the manifest in the output directory holds the loss codes of every message.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">EmailConversionLossPolicy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
           <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">Block</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Warn</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Allow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>EmailConversionLossPolicy</maml:name>
+            <maml:name>OfficeLossPolicy</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -71303,8 +71301,8 @@ and item limit match the original migration.</maml:para>
           <maml:description>
             <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.
 The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.
-If additional items remain, migration reports loss. Block prevents publication.
-Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
+If additional items remain, migration reports loss. Fail prevents publication.
+Report can publish a verified bundle of messages written within the limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -71391,16 +71389,15 @@ and item limit match the original migration.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>LossPolicy</maml:name>
         <maml:description>
-          <maml:para>Blocks known loss by default. Warn and Allow publish permitted omissions with diagnostics.</maml:para>
+          <maml:para>Fail blocks known loss and is the default. Report publishes the messages with their losses. The result lists up to 256 warnings; the manifest in the output directory holds the loss codes of every message.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">EmailConversionLossPolicy</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
         <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">Block</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Warn</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Allow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>EmailConversionLossPolicy</maml:name>
+          <maml:name>OfficeLossPolicy</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -71410,8 +71407,8 @@ and item limit match the original migration.</maml:para>
         <maml:description>
           <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.
 The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.
-If additional items remain, migration reports loss. Block prevents publication.
-Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
+If additional items remain, migration reports loss. Fail prevents publication.
+Report can publish a verified bundle of messages written within the limit.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -71488,7 +71485,7 @@ and item limit match the original migration.</maml:para>
       </command:example>
       <command:example>
         <maml:title>Start a migration with explicit settings and reuse them to resume from a checkpoint.</maml:title>
-        <dev:code>$migration = @{ Path = './Archive.pst'; OutputDirectory = './Migrated'; LossPolicy = 'Warn'; MaxItems = 5000 }
+        <dev:code>$migration = @{ Path = './Archive.pst'; OutputDirectory = './Migrated'; LossPolicy = 'Report'; MaxItems = 5000 }
             Convert-OfficeEmailStore @migration
             # After interruption, if the checkpoint exists:
             Convert-OfficeEmailStore @migration -Resume</dev:code>
@@ -93073,47 +93070,457 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
       <command:verb>Export</command:verb>
       <command:noun>OfficeReport</command:noun>
       <maml:description>
-        <maml:para>Renders a local RDL or RDLC with JSON bindings to a new PDF or paginated XLSX file.</maml:para>
+        <maml:para>Exports Crystal Reports, RDL and RDLC files to PDF, Excel, Word, HTML, RTF, CSV, JSON or XML.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Renders a local RDL or RDLC with JSON bindings to a new PDF or paginated XLSX file.</maml:para>
+      <maml:para>The report uses the rows you supply, or the rows saved in a Crystal report. No queries are run.
+The result lists every difference from the report, or the export fails with FailOnLoss.</maml:para>
     </maml:description>
     <command:syntax>
-      <command:syntaxItem parameterSetName="LiteralPath">
+      <command:syntaxItem parameterSetName="Path">
         <maml:name>Export-OfficeReport</maml:name>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Data</maml:name>
+          <maml:description>
+            <maml:para>Rows for the report: objects, a DataTable, a DataSet, or a hashtable of rows by dataset name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
+          <dev:type>
+            <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DataPath</maml:name>
           <maml:description>
-            <maml:para>JSON file with named datasets.</maml:para>
+            <maml:para>JSON file with rows by dataset name, and optionally parameter values.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
-          <maml:name>LiteralPath</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>DatasetName</maml:name>
           <maml:description>
-            <maml:para>Local report definition without wildcard expansion.</maml:para>
+            <maml:para>Dataset written to a CSV file. Required when the report has several.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="2" aliases="none">
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ExcelLayout</maml:name>
+          <maml:description>
+            <maml:para>Excel workbook content: rows as tables, or one worksheet per report page.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ReportExcelLayout</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Data</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pages</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ReportExcelLayout</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FailOnLoss</maml:name>
+          <maml:description>
+            <maml:para>Fail instead of listing differences from the report in the result.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Format</maml:name>
+          <maml:description>
+            <maml:para>File format written to OutputDirectory.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">pdf</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">xlsx</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">docx</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">html</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">rtf</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">csv</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">json</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">xml</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FormatKey</maml:name>
+          <maml:description>
+            <maml:para>The 16-byte key that decrypts encrypted Crystal reports. The module does not include it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Byte[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Byte[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>HtmlLayout</maml:name>
+          <maml:description>
+            <maml:para>HTML layout: the report pages, or content that adapts to the window.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ReportHtmlLayout</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Pages</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Responsive</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ReportHtmlLayout</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoClobber</maml:name>
+          <maml:description>
+            <maml:para>Refuse to replace an existing file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OutputDirectory</maml:name>
+          <maml:description>
+            <maml:para>Destination folder for one or more reports. Each file keeps its report name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>OutputPath</maml:name>
           <maml:description>
-            <maml:para>New PDF or XLSX file. An existing file is never replaced.</maml:para>
+            <maml:para>Destination file for one report. The extension selects the format.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Parameter</maml:name>
+          <maml:description>
+            <maml:para>Report parameter values by name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+          <dev:type>
+            <maml:name>Hashtable</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue)" position="0" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets input paths with provider wildcard expansion.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Show</maml:name>
+          <maml:description>
+            <maml:para>Open each exported file in its default application.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ThrottleLimit</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the maximum number of concurrent background operations.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>UseSavedData</maml:name>
+          <maml:description>
+            <maml:para>Use the rows saved in a Crystal report. Needs FormatKey.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="LiteralPath">
+        <maml:name>Export-OfficeReport</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Data</maml:name>
+          <maml:description>
+            <maml:para>Rows for the report: objects, a DataTable, a DataSet, or a hashtable of rows by dataset name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
+          <dev:type>
+            <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>DataPath</maml:name>
+          <maml:description>
+            <maml:para>JSON file with rows by dataset name, and optionally parameter values.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>DatasetName</maml:name>
+          <maml:description>
+            <maml:para>Dataset written to a CSV file. Required when the report has several.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ExcelLayout</maml:name>
+          <maml:description>
+            <maml:para>Excel workbook content: rows as tables, or one worksheet per report page.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ReportExcelLayout</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Data</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pages</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ReportExcelLayout</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FailOnLoss</maml:name>
+          <maml:description>
+            <maml:para>Fail instead of listing differences from the report in the result.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Format</maml:name>
+          <maml:description>
+            <maml:para>File format written to OutputDirectory.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">pdf</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">xlsx</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">docx</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">html</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">rtf</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">csv</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">json</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">xml</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FormatKey</maml:name>
+          <maml:description>
+            <maml:para>The 16-byte key that decrypts encrypted Crystal reports. The module does not include it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Byte[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Byte[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>HtmlLayout</maml:name>
+          <maml:description>
+            <maml:para>HTML layout: the report pages, or content that adapts to the window.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ReportHtmlLayout</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Pages</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Responsive</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ReportHtmlLayout</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets input paths without wildcard expansion, binding FileInfo.FullName and provider PSPath.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoClobber</maml:name>
+          <maml:description>
+            <maml:para>Refuse to replace an existing file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OutputDirectory</maml:name>
+          <maml:description>
+            <maml:para>Destination folder for one or more reports. Each file keeps its report name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>OutputPath</maml:name>
+          <maml:description>
+            <maml:para>Destination file for one report. The extension selects the format.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Parameter</maml:name>
+          <maml:description>
+            <maml:para>Report parameter values by name.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+          <dev:type>
+            <maml:name>Hashtable</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Show</maml:name>
+          <maml:description>
+            <maml:para>Open each exported file in its default application.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ThrottleLimit</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the maximum number of concurrent background operations.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>UseSavedData</maml:name>
+          <maml:description>
+            <maml:para>Use the rows saved in a Crystal report. Needs FormatKey.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -93143,38 +93550,224 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Data</maml:name>
+        <maml:description>
+          <maml:para>Rows for the report: objects, a DataTable, a DataSet, or a hashtable of rows by dataset name.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
+        <dev:type>
+          <maml:name>Object</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>DataPath</maml:name>
         <maml:description>
-          <maml:para>JSON file with named datasets.</maml:para>
+          <maml:para>JSON file with rows by dataset name, and optionally parameter values.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>DatasetName</maml:name>
+        <maml:description>
+          <maml:para>Dataset written to a CSV file. Required when the report has several.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ExcelLayout</maml:name>
+        <maml:description>
+          <maml:para>Excel workbook content: rows as tables, or one worksheet per report page.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ReportExcelLayout</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Data</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pages</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ReportExcelLayout</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FailOnLoss</maml:name>
+        <maml:description>
+          <maml:para>Fail instead of listing differences from the report in the result.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Format</maml:name>
+        <maml:description>
+          <maml:para>File format written to OutputDirectory.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">pdf</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">xlsx</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">docx</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">html</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">rtf</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">csv</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">json</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">xml</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FormatKey</maml:name>
+        <maml:description>
+          <maml:para>The 16-byte key that decrypts encrypted Crystal reports. The module does not include it.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Byte[]</command:parameterValue>
+        <dev:type>
+          <maml:name>Byte[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>HtmlLayout</maml:name>
+        <maml:description>
+          <maml:para>HTML layout: the report pages, or content that adapts to the window.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ReportHtmlLayout</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Pages</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Responsive</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ReportHtmlLayout</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
         <maml:name>LiteralPath</maml:name>
         <maml:description>
-          <maml:para>Local report definition without wildcard expansion.</maml:para>
+          <maml:para>Gets or sets input paths without wildcard expansion, binding FileInfo.FullName and provider PSPath.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoClobber</maml:name>
+        <maml:description>
+          <maml:para>Refuse to replace an existing file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>OutputDirectory</maml:name>
+        <maml:description>
+          <maml:para>Destination folder for one or more reports. Each file keeps its report name.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="2" aliases="none">
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
         <maml:name>OutputPath</maml:name>
         <maml:description>
-          <maml:para>New PDF or XLSX file. An existing file is never replaced.</maml:para>
+          <maml:para>Destination file for one report. The extension selects the format.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Parameter</maml:name>
+        <maml:description>
+          <maml:para>Report parameter values by name.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
+        <dev:type>
+          <maml:name>Hashtable</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets input paths with provider wildcard expansion.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Show</maml:name>
+        <maml:description>
+          <maml:para>Open each exported file in its default application.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ThrottleLimit</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the maximum number of concurrent background operations.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>UseSavedData</maml:name>
+        <maml:description>
+          <maml:para>Use the rows saved in a Crystal report. Needs FormatKey.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -93190,7 +93783,7 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Workflows.OfficeReportExportResult</maml:name>
+          <maml:name>OfficeIMO.OfficeConversionReport</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -93201,17 +93794,26 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Save a PDF using local rows.</maml:title>
-        <dev:code>Export-OfficeReport -LiteralPath ./RegionalSales.rdlc -DataPath ./sales.json -OutputPath ./sales.pdf</dev:code>
+        <maml:title>Save a PDF from objects.</maml:title>
+        <dev:code>$sales = [pscustomobject]@{ Region = 'North'; Amount = 10 }, [pscustomobject]@{ Region = 'South'; Amount = 7.5 }
+            Export-OfficeReport -Path ./RegionalSales.rdlc -OutputPath ./Sales.pdf -Data $sales</dev:code>
         <dev:remarks>
-          <maml:para>The JSON file contains a datasets object with one array per named dataset. No queries are run.</maml:para>
+          <maml:para>A report with several datasets takes a hashtable with one entry per dataset name.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>Check the destination before exporting a workbook.</maml:title>
-        <dev:code>Export-OfficeReport ./RegionalSales.rdlc ./sales.json ./sales.xlsx -WhatIf</dev:code>
+        <maml:title>Use rows from a JSON file and open the workbook.</maml:title>
+        <dev:code>Export-OfficeReport ./RegionalSales.rdlc ./Sales.xlsx -DataPath ./sales.json -Show</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Export a folder of Crystal reports from their saved data.</maml:title>
+        <dev:code>$key = [IO.File]::ReadAllBytes('./crystal-format.key')
+            Get-ChildItem ./Reports -Filter *.rpt | Export-OfficeReport -OutputDirectory ./Pdf -UseSavedData -FormatKey $key</dev:code>
+        <dev:remarks>
+          <maml:para>Crystal Reports encrypts saved data with a key that belongs to the file format. The module does not include it.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -99624,16 +100226,15 @@ Visio, OpenDocument, EPUB, PDF and image files.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LossPolicy</maml:name>
           <maml:description>
-            <maml:para>Blocks known loss by default. Warn and Allow publish permitted omissions with diagnostics.</maml:para>
+            <maml:para>Fail blocks known loss and is the default. Report publishes the messages with their losses. The result lists up to 256 warnings; the manifest in the output directory holds the loss codes of every message.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">EmailConversionLossPolicy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
           <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">Block</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Warn</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Allow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>EmailConversionLossPolicy</maml:name>
+            <maml:name>OfficeLossPolicy</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -99643,8 +100244,8 @@ Visio, OpenDocument, EPUB, PDF and image files.</maml:para>
           <maml:description>
             <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.
 The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.
-If additional items remain, migration reports loss. Block prevents publication.
-Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
+If additional items remain, migration reports loss. Fail prevents publication.
+Report can publish a verified bundle of messages written within the limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -99721,16 +100322,15 @@ and item limit match the original migration.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LossPolicy</maml:name>
           <maml:description>
-            <maml:para>Blocks known loss by default. Warn and Allow publish permitted omissions with diagnostics.</maml:para>
+            <maml:para>Fail blocks known loss and is the default. Report publishes the messages with their losses. The result lists up to 256 warnings; the manifest in the output directory holds the loss codes of every message.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">EmailConversionLossPolicy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
           <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">Block</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Warn</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Allow</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>EmailConversionLossPolicy</maml:name>
+            <maml:name>OfficeLossPolicy</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -99740,8 +100340,8 @@ and item limit match the original migration.</maml:para>
           <maml:description>
             <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.
 The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.
-If additional items remain, migration reports loss. Block prevents publication.
-Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
+If additional items remain, migration reports loss. Fail prevents publication.
+Report can publish a verified bundle of messages written within the limit.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -99806,16 +100406,15 @@ and item limit match the original migration.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>LossPolicy</maml:name>
         <maml:description>
-          <maml:para>Blocks known loss by default. Warn and Allow publish permitted omissions with diagnostics.</maml:para>
+          <maml:para>Fail blocks known loss and is the default. Report publishes the messages with their losses. The result lists up to 256 warnings; the manifest in the output directory holds the loss codes of every message.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">EmailConversionLossPolicy</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
         <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">Block</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Warn</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Allow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>EmailConversionLossPolicy</maml:name>
+          <maml:name>OfficeLossPolicy</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -99825,8 +100424,8 @@ and item limit match the original migration.</maml:para>
         <maml:description>
           <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.
 The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.
-If additional items remain, migration reports loss. Block prevents publication.
-Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
+If additional items remain, migration reports loss. Fail prevents publication.
+Report can publish a verified bundle of messages written within the limit.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -113047,15 +113646,27 @@ and item limit match the original migration.</maml:para>
       <command:verb>Get</command:verb>
       <command:noun>OfficeReportInfo</command:noun>
       <maml:description>
-        <maml:para>Checks report definitions and returns compilation codes without running queries or reading saved rows.</maml:para>
+        <maml:para>Shows what Crystal Reports, RDL and RDLC files contain and which outputs they support.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Checks report definitions and returns compilation codes without running queries or reading saved rows.</maml:para>
+      <maml:para>No queries are run and no rows are read.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
         <maml:name>Get-OfficeReportInfo</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FormatKey</maml:name>
+          <maml:description>
+            <maml:para>The 16-byte key that decrypts encrypted Crystal reports. The module does not include it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Byte[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Byte[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue)" position="0" aliases="none">
           <maml:name>Path</maml:name>
           <maml:description>
@@ -113083,6 +113694,18 @@ and item limit match the original migration.</maml:para>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="LiteralPath">
         <maml:name>Get-OfficeReportInfo</maml:name>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FormatKey</maml:name>
+          <maml:description>
+            <maml:para>The 16-byte key that decrypts encrypted Crystal reports. The module does not include it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Byte[]</command:parameterValue>
+          <dev:type>
+            <maml:name>Byte[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
           <maml:name>LiteralPath</maml:name>
           <maml:description>
@@ -113110,6 +113733,18 @@ and item limit match the original migration.</maml:para>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FormatKey</maml:name>
+        <maml:description>
+          <maml:para>The 16-byte key that decrypts encrypted Crystal reports. The module does not include it.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Byte[]</command:parameterValue>
+        <dev:type>
+          <maml:name>Byte[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
         <maml:name>LiteralPath</maml:name>
         <maml:description>
@@ -113168,17 +113803,17 @@ and item limit match the original migration.</maml:para>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Inspect an RDLC definition.</maml:title>
-        <dev:code>(Get-OfficeReportInfo -LiteralPath ./RegionalSales.rdlc).OutputCodes</dev:code>
+        <maml:title>List the supported outputs of one report.</maml:title>
+        <dev:code>(Get-OfficeReportInfo -Path ./RegionalSales.rdlc).OutputCodes</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>Check Crystal definitions without providing a key.</maml:title>
-        <dev:code>Get-ChildItem ./Reports -Filter *.rpt | Get-OfficeReportInfo</dev:code>
+        <maml:title>Check a folder of Crystal reports.</maml:title>
+        <dev:code>Get-ChildItem ./Reports -Filter *.rpt | Get-OfficeReportInfo | Select-Object Path, Profile, Finding</dev:code>
         <dev:remarks>
-          <maml:para>Protected definitions return a blocked finding. Compilation does not qualify rendering.</maml:para>
+          <maml:para>Encrypted reports show a blocked finding unless you supply FormatKey.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -133741,7 +134376,7 @@ and require an explicit save. The result reports the actual copied rows and colu
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>MessageOptions</maml:name>
           <maml:description>
-            <maml:para>Serialization policy applied independently to each message.</maml:para>
+            <maml:para>Settings for each message. Their loss and file conflict settings apply to the whole mailbox.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EmailWriterOptions</command:parameterValue>
           <dev:type>
@@ -133773,7 +134408,7 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>MessageOptions</maml:name>
         <maml:description>
-          <maml:para>Serialization policy applied independently to each message.</maml:para>
+          <maml:para>Settings for each message. Their loss and file conflict settings apply to the whole mailbox.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">EmailWriterOptions</command:parameterValue>
         <dev:type>
@@ -134919,7 +135554,7 @@ and require an explicit save. The result reports the actual copied rows and colu
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>AllowLoss</maml:name>
           <maml:description>
-            <maml:para>Policy applied when the requested format cannot preserve known message semantics.</maml:para>
+            <maml:para>Write the message and report known semantic loss instead of blocking it.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -134936,6 +135571,22 @@ and require an explicit save. The result reports the actual copied rows and colu
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
             <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FileConflict</maml:name>
+          <maml:description>
+            <maml:para>What to do when the destination file exists. Replace is the default; Fail keeps the existing file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeFileConflictPolicy</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Replace</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeFileConflictPolicy</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -134967,7 +135618,7 @@ and require an explicit save. The result reports the actual copied rows and colu
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxOutputBytes</maml:name>
           <maml:description>
-            <maml:para>Maximum serialized artifact size.</maml:para>
+            <maml:para>Maximum serialized message size in bytes. The default is 1 GiB.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -134977,7 +135628,7 @@ and require an explicit save. The result reports the actual copied rows and colu
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UsePreservedRawSource</maml:name>
+          <maml:name>PreserveRawSource</maml:name>
           <maml:description>
             <maml:para>Emit an unchanged preserved source instead of regenerating the artifact when possible.</maml:para>
           </maml:description>
@@ -134994,7 +135645,7 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>AllowLoss</maml:name>
         <maml:description>
-          <maml:para>Policy applied when the requested format cannot preserve known message semantics.</maml:para>
+          <maml:para>Write the message and report known semantic loss instead of blocking it.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -135011,6 +135662,22 @@ and require an explicit save. The result reports the actual copied rows and colu
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
           <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FileConflict</maml:name>
+        <maml:description>
+          <maml:para>What to do when the destination file exists. Replace is the default; Fail keeps the existing file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeFileConflictPolicy</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Replace</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeFileConflictPolicy</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -135042,7 +135709,7 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxOutputBytes</maml:name>
         <maml:description>
-          <maml:para>Maximum serialized artifact size.</maml:para>
+          <maml:para>Maximum serialized message size in bytes. The default is 1 GiB.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
         <dev:type>
@@ -135052,7 +135719,7 @@ and require an explicit save. The result reports the actual copied rows and colu
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UsePreservedRawSource</maml:name>
+        <maml:name>PreserveRawSource</maml:name>
         <maml:description>
           <maml:para>Emit an unchanged preserved source instead of regenerating the artifact when possible.</maml:para>
         </maml:description>
@@ -135085,11 +135752,11 @@ and require an explicit save. The result reports the actual copied rows and colu
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Preserve the original source when possible and block semantic loss.</maml:title>
+        <maml:title>Preserve the original source when possible and keep an existing file.</maml:title>
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>$options = New-OfficeEmailWriterOptions -UsePreservedRawSource -ConversionLossPolicy Block
+        <dev:code>$options = New-OfficeEmailWriterOptions -PreserveRawSource -FileConflict Fail
             $message | Save-OfficeEmail -Path .\Message.eml -Options $options -PassThru</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -187563,11 +188230,11 @@ Structure in their IntegrityChecks. Check DecodingError as well as each member's
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Save a message with an explicit loss policy.</maml:title>
+        <maml:title>Save a message and report accepted loss.</maml:title>
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>$options = New-OfficeEmailWriterOptions -ConversionLossPolicy Block
+        <dev:code>$options = New-OfficeEmailWriterOptions -AllowLoss
             $message | Save-OfficeEmail -Path .\Message.eml -Options $options -PassThru</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
