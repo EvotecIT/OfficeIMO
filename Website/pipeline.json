@@ -461,6 +461,7 @@
         "../Sources/OfficeIMO.Data.Conversions.Excel/OfficeIMO.Data.Conversions.Excel.csproj",
         "../Sources/OfficeIMO.Data.Parquet/OfficeIMO.Data.Parquet.csproj",
         "../Sources/OfficeIMO.DjVu.Pdf/OfficeIMO.DjVu.Pdf.csproj",
+        "../Sources/OfficeIMO.Project.Pdf/OfficeIMO.Project.Pdf.csproj",
         "../Sources/OfficeIMO.Drawing.ImageIO/OfficeIMO.Drawing.ImageIO.csproj",
         "../Sources/OfficeIMO.Excel.CodeGlyphX/OfficeIMO.Excel.CodeGlyphX.csproj",
         "../Sources/OfficeIMO.Fb2/OfficeIMO.Fb2.csproj",
@@ -3046,6 +3047,17 @@
           "docsHome": "/docs/pdf/",
           "includeNamespace": "OfficeIMO",
           "packageId": "OfficeIMO.DjVu.Pdf"
+        },
+        {
+          "id": "project-pdf",
+          "xml": "../Sources/OfficeIMO.Project.Pdf/bin/Release/net10.0/OfficeIMO.Project.Pdf.xml",
+          "assembly": "../Sources/OfficeIMO.Project.Pdf/bin/Release/net10.0/OfficeIMO.Project.Pdf.dll",
+          "out": "./_site/api/project-pdf",
+          "title": "OfficeIMO.Project.Pdf API Reference",
+          "baseUrl": "/api/project-pdf",
+          "docsHome": "/docs/project/",
+          "includeNamespace": "OfficeIMO",
+          "packageId": "OfficeIMO.Project.Pdf"
         },
         {
           "id": "drawing-image-io",

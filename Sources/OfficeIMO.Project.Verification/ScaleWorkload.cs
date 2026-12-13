@@ -25,7 +25,7 @@ internal static class ScaleWorkload {
                 if (shape == "dense") for (int preceding = Math.Max(0, i - 4); preceding < i; preceding++) document.Dependencies.Add(tasks[preceding], task);
                 if (shape == "timephased") for (int interval = 0; interval < 10; interval++) {
                     var value = assignment.TimephasedData.Add();
-                    value.Type = 1; value.Uid = assignment.Uid; value.Unit = 2;
+                    value.Type = ProjectTimephasedType.AssignmentRemainingWork; value.Uid = assignment.Uid; value.Unit = ProjectTimephasedUnit.Day;
                     value.Start = new DateTime(2026, 10, 5, 8, 0, 0).AddHours(interval);
                     value.Finish = value.Start.Value.AddHours(1); value.Value = "PT0H6M0S";
                 }

@@ -4,17 +4,18 @@ using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Project;
+using OfficeIMO.Project.Pdf;
 using OfficeIMO.Word;
 
 namespace OfficeIMO.Workflows.Tests;
 
-public sealed class ProjectReportWorkflowTests {
+public sealed class ProjectReportExtensionsTests {
     [Fact]
     public void WideUsagePrintsAtFullScaleWithRepeatedIdentityColumns() {
         using var project = Create(1); project.Tasks[0].Duration = ProjectDuration.WorkingDays(10);
         var schedule = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
-        var view = project.CreateView(schedule, new ProjectViewOptions { Kind = ProjectViewKind.TaskUsage, Timescale = ProjectViewTimescale.Day });
-        using var workbook = ProjectReportWorkflow.CreateExcel(view);
+        var view = project.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.TaskUsage, Timescale = ProjectViewTimescale.Day }, schedule);
+        using var workbook = view.ToExcel();
         using var saved = ExcelDocument.Load(new MemoryStream(workbook.ToBytes()));
         var usage = saved.Sheets.Single(sheet => sheet.Name == "Work hours");
         Assert.Equal(100U, usage.PageSetup.Scale); Assert.Null(usage.PageSetup.FitToWidth);
@@ -29,38 +30,38 @@ public sealed class ProjectReportWorkflowTests {
         using var project = Create(1);
         var schedule = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
         var start = project.Settings.StartDate!.Value.Date;
-        var view = project.CreateView(schedule, new ProjectViewOptions {
+        var view = project.CreateView(new ProjectViewOptions {
             Kind = ProjectViewKind.TaskUsage, Timescale = ProjectViewTimescale.Day,
             Start = start, Finish = start.AddDays(ExcelA1.MaxColumns - 1),
             MaxBuckets = ExcelA1.MaxColumns, MaxCells = ExcelA1.MaxColumns
-        });
+        }, schedule);
         Assert.Equal(ExcelA1.MaxColumns - 1, view.Buckets.Count);
-        Assert.Throws<InvalidOperationException>(() => ProjectReportWorkflow.CreateExcel(view));
+        Assert.Throws<InvalidOperationException>(() => view.ToExcel());
     }
 
     [Fact]
     public void MappedTableExportRejectsRowsBeyondTheExcelWorksheetLimit() {
         var error = Assert.Throws<InvalidOperationException>(() =>
-            ProjectDataWorkflow.ValidateExcelGrid(ExcelA1.MaxRows, 1, "Tasks"));
+            ProjectTableExtensions.ValidateExcelGrid(ExcelA1.MaxRows, 1, "Tasks"));
         Assert.Contains("row worksheet limit", error.Message, StringComparison.Ordinal);
-        ProjectDataWorkflow.ValidateExcelGrid(ExcelA1.MaxRows - 1, ExcelA1.MaxColumns, "Tasks");
+        ProjectTableExtensions.ValidateExcelGrid(ExcelA1.MaxRows - 1, ExcelA1.MaxColumns, "Tasks");
     }
 
     [Fact]
     public void EditablePresentationPaginatesLongLabelsWithoutLosingRows() {
         using var project = Create(40);
         project.Tasks[0].Name = "Long task label with implementation, verification and documented handover for the shared service";
-        var view = project.CreateView(project.CalculateSchedule(), new ProjectViewOptions {
-            Kind = ProjectViewKind.Table, Columns = new[] { ProjectViewColumn.Uid, ProjectViewColumn.Name }, PageHeight = 400
-        });
-        using var report = ProjectReportWorkflow.CreatePowerPoint(view);
+        var view = project.CreateView(new ProjectViewOptions {
+            Kind = ProjectViewKind.Table, Columns = new[] { ProjectViewColumn.Uid, ProjectViewColumn.Name }, PageHeight = OfficeLength.Points(400)
+        }, project.CalculateSchedule());
+        using var report = view.ToPowerPoint();
         using var copy = PowerPointDocument.Load(new MemoryStream(report.ToBytes()));
         var tables = copy.Slides.SelectMany(s => s.Shapes.OfType<PowerPointTable>()).ToArray();
         Assert.True(tables.Length > 3);
         var names = tables.SelectMany(t => t.Rows.Skip(1)).Select(r => r.Cells[1].Text).ToArray();
         // Main report rows and supplemental status rows both retain every full name.
         foreach (var task in project.Tasks) Assert.Equal(2, names.Count(n => n == task.Name));
-        Assert.All(tables, table => Assert.True(table.Top.ToPoints() + table.Height.ToPoints() <= view.PageHeight - view.PageMargin));
+        Assert.All(tables, table => Assert.True(table.Top.ToPoints() + table.Height.ToPoints() <= view.PageHeight.ToPoints() - view.PageMargin.ToPoints()));
         Assert.Empty(copy.ValidateDocument());
     }
 
@@ -70,7 +71,7 @@ public sealed class ProjectReportWorkflowTests {
         sheet.Cell(1, 1).Value("Uid"); sheet.Cell(1, 2).Value("Name");
         sheet.Cell(2, 1).Value(1.0m); sheet.Cell(2, 2).Value("Task");
         Assert.True(sheet.TryGetCellValueSnapshot(2, 1, out var raw)); Assert.Equal("1.0", raw!.RawValue);
-        var table = ProjectDataWorkflow.ReadExcel(sheet, 1, 2);
+        var table = sheet.ToProjectTable();
         var mapped = new ProjectMappedTable(ProjectDataKind.Tasks, table, new[] { ProjectDataField.Uid, ProjectDataField.Name }.Select(f => new ProjectDataColumn(f, f.ToString())));
         using var project = ProjectDocument.ImportTables(new[] { mapped }).Document;
         Assert.Equal(1, project.Tasks[0].Uid);
@@ -85,7 +86,7 @@ public sealed class ProjectReportWorkflowTests {
         var sheet = workbook.AddSheet("Tasks");
         sheet.Cell(1, 1).Value("Uid"); sheet.Cell(1, 2).Value("Name");
         sheet.Cell(2, 1).Value(number); sheet.Cell(2, 2).Value("Task");
-        var table = ProjectDataWorkflow.ReadExcel(sheet, 1, 2);
+        var table = sheet.ToProjectTable();
         Assert.Equal(expected, table.Rows[0][0]);
         var mapped = new ProjectMappedTable(ProjectDataKind.Tasks, table, new[] { ProjectDataField.Uid, ProjectDataField.Name }.Select(f => new ProjectDataColumn(f, f.ToString())));
         if (number == 1) { using var project = ProjectDocument.ImportTables(new[] { mapped }).Document; Assert.Equal(1, project.Tasks[0].Uid); }
@@ -98,29 +99,29 @@ public sealed class ProjectReportWorkflowTests {
     public void NativeExcelNumbersRejectDecimalUnderflow(double number) {
         using var workbook = ExcelDocument.Create(); var sheet = workbook.AddSheet("Data");
         sheet.Cell(1, 1).Value("Cost"); sheet.Cell(2, 1).Value(number);
-        Assert.Throws<InvalidDataException>(() => ProjectDataWorkflow.ReadExcel(sheet, 1, 1));
+        Assert.Throws<InvalidDataException>(() => sheet.ToProjectTable());
     }
 
     [Fact]
     public void ReportsProduceReadablePdfAndEditableOfficePackages() {
         using var project = Create(18);
         var schedule = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors();
-        var view = project.CreateView(schedule, new ProjectViewOptions { Kind = ProjectViewKind.TaskUsage });
-        byte[] pdf = ProjectReportWorkflow.ToPdf(view);
-        Assert.Equal(view.Render().Count, PdfDocument.Load(pdf).Read().PageCount);
-        string html = ProjectReportWorkflow.ToHtml(view);
+        var view = project.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.TaskUsage }, schedule);
+        using var pdf = view.ToPdf();
+        Assert.Equal(view.Render().Count, PdfDocument.Load(pdf.ToBytes()).Read().PageCount);
+        string html = view.ToHtml();
         Assert.Contains("<svg", html); Assert.Contains("<table", html); Assert.Contains("&lt;unsafe&gt;", html);
-        using var word = ProjectReportWorkflow.CreateWord(view);
+        using var word = view.ToWord();
         Assert.Empty(word.ValidateDocument());
         using var wordCopy = WordDocument.Load(new MemoryStream(word.ToBytes()));
         Assert.True(wordCopy.Tables.Count > 1);
         Assert.Contains(wordCopy.Tables.SelectMany(t => t.Rows).SelectMany(r => r.Cells).SelectMany(c => c.Paragraphs), p => p.Text.Contains("Task 0"));
-        using var presentation = ProjectReportWorkflow.CreatePowerPoint(view);
+        using var presentation = view.ToPowerPoint();
         Assert.Empty(presentation.ValidateDocument());
         using var presentationCopy = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
         Assert.True(presentationCopy.Slides.Count > 1);
         Assert.All(presentationCopy.Slides, slide => Assert.Single(slide.Shapes, shape => shape is PowerPointTable || shape is PowerPointImage));
-        using var workbook = ProjectReportWorkflow.CreateExcel(view);
+        using var workbook = view.ToExcel();
         using var workbookCopy = ExcelDocument.Load(new MemoryStream(workbook.ToBytes()));
         Assert.Empty(workbookCopy.ValidateDocument());
         var usage = workbookCopy.Sheets.Single(s => s.Name == "Work hours");
@@ -132,17 +133,17 @@ public sealed class ProjectReportWorkflowTests {
     public void CsvAndExcelTransportKeepLiteralTextAndMappedIdentities() {
         using var project = Create(1);
         project.Tasks[0].Name = "=1+1, \"quoted\"\nZażółć";
-        var export = project.ExportTables(allowLossyProjection: true);
+        var export = project.ExportTables();
         var taskTable = export.Tables.Single(t => t.Kind == ProjectDataKind.Tasks);
-        var csv = ProjectDataWorkflow.CreateCsv(taskTable.Table);
+        var csv = taskTable.Table.ToCsv();
         using var csvStream = new MemoryStream(); csv.Save(csvStream); csvStream.Position = 0;
-        var csvRead = ProjectDataWorkflow.ReadCsv(CsvDocument.Load(csvStream));
+        var csvRead = CsvDocument.Load(csvStream).ToProjectTable();
         Assert.Equal(project.Tasks[0].Name, csvRead.Rows[0][1]);
-        using var workbook = ProjectDataWorkflow.CreateExcel(export);
+        using var workbook = export.ToExcel();
         using var reloaded = ExcelDocument.Load(new MemoryStream(workbook.ToBytes()));
         Assert.Empty(reloaded.ValidateDocument());
         var mapped = export.Tables.Select(table => new ProjectMappedTable(table.Kind,
-            ProjectDataWorkflow.ReadExcel(reloaded.Sheets.Single(s => s.Name == table.Kind.ToString()), table.Table.Rows.Count, table.Table.Headers.Count), table.Columns)).ToArray();
+            reloaded.Sheets.Single(s => s.Name == table.Kind.ToString()).ToProjectTable(), table.Columns)).ToArray();
         var imported = ProjectDocument.ImportTables(mapped, new ProjectDataImportOptions { Start = project.Settings.StartDate, CalendarUid = project.Calendar!.Uid });
         using var result = imported.Document;
         Assert.Equal(project.Tasks[0].Name, result.Tasks.GetByUid(project.Tasks[0].Uid).Name);
@@ -152,11 +153,38 @@ public sealed class ProjectReportWorkflowTests {
     [Fact]
     public void RasterAndCancellationUseTheSharedRendererContract() {
         using var project = Create(1);
-        var view = project.CreateView(project.CalculateSchedule());
-        byte[] png = ProjectReportWorkflow.ToImages(view).Single().Bytes;
+        var view = project.CreateView(schedule: project.CalculateSchedule());
+        byte[] png = view.ToImages().Single().Bytes;
         Assert.Equal(new byte[] { 137, 80, 78, 71 }, png.Take(4));
         using var cancel = new CancellationTokenSource(); cancel.Cancel();
-        Assert.ThrowsAny<OperationCanceledException>(() => ProjectReportWorkflow.ToImages(view, cancellationToken: cancel.Token));
+        Assert.ThrowsAny<OperationCanceledException>(() => view.ToImages(cancellationToken: cancel.Token));
+    }
+
+    [Fact]
+    public void EveryReportFormatSavesToAPathAndHonoursTheFileConflictPolicy() {
+        using var project = Create(1);
+        var view = project.CreateView();
+        string folder = Path.Combine(Path.GetTempPath(), "project-reports-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try {
+            const OfficeFileConflictPolicy fail = OfficeFileConflictPolicy.Fail;
+            var saves = new Dictionary<string, Func<string, OfficeConversionReport>> {
+                ["plan.pdf"] = path => view.SaveAsPdf(path, new ProjectPdfExportOptions { FileConflict = fail }),
+                ["plan.html"] = path => view.SaveAsHtml(path, new ProjectHtmlExportOptions { FileConflict = fail }),
+                ["plan.docx"] = path => view.SaveAsWord(path, new ProjectOfficeExportOptions { FileConflict = fail }),
+                ["plan.pptx"] = path => view.SaveAsPowerPoint(path, new ProjectOfficeExportOptions { FileConflict = fail }),
+                ["plan.xlsx"] = path => view.SaveAsExcel(path, new ProjectExcelExportOptions { FileConflict = fail })
+            };
+            foreach (var save in saves) {
+                string path = Path.Combine(folder, save.Key);
+                Assert.Equal("Project", save.Value(path).Source);
+                byte[] written = File.ReadAllBytes(path);
+                Assert.NotEmpty(written);
+                Exception? conflict = Record.Exception(() => save.Value(path));
+                Assert.IsType<IOException>(conflict is OfficeConversionException ? conflict.InnerException : conflict);
+                Assert.Equal(written, File.ReadAllBytes(path));
+            }
+        } finally { Directory.Delete(folder, true); }
     }
 
     private static ProjectDocument Create(int count) {

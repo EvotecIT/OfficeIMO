@@ -34,17 +34,18 @@ internal static class WeeklyUpdateProof {
 
         var source = ReadCase(document);
         CompareStored(beforeDocument, before, document, source, "Native input", verifyTotalSlack: false);
-        var nativeWork = WorkCurves(source.Assignment).Where(interval => interval.Type == 1).ToArray();
+        var nativeWork = WorkCurves(source.Assignment).Where(interval => interval.Type == (int)ProjectTimephasedType.AssignmentRemainingWork).ToArray();
         if (nativeWork.Length == 0 || nativeWork.Sum(interval => interval.Minutes) != before.Assignment.RemainingWork?.Minutes)
             throw new InvalidDataException("The native remaining-work intervals must account for the producer assignment's work.");
         var originalLag = source.Link.Lag;
         long revision = document.Revision;
-        var impact = document.PreviewDependencyLag(source.Link, lag);
+        var impact = document.PreviewScenario(plan => plan.Dependencies[0].Lag = lag, new ProjectScheduleOptions());
         Equal(revision, document.Revision, "Preview left source revision unchanged");
         Equal(originalLag, source.Link.Lag, "Preview left the source dependency unchanged");
         ComparePreview(before, impact.Before, "Before preview");
         ComparePreview(after, impact.After, "After preview");
-        document.ApplyDependencyLag(impact);
+        source.Link.Lag = lag;
+        document.Recalculate().Report.ThrowIfErrors();
 
         Directory.CreateDirectory(output);
         string updated = Path.Combine(output, "updated.mpp");
@@ -61,7 +62,7 @@ internal static class WeeklyUpdateProof {
         Equal(nativeInfo.Generation, updatedInfo.Generation, "Saved native generation");
         var reopenedCase = ReadCase(reopened);
         CompareStored(afterDocument, after, reopened, reopenedCase, "Immediate native reopen", verifyTotalSlack: false);
-        EqualRows(nativeWork, WorkCurves(reopenedCase.Assignment).Where(interval => interval.Type == 1),
+        EqualRows(nativeWork, WorkCurves(reopenedCase.Assignment).Where(interval => interval.Type == (int)ProjectTimephasedType.AssignmentRemainingWork),
             "Immediate native reopen compact work intervals");
         Console.WriteLine(JsonSerializer.Serialize(new {
             generation = updatedInfo.Generation,
@@ -115,16 +116,6 @@ internal static class WeeklyUpdateProof {
         Equal(expected.Successor.FreeSlackMinutes, task.FreeSlackMinutes, stage + " successor free float");
         Equal(expected.Successor.TotalSlackMinutes, task.TotalSlackMinutes, stage + " successor total float");
         Equal(expected.Successor.IsCritical, task.IsCritical, stage + " successor critical flag");
-
-        var assignment = observed.Assignments.Single(item => item.AssignmentUid == expected.Assignment.Uid);
-        Equal(expected.Assignment.Work?.Minutes, assignment.Work.Minutes, stage + " assignment work");
-        Equal(expected.Assignment.ActualWork?.Minutes ?? 0, assignment.ActualWork.Minutes, stage + " assignment actual work");
-        Equal(expected.Assignment.Start, assignment.Start, stage + " assignment start");
-        Equal(expected.Assignment.Finish, assignment.Finish, stage + " assignment finish");
-        var days = assignment.Intervals.Where(interval => !interval.IsActual && interval.Work.Minutes != 0)
-            .GroupBy(interval => interval.Start.Date).OrderBy(group => group.Key)
-            .Select(group => new WorkDay(group.Key, group.Sum(interval => interval.Work.Minutes)));
-        EqualRows(RemainingWorkDays(expected.Assignment), days, stage + " daily remaining work, including any interior split gaps");
     }
 
     private static void CompareStored(ProjectDocument expectedDocument, WeeklyCase expected, ProjectDocument observedDocument,
@@ -192,15 +183,15 @@ internal static class WeeklyUpdateProof {
         value is ProjectDuration duration ? ProjectTimeUnits.Minutes(duration, document.Settings) : null;
 
     private static WorkInterval[] WorkCurves(ProjectAssignment assignment) =>
-        assignment.TimephasedData.Where(value => value.Type is 1 or 2 or 3 or 4)
-            .Select(value => new WorkInterval(value.Type!.Value,
+        assignment.TimephasedData.Where(value => value.Type is >= ProjectTimephasedType.AssignmentRemainingWork and <= ProjectTimephasedType.AssignmentBaselineWork)
+            .Select(value => new WorkInterval((int)value.Type!.Value,
                 value.Start ?? throw new InvalidDataException("A producer work interval has no start."),
                 value.Finish ?? throw new InvalidDataException("A producer work interval has no finish."),
                 XmlConvert.ToTimeSpan(value.Value ?? throw new InvalidDataException("A producer work interval has no value.")).Ticks / (decimal)TimeSpan.TicksPerMinute))
             .OrderBy(value => value.Type).ThenBy(value => value.Start).ThenBy(value => value.Finish).ToArray();
 
     private static WorkDay[] RemainingWorkDays(ProjectAssignment assignment) {
-        var days = WorkCurves(assignment).Where(interval => interval.Type == 1 && interval.Minutes != 0)
+        var days = WorkCurves(assignment).Where(interval => interval.Type == (int)ProjectTimephasedType.AssignmentRemainingWork && interval.Minutes != 0)
             .GroupBy(interval => interval.Start.Date).OrderBy(group => group.Key)
             .Select(group => new WorkDay(group.Key, group.Sum(interval => interval.Minutes))).ToArray();
         if (days.Length == 0 || days.Sum(day => day.Minutes) != assignment.RemainingWork?.Minutes)

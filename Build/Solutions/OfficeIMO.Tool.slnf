@@ -62,6 +62,7 @@
       "Sources\\OfficeIMO.PowerPoint.IWork\\OfficeIMO.PowerPoint.IWork.csproj",
       "Sources\\OfficeIMO.PowerPoint.Pdf\\OfficeIMO.PowerPoint.Pdf.csproj",
       "Sources\\OfficeIMO.PowerPoint\\OfficeIMO.PowerPoint.csproj",
+      "Sources\\OfficeIMO.Project.Pdf\\OfficeIMO.Project.Pdf.csproj",
       "Sources\\OfficeIMO.Project\\OfficeIMO.Project.csproj",
       "Sources\\OfficeIMO.Provenance.C2pa\\OfficeIMO.Provenance.C2pa.csproj",
       "Sources\\OfficeIMO.Publisher.Pdf\\OfficeIMO.Publisher.Pdf.csproj",

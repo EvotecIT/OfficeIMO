@@ -1,0 +1,20 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Project",
+    "OfficeIMO.Workflows",
+    "PSWriteOffice"
+  ],
+  "description": "The Project API is smaller and more consistent. Links and assignments take objects, custom fields and outline codes share one lookup table, stored codes are enums, page sizes are `OfficeLength`, and `ExportTables()` reports what it leaves out. Setting `link.Lag` and calling `Recalculate()` also works on supported MPP14 files. `Create(options)` and `ToBytes()` are new.",
+  "breaking": [
+    "project/project-links-and-assignments",
+    "project/project-create-shortcuts",
+    "project/project-lookup-tables",
+    "project/project-stored-codes",
+    "project/project-view-creation",
+    "project/project-tables",
+    "project/project-renamed-properties",
+    "project/project-internal-helpers",
+    "project/project-powershell"
+  ]
+}

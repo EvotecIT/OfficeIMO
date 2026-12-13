@@ -75,7 +75,7 @@ internal sealed partial class ProjectTaskAllocation {
             ? remainingDuration.Minutes(ProjectXmlValue.MinutesPerUnit(remainingDuration.Unit, remainingDuration.IsElapsed, _document))
             : _requestedDuration >= _actualTaskDuration ? ProjectTimeUnits.SubtractMinutes(_requestedDuration, _actualTaskDuration) : _requestedDuration - _actualTaskDuration;
         if (_remainingTaskDuration < 0 || Math.Abs(_requestedDuration - _actualTaskDuration - _remainingTaskDuration) > .001m)
-            throw new InvalidDataException("Declared task duration must equal actual plus remaining duration; supply compatible progress inputs.");
+            throw new InvalidDataException($"The duration of task UID {task.Uid} does not equal its actual plus remaining duration. Set matching progress values, or propose the new duration with {nameof(ProjectScheduleOptions)}.{nameof(ProjectScheduleOptions.TaskDurationOverrides)}.");
         foreach (var entry in _entries) PrepareCurves(entry, redistribute && entry.Assignment.Resource!.Type == ProjectResourceType.Work);
         if (options.TaskDurationOverrides != null && options.TaskDurationOverrides.TryGetValue(task.Uid, out var proposed)) {
             _requestedDuration = proposed.Minutes(ProjectXmlValue.MinutesPerUnit(proposed.Unit, false, _document));

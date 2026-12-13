@@ -144,15 +144,6 @@ public sealed class ProjectDataImportOptions {
     public int MaxDepth { get; set; } = 100;
 }
 
-/// <summary>Limits for exported tables.</summary>
-[PowerForge.Fluent.Fluent]
-public sealed class ProjectDataExportOptions {
-    /// <summary>Maximum rows across all tables.</summary>
-    public int MaxRows { get; set; } = 100000;
-    /// <summary>Maximum cells across all tables.</summary>
-    public int MaxCells { get; set; } = 2000000;
-}
-
 /// <summary>A project created from tables, with a report of the columns that were ignored.</summary>
 public sealed class ProjectDataImportResult {
     internal ProjectDataImportResult(ProjectDocument document, ProjectReport report) { Document = document; Report = report; }

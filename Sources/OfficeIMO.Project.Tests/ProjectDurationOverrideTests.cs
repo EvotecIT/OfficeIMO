@@ -41,6 +41,32 @@ public sealed class ProjectDurationOverrideTests {
     }
 
     [Fact]
+    public void AScheduledNewPlanTakesANewDurationAndMovesItsSuccessor() {
+        using var project = ProjectDocument.Create();
+        project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        project.Calendar = project.Calendars.AddStandardWorkingWeek();
+        var engineer = project.Resources.AddWork("Engineer");
+        engineer.StandardRate = 100m;
+        var build = project.Tasks.Add("Build");
+        build.Duration = ProjectDuration.WorkingDays(2);
+        var test = project.Tasks.Add("Test");
+        test.Duration = ProjectDuration.WorkingDays(1);
+        project.Dependencies.Add(build, test);
+        project.Assignments.Add(build, engineer, ProjectUnits.Percent(50));
+        project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+
+        project.Recalculate(new ProjectScheduleOptions {
+            CalculateAssignments = true,
+            TaskDurationOverrides = new Dictionary<int, ProjectDuration> { [build.Uid] = ProjectDuration.WorkingDays(4) }
+        });
+
+        Assert.Equal(ProjectDuration.WorkingDays(4), build.Duration);
+        Assert.Equal(16m, build.Work!.Value.TotalHours);
+        Assert.Equal(1600m, build.Cost);
+        Assert.Equal(new DateTime(2026, 10, 9, 8, 0, 0), test.Start);
+    }
+
+    [Fact]
     public void ScenarioAppliesDurationOnlyToTheSelectedTaskInTheSecondPass() {
         using var source = Load("Started");
         var options = new ProjectScheduleOptions {

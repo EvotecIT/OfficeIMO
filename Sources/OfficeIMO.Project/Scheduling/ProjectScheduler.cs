@@ -108,7 +108,7 @@ internal sealed partial class ProjectScheduler {
                 _token.ThrowIfCancellationRequested();
                 if (!_options.CalculateAssignments || pair.Key <= 0 || !_document.TaskIndex.TryGetValue(pair.Key, out var selected) ||
                     selected.IsSummary || selected.IsNull == true || selected.IsActive == false || selected.IsManual == true ||
-                    selected.Type != ProjectTaskType.FixedUnits || selected.EffortDriven == true || selected.ActualFinish.HasValue ||
+                    (selected.Type ?? _document.Settings.DefaultTaskType ?? ProjectTaskType.FixedUnits) != ProjectTaskType.FixedUnits || selected.EffortDriven == true || selected.ActualFinish.HasValue ||
                     pair.Value.IsElapsed || pair.Value.Value <= 0)
                     throw new NotSupportedException($"Duration override for UID {pair.Key} requires assignment calculation and a positive working duration on an active automatic fixed-units leaf without effort redistribution or completed progress.");
             }

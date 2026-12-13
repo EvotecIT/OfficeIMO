@@ -243,7 +243,7 @@ internal static class OfficeConversionSupportAssessments {
             "Portable Gantt reports capture stored task dates without recalculating the schedule.",
             "Reports omit native presentation settings, detailed assignments, custom fields and undated bars. They cannot reconstruct a schedule."),
         "project-xlsx" => Targeted(
-            "Stored schedule tables and transfer notes are written by ProjectDataWorkflow and reopened as Excel.",
+            "Stored schedule tables and transfer notes are written to a workbook and reopened as Excel.",
             "The workbook omits dependencies, advanced scheduling inputs, custom fields and native payloads. It is a report and cannot reconstruct the source file."),
         "publisher-pdf" => Targeted(
             "Native Contents/Quill/OfficeArt fixtures verify physical pages, searchable styled text, linked frames, native tables, embedded images and carried source/PDF diagnostics.",

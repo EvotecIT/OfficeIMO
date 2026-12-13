@@ -4,16 +4,15 @@ public sealed partial class ProjectDocument {
     /// <summary>Returns the tasks, resources, assignments and calendars as tables for CSV, Excel or your own code.</summary>
     /// <remarks>Links between tasks, baselines, custom fields, rates and calendar exceptions are not part of the tables.
     /// <see cref="ProjectDataExportResult.Report"/> lists what this project has that the tables leave out. Save Project XML to transfer everything.</remarks>
-    public ProjectDataExportResult ExportTables(ProjectDataExportOptions? options = null, CancellationToken cancellationToken = default) {
+    public ProjectDataExportResult ExportTables(int maxRows = 100000, int maxCells = 2000000, CancellationToken cancellationToken = default) {
         EnsureNotDisposed();
-        options ??= new ProjectDataExportOptions();
-        int maxRows = options.MaxRows, maxCells = options.MaxCells;
         if (HasActiveUpdate) throw new InvalidOperationException("Finish the update scope before exporting tables.");
-        if (maxRows < 1 || maxCells < 1) throw new ArgumentOutOfRangeException(nameof(options));
-        if ((long)TaskIndex.Count + Resources.Count + Assignments.Count + Calendars.Count > maxRows) throw new InvalidOperationException("Table export exceeds MaxRows.");
+        if (maxRows < 1) throw new ArgumentOutOfRangeException(nameof(maxRows));
+        if (maxCells < 1) throw new ArgumentOutOfRangeException(nameof(maxCells));
+        if ((long)TaskIndex.Count + Resources.Count + Assignments.Count + Calendars.Count > maxRows) throw new InvalidOperationException("Table export exceeds maxRows.");
         long cells = (long)TaskIndex.Count * ProjectDataSchema.TaskFields.Length + (long)Resources.Count * ProjectDataSchema.ResourceFields.Length
             + (long)Assignments.Count * ProjectDataSchema.AssignmentFields.Length + (long)Calendars.Count * ProjectDataSchema.CalendarFields.Length;
-        if (cells > maxCells) throw new InvalidOperationException("Table export exceeds MaxCells.");
+        if (cells > maxCells) throw new InvalidOperationException("Table export exceeds maxCells.");
         long revision = Revision;
         string?[] Values(params object?[] values) { cancellationToken.ThrowIfCancellationRequested(); return values.Select(ProjectDataSchema.Text).ToArray(); }
         var tasks = ProjectDataSchema.Export(ProjectDataKind.Tasks, AllTasks.Select(t => Values(t.Uid, t.Name, t.Parent?.Uid, t.IsSummary, t.Calendar?.Uid,
@@ -34,7 +33,7 @@ public sealed partial class ProjectDocument {
 
     private IEnumerable<OfficeDiagnostic> TableOmissions() {
         static OfficeDiagnostic Omitted(string code, int count, string what) => ProjectDiagnostics.Create("PROJECT_TABLE_" + code,
-            OfficeDiagnosticSeverity.Warning, $"The tables leave out {count} {what}.", "/Project", OfficeConversionLossKind.Omission);
+            OfficeDiagnosticSeverity.Warning, $"Not in the tables: {what} ({count}).", "/Project", OfficeConversionLossKind.Omission);
         var tasks = AllTasks.ToArray();
         var entities = tasks.Cast<ProjectEntity>().Concat(Resources).Concat(Assignments).ToArray();
         yield return ProjectDiagnostics.Create("PROJECT_TABLE_FIELDS", OfficeDiagnosticSeverity.Information,
