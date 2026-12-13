@@ -88,7 +88,7 @@ public sealed class OfficeConverterNativeRouteTests {
         Assert.Contains(word.Paragraphs, paragraph => paragraph.Text.Contains("Encrypted PDF input", StringComparison.Ordinal));
         using var rejectedTarget = new MemoryStream();
         Assert.Throws<InvalidDataException>(() => OfficeConverter.Convert(source, OfficeDocumentFormat.Pdf, rejectedTarget, OfficeDocumentFormat.Word,
-            new OfficeConversionOptions { SourcePassword = "synthetic-open", MaximumInputBytes = bytes.Length - 1 }));
+            new OfficeConversionOptions { SourcePassword = "synthetic-open", MaxInputBytes = bytes.Length - 1 }));
         Assert.Equal(0, rejectedTarget.Length);
         using var policyRejectedTarget = new MemoryStream();
         var loadOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = 32 } };

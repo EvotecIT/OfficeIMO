@@ -56,10 +56,10 @@ public static partial class OfficeConverter {
                 throw new OfficeConversionException(error.Message, NativeReport(options, error.Result.Report.NativeDiagnostics, timer.Elapsed), error);
             }
             var report = NativeReport(options, diagnostics, timer.Elapsed, itemsWritten: analyzeOnly ? 0 : 1);
-            if (options.FailOnLoss) report.ThrowIfLoss();
+            if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             if (analyzeOnly) return report;
             using var artifact = new FileStream(outputPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (artifact.Length > options.MaximumOutputBytes) throw new InvalidDataException("The artifact exceeds the conversion output limit.");
+            if (artifact.Length > options.MaxOutputBytes) throw new InvalidDataException("The artifact exceeds the conversion output limit.");
             await artifact.CopyToAsync(output, 81920, token).ConfigureAwait(false);
             return report;
         } finally { Directory.Delete(directory, recursive: true); }
@@ -78,7 +78,7 @@ public static partial class OfficeConverter {
         Theme = settings.Theme,
         LoadOptions = WordInputOptions(settings), SaveOptions = settings.WordSave,
         CompatibilityMode = settings.CompatibilityMode, EmbedSourceWhenLossy = settings.EmbedSourceWhenLossy,
-        LossPolicy = settings.FailOnLoss ? OfficeConversionLossPolicy.Block : OfficeConversionLossPolicy.Allow,
+        LossPolicy = settings.LossPolicy == OfficeLossPolicy.Fail ? OfficeConversionLossPolicy.Block : OfficeConversionLossPolicy.Allow,
         VisualFallbackRenderer = document => document.ToImages(WordVisualFallbackOptions(settings))
     };
 
@@ -96,21 +96,21 @@ public static partial class OfficeConverter {
     private static ExcelDocumentConversionOptions ExcelNativeOptions(OfficeConversionOptions settings) => new() {
         LoadOptions = ExcelInputOptions(settings), SaveOptions = settings.ExcelSave,
         CompatibilityMode = settings.CompatibilityMode, EmbedSourceWhenLossy = settings.EmbedSourceWhenLossy,
-        LossPolicy = settings.FailOnLoss ? OfficeConversionLossPolicy.Block : OfficeConversionLossPolicy.Allow,
+        LossPolicy = settings.LossPolicy == OfficeLossPolicy.Fail ? OfficeConversionLossPolicy.Block : OfficeConversionLossPolicy.Allow,
         VisualFallbackMaxColumns = settings.VisualFallbackMaxColumns, VisualFallbackMaxRows = settings.VisualFallbackMaxRows
     };
 
     private static PowerPointDocumentConversionOptions PowerPointNativeOptions(OfficeConversionOptions settings) => new() {
         LoadOptions = PowerPointInputOptions(settings), SaveOptions = settings.PowerPointSave,
         CompatibilityMode = settings.CompatibilityMode, EmbedSourceWhenLossy = settings.EmbedSourceWhenLossy,
-        LossPolicy = settings.FailOnLoss ? OfficeConversionLossPolicy.Block : OfficeConversionLossPolicy.Allow
+        LossPolicy = settings.LossPolicy == OfficeLossPolicy.Fail ? OfficeConversionLossPolicy.Block : OfficeConversionLossPolicy.Allow
     };
 
     internal static WordLoadOptions WordInputOptions(OfficeConversionOptions settings) {
         WordLoadOptions options = settings.WordLoad?.Snapshot() ?? new();
         options.PersistenceMode = DocumentPersistenceMode.Explicit;
         options.Password ??= settings.SourcePassword;
-        options.MaxInputBytes = Math.Min(options.MaxInputBytes, settings.MaximumInputBytes);
+        options.MaxInputBytes = Math.Min(options.MaxInputBytes, settings.MaxInputBytes);
         options.PackageSecurity = LimitPackage(options.PackageSecurity, settings);
         options.PackageOptions = LimitXml(options.PackageOptions, settings);
         options.ReportUnsupportedContent = true;
@@ -121,7 +121,7 @@ public static partial class OfficeConverter {
         ExcelLoadOptions options = settings.ExcelLoad?.Snapshot() ?? new();
         options.PersistenceMode = DocumentPersistenceMode.Explicit;
         options.Password ??= settings.SourcePassword;
-        options.MaxInputBytes = Math.Min(options.MaxInputBytes ?? long.MaxValue, settings.MaximumInputBytes);
+        options.MaxInputBytes = Math.Min(options.MaxInputBytes ?? long.MaxValue, settings.MaxInputBytes);
         options.PackageSecurity = LimitPackage(options.PackageSecurity, settings);
         options.PackageOptions = LimitXml(options.PackageOptions, settings);
         options.ReportUnsupportedContent = true;
@@ -132,7 +132,7 @@ public static partial class OfficeConverter {
         PowerPointLoadOptions options = settings.PowerPointLoad?.Snapshot() ?? new();
         options.PersistenceMode = DocumentPersistenceMode.Explicit;
         options.Password ??= settings.SourcePassword;
-        options.MaxInputBytes = Math.Min(options.MaxInputBytes ?? long.MaxValue, settings.MaximumInputBytes);
+        options.MaxInputBytes = Math.Min(options.MaxInputBytes ?? long.MaxValue, settings.MaxInputBytes);
         options.PackageSecurity = LimitPackage(options.PackageSecurity, settings);
         options.PackageOptions = LimitXml(options.PackageOptions, settings);
         options.ReportUnsupportedContent = true;
@@ -141,14 +141,14 @@ public static partial class OfficeConverter {
 
     private static OfficePackageSecurityOptions LimitPackage(OfficePackageSecurityOptions? policy, OfficeConversionOptions settings) {
         var copy = policy?.Snapshot() ?? OfficePackageSecurityOptions.SecureDefaults;
-        copy.MaxPackageBytes = Math.Min(copy.MaxPackageBytes, settings.MaximumInputBytes);
-        copy.MaxXmlCharactersInPart = Math.Min(copy.MaxXmlCharactersInPart, settings.MaximumXmlCharactersInPart);
+        copy.MaxPackageBytes = Math.Min(copy.MaxPackageBytes, settings.MaxInputBytes);
+        copy.MaxXmlCharactersInPart = Math.Min(copy.MaxXmlCharactersInPart, settings.MaxXmlCharactersInPart);
         return copy;
     }
 
     private static OfficeOpenXmlPackageOptions LimitXml(OfficeOpenXmlPackageOptions? options, OfficeConversionOptions settings) {
         var copy = options?.Snapshot() ?? new();
-        copy.MaxCharactersInPart = Math.Min(copy.MaxCharactersInPart <= 0 ? long.MaxValue : copy.MaxCharactersInPart, settings.MaximumXmlCharactersInPart);
+        copy.MaxCharactersInPart = Math.Min(copy.MaxCharactersInPart <= 0 ? long.MaxValue : copy.MaxCharactersInPart, settings.MaxXmlCharactersInPart);
         return copy;
     }
 }

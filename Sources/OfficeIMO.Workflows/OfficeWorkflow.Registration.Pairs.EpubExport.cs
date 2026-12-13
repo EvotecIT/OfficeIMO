@@ -13,14 +13,14 @@ public static partial class OfficeWorkflow {
         private async Task<OfficeConversionReport> ConvertEpubAsync(Stream input, Stream output,
             OfficeConversionOptions options, CancellationToken token) {
             if (Id == "ebook-fb2-docx") {
-                var imported = Fb2Reader.Import(input, options.SourceName!, options.MaximumInputBytes, token);
-                if (options.FailOnLoss) imported.Report.ThrowIfLoss();
+                var imported = Fb2Reader.Import(input, options.SourceName!, options.MaxInputBytes, token);
+                if (options.LossPolicy == OfficeLossPolicy.Fail) imported.Report.ThrowIfLoss();
                 var publication = EpubImportedPublication.Open(imported.Value, token);
                 return await ExportPublicationAsync(publication, output, options, token, imported.Report).ConfigureAwait(false);
             }
             var reading = new EpubLoadOptions {
-                MaxPackageBytes = options.MaximumInputBytes,
-                MaxPackageMetadataBytes = Math.Min(4L * 1024 * 1024, options.MaximumXmlCharactersInPart),
+                MaxPackageBytes = options.MaxInputBytes,
+                MaxPackageMetadataBytes = Math.Min(4L * 1024 * 1024, options.MaxXmlCharactersInPart),
                 IncludeRawHtml = true,
                 IncludeResourceData = true,
                 ResourceDataFilter = (_, mediaType) => EpubSemanticHtml.IsRaster(mediaType)
@@ -34,7 +34,7 @@ public static partial class OfficeWorkflow {
             var parseOptions = HtmlConversionDocumentOptions.UntrustedDefaults;
             if (importReport != null) parseOptions.Limits.MaxHtmlNodes = EpubImportedPublication.MaximumHtmlNodes;
             OfficeConversionResult<string> html = EpubSemanticHtml.Convert(book, parseOptions, token);
-            if (options.FailOnLoss) html.Report.ThrowIfLoss();
+            if (options.LossPolicy == OfficeLossPolicy.Fail) html.Report.ThrowIfLoss();
             if (Id == "epub-html") {
                 await OfficeConversionFailures.RunAsync(html.Report, () =>
                     OfficeStreamWriter.WriteAllBytesAsync(output, Encoding.UTF8.GetBytes(html.Value), token)).ConfigureAwait(false);
@@ -75,7 +75,7 @@ public static partial class OfficeWorkflow {
                     "Some publication metadata has no mapping in the DOCX export.", book.OpfPath, "OfficeIMO.Workflows",
                     OfficeConversionLossKind.Omission));
             var report = new OfficeConversionReport(importReport == null ? "EPUB" : "FB2", "DOCX", itemsWritten: 1, diagnostics: diagnostics);
-            if (options.FailOnLoss) report.ThrowIfLoss();
+            if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             await OfficeConversionFailures.RunAsync(report, () => word.SaveAsync(output, null, token)).ConfigureAwait(false);
             return report;
         }

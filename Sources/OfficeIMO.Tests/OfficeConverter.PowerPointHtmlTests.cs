@@ -31,7 +31,7 @@ public sealed class OfficeConverterPowerPointHtmlTests {
         Assert.Equal("OfficeIMO.PowerPoint.Html", diagnostic.Format);
         Assert.Equal("powerpoint:master:0", diagnostic.Location);
         byte[] completed = output.ToArray();
-        options.FailOnLoss = true;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         var failure = await Assert.ThrowsAsync<OfficeConversionException>(() => OfficeConverter.ConvertAsync(
             source, OfficeDocumentFormat.PowerPoint, output, OfficeDocumentFormat.Html, options));
         Assert.Contains(failure.Report.Diagnostics, item => item.Code == diagnostic.Code && item.LossKind == diagnostic.LossKind);

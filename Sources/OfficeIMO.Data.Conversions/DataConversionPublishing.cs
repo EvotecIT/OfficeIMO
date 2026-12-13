@@ -9,27 +9,26 @@ internal static class DataConversionPublishing {
     public static OfficeConversionReport Save(ReaderFactory open, long? documents, DataFormat source, DataFormat target,
         Stream output, DataConversionOptions? options) {
         if (output == null) throw new ArgumentNullException(nameof(output));
-        DataConversionOptions effective = DataConversionEngine.Normalize(options, target);
-        var context = new DataConversionContext(effective);
+        var context = new DataConversionContext(DataConversionEngine.Normalize(options, target));
         using DataEventReader reader = open(context);
-        using DataEventWriter writer = DataConversionEngine.CreateWriter(output, target, context, documents, source);
+        using DataEventWriter writer = DataConversionEngine.CreateWriter(DataConversionEngine.Limit(output, context.Options), target, context, documents, source);
         return DataConversionEngine.Run(reader, writer, context, DataFormats.Name(source), DataFormats.Name(target));
     }
 
     public static OfficeConversionReport Save(ReaderFactory open, long? documents, DataFormat source, DataFormat target,
         string path, DataConversionOptions? options) =>
-        DataConversionEngine.SaveToPath(path, stream => Save(open, documents, source, target, stream, options));
+        DataConversionEngine.SaveToPath(path, options, stream => Save(open, documents, source, target, stream, options));
 
     /// <summary>Writes the rows of a model as CSV or TSV. The model is walked twice: once for the columns, once for the rows.</summary>
     public static OfficeConversionReport SaveCsv(ReaderFactory open, long? documents, DataFormat source, Stream output, DataConversionOptions? options, bool tsv) {
         if (output == null) throw new ArgumentNullException(nameof(output));
-        var context = new DataConversionContext(options ?? DataConversionOptions.Default);
+        var context = new DataConversionContext(options);
         using var rows = new StructuredDataReader(open, documents, context, text: true, owned: null);
-        return CsvTableOutput.Write(rows, output, DataFormats.Name(source), tsv);
+        return CsvTableOutput.Write(rows, DataConversionEngine.Limit(output, context.Options), DataFormats.Name(source), tsv);
     }
 
     public static OfficeConversionReport SaveCsv(ReaderFactory open, long? documents, DataFormat source, string path, DataConversionOptions? options, bool tsv) =>
-        DataConversionEngine.SaveToPath(path, stream => SaveCsv(open, documents, source, stream, options, tsv));
+        DataConversionEngine.SaveToPath(path, options, stream => SaveCsv(open, documents, source, stream, options, tsv));
 
     public static OfficeIMO.Csv.CsvDocument ToCsv(ReaderFactory open, long? documents, DataFormat source, DataConversionOptions? options,
         out OfficeConversionReport report) {
@@ -49,21 +48,20 @@ internal static class DataConversionPublishing {
 
     public static JsonNode? ToJson(ReaderFactory open, long? documents, DataFormat source, DataConversionOptions? options,
         out OfficeConversionReport report) {
-        DataConversionOptions effective = options ?? DataConversionOptions.Default;
-        if (effective.JsonLines) {
-            effective = effective.Clone();
-            effective.JsonLines = false;
+        if (options?.JsonLines == true) {
+            options = options.Clone();
+            options.JsonLines = false;
         }
 
         using var buffer = new MemoryStream();
-        report = Save(open, documents, source, DataFormat.Json, buffer, effective);
+        report = Save(open, documents, source, DataFormat.Json, buffer, options);
         buffer.Position = 0;
         return JsonNode.Parse(buffer);
     }
 
     public static System.Xml.Linq.XDocument ToXml(ReaderFactory open, long? documents, DataFormat source, DataConversionOptions? options,
         out OfficeConversionReport report) {
-        var context = new DataConversionContext(options ?? DataConversionOptions.Default);
+        var context = new DataConversionContext(options);
         var document = new System.Xml.Linq.XDocument();
         using (System.Xml.XmlWriter xml = document.CreateWriter())
         using (DataEventReader reader = open(context))

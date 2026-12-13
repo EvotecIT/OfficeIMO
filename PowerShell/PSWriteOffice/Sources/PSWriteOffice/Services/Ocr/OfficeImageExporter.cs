@@ -78,8 +78,8 @@ internal static class OfficeImageExporter
             cancellationToken.ThrowIfCancellationRequested();
             var scope = extension == ".xlsx" || extension == ".csv" ? PdfLogicalTableAnalysis.AnalyzeExtractionScope(document) : null;
             var evidence = new OfficeImageConversionResult(outputPath, review, report, scope);
-            if (captured.FailOnLoss) evidence.ThrowIfLoss();
-            if (new FileInfo(temporaryPath).Length > captured.MaximumOutputBytes)
+            if (captured.LossPolicy == OfficeLossPolicy.Fail) evidence.ThrowIfLoss();
+            if (new FileInfo(temporaryPath).Length > captured.MaxOutputBytes)
                 throw new InvalidOperationException("The OCR conversion output exceeds MaximumOutputBytes.");
             string published = await OfficeFilePublisher.PublishAsync(temporaryPath, Path.GetFullPath(outputPath),
                 captured.FileConflict, captured.PublicationGuard, cancellationToken).ConfigureAwait(false);
@@ -118,8 +118,8 @@ internal static class OfficeImageExporter
         var scope = extension == ".csv" ? PdfLogicalTableAnalysis.AnalyzeExtractionScope(document) : null;
         report = new OfficeConversionReport("OCR review", extension, itemsWritten: review.Ocr.Pages.Count,
             diagnostics: OfficeImageConversionResult.DiagnosticsFor(review, projection, scope));
-        if (captured.FailOnLoss) report.ThrowIfLoss();
-        if (Encoding.UTF8.GetByteCount(text) > captured.MaximumOutputBytes) throw new InvalidOperationException("The OCR conversion output exceeds MaximumOutputBytes.");
+        if (captured.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
+        if (Encoding.UTF8.GetByteCount(text) > captured.MaxOutputBytes) throw new InvalidOperationException("The OCR conversion output exceeds MaximumOutputBytes.");
         return text;
     }
 

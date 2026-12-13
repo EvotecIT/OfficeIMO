@@ -20,8 +20,7 @@ internal static class CsvTableOutput {
                 + " tables, but " + target + " holds one. Choose one with Select: " + string.Join(", ", names) + ".");
         }
 
-        CsvSaveOptions save = context.Options.CsvSave?.Clone() ?? (tsv ? CsvProfiles.CreateSaveOptions(CsvProfile.Tsv) : new CsvSaveOptions { NewLine = "\n" });
-        if (context.Options.Culture != null) save.Culture = context.Options.Culture;
+        CsvSaveOptions save = context.Options.CreateCsvSave(tsv);
         if (rows.IsPositional) save.IncludeHeader = false;
 #if NET8_0_OR_GREATER
         if (rows.HasUtf8Cells) {

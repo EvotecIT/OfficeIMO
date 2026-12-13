@@ -15,8 +15,8 @@ public static partial class OfficeConverter {
     }
 
     private static Stream CreateConversionOutput(OfficeConversionOptions settings, bool diskBacked) => diskBacked
-        ? new OfficeBoundedTemporaryStream(settings.MaximumOutputBytes)
-        : new OfficeBoundedMemoryStream(settings.MaximumOutputBytes);
+        ? new OfficeBoundedTemporaryStream(settings.MaxOutputBytes)
+        : new OfficeBoundedMemoryStream(settings.MaxOutputBytes);
 
     private static void SetStreamConversionSourceName(OfficeConversionOptions settings, OfficeDocumentFormat sourceFormat) {
         settings.SourceName ??= "source" + (settings.SourceExtension ?? DefaultExtension(settings.SourceFormat ?? sourceFormat));

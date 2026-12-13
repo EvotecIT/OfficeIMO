@@ -113,7 +113,7 @@ public sealed class OfficeConverterBatchPersistenceTests {
         }
         OfficeBatchOptions options = files.Settings() with {
             InputPaths = [input], TargetExtension = ".docx", PdfPasswordEnvironmentVariable = "PDF_TEST_PASSWORD",
-            ConversionOptions = new OfficeConversionOptions { FailOnLoss = false }
+            ConversionOptions = new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Report }
         };
         string job = Path.Combine(files.Root, "pdf-definition.json");
         options.Save(job);

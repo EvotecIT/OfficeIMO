@@ -26,25 +26,35 @@ using OfficeIMO.Word.Pdf;
 namespace OfficeIMO;
 
 /// <summary>Conversion policy and settings owned by the selected format adapters.</summary>
-public sealed partial class OfficeConversionOptions {
-    /// <summary>Rejects reported fidelity loss before writing the destination.</summary>
-    public bool FailOnLoss { get; set; }
+/// <remarks>
+/// The shared settings apply to the whole conversion, in addition to any adapter settings below: <see cref="OfficeLossPolicy.Fail"/>
+/// rejects reported loss before the destination is written, <see cref="OfficeOutputOptions.MaxOutputBytes"/> bounds the output and
+/// <see cref="OfficeOutputOptions.FileConflict"/> decides what happens to an existing file. A file conversion often picks its own
+/// output name, so an existing file is refused unless you choose otherwise. Set a culture on the adapter that formats values; the
+/// router reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
+public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
+    /// <summary>Default output limit of a routed conversion, 256 MiB.</summary>
+    public const long DefaultConversionMaxOutputBytes = 256L * 1024 * 1024;
+
+    /// <summary>Creates options that refuse to overwrite an existing file and bound the output to <see cref="DefaultConversionMaxOutputBytes"/>.</summary>
+    public OfficeConversionOptions() {
+        FileConflict = OfficeFileConflictPolicy.Fail;
+        MaxOutputBytes = DefaultConversionMaxOutputBytes;
+    }
+
     /// <summary>Applies verified lossless compression to completed PDF output before publication.</summary>
     public bool CompressPdfOutput { get; set; }
 
-    /// <summary>Controls atomic file publication. Existing output is rejected by default.</summary>
-    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
     /// <summary>Cross-format output intent; explicit adapter settings take precedence.</summary>
     public OfficeConversionProfile OutputProfile { get; set; } = OfficeConversionProfile.Faithful;
     /// <summary>Optional common appearance for supported Word, Markdown and HTML routes. Null preserves the source-driven defaults; explicit adapter styling takes precedence.</summary>
     /// <remarks>Unsupported routes reject the theme. Themes are execution-only in saved and checkpointed batches.</remarks>
     public OfficeTheme? Theme { get; set; }
     /// <summary>Maximum complete input size, in bytes.</summary>
-    public long MaximumInputBytes { get; set; } = 64L * 1024 * 1024;
-    /// <summary>Maximum serialized output size, in bytes.</summary>
-    public long MaximumOutputBytes { get; set; } = 256L * 1024 * 1024;
+    public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum XML characters in an Open XML package part.</summary>
-    public long MaximumXmlCharactersInPart { get; set; } = 10L * 1024 * 1024;
+    public long MaxXmlCharactersInPart { get; set; } = 10L * 1024 * 1024;
     /// <summary>Optional canonical route identifier when file extensions are ambiguous.</summary>
     public string? RouteId { get; set; }
     /// <summary>Physical source filename for stream conversion; its extension distinguishes native format variants.</summary>
@@ -88,10 +98,8 @@ public sealed partial class OfficeConversionOptions {
     public ReaderOptions? Reader { get; set; }
     /// <summary>Email parsing, attachments and concealed-text policy.</summary>
     public ReaderEmailOptions? ReaderEmail { get; set; }
-    /// <summary>Reader profile applied by the EPUB writer for EPUB output.</summary>
-    public EpubReaderProfile EpubReaderProfile { get; set; }
-    /// <summary>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</summary>
-    public bool EpubGrayscale { get; set; }
+    /// <summary>EPUB writer settings for EPUB output, such as the reader profile. Null keeps the package the route writes.</summary>
+    public EpubSaveOptions? EpubSave { get; set; }
 
     /// <summary>EPUB parsing and resource policy.</summary>
     public EpubLoadOptions? ReaderEpub { get; set; }
@@ -163,7 +171,10 @@ public sealed partial class OfficeConversionOptions {
     /// Creates an independent copy of the format settings and conversion policies. Values are checked when a conversion starts, not here.
     /// <see cref="RouteOptions"/> is copied through its own <see cref="IOfficeConversionRouteOptions.Clone"/>.
     /// </summary>
-    public OfficeConversionOptions Clone() {
+    public OfficeConversionOptions Clone() => (OfficeConversionOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
         var copy = (OfficeConversionOptions)MemberwiseClone();
         copy.Word = Word?.Clone(); copy.Excel = Excel?.Clone(); copy.PowerPoint = PowerPoint?.Clone();
         copy.HtmlLoad = HtmlLoad?.Clone();
@@ -182,6 +193,7 @@ public sealed partial class OfficeConversionOptions {
         copy.JupyterMarkdown = JupyterMarkdown?.Clone();
         copy.PdfWord = PdfWord?.Clone(); copy.PdfExcel = PdfExcel?.Clone(); copy.PdfPowerPoint = PdfPowerPoint?.Clone();
         copy.CsvSave = CsvSave?.Clone();
+        copy.EpubSave = EpubSave?.Clone();
         copy.Data = Data?.Clone();
         copy.WordLoad = WordLoad?.Snapshot(); copy.ExcelLoad = ExcelLoad?.Snapshot(); copy.PowerPointLoad = PowerPointLoad?.Snapshot();
         copy.WordSave = WordSave?.Clone(); copy.ExcelSave = ExcelSave?.Clone(); copy.PowerPointSave = PowerPointSave?.Clone();
@@ -194,19 +206,31 @@ public sealed partial class OfficeConversionOptions {
         return copy;
     }
 
-    // The checked copy one conversion works on.
-    internal OfficeConversionOptions Snapshot() {
-        if (MaximumInputBytes < 1 || MaximumOutputBytes < 1 || MaximumXmlCharactersInPart < 1)
-            throw new ArgumentOutOfRangeException(nameof(MaximumInputBytes), "Conversion byte and XML limits must be positive.");
-        if (!OfficeRuntimeCompatibility.IsDefined(FileConflict) || !OfficeRuntimeCompatibility.IsDefined(CompatibilityMode) || !OfficeRuntimeCompatibility.IsDefined(OutputProfile))
-            throw new ArgumentException("Choose a supported publication and compatibility policy.");
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        if (MaxInputBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxInputBytes), MaxInputBytes, "MaxInputBytes must be positive.");
+        if (MaxXmlCharactersInPart < 1)
+            throw new ArgumentOutOfRangeException(nameof(MaxXmlCharactersInPart), MaxXmlCharactersInPart, "MaxXmlCharactersInPart must be positive.");
+        if (Culture != null) throw new ArgumentException("Set Culture on the options of the format that writes the values.", nameof(Culture));
+        if (Progress != null) throw new ArgumentException("Routed conversions report no progress, so Progress must stay null.", nameof(Progress));
+        if (!OfficeRuntimeCompatibility.IsDefined(CompatibilityMode) || !OfficeRuntimeCompatibility.IsDefined(OutputProfile))
+            throw new ArgumentException("Choose a supported output profile and compatibility policy.");
         if (SourceFormat is { } sourceFormat && (sourceFormat == OfficeDocumentFormat.Unknown || !OfficeRuntimeCompatibility.IsDefined(sourceFormat)))
             throw new ArgumentException("Choose a supported source format override.", nameof(SourceFormat));
         string? sourceExtension = OfficeConverter.NormalizeSourceExtension(SourceExtension);
         if (SourceFormat.HasValue && sourceExtension != null && OfficeConverter.FormatForExtension(sourceExtension) != SourceFormat.Value)
             throw new ArgumentException("SourceFormat and SourceExtension must name the same source family.");
+        EpubSave?.Validate();
+    }
+
+    /// <summary>The reader profile of EPUB output, Standard when none was chosen.</summary>
+    internal EpubReaderProfile EpubProfile => EpubSave?.ReaderProfile ?? EpubReaderProfile.Standard;
+
+    // The checked copy one conversion works on.
+    internal OfficeConversionOptions Snapshot() {
+        Validate();
         OfficeConversionOptions copy = Clone();
-        copy.SourceExtension = sourceExtension;
+        copy.SourceExtension = OfficeConverter.NormalizeSourceExtension(SourceExtension);
         copy.Reader = Reader == null ? null : DocumentReaderEngine.NormalizeOptions(Reader);
         copy.RouteOptions = RouteOptions?.Snapshot();
         return copy;

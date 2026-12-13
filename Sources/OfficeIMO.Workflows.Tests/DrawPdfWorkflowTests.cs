@@ -34,7 +34,7 @@ public sealed class DrawPdfWorkflowTests {
                 ConversionRouteId = "odg-pdf",
                 FileConflict = OfficeFileConflictPolicy.Replace,
                 ConversionOptions = new() {
-                    FailOnLoss = true,
+                    LossPolicy = OfficeLossPolicy.Fail,
                     RouteOptions = new OfficeWorkflowRouteOptions { Draw = options }
                 }
             });

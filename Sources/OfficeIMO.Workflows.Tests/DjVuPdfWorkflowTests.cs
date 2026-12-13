@@ -49,7 +49,7 @@ public sealed class DjVuPdfWorkflowTests {
                 ConversionRouteId = "djvu-pdf",
                 FileConflict = OfficeFileConflictPolicy.Replace,
                 ConversionOptions = new() {
-                    FailOnLoss = true,
+                    LossPolicy = OfficeLossPolicy.Fail,
                     RouteOptions = new OfficeWorkflowRouteOptions { DjVu = new DjVuPdfExportOptions() }
                 }
             };
@@ -57,7 +57,7 @@ public sealed class DjVuPdfWorkflowTests {
             Assert.False(result.Succeeded);
             Assert.Contains(result.ConversionEvidence!.Diagnostics, d => d.Code == "djvu.render.short-iw44-edge");
             Assert.Equal(sentinel, File.ReadAllBytes(output));
-            request.ConversionOptions.FailOnLoss = false;
+            request.ConversionOptions.LossPolicy = OfficeLossPolicy.Report;
             ((OfficeIMO.Workflows.OfficeWorkflowRouteOptions)(request.ConversionOptions).RouteOptions!).DjVu!.MaxOutputBytes = 128;
             result = await new OfficeWorkflowRunner().RunAsync(request);
             Assert.False(result.Succeeded);

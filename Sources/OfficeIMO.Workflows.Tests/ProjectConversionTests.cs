@@ -92,7 +92,7 @@ public sealed class ProjectConversionTests {
                 var strict = await OfficeWorkflow.RunAsync(new OfficeWorkflowRequest {
                     Operation = OfficeWorkflowOperation.Convert, InputPath = native, OutputPath = target,
                     ConversionRouteId = route, FileConflict = OfficeFileConflictPolicy.Replace,
-                    ConversionOptions = new OfficeConversionOptions { FailOnLoss = true }
+                    ConversionOptions = new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail }
                 });
                 Assert.False(strict.Succeeded);
                 Assert.Equal("original", File.ReadAllText(target));

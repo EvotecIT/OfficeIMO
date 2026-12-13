@@ -198,7 +198,7 @@ public sealed class ConvertDocumentRuntimeWorkflowTests : IDisposable {
         string output = Path.Combine(_root, "output", "limited.pdf");
         using var runspace = Open();
         runspace.SessionStateProxy.SetVariable("output", output);
-        runspace.SessionStateProxy.SetVariable("settings", new OfficeConversionOptions { MaximumInputBytes = commonOverride ? 64 : 32 });
+        runspace.SessionStateProxy.SetVariable("settings", new OfficeConversionOptions { MaxInputBytes = commonOverride ? 64 : 32 });
         using var shell = PowerShell.Create();
         shell.Runspace = runspace;
         string limit = commonOverride ? " -MaximumInputBytes 32" : string.Empty;

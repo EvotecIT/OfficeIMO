@@ -11,7 +11,7 @@ internal sealed partial class OfficeWorkflowRenderingOptions {
         copy.JupyterHtml = source.JupyterHtml;
         copy.JupyterWord = source.JupyterWord;
         copy.JupyterMarkdown = source.JupyterMarkdown;
-        copy.FailOnLoss = source.FailOnLoss;
+        copy.FailOnLoss = source.LossPolicy == OfficeLossPolicy.Fail;
         copy.CompressPdfOutput = source.CompressPdfOutput;
         copy.LegacyDocLossPolicy = source.WordLoad?.FailOnLoss == true ? OfficeConversionLossPolicy.Block : OfficeConversionLossPolicy.Allow;
         copy.PageRanges = source.PdfLoad?.PageSelection?.ToString();

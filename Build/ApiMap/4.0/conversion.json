@@ -89,6 +89,58 @@
         "OfficeConversionOptions.Clone"
       ],
       "replacement": "`Clone()` copies the settings without checking them, including the nested reader settings, so it no longer throws for a contradictory `SourceFormat` and `SourceExtension`, a non-positive limit or an invalid reader limit. `OfficeConverter` checks them when the conversion starts and throws the same exceptions. `RouteOptions` is copied through the new `IOfficeConversionRouteOptions.Clone()`, which route options implement as an unchecked copy; their `Snapshot()` still checks them when the conversion starts."
+    },
+    {
+      "id": "conversion-options-base",
+      "title": "`OfficeConversionOptions`",
+      "action": "change",
+      "old": [
+        "OfficeConversionOptions.FailOnLoss",
+        "OfficeConversionOptions.MaximumInputBytes",
+        "OfficeConversionOptions.MaximumOutputBytes",
+        "OfficeConversionOptions.MaximumXmlCharactersInPart",
+        "OfficeConversionOptions.EpubReaderProfile",
+        "OfficeConversionOptions.EpubGrayscale"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeConversionOptions.MaxInputBytes",
+        "OfficeOutputOptions.MaxOutputBytes",
+        "OfficeConversionOptions.MaxXmlCharactersInPart",
+        "OfficeConversionOptions.EpubSave"
+      ],
+      "replacement": "`OfficeConversionOptions` derives from `OfficeOutputOptions`. The defaults are unchanged: an existing file is refused (`FileConflict = OfficeFileConflictPolicy.Fail`) and the output is limited to 256 MiB. `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail` and the limits are named `Max…`. EPUB writer settings move to `EpubSave`, which takes every `EpubSaveOptions` setting for a route that writes EPUB; the output limit and loss policy of the conversion apply to it. `Culture` and `Progress` must stay null: set a culture on the options of the format that writes the values. `OfficeBatchOptions`, `OfficeOperationLimits` and the `Convert-OfficeDocument` parameters keep their names.",
+      "renames": [
+        {
+          "old": "FailOnLoss = true",
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
+        },
+        {
+          "old": "MaximumInputBytes",
+          "new": "MaxInputBytes"
+        },
+        {
+          "old": "MaximumOutputBytes",
+          "new": "MaxOutputBytes"
+        },
+        {
+          "old": "MaximumXmlCharactersInPart",
+          "new": "MaxXmlCharactersInPart"
+        },
+        {
+          "old": "EpubReaderProfile = EpubReaderProfile.Kobo",
+          "new": "EpubSave = new EpubSaveOptions { ReaderProfile = EpubReaderProfile.Kobo }"
+        },
+        {
+          "old": "EpubGrayscale = true",
+          "new": "EpubSave.GrayscaleImages = true"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "OfficeConverter.Convert(\"book.docx\", \"book.kepub.epub\", new OfficeConversionOptions {\n    FailOnLoss = true,\n    EpubReaderProfile = EpubReaderProfile.Kobo\n});",
+        "after": "OfficeConverter.Convert(\"book.docx\", \"book.kepub.epub\", new OfficeConversionOptions {\n    LossPolicy = OfficeLossPolicy.Fail,\n    EpubSave = new EpubSaveOptions { ReaderProfile = EpubReaderProfile.Kobo }\n});"
+      }
     }
   ]
 }

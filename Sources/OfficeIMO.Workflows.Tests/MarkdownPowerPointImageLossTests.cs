@@ -9,7 +9,7 @@ public class MarkdownPowerPointImageLossTests {
     public async Task RegisteredMarkdownRoutePreservesNativeImageLossAndRejectsBeforeWrite() {
         const string markdown = "# Image slide\n\n![Image marker](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC)";
         var options = new OfficeConversionOptions {
-            FailOnLoss = true,
+            LossPolicy = OfficeLossPolicy.Fail,
             RouteOptions = new OfficeWorkflowRouteOptions {
                 MarkdownPowerPoint = new MarkdownToPowerPointOptions {
                     ImageSources = { IncludeDataUris = true, MaxDataUriBytes = 1 }}
@@ -24,7 +24,7 @@ public class MarkdownPowerPointImageLossTests {
         Assert.Equal(sentinel, destination.ToArray());
         AssertNativeImageLoss(error.Report);
 
-        options.FailOnLoss = false;
+        options.LossPolicy = OfficeLossPolicy.Report;
         source.Position = 0;
         using var permissive = new MemoryStream();
         OfficeConversionReport report = await OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Markdown, permissive,

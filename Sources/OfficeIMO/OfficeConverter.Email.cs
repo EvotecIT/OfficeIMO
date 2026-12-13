@@ -11,7 +11,7 @@ public static partial class OfficeConverter {
             "email-tnef-msg" => (EmailFileFormat.Tnef, EmailFileFormat.OutlookMsg),
             _ => throw new ArgumentOutOfRangeException(nameof(routeId))
         };
-        var reader = new EmailDocumentReader(new EmailReaderOptions(maxInputBytes: settings.MaximumInputBytes));
+        var reader = new EmailDocumentReader(new EmailReaderOptions(maxInputBytes: settings.MaxInputBytes));
         using EmailReadResult read = await reader.ReadDocumentAsync(input, settings.SourceName, token).ConfigureAwait(false);
         var diagnostics = read.Diagnostics.Select(ToOfficeEmailDiagnostic).ToList();
         if (read.Document.Format != expectedSource || read.HasErrors) {
@@ -30,19 +30,19 @@ public static partial class OfficeConverter {
         bool intoEml = target == EmailFileFormat.Eml;
         var writer = new EmailDocumentWriter(new EmailWriterOptions {
             IncludeBccHeader = intoEml,
-            MaxOutputBytes = settings.MaximumOutputBytes
+            MaxOutputBytes = settings.MaxOutputBytes
         });
         bool acceptsSourceMetadataLoss = false;
         EmailWriteResult write;
         try {
             // EML preserves portable message content. Outlook-specific metadata remains in the source MSG.
-            if (intoEml && !settings.FailOnLoss && HasOnlySourceMetadataLoss(
+            if (intoEml && settings.LossPolicy != OfficeLossPolicy.Fail && HasOnlySourceMetadataLoss(
                 writer.AnalyzeConversion(read.Document, target).NativeDiagnostics)) {
                 acceptsSourceMetadataLoss = true;
                 writer = new EmailDocumentWriter(new EmailWriterOptions {
                     LossPolicy = OfficeLossPolicy.Report,
                     IncludeBccHeader = true,
-                    MaxOutputBytes = settings.MaximumOutputBytes
+                    MaxOutputBytes = settings.MaxOutputBytes
                 });
             }
             write = await writer.WriteAsync(read.Document, output, target, token).ConfigureAwait(false);

@@ -69,8 +69,8 @@ public sealed partial class OfficeWorkflowRunner {
                 throw new ArgumentException($"Route '{route.Id}' does not accept '{extension}' input.", nameof(request));
             }
             string targetExtension = NormalizeExtension(route.TargetExtension);
-            EpubReaderProfile readerProfile = request.ConversionOptions?.EpubReaderProfile ?? EpubReaderProfile.Standard;
-            EpubSaveOptions.ValidateReaderSettings(readerProfile, request.ConversionOptions?.EpubGrayscale == true);
+            request.ConversionOptions?.EpubSave?.Validate();
+            EpubReaderProfile readerProfile = request.ConversionOptions?.EpubSave?.ReaderProfile ?? EpubReaderProfile.Standard;
             if (readerProfile != EpubReaderProfile.Standard && targetExtension != ".epub")
                 throw new ArgumentException("EPUB reader profiles require EPUB output.", nameof(request));
             outputPath ??= Path.ChangeExtension(inputPath,

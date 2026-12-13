@@ -139,9 +139,9 @@ public sealed partial class ConvertOfficeDocumentCommand {
         var conversion = CaptureOptions(_inputs, target, routes);
         batch.ConversionOptions = conversion;
         batch.OutputProfile = conversion.OutputProfile;
-        batch.MaximumInputBytes = conversion.MaximumInputBytes;
-        batch.MaximumOutputBytes = conversion.MaximumOutputBytes;
-        batch.MaximumXmlCharactersInPart = conversion.MaximumXmlCharactersInPart;
+        batch.MaximumInputBytes = conversion.MaxInputBytes;
+        batch.MaximumOutputBytes = conversion.MaxOutputBytes;
+        batch.MaximumXmlCharactersInPart = conversion.MaxXmlCharactersInPart;
         return batch;
     }
 

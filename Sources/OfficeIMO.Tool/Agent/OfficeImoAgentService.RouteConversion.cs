@@ -37,8 +37,8 @@ internal sealed partial class OfficeImoAgentService {
             InputPath = input, OutputPath = destination, Operation = OfficeWorkflowOperation.Convert,
             ConversionRouteId = route.Id, OutputProfile = outputProfile,
             ConversionOptions = epub != null || epubProfile.HasValue || epubGrayscale || generation.HasValue || projectCurrencyCode != null ? new OfficeConversionOptions {
-                EpubReaderProfile = epubProfile ?? EpubReaderProfile.Standard,
-                EpubGrayscale = epubGrayscale,
+                EpubSave = epubProfile.HasValue || epubGrayscale
+                    ? new EpubSaveOptions { ReaderProfile = epubProfile ?? EpubReaderProfile.Standard, GrayscaleImages = epubGrayscale } : null,
                 RouteOptions = epub != null || generation.HasValue || projectCurrencyCode != null ? new OfficeWorkflowRouteOptions { PdfEpub = epub, ProjectFormat = generation, ProjectCurrencyCode = projectCurrencyCode } : null
             } : null,
             FileConflict = overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,

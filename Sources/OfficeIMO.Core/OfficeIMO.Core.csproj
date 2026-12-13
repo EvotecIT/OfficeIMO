@@ -67,6 +67,7 @@
     <InternalsVisibleTo Include="OfficeIMO.OpenDocument" />
     <InternalsVisibleTo Include="OfficeIMO.Word.OpenDocument" />
     <InternalsVisibleTo Include="OfficeIMO.Excel.OpenDocument" />
+    <InternalsVisibleTo Include="OfficeIMO.Data.Conversions" />
     <InternalsVisibleTo Include="OfficeIMO.PowerPoint.OpenDocument" />
     <InternalsVisibleTo Include="OfficeIMO.Word" />
     <InternalsVisibleTo Include="OfficeIMO.Word.Pdf" />

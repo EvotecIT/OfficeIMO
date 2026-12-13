@@ -4,7 +4,7 @@ using Xunit;
 
 namespace OfficeIMO.Data.Conversions.Tests;
 
-// The front door runs the catalog's data routes by file extension, with FailOnLoss and data options carried through.
+// The front door runs the catalog's data routes by file extension, with the loss policy and data options carried through.
 public class OfficeConverterRouteTests {
     [Fact]
     public void FileRoutesConvertByExtension() {
@@ -37,7 +37,7 @@ public class OfficeConverterRouteTests {
 
             File.WriteAllText(Path.Combine(directory, "note.yaml"), "# comment\na: 1\n");
             Assert.Throws<OfficeConversionException>(() => OfficeConverter.Convert(Path.Combine(directory, "note.yaml"), Path.Combine(directory, "note.json"),
-                new OfficeConversionOptions { FailOnLoss = true }));
+                new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
             Assert.False(File.Exists(Path.Combine(directory, "note.json")));
         } finally {
             Directory.Delete(directory, recursive: true);

@@ -34,7 +34,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (source.Path != null) options.ResourceDirectory = System.IO.Path.GetDirectoryName(source.Path);
         if (!ShouldProcess(outputPath ?? "in-memory " + target.Extension + " output", "Convert live document")) return;
         byte[] bytes = source.Capture(CancelToken);
-        if (bytes.LongLength > options.MaximumInputBytes) throw new PSArgumentException("The live document exceeds MaximumInputBytes.");
+        if (bytes.LongLength > options.MaxInputBytes) throw new PSArgumentException("The live document exceeds MaximumInputBytes.");
         using var input = new MemoryStream(bytes, writable: false);
         OfficeConversionReport report;
         if (outputText) {

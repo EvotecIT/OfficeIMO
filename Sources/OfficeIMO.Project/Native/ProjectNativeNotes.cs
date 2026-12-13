@@ -91,7 +91,7 @@ internal sealed class ProjectNativeNotes {
         out byte[]? bytes, out ProjectNativeNotes? saved) {
         bytes = null;
         saved = null;
-        byte[] encoded = document.ToBytes(new RtfSaveOptions { MaximumCharacters = MaxNoteBytes }, null, token);
+        byte[] encoded = document.ToBytes(new RtfSaveOptions { MaxCharacters = MaxNoteBytes }, token);
         if (encoded.Length >= MaxNoteBytes) return false;
         Array.Resize(ref encoded, encoded.Length + 1);
         var source = new ProjectNativeValue(encoded, 0, encoded.Length);

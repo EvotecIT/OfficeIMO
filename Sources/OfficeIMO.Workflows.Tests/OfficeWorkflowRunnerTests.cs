@@ -418,7 +418,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             <FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><body>
             """ + string.Concat(Enumerable.Repeat("<p>word</p>", 1_000)) + "</body></FictionBook>");
         var options = new OfficeConversionOptions {
-            RouteId = "ebook-fb2-markdown", MaximumOutputBytes = 8 * 1024,
+            RouteId = "ebook-fb2-markdown", MaxOutputBytes = 8 * 1024,
             FileConflict = OfficeFileConflictPolicy.Replace
         };
 
@@ -426,7 +426,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
 
         string markdown = await File.ReadAllTextAsync(output);
         Assert.Equal(1_000, Regex.Matches(markdown, "word").Count);
-        options.MaximumOutputBytes = 64;
+        options.MaxOutputBytes = 64;
         await Assert.ThrowsAsync<InvalidDataException>(() => OfficeConverter.ConvertAsync(input, output, options));
         Assert.Equal(markdown, await File.ReadAllTextAsync(output));
     }

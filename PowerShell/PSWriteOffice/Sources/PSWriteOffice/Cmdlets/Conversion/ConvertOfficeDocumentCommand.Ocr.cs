@@ -137,7 +137,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         var captured = options.Clone();
         var recognition = OfficeReadOcr.Capture(_ocrSettings!);
         var reader = captured.Reader ?? new ReaderOptions();
-        reader.MaxInputBytes = Math.Min(reader.MaxInputBytes ?? long.MaxValue, captured.MaximumInputBytes);
+        reader.MaxInputBytes = Math.Min(reader.MaxInputBytes ?? long.MaxValue, captured.MaxInputBytes);
         if (captured.SourcePassword != null) reader.OpenPassword = captured.SourcePassword;
         if (captured.SourceFormat != null || captured.SourceExtension != null)
             throw new PSArgumentException("OCR admits original image or PDF files by their native source contract; omit From and source-codec overrides.");

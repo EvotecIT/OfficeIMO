@@ -59,7 +59,7 @@ var options = new DataConversionOptions { Sheet = "Q3", Formats = { ExcelDataFor
 DataConversion.Convert("sales.xlsb", "q3.csv", options);
 ```
 
-Every `To{Target}` method has an overload with `out OfficeConversionReport report`. Set `DataConversionOptions.FailOnLoss` to throw `OfficeConversionException` instead of writing output when anything is lost.
+Every `To{Target}` method has an overload with `out OfficeConversionReport report`. Set `LossPolicy = OfficeLossPolicy.Fail` in `DataConversionOptions` to throw `OfficeConversionException` instead of writing output when anything is lost.
 
 ## Read rows as a data reader
 

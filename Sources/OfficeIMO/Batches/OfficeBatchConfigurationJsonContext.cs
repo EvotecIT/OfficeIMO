@@ -32,10 +32,8 @@ internal sealed record OfficeBatchRendererSettings {
     public OfficeIMO.PowerPoint.PowerPointSaveOptions? PowerPointSave { get; init; }
     public bool FailOnLoss { get; init; }
     public bool CompressPdfOutput { get; init; }
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public EpubReaderProfile EpubReaderProfile { get; init; }
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public bool EpubGrayscale { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? EpubSave { get; init; }
     public OfficeCompatibilityMode CompatibilityMode { get; init; }
     public bool EmbedSourceWhenLossy { get; init; }
     public int VisualFallbackMaxColumns { get; init; }
@@ -60,10 +58,10 @@ internal sealed record OfficeBatchRendererSettings {
     public PdfTextImportOptions? PlainText { get; init; }
     internal static OfficeBatchRendererSettings Capture(OfficeConversionOptions options) => new() {
         SourceFormat = options.SourceFormat, SourceExtension = options.SourceExtension,
-        EpubReaderProfile = options.EpubReaderProfile, EpubGrayscale = options.EpubGrayscale,
+        EpubSave = options.EpubSave == null ? null : DescribeEpub(options.EpubSave),
         WordLoad = options.WordLoad, ExcelLoad = options.ExcelLoad, PowerPointLoad = options.PowerPointLoad,
         WordSave = options.WordSave, ExcelSave = options.ExcelSave, PowerPointSave = options.PowerPointSave,
-        FailOnLoss = options.FailOnLoss, CompressPdfOutput = options.CompressPdfOutput, CompatibilityMode = options.CompatibilityMode,
+        FailOnLoss = options.LossPolicy == OfficeLossPolicy.Fail, CompressPdfOutput = options.CompressPdfOutput, CompatibilityMode = options.CompatibilityMode,
         EmbedSourceWhenLossy = options.EmbedSourceWhenLossy,
         VisualFallbackMaxColumns = options.VisualFallbackMaxColumns, VisualFallbackMaxRows = options.VisualFallbackMaxRows,
         Word = options.Word, Excel = options.Excel, PowerPoint = options.PowerPoint, Html = options.Html,
@@ -71,4 +69,8 @@ internal sealed record OfficeBatchRendererSettings {
         JupyterHtml = options.JupyterHtml, JupyterWord = options.JupyterWord, JupyterMarkdown = options.JupyterMarkdown,
         PdfLoad = options.PdfLoad, PdfHtml = options.PdfHtml, PlainText = options.PlainText
     };
+
+    /// <summary>Every EPUB writer setting that can change the output; the batch owns the output limit, loss policy and file conflict.</summary>
+    internal static string DescribeEpub(EpubSaveOptions options) => FormattableString.Invariant(
+        $"{options.ReaderProfile}|{options.GrayscaleImages}|{options.CompressEntries}|{options.MaxExpandedBytes}|{options.MaxEntries}|{options.RemoveInvalidatedSignatures}|{options.ObfuscateFonts}|{options.ModifiedAt:O}");
 }

@@ -10,7 +10,7 @@ public static partial class OfficeWorkflow {
 
         public async Task<bool> TryValidateArtifactAsync(Stream output, OfficeConversionOptions options, CancellationToken token) {
             if (Id is not ("project-xml" or "project-xml-mpp")) return false;
-            await OfficeWorkflowRunner.ValidateProjectOutputAsync(output, Id, options, options.MaximumOutputBytes, token).ConfigureAwait(false);
+            await OfficeWorkflowRunner.ValidateProjectOutputAsync(output, Id, options, options.MaxOutputBytes, token).ConfigureAwait(false);
             return true;
         }
 
@@ -26,7 +26,7 @@ public static partial class OfficeWorkflow {
                 string inputPath = Path.Combine(directory, Path.GetFileName(options.SourceName!));
                 string targetDirectory = Directory.CreateDirectory(Path.Combine(directory, "target")).FullName;
                 string outputPath = Path.Combine(targetDirectory, Path.GetFileName(options.TargetName!));
-                byte[] input = OfficeConversionInputReader.ReadAllBytes(source, options.SourceName!, options.MaximumInputBytes, cancellationToken);
+                byte[] input = OfficeConversionInputReader.ReadAllBytes(source, options.SourceName!, options.MaxInputBytes, cancellationToken);
                 using (var captured = OfficeTemporaryFile.CreateAtPath(inputPath, 81920, FileOptions.Asynchronous))
                     await captured.WriteAsync(input, 0, input.Length, cancellationToken).ConfigureAwait(false);
                 var request = new OfficeWorkflowRequest {
@@ -37,8 +37,8 @@ public static partial class OfficeWorkflow {
                     ConversionRouteId = Id, ConversionOptions = capturedOptions, OutputProfile = options.OutputProfile,
                     RouteOptions = Registration?.SnapshotSettings(options.RouteOptions),
                     FileConflict = OfficeFileConflictPolicy.Fail,
-                    Limits = new OfficeOperationLimits { MaximumInputBytes = options.MaximumInputBytes,
-                        MaximumOutputBytes = options.MaximumOutputBytes, MaximumXmlCharactersInPart = options.MaximumXmlCharactersInPart }
+                    Limits = new OfficeOperationLimits { MaximumInputBytes = options.MaxInputBytes,
+                        MaximumOutputBytes = options.MaxOutputBytes, MaximumXmlCharactersInPart = options.MaxXmlCharactersInPart }
                 };
                 var runner = Registration == null ? new OfficeWorkflowRunner()
                     : OfficeWorkflowRunner.ForRegisteredConversions(new[] { Registration });
@@ -77,9 +77,9 @@ public static partial class OfficeWorkflow {
                         }));
                     throw new OfficeConversionException(result.Summary, report);
                 }
-                if (options.FailOnLoss) report.ThrowIfLoss();
+                if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
                 using var output = OfficeConversionInputReader.OpenLocalRead(outputPath);
-                if (output.Length > options.MaximumOutputBytes) throw new InvalidDataException("The workflow artifact exceeds its output limit.");
+                if (output.Length > options.MaxOutputBytes) throw new InvalidDataException("The workflow artifact exceeds its output limit.");
                 await output.CopyToAsync(destination, 81920, cancellationToken).ConfigureAwait(false);
                 return report;
             } finally { Directory.Delete(directory, true); }

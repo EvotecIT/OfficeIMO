@@ -263,6 +263,33 @@
         "before": "CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { NoClobber = true, UseUtc = true });",
         "after": "CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail, ConvertToUtc = true });"
       }
+    },
+    {
+      "id": "data-conversion-options-base",
+      "title": "`DataConversionOptions`",
+      "action": "change",
+      "old": [
+        "DataConversionOptions.FailOnLoss",
+        "DataConversionOptions.Culture"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes",
+        "OfficeOutputOptions.Culture"
+      ],
+      "replacement": "`DataConversionOptions` derives from `OfficeOutputOptions`. `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `FileConflict` applies to conversions with an output path, and `MaxOutputBytes` (1 GiB by default) stops the output while it is written. `SampleRows`, `MaxColumns`, `RootName`, `ArraySeparator` and `Formats` are checked when a conversion starts, not when they are set. The loss policy, output limit and culture of these options also apply to `CsvSave`. CSV written without `CsvSave` from JSON, YAML, TOML or XML now ends its lines with CRLF, as every other CSV output does; set `CsvSave = new CsvSaveOptions { NewLine = \"\\n\" }` for LF.",
+      "renames": [
+        {
+          "old": "FailOnLoss = true",
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "DataConversion.Convert(\"orders.json\", \"orders.csv\", new DataConversionOptions { FailOnLoss = true });",
+        "after": "DataConversion.Convert(\"orders.json\", \"orders.csv\", new DataConversionOptions {\n    LossPolicy = OfficeLossPolicy.Fail,\n    FileConflict = OfficeFileConflictPolicy.Fail\n});"
+      }
     }
   ]
 }

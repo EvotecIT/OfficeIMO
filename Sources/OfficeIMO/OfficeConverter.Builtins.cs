@@ -46,9 +46,9 @@ public static partial class OfficeConverter {
             throw new ArgumentException("The selected route supports only the Faithful output profile.", nameof(settings));
         if (Registrations.TryGetValue(id, out IOfficeConversionRoute? registration)) {
             OfficeConversionReport registeredReport = await registration.ConvertAsync(input, output, settings, token).ConfigureAwait(false);
-            if (id is not ("chm-epub" or "book-project-epub") && settings.EpubReaderProfile != Epub.EpubReaderProfile.Standard)
+            if (id is not ("chm-epub" or "book-project-epub") && settings.EpubSave != null && FormatForExtension(Path.GetExtension(settings.TargetName)) == OfficeDocumentFormat.Epub)
                 registeredReport = ApplyConvertedEpubReaderProfile(output, settings, registeredReport, token);
-            if (settings.FailOnLoss) registeredReport.ThrowIfLoss();
+            if (settings.LossPolicy == OfficeLossPolicy.Fail) registeredReport.ThrowIfLoss();
             await ApplyRegisteredSaveOptionsAsync(output, settings, registeredReport, token).ConfigureAwait(false);
             await OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(registeredReport,
                 () => ValidateRegisteredArtifactAsync(registration, output, settings, token)).ConfigureAwait(false);
@@ -60,7 +60,7 @@ public static partial class OfficeConverter {
         try {
         switch (id) {
             case "epub-epub":
-                result = WriteReaderProfileEpub(input, output, settings, settings.MaximumInputBytes, token);
+                result = WriteReaderProfileEpub(input, output, settings, settings.MaxInputBytes, token);
                 break;
             case "email-msg-eml":
             case "email-tnef-msg":
@@ -84,7 +84,7 @@ public static partial class OfficeConverter {
                      document.SourceFormatDescriptor is not { DocumentKind: OfficeDocumentKind.Document, IsMacroEnabled: false }))
                     throw new NotSupportedException("This route requires Word 2003 XML or a plain Word Flat OPC document.");
                 sourceReport = document.CreateLoadReport(settings.SourceName!, timer.Elapsed);
-                if (settings.FailOnLoss) sourceReport.ThrowIfLoss();
+                if (settings.LossPolicy == OfficeLossPolicy.Fail) sourceReport.ThrowIfLoss();
                 if (settings.Theme != null) document.ApplyTheme(settings.Theme);
                 await document.SaveAsync(output, settings.WordSave, token).ConfigureAwait(false);
                 result = new OfficeConversionReport(settings.SourceName!, settings.TargetName!, itemsWritten: 1);
@@ -92,11 +92,11 @@ public static partial class OfficeConverter {
             }
             case "spreadsheet-xml-xlsx": {
                 var xmlOptions = new ExcelSpreadsheetXmlOptions { CancellationToken = token };
-                xmlOptions.MaxInputBytes = (int)Math.Min(xmlOptions.MaxInputBytes, settings.MaximumInputBytes);
+                xmlOptions.MaxInputBytes = (int)Math.Min(xmlOptions.MaxInputBytes, settings.MaxInputBytes);
                 var converted = ExcelDocument.ImportSpreadsheetXml(input, xmlOptions);
                 using ExcelDocument document = converted.Value;
                 sourceReport = converted.Report;
-                if (settings.FailOnLoss) sourceReport.ThrowIfLoss();
+                if (settings.LossPolicy == OfficeLossPolicy.Fail) sourceReport.ThrowIfLoss();
                 await document.SaveAsync(output, settings.ExcelSave, token).ConfigureAwait(false);
                 result = new OfficeConversionReport(settings.SourceName!, settings.TargetName!, itemsWritten: 1);
                 break;
@@ -111,16 +111,16 @@ public static partial class OfficeConverter {
                 using MemoryStream? borrowed = BorrowCapturedPackage(input, loadOptions.AccessMode);
                 using WordDocument document = await WordDocument.LoadAsync(borrowed ?? input, loadOptions, token).ConfigureAwait(false);
                 sourceReport = document.CreateLoadReport(settings.SourceName!, timer.Elapsed);
-                if (settings.FailOnLoss) sourceReport.ThrowIfLoss();
+                if (settings.LossPolicy == OfficeLossPolicy.Fail) sourceReport.ThrowIfLoss();
                 if (settings.Theme != null) document.ApplyTheme(settings.Theme);
                 if (id is "doc-pdf" or "docx-pdf") {
-                    WordPdfExportOptions options = settings.Word ?? new WordPdfExportOptions().Profile(ExportProfile(settings.OutputProfile)); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                    WordPdfExportOptions options = settings.Word ?? new WordPdfExportOptions().Profile(ExportProfile(settings.OutputProfile)); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await document.SaveAsPdfAsync(output, options, token).ConfigureAwait(false);
                 } else if (id == "docx-html") {
-                    WordHtmlExportOptions options = settings.WordHtml ?? new(); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                    WordHtmlExportOptions options = settings.WordHtml ?? new(); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await document.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
                 } else {
-                    WordMarkdownExportOptions options = settings.WordMarkdown ?? new(); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                    WordMarkdownExportOptions options = settings.WordMarkdown ?? new(); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await document.SaveAsMarkdownAsync(output, options, token).ConfigureAwait(false);
                 }
                 break;
@@ -130,8 +130,8 @@ public static partial class OfficeConverter {
             case "xlsx-pdf": {
                 using ExcelDocument document = await ExcelDocument.LoadAsync(input, ExcelInputOptions(settings), token).ConfigureAwait(false);
                 sourceReport = document.CreateLoadReport(settings.SourceName!, timer.Elapsed);
-                if (settings.FailOnLoss) sourceReport.ThrowIfLoss();
-                ExcelPdfExportOptions options = settings.Excel ?? new ExcelPdfExportOptions().Profile(ExportProfile(settings.OutputProfile)); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                if (settings.LossPolicy == OfficeLossPolicy.Fail) sourceReport.ThrowIfLoss();
+                ExcelPdfExportOptions options = settings.Excel ?? new ExcelPdfExportOptions().Profile(ExportProfile(settings.OutputProfile)); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                 result = await document.SaveAsPdfAsync(output, options, token).ConfigureAwait(false);
                 break;
             }
@@ -146,10 +146,10 @@ public static partial class OfficeConverter {
                 using MemoryStream? borrowed = BorrowCapturedPackage(input, loadOptions.AccessMode);
                 using PowerPointDocument document = await PowerPointDocument.LoadAsync(borrowed ?? input, loadOptions, token).ConfigureAwait(false);
                 sourceReport = document.CreateLoadReport(settings.SourceName!, timer.Elapsed);
-                if (settings.FailOnLoss) sourceReport.ThrowIfLoss();
+                if (settings.LossPolicy == OfficeLossPolicy.Fail) sourceReport.ThrowIfLoss();
                 if (id == "pptx-html") result = await ConvertPowerPointHtmlAsync(document, output, settings, token).ConfigureAwait(false);
                 else {
-                    PowerPointPdfExportOptions options = settings.PowerPoint ?? new PowerPointPdfExportOptions().Profile(ExportProfile(settings.OutputProfile)); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                    PowerPointPdfExportOptions options = settings.PowerPoint ?? new PowerPointPdfExportOptions().Profile(ExportProfile(settings.OutputProfile)); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await document.SaveAsPdfAsync(output, options, token).ConfigureAwait(false);
                 }
                 break;
@@ -158,25 +158,25 @@ public static partial class OfficeConverter {
             case "pdf-xlsx":
             case "pdf-pptx":
             case "pdf-html": {
-                using PdfDocument document = PdfDocument.Load(input, (settings.PdfLoad ?? new()).Clone(settings.MaximumInputBytes, settings.PdfLoad?.Password ?? settings.SourcePassword), token);
+                using PdfDocument document = PdfDocument.Load(input, (settings.PdfLoad ?? new()).Clone(settings.MaxInputBytes, settings.PdfLoad?.Password ?? settings.SourcePassword), token);
                 if (id == "pdf-docx") {
-                    PdfWordExportOptions options = settings.PdfWord ?? new(); options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                    PdfWordExportOptions options = settings.PdfWord ?? new(); options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await SaveConvertedAsync(await document.ToWordAsync(options, token).ConfigureAwait(false),
                         model => model.SaveAsync(output, OfficeConversionOutput.WithinLimit(settings.WordSave?.Clone() ?? new(), options), token)).ConfigureAwait(false);
                 } else if (id == "pdf-xlsx") {
-                    PdfExcelExportOptions options = settings.PdfExcel ?? new(); options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                    PdfExcelExportOptions options = settings.PdfExcel ?? new(); options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await SaveConvertedAsync(await document.ToExcelAsync(options, token).ConfigureAwait(false),
                         model => model.SaveAsync(output, OfficeConversionOutput.WithinLimit(settings.ExcelSave?.Clone() ?? new(), options), token)).ConfigureAwait(false);
                 } else if (id == "pdf-pptx") {
-                    PdfPowerPointExportOptions options = settings.PdfPowerPoint ?? new(); options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                    PdfPowerPointExportOptions options = settings.PdfPowerPoint ?? new(); options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await SaveConvertedAsync(await document.ToPowerPointAsync(options, token).ConfigureAwait(false),
                         model => model.SaveAsync(output, OfficeConversionOutput.WithinLimit(settings.PowerPointSave?.Clone() ?? new(), options), token)).ConfigureAwait(false);
                 } else {
                     PdfHtmlExportOptions options = settings.PdfHtml?.Clone() ?? new();
                     // The load options carry the page selection unless the HTML options choose their own pages.
                     if (options.PageRanges == null) options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad);
-                    if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
-                    options.MaxOutputCharacters = (int)Math.Min(options.MaxOutputCharacters ?? int.MaxValue, settings.MaximumOutputBytes);
+                    if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
+                    options.MaxOutputCharacters = (int)Math.Min(options.MaxOutputCharacters ?? int.MaxValue, settings.MaxOutputBytes);
                     result = await document.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
                 }
                 break;
@@ -196,7 +196,7 @@ public static partial class OfficeConverter {
                     : id == "markdown-docx" ? settings.MarkdownWord?.AssignedReaderOptions : null;
                 MarkdownLoadOptions load = id == "markdown-html" ? callerLoad?.Clone() ?? new()
                     : id == "markdown-docx" ? (settings.MarkdownWord ?? new()).CreateReaderOptions() : new();
-                load.MaxInputBytes = Math.Min(load.MaxInputBytes ?? settings.MaximumInputBytes, settings.MaximumInputBytes);
+                load.MaxInputBytes = Math.Min(load.MaxInputBytes ?? settings.MaxInputBytes, settings.MaxInputBytes);
                 // The document is converted once and disposed, so only caller code can read its source
                 // information: HTML renderers and extensions receive parsed blocks with their source spans.
                 // Reader options the caller passed keep their own setting.
@@ -204,18 +204,18 @@ public static partial class OfficeConverter {
                     ?? (id == "markdown-html" && settings.MarkdownHtml?.HasCallerRenderHooks == true);
                 using MarkdownDocument document = await MarkdownDocument.LoadAsync(input, load, token).ConfigureAwait(false);
                 if (id == "markdown-pdf") {
-                    MarkdownPdfExportOptions options = settings.Markdown ?? new(); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                    MarkdownPdfExportOptions options = settings.Markdown ?? new(); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                     if (settings.Theme != null) options.Theme ??= MarkdownVisualTheme.FromOfficeTheme(settings.Theme);
                     options.BaseDirectory ??= settings.ResourceDirectory;
                     result = await document.SaveAsPdfAsync(output, options, token).ConfigureAwait(false);
                 } else if (id == "markdown-docx") {
-                    MarkdownWordExportOptions options = ConfigureMarkdownHtml(settings.MarkdownWord, token); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                    MarkdownWordExportOptions options = ConfigureMarkdownHtml(settings.MarkdownWord, token); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                     if (settings.Theme != null) options.Theme ??= MarkdownVisualTheme.FromOfficeTheme(settings.Theme);
                     options.SourceDirectory ??= settings.ResourceDirectory;
                     result = await SaveConvertedAsync(await document.ToWordAsync(options, token).ConfigureAwait(false),
                         model => model.SaveAsync(output, settings.WordSave, token)).ConfigureAwait(false);
                 } else {
-                    MarkdownHtmlExportOptions options = ConfigureThemedMarkdownHtml(settings); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                    MarkdownHtmlExportOptions options = ConfigureThemedMarkdownHtml(settings); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await document.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
                 }
                 break;
@@ -230,20 +230,20 @@ public static partial class OfficeConverter {
                 var document = await HtmlConversionDocument.LoadAsync(input, sourceOptions, cancellationToken: token).ConfigureAwait(false);
                 if (settings.Theme != null && id == "html-pdf") document = document.WithTheme(settings.Theme);
                 if (id == "html-docx") {
-                    HtmlWordExportOptions options = settings.HtmlWord ?? new(); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                    HtmlWordExportOptions options = settings.HtmlWord ?? new(); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                     options.Theme ??= settings.Theme;
                     result = await SaveConvertedAsync(await document.ToWordAsync(options, token).ConfigureAwait(false),
                         model => model.SaveAsync(output, settings.WordSave, token)).ConfigureAwait(false);
                 } else if (id == "html-markdown") {
-                    HtmlMarkdownExportOptions options = settings.HtmlMarkdown ?? new(); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                    HtmlMarkdownExportOptions options = settings.HtmlMarkdown ?? new(); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await document.SaveAsMarkdownAsync(output, options, token).ConfigureAwait(false);
                 } else {
                     HtmlPdfExportOptions? rendering = settings.ResourceDirectory == null ? settings.Html
                         : OfficeHtmlResourceResolver.CreateOptions(settings.ResourceSourcePath ?? Path.Combine(settings.ResourceDirectory, settings.SourceName!),
-                            Math.Max(0L, settings.MaximumInputBytes - input.Length), settings.ResourceSnapshots, settings.Html);
+                            Math.Max(0L, settings.MaxInputBytes - input.Length), settings.ResourceSnapshots, settings.Html);
                     PdfDocumentConversionResult converted = await document.ConvertToPdfWithEvidenceAsync(rendering, token).ConfigureAwait(false);
                     using PdfDocument model = converted.Value;
-                    PdfSaveResult saved = settings.FailOnLoss
+                    PdfSaveResult saved = settings.LossPolicy == OfficeLossPolicy.Fail
                         ? await PdfConversionEvidence.SaveLosslessAsync(converted, "Html", output, timer, token).ConfigureAwait(false)
                         : await PdfConversionEvidence.RunOutputAsync(converted, "Html", () => converted.SaveAsync(output, token)).ConfigureAwait(false);
                     result = PdfConversionEvidence.CreateReport("Html", saved.ConversionReports, elapsed: timer.Elapsed,
@@ -252,9 +252,9 @@ public static partial class OfficeConverter {
                 break;
             }
             case "txt-pdf": {
-                PdfDocumentConversionResult converted = PdfPlainTextConverter.ToPdfDocumentResult(input, settings.PlainText, settings.MaximumInputBytes, token);
+                PdfDocumentConversionResult converted = PdfPlainTextConverter.ToPdfDocumentResult(input, settings.PlainText, settings.MaxInputBytes, token);
                 using PdfDocument model = converted.Value;
-                PdfSaveResult saved = settings.FailOnLoss
+                PdfSaveResult saved = settings.LossPolicy == OfficeLossPolicy.Fail
                     ? await PdfConversionEvidence.SaveLosslessAsync(converted, "Text", output, timer, token).ConfigureAwait(false)
                     : await PdfConversionEvidence.RunOutputAsync(converted, "Text", () => converted.SaveAsync(output, token)).ConfigureAwait(false);
                 result = PdfConversionEvidence.CreateReport("Text", saved.ConversionReports, elapsed: timer.Elapsed,

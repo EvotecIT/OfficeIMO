@@ -27,8 +27,8 @@ public static partial class OfficeConverter {
             case OfficeDocumentFormat.Word: {
                 WordLoadOptions options = WordInputOptions(settings);
                 options.AccessMode = DocumentAccessMode.ReadOnly;
-                options.MaxInputBytes = settings.MaximumOutputBytes;
-                options.PackageSecurity!.MaxPackageBytes = settings.MaximumOutputBytes;
+                options.MaxInputBytes = settings.MaxOutputBytes;
+                options.PackageSecurity!.MaxPackageBytes = settings.MaxOutputBytes;
                 options.Password = settings.WordSave?.ResolvePassword(null);
                 using WordDocument document = await WordDocument.LoadAsync(output, options, token).ConfigureAwait(false);
                 break;
@@ -36,8 +36,8 @@ public static partial class OfficeConverter {
             case OfficeDocumentFormat.Excel: {
                 ExcelLoadOptions options = ExcelInputOptions(settings);
                 options.AccessMode = DocumentAccessMode.ReadOnly;
-                options.MaxInputBytes = settings.MaximumOutputBytes;
-                options.PackageSecurity!.MaxPackageBytes = settings.MaximumOutputBytes;
+                options.MaxInputBytes = settings.MaxOutputBytes;
+                options.PackageSecurity!.MaxPackageBytes = settings.MaxOutputBytes;
                 options.Password = settings.ExcelSave?.ResolvePassword(null);
                 using ExcelDocument document = await ExcelDocument.LoadAsync(output, options, token).ConfigureAwait(false);
                 break;
@@ -45,8 +45,8 @@ public static partial class OfficeConverter {
             case OfficeDocumentFormat.PowerPoint: {
                 PowerPointLoadOptions options = PowerPointInputOptions(settings);
                 options.AccessMode = DocumentAccessMode.ReadOnly;
-                options.MaxInputBytes = settings.MaximumOutputBytes;
-                options.PackageSecurity!.MaxPackageBytes = settings.MaximumOutputBytes;
+                options.MaxInputBytes = settings.MaxOutputBytes;
+                options.PackageSecurity!.MaxPackageBytes = settings.MaxOutputBytes;
                 options.Password = settings.PowerPointSave?.ResolvePassword(null);
                 using PowerPointDocument document = await PowerPointDocument.LoadAsync(output, options, token).ConfigureAwait(false);
                 break;

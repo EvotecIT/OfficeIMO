@@ -10,7 +10,7 @@ internal static partial class PdfEpubConversion {
         // The conversion fills in the title, author and language, so it works on its own copy.
         PdfEpubOptions options = (settings ?? new PdfEpubOptions()).Clone();
         ValidateOptions(options);
-        PdfLoadOptions load = (conversion.PdfLoad ?? new()).Clone(conversion.MaximumInputBytes,
+        PdfLoadOptions load = (conversion.PdfLoad ?? new()).Clone(conversion.MaxInputBytes,
             conversion.PdfLoad?.Password ?? conversion.SourcePassword);
         PdfPageSelection? selection = load.PageSelection;
         if (selection != null) CheckSelectionBudget(selection, options.MaxPages, token);
@@ -42,7 +42,7 @@ internal static partial class PdfEpubConversion {
 
         EpubPublication publication;
         if (options.Layout == PdfEpubLayout.FixedLayout) {
-            publication = BuildFixedLayout(document, options, selected, conversion.MaximumOutputBytes, diagnostics, token);
+            publication = BuildFixedLayout(document, options, selected, conversion.MaxOutputBytes, diagnostics, token);
         } else {
             var semantic = await ReadReflowPagesAsync(document, load, selected, options, sourceName, diagnostics, token)
                 .ConfigureAwait(false);
@@ -59,20 +59,20 @@ internal static partial class PdfEpubConversion {
             if (selected.All(unresolved.Contains)) {
                 diagnostics.Add(new OfficeDiagnostic("PDF_EPUB_AUTO_FIXED_LAYOUT", OfficeDiagnosticSeverity.Information,
                     "Auto selected fixed layout because no selected page has recoverable body text.", format: "PDF"));
-                publication = BuildFixedLayout(document, options, selected, conversion.MaximumOutputBytes, diagnostics, token);
+                publication = BuildFixedLayout(document, options, selected, conversion.MaxOutputBytes, diagnostics, token);
             } else {
                 if (unresolved.Count != 0)
                     diagnostics.Add(new OfficeDiagnostic("PDF_EPUB_AUTO_HYBRID", OfficeDiagnosticSeverity.Information,
                         "Auto preserved unresolved pages as fixed-layout images within the reflowable book.", format: "PDF"));
                 publication = await BuildReflowableAsync(document, semantic.Document, options, unresolved,
-                    conversion.MaximumOutputBytes, diagnostics, token).ConfigureAwait(false);
+                    conversion.MaxOutputBytes, diagnostics, token).ConfigureAwait(false);
             }
         }
 
-        if (conversion.FailOnLoss)
+        if (conversion.LossPolicy == OfficeLossPolicy.Fail)
             new OfficeConversionReport(sourceName, targetName, diagnostics: diagnostics).ThrowIfLoss();
         EpubWriteReport write = publication.WriteStaged(output,
-            new EpubSaveOptions { MaxOutputBytes = conversion.MaximumOutputBytes }, token);
+            new EpubSaveOptions { MaxOutputBytes = conversion.MaxOutputBytes }, token);
         return new OfficeConversionReport(sourceName, targetName, itemsWritten: 1, diagnostics: diagnostics.Concat(write.Diagnostics));
     }
 

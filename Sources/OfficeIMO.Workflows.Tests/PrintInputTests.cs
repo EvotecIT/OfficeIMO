@@ -41,7 +41,7 @@ public sealed class PrintInputTests {
     public async Task ForwardOnlyConversionStopsAtTheFirstByteOverTheLimit() {
         using var source = new ForwardOnly(new byte[4096]);
         var request = PrintRequest.FromStream(source, OfficeDocumentFormat.Text, "queue");
-        request.Conversion = new OfficeConversionOptions { MaximumInputBytes = 32 };
+        request.Conversion = new OfficeConversionOptions { MaxInputBytes = 32 };
         await Assert.ThrowsAsync<InvalidDataException>(() => new PrintService().PrepareAsync(request));
         Assert.Equal(33, source.Position);
     }

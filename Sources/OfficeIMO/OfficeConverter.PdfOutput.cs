@@ -19,14 +19,14 @@ public static partial class OfficeConverter {
         if (encryption != null) creation!.ClearEncryption();
         OfficeConversionReport report = await ConvertCapturedCoreAsync(input, output, settings, token).ConfigureAwait(false);
         try {
-        PdfOptimizationActionResult optimized = CompressPdfBytes(((MemoryStream)output).ToArray(), settings.MaximumOutputBytes, null, token);
+        PdfOptimizationActionResult optimized = CompressPdfBytes(((MemoryStream)output).ToArray(), settings.MaxOutputBytes, null, token);
         report = new OfficeConversionReport(report.Source, report.Target, itemsWritten: report.ItemsWritten, elapsed: timer.Elapsed,
             diagnostics: report.Diagnostics.Concat(new[] { new OfficeDiagnostic(OfficeDiagnosticCodes.PdfOutputCompressed,
                 OfficeDiagnosticSeverity.Information, "Verified lossless PDF compression completed; saved " + optimized.SavedBytes + " bytes.", format: "Pdf") }));
         byte[] bytes = optimized.Bytes;
         if (encryption != null) {
             PdfSecurityMutationResult encrypted = PdfSecurityEditor.Encrypt(bytes, encryption,
-                maximumOutputBytes: settings.MaximumOutputBytes, cancellationToken: token);
+                maximumOutputBytes: settings.MaxOutputBytes, cancellationToken: token);
             if (!encrypted.PreservationReport.IsPreserved) throw new InvalidOperationException("PDF encryption did not preserve the converted document.");
             bytes = encrypted.Pdf;
         }

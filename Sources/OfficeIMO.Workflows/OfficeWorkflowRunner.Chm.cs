@@ -30,16 +30,13 @@ public sealed partial class OfficeWorkflowRunner {
                     }, token, facts);
                 }
                 case "chm-epub": {
-                    var profile = request.UnifiedConversionOptions?.EpubReaderProfile ?? OfficeIMO.Epub.EpubReaderProfile.Standard;
-                    OfficeIMO.Epub.EpubSaveOptions.ValidateReaderOutputPath(request.OutputStream?.Name ?? request.OutputPath ?? "output.epub", profile);
+                    OfficeIMO.Epub.EpubSaveOptions save = request.UnifiedConversionOptions?.EpubSave?.Clone() ?? new OfficeIMO.Epub.EpubSaveOptions();
+                    OfficeIMO.Epub.EpubSaveOptions.ValidateReaderOutputPath(request.OutputStream?.Name ?? request.OutputPath ?? "output.epub", save.ReaderProfile);
                     using var output = new MemoryStream();
                     OfficeConversionReport report = source.SaveAsEpub(output, new ChmEpubExportOptions {
                         ConversionOptions = conversion,
                         MaxOutputBytes = conversion.MaxOutputBytes,
-                        Output = new OfficeIMO.Epub.EpubSaveOptions {
-                            ReaderProfile = profile,
-                            GrayscaleImages = request.UnifiedConversionOptions?.EpubGrayscale == true
-                        }
+                        Output = save
                     }, token);
                     return SerializeChmConversion(report, output.ToArray, token, facts);
                 }

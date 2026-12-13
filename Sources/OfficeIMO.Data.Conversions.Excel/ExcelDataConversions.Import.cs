@@ -16,7 +16,7 @@ public static partial class ExcelDataConversions {
     /// </summary>
     /// <remarks>
     /// The data is read and converted before the worksheet changes, so invalid input or a loss refused with
-    /// <see cref="DataConversionOptions.FailOnLoss"/> leaves the worksheet as it was. Data holding several tables needs
+    /// <see cref="OfficeLossPolicy.Fail"/> leaves the worksheet as it was. Data holding several tables needs
     /// <see cref="DataConversionOptions.Select"/> to choose one. A CSV or TSV source read with
     /// <see cref="OfficeIMO.Csv.CsvReaderOptions.HasHeaderRow"/> off writes no header row.
     /// </remarks>
@@ -32,7 +32,7 @@ public static partial class ExcelDataConversions {
     /// <exception cref="OfficeConversionException">
     /// The data holds several tables and none is selected, the rows do not fit in the worksheet, a value is longer than
     /// the 32,767 characters a cell holds, or
-    /// <see cref="DataConversionOptions.FailOnLoss"/> is set and a value changes.
+    /// the loss policy is <see cref="OfficeLossPolicy.Fail"/> and a value changes.
     /// </exception>
     public static OfficeConversionReport ImportData(this ExcelSheet sheet, Stream input, DataFormat format, int startRow = 1, int startColumn = 1,
         DataConversionOptions? options = null, CancellationToken cancellationToken = default) {
@@ -64,7 +64,7 @@ public static partial class ExcelDataConversions {
         if (sheet == null) throw new ArgumentNullException(nameof(sheet));
         if (document == null) throw new ArgumentNullException(nameof(document));
         CheckStart(startRow, startColumn);
-        var context = new DataConversionContext(options ?? DataConversionOptions.Default, cancellationToken);
+        var context = new DataConversionContext(options, cancellationToken);
         using var rows = new StructuredDataReader(XmlDataConversions.Open(document), 1, context, text: false, owned: null);
         return Import(sheet, rows, startRow, startColumn, headers: true, "XML");
     }

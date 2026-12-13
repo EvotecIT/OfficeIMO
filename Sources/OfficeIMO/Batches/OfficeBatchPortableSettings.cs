@@ -46,8 +46,9 @@ internal sealed class OfficeBatchPortableSettings {
 
     internal OfficeConversionOptions CreateOptions() => new OfficeConversionOptions {
         SourceFormat = SourceFormat, SourceExtension = SourceExtension,
-        EpubReaderProfile = EpubReaderProfile, EpubGrayscale = EpubGrayscale,
-        FailOnLoss = FailOnLoss, Word = CaptureWord(Word), WordLoad = WordFailOnLoss ? new OfficeIMO.Word.WordLoadOptions { FailOnLoss = true } : null, CompressPdfOutput = CompressPdfOutput,
+        EpubSave = EpubReaderProfile == EpubReaderProfile.Standard && !EpubGrayscale ? null
+            : new EpubSaveOptions { ReaderProfile = EpubReaderProfile, GrayscaleImages = EpubGrayscale },
+        LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report, Word = CaptureWord(Word), WordLoad = WordFailOnLoss ? new OfficeIMO.Word.WordLoadOptions { FailOnLoss = true } : null, CompressPdfOutput = CompressPdfOutput,
         PdfLoad = PageRanges == null ? null : new PdfLoadOptions { PageSelection = PdfPageSelection.Parse(PageRanges) },
         PdfWord = WordMode == null ? null : new PdfWordExportOptions { Mode = WordMode.Value, PageImages = PageImages(new PdfWordExportOptions().PageImages, RasterDpi) },
         PdfPowerPoint = PowerPointMode == null ? null : new PdfPowerPointExportOptions { Mode = PowerPointMode.Value, PageImages = PageImages(new PdfPowerPointExportOptions().PageImages, RasterDpi) },
@@ -62,12 +63,12 @@ internal sealed class OfficeBatchPortableSettings {
         ArgumentNullException.ThrowIfNull(options);
         if (options.SourceFormat is { } format && (format == OfficeDocumentFormat.Unknown || !OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(format)))
             throw new ArgumentException("Choose a supported source format override.", nameof(options));
-        EpubSaveOptions.ValidateReaderSettings(options.EpubReaderProfile, options.EpubGrayscale);
+        options.EpubSave?.Validate();
         var result = new OfficeBatchPortableSettings {
-            EpubReaderProfile = options.EpubReaderProfile, EpubGrayscale = options.EpubGrayscale,
+            EpubReaderProfile = options.EpubProfile, EpubGrayscale = options.EpubSave?.GrayscaleImages == true,
             SourceFormat = options.SourceFormat, SourceExtension = OfficeConverter.NormalizeSourceExtension(options.SourceExtension),
             Word = CaptureWord(options.Word),
-            FailOnLoss = options.FailOnLoss, WordFailOnLoss = options.WordLoad?.FailOnLoss == true, CompressPdfOutput = options.CompressPdfOutput, PageRanges = options.PdfLoad?.PageSelection?.ToString(),
+            FailOnLoss = options.LossPolicy == OfficeLossPolicy.Fail, WordFailOnLoss = options.WordLoad?.FailOnLoss == true, CompressPdfOutput = options.CompressPdfOutput, PageRanges = options.PdfLoad?.PageSelection?.ToString(),
             WordMode = options.PdfWord?.Mode, PowerPointMode = options.PdfPowerPoint?.Mode,
             RasterDpi = Dpi(options.PdfWord?.PageImages) ?? Dpi(options.PdfPowerPoint?.PageImages),
             WorksheetLayout = options.Excel?.WorksheetLayout, HtmlProfile = options.PdfHtml?.Profile,
@@ -77,6 +78,9 @@ internal sealed class OfficeBatchPortableSettings {
         };
         if (result.TextEncoding?.Length > 128) throw new InvalidDataException("Text encoding names cannot exceed 128 characters.");
         OfficeConversionOptions baseline = result.CreateOptions();
+        if (options.EpubSave != null && OfficeBatchRendererSettings.DescribeEpub(options.EpubSave) !=
+            OfficeBatchRendererSettings.DescribeEpub(baseline.EpubSave ?? new EpubSaveOptions()))
+            throw new NotSupportedException("Saved batches keep the EPUB reader profile and grayscale setting. Other EPUB settings remain execution-only.");
         if (options.Theme != null || options.SourcePassword != null || options.CsvSave != null || options.PowerPoint != null || options.Html != null ||
             options.Markdown != null || options.ExcelLoad != null || options.PowerPointLoad != null ||
             options.WordSave != null || options.ExcelSave != null || options.PowerPointSave != null || options.RouteOptions != null ||

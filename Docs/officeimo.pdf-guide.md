@@ -702,7 +702,7 @@ OfficeConversionReport report = OfficeConverter.Convert(source, OfficeDocumentFo
     destination, OfficeDocumentFormat.Pdf,
     new OfficeConversionOptions {
         PlainText = new PdfTextImportOptions { TabSize = 4 },
-        MaximumInputBytes = 64L * 1024 * 1024
+        MaxInputBytes = 64L * 1024 * 1024
     });
 ```
 

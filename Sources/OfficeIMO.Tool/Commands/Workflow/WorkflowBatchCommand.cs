@@ -66,7 +66,7 @@ internal static class WorkflowBatchCommand {
             if (option is "--source-password" or "--pdf-password")
                 throw new WorkflowUsageException("Passwords are not accepted on the command line. Use " + option + "-env <name> with an environment variable.");
             if (option == "--allow-legacy-loss") { settings.ConversionOptions.WordLoad!.FailOnLoss = false; continue; }
-            if (option == "--require-no-loss") { settings.ConversionOptions.FailOnLoss = true; continue; }
+            if (option == "--require-no-loss") { settings.ConversionOptions.LossPolicy = OfficeLossPolicy.Fail; continue; }
             if (++index >= args.Length) throw new WorkflowUsageException("Missing value for " + option);
             string value = args[index];
             switch (option) {

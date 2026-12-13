@@ -66,7 +66,7 @@ public class TableConversionTests {
     [Fact]
     public void JsonRecordsSurviveCsvRoundTrip() {
         (string csv, _) = Convert.Run(Records, DataFormat.Json, DataFormat.Csv);
-        Assert.StartsWith("id,name,zip,price,big,active,address.city,address.street,tags[0],tags[1],born\n", csv);
+        Assert.StartsWith("id,name,zip,price,big,active,address.city,address.street,tags[0],tags[1],born\r\n", csv);
         (string json, _) = Convert.Run(csv, DataFormat.Csv, DataFormat.Json);
         using JsonDocument back = JsonDocument.Parse(json);
         JsonElement first = back.RootElement[0];
@@ -88,18 +88,18 @@ public class TableConversionTests {
         var error = Assert.Throws<InvalidDataException>(() => Convert.Run(rows, DataFormat.Json, DataFormat.Csv, new DataConversionOptions { SampleRows = 2 }));
         Assert.Contains("'b'", error.Message);
         (string csv, _) = Convert.Run(rows, DataFormat.Json, DataFormat.Csv, new DataConversionOptions { SampleRows = 0 });
-        Assert.Equal("a,b\n1,\n2,\n3,4\n", csv);
+        Assert.Equal("a,b\r\n1,\r\n2,\r\n3,4\r\n", csv);
     }
 
     // Rows of a large JSON array cross the reader's buffer refills; each row is written once, in order, with its findings.
     [Fact]
     public void JsonRowsAcrossBufferRefillsAreWrittenOnce() {
         var json = new StringBuilder("[");
-        var expected = new StringBuilder("id,name,note\n");
+        var expected = new StringBuilder("id,name,note\r\n");
         for (int i = 0; i < 4000; i++) {
             if (i > 0) json.Append(',');
             json.Append("{\"id\":").Append(i).Append(",\"name\":\"caf\\u00e9 \\\"").Append(i).Append("\\\"\",\"note\":").Append(i % 1000 == 999 ? "\"42\"" : "null").Append('}');
-            expected.Append(i).Append(",\"café \"\"").Append(i).Append("\"\"\",").Append(i % 1000 == 999 ? "42" : string.Empty).Append('\n');
+            expected.Append(i).Append(",\"café \"\"").Append(i).Append("\"\"\",").Append(i % 1000 == 999 ? "42" : string.Empty).Append("\r\n");
         }
 
         (string csv, OfficeConversionReport report) = Convert.Run(json.Append(']').ToString(), DataFormat.Json, DataFormat.Csv);
@@ -113,7 +113,7 @@ public class TableConversionTests {
     public void SelectReadsRowsBelowTheRootAndSeveralMembersAreTables() {
         const string response = "{\"data\":[{\"a\":1},{\"a\":2}],\"meta\":{\"page\":1}}";
         (string csv, _) = Convert.Run(response, DataFormat.Json, DataFormat.Csv, new DataConversionOptions { Select = "data" });
-        Assert.Equal("a\n1\n2\n", csv);
+        Assert.Equal("a\r\n1\r\n2\r\n", csv);
         var error = Assert.Throws<InvalidDataException>(() => Convert.Run("{\"x\":[{\"a\":1}],\"y\":[{\"b\":2}]}", DataFormat.Json, DataFormat.Csv));
         Assert.Contains("x, y", error.Message);
     }
@@ -133,7 +133,7 @@ public class TableConversionTests {
     [Fact]
     public void MultiDocumentYamlBecomesRowsAndJsonLinesExplodesArrays() {
         (string csv, _) = Convert.Run("kind: Pod\nname: a\n---\nkind: Service\nname: b\n", DataFormat.Yaml, DataFormat.Csv);
-        Assert.Equal("kind,name\nPod,a\nService,b\n", csv);
+        Assert.Equal("kind,name\r\nPod,a\r\nService,b\r\n", csv);
         (string lines, _) = Convert.Run("[{\"a\":1},{\"a\":2}]", DataFormat.Json, DataFormat.JsonLines);
         Assert.Equal("{\"a\":1}\n{\"a\":2}\n", lines);
         (string array, _) = Convert.Run(lines, DataFormat.JsonLines, DataFormat.Json);

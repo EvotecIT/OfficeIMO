@@ -7,7 +7,9 @@ namespace OfficeIMO.Data.Conversions;
 /// <summary>Conversions with a workbook on either side, through the providers in <see cref="DataConversionOptions.Formats"/>.</summary>
 internal static class WorkbookConversion {
     public static OfficeConversionReport Convert(Stream input, DataFormat source, Stream output, DataFormat target,
-        DataConversionOptions? options, CancellationToken cancellationToken) {
+        DataConversionOptions? requested, CancellationToken cancellationToken) {
+        DataConversionOptions options = DataConversionOptions.CreateEffective(requested);
+        output = DataConversionEngine.Limit(output, options);
         OfficeTableFormat? reader = DataFormats.IsWorkbook(source) ? Provider(options, source) : null;
         OfficeTableFormat? writer = DataFormats.IsWorkbook(target) ? Provider(options, target) : null;
         Stream? spooled = null;
@@ -18,7 +20,7 @@ internal static class WorkbookConversion {
                 : reader != null
                     ? FromWorkbook(input, source, reader, output, target, options, cancellationToken)
                     : ToWorkbook(input, source, output, target, writer!, options, cancellationToken);
-            if (options?.FailOnLoss == true) report.ThrowIfLoss();
+            if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             return report;
         } finally {
             spooled?.Dispose();
@@ -40,9 +42,9 @@ internal static class WorkbookConversion {
         FindProvider(options, format) ?? throw new NotSupportedException(DataFormats.Name(format) + " needs a format provider from " + DataFormats.ProviderHint(format) + ".");
 
     private static OfficeConversionReport WorkbookToWorkbook(Stream input, DataFormat source, OfficeTableFormat reader, Stream output,
-        DataFormat target, OfficeTableFormat writer, DataConversionOptions? options, CancellationToken cancellationToken) {
+        DataFormat target, OfficeTableFormat writer, DataConversionOptions options, CancellationToken cancellationToken) {
         string sourceName = DataFormats.Name(source), targetName = DataFormats.Name(target);
-        if (options?.Sheet != null || options?.Range != null)
+        if (options.Sheet != null || options.Range != null)
             throw RequestInvalid("A sheet or range selects data for CSV, TSV and other data formats; a workbook-to-workbook conversion keeps every sheet.", sourceName, targetName);
 
         long start = input.Position;
@@ -52,8 +54,8 @@ internal static class WorkbookConversion {
         var valuesOnly = new OfficeDiagnostic("DATA_WORKBOOK_VALUES_ONLY", OfficeDiagnosticSeverity.Warning,
             "Only cell values are copied between these workbook formats; formatting, formulas and other workbook features are not kept.",
             format: sourceName + " to " + targetName, lossKind: OfficeConversionLossKind.Omission);
-        // This loss is known before anything is written, so FailOnLoss leaves the output untouched.
-        if (options?.FailOnLoss == true) new OfficeConversionReport(sourceName, targetName, diagnostics: new[] { valuesOnly }).ThrowIfLoss();
+        // This loss is known before anything is written, so the Fail loss policy leaves the output untouched.
+        if (options.LossPolicy == OfficeLossPolicy.Fail) new OfficeConversionReport(sourceName, targetName, diagnostics: new[] { valuesOnly }).ThrowIfLoss();
 
         input.Position = start;
         IReadOnlyList<string> names = reader.ReadTableNames(input, DataFormats.Id(source), cancellationToken);
@@ -73,7 +75,7 @@ internal static class WorkbookConversion {
     }
 
     private static OfficeConversionReport FromWorkbook(Stream input, DataFormat source, OfficeTableFormat reader, Stream output,
-        DataFormat target, DataConversionOptions? options, CancellationToken cancellationToken) {
+        DataFormat target, DataConversionOptions options, CancellationToken cancellationToken) {
         string sourceName = DataFormats.Name(source), targetName = DataFormats.Name(target), id = DataFormats.Id(source);
         var context = new DataConversionContext(DataConversionEngine.Normalize(options, target), cancellationToken);
         long start = input.Position;
@@ -97,9 +99,7 @@ internal static class WorkbookConversion {
 
         // CSV and TSV hold one sheet: the requested one, or the first.
         if (names.Count == 0) throw RequestInvalid("The workbook has no worksheets.", sourceName, targetName);
-        CsvSaveOptions save = context.Options.CsvSave?.Clone()
-            ?? (target == DataFormat.Tsv ? CsvProfiles.CreateSaveOptions(CsvProfile.Tsv) : new CsvSaveOptions());
-        if (context.Options.Culture != null) save.Culture = context.Options.Culture;
+        CsvSaveOptions save = context.Options.CreateCsvSave(target == DataFormat.Tsv);
         using (DbDataReader rows = reader.OpenReader(input, id,
                    new OfficeTableReadRequest { Table = sheet ?? names[0], Range = context.Options.Range, HasHeaderRow = save.IncludeHeader }, cancellationToken)) {
             DataConversionEngine.CheckColumns(rows.FieldCount, context);
@@ -110,10 +110,10 @@ internal static class WorkbookConversion {
     }
 
     private static OfficeConversionReport ToWorkbook(Stream input, DataFormat source, Stream output, DataFormat target,
-        OfficeTableFormat writer, DataConversionOptions? options, CancellationToken cancellationToken) {
+        OfficeTableFormat writer, DataConversionOptions options, CancellationToken cancellationToken) {
         string sourceName = DataFormats.Name(source), targetName = DataFormats.Name(target);
         // A headerless CSV or TSV writes no header row of generated names.
-        bool headers = !(DataFormats.IsTable(source) && options?.CsvReader is { HasHeaderRow: false, Header: null });
+        bool headers = !(DataFormats.IsTable(source) && options.CsvReader is { HasHeaderRow: false, Header: null });
         using StructuredDataReader rows = StructuredDataReader.Create(input, source, options, owned: null, text: false, cancellationToken);
         string fallback = rows.Context.Options.Sheet ?? "Data";
         IReadOnlyList<OfficeDiagnostic> written = writer.Write(output, DataFormats.Id(target), Tables(rows, fallback, headers), cancellationToken);

@@ -43,7 +43,7 @@ public sealed partial class OfficeWorkflowRunner {
             project.Settings.CurrencyCode ??= code.ToUpperInvariant();
         }
         long maximum = request.Limits.MaximumOutputBytes;
-        bool strict = nativeTarget || request.UnifiedConversionOptions?.FailOnLoss == true;
+        bool strict = nativeTarget || request.UnifiedConversionOptions?.LossPolicy == OfficeLossPolicy.Fail;
         var target = ProjectTarget(request.Route.Id, request.UnifiedConversionOptions);
         if (request.Route.Id is "project-pdf" or "project-html" or "project-docx" or "project-pptx")
             return ExportStoredReport(project, request.Route.Id, strict, maximum, token);

@@ -56,7 +56,7 @@ public sealed class OfficeConverterRegistrationTests {
             Assert.Equal(0, colorRejected.Summary.Reused);
             Assert.Equal(original, File.ReadAllBytes(Path.Combine(output, "input.pdf")));
             OfficeConversionOptions changedPolicy = options.ConversionOptions.Clone();
-            changedPolicy.FailOnLoss = true;
+            changedPolicy.LossPolicy = OfficeLossPolicy.Fail;
             OfficeBatchReport rejected = await OfficeConverter.ConvertAsync(options with { ConversionOptions = changedPolicy });
             Assert.Equal(1, rejected.Summary.Failed);
             Assert.Equal(0, rejected.Summary.Reused);

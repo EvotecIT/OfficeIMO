@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO",
+    "OfficeIMO.Workflows"
+  ],
+  "description": "`OfficeConversionOptions` takes `LossPolicy`, `FileConflict` and `MaxOutputBytes` like the other conversions, and `EpubSave` gives routed conversions every EPUB writer setting.",
+  "breaking": [
+    "conversion/conversion-options-base"
+  ]
+}

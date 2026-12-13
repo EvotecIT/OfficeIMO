@@ -23,7 +23,7 @@ public sealed class XmlConversionLimitsTests {
                 ConversionRouteId = "odg-pdf", FileConflict = OfficeFileConflictPolicy.Replace,
                 Limits = new() { MaximumXmlCharactersInPart = tightXml ? 256 : 1024 * 1024 },
                 ConversionOptions = new() {
-                FailOnLoss = !tightXml
+                LossPolicy = tightXml ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail
             },
                 InputStream = new("source.fodg", async token => {
                     entered.TrySetResult();
@@ -34,7 +34,7 @@ public sealed class XmlConversionLimitsTests {
             Task<OfficeWorkflowResult> running = new OfficeWorkflowRunner().RunAsync(request);
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
             request.Limits.MaximumXmlCharactersInPart = 1024 * 1024;
-            request.ConversionOptions.FailOnLoss = false;
+            request.ConversionOptions.LossPolicy = OfficeLossPolicy.Report;
             resume.SetResult();
             var result = await running;
             Assert.False(result.Succeeded);

@@ -35,18 +35,18 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (From != null) { result.SourceFormat = inputFormat.SourceFormat; result.SourceExtension = inputFormat.SourceExtension; }
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Password)))
             result.SourcePassword = Password.ToPlainText();
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(FailOnLoss))) result.FailOnLoss = FailOnLoss.IsPresent;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(FailOnLoss))) result.LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(CompressPdf))) result.CompressPdfOutput = CompressPdf.IsPresent;
         result.WordLoad ??= new OfficeIMO.Word.WordLoadOptions { FailOnLoss = true };
         if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLegacyImportLoss))) result.WordLoad.FailOnLoss = !AllowLegacyImportLoss.IsPresent;
         if (Route != null) result.RouteId = Route;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(OutputProfile))) result.OutputProfile = OutputProfile;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(EpubReaderProfile))) result.EpubReaderProfile = EpubReaderProfile;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(EpubGrayscale))) result.EpubGrayscale = EpubGrayscale.IsPresent;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(EpubReaderProfile))) (result.EpubSave ??= new()).ReaderProfile = EpubReaderProfile;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(EpubGrayscale))) (result.EpubSave ??= new()).GrayscaleImages = EpubGrayscale.IsPresent;
         result.FileConflict = FileConflict;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumInputBytes))) result.MaximumInputBytes = MaximumInputBytes;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumOutputBytes))) result.MaximumOutputBytes = MaximumOutputBytes;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumXmlCharactersInPart))) result.MaximumXmlCharactersInPart = MaximumXmlCharactersInPart;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumInputBytes))) result.MaxInputBytes = MaximumInputBytes;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumOutputBytes))) result.MaxOutputBytes = MaximumOutputBytes;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumXmlCharactersInPart))) result.MaxXmlCharactersInPart = MaximumXmlCharactersInPart;
         if (target == ".epub" && HasOcrRequest) ApplyPdfEpubOcr(result, routes, emptyEpubOcrBatch);
         if (!emptyEpubOcrBatch) ApplyPageAndDpi(result, routes);
         return result;

@@ -574,7 +574,7 @@ public sealed class WebArticleEpubTests {
                 new UTF8Encoding(true, true));
             OfficeWorkflow.RegisterConversions();
             var options = new OfficeConversionOptions {
-                FailOnLoss = failOnLoss,
+                LossPolicy = failOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report,
                 RouteOptions = new OfficeWorkflowRouteOptions {
                     EpubManuscript = new EpubManuscriptOptions { RetentionLimits = new EpubPublicationLoadOptions { MaxEntries = 1 } },
                     WebArticleEpub = new WebArticleEpubOptions {

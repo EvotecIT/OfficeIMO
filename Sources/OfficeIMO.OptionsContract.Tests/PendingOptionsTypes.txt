@@ -2,6 +2,4 @@
 # Each family change removes its types; the list must be empty before 4.0 ships.
 # OptionsTypesFollowTheContract fails when a listed type already follows the rules or no longer exists.
 OfficeIMO.Access.AccessSaveOptions
-OfficeIMO.Data.Conversions.DataConversionOptions
-OfficeIMO.OfficeConversionOptions
 OfficeIMO.OfficeVbaWriteOptions

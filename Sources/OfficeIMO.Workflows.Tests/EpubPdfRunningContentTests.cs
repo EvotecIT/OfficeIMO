@@ -24,7 +24,7 @@ public sealed class EpubPdfRunningContentTests {
         Assert.Contains("CSS page 1", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Caller header", text, StringComparison.Ordinal);
 
-        options.FailOnLoss = true;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         source.Position = 0;
         using var strictOutput = new MemoryStream();
         OfficeConversionException failure = Assert.Throws<OfficeConversionException>(() =>

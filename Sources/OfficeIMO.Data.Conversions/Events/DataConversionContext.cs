@@ -13,7 +13,7 @@ internal sealed class DataConversionContext {
     private readonly Stopwatch _timer = Stopwatch.StartNew();
 
     public DataConversionContext(DataConversionOptions? options, CancellationToken cancellationToken = default) {
-        Options = options ?? DataConversionOptions.Default;
+        Options = DataConversionOptions.CreateEffective(options);
         CancellationToken = cancellationToken;
     }
 
@@ -83,6 +83,6 @@ internal sealed class DataConversionContext {
 
     /// <summary>Throws before publication when the caller asked to fail on loss.</summary>
     public void ThrowIfLossNotAllowed(string source, string target) {
-        if (Options.FailOnLoss && HasLoss) CreateReport(source, target).ThrowIfLoss();
+        if (Options.LossPolicy == OfficeLossPolicy.Fail && HasLoss) CreateReport(source, target).ThrowIfLoss();
     }
 }

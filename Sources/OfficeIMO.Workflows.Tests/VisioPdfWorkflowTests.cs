@@ -92,7 +92,7 @@ public sealed class VisioPdfWorkflowTests {
                 ConversionRouteId = "visio-pdf",
                 FileConflict = OfficeFileConflictPolicy.Replace,
                 ConversionOptions = new() {
-                    FailOnLoss = !sourceStrict,
+                    LossPolicy = !sourceStrict ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report,
                     RouteOptions = new OfficeWorkflowRouteOptions {
                         Visio = new() {
                             Mode = VisioPdfProjectionMode.DiagramPages,
@@ -157,7 +157,7 @@ public sealed class VisioPdfWorkflowTests {
     [Fact]
     public void DiagramSettingsAreDetachedAndMixedBatchSelectionRemainsRouteSpecific() {
         var options = new OfficeConversionOptions {
-            FailOnLoss = true,
+            LossPolicy = OfficeLossPolicy.Fail,
             RouteOptions = new OfficeWorkflowRouteOptions {
                 Visio = new() { Mode = VisioPdfProjectionMode.DiagramPages, DrawingOptions = new() { MaximumPages = 3 }, PdfOptions = new() }
             }
@@ -169,8 +169,8 @@ public sealed class VisioPdfWorkflowTests {
         var copied = Assert.IsType<OfficeWorkflowRouteOptions>(copy.RouteOptions).Visio!;
         native.DrawingOptions.MaximumPages = 30; native.DrawingOptions.Fonts.Add("Later font", font);
         Assert.Equal(3, copied.DrawingOptions!.MaximumPages); Assert.Single(copied.DrawingOptions.Fonts.Faces);
-        Assert.NotSame(native.PdfOptions, copied.PdfOptions); Assert.True(copy.FailOnLoss);
-        Assert.Null(options.ForRoute("txt-pdf").RouteOptions); Assert.True(options.ForRoute("txt-pdf").FailOnLoss);
+        Assert.NotSame(native.PdfOptions, copied.PdfOptions); Assert.True(copy.LossPolicy == OfficeLossPolicy.Fail);
+        Assert.Null(options.ForRoute("txt-pdf").RouteOptions); Assert.True(options.ForRoute("txt-pdf").LossPolicy == OfficeLossPolicy.Fail);
         Assert.Throws<ArgumentException>(() => OfficeWorkflowRenderingOptions.Capture(new OfficeConversionOptions {
             RouteOptions = new OfficeWorkflowRouteOptions { Visio = new() }
         }).Snapshot(OfficeWorkflowCatalog.FindExecutable("visio-pdf")!));

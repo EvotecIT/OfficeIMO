@@ -48,7 +48,7 @@ public static partial class OfficeWorkflow {
                     await ConvertOneNoteAsync(source, destination, options, settings, cancellationToken).ConfigureAwait(false),
                 _ => throw new InvalidOperationException("The pair route has no implementation.")
             };
-            if (options.FailOnLoss) report.ThrowIfLoss();
+            if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             return report;
         }
 
@@ -61,10 +61,10 @@ public static partial class OfficeWorkflow {
         private static async Task<OfficeConversionReport> ConvertMarkdownPowerPointAsync(Stream input, Stream output,
             OfficeConversionOptions options, OfficeWorkflowRouteOptions settings, CancellationToken token) {
             MarkdownToPowerPointOptions conversion = settings.MarkdownPowerPoint ?? new();
-            conversion.FailOnLoss |= options.FailOnLoss;
+            conversion.FailOnLoss |= options.LossPolicy == OfficeLossPolicy.Fail;
             conversion.BaseDirectory ??= options.ResourceDirectory;
             var load = conversion.ReaderOptions?.Clone() ?? OfficeIMO.Markdown.MarkdownLoadOptions.CreateOfficeIMOProfile();
-            load.MaxInputBytes = Math.Min(load.MaxInputBytes ?? options.MaximumInputBytes, options.MaximumInputBytes);
+            load.MaxInputBytes = Math.Min(load.MaxInputBytes ?? options.MaxInputBytes, options.MaxInputBytes);
             using var document = await OfficeIMO.Markdown.MarkdownDocument.LoadAsync(input, load, token).ConfigureAwait(false);
             return await SaveModelAsync(await document.ToPowerPointAsync(conversion, token).ConfigureAwait(false),
                 model => model.SaveAsync(output, token), token).ConfigureAwait(false);

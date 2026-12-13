@@ -32,7 +32,7 @@ static void CreateWordArtifact(string outputDirectory, ICollection<Interoperabil
         document.AddParagraph("OfficeIMO Word modern-to-binary interoperability artifact");
         document.Save();
     }
-    OfficeConverter.Convert(source, destination, new OfficeConversionOptions { FailOnLoss = true });
+    OfficeConverter.Convert(source, destination, new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail });
     artifacts.Add(CreateArtifact("Word.Doc", "doc", destination));
 }
 
@@ -49,7 +49,7 @@ static void CreateExcelArtifacts(string outputDirectory, ICollection<Interoperab
                  ("Excel.Xlsb", ".xlsb")
              }) {
         string destination = Path.Combine(outputDirectory, "officeimo-excel-generated" + extension);
-        OfficeConverter.Convert(source, destination, new OfficeConversionOptions { FailOnLoss = true });
+        OfficeConverter.Convert(source, destination, new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail });
         artifacts.Add(CreateArtifact(formatId, extension.TrimStart('.'), destination));
     }
 }
@@ -61,7 +61,7 @@ static void CreatePowerPointArtifact(string outputDirectory, ICollection<Interop
         presentation.AddSlide().AddTextBox("OfficeIMO PowerPoint modern-to-binary interoperability artifact");
         presentation.Save();
     }
-    OfficeConverter.Convert(source, destination, new OfficeConversionOptions { FailOnLoss = true });
+    OfficeConverter.Convert(source, destination, new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail });
     artifacts.Add(CreateArtifact("PowerPoint.Ppt", "ppt", destination));
 }
 

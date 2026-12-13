@@ -26,7 +26,7 @@ JsonNode.Parse(File.ReadAllText("export.json"))!.SaveAsExcel("export.xlsx");
 
 A worksheet is read with first-row headers; path headers such as `address.city` rebuild nested objects. Formulas contribute their cached values. Writing a workbook reports what a cell cannot hold: numbers beyond 15 significant digits become text, date-times lose their offset, and fractional seconds finer than a millisecond are rounded.
 
-`ImportData` writes data rows into an existing worksheet at a position, with the column names as the first row. Text stays literal, so `00127` and `=SUM(A1)` are written as text. The data is read and converted before the sheet changes, so invalid input, or a loss refused with `FailOnLoss`, leaves it as it was. Workbook formats are not data inputs.
+`ImportData` writes data rows into an existing worksheet at a position, with the column names as the first row. Text stays literal, so `00127` and `=SUM(A1)` are written as text. The data is read and converted before the sheet changes, so invalid input, or a loss refused with `LossPolicy = OfficeLossPolicy.Fail`, leaves it as it was. Workbook formats are not data inputs.
 
 ```csharp
 using ExcelDocument report = ExcelDocument.Load("Report.xlsx");

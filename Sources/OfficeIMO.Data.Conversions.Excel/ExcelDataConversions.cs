@@ -125,7 +125,7 @@ public static partial class ExcelDataConversions {
 
     /// <summary>Writes the rows of a JSON value as an XLSX workbook.</summary>
     public static OfficeConversionReport SaveAsExcel(this JsonNode? node, string path, DataConversionOptions? options = null) =>
-        DataConversionEngine.SaveToPath(path, stream => Write(JsonDataConversions.Open(node), 1, DataFormat.Json, stream, options));
+        DataConversionEngine.SaveToPath(path, options, stream => Write(JsonDataConversions.Open(node), 1, DataFormat.Json, stream, options));
 
     /// <summary>Writes the rows of a JSON value as an XLSX workbook to a stream, which stays open.</summary>
     public static OfficeConversionReport SaveAsExcel(this JsonNode? node, Stream stream, DataConversionOptions? options = null) =>
@@ -140,7 +140,7 @@ public static partial class ExcelDataConversions {
 
     /// <summary>Writes the rows of a YAML document as an XLSX workbook.</summary>
     public static OfficeConversionReport SaveAsExcel(this YamlDocument document, string path, DataConversionOptions? options = null) =>
-        DataConversionEngine.SaveToPath(path, stream => Write(YamlDataConversions.Open(document), YamlDataConversions.Count(document), DataFormat.Yaml, stream, options));
+        DataConversionEngine.SaveToPath(path, options, stream => Write(YamlDataConversions.Open(document), YamlDataConversions.Count(document), DataFormat.Yaml, stream, options));
 
     /// <summary>Writes the rows of a YAML document as an XLSX workbook to a stream, which stays open.</summary>
     public static OfficeConversionReport SaveAsExcel(this YamlDocument document, Stream stream, DataConversionOptions? options = null) =>
@@ -155,7 +155,7 @@ public static partial class ExcelDataConversions {
 
     /// <summary>Writes the rows of an XML document as an XLSX workbook.</summary>
     public static OfficeConversionReport SaveAsExcel(this XDocument document, string path, DataConversionOptions? options = null) =>
-        DataConversionEngine.SaveToPath(path, stream => Write(XmlDataConversions.Open(document), 1, DataFormat.Xml, stream, options));
+        DataConversionEngine.SaveToPath(path, options, stream => Write(XmlDataConversions.Open(document), 1, DataFormat.Xml, stream, options));
 
     /// <summary>Writes the rows of an XML document as an XLSX workbook to a stream, which stays open.</summary>
     public static OfficeConversionReport SaveAsExcel(this XDocument document, Stream stream, DataConversionOptions? options = null) =>
@@ -170,7 +170,7 @@ public static partial class ExcelDataConversions {
 
     /// <summary>Writes the rows of a TOML document as an XLSX workbook.</summary>
     public static OfficeConversionReport SaveAsExcel(this TomlDocument document, string path, DataConversionOptions? options = null) =>
-        DataConversionEngine.SaveToPath(path, stream => Write(TomlDataConversions.Open(document), 1, DataFormat.Toml, stream, options));
+        DataConversionEngine.SaveToPath(path, options, stream => Write(TomlDataConversions.Open(document), 1, DataFormat.Toml, stream, options));
 
     /// <summary>Writes the rows of a TOML document as an XLSX workbook to a stream, which stays open.</summary>
     public static OfficeConversionReport SaveAsExcel(this TomlDocument document, Stream stream, DataConversionOptions? options = null) =>
@@ -201,9 +201,9 @@ public static partial class ExcelDataConversions {
     /// <summary>Writes the rows of a tree source as a workbook through the streaming writer.</summary>
     internal static OfficeConversionReport Write(DataConversionPublishing.ReaderFactory open, long? documents, DataFormat source, Stream output, DataConversionOptions? options) {
         if (output == null) throw new ArgumentNullException(nameof(output));
-        var context = new DataConversionContext(options ?? DataConversionOptions.Default);
+        var context = new DataConversionContext(options);
         using var rows = new StructuredDataReader(open, documents, context, text: false, owned: null);
-        return WriteRows(rows, output, DataFormats.Name(source));
+        return WriteRows(rows, DataConversionEngine.Limit(output, context.Options), DataFormats.Name(source));
     }
 
     internal static OfficeConversionReport WriteRows(StructuredDataReader rows, Stream output, string source, bool headers = true) {

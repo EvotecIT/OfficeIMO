@@ -67,7 +67,7 @@ public sealed class ConversionNativeOptionsTests {
         using var output = new MemoryStream();
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() =>
             OfficeConverter.ConvertAsync(input, OfficeDocumentFormat.Pdf, output, OfficeDocumentFormat.Markdown,
-                new OfficeConversionOptions { FailOnLoss = true }));
+                new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
         Assert.True(error.Report.HasLoss);
         Assert.Contains(error.Report.Diagnostics, finding => finding.Code == "PDF_MARKDOWN_LOGICAL_PROJECTION");
         Assert.Equal(0, output.Length);

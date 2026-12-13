@@ -15,17 +15,17 @@ public static partial class OfficeWorkflow {
         public Task<OfficeConversionReport> ConvertAsync(Stream source, Stream destination,
             OfficeConversionOptions options, CancellationToken cancellationToken = default) {
             OfficeConversionReport written = UseDiskStaging
-                ? ComicWriter.WriteComicToStage(source, options.SourceName!, destination, options.MaximumInputBytes,
-                    options.MaximumOutputBytes, options.FailOnLoss, cancellationToken, sourceIsPrivateSnapshot: true,
+                ? ComicWriter.WriteComicToStage(source, options.SourceName!, destination, options.MaxInputBytes,
+                    options.MaxOutputBytes, options.LossPolicy == OfficeLossPolicy.Fail, cancellationToken, sourceIsPrivateSnapshot: true,
                     sourcePassword: options.SourcePassword)
-                : ComicWriter.ExportCbz(source, options.SourceName!, destination, options.MaximumInputBytes,
-                    options.MaximumOutputBytes, options.FailOnLoss, options.SourcePassword, cancellationToken);
+                : ComicWriter.ExportCbz(source, options.SourceName!, destination, options.MaxInputBytes,
+                    options.MaxOutputBytes, options.LossPolicy == OfficeLossPolicy.Fail, options.SourcePassword, cancellationToken);
             return Task.FromResult(new OfficeConversionReport(options.SourceName!, options.TargetName!,
                 itemsWritten: written.ItemsWritten, diagnostics: written.Diagnostics));
         }
 
         public Task<bool> TryValidateArtifactAsync(Stream output, OfficeConversionOptions options, CancellationToken token) {
-            ValidateCbzArtifact(output, options.MaximumOutputBytes, UseDiskStaging, token);
+            ValidateCbzArtifact(output, options.MaxOutputBytes, UseDiskStaging, token);
             return Task.FromResult(true);
         }
     }

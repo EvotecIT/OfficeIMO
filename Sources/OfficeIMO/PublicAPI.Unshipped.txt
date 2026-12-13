@@ -14,10 +14,8 @@ OfficeIMO.OfficeConversionOptions.RouteOptions.set -> void
 *REMOVED*OfficeIMO.OfficeBatchOptions.ConflictPolicy.set -> void
 *REMOVED*OfficeIMO.OfficeBatchOptions.ConflictPolicy.get -> OfficeIMO.OfficePublicationPolicy
 *REMOVED*OfficeIMO.OfficeConversionOptions.FileConflictPolicy.set -> void
-OfficeIMO.OfficeConversionOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
 OfficeIMO.OfficeBatchOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
 OfficeIMO.OfficeBatchOptions.FileConflict.set -> void
-OfficeIMO.OfficeConversionOptions.FileConflict.set -> void
 OfficeIMO.OfficeEntityReport
 OfficeIMO.OfficeEntityReport.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeEntityFinding!>!
 OfficeIMO.OfficeEntityReport.Truncated.get -> bool
@@ -32,3 +30,22 @@ OfficeIMO.OfficeEntityFinding.Page.get -> int?
 OfficeIMO.OfficeEntityFinding.Slide.get -> int?
 OfficeIMO.OfficeEntityFinding.BlockIndex.get -> int?
 static OfficeIMO.OfficeDocument.InspectEntities(string! path, OfficeIMO.Entities.EntityFinderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeEntityReport!
+*REMOVED*OfficeIMO.OfficeConversionOptions.EpubGrayscale.get -> bool
+*REMOVED*OfficeIMO.OfficeConversionOptions.EpubGrayscale.set -> void
+*REMOVED*OfficeIMO.OfficeConversionOptions.EpubReaderProfile.get -> OfficeIMO.Epub.EpubReaderProfile
+*REMOVED*OfficeIMO.OfficeConversionOptions.EpubReaderProfile.set -> void
+*REMOVED*OfficeIMO.OfficeConversionOptions.FailOnLoss.get -> bool
+*REMOVED*OfficeIMO.OfficeConversionOptions.FailOnLoss.set -> void
+*REMOVED*OfficeIMO.OfficeConversionOptions.MaximumInputBytes.get -> long
+*REMOVED*OfficeIMO.OfficeConversionOptions.MaximumInputBytes.set -> void
+*REMOVED*OfficeIMO.OfficeConversionOptions.MaximumOutputBytes.get -> long
+*REMOVED*OfficeIMO.OfficeConversionOptions.MaximumOutputBytes.set -> void
+*REMOVED*OfficeIMO.OfficeConversionOptions.MaximumXmlCharactersInPart.get -> long
+*REMOVED*OfficeIMO.OfficeConversionOptions.MaximumXmlCharactersInPart.set -> void
+OfficeIMO.OfficeConversionOptions.EpubSave.get -> OfficeIMO.Epub.EpubSaveOptions?
+OfficeIMO.OfficeConversionOptions.EpubSave.set -> void
+OfficeIMO.OfficeConversionOptions.MaxInputBytes.get -> long
+OfficeIMO.OfficeConversionOptions.MaxInputBytes.set -> void
+OfficeIMO.OfficeConversionOptions.MaxXmlCharactersInPart.get -> long
+OfficeIMO.OfficeConversionOptions.MaxXmlCharactersInPart.set -> void
+const OfficeIMO.OfficeConversionOptions.DefaultConversionMaxOutputBytes = 268435456 -> long

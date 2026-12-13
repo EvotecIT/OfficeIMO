@@ -22,7 +22,7 @@ internal static partial class OfficeBatchExecutor {
         string relative = settings.InputDirectory == null ? Path.GetFileName(input)
             : OfficeRuntimeCompatibility.GetRelativePath(settings.InputDirectory, input);
         string extension = settings.TargetExtension;
-        if (extension.Equals(".epub", StringComparison.OrdinalIgnoreCase) && settings.ConversionOptions.EpubReaderProfile == Epub.EpubReaderProfile.Kobo) {
+        if (extension.Equals(".epub", StringComparison.OrdinalIgnoreCase) && settings.ConversionOptions.EpubProfile == Epub.EpubReaderProfile.Kobo) {
             extension = Epub.EpubSaveOptions.KoboExtension;
             if (relative.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
                 return Path.Combine(settings.OutputDirectory, relative);

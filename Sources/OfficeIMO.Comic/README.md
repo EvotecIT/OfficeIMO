@@ -40,7 +40,7 @@ under `__MACOSX/`. Set `failOnLoss: true` to reject reported omissions before wr
 
 CBT, CB7 and RAR-backed CBR export stage on disk and validate one image at a time. For larger
 comics, pass `maximumInputBytes` and `maximumOutputBytes` to `ComicWriter.ExportCbz`,
-or set `MaximumInputBytes` and `MaximumOutputBytes` on `OfficeConversionOptions`.
+or set `MaxInputBytes` and `MaxOutputBytes` on `OfficeConversionOptions`.
 The CLI uses the same conversion route.
 
 For split RAR5 comics, pass the caller-owned streams in volume order to

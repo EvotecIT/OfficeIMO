@@ -178,7 +178,7 @@ public sealed class ConversionPairRoutesTests {
         using var output = new MemoryStream();
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() =>
             OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Markdown, output, OfficeDocumentFormat.AsciiDoc,
-                new OfficeConversionOptions { FailOnLoss = true, RouteOptions = new OfficeWorkflowRouteOptions {
+                new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail, RouteOptions = new OfficeWorkflowRouteOptions {
                     MarkdownAsciiDoc = new MarkdownAsciiDocExportOptions { UnsupportedContent = OfficeIMO.OfficeUnsupportedContentMode.Omit }
                 } }));
         Assert.True(error.Report.HasLoss);
@@ -203,7 +203,7 @@ public sealed class ConversionPairRoutesTests {
             OfficeConverter.ConvertAsync(source, OfficeConverter.FormatForExtension(sourceExtension), output,
                 OfficeConverter.FormatForExtension(targetExtension), new OfficeConversionOptions {
                     RouteId = route, SourceName = "source" + sourceExtension, TargetName = "output" + targetExtension,
-                    MaximumXmlCharactersInPart = 1
+                    MaxXmlCharactersInPart = 1
                 }));
         Assert.Equal(OfficePackageSecurityRule.MalformedPackage, error.Rule);
         Assert.Equal(0, output.Length);

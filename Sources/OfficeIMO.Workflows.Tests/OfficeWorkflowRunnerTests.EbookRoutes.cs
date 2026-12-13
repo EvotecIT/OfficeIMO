@@ -219,6 +219,6 @@ public sealed partial class OfficeWorkflowRunnerTests {
     private static Task<OfficeWorkflowResult> ConvertAsync(string input, string output, string route, bool failOnLoss = false) =>
         new OfficeWorkflowRunner().RunAsync(new OfficeWorkflowRequest {
             Operation = OfficeWorkflowOperation.Convert,
-            InputPath = input, OutputPath = output, ConversionRouteId = route, ConversionOptions = new OfficeConversionOptions { FailOnLoss = failOnLoss }
+            InputPath = input, OutputPath = output, ConversionRouteId = route, ConversionOptions = new OfficeConversionOptions { LossPolicy = failOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report }
         });
 }

@@ -267,7 +267,7 @@ public sealed partial class PdfBatchExportViewModel {
         Add("Worksheet", "Worksheet layout: {0}", options.Excel?.WorksheetLayout);
         Add("Html", "HTML layout: {0}", options.PdfHtml?.Profile);
         if (options.CompressPdfOutput) extra.Add(T("Compression", "Lossless PDF compression"));
-        if (options.FailOnLoss) extra.Add(T("StrictLoss", "Reject reported conversion loss"));
+        if (options.LossPolicy == OfficeLossPolicy.Fail) extra.Add(T("StrictLoss", "Reject reported conversion loss"));
         if (extra.Count > 0) summary += Environment.NewLine + T("AdditionalOptions", "Additional retained conversion settings:") + Environment.NewLine + string.Join(Environment.NewLine, extra);
         return summary;
     }

@@ -26,7 +26,7 @@ foreach (OfficeDiagnostic finding in report.Diagnostics)
     Console.WriteLine($"{finding.Code}: {finding.Message}");
 ```
 
-`OfficeConverter.Convert` combines source-load and PDF findings in one report. Its `FailOnLoss` conversion option rejects either stage before publication. Catch `OfficeConversionException` to inspect a rejected conversion's report.
+`OfficeConverter.Convert` combines source-load and PDF findings in one report. `LossPolicy = OfficeLossPolicy.Fail` in its conversion options rejects either stage before publication. Catch `OfficeConversionException` to inspect a rejected conversion's report.
 
 ## Install
 

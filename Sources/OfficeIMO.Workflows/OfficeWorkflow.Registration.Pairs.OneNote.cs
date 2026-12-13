@@ -13,7 +13,7 @@ public static partial class OfficeWorkflow {
             if (Id == "html-onenote") {
                 HtmlConversionDocument document = await HtmlConversionDocument.LoadAsync(input, options.HtmlLoad, cancellationToken: token).ConfigureAwait(false);
                 HtmlOneNoteExportOptions conversion = settings.HtmlOneNote ?? new();
-                if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
+                if (options.LossPolicy == OfficeLossPolicy.Fail) conversion.LossPolicy = OfficeLossPolicy.Fail;
                 return await SaveModelAsync(await document.ToOneNoteSectionAsync(conversion, token).ConfigureAwait(false), model => {
                     token.ThrowIfCancellationRequested();
                     model.Save(output, settings.OneNoteSave);
@@ -27,7 +27,7 @@ public static partial class OfficeWorkflow {
                     throw new ArgumentException("Use a local .onetoc2 path or a self-contained .onepkg to convert notebook section content.");
                 OneNoteNotebookReaderOptions reading = NotebookReading(options, settings);
                 using OneNoteNotebookCapture captured = await OneNoteNotebookCapture.CreateAsync(input, options.ResourceSourcePath,
-                    reading, options.MaximumInputBytes, token).ConfigureAwait(false);
+                    reading, options.MaxInputBytes, token).ConfigureAwait(false);
                 options.PublicationGuard = OfficePublicationGuards.Combine(options.PublicationGuard, captured.Guard);
                 OneNoteNotebook notebook = captured.Read();
                 token.ThrowIfCancellationRequested();
@@ -42,7 +42,7 @@ public static partial class OfficeWorkflow {
                 return await ProjectOneNoteAsync(notebook, output, options, settings, token).ConfigureAwait(false);
             }
             OneNoteLoadOptions load = settings.OneNoteLoad ?? new();
-            load.MaxInputBytes = Math.Min(load.MaxInputBytes ?? options.MaximumInputBytes, options.MaximumInputBytes);
+            load.MaxInputBytes = Math.Min(load.MaxInputBytes ?? options.MaxInputBytes, options.MaxInputBytes);
             using OneNoteSection section = OneNoteSection.Load(input, load);
             token.ThrowIfCancellationRequested();
             return await ProjectOneNoteAsync(section, output, options, settings, token).ConfigureAwait(false);
@@ -52,7 +52,7 @@ public static partial class OfficeWorkflow {
             OneNoteNotebookReaderOptions reading = settings.OneNoteNotebookLoad ?? new();
             reading.OneNoteOptions = settings.OneNoteLoad ?? reading.OneNoteOptions;
             ArgumentNullException.ThrowIfNull(reading.OneNoteOptions);
-            reading.OneNoteOptions.MaxInputBytes = Math.Min(reading.OneNoteOptions.MaxInputBytes ?? options.MaximumInputBytes, options.MaximumInputBytes);
+            reading.OneNoteOptions.MaxInputBytes = Math.Min(reading.OneNoteOptions.MaxInputBytes ?? options.MaxInputBytes, options.MaxInputBytes);
             return reading;
         }
 
@@ -60,7 +60,7 @@ public static partial class OfficeWorkflow {
             OfficeWorkflowRouteOptions settings, CancellationToken token) {
             if (Id == "onenote-markdown") {
                 OneNoteMarkdownExportOptions conversion = settings.OneNoteMarkdown ?? new();
-                if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
+                if (options.LossPolicy == OfficeLossPolicy.Fail) conversion.LossPolicy = OfficeLossPolicy.Fail;
                 return await (source is OneNoteSection markdownSection
                     ? markdownSection.SaveAsMarkdownAsync(output, conversion, token)
                     : ((OneNoteNotebook)source).SaveAsMarkdownAsync(output, conversion, token)).ConfigureAwait(false);
@@ -69,26 +69,26 @@ public static partial class OfficeWorkflow {
                 if (settings.OneNoteVisualHtml != null) {
                     if (settings.OneNoteHtml != null)
                         throw new ArgumentException("Choose semantic or visual OneNote HTML options.");
-                    if (options.FailOnLoss) settings.OneNoteVisualHtml.LossPolicy = OfficeLossPolicy.Fail;
+                    if (options.LossPolicy == OfficeLossPolicy.Fail) settings.OneNoteVisualHtml.LossPolicy = OfficeLossPolicy.Fail;
                     return await (source is OneNoteSection visualHtmlSection
                         ? visualHtmlSection.SaveAsVisualHtmlAsync(output, settings.OneNoteVisualHtml, token)
                         : ((OneNoteNotebook)source).SaveAsVisualHtmlAsync(output, settings.OneNoteVisualHtml, token)).ConfigureAwait(false);
                 }
                 OneNoteHtmlExportOptions conversion = settings.OneNoteHtml ?? new();
-                if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
+                if (options.LossPolicy == OfficeLossPolicy.Fail) conversion.LossPolicy = OfficeLossPolicy.Fail;
                 return await (source is OneNoteSection htmlSection
                     ? htmlSection.SaveAsHtmlAsync(output, conversion, token)
                     : ((OneNoteNotebook)source).SaveAsHtmlAsync(output, conversion, token)).ConfigureAwait(false);
             }
             if (settings.OneNoteVisualPdf != null) {
                 if (settings.OneNotePdf != null || settings.OneNoteMarkdown != null) throw new ArgumentException("Choose semantic or visual OneNote PDF options.");
-                if (options.FailOnLoss) settings.OneNoteVisualPdf.LossPolicy = OfficeLossPolicy.Fail;
+                if (options.LossPolicy == OfficeLossPolicy.Fail) settings.OneNoteVisualPdf.LossPolicy = OfficeLossPolicy.Fail;
                 return await (source is OneNoteSection visualPdfSection
                     ? visualPdfSection.SaveAsVisualPdfAsync(output, settings.OneNoteVisualPdf, token)
                     : ((OneNoteNotebook)source).SaveAsVisualPdfAsync(output, settings.OneNoteVisualPdf, token)).ConfigureAwait(false);
             }
             OneNotePdfExportOptions pdf = settings.OneNotePdf ?? new();
-            if (options.FailOnLoss) pdf.LossPolicy = OfficeLossPolicy.Fail;
+            if (options.LossPolicy == OfficeLossPolicy.Fail) pdf.LossPolicy = OfficeLossPolicy.Fail;
             if (settings.OneNoteMarkdown != null) {
                 if (settings.OneNotePdf != null) throw new ArgumentException("Choose the OneNote PDF projection in Pdf options or separate projection options.");
                 pdf.ProjectionOptions = settings.OneNoteMarkdown;

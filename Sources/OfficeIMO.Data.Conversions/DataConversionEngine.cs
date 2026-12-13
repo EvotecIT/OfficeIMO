@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Data.Conversions;
 
 /// <summary>Opens sources and sinks by format and runs one conversion.</summary>
@@ -7,8 +9,9 @@ internal static class DataConversionEngine {
         DataConversionOptions? options, CancellationToken cancellationToken = default) {
         if (input == null) throw new ArgumentNullException(nameof(input));
         if (output == null) throw new ArgumentNullException(nameof(output));
-        DataConversionOptions effective = Normalize(options, target);
-        var context = new DataConversionContext(effective, cancellationToken);
+        var context = new DataConversionContext(Normalize(options, target), cancellationToken);
+        DataConversionOptions effective = context.Options;
+        output = Limit(output, effective);
         Stream? spooled = null;
         try {
             if (DataFormats.IsTable(target) && DataFormats.IsTable(source)) {
@@ -53,8 +56,7 @@ internal static class DataConversionEngine {
         string source = tsvSource ? "TSV" : "CSV", target = tsvTarget ? "TSV" : "CSV";
         OfficeIMO.Csv.CsvReaderOptions read = context.Options.CsvReader?.Clone()
             ?? OfficeIMO.Csv.CsvProfiles.CreateReaderOptions(tsvSource ? OfficeIMO.Csv.CsvProfile.Tsv : OfficeIMO.Csv.CsvProfile.Strict);
-        OfficeIMO.Csv.CsvSaveOptions save = context.Options.CsvSave?.Clone()
-            ?? (tsvTarget ? OfficeIMO.Csv.CsvProfiles.CreateSaveOptions(OfficeIMO.Csv.CsvProfile.Tsv) : new OfficeIMO.Csv.CsvSaveOptions());
+        OfficeIMO.Csv.CsvSaveOptions save = context.Options.CreateCsvSave(tsvTarget);
         read.Schema = null;
         read.InferSchema = false;
         if (!read.HasHeaderRow && read.Header is null) {
@@ -86,8 +88,12 @@ internal static class DataConversionEngine {
             return copy;
         }
 
-        return options ?? DataConversionOptions.Default;
+        return options ?? new DataConversionOptions();
     }
+
+    /// <summary>Stops the output at <see cref="OfficeOutputOptions.MaxOutputBytes"/> while it is written.</summary>
+    internal static Stream Limit(Stream output, DataConversionOptions options) =>
+        new OfficeLimitedWriteStream(output, options.MaxOutputBytes, leaveOpen: true, seekable: true);
 
     internal static OfficeConversionReport Run(DataEventReader reader, DataEventWriter writer, DataConversionContext context, string source, string target) {
         context.Source = reader;
@@ -198,26 +204,8 @@ internal static class DataConversionEngine {
     private static OfficeIMO.Toml.TomlDocument LoadToml(Stream input, DataConversionContext context) =>
         OfficeIMO.Toml.TomlDocument.Load(input, context.Options.TomlReader is { } reader ? new OfficeIMO.Toml.TomlLoadOptions(reader) : null);
 
-    /// <summary>Writes through a temporary file next to the target and replaces the target only when the conversion succeeds.</summary>
-    internal static OfficeConversionReport SaveToPath(string path, Func<Stream, OfficeConversionReport> write) {
-        if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A path is required.", nameof(path));
-        string full = Path.GetFullPath(path);
-        string directory = Path.GetDirectoryName(full) ?? ".";
-        Directory.CreateDirectory(directory);
-        string temporary = Path.Combine(directory, "." + Path.GetFileName(full) + "." + Guid.NewGuid().ToString("N") + ".tmp");
-        OfficeConversionReport report;
-        try {
-            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920)) {
-                report = write(stream);
-            }
-
-            if (File.Exists(full)) File.Delete(full);
-            File.Move(temporary, full);
-        } catch {
-            try { if (File.Exists(temporary)) File.Delete(temporary); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-            throw;
-        }
-
-        return new OfficeConversionReport(report.Source, report.Target, full, report.ItemsWritten, report.Elapsed, report.Diagnostics);
-    }
+    /// <summary>Writes through a temporary file next to the target and publishes it only when the conversion succeeds.</summary>
+    internal static OfficeConversionReport SaveToPath(string path, DataConversionOptions? options, Func<Stream, OfficeConversionReport> write,
+        CancellationToken cancellationToken = default) =>
+        OfficeConversionOutput.SaveStreamed(path, DataConversionOptions.CreateEffective(options), write, cancellationToken);
 }

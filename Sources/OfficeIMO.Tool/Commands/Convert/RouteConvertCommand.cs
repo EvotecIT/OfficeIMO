@@ -98,14 +98,14 @@ internal static class RouteConvertCommand {
         var openSettings = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = arguments.MaxCharactersInPart };
         return new OfficeConversionOptions {
             RouteId = arguments.RouteId,
-            EpubReaderProfile = arguments.EpubProfile ?? EpubReaderProfile.Standard,
-            EpubGrayscale = arguments.EpubGrayscale,
+            EpubSave = arguments.EpubProfile.HasValue || arguments.EpubGrayscale
+                ? new EpubSaveOptions { ReaderProfile = arguments.EpubProfile ?? EpubReaderProfile.Standard, GrayscaleImages = arguments.EpubGrayscale } : null,
             OutputProfile = arguments.TextOnly ? OfficeConversionProfile.TextOnly : OfficeConversionProfile.Faithful,
             FileConflict = arguments.Force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
-            FailOnLoss = arguments.FailOnLoss,
-            MaximumInputBytes = arguments.MaxInputBytes,
-            MaximumOutputBytes = arguments.MaxOutputBytes,
-            MaximumXmlCharactersInPart = arguments.MaxCharactersInPart,
+            LossPolicy = arguments.FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report,
+            MaxInputBytes = arguments.MaxInputBytes,
+            MaxOutputBytes = arguments.MaxOutputBytes,
+            MaxXmlCharactersInPart = arguments.MaxCharactersInPart,
             WordLoad = new WordLoadOptions {
                 AccessMode = DocumentAccessMode.ReadOnly, MaxInputBytes = arguments.MaxInputBytes,
                 PackageSecurity = packageSecurity, PackageOptions = openSettings,

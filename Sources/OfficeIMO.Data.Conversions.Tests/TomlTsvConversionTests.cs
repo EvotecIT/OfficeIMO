@@ -62,7 +62,7 @@ public class TomlTsvConversionTests {
     public void TomlDateTimeKindsSurviveTablesAndTomlAgain() {
         const string toml = "[[event]]\nat = 1979-05-27T07:32:00.123-07:00\nlocal = 1979-05-27T07:32:00\nday = 1979-05-27\ntime = 07:32:00\n";
         (string csv, _) = Convert.Run(toml, DataFormat.Toml, DataFormat.Csv, new DataConversionOptions { Select = "event" });
-        Assert.Equal("at,local,day,time\n1979-05-27T07:32:00.123-07:00,1979-05-27T07:32:00,1979-05-27,07:32:00\n", csv);
+        Assert.Equal("at,local,day,time\r\n1979-05-27T07:32:00.123-07:00,1979-05-27T07:32:00,1979-05-27,07:32:00\r\n", csv);
         (string back, _) = Convert.Run(csv, DataFormat.Csv, DataFormat.Toml);
         using TomlDocument document = TomlDocument.Parse(back);
         TomlTable row = document.Root["root"].AsTableArray()[0];

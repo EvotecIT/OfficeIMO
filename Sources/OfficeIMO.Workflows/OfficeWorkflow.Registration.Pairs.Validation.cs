@@ -38,8 +38,8 @@ public static partial class OfficeWorkflow {
                 case ".odt":
                 case ".ods":
                 case ".odp": {
-                    var load = new OdfLoadOptions { MaxPackageBytes = options.MaximumOutputBytes,
-                        MaxXmlCharacters = options.MaximumXmlCharactersInPart, Password = settings.OpenDocumentSave?.Encryption?.Password };
+                    var load = new OdfLoadOptions { MaxPackageBytes = options.MaxOutputBytes,
+                        MaxXmlCharacters = options.MaxXmlCharactersInPart, Password = settings.OpenDocumentSave?.Encryption?.Password };
                     using OdfDocument document = extension switch {
                         ".odt" => await OdtDocument.LoadAsync(output, load, token).ConfigureAwait(false),
                         ".ods" => await OdsDocument.LoadAsync(output, load, token).ConfigureAwait(false),
@@ -48,11 +48,11 @@ public static partial class OfficeWorkflow {
                     break;
                 }
                 case ".epub":
-                    await ValidateManuscriptArtifactAsync(output, options.MaximumOutputBytes,
+                    await ValidateManuscriptArtifactAsync(output, options.MaxOutputBytes,
                         settings.EpubManuscript?.RetentionLimits, token).ConfigureAwait(false);
                     break;
                 case ".azw3":
-                    ValidateAzw3Artifact(output, options.TargetName!, options.MaximumOutputBytes, token);
+                    ValidateAzw3Artifact(output, options.TargetName!, options.MaxOutputBytes, token);
                     break;
                 case ".csv": {
                     using OfficeIMO.Csv.CsvDocument csv = await OfficeIMO.Csv.CsvDocument.LoadAsync(output, cancellationToken: token).ConfigureAwait(false);
@@ -60,7 +60,7 @@ public static partial class OfficeWorkflow {
                 }
                 case ".one": {
                     using OneNoteSection section = OneNoteSection.Load(output,
-                        new OneNoteLoadOptions { MaxInputBytes = options.MaximumOutputBytes });
+                        new OneNoteLoadOptions { MaxInputBytes = options.MaxOutputBytes });
                     break;
                 }
                 default: return false;

@@ -106,7 +106,7 @@ public sealed partial class PrintRequest {
         if (Input?.Render is { } render) {
             var rendered = await render(conversion!, token).ConfigureAwait(false);
             try {
-                if (conversion!.FailOnLoss) rendered.ThrowIfLoss();
+                if (conversion!.LossPolicy == OfficeLossPolicy.Fail) rendered.ThrowIfLoss();
                 return (rendered.Value, rendered.Report);
             } catch {
                 rendered.Value.Dispose();
@@ -114,7 +114,7 @@ public sealed partial class PrintRequest {
             }
         }
         limit = Math.Min(limit, image ? new PdfImageImportOptions().MaxEncodedImageBytes
-            : pdf ? load.Limits.MaxInputBytes : conversion!.MaximumInputBytes);
+            : pdf ? load.Limits.MaxInputBytes : conversion!.MaxInputBytes);
         byte[]? bytes = null;
         if (Input?.Stream is { } stream) {
             bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, token, limit).ConfigureAwait(false);

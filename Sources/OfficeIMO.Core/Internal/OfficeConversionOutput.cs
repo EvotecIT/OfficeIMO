@@ -158,6 +158,33 @@ internal static class OfficeConversionOutput {
         return saved;
     }
 
+    /// <summary>
+    /// Saves a conversion that streams its output: the file appears only when <paramref name="write"/> completes, under the call's
+    /// file conflict policy. The writer applies the output limit. The report names the written file.
+    /// </summary>
+    internal static OfficeConversionReport SaveStreamed(string path, OfficeOutputOptions options, Func<Stream, OfficeConversionReport> write,
+        CancellationToken cancellationToken) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string fullPath = Path.GetFullPath(path);
+        OfficeConversionReport? report = null;
+        if (options.FileConflict != OfficeFileConflictPolicy.Rename) {
+            OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict), fullPath);
+            OfficeFileCommit.Write(fullPath, stream => report = write(stream), cancellationToken, conflict);
+            return WithPath(report!, fullPath);
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        OfficeFileCommit.EnsureTargetDirectory(fullPath);
+        string staged = string.Empty;
+        try {
+            using FileStream stream = OfficeFileCommit.CreateTemporaryFile(fullPath, FileOptions.None, out staged);
+            report = write(stream);
+        } catch {
+            OfficeFileCommit.DeleteIfExists(staged);
+            throw;
+        }
+        return WithPath(report, OfficeImageExportPath.CommitRenamed(fullPath, staged, cancellationToken));
+    }
+
     /// <summary>Runs CPU-bound conversion work on the thread pool and pairs the value with its report.</summary>
     internal static Task<OfficeConversionResult<T>> RunAsync<T>(Func<(T Value, OfficeConversionReport Report)> convert,
         CancellationToken cancellationToken) =>

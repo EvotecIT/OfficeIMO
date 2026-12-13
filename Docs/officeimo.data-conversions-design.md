@@ -211,7 +211,7 @@ Each case has one behavior. Codes are added to `Sources/OfficeIMO.Core/Diagnosti
 | Empty arrays and objects inside table rows | Empty cells | `empty-collection-dropped` | O |
 | Nulls in text columns into CSV | Empty fields | `null-as-empty` | A |
 
-`FailOnLoss` (in `DataConversionOptions` and `OfficeConversionOptions`) throws `OfficeConversionException` carrying the report before the output is published. Conversion is streaming, so this means `SaveAs*` writes to a temporary target and publishes only on success, as `OfficeConverter` already does. An `Information` finding never trips it.
+`LossPolicy = OfficeLossPolicy.Fail` (in `DataConversionOptions` and `OfficeConversionOptions`) throws `OfficeConversionException` carrying the report before the output is published. Conversion is streaming, so this means `SaveAs*` writes to a temporary target and publishes only on success, as `OfficeConverter` already does. An `Information` finding never trips it.
 
 ## Public API
 
@@ -258,7 +258,7 @@ Files and batches:
 ```csharp
 OfficeConverter.Convert("a.yaml", "a.json");
 OfficeConverter.Convert("export.json", "export.xlsx", new OfficeConversionOptions {
-    FailOnLoss = true,
+    LossPolicy = OfficeLossPolicy.Fail,
     Data = new DataConversionOptions { Select = "data.items" }
 });
 
@@ -278,7 +278,7 @@ One type, because the routes share one mapping. Each property exists for a named
 
 | Property | Scenario |
 |---|---|
-| `FailOnLoss` | Pipelines that must not lose data |
+| `LossPolicy` | Pipelines that must not lose data |
 | `Select` | API responses and nested documents whose rows sit below the root |
 | `Sheet` | One worksheet out of a workbook |
 | `Columns` | A fixed column order or subset |

@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Data.Conversions",
+    "OfficeIMO.Data.Conversions.Excel"
+  ],
+  "description": "Data conversions take `LossPolicy`, `FileConflict` and `MaxOutputBytes` from `DataConversionOptions`, like the other conversions, and write CSV with CRLF line endings from every source.",
+  "breaking": [
+    "csv/data-conversion-options-base"
+  ]
+}
