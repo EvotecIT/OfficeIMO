@@ -22,7 +22,7 @@ namespace OfficeIMO.Access {
                 foreach (var control in section.Layout.Children) {
                     cancellationToken.ThrowIfCancellationRequested();
                     double x = (placement.Left + control.Left!.Value) / twips;
-                    double y = (placement.Top + control.Top!.Value) / twips;
+                    double y = (placement.Top + control.LayoutTop) / twips;
                     double width = Math.Min(control.Width!.Value / twips, drawing.Width - x);
                     double height = Math.Min(control.Height!.Value / twips, drawing.Height - y);
                     if (control.NativeKind == 103) {

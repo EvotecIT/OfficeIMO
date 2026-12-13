@@ -321,6 +321,10 @@ var preview = form.CreateFormPreview("Items", row,
     System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23));
 ```
 
+### Read a report saved by Access
+
+For a supported table-bound report saved by Access 16, call `report.PrepareReport()` and `report.ReadPageSettings()`. Supply the table rows in group and detail order to `plan.Paginate`. The [report layout profile](SUPPORT.md#report-section-evaluation) covers classless expanded reports with a text box template, including labels, calculated text boxes and grouped totals. Preparing the report leaves the saved printer and designer records unchanged.
+
 ### Preview forms and reports with event bindings
 
 By default, form previews require an event-free layout. To inspect the stored controls of a simple Jet 4 or ACE 12 form with a named macro or qualified VBA handlers, pass `mode: AccessPreviewMode.StoredLayout` to `CreateFormPreview` or `CreateContinuousFormPreview`. The preview uses the supplied values even if an Open handler would cancel the form. It never runs a handler or macro.

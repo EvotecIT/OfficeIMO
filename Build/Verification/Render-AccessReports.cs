@@ -40,27 +40,36 @@ void RenderInventory(JsonElement entry) {
     if (!Hash(path).Equals(entry.GetProperty("databaseSha256").GetString(), StringComparison.OrdinalIgnoreCase))
         throw new InvalidDataException($"Changed reference database {name}.");
     using var database = AccessDocument.Load(path);
-    var plan = database.Reports.Single().PrepareReport();
-    var records = new List<AccessRowValues>();
-    using (var reader = database.Tables[plan.RecordSource].OpenDataReader()) {
-        while (reader.Read()) {
-            if (records.Count >= 1000) throw new InvalidDataException("Unexpected Inventory row count.");
-            var row = new AccessRowValues();
-            foreach (var key in plan.RequiredFields.Keys) row[key] = reader[key];
-            records.Add(row);
-        }
-    }
-
-    var sorted = records.OrderBy(row => plan.GroupField == null ? null : row[plan.GroupField])
-        .ThenBy(row => plan.OrderField == null ? null : row[plan.OrderField]);
     string resaved = Path.Combine(references, name.Replace("inventory-", "resaved-"));
     using var desktop = AccessDocument.Load(resaved);
     var paper = desktop.Reports.Single().ReadPageSettings();
     var format = name.StartsWith("inventory-7.", StringComparison.Ordinal) || name.StartsWith("inventory-13.", StringComparison.Ordinal)
         ? culture : CultureInfo.InvariantCulture;
     int limit = entry.GetProperty("pages").GetArrayLength();
-    var pages = plan.Paginate(plan.RecordSource, sorted, format, new DateTime(2025, 1, 23), paper)
-        .Take(limit + 1).ToArray();
+    AccessReportPage[] Paginate(AccessDocument document) {
+        var plan = document.Reports.Single().PrepareReport();
+        var records = new List<AccessRowValues>();
+        using (var reader = document.Tables[plan.RecordSource].OpenDataReader()) {
+            while (reader.Read()) {
+                if (records.Count >= 1000) throw new InvalidDataException("Unexpected Inventory row count.");
+                var row = new AccessRowValues();
+                foreach (var key in plan.RequiredFields.Keys) row[key] = reader[key];
+                records.Add(row);
+            }
+        }
+
+        var sorted = records.OrderBy(row => plan.GroupField == null ? null : row[plan.GroupField])
+            .ThenBy(row => plan.OrderField == null ? null : row[plan.OrderField]);
+        return plan.Paginate(plan.RecordSource, sorted, format, new DateTime(2025, 1, 23), paper)
+            .Take(limit + 1).ToArray();
+    }
+    var authored = Paginate(database);
+    var pages = Paginate(desktop);
+    if (authored.Length != limit || pages.Length != limit) throw new InvalidDataException($"Changed page count in {name}.");
+    for (int i = 0; i < limit; i++) {
+        if (OfficeDrawingSvgExporter.ToSvg(authored[i].CreateDrawing()) != OfficeDrawingSvgExporter.ToSvg(pages[i].CreateDrawing()))
+            throw new InvalidDataException($"Changed report drawing after Access resave in {name} on page {i + 1}.");
+    }
     Export(name, pages, limit, resaved);
 }
 

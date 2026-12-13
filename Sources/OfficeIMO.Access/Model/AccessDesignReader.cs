@@ -100,15 +100,19 @@ namespace OfficeIMO.Access {
             var root = host.Definition;
             if (root is { ExtendedCompact: true })
                 throw new NotSupportedException("This compact designer does not support structural editing or rendering.");
-            if (root == null || root.NativeKind != (host.Document.Reports.Contains(host) ? 151 : 150) || root.Width is not int width || root.Caption == null)
+            if (root == null || root.NativeKind != (host.Document.Reports.Contains(host) ? 151 : 150) || root.Width is not int width || root.Caption is not string caption)
                 throw new NotSupportedException("The designer requires a decoded layout with explicit width and caption.");
             void Check(AccessDesignerNode node, params ushort[] codes) {
                 ValidateEvents(host, node, purpose == Purpose.Edit || storedLayout, handlers);
                 CheckProperties(node, codes);
             }
-            ValidateStorage(host, handlers != null);
+            bool desktopReport = purpose == Purpose.Report && root.Children.FirstOrDefault()?.NativeKind == 109;
+            if (desktopReport) root = AccessNativeDesigner.ReadExpandedReportLayout(host, root);
+            ValidateStorage(host, handlers != null, desktopReport);
             var table = host.Document.Tables.SingleOrDefault(t => t.Name.Equals(root.RecordSource, StringComparison.OrdinalIgnoreCase));
             var query = host.Document.Queries.SingleOrDefault(q => q.Name.Equals(root.RecordSource, StringComparison.OrdinalIgnoreCase));
+            if (desktopReport && table == null)
+                throw new NotSupportedException("A desktop report with text box defaults requires a local table.");
             if (table?.IsLinked == true || (table != null && query != null) ||
                 (table == null && query == null && (purpose == Purpose.Report || root.RecordSource != null)))
                 throw new NotSupportedException("The layout requires a local table, single-table SELECT, two-table join or multi-branch UNION.");
@@ -155,7 +159,7 @@ namespace OfficeIMO.Access {
             }
 
             int? Height(AccessSection section) => sections.TryGetValue(section, out var node) ? node.Height : null;
-            var layout = new AccessDesign(root.Caption, width, Height(AccessSection.Detail)
+            var layout = new AccessDesign(caption, width, Height(AccessSection.Detail)
                 ?? throw new NotSupportedException("Missing Detail section."));
             if (root.NativeKind == 151) layout.KeepDetailTogether(HasDetailKeepTogether(sections[AccessSection.Detail]));
             if (host.DefaultView is AccessFormView view) layout.FormView(view);
@@ -203,9 +207,11 @@ namespace OfficeIMO.Access {
 
             foreach (var section in sections) {
                 foreach (var control in section.Value.Children) {
+                    if (desktopReport) AccessNativeDesigner.ValidateExpandedReportControl(control);
                     if (control.Children.Count != 0 || control.Name is not string name || control.Left is not int x ||
-                        control.Top is not int y || control.Width is not int w || control.Height is not int h)
+                        (!desktopReport && !control.Top.HasValue) || control.Width is not int w || control.Height is not int h)
                         throw new NotSupportedException("Controls require explicit names and bounds without nested objects.");
+                    int y = control.LayoutTop;
                     void CheckInput(ushort sourceCode) {
                         if (root.NativeKind == 150 && control.Properties.Any(p => p.NativeCode == 261))
                             Check(control, 54, 141, 150, 44, 261, 20, sourceCode, 376);
@@ -234,7 +240,7 @@ namespace OfficeIMO.Access {
                         if (layout.ComboSql(name) != control.RowSource)
                             throw new NotSupportedException("The lookup requires a canonical row source.");
                     } else if (control.NativeKind == 109 && control.ControlSource is string source) {
-                        CheckInput(27);
+                        if (!desktopReport) CheckInput(27);
                         if (source.StartsWith("=", StringComparison.Ordinal)) {
                             var expression = AccessExpression.Parse(source);
                             layout.CalculatedTextBox(name, expression, x, y, w, h, section.Key);
@@ -294,10 +300,12 @@ namespace OfficeIMO.Access {
             }
         }
 
-        private static void ValidateStorage(AccessDesigner host, bool hasClass) {
+        private static void ValidateStorage(AccessDesigner host, bool hasClass, bool desktopReport = false) {
             var path = host.StoragePath;
             if (path == null || host.Streams.Count != 4) throw new NotSupportedException("Unqualified designer storage.");
-            var properties = AccessNativeDesigner.EmptyProperties();
+            var properties = desktopReport
+                ? AccessNativeDesigner.ExpandedReportProperties()
+                : AccessNativeDesigner.EmptyProperties();
             if (hasClass) properties[AccessNativeDatabase.HostModuleValueOffset(properties)] = 1;
             foreach (var stream in host.Streams) {
                 if (stream.Path == path + "Blob" || stream.Path == path + "TypeInfo") continue;

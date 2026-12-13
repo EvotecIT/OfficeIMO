@@ -86,6 +86,9 @@ namespace OfficeIMO.Access {
         public int? Left => Integer(54);
         /// <summary>Vertical position relative to the owning section, in twips.</summary>
         public int? Top => Integer(141);
+
+        // Only use after layout validation. Access omits a zero Top on desktop report text boxes.
+        internal int LayoutTop => Top.GetValueOrDefault();
         /// <summary>Persisted control width in twips, when explicitly stored with a qualified type.</summary>
         public int? Width => Integer(150);
         /// <summary>Persisted section/control height in twips, when explicitly stored with a qualified type.</summary>

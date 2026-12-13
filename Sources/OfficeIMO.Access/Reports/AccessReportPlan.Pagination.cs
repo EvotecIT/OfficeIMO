@@ -177,7 +177,7 @@ namespace OfficeIMO.Access {
                     // Access can split the blank tail of a Detail, but never split a control.
                     bool carry = remaining > 0 && section.Section == AccessSection.Detail &&
                         !KeepDetailTogether &&
-                        section.Layout.Children.Count != 0 && section.Layout.Children.All(c => c.Top + c.Height <= remaining);
+                        section.Layout.Children.Count != 0 && section.Layout.Children.All(c => c.LayoutTop + c.Height <= remaining);
                     if (carry) {
                         Add(section, remaining);
                         continued = height - remaining;
