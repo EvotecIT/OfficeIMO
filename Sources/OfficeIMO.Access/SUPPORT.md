@@ -111,6 +111,14 @@ The five tables contain twelve rows linked by four relationships. DAO checks the
 
 OfficeIMO checks four VBA modules including the form and report classes, three resolved event bindings, grouped totals and the ordered SVG text of Invoice, MonthlySales and CustomerDirectory. The report inputs come from reopened rows, with the invoice join assembled in memory. SalesCover carries the report event and stays outside static evaluation. The probe never launches desktop Access or runs saved queries, macros or VBA. Its scope excludes desktop designer resave and native print comparison.
 
+To verify exported Sales pages, pass the output directory from `Test-SalesApplication.ps1` as `$sales`, a fresh destination as `$rendered` and the path to the regular Arial TrueType font as `$arial`. The command needs .NET 10 and Poppler's `pdftotext` on the path.
+
+```powershell
+dotnet run --file Build/Verification/Render-AccessReports.cs -c Release -- $sales $rendered $arial --sales
+```
+
+The renderer checks the four database hashes from `sales.json`, reopens the local records and supplies the invoice join in memory. It exports twelve pages through `AccessReportWorkflow`. Each fixed HTML page must retain the SVG text in order. Each PDF must contain one page with the expected paper size and the same words in order, including Polish place names and currency. PNG export must produce one image per page at each of 96, 144 and 192 dpi without diagnostics. `render.json` records the assembly, font, database and output hashes. These checks cover the workflow's agreement with the synthetic SVG expectations. The [Inventory corpus](#native-report-pdf-references) supplies the separate desktop Access print comparison.
+
 ## Static form preview
 
 New Jet 4 and ACE 12 table-bound forms can store Detail combo boxes in single and continuous views. Each binds an Int32 field to a local Int32 or AutoNumber key and a Short Text display field. The preview shows the bound key unless a matching `AccessComboBoxLookup` supplies a label. Sales Management uses customer, employee and product lookups. Its continuous line preview checks the four supplied product labels in order. The order editor has a macro binding and stays outside static preview.
