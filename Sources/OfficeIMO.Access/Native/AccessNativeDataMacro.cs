@@ -33,6 +33,7 @@ namespace OfficeIMO.Access {
             AccessDataMacroComment comment => new XElement(Schema + "Comment", comment.Text),
             AccessDataMacroFieldAssignment field => Assignment(field.VariableName, "[" + field.FieldName + "]"),
             AccessDataMacroAssignment<int> number => Assignment(number.VariableName, number.Value.ToString(CultureInfo.InvariantCulture)),
+            AccessDataMacroAssignment<decimal> amount => Assignment(amount.VariableName, FormatAmount(amount.Value)),
             AccessDataMacroAssignment<bool> flag => Assignment(flag.VariableName, flag.Value ? "True" : "False"),
             AccessDataMacroAssignment<string> text => Assignment(text.VariableName, Quote(text.Value)),
             AccessDataMacroError error => new XElement(Schema + "Action", new XAttribute("Name", "RaiseError"),
@@ -47,6 +48,14 @@ namespace OfficeIMO.Access {
         private static XElement Assignment(string name, string expression) =>
             new XElement(Schema + "Action", new XAttribute("Name", "SetLocalVar"),
                 Argument("Name", name), Argument("Value", expression));
+
+        // Preserve the distinction between whole amounts and integer literals on reopen.
+        private static string FormatAmount(decimal value) => value.ToString("0.0000", CultureInfo.InvariantCulture);
+
+        private static decimal? ReadAmount(string literal) =>
+            literal.Length is >= 6 and <= 21 && literal[literal.Length - 5] == '.' &&
+            decimal.TryParse(literal, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out decimal amount) ? amount : null;
 
         private static string Quote(string value) => '"' + value.Replace("\"", "\"\"") + '"';
 
@@ -64,9 +73,8 @@ namespace OfficeIMO.Access {
                 AccessDataMacroNullCheck => "IsNull(" + field + ")",
                 AccessDataMacroComparison<int> number => field + AccessComparisonSyntax.Symbol(number.Comparison) +
                     number.Value.ToString(CultureInfo.InvariantCulture),
-                // Keep integral Currency thresholds distinct from integer conditions on reopen.
                 AccessDataMacroComparison<decimal> amount => field + AccessComparisonSyntax.Symbol(amount.Comparison) +
-                    amount.Value.ToString("0.0000", CultureInfo.InvariantCulture),
+                    FormatAmount(amount.Value),
                 AccessDataMacroComparison<bool> flag => field + AccessComparisonSyntax.Symbol(flag.Comparison) +
                     (flag.Value ? "True" : "False"),
                 AccessDataMacroComparison<string> text => field + AccessComparisonSyntax.Symbol(text.Comparison) +
@@ -88,9 +96,7 @@ namespace OfficeIMO.Access {
             if (literal.Length >= 3 && literal[0] == '[' && literal[literal.Length - 1] == ']')
                 return AccessDataMacroStatement.IfFields(field, comparison, literal.Substring(1, literal.Length - 2), children);
             if (Integer(literal, out int number)) return AccessDataMacroStatement.If(field, comparison, number, children);
-            if (literal.Length is >= 6 and <= 21 && literal[literal.Length - 5] == '.' &&
-                decimal.TryParse(literal, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
-                    CultureInfo.InvariantCulture, out decimal amount))
+            if (ReadAmount(literal) is decimal amount)
                 return AccessDataMacroStatement.If(field, comparison, amount, children);
             if (literal is "True" or "False") return AccessDataMacroStatement.If(field, comparison, literal == "True", children);
             return ReadText(literal) is string value ? AccessDataMacroStatement.If(field, comparison, value, children) : null;
@@ -148,6 +154,7 @@ namespace OfficeIMO.Access {
                     if (action == "SetLocalVar" && args.Length == 2) {
                         string name = args[0].Value, literal = args[1].Value;
                         if (Integer(literal, out int number)) statements.Add(AccessDataMacroStatement.SetLocalVariable(name, number));
+                        else if (ReadAmount(literal) is decimal amount) statements.Add(AccessDataMacroStatement.SetLocalVariable(name, amount));
                         else if (literal is "True" or "False") statements.Add(AccessDataMacroStatement.SetLocalVariable(name, literal == "True"));
                         else if (ReadText(literal) is string text) statements.Add(AccessDataMacroStatement.SetLocalVariable(name, text));
                         else if (literal.Length > 2 && literal[0] == '[' && literal[literal.Length - 1] == ']')

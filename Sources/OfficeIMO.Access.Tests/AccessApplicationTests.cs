@@ -1487,6 +1487,36 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void DataMacroAmountsKeepTheirTypeAcrossEventsAndNestedAssignments() {
+            using var source = AccessDocument.Load(Fixture("DataMacros/flags.accdb"));
+            var table = source.Tables["Groups"];
+            AccessDataMacroAssignment<decimal> Set(decimal value) => AccessDataMacroStatement.SetLocalVariable("Limit", value);
+            foreach (decimal value in new[] { -922337203685477.5809m, 922337203685477.5808m, 0.00001m })
+                Assert.Throws<ArgumentOutOfRangeException>(() => Set(value));
+            table.SetDataMacro(AccessDataMacroEvent.AfterInsert,
+                AccessDataMacroStatement.SetLocalVariable("Copies", 10), Set(10m),
+                AccessDataMacroStatement.SetLocalVariable("Label", "10.0000"),
+                AccessDataMacroStatement.SetLocalVariable("Delta", -0.0001m));
+            table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                AccessDataMacroStatement.If("Cost", AccessComparison.LessThan, 0m, Set(-922337203685477.5808m))
+                    .Else(Set(922337203685477.5807m)));
+            using var buffer = new MemoryStream();
+            source.Save(buffer);
+            buffer.Position = 0;
+            using var copy = AccessDocument.Load(buffer);
+            var events = copy.DataMacros.ToDictionary(m => m.EventKind!.Value, m => m.Body!);
+            decimal Amount(AccessDataMacroStatement s) => Assert.IsType<AccessDataMacroAssignment<decimal>>(s).Value;
+            Assert.Collection(events[AccessDataMacroEvent.AfterInsert],
+                s => Assert.Equal(10, Assert.IsType<AccessDataMacroAssignment<int>>(s).Value),
+                s => Assert.Equal(10m, Amount(s)),
+                s => Assert.Equal("10.0000", Assert.IsType<AccessDataMacroAssignment<string>>(s).Value),
+                s => Assert.Equal(-0.0001m, Amount(s)));
+            var branch = Assert.IsType<AccessDataMacroComparison<decimal>>(Assert.Single(events[AccessDataMacroEvent.BeforeChange]));
+            Assert.Equal(-922337203685477.5808m, Amount(Assert.Single(branch.Statements)));
+            Assert.Equal(922337203685477.5807m, Amount(Assert.Single(branch.ElseStatements)));
+        }
+
+        [Fact]
         public void DataMacroCurrencyThresholdsRetainPrecisionAndRejectLossyOrMismatchedValues() {
             using var source = AccessDocument.Load(Fixture("DataMacros/flags.accdb"));
             var table = source.Tables["Groups"];

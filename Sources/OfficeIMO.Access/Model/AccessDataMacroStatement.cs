@@ -34,6 +34,15 @@ namespace OfficeIMO.Access {
         /// <summary>Describe an assignment of an integer constant to a local variable.</summary>
         public static AccessDataMacroAssignment<int> SetLocalVariable(string name, int value) => new(Variable(name), value);
 
+        /// <summary>Assign a fixed-point literal in the Currency range with at most four decimal places.</summary>
+        public static AccessDataMacroAssignment<decimal> SetLocalVariable(string name, decimal value) => new(Variable(name), Amount(value));
+
+        private static decimal Amount(decimal value) {
+            if (!AccessCurrency.IsValid(value))
+                throw new ArgumentOutOfRangeException(nameof(value), "Supply a Currency amount with at most four decimal places.");
+            return value;
+        }
+
         /// <summary>Assign a Yes/No literal to a local variable.</summary>
         public static AccessDataMacroAssignment<bool> SetLocalVariable(string name, bool value) => new(Variable(name), value);
 
@@ -77,9 +86,7 @@ namespace OfficeIMO.Access {
             params AccessDataMacroStatement[] statements) {
             AccessDesign.ValidateName(fieldName);
             AccessComparisonSyntax.Symbol(comparison);
-            if (!AccessCurrency.IsValid(value))
-                throw new ArgumentOutOfRangeException(nameof(value), "Supply a Currency amount with at most four decimal places.");
-            return new AccessDataMacroComparison<decimal>(fieldName, comparison, value, AccessDataMacroCondition.Branch(statements));
+            return new AccessDataMacroComparison<decimal>(fieldName, comparison, Amount(value), AccessDataMacroCondition.Branch(statements));
         }
 
         /// <summary>Compare a local Short Text field with a literal using equality or inequality.</summary>
