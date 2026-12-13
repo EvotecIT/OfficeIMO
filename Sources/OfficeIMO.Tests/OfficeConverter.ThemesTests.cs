@@ -142,10 +142,10 @@ public sealed class OfficeConverterThemesTests {
             var checkpointed = batch with { OutputDirectory = Path.Combine(root, "held"), ResumeFrom = Path.Combine(root, "state", "plan.json") };
             OfficeBatchPlan plan = await OfficeConverter.PlanAsync(checkpointed);
             Assert.False(plan.CanRun);
-            await Assert.ThrowsAsync<NotSupportedException>(() => OfficeConverter.ConvertAsync(checkpointed));
+            await Assert.ThrowsAsync<NotSupportedException>(() => OfficeConverter.ConvertBatchAsync(checkpointed));
             Assert.False(Directory.Exists(checkpointed.OutputDirectory));
             Assert.False(Directory.Exists(Path.GetDirectoryName(checkpointed.ResumeFrom)));
-            OfficeBatchReport report = await OfficeConverter.ConvertAsync(batch);
+            OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(batch);
             Assert.Equal(1, report.Summary.Completed);
             string artifact = File.ReadAllText(Assert.Single(report.Items).OutputPath!);
             Assert.Contains("--office-size-body: 21pt", artifact, StringComparison.Ordinal);

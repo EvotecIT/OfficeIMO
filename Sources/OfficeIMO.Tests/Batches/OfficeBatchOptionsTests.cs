@@ -103,9 +103,9 @@ public sealed class OfficeBatchOptionsTests {
         request.PdfPasswordEnvironmentVariable = "OFFICEIMO_TEST_PASSWORD";
         string json = request.ToJson(scope.Root); Assert.Contains("OFFICEIMO_TEST_PASSWORD", json); Assert.DoesNotContain("runtime-value", json);
         OfficeBatchOptions restored = OfficeBatchOptions.Parse(json, scope.Root);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => OfficeConverter.ConvertAsync(restored));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => OfficeConverter.ConvertBatchAsync(restored));
         restored.ResolveEnvironmentVariable = name => name == "OFFICEIMO_TEST_PASSWORD" ? "runtime-value" : null;
-        OfficeBatchReport result = await OfficeConverter.ConvertAsync(restored);
+        OfficeBatchReport result = await OfficeConverter.ConvertBatchAsync(restored);
         Assert.Equal(0, result.Summary.Selected); Assert.Null(restored.ConversionOptions.PdfLoad);
     }
 
@@ -153,11 +153,11 @@ public sealed class OfficeBatchOptionsTests {
         using var scope = new JobDirectory(); scope.Source("notes.txt", "Saved conversion job proof");
         var job = scope.Job() with { ResumeFrom = Path.Combine(scope.State, "plan.json") };
         string path = Path.Combine(scope.Root, "conversion.officeimo.json"); job.Save(path);
-        OfficeBatchReport first = await OfficeConverter.ConvertAsync(OfficeBatchOptions.Load(path));
+        OfficeBatchReport first = await OfficeConverter.ConvertBatchAsync(OfficeBatchOptions.Load(path));
         Assert.Equal(1, first.Summary.Completed); Assert.Equal(0, first.Summary.Failed);
         string output = Path.Combine(scope.Output, "notes.pdf"); byte[] original = File.ReadAllBytes(output);
         using (var pdf = PdfDocument.Load(output)) Assert.Contains("Saved conversion job proof", pdf.ExtractText());
-        OfficeBatchReport resumed = await OfficeConverter.ConvertAsync(OfficeBatchOptions.Load(path));
+        OfficeBatchReport resumed = await OfficeConverter.ConvertBatchAsync(OfficeBatchOptions.Load(path));
         Assert.Equal(1, resumed.Summary.Reused); Assert.Equal(original, File.ReadAllBytes(output));
     }
 
@@ -177,10 +177,10 @@ public sealed class OfficeBatchOptionsTests {
         using var scope = new JobDirectory(); scope.Source("first.txt", "First retained output"); scope.Source("second.txt", "Second retained output");
         var job = scope.Job() with { ResumeFrom = Path.Combine(scope.State, "plan.json"), MaxParallelism = 1 };
         using var cancellation = new CancellationTokenSource(); var progress = new CancelAfterFirstCompletion(cancellation);
-        OfficeBatchReport interrupted = await OfficeConverter.ConvertAsync(job, progress, cancellation.Token);
+        OfficeBatchReport interrupted = await OfficeConverter.ConvertBatchAsync(job, progress, cancellation.Token);
         Assert.True(interrupted.Summary.Cancelled); Assert.Equal(1, interrupted.Summary.Completed);
         string output = Assert.IsType<string>(progress.OutputPath); byte[] firstBytes = File.ReadAllBytes(output); Assert.NotEmpty(firstBytes);
-        OfficeBatchReport resumed = await OfficeConverter.ConvertAsync(job);
+        OfficeBatchReport resumed = await OfficeConverter.ConvertBatchAsync(job);
         Assert.False(resumed.Summary.Cancelled); Assert.Equal(2, resumed.Summary.Completed); Assert.Equal(1, resumed.Summary.Reused); Assert.Equal(0, resumed.Summary.Failed);
         Assert.Equal(firstBytes, File.ReadAllBytes(output)); Assert.Equal(2, Directory.GetFiles(scope.Output, "*.pdf").Length);
     }
@@ -189,11 +189,11 @@ public sealed class OfficeBatchOptionsTests {
     public async Task DiscoveryLimitKeepsVerifiedOutputsAndTerminalFailureEvidence() {
         using var scope = new JobDirectory(); scope.Source("first.txt", "First source"); scope.Source("second.txt", "Second source");
         var job = scope.Job() with { ResumeFrom = Path.Combine(scope.State, "plan.json"), MaxParallelism = 1, MaximumFiles = 1 };
-        OfficeBatchReport aborted = await OfficeConverter.ConvertAsync(job);
+        OfficeBatchReport aborted = await OfficeConverter.ConvertBatchAsync(job);
         Assert.Contains("file limit", aborted.Summary.FailureSummary); Assert.Equal(1, aborted.Summary.Completed); Assert.Equal(0, aborted.Summary.Failed); Assert.False(aborted.Summary.Cancelled);
         string output = Assert.Single(Directory.GetFiles(scope.Output, "*.pdf")); byte[] original = File.ReadAllBytes(output);
         Assert.Contains("file limit", OfficeBatchReport.Parse(aborted.ToJson()).Summary.FailureSummary);
-        job.MaximumFiles = 2; OfficeBatchReport resumed = await OfficeConverter.ConvertAsync(job);
+        job.MaximumFiles = 2; OfficeBatchReport resumed = await OfficeConverter.ConvertBatchAsync(job);
         Assert.Null(resumed.Summary.FailureSummary); Assert.Equal(2, resumed.Summary.Completed); Assert.Equal(1, resumed.Summary.Reused);
         Assert.Equal(original, File.ReadAllBytes(output)); Assert.Null(OfficeBatchReport.Parse(resumed.ToJson()).Summary.FailureSummary);
     }

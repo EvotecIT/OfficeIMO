@@ -262,7 +262,7 @@ OfficeConverter.Convert("export.json", "export.xlsx", new OfficeConversionOption
     Data = new DataConversionOptions { Select = "data.items" }
 });
 
-OfficeBatchReport batch = await OfficeConverter.ConvertAsync(
+OfficeBatchReport batch = await OfficeConverter.ConvertBatchAsync(
     Directory.EnumerateFiles("manifests", "*.yaml"), outputDirectory: "json",
     target: OfficeDocumentFormat.Json, new OfficeBatchOptions { MaxParallelism = 8 });
 ```

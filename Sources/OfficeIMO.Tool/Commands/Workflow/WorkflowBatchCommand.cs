@@ -41,7 +41,7 @@ internal static class WorkflowBatchCommand {
         OfficeWorkflow.RegisterConversions();
         IWorkWorkflow.RegisterConversions();
         var progress = new WorkflowBatchOutput(output, error, parsed.Format, parsed.Verbose);
-        var result = await OfficeConverter.ConvertAsync(settings, progress, token).ConfigureAwait(false);
+        var result = await OfficeConverter.ConvertBatchAsync(settings, progress, token).ConfigureAwait(false);
         progress.Complete(result, parsed.AllowEmpty);
         return ExitCode(result, parsed.AllowEmpty);
     }

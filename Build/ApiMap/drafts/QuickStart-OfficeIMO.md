@@ -92,7 +92,7 @@ using OfficeIMO.Word.Markdown;
 OfficeConverter.Convert("Status.docx", "Status.pdf",
     new OfficeConversionOptions { FileConflict = OfficeFileConflictPolicy.Replace });
 
-OfficeBatchReport batch = await OfficeConverter.ConvertAsync(
+OfficeBatchReport batch = await OfficeConverter.ConvertBatchAsync(
     Directory.EnumerateFiles("Reports", "*.docx"),
     outputDirectory: "Pdf",
     target: OfficeDocumentFormat.Pdf,

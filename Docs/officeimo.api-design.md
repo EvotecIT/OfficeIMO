@@ -161,11 +161,9 @@ Two forms, the same in every format, always called on the source document:
 ```csharp
 OfficeConversionReport report = OfficeConverter.Convert("In.docx", "Out.pdf");
 
-OfficeBatchReport batch = await OfficeConverter.ConvertAsync(
-    Directory.EnumerateFiles("Reports", "*.docx"),
-    outputDirectory: "Pdf",
-    target: OfficeDocumentFormat.Pdf,
-    new OfficeBatchOptions { MaxParallelism = 8, ResumeFrom = "Pdf/.officeimo-batch.json" });
+OfficeBatchReport batch = await OfficeConverter.ConvertBatchAsync(
+    OfficeBatchOptions.ForFiles(Directory.EnumerateFiles("Reports", "*.docx"), "Pdf", OfficeDocumentFormat.Pdf)
+        with { MaxParallelism = 8, ResumeFrom = "Pdf/.officeimo-batch.json" });
 ```
 
 ### Packages

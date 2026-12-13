@@ -4,6 +4,29 @@ namespace OfficeIMO;
 
 /// <summary>Portable conversion selection, output policy and bounded execution settings for one batch.</summary>
 public sealed partial record OfficeBatchOptions {
+    /// <summary>Options that convert the given files. Set anything else with a <c>with</c> expression.</summary>
+    /// <param name="sources">Local files to convert.</param>
+    /// <param name="outputDirectory">Folder that receives the converted files.</param>
+    /// <param name="target">Format to convert to, under its usual extension. Set <see cref="TargetExtension"/> for another one, such as <c>.docm</c>.</param>
+    public static OfficeBatchOptions ForFiles(IEnumerable<string> sources, string outputDirectory, OfficeDocumentFormat target) {
+        ArgumentNullException.ThrowIfNull(sources);
+        return ForTarget(outputDirectory, target) with { InputPaths = sources.ToArray() };
+    }
+
+    /// <summary>Options that convert a directory and its subdirectories. Set anything else with a <c>with</c> expression.</summary>
+    /// <param name="sourceDirectory">Directory to search for files to convert.</param>
+    /// <param name="outputDirectory">Folder that receives the converted files under their relative paths.</param>
+    /// <param name="target">Format to convert to, under its usual extension. Set <see cref="TargetExtension"/> for another one, such as <c>.docm</c>.</param>
+    public static OfficeBatchOptions ForDirectory(string sourceDirectory, string outputDirectory, OfficeDocumentFormat target) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceDirectory);
+        return ForTarget(outputDirectory, target) with { InputDirectory = sourceDirectory };
+    }
+
+    private static OfficeBatchOptions ForTarget(string outputDirectory, OfficeDocumentFormat target) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(outputDirectory);
+        return new() { OutputDirectory = outputDirectory, TargetExtension = OfficeConverter.DefaultExtension(target) };
+    }
+
     /// <summary>Optional display name retained in saved jobs.</summary>
     public string? Name { get; set; }
     /// <summary>Source directory discovered incrementally without following links.</summary>

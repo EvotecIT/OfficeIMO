@@ -330,6 +330,32 @@
           "new": "OfficeProvenanceReportDocument.CheckStates"
         }
       ]
+    },
+    {
+      "id": "convert-batch",
+      "title": "One `Convert` per kind of input and output, and `ConvertBatchAsync` for batches",
+      "action": "change",
+      "old": [
+        "OfficeConverter.ConvertAsync",
+        "OfficeConverter.ConvertDirectoryAsync"
+      ],
+      "new": [
+        "OfficeConverter.ConvertBatchAsync",
+        "OfficeBatchOptions.ForFiles",
+        "OfficeBatchOptions.ForDirectory"
+      ],
+      "replacement": "`OfficeConverter` has one `Convert` and one `ConvertAsync` for each combination of path and stream, with optional conversion options and, on the async ones, an optional cancellation token. Existing single-file calls compile unchanged. Batches run through `ConvertBatchAsync(options, progress, cancellationToken)`; `OfficeBatchOptions.ForFiles` and `ForDirectory` replace the overloads that took a file list or a directory, and a `with` expression sets the rest. They use the usual extension of the target format; set `TargetExtension` for another one, such as `.docm`.",
+      "renames": [
+        {
+          "old": "OfficeConverter.ConvertAsync(batchOptions)",
+          "new": "OfficeConverter.ConvertBatchAsync(batchOptions)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "OfficeBatchReport report = await OfficeConverter.ConvertDirectoryAsync(\"Documents\", \"Pdf\",\n    OfficeDocumentFormat.Pdf, new OfficeBatchOptions { MaxParallelism = 4 });",
+        "after": "OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(\n    OfficeBatchOptions.ForDirectory(\"Documents\", \"Pdf\", OfficeDocumentFormat.Pdf) with { MaxParallelism = 4 });"
+      }
     }
   ]
 }

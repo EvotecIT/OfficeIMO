@@ -4,25 +4,13 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO;
 
 public static partial class OfficeConverter {
-    /// <summary>Converts a caller-owned stream to a file using default conversion options.</summary>
-    public static OfficeConversionReport Convert(Stream source, OfficeDocumentFormat sourceFormat, string destination) =>
-        Convert(source, sourceFormat, destination, null);
-
     /// <summary>Converts a caller-owned stream and atomically publishes a file selected by its physical extension.</summary>
     public static OfficeConversionReport Convert(Stream source, OfficeDocumentFormat sourceFormat, string destination,
-        OfficeConversionOptions? options) => ConvertAsync(source, sourceFormat, destination, options, default).GetAwaiter().GetResult();
-
-    /// <summary>Converts a caller-owned stream to a file using default conversion options.</summary>
-    public static Task<OfficeConversionReport> ConvertAsync(Stream source, OfficeDocumentFormat sourceFormat, string destination) =>
-        ConvertAsync(source, sourceFormat, destination, null, default);
-
-    /// <summary>Converts a caller-owned stream to a file using the supplied conversion options.</summary>
-    public static Task<OfficeConversionReport> ConvertAsync(Stream source, OfficeDocumentFormat sourceFormat, string destination,
-        OfficeConversionOptions? options) => ConvertAsync(source, sourceFormat, destination, options, default);
+        OfficeConversionOptions? options = null) => ConvertAsync(source, sourceFormat, destination, options).GetAwaiter().GetResult();
 
     /// <summary>Converts a caller-owned stream with bounded output, loss policy and atomic file publication. The source remains open and its seekable position is restored.</summary>
     public static async Task<OfficeConversionReport> ConvertAsync(Stream source, OfficeDocumentFormat sourceFormat, string destination,
-        OfficeConversionOptions? options, CancellationToken cancellationToken) {
+        OfficeConversionOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(destination);
         string outputPath = Path.GetFullPath(destination);
         if (source is FileStream file && IsSameFile(file, outputPath))
@@ -56,25 +44,13 @@ public static partial class OfficeConverter {
                 OfficePathIdentity.GetPhysicalIdentityKey(destination.Name, destination.SafeFileHandle), StringComparison.Ordinal)
             : IsSameFile(source, destination.Name);
 
-    /// <summary>Converts a local file to a caller-owned stream using default conversion options.</summary>
-    public static OfficeConversionReport Convert(string source, Stream destination, OfficeDocumentFormat target) =>
-        Convert(source, destination, target, null);
-
     /// <summary>Converts a local file to a caller-owned stream, retaining its source-relative resource policy.</summary>
     public static OfficeConversionReport Convert(string source, Stream destination, OfficeDocumentFormat target,
-        OfficeConversionOptions? options) => ConvertAsync(source, destination, target, options, default).GetAwaiter().GetResult();
-
-    /// <summary>Converts a local file to a caller-owned stream using default conversion options.</summary>
-    public static Task<OfficeConversionReport> ConvertAsync(string source, Stream destination, OfficeDocumentFormat target) =>
-        ConvertAsync(source, destination, target, null, default);
-
-    /// <summary>Converts a local file to a caller-owned stream using the supplied conversion options.</summary>
-    public static Task<OfficeConversionReport> ConvertAsync(string source, Stream destination, OfficeDocumentFormat target,
-        OfficeConversionOptions? options) => ConvertAsync(source, destination, target, options, default);
+        OfficeConversionOptions? options = null) => ConvertAsync(source, destination, target, options).GetAwaiter().GetResult();
 
     /// <summary>Reads a bounded local file into a caller-owned output stream. This does not create a main output file; explicitly configured conversion sidecars retain their normal publication policy.</summary>
     public static async Task<OfficeConversionReport> ConvertAsync(string source, Stream destination, OfficeDocumentFormat target,
-        OfficeConversionOptions? options, CancellationToken cancellationToken) {
+        OfficeConversionOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
         string inputPath = Path.GetFullPath(source);
         var settings = (options ?? new()).Snapshot();
