@@ -127,15 +127,22 @@ namespace OfficeIMO.Access {
             throw new InvalidDataException("Unqualified compact designer property.");
         }
 
-        internal static IReadOnlyList<AccessDesignerEvent> ReadBindings(AccessDesignerProperty[] properties) {
+        internal static IReadOnlyList<AccessDesignerEvent> ReadBindings(ushort kind, AccessDesignerProperty[] properties) {
             List<AccessDesignerEvent>? events = null;
             foreach (var binding in Bindings) {
                 foreach (var property in properties) {
                     if (property.NativeCode != binding.Code || property.Value is not string value) continue;
-                    var embedded = binding.Event == AccessEventKind.Click
-                        ? properties.FirstOrDefault(x => x.NativeCode == 491 && x.NativeType == 17) : null;
-                    (events ??= new List<AccessDesignerEvent>()).Add(new AccessDesignerEvent(binding.Event, value, embedded?.Payload,
-                        embedded == null ? null : AccessNativeActionMacro.Read(embedded.Payload.GetBytes())));
+                    AccessDesignerProperty? embedded = null;
+                    AccessActionMacroInfo? actions = null;
+                    if (binding.Event == AccessEventKind.Click && value.Equals("[Embedded Macro]", StringComparison.OrdinalIgnoreCase) &&
+                        properties.Count(p => p.NativeCode == binding.Code) == 1 && properties.Count(p => p.NativeCode == 491) == 1) {
+                        embedded = properties.First(p => p.NativeCode == 491);
+                        if (kind == 100 && property.NativeId == binding.Id(kind) && property.NativeType == 12 && property.NativeDefaultWidth == 4 &&
+                            embedded.NativeId == 275 && embedded.NativeType == 17 && embedded.NativeDefaultWidth == 4 &&
+                            properties.Count(p => p.NativeId == 275) == 1 && properties.Count(p => p.NativeId == property.NativeId) == 1)
+                            actions = AccessNativeActionMacro.Read(embedded.Payload.GetBytes());
+                    }
+                    (events ??= new List<AccessDesignerEvent>()).Add(new AccessDesignerEvent(binding.Event, value, embedded?.Payload, actions));
                     break;
                 }
             }
@@ -191,9 +198,7 @@ namespace OfficeIMO.Access {
             AccessDesignerProperty[] macro = target.Properties.Where(x => x.NativeCode == 491).ToArray();
             bool embedded = existing.Any(p => string.Equals(p.Value as string, "[Embedded Macro]", StringComparison.OrdinalIgnoreCase));
             if (code == 126 && (embedded || macro.Length != 0) &&
-                (!embedded || target.NativeKind != 100 || macro.Length != 1 || macro[0].NativeId != 275 ||
-                 macro[0].NativeType != 17 || macro[0].NativeDefaultWidth != 4 ||
-                 AccessNativeActionMacro.Read(macro[0].Payload.GetBytes()) == null))
+                !target.EventBindings.Any(e => e.Kind == AccessEventKind.Click && e.EmbeddedMacro != null))
                 throw new NotSupportedException("The associated Click macro is outside its qualified carrier layout.");
             if (clickMacro != null && (IsCompact(bytes) || target.NativeKind != 100 || code != 126 ||
                 target.Properties.Any(x => x.NativeId == 275 && x.NativeCode != 491)))

@@ -708,6 +708,62 @@ namespace OfficeIMO.Access.Tests {
                 action => Assert.Same(AccessMacroAction.StopMacro, action));
         }
 
+        [Theory]
+        [InlineData("orphan")]
+        [InlineData("duplicate-payload")]
+        [InlineData("duplicate-marker")]
+        [InlineData("named")]
+        [InlineData("wrong-width")]
+        public void InconsistentClickRecordsRemainUnresolvedAndSurviveOtherEdits(string variant) {
+            using var source = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
+            AccessDesignerNode Title(AccessDesigner host) => host.Definition!.Children.Single(n => n.Name == "Detail")
+                .Children.Single(c => c.Name == "Title1");
+            var original = source.Forms["BoundForm1"];
+            var blob = original.Streams.Single(s => s.Path.EndsWith("/Blob", StringComparison.Ordinal));
+            var bytes = blob.Payload.GetBytes();
+            var marker = Title(original).Properties.Single(p => p.NativeCode == 126);
+            var payload = Title(original).Properties.Single(p => p.NativeCode == 491);
+            var record = variant == "duplicate-payload" ? payload : marker;
+            int start = record.PayloadOffset - 18;
+            int end = record.PayloadOffset + record.Payload.Length;
+            if (variant == "orphan")
+                bytes = bytes.Take(start).Concat(bytes.Skip(end)).ToArray();
+            else if (variant == "named")
+                bytes[marker.PayloadOffset] = (byte)'X';
+            else if (variant == "wrong-width")
+                bytes[payload.PayloadOffset - 8] = 8;
+            else
+                bytes = bytes.Take(end).Concat(bytes.Skip(start)).ToArray();
+            using var input = new MemoryStream();
+            source.NativeDatabase!.BuildApplicationStreamReplacement(new Dictionary<string, byte[]> { [blob.Path] = bytes },
+                16 * 1024 * 1024, default).Write(input, default);
+            input.Position = 0;
+            using var document = AccessDocument.Load(input);
+            var form = document.Forms["BoundForm1"];
+            var title = Title(form);
+            if (variant == "orphan") Assert.Empty(title.EventBindings);
+            else Assert.Null(Assert.Single(title.EventBindings).EmbeddedMacro);
+            var audit = AccessAudit.Inspect(document);
+            var reference = Assert.Single(audit.References, r => r.SourceName == form.Name && r.TargetKind == "embedded-macro");
+            Assert.Equal("unresolved", reference.Status);
+            var properties = audit.Objects.Single(o => o.Kind == "form" && o.Name == form.Name).Properties;
+            int copies = variant == "duplicate-payload" ? 2 : 1;
+            Assert.Equal(copies, properties.Count(p => p.Name.StartsWith(reference.SourceMember + ".embeddedMacro.payloads[", StringComparison.Ordinal)));
+            Assert.Contains(document.AssessSave("copy.mdb").Diagnostics, d =>
+                d.Code == "access.conversion.loss.embedded-macro" && d.ObjectId == form.Id);
+            Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Click, null, "Title1"));
+            Assert.Throws<NotSupportedException>(() => form.SetClickMacro("Title1", AccessMacroAction.Beep));
+            Assert.False(document.IsModified);
+            form.SetCaption("New caption");
+            using var output = new MemoryStream();
+            document.Save(output);
+            output.Position = 0;
+            using var reopened = AccessDocument.Load(output);
+            var retained = Title(reopened.Forms["BoundForm1"]).Properties.Where(p => p.NativeCode == 491).ToArray();
+            Assert.Equal(copies, retained.Length);
+            Assert.All(retained, p => Assert.Equal(payload.Payload.GetBytes(), p.Payload.GetBytes()));
+        }
+
         [Fact]
         public void UnknownEmbeddedActionCannotBeDiscardedThroughClickRebinding() {
             string path = Fixture("Designer/designer-ace12.accdb");

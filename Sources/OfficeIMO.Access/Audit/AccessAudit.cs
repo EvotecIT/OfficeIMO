@@ -225,11 +225,14 @@ namespace OfficeIMO.Access {
             Add(properties, path + ".recordSourceSha256", DigestText(node.RecordSource));
             Add(properties, path + ".controlSourceSha256", DigestText(node.ControlSource));
             Add(properties, path + ".rowSourceSha256", DigestText(node.RowSource));
+            bool hasClickPayload = node.Properties.Any(p => p.NativeCode == 491);
+            if (hasClickPayload && !node.EventBindings.Any(e => e.Kind == AccessEventKind.Click))
+                AddEmbeddedBinding(node, null, path + ".events.Click", kind, item.Name, properties, references);
             foreach (AccessDesignerEvent binding in node.EventBindings.OrderBy(value => value.Name, StringComparer.Ordinal)) {
                 string member = path + ".events." + binding.Name;
                 Add(properties, member + ".sha256", DigestText(binding.Expression));
                 if (binding.Expression.Equals("[Embedded Macro]", StringComparison.OrdinalIgnoreCase) ||
-                    (binding.Kind == AccessEventKind.Click && node.Properties.Any(p => p.NativeCode == 491))) {
+                    (binding.Kind == AccessEventKind.Click && hasClickPayload)) {
                     AddEmbeddedBinding(node, binding, member, kind, item.Name, properties, references);
                     continue;
                 }

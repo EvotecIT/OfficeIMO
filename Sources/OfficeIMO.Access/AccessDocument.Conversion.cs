@@ -85,7 +85,7 @@ namespace OfficeIMO.Access {
                 foreach (var node in host.Definition.DescendantsAndSelf()) {
                     token.ThrowIfCancellationRequested();
                     // The carrier remains material even when an action is unknown to the typed decoder.
-                    if (!node.EventBindings.Any(e => e.NativeEmbeddedMacro != null ||
+                    if (!node.Properties.Any(p => p.NativeCode == 491) && !node.EventBindings.Any(e =>
                         e.Expression.Equals("[Embedded Macro]", StringComparison.OrdinalIgnoreCase))) continue;
                     Block("embedded-macro", jet
                         ? "The Jet target has no qualified mapping for this designer's embedded macro."

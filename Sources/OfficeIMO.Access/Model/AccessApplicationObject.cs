@@ -35,7 +35,7 @@ namespace OfficeIMO.Access {
             IncludesDelta = includesDelta;
             ExtendedCompact = extendedCompact || includesDelta;
             NativeKind = kind; Properties = Array.AsReadOnly(properties); Children = Array.AsReadOnly(children);
-            EventBindings = AccessNativeDesigner.ReadBindings(properties);
+            EventBindings = AccessNativeDesigner.ReadBindings(kind, properties);
         }
         internal AccessFormView? FormView {
             get {
@@ -105,7 +105,7 @@ namespace OfficeIMO.Access {
         public string Name => Kind.ToString();
         /// <summary>Stored expression, procedure or action-macro binding.</summary>
         public string Expression { get; }
-        /// <summary>Exact embedded action definition, including unqualified representations.</summary>
+        /// <summary>Exact bytes for a single associated embedded payload, including unknown actions. Inspect node properties for conflicting records.</summary>
         public AccessOpaqueValue? NativeEmbeddedMacro { get; }
         /// <summary>Qualified embedded actions, or null when this event has no qualified embedded action decoder.</summary>
         public AccessActionMacroInfo? EmbeddedMacro { get; }

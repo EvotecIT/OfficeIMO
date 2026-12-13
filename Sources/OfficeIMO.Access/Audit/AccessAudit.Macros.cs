@@ -6,19 +6,19 @@ namespace OfficeIMO.Access {
                 Add(properties, Indexed(path, i) + ".name", definition.Actions[i].Name);
         }
 
-        private static void AddEmbeddedBinding(AccessDesignerNode node, AccessDesignerEvent binding, string member,
+        private static void AddEmbeddedBinding(AccessDesignerNode node, AccessDesignerEvent? binding, string member,
             string kind, string name, List<AccessAuditProperty> properties, List<AccessAuditReference> references) {
             string path = member + ".embeddedMacro";
             var payloads = node.Properties.Where(p => p.NativeCode == 491).ToArray();
-            bool single = binding.Kind == AccessEventKind.Click && payloads.Length == 1 &&
+            bool single = binding != null && binding.Kind == AccessEventKind.Click && payloads.Length == 1 &&
                 node.Properties.Count(p => p.NativeCode == 126) == 1 &&
                 binding.Expression.Equals("[Embedded Macro]", StringComparison.OrdinalIgnoreCase);
-            string status = payloads.Length == 0 ? "missing" : !single ? "ambiguous" :
+            string status = binding == null ? "orphan" : payloads.Length == 0 ? "missing" : !single ? "ambiguous" :
                 binding.EmbeddedMacro == null ? "opaque" : "decoded";
             Add(properties, path + ".status", status);
             for (int i = 0; i < payloads.Length; i++)
                 Add(properties, Indexed(path + ".payloads", i) + ".sha256", DigestOpaque(payloads[i].Payload));
-            if (status == "decoded") AddActions(properties, path + ".actions", binding.EmbeddedMacro!);
+            if (status == "decoded") AddActions(properties, path + ".actions", binding!.EmbeddedMacro!);
             references.Add(new AccessAuditReference(kind, name, "event-binding", status == "decoded" ? "resolved" : "unresolved",
                 "embedded-macro", status == "decoded" ? path : null, null, member));
         }
