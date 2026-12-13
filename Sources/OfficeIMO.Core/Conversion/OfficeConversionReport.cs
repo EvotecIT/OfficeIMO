@@ -6,6 +6,7 @@ namespace OfficeIMO;
 /// </summary>
 public class OfficeConversionReport {
     private readonly IReadOnlyList<OfficeDiagnostic>? _diagnostics;
+    private IReadOnlyList<OfficeDiagnostic> _writerDiagnostics = Array.Empty<OfficeDiagnostic>();
 
     /// <summary>Creates a report, taking a defensive snapshot of all diagnostics.</summary>
     /// <param name="source">Source path, format, or in-memory source description.</param>
@@ -69,8 +70,14 @@ public class OfficeConversionReport {
     /// <summary>Gets elapsed conversion time.</summary>
     public TimeSpan Elapsed { get; }
     /// <summary>Gets the common diagnostics. Format-owned reports keep their typed findings in their own members.</summary>
-    public IReadOnlyList<OfficeDiagnostic> Diagnostics => _diagnostics ?? GetDiagnostics()
-        ?? throw new InvalidOperationException($"{GetType().FullName} returned null diagnostics.");
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics {
+        get {
+            // Format-owned findings can still grow after the writer's were attached, so the two are joined on each read.
+            IReadOnlyList<OfficeDiagnostic> own = _diagnostics ?? GetDiagnostics()
+                ?? throw new InvalidOperationException($"{GetType().FullName} returned null diagnostics.");
+            return _writerDiagnostics.Count == 0 ? own : new List<OfficeDiagnostic>(own.Concat(_writerDiagnostics)).AsReadOnly();
+        }
+    }
     /// <summary>Gets whether the report describes an approximation, omission, failure or unassessed content.</summary>
     public virtual bool HasLoss => Diagnostics.Any(static d => d.LossKind != OfficeConversionLossKind.None);
 
@@ -78,6 +85,14 @@ public class OfficeConversionReport {
     internal OfficeConversionReport WithOutputPath(string path) {
         var copy = (OfficeConversionReport)MemberwiseClone();
         copy.OutputPath = path;
+        return copy;
+    }
+
+    /// <summary>Adds the writer's findings to a separate report, preserving its runtime type and native evidence.</summary>
+    internal OfficeConversionReport WithAddedDiagnostics(IReadOnlyList<OfficeDiagnostic> added) {
+        if (added.Count == 0) return this;
+        var copy = (OfficeConversionReport)MemberwiseClone();
+        copy._writerDiagnostics = new List<OfficeDiagnostic>(_writerDiagnostics.Concat(added)).AsReadOnly();
         return copy;
     }
 

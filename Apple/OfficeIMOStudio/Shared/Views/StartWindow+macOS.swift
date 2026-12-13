@@ -7,6 +7,7 @@ import SwiftUI
 struct StartWindow: View {
     static let id = "start"
 
+    @Environment(\.openWindow) private var openWindow
     @Environment(\.newDocument) private var newDocument
     private let recents = NSDocumentController.shared.recentDocumentURLs
 
@@ -29,6 +30,7 @@ struct StartWindow: View {
                 action("Combine Files…", "doc.on.doc", detail: "PDFs, images and documents into one PDF") {
                     ConversionSources.newDocumentFromFiles(newDocument)
                 }
+                action("Project schedules", "calendar.badge.clock") { openWindow(id: "project-workbench") }
                 action("New PDF from Images…", "photo") { ScanSources.newDocumentFromImageFiles(newDocument) }
                 action("New Blank PDF", "doc") { newDocument { StudioDocument() } }
                 action("Try a Sample PDF", "sparkles") { SampleDocument.open(newDocument) }
@@ -60,7 +62,7 @@ struct StartWindow: View {
             .padding(24)
             .frame(width: 280)
         }
-        .frame(height: 460)
+        .frame(height: 502)
     }
 
     private func action(_ title: LocalizedStringKey, _ symbol: String, detail: LocalizedStringKey? = nil,

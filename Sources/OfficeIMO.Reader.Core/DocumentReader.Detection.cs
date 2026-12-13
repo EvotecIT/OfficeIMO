@@ -1044,6 +1044,7 @@ internal static partial class DocumentReaderEngine {
             ReaderInputKind.Mobi => "application/x-mobipocket-ebook",
             ReaderInputKind.Comic => "application/vnd.comicbook+zip",
             ReaderInputKind.Fb2 => "application/x-fictionbook+xml",
+            ReaderInputKind.Project => "application/vnd.ms-project",
             ReaderInputKind.Visio => "application/vnd.ms-visio.drawing.main+xml",
             ReaderInputKind.Yaml => "application/yaml",
             ReaderInputKind.Toml => "application/toml",

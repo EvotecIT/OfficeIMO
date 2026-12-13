@@ -92,6 +92,9 @@ public sealed class BrowserToolCatalogTests {
                         case ("convert", "rows"):
                             Assert.Contains(value, new[] { "full", "preview" });
                             break;
+                        case ("project", "output"):
+                            Assert.True(OfficeIMO.Web.Converter.Engine.ProjectTool.SupportsOutput(value), $"Unsupported Project output '{value}'.");
+                            break;
                         case ("pdf", "profile"):
                             Assert.True(Enum.TryParse(value, out PdfOptimizationProfile _), $"{value} is not a PdfOptimizationProfile.");
                             break;

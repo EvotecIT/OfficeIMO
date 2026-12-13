@@ -4,6 +4,10 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.Reader`. [All 4.0 changes](README.md)
 
+## Project schedules in Reader
+
+Reader emits schema version 20 and reads versions 5 through 20. Update every transport consumer to accept schema 20, including readers of existing formats. Handle `ReaderInputKind.Project` (36) for schedules. Register `AddProjectHandler()` from `OfficeIMO.Reader.Project` for MPP, MPT and MPX, or use `OfficeIMO.Reader.All`. Set `ReaderAllOptions.IncludeProject` to `false` to retain your own Project handler.
+
 ## Archive handler
 
 See **Package references** for the move from `OfficeIMO.Reader.Zip` to `OfficeIMO.Reader.Archives`.
@@ -18,7 +22,7 @@ See **Package references** for the move from `OfficeIMO.Reader.Zip` to `OfficeIM
 
 ## Reader transport for Access
 
-Reader now writes JSON schema version 19. Update validators with `OfficeDocumentReadResultSchema.GetJsonSchema()` and handle `ReaderInputKind.Access` (`35`) for MDB and ACCDB. The transport reader accepts versions 5 through 19. Register `AddAccessHandler()` for an inventory and pass `ReaderAccessOptions.TableNames` to include selected local table data.
+Reader now writes JSON schema version 20. Update validators with `OfficeDocumentReadResultSchema.GetJsonSchema()` and handle `ReaderInputKind.Access` (`35`) for MDB and ACCDB. The transport reader accepts versions 5 through 20. Register `AddAccessHandler()` for an inventory and pass `ReaderAccessOptions.TableNames` to include selected local table data.
 
 ## Reader transport for Mobipocket and Kindle
 

@@ -8,7 +8,7 @@ internal sealed partial class ProjectTaskAllocation {
     private readonly CancellationToken _token;
     private readonly ProjectCalendarMath _taskCalendar;
     private readonly Entry[] _entries;
-    private readonly Action<ProjectDiagnostic> _diagnostic;
+    private readonly Action<OfficeDiagnostic> _diagnostic;
     private readonly ProjectIntervalBudget _intervalBudget;
     private readonly bool _calculateCosts;
     private ProjectIntervalBudget.Scope? _intervalScope;
@@ -24,6 +24,8 @@ internal sealed partial class ProjectTaskAllocation {
         internal DateTime? RemainingOrigin;
         internal Curve[] Curves = Array.Empty<Curve>();
         internal ProjectAssignmentInterval[] ActualIntervals = Array.Empty<ProjectAssignmentInterval>();
+        internal bool FollowLabor;
+        internal bool IndependentMaterialSpan;
         internal bool IsFixedMaterial => Assignment.Resource!.Type == ProjectResourceType.Material && Assignment.HasFixedRateUnits != false;
     }
     private readonly struct Curve {
@@ -38,7 +40,7 @@ internal sealed partial class ProjectTaskAllocation {
         internal ProjectAssignmentSchedule[] Assignments = Array.Empty<ProjectAssignmentSchedule>();
     }
     internal ProjectTaskAllocation(ProjectTask task, ProjectAssignment[] assignments, ProjectScheduleOptions options,
-        Func<IEnumerable<ProjectCalendar>, ProjectCalendarMath> calendar, Action<ProjectDiagnostic> diagnostic, CancellationToken token,
+        Func<IEnumerable<ProjectCalendar>, ProjectCalendarMath> calendar, Action<OfficeDiagnostic> diagnostic, CancellationToken token,
         ProjectIntervalBudget intervalBudget, IReadOnlyList<ProjectWorkingRange>? splits = null, bool calculateCosts = true) {
         _task = task; _document = task.Document; _options = options; _token = token; _diagnostic = diagnostic;
         _intervalBudget = intervalBudget;
@@ -60,15 +62,9 @@ internal sealed partial class ProjectTaskAllocation {
         _entries = assignments.Select(a => {
             token.ThrowIfCancellationRequested();
             if (a.Resource == null) throw new InvalidOperationException("Resolve every assignment resource before calculating work and costs.");
-            var selected = new List<ProjectCalendar>();
-            if (task.IgnoreResourceCalendar == true) selected.Add(task.Calendar ?? projectCalendar);
-            else {
-                selected.Add(a.Resource.Calendar ?? projectCalendar);
-                if (task.Calendar != null) selected.Add(task.Calendar);
-            }
-            var entry = new Entry { Assignment = a, Calendar = calendar(selected), Resource = new ProjectResourceTimeline(a.Resource),
+            var entry = new Entry { Assignment = a, Calendar = calendar(ProjectCalendarMath.AssignmentCalendars(a)), Resource = new ProjectResourceTimeline(a.Resource),
                 Units = a.Units?.Value ?? a.Resource.MaxUnits?.Value ?? 1m };
-            Prepare(entry, redistribute && a.Resource.Type == ProjectResourceType.Work ? ProjectTimeUnits.MultiplyDivideMinutes(remaining!.Value, entry.Units, totalUnits) : (decimal?)null);
+            Prepare(entry, work.Length > 0, redistribute && a.Resource.Type == ProjectResourceType.Work ? ProjectTimeUnits.MultiplyDivideMinutes(remaining!.Value, entry.Units, totalUnits) : (decimal?)null);
             entry.RemainingCalendar = splits == null || splits.Count == 0 ? entry.Calendar : entry.Calendar.Excluding(splits);
             return entry;
         }).ToArray();
@@ -81,12 +77,27 @@ internal sealed partial class ProjectTaskAllocation {
         if (_remainingTaskDuration < 0 || Math.Abs(_requestedDuration - _actualTaskDuration - _remainingTaskDuration) > .001m)
             throw new InvalidDataException("Declared task duration must equal actual plus remaining duration; supply compatible progress inputs.");
         foreach (var entry in _entries) PrepareCurves(entry, redistribute && entry.Assignment.Resource!.Type == ProjectResourceType.Work);
+        if (options.TaskDurationOverrides != null && options.TaskDurationOverrides.TryGetValue(task.Uid, out var proposed)) {
+            _requestedDuration = proposed.Minutes(ProjectXmlValue.MinutesPerUnit(proposed.Unit, false, _document));
+            _remainingTaskDuration = ProjectTimeUnits.SubtractMinutes(_requestedDuration, _actualTaskDuration);
+            ResizeRemainingAssignments();
+        } else if (!HasActuals && _task.IsManual != true && _task.Type != ProjectTaskType.FixedDuration && _entries.Any(e =>
+            e.Assignment.Resource!.Type == ProjectResourceType.Work && e.Curves.Length > 0)) {
+            foreach (var entry in _entries) {
+                var a = entry.Assignment;
+                entry.FollowLabor = a.Resource!.Type == ProjectResourceType.Material &&
+                    a.Work == null && a.RemainingWork == null && a.ActualWork == null &&
+                    !a.Stop.HasValue && !a.Resume.HasValue && a.DelayMinutes.GetValueOrDefault() == 0 &&
+                    (a.WorkContour ?? ProjectWorkContour.Flat) == ProjectWorkContour.Flat &&
+                    a.TimephasedData.Count == 0;
+            }
+        }
         _preparedActualIntervals = _entries.Sum(e => (long)e.ActualIntervals.Length);
         preparation.Keep(_preparedActualIntervals); _intervalScope = null;
     }
-    private void Warn(string code, string message, ProjectAssignment assignment) => _diagnostic(new ProjectDiagnostic(code,
-        ProjectDiagnosticSeverity.Warning, message, "/Assignment[UID=" + assignment.Uid + "]"));
-    private void Prepare(Entry entry, decimal? redistributed) {
+    private void Warn(string code, string message, ProjectAssignment assignment) => _diagnostic(ProjectDiagnostics.Create(code,
+        OfficeDiagnosticSeverity.Warning, message, "/Assignment[UID=" + assignment.Uid + "]"));
+    private void Prepare(Entry entry, bool hasLabor, decimal? redistributed) {
         var assignment = entry.Assignment; var resource = assignment.Resource!;
         entry.Actual = assignment.ActualWork?.Minutes ?? 0m;
         if (assignment.PercentWorkComplete > 0 && entry.Actual <= 0)
@@ -105,7 +116,16 @@ internal sealed partial class ProjectTaskAllocation {
             throw new InvalidDataException("Assignment total work must equal actual plus remaining work.");
         decimal? stored = assignment.RemainingWork?.Minutes ?? (assignment.Work.HasValue ? ProjectTimeUnits.SubtractMinutes(assignment.Work.Value.Minutes, entry.Actual) : (decimal?)null);
         if (resource.Type == ProjectResourceType.Material) {
-            decimal quantity = assignment.HasFixedRateUnits == false ? VariableQuantity(assignment, entry.Units, _requestedDuration) : entry.Units;
+            decimal consumptionDuration = _requestedDuration;
+            // Editing labor alone in Project retains the material assignment's own dated curve.
+            if (hasLabor && stored > 0 && entry.Actual == 0 && assignment.Start is DateTime start &&
+                assignment.Finish is DateTime finish && finish > start && assignment.DelayMinutes.GetValueOrDefault() == 0 &&
+                (assignment.WorkContour ?? ProjectWorkContour.Flat) == ProjectWorkContour.Flat &&
+                assignment.TimephasedData.Any(v => v.Type == 1)) {
+                consumptionDuration = entry.Calendar.Between(start, finish);
+                entry.IndependentMaterialSpan = true;
+            }
+            decimal quantity = assignment.HasFixedRateUnits == false ? VariableQuantity(assignment, entry.Units, consumptionDuration) : entry.Units;
             entry.Remaining = stored ?? ProjectTimeUnits.SubtractMinutes(quantity * 60m, entry.Actual);
             if (Math.Abs(entry.Actual + entry.Remaining - quantity * 60m) > .001m)
                 throw new InvalidDataException("Material actual plus remaining consumption must equal the quantity declared by assignment units and rate scale.");
@@ -131,6 +151,9 @@ internal sealed partial class ProjectTaskAllocation {
             }
             decimal regular = ProjectTimeUnits.SubtractMinutes(entry.Remaining, entry.RemainingOvertime);
             if (Math.Abs(curves.Sum(c => c.Work) - regular) > 0.001m) throw new InvalidDataException("Timephased remaining regular work differs from the stored remaining work minus overtime.");
+            if (entry.IndependentMaterialSpan &&
+                (entry.RemainingOrigin != assignment.Start || last != assignment.Finish))
+                throw new InvalidDataException("A material curve must span its stored assignment dates.");
             entry.Curves = curves.ToArray();
         } else {
             decimal regular = ProjectTimeUnits.SubtractMinutes(entry.Remaining, entry.RemainingOvertime);
@@ -146,9 +169,7 @@ internal sealed partial class ProjectTaskAllocation {
     private decimal RemainingTaskDuration() => _remainingTaskDuration;
     private decimal VariableQuantity(ProjectAssignment assignment, decimal units, decimal minutes) {
         int scale = assignment.MaterialRateScale ?? throw new InvalidOperationException("Variable material consumption requires an explicit rate scale.");
-        decimal perUnit = scale switch { 1 => 1m, 2 => 60m, 3 => _document.Settings.MinutesPerDay ?? 480,
-            4 => _document.Settings.MinutesPerWeek ?? 2400, 5 => ProjectTimeUnits.MinutesPerUnit(ProjectDurationUnit.Month, false, _document.Settings),
-            _ => throw new NotSupportedException("Unsupported variable-material rate scale.") };
+        decimal perUnit = ProjectTimeUnits.MaterialRateMinutes(scale, _document.Settings);
         return minutes / perUnit * units;
     }
     private static void RequireInterval(ProjectTimephasedValue value) {

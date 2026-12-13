@@ -56,7 +56,8 @@ public static partial class RtfMarkdownConverterExtensions {
         CancellationToken cancellationToken = default) {
         RtfMarkdownExportOptions effective = RtfMarkdownExportOptions.CreateEffective(options);
         MarkdownDocument value = document.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output, cancellationToken)), effective, cancellationToken);
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output, cancellationToken));
+        return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
     }
 
     /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
@@ -64,7 +65,8 @@ public static partial class RtfMarkdownConverterExtensions {
         CancellationToken cancellationToken = default) {
         RtfMarkdownExportOptions effective = RtfMarkdownExportOptions.CreateEffective(options);
         MarkdownDocument value = document.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output, cancellationToken)), effective, cancellationToken);
+        byte[] bytes = OfficeConversionOutput.Encode(ref report, () => value.ToBytesWithReport(effective.Output, cancellationToken));
+        return OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the converted output to a path and returns the conversion report.</summary>
@@ -74,7 +76,8 @@ public static partial class RtfMarkdownConverterExtensions {
         RtfMarkdownExportOptions effective = RtfMarkdownExportOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
             MarkdownDocument value = document.ToMarkdown(effective, out OfficeConversionReport converted, cancellationToken);
-            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes(effective.Output, cancellationToken)), converted);
+            byte[] encoded = OfficeConversionOutput.Encode(ref converted, () => value.ToBytesWithReport(effective.Output, cancellationToken));
+            return (encoded, converted);
         }, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
@@ -86,7 +89,8 @@ public static partial class RtfMarkdownConverterExtensions {
         RtfMarkdownExportOptions effective = RtfMarkdownExportOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
             MarkdownDocument value = document.ToMarkdown(effective, out OfficeConversionReport converted, cancellationToken);
-            return (OfficeConversionOutput.Encode(converted, () => value.ToBytes(effective.Output, cancellationToken)), converted);
+            byte[] encoded = OfficeConversionOutput.Encode(ref converted, () => value.ToBytesWithReport(effective.Output, cancellationToken));
+            return (encoded, converted);
         }, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }

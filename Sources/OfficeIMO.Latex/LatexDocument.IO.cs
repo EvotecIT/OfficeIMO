@@ -134,4 +134,11 @@ public sealed partial class LatexDocument {
     }
 
     private byte[] Encode(LatexWriterOptions options) => OfficeOutputBytes.Encode(ToLatex(options), options.EffectiveEncoding, options, "LaTeX");
+
+    /// <summary>Encodes the document and reports what the writer dropped, for a conversion that returns one report.</summary>
+    internal (byte[] Bytes, OfficeConversionReport Written) ToBytesWithReport(LatexWriterOptions? options) {
+        options = LatexWriterOptions.Snapshot(options);
+        byte[] bytes = OfficeOutputBytes.Encode(ToLatex(options), options.EffectiveEncoding, options, "LaTeX", out OfficeDiagnostic? loss);
+        return (OfficeOutputBytes.Check(bytes, options), new OfficeConversionReport("LaTeX", "LaTeX", diagnostics: loss == null ? null : new[] { loss }));
+    }
 }

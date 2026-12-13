@@ -72,6 +72,6 @@ public static partial class PowerPointIWorkConverter {
     private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkSourceDocument package, IWorkConversionOptions effective,
         CancellationToken cancellationToken) {
         using KeynoteToPowerPointResult result = package.ToPowerPoint(effective, cancellationToken);
-        return (OfficeConversionOutput.Encode(result.Report, () => result.Value.ToBytes()), result.Report);
+        return (OfficeConversionOutput.Encode(result.Report, () => result.Value.ToBytes(new PowerPointSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), result.Report);
     }
 }

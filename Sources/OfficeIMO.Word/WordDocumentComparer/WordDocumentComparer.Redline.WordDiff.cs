@@ -120,7 +120,10 @@ namespace OfficeIMO.Word {
         /// words when the word diff can split both, otherwise the whole content of each with its structure.
         /// </summary>
         private static void RewriteChangedParagraph(RedlineParagraphEntry source, RedlineParagraphEntry target, WordComparisonOptions options) {
-            if (!TryRewriteParagraphWithWordDiff(source.Paragraph, target.Paragraph, options)) {
+            if (RedlineStories.TracksImages(options) && HasDescendant(source.Paragraph, W, "txbxContent") &&
+                !HasImageContent(source.Paragraph) && !HasDescendant(target.Paragraph, W, "txbxContent")) {
+                RewriteParagraphWithTrackedContent(source.Paragraph, target.Paragraph, options, keepPictures: true);
+            } else if (!TryRewriteParagraphWithWordDiff(source.Paragraph, target.Paragraph, options)) {
                 RewriteParagraphWithTrackedContent(source.Paragraph, target.Paragraph, options);
             }
         }
@@ -150,7 +153,8 @@ namespace OfficeIMO.Word {
             // The word diff leaves pictures out; a whole deleted paragraph keeps them, as Word's compare does.
             // Only when the caller tracks images: otherwise deleted pictures are left out, as the image pass would leave them.
             bool hasPictures = RedlineStories.TracksImages(options) && HasPictures(sourceParagraph);
-            if (sourceParagraph.IsNone || hasPictures || !TryRewriteParagraphWithWordDiff(sourceParagraph, paragraph, options)) {
+            if (sourceParagraph.IsNone || hasPictures || RedlineStories.Active?.Boxes.Restores(sourceParagraph) == true ||
+                !TryRewriteParagraphWithWordDiff(sourceParagraph, paragraph, options)) {
                 List<OfficeXmlNode> content = sourceParagraph.IsNone
                     ? new List<OfficeXmlNode>()
                     : CreateDeletedContent(sourceParagraph, paragraph, options, options.RevisionDate ?? DateTime.Now, keepPictures: hasPictures);
@@ -485,7 +489,12 @@ namespace OfficeIMO.Word {
                     continue;
                 }
                 FlushText();
-                run.Append(ImportWordDiffElement(run, token.Element));
+                // Keep the paired picture identifiable when its run is split.
+                if (!deleted && PictureRunContent.Contains(token.Element.LocalName)) {
+                    run.Tree!.MoveWithLeadingMarkup(token.Element.Node, run.Node, OfficeXmlTree.NoNode);
+                } else {
+                    run.Append(ImportWordDiffElement(run, token.Element));
+                }
             }
             FlushText();
             return run;

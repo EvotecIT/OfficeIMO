@@ -22,28 +22,42 @@ internal sealed partial class ProjectScheduler {
         if (_document.MpxSource?.Unmodeled.Count > 0)
             Error("PROJECT_MPX_SCHEDULING_PROFILE", "MPX contains unmodeled fields or records that may affect scheduling. Supply a fully typed scheduling model before calculation.");
         if (_document.AllTasks.Any(task => task.IsRecurring == true))
-            _diagnostics.Add(new ProjectDiagnostic("PROJECT_EXPANDED_RECURRENCE", ProjectDiagnosticSeverity.Warning,
+            _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_EXPANDED_RECURRENCE", OfficeDiagnosticSeverity.Warning,
                 "Calculation schedules the stored recurring occurrences independently. It does not infer or regenerate a recurrence rule from the series marker.", "/Project"));
         if (IsWeeklyNativePreview) {
-            _diagnostics.Add(new ProjectDiagnostic("PROJECT_NATIVE_LAG_PREVIEW_COSTS", ProjectDiagnosticSeverity.Warning,
+            _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_LAG_PREVIEW_COSTS", OfficeDiagnosticSeverity.Warning,
                 "The lag preview calculates dates, float, and assignment work. Native rates and costs remain in the source.", "/Project"));
-        } else if (_document.NativeSource is ProjectNativeSource native) {
+        } else if (_document.NativeSource is { CanRecalculate: false } native) {
             if (_options.CalculateAssignments)
                 Error("PROJECT_NATIVE_ASSIGNMENT_PROFILE", "Independent assignment calculation requires typed timephased and rate inputs; opaque native assignment profiles cannot be calculated.");
+            if (native.HasOpaqueSubprojects)
+                Error("PROJECT_SUBPROJECT_SCHEDULING", "The source contains unresolved subproject records. Calculate the complete schedule in its producer.");
             if (_options.RequireQualifiedNativeInput)
                 CheckNativeDateProfile(native);
             else
-                _diagnostics.Add(new ProjectDiagnostic("PROJECT_NATIVE_SCHEDULE_PROJECTION", ProjectDiagnosticSeverity.Warning,
-                    "Calculation uses decoded scalar values and calendars. Native contours, splits, leveling, and other opaque scheduling records are not interpreted; this is a projection of the supported model.", "/Project"));
+                _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_SCHEDULE_PROJECTION", OfficeDiagnosticSeverity.Warning,
+                    "Calculation uses decoded scalar values and calendars. Unrecognized native contours, splits, assignment delays, and other opaque scheduling records are not interpreted; this is a projection of the supported model.", "/Project"));
         }
         foreach (var task in _document.AllTasks) {
             _token.ThrowIfCancellationRequested();
             if (task.TimephasedData.Any(v => !v.Type.HasValue))
                 Error("PROJECT_TIMEPHASED_TYPE_REQUIRED", "Task timephased records require an explicit type before calculation.", task);
-            if (!_options.CalculateAssignments && task.IgnoreResourceCalendar == true)
-                Error("PROJECT_TASK_SCHEDULING_PROFILE", "Ignoring resource calendars requires independent assignment calculation.", task);
+            if (!_options.CalculateAssignments && task.IgnoreResourceCalendar == true) {
+                string location = "/Task[UID=" + task.Uid + "]/IgnoreResourceCalendar";
+                if (!_options.RequireQualifiedNativeInput && _document.NativeSource is { CanRecalculate: false } imported &&
+                    imported.Snapshot.TryGetValue(location, out var stored) && stored is true) {
+                    _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_RESOURCE_CALENDAR_PROFILE", OfficeDiagnosticSeverity.Warning,
+                        "The native date projection uses the task calendar without recalculating individual assignments.", location));
+                } else {
+                    Error("PROJECT_TASK_SCHEDULING_PROFILE", "Ignoring resource calendars requires independent assignment calculation.", task);
+                }
+            }
             if (task.LevelingDelay?.Value > 0 && _document.Settings.ScheduleFromStart == false)
                 Error("PROJECT_LEVELING_BACKWARD", "Preserved leveling delays require forward scheduling; clear them explicitly before scheduling backward.", task);
+            if (task.Subproject != null) {
+                Error("PROJECT_SUBPROJECT_SCHEDULING", "An inserted schedule cannot be calculated from the parent task alone.", task);
+                continue;
+            }
             var source = _document.Source?.Element(task);
             if (source == null) continue;
             if (Enabled(source, "ExternalTask") || Enabled(source, "IsSubproject") ||
@@ -77,7 +91,7 @@ internal sealed partial class ProjectScheduler {
             Error("PROJECT_NATIVE_SCHEDULE_PROFILE", "Native scheduling records have not been assessed for this output. Reopen it before calculating qualified dates.");
             return;
         }
-        if (source.SchedulingProfileIssue is ProjectDiagnostic issue)
+        if (source.SchedulingProfileIssue is OfficeDiagnostic issue)
             _diagnostics.Add(issue);
     }
 

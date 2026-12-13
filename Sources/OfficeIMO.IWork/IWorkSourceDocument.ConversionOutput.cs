@@ -19,6 +19,8 @@ public sealed partial class IWorkSourceDocument {
         IWorkConversionOptions options, CancellationToken token) {
         if (_sourceIdentity is null) return OfficeConversionOutput.Save(report, requestedPath, bytes, options, token);
         string destination = ResolveConversionDestination(requestedPath, token);
+        // A renamed save only creates new files, so it cannot replace a source entry.
+        if (options.FileConflict == OfficeFileConflictPolicy.Rename) return OfficeConversionOutput.Save(report, requestedPath, bytes, options, token);
         OfficeConversionFailures.Run(report, () => {
             OfficeOutputBytes.Check(bytes, options);
             OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict), destination);
@@ -38,6 +40,9 @@ public sealed partial class IWorkSourceDocument {
             return await OfficeConversionOutput.SaveAsync(report, requestedPath, bytes, options, token).ConfigureAwait(false);
         }
         string destination = ResolveConversionDestination(requestedPath, token);
+        if (options.FileConflict == OfficeFileConflictPolicy.Rename) {
+            return await OfficeConversionOutput.SaveAsync(report, requestedPath, bytes, options, token).ConfigureAwait(false);
+        }
         await OfficeConversionFailures.RunAsync(report, async () => {
             OfficeOutputBytes.Check(bytes, options);
             OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict), destination);

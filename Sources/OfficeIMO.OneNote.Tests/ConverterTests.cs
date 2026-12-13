@@ -20,6 +20,23 @@ public sealed class ConverterTests {
     }
 
     [Fact]
+    public void MarkdownTextFollowsTheOutputLimitAndLossPolicyOfASave() {
+        OneNoteNotebook notebook = CreateNotebook();
+        OneNoteSection section = notebook.SectionGroups[0].Sections[0];
+        Func<OneNoteMarkdownExportOptions?, string>[] forms = {
+            options => OneNoteMarkdownProjection.ToMarkdown(section, options),
+            options => OneNoteMarkdownProjection.ToMarkdown(notebook, options)
+        };
+
+        foreach (Func<OneNoteMarkdownExportOptions?, string> write in forms) {
+            int size = Encoding.UTF8.GetByteCount(write(null));
+            Assert.NotEmpty(write(new OneNoteMarkdownExportOptions { MaxOutputBytes = size }));
+            Assert.Throws<OfficeConversionException>(() => write(new OneNoteMarkdownExportOptions { MaxOutputBytes = size - 1 }));
+            Assert.ThrowsAny<OfficeConversionException>(() => write(new OneNoteMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        }
+    }
+
+    [Fact]
     public void SharedProjectionCoversHierarchyContentAndOptionalRelatedPages() {
         OneNoteNotebook notebook = CreateNotebook();
         int assetIndex = 0;

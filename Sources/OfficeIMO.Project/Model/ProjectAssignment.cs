@@ -1,7 +1,7 @@
 namespace OfficeIMO.Project;
 
 /// <summary>The relationship between a task and resource, with independently stored work, costs, and progress.</summary>
-public sealed partial class ProjectAssignment : ProjectEntity {
+public sealed partial class ProjectAssignment : ProjectEntity, IProjectNoteOwner {
     internal ProjectAssignment(ProjectDocument document, int uid) : base(document, uid) {
         TimephasedData = new ProjectCollection<ProjectTimephasedValue>(document, () => new ProjectTimephasedValue(document), true, this);
         Baselines = new ProjectCollection<ProjectBaseline>(document, () => new ProjectBaseline(document), owner: this);
@@ -78,7 +78,18 @@ public sealed partial class ProjectAssignment : ProjectEntity {
     /// <summary>Stored percent work complete; null represents an absent source value.</summary>
     public int? PercentWorkComplete { get => _percentWorkComplete; set => Set(ref _percentWorkComplete, value, true); }
 
-    private string? _notes;
-    /// <summary>Stored notes; null represents an absent source value.</summary>
-    public string? Notes { get => _notes; set => Set(ref _notes, value); }
+    private ProjectNote _note;
+    ref ProjectNote IProjectNoteOwner.Note => ref _note;
+    /// <summary>Stored notes. Null represents an absent source value.</summary>
+    public string? Notes { get => _note.Text; set => _note.SetText(this, value); }
+
+    /// <summary>Copies formatted text paragraphs into the note and updates Notes. Use Notes = null to clear.
+    /// The caller retains ownership of the RTF document. Plain-text exports report formatting loss.</summary>
+    public void SetRichNotes(OfficeIMO.Rtf.RtfDocument notes, CancellationToken cancellationToken = default) =>
+        _note.SetRich(this, notes, cancellationToken);
+
+    /// <summary>Reads the original rich note into an independent RTF document.</summary>
+    /// <returns>Null for a plain-text source or if the original native note is unavailable or has been replaced.</returns>
+    public OfficeIMO.Rtf.RtfDocument? ReadRichNotes(CancellationToken cancellationToken = default) =>
+        _note.ReadRich(cancellationToken);
 }

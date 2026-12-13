@@ -32,16 +32,15 @@ internal static partial class ProjectNativeSchedulingProfile {
             var record = table.Records.Single(r => r.Uid == work.Uid);
             if (!HasQualifiedWorkMetadata(record) || record.Value(RemainingWorkCurve) is not ProjectNativeValue curve)
                 return false;
-            var resourceCalendar = work.Resource!.Calendar ?? document.Calendar;
-            if (resourceCalendar == null) return false;
-            var calendar = new ProjectCalendarMath(work.Task.Calendar == null ? new[] { resourceCalendar }
-                : new[] { resourceCalendar, work.Task.Calendar }, 367, token);
+            var calendars = ProjectCalendarMath.AssignmentCalendars(work);
+            if (calendars.Length == 0) return false;
+            var calendar = new ProjectCalendarMath(calendars, 367, token);
             decimal span = calendar.Between(start, finish);
             if (span <= 0 || calendar.Snap(start, true) != start || calendar.Add(start, span) != finish)
                 return false;
             split = record.Boolean(AssignmentContourFlag) == true;
             if (split) {
-                if (!TryReadSplitCurve(curve, calendar, start, span, total.Minutes, out intervals)) return false;
+                if (curve.UInt16() != 3 || !TryReadSplitCurve(curve, calendar, start, span, total.Minutes, 1m, out intervals)) return false;
             } else {
                 if (record.Boolean(AssignmentContourFlag) != false || span != total.Minutes || !IsFlatCurve(curve, span, total.Minutes))
                     return false;
@@ -70,52 +69,52 @@ internal static partial class ProjectNativeSchedulingProfile {
         && assignment.Start == task.Start && assignment.Finish == task.Finish && IsUnstarted(assignment)
         && assignment.Work?.Minutes == 0 && assignment.RemainingWork?.Minutes == 0;
 
-    private static bool IsUnstarted(ProjectAssignment assignment) =>
-        assignment.ActualWork?.Minutes == 0 && !assignment.ActualStart.HasValue && !assignment.ActualFinish.HasValue
+    private static bool IsUnstarted(ProjectAssignment assignment, bool allowMissingActual = false) =>
+        (assignment.ActualWork?.Minutes == 0 || allowMissingActual && !assignment.ActualWork.HasValue) && !assignment.ActualStart.HasValue && !assignment.ActualFinish.HasValue
         && assignment.PercentWorkComplete is null or 0 && (assignment.OvertimeWork?.Minutes ?? 0m) == 0
         && (assignment.ActualOvertimeWork?.Minutes ?? 0m) == 0;
 
-    private static bool HasQualifiedWorkMetadata(ProjectNativeRecord assignment) =>
-        !IsNonDefault(assignment.Value(AssignmentDelay), 4) && !IsNonDefault(assignment.Value(AssignmentLevelingDelay), 4)
-        && !assignment.Value(ActualWorkCurve).HasValue;
+    private static bool HasQualifiedWorkMetadata(ProjectNativeRecord assignment, bool allowWorkingDelay = false) =>
+        (allowWorkingDelay || !IsNonDefault(assignment.Value(AssignmentDelay), 4)) && !IsNonDefault(assignment.Value(AssignmentLevelingDelay), 4)
+        && assignment.Boolean(HasActualWorkCurve) != true && !assignment.Value(ActualWorkCurve).HasValue;
 
-    private static bool IsFlatCurve(ProjectNativeValue curve, decimal span, decimal work) =>
-        IsDefaultRemainingWorkRecord(curve) && HasCurveHeader(curve, span, work)
+    private static bool IsFlatCurve(ProjectNativeValue curve, decimal span, decimal work, decimal units = 1m) =>
+        IsDefaultRemainingWorkRecord(curve) && HasCurveHeader(curve, span, work, units)
         && curve.UInt32(32) == (work > 0 ? 1u : 0u) && AreZeroWords(curve, 36);
 
-    private static bool HasCurveHeader(ProjectNativeValue curve, decimal span, decimal work) =>
+    private static bool HasCurveHeader(ProjectNativeValue curve, decimal span, decimal work, decimal units = 1m, uint contour = 0) =>
         curve.UInt16(2) == 32 && curve.UInt32(4) == CurveHeaderSize
-        && curve.Double(8) == (work > 0 ? FullUnitsMarker : 0) && curve.Double(16) == (double)(work * 1000m)
-        && curve.UInt32(24) == span * CurveClockUnitsPerMinute && curve.UInt32(28) == 0;
+        && curve.Double(8) == (work > 0 ? FullUnitsMarker * (double)units : 0) && curve.Double(16) == (double)(work * 1000m)
+        && curve.UInt32(24) == span * CurveClockUnitsPerMinute && curve.UInt32(28) == contour;
 
-    // Three 28-byte entries represent work, an interruption, then work. Each stores
-    // cumulative work and an end offset measured in working time on the assignment calendar.
+    // Work and pauses alternate. Segment offsets count working time, so a
+    // weekend inside a pause consumes no additional working minutes.
     private static bool TryReadSplitCurve(ProjectNativeValue curve, ProjectCalendarMath calendar, DateTime start, decimal span,
-        decimal work, out (ProjectWorkingRange Range, decimal Work)[] intervals) {
+        decimal work, decimal units, out (ProjectWorkingRange Range, decimal Work)[] intervals) {
         intervals = Array.Empty<(ProjectWorkingRange, decimal)>();
-        const int segmentCount = 3;
-        if (curve.Length != CurveHeaderSize + segmentCount * CurveSegmentSize || curve.UInt16() != segmentCount
-            || !HasCurveHeader(curve, span, work) || curve.UInt32(32) != 0 || curve.UInt32(36) != 0 || curve.UInt32(40) != 0)
+        if (curve.Length < CurveHeaderSize || curve.UInt16() is not (3 or 5 or 7) ||
+            curve.Length != CurveHeaderSize + curve.UInt16() * CurveSegmentSize ||
+            !HasCurveHeader(curve, span, work, units) || curve.UInt32(32) != 0 || curve.UInt32(36) != 0 || curve.UInt32(40) != 0)
             return false;
 
-        var first = curve.Slice(CurveHeaderSize, CurveSegmentSize);
-        var gap = curve.Slice(CurveHeaderSize + CurveSegmentSize, CurveSegmentSize);
-        var last = curve.Slice(CurveHeaderSize + 2 * CurveSegmentSize, CurveSegmentSize);
-        uint firstEndOffset = first.UInt32(24), gapEndOffset = gap.UInt32(24), lastEndOffset = last.UInt32(24);
-        if (firstEndOffset == 0 || firstEndOffset >= gapEndOffset || gapEndOffset >= lastEndOffset
-            || firstEndOffset % 8 != 0 || gapEndOffset % 8 != 0 || lastEndOffset != curve.UInt32(24))
-            return false;
-
-        decimal firstEnd = firstEndOffset / CurveClockUnitsPerMinute;
-        decimal gapEnd = gapEndOffset / CurveClockUnitsPerMinute;
-        if (work != firstEnd + span - gapEnd || !CheckSegment(first, firstEnd, FullUnitsMarker)
-            || !CheckSegment(gap, firstEnd, 0) || !CheckSegment(last, work, FullUnitsMarker))
-            return false;
-        intervals = new[] {
-            (new ProjectWorkingRange(start, calendar.Add(start, firstEnd)), firstEnd),
-            (new ProjectWorkingRange(calendar.Snap(calendar.Add(start, gapEnd), true), calendar.Add(start, span)), span - gapEnd)
-        };
-        return true;
+        intervals = new (ProjectWorkingRange, decimal)[(curve.UInt16() + 1) / 2];
+        decimal previous = 0, cumulative = 0;
+        for (int i = 0; i < curve.UInt16(); i++) {
+            var segment = curve.Slice(CurveHeaderSize + i * CurveSegmentSize, CurveSegmentSize);
+            uint ticks = segment.UInt32(24);
+            decimal end = ticks / CurveClockUnitsPerMinute;
+            if (ticks % 8 != 0 || end <= previous || end > span) return false;
+            bool working = i % 2 == 0;
+            if (working) {
+                decimal amount = (end - previous) * units;
+                cumulative += amount;
+                var from = previous == 0 ? start : calendar.Snap(calendar.Add(start, previous), true);
+                intervals[i / 2] = (new ProjectWorkingRange(from, calendar.Add(start, end)), amount);
+            }
+            if (!CheckSegment(segment, cumulative, working ? FullUnitsMarker * (double)units : 0)) return false;
+            previous = end;
+        }
+        return previous == span && cumulative == work;
     }
 
     private static bool CheckSegment(ProjectNativeValue segment, decimal cumulativeWork, double unitsMarker) =>

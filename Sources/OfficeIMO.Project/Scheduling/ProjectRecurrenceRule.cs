@@ -15,7 +15,7 @@ public enum ProjectRecurrenceFrequency {
 }
 
 /// <summary>
-/// Finite Gregorian recurrence input. Expansion retains local wall time, skips nonexistent month days,
+/// Finite Gregorian recurrence input. Expansion retains local wall time, skips nonexistent month days by default,
 /// and never reads a native Project recurrence rule. Working calendars are applied later by scheduling.
 /// </summary>
 [PowerForge.Fluent.Fluent]
@@ -34,6 +34,9 @@ public sealed class ProjectRecurrenceRule {
     public DayOfWeek FirstDayOfWeek { get; set; } = DayOfWeek.Monday;
     /// <summary>Monthly/yearly day number. Null uses Start's day when no ordinal weekday is selected.</summary>
     public int? DayOfMonth { get; set; }
+    /// <summary>Use the last day when a month lacks the requested day number.
+    /// Task series skip missing days by default. Project calendar exceptions use the last day.</summary>
+    public bool UseLastDayOfShortMonths { get; set; }
     /// <summary>Yearly month number. Null uses Start's month.</summary>
     public int? Month { get; set; }
     /// <summary>Monthly/yearly ordinal weekday, used together with WeekOrdinal.</summary>
@@ -54,6 +57,7 @@ public sealed class ProjectRecurrenceRule {
             WeekDay.HasValue != WeekOrdinal.HasValue || WeekDay.HasValue && !Enum.IsDefined(typeof(DayOfWeek), WeekDay.Value) ||
             WeekOrdinal.HasValue && WeekOrdinal != -1 && (WeekOrdinal < 1 || WeekOrdinal > 5) ||
             WeekDay.HasValue && DayOfMonth.HasValue ||
+            UseLastDayOfShortMonths && (WeekDay.HasValue || Frequency is ProjectRecurrenceFrequency.Daily or ProjectRecurrenceFrequency.Weekly) ||
             (Frequency == ProjectRecurrenceFrequency.Daily || Frequency == ProjectRecurrenceFrequency.Weekly) && (DayOfMonth.HasValue || WeekDay.HasValue))
             throw new ArgumentException("The recurrence pattern contains incompatible or invalid date selectors.");
         DateTime start = Start; var frequency = Frequency; int interval = Interval, count = Count;
@@ -73,7 +77,7 @@ public sealed class ProjectRecurrenceRule {
                 selected = period % interval == 0 && (frequency != ProjectRecurrenceFrequency.Yearly || candidate.Month == month);
                 if (selected) selected = weekday.HasValue
                     ? candidate.DayOfWeek == weekday.Value && (ordinal == -1 ? candidate.Day + 7 > DateTime.DaysInMonth(candidate.Year, candidate.Month) : (candidate.Day - 1) / 7 + 1 == ordinal)
-                    : candidate.Day == day;
+                    : candidate.Day == (UseLastDayOfShortMonths ? Math.Min(day, DateTime.DaysInMonth(candidate.Year, candidate.Month)) : day);
             }
             if (!selected) continue;
             result.Add(candidate);

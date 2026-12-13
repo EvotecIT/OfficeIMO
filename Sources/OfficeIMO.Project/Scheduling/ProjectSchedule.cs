@@ -5,6 +5,8 @@ namespace OfficeIMO.Project;
 /// <summary>Deterministic bounds for an explicit schedule calculation.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class ProjectScheduleOptions {
+    /// <summary>Keep the date bounds selected during scheduling on each task result.</summary>
+    public bool ExplainDates { get; set; }
     /// <summary>Calculate independent assignment intervals, work, progress and costs. False retains the date-only profile.</summary>
     public bool CalculateAssignments { get; set; }
     /// <summary>Rejects native inputs outside the qualified date-only scheduling profile. The default allows native date projections.</summary>
@@ -35,14 +37,26 @@ public sealed class ProjectScheduleOptions {
     }
     internal decimal? CriticalSlackMinutesOverride { get; private set; }
 
-    internal ProjectScheduleOptions Snapshot() => (ProjectScheduleOptions)MemberwiseClone();
+    /// <summary>Propose working durations by local task UID for automatic fixed-units tasks with flat assignments.
+    /// Requires CalculateAssignments. Retains actuals and redistributes remaining work and materials only on the selected tasks.</summary>
+    public IReadOnlyDictionary<int, ProjectDuration>? TaskDurationOverrides { get; set; }
+
+    internal ProjectScheduleOptions Snapshot(bool includeDurations = true) {
+        var copy = (ProjectScheduleOptions)MemberwiseClone();
+        copy.TaskDurationOverrides = includeDurations ? TaskDurationOverrides?.ToDictionary(p => p.Key, p => p.Value) : null;
+        return copy;
+    }
+
+    internal ProjectDuration? DurationFor(ProjectTask task) =>
+        TaskDurationOverrides != null && TaskDurationOverrides.TryGetValue(task.Uid, out var value) ? value : task.Duration;
 }
 
 /// <summary>Calculated dates and float for one task. Values never mutate the stored task during calculation.</summary>
 public sealed class ProjectTaskSchedule {
     internal ProjectTaskSchedule(int uid, DateTime start, DateTime finish, DateTime earlyStart, DateTime earlyFinish,
         DateTime lateStart, DateTime lateFinish, decimal total, decimal free, bool critical, bool summary, ProjectDuration duration, ProjectTaskWorkSchedule? calculation = null,
-        DateTime beforeLevelingAnchor = default, DateTime forwardAnchor = default) {
+        DateTime beforeLevelingAnchor = default, DateTime forwardAnchor = default, IReadOnlyList<ProjectScheduleDecision>? decisions = null) {
+        Decisions = decisions ?? Array.Empty<ProjectScheduleDecision>();
         TaskUid = uid; Start = start; Finish = finish; EarlyStart = earlyStart; EarlyFinish = earlyFinish;
         LateStart = lateStart; LateFinish = lateFinish; TotalSlackMinutes = total; FreeSlackMinutes = free; IsCritical = critical; IsSummary = summary;
         Duration = duration;
@@ -52,6 +66,8 @@ public sealed class ProjectTaskSchedule {
     // Keep the dependency/constraint bound distinct from actual start and assignment delays.
     internal DateTime BeforeLevelingAnchor { get; }
     internal DateTime ForwardAnchor { get; }
+    /// <summary>Selected bounds and final intervals when ExplainDates was requested. Bound to the containing schedule revision.</summary>
+    public IReadOnlyList<ProjectScheduleDecision> Decisions { get; }
     /// <summary>Stable task identity in the originating document.</summary>
     public int TaskUid { get; }
     /// <summary>Proposed start for the selected forward/backward policy.</summary>
@@ -84,7 +100,7 @@ public sealed class ProjectTaskSchedule {
 public sealed class ProjectScheduleResult {
     internal readonly ProjectDocument Document;
     internal readonly bool RecalculatedActualCosts;
-    internal ProjectScheduleResult(ProjectDocument document, long revision, IEnumerable<ProjectTaskSchedule> tasks, IEnumerable<ProjectDiagnostic> diagnostics,
+    internal ProjectScheduleResult(ProjectDocument document, long revision, IEnumerable<ProjectTaskSchedule> tasks, IEnumerable<OfficeDiagnostic> diagnostics,
         IEnumerable<ProjectAssignmentSchedule>? assignments = null, bool calculatedAssignments = false, IEnumerable<ProjectExternalScheduleSource>? externalSources = null, bool recalculatedActualCosts = false) {
         Document = document; ModelRevision = revision;
         RecalculatedActualCosts = recalculatedActualCosts;
@@ -94,9 +110,21 @@ public sealed class ProjectScheduleResult {
         CalculatedAssignments = calculatedAssignments;
         ExternalSources = new ReadOnlyCollection<ProjectExternalScheduleSource>((externalSources ?? Array.Empty<ProjectExternalScheduleSource>()).ToArray());
     }
+    // The applied result shares the immutable calculation, including decisions and external revision guards.
+    internal ProjectScheduleResult(ProjectScheduleResult applied) {
+        Document = applied.Document;
+        ModelRevision = Document.Revision;
+        RecalculatedActualCosts = applied.RecalculatedActualCosts;
+        Tasks = applied.Tasks;
+        Assignments = applied.Assignments;
+        CalculatedAssignments = applied.CalculatedAssignments;
+        ExternalSources = applied.ExternalSources;
+        Report = new ProjectReport(ModelRevision, applied.Report.Diagnostics);
+    }
+
     /// <summary>External projects contributing predecessor bounds. The result's task and assignment collections remain local; resource-pool analysis is a separate operation.</summary>
     public IReadOnlyList<ProjectExternalScheduleSource> ExternalSources { get; }
-    /// <summary>Revision used for calculation; applying to a different revision is rejected.</summary>
+    /// <summary>Model revision for this result. Recalculate returns the applied revision. Later changes invalidate it.</summary>
     public long ModelRevision { get; }
     /// <summary>Proposed task results, in outline order. Empty when input rules prevent calculation.</summary>
     public IReadOnlyList<ProjectTaskSchedule> Tasks { get; }

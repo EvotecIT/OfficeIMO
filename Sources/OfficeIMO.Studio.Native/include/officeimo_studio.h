@@ -66,6 +66,15 @@ officeimo_cancellation officeimo_cancellation_create(void);
 void officeimo_cancellation_cancel(officeimo_cancellation cancellation);
 void officeimo_cancellation_free(officeimo_cancellation cancellation);
 
+/* Project snapshots. Supply the original file name and bytes for each operation. Inspect returns
+ * { abiVersion, format, extension, resources, assignments, dependencies, tasks, notices }.
+ * Rename returns a verified same-format copy. The host chooses a new destination. */
+int32_t officeimo_project_inspect_json(const uint8_t *bytes, size_t length, const char *file_name,
+                                      officeimo_cancellation cancellation, char **json, char **error);
+int32_t officeimo_project_rename(const uint8_t *bytes, size_t length, const char *file_name, int32_t uid,
+                                const char *name, officeimo_cancellation cancellation,
+                                uint8_t **output, size_t *size, char **error);
+
 /* Opens a PDF. password may be NULL; OFFICEIMO_PASSWORD_REQUIRED or OFFICEIMO_INVALID_PASSWORD asks the host to prompt. */
 int32_t officeimo_document_open(const char *path, const char *password, officeimo_cancellation cancellation,
                                 officeimo_document *document, char **error);

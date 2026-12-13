@@ -52,7 +52,7 @@ public sealed class NewOfficeProjectCommand : OfficeLifecycleCmdlet<ProjectDocum
             if (!NoStandardCalendar) project.Calendar = project.Calendars.AddStandardWorkingWeek();
             return project;
         }, (project, path, allowLoss) => {
-            project.Save(path, new ProjectSaveOptions { AllowLoss = allowLoss, FileConflict = OfficeFileConflictPolicy.Replace });
+            project.Save(path, new ProjectSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail, FileConflict = OfficeFileConflictPolicy.Replace });
             return null;
         });
     }
