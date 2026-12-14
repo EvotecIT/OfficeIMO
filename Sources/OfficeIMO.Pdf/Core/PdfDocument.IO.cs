@@ -418,6 +418,8 @@ public sealed partial class PdfDocument {
         }
     }
 
+    private static readonly string[] PdfExtensions = { ".pdf" };
+
     internal static string ValidateOutputPath(string path) {
         Guard.NotNull(path, nameof(path));
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -432,6 +434,7 @@ public sealed partial class PdfDocument {
         if (string.IsNullOrEmpty(fileName)) throw new ArgumentException("Path must include a file name.", nameof(path));
         if (fileName.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0)
             throw new ArgumentException("Path contains invalid file name characters.", nameof(path));
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(fullPath, "PDF", PdfExtensions);
 
         return fullPath;
     }

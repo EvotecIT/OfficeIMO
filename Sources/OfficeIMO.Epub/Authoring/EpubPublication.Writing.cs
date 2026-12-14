@@ -161,6 +161,7 @@ public sealed partial class EpubPublication {
 
     /// <summary>Atomically saves a completed artifact to a file, preserving an existing destination on validation/cancellation failure.</summary>
     public EpubWriteReport Save(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "EPUB", new[] { ".epub" });
         options = EpubSaveOptions.Snapshot(options);
         EpubSaveOptions.ValidateReaderOutputPath(path, options.ReaderProfile, options.GrayscaleImages);
         string fullPath = Path.GetFullPath(path);
@@ -179,6 +180,7 @@ public sealed partial class EpubPublication {
     }
     /// <summary>Asynchronously atomically saves a completed artifact to a file.</summary>
     public async Task<EpubWriteReport> SaveAsync(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "EPUB", new[] { ".epub" });
         options = EpubSaveOptions.Snapshot(options);
         EpubSaveOptions.ValidateReaderOutputPath(path, options.ReaderProfile, options.GrayscaleImages);
         string fullPath = Path.GetFullPath(path);

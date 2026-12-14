@@ -69,6 +69,7 @@ public sealed partial class EmailDocument {
     /// <returns>What was written and what could not be kept.</returns>
     public EmailWriteResult Save(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
+        if (options?.Format != null) OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "email", new[] { ".eml", ".mime", ".msg", ".oft", ".tnef", ".mht", ".mhtml" }, FilePath);
         cancellationToken.ThrowIfCancellationRequested();
         EmailFileFormat format = options?.Format ?? InferOutputFormat(path);
         EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
@@ -131,6 +132,7 @@ public sealed partial class EmailDocument {
     /// <returns>What was written and what could not be kept.</returns>
     public async Task<EmailWriteResult> SaveAsync(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
+        if (options?.Format != null) OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "email", new[] { ".eml", ".mime", ".msg", ".oft", ".tnef", ".mht", ".mhtml" }, FilePath);
         cancellationToken.ThrowIfCancellationRequested();
         EmailFileFormat format = options?.Format ?? InferOutputFormat(path);
         EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);

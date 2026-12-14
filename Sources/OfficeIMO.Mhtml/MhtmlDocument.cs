@@ -298,6 +298,7 @@ public sealed partial class MhtmlDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
     public OfficeConversionReport Save(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "MHTML", new[] { ".mht", ".mhtml" }, FilePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         EmailWriteResult written = _mimeDocument.Save(path, MimeOptions(options), cancellationToken);
         FilePath = written.OutputPath;
@@ -325,6 +326,7 @@ public sealed partial class MhtmlDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
     public async Task<OfficeConversionReport> SaveAsync(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "MHTML", new[] { ".mht", ".mhtml" }, FilePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         EmailWriteResult written = await _mimeDocument.SaveAsync(path, MimeOptions(options), cancellationToken).ConfigureAwait(false);
         FilePath = written.OutputPath;

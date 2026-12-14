@@ -59,6 +59,7 @@ public sealed partial class BibliographyDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>Values that were approximated or omitted.</returns>
     public BibliographyConversionReport Save(string path, BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "bibliography", new[] { ".bib", ".ris", ".nbib", ".medline", ".json", ".xml", ".txt" }, FilePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         options = BibliographySaveOptions.Snapshot(options);
@@ -99,6 +100,7 @@ public sealed partial class BibliographyDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>Values that were approximated or omitted.</returns>
     public async Task<BibliographyConversionReport> SaveAsync(string path, BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "bibliography", new[] { ".bib", ".ris", ".nbib", ".medline", ".json", ".xml", ".txt" }, FilePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         options = BibliographySaveOptions.Snapshot(options);

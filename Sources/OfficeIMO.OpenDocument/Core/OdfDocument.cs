@@ -83,6 +83,10 @@ public abstract partial class OdfDocument {
     public OdfSaveReport Save(OdfSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         Save(_sourcePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
 
+    private static readonly string[] OdfExtensions = {
+        ".odt", ".ott", ".fodt", ".ods", ".ots", ".fods", ".odp", ".otp", ".fodp", ".odg", ".otg", ".fodg", ".odf", ".odc", ".odb"
+    };
+
     /// <summary>Saves the document to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path.</param>
     /// <param name="options">Save settings, or null for the defaults.</param>
@@ -90,6 +94,7 @@ public abstract partial class OdfDocument {
     /// <returns>The package entries written, copied and removed.</returns>
     public OdfSaveReport Save(string path, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, _sourcePath);
         cancellationToken.ThrowIfCancellationRequested();
         options = OdfSaveOptions.Snapshot(options);
         byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage output);
@@ -121,6 +126,7 @@ public abstract partial class OdfDocument {
     /// <returns>The package entries written, copied and removed.</returns>
     public OdfSaveReport SaveCopy(string path, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, _sourcePath);
         cancellationToken.ThrowIfCancellationRequested();
         options = OdfSaveOptions.Snapshot(options);
         byte[] bytes = Render(options, out OdfSaveReport report);
@@ -142,6 +148,7 @@ public abstract partial class OdfDocument {
     /// <returns>The package entries written, copied and removed.</returns>
     public async Task<OdfSaveReport> SaveAsync(string path, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, _sourcePath);
         cancellationToken.ThrowIfCancellationRequested();
         options = OdfSaveOptions.Snapshot(options);
         byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage output);
@@ -174,6 +181,7 @@ public abstract partial class OdfDocument {
     /// <returns>The package entries written, copied and removed.</returns>
     public async Task<OdfSaveReport> SaveCopyAsync(string path, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, _sourcePath);
         cancellationToken.ThrowIfCancellationRequested();
         options = OdfSaveOptions.Snapshot(options);
         byte[] bytes = Render(options, out OdfSaveReport report);

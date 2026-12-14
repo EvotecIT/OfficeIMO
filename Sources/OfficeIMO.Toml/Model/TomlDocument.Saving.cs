@@ -25,6 +25,7 @@ public sealed partial class TomlDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written. A TOML save drops nothing.</returns>
     public OfficeConversionReport Save(string path, TomlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "TOML", new[] { ".toml" }, FilePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         var saved = new OfficeSaveReport("TOML");
@@ -76,6 +77,7 @@ public sealed partial class TomlDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written. A TOML save drops nothing.</returns>
     public async Task<OfficeConversionReport> SaveAsync(string path, TomlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "TOML", new[] { ".toml" }, FilePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         var saved = new OfficeSaveReport("TOML");

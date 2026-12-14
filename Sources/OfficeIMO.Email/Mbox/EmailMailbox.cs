@@ -72,6 +72,7 @@ public sealed class EmailMailbox {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
     public EmailWriteResult Save(string path, EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "mailbox", new[] { ".mbox", ".mbx" }, FilePath);
         ArgumentNullException.ThrowIfNull(path);
         EmailMailboxSaveOptions effective = EmailMailboxSaveOptions.Snapshot(options);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), path);
@@ -107,6 +108,7 @@ public sealed class EmailMailbox {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
     public async Task<EmailWriteResult> SaveAsync(string path, EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "mailbox", new[] { ".mbox", ".mbx" }, FilePath);
         ArgumentNullException.ThrowIfNull(path);
         EmailMailboxSaveOptions effective = EmailMailboxSaveOptions.Snapshot(options);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), path);

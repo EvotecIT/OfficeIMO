@@ -151,6 +151,7 @@ internal static class OfficeOutputBytes {
     private static OfficeSaveReport Begin(string format, string path, CancellationToken cancellationToken) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
+        OfficeDestinationFormat.RequireFormat(path, format);
         return new OfficeSaveReport(format);
     }
 

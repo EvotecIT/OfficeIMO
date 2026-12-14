@@ -18,6 +18,7 @@ public sealed partial class JupyterDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what nbformat 4 could not carry.</returns>
     public OfficeConversionReport Save(string path, JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "Jupyter Notebook", new[] { ".ipynb" }, _path);
         string destination = GetPath(path);
         var saved = new OfficeSaveReport("Jupyter Notebook");
         JupyterSaveOptions effective = PrepareSave(options, saved, cancellationToken);
@@ -51,6 +52,7 @@ public sealed partial class JupyterDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what nbformat 4 could not carry.</returns>
     public async Task<OfficeConversionReport> SaveAsync(string path, JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "Jupyter Notebook", new[] { ".ipynb" }, _path);
         string destination = GetPath(path);
         var saved = new OfficeSaveReport("Jupyter Notebook");
         JupyterSaveOptions effective = PrepareSave(options, saved, cancellationToken);

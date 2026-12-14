@@ -20,6 +20,7 @@ public sealed partial class CsvDocument
     public OfficeConversionReport Save(string path, CsvSaveOptions? options = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(WithoutCompressionExtension(path), "CSV", new[] { ".csv", ".tsv", ".tab", ".txt" }, FilePath);
         cancellationToken.ThrowIfCancellationRequested();
         CsvSaveOptions effective = ResolveSaveOptions(options, path);
         OfficeConversionReport report = ReportWrite(effective, path, tracked: true, () => WritePath(path, effective, writer =>
@@ -68,6 +69,7 @@ public sealed partial class CsvDocument
     public async Task<OfficeConversionReport> SaveAsync(string path, CsvSaveOptions? options = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(WithoutCompressionExtension(path), "CSV", new[] { ".csv", ".tsv", ".tab", ".txt" }, FilePath);
         cancellationToken.ThrowIfCancellationRequested();
         var saved = new OfficeSaveReport("CSV");
         options = ResolveSaveOptions(options, path);
@@ -318,4 +320,10 @@ public sealed partial class CsvDocument
         };
     }
 
+    // A compression extension such as .gz selects the compression; the extension before it names the format.
+    private static string WithoutCompressionExtension(string path) {
+        string extension = Path.GetExtension(path);
+        return extension.ToLowerInvariant() is ".gz" or ".gzip" or ".br" or ".brotli" or ".deflate" or ".zlib"
+            ? path.Substring(0, path.Length - extension.Length) : path;
+    }
 }

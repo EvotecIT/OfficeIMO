@@ -54,6 +54,8 @@
     <InternalsVisibleTo Include="OfficeIMO.Html.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.Html.Rtf" />
     <InternalsVisibleTo Include="OfficeIMO.Csv" />
+    <InternalsVisibleTo Include="OfficeIMO.Mhtml" />
+    <InternalsVisibleTo Include="OfficeIMO.Bibliography" />
     <InternalsVisibleTo Include="OfficeIMO.Data.Arrow" />
     <InternalsVisibleTo Include="OfficeIMO.Excel" />
     <!-- The shared package writer compiles into Core on .NET 8 and later. -->

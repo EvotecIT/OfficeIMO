@@ -34,6 +34,7 @@ public sealed partial class YamlDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and the comments a reformat dropped.</returns>
     public OfficeConversionReport Save(string path, YamlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "YAML", new[] { ".yaml", ".yml" }, _path);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         var saved = new OfficeSaveReport("YAML");
@@ -89,6 +90,7 @@ public sealed partial class YamlDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and the comments a reformat dropped.</returns>
     public async Task<OfficeConversionReport> SaveAsync(string path, YamlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "YAML", new[] { ".yaml", ".yml" }, _path);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         var saved = new OfficeSaveReport("YAML");
