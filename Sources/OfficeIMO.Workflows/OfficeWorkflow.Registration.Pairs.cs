@@ -48,7 +48,7 @@ public static partial class OfficeWorkflow {
                     await ConvertOneNoteAsync(source, destination, options, settings, cancellationToken).ConfigureAwait(false),
                 _ => throw new InvalidOperationException("The pair route has no implementation.")
             };
-            if (options.FailOnLoss) report.ThrowIfLoss();
+            if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             return report;
         }
 
@@ -60,14 +60,13 @@ public static partial class OfficeWorkflow {
 
         private static async Task<OfficeConversionReport> ConvertMarkdownPowerPointAsync(Stream input, Stream output,
             OfficeConversionOptions options, OfficeWorkflowRouteOptions settings, CancellationToken token) {
-            MarkdownToPowerPointOptions conversion = settings.MarkdownPowerPoint ?? new();
-            conversion.FailOnLoss |= options.FailOnLoss;
+            MarkdownPowerPointExportOptions conversion = settings.MarkdownPowerPoint ?? new();
+            if (options.LossPolicy == OfficeLossPolicy.Fail) conversion.LossPolicy = OfficeLossPolicy.Fail;
             conversion.BaseDirectory ??= options.ResourceDirectory;
-            var load = conversion.ReaderOptions?.Clone() ?? OfficeIMO.Markdown.MarkdownLoadOptions.CreateOfficeIMOProfile();
-            load.MaxInputBytes = Math.Min(load.MaxInputBytes ?? options.MaximumInputBytes, options.MaximumInputBytes);
+            var load = conversion.ReaderOptions.Clone();
+            load.MaxInputBytes = Math.Min(load.MaxInputBytes ?? options.MaxInputBytes, options.MaxInputBytes);
             using var document = await OfficeIMO.Markdown.MarkdownDocument.LoadAsync(input, load, token).ConfigureAwait(false);
-            return await SaveModelAsync(await document.ToPowerPointAsync(conversion, token).ConfigureAwait(false),
-                model => model.SaveAsync(output, token), token).ConfigureAwait(false);
+            return await document.SaveAsPowerPointAsync(output, conversion, token).ConfigureAwait(false);
         }
 
         private static async Task<OfficeConversionReport> SaveModelAsync<T>(OfficeConversionResult<T> converted,
@@ -100,7 +99,7 @@ public static partial class OfficeWorkflow {
                 "odt-pdf" => settings.OdtPdf?.WordPdfOptions.PdfOptions,
                 "ods-pdf" => settings.OdsPdf?.ExcelPdfOptions.PdfOptions,
                 "odp-pdf" => settings.OdpPdf?.PowerPointPdfOptions.PdfOptions,
-                "onenote-pdf" => settings.OneNoteVisualPdf?.PdfOptions ?? settings.OneNotePdf?.MarkdownOptions.PdfOptions,
+                "onenote-pdf" => settings.OneNotePdf?.MarkdownOptions.PdfOptions,
                 _ => null
             };
         }

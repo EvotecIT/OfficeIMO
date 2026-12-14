@@ -11,8 +11,7 @@ namespace OfficeIMO.Access.Tests {
             var plan = report.PrepareReport();
             var rows = new[] { Row(11), Row(22) };
             AccessReportPage[] Pages(int height, AccessReportColumns? columns = null) =>
-                plan.Paginate("Items", rows, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1),
-                    new AccessReportPageSettings(5000, height + 200, 100, 100, 100, 100, columns)).ToArray();
+                plan.Paginate(rows, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1), new AccessReportPageSettings(5000, height + 200, 100, 100, 100, 100, columns)).ToArray();
             // The second 600-twip Detail has 400 twips available. Only the blank tail may split.
             var page = Assert.Single(Pages(1000));
             Assert.Equal(2, page.Sections.Count);
@@ -21,7 +20,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Contains(">22</text>", svg);
             Assert.Equal(2, Pages(999).Length);
             Assert.Throws<ArgumentException>(() => Pages(1000,
-                new AccessReportColumns(2, AccessReportColumnOrder.AcrossThenDown, itemWidth: 2400, itemHeight: 399)));
+                new AccessReportColumns(2, AccessReportColumnOrder.AcrossThenDown, itemWidth: Twips(2400), itemHeight: Twips(399))));
             Assert.Throws<NotSupportedException>(() => report.EditLayout(l => l.RemoveControl("Quantity")));
             Assert.False(document.IsModified);
         }
@@ -30,39 +29,38 @@ namespace OfficeIMO.Access.Tests {
         public void DesktopBoundsRespectTheSavedGridAndRestoreTheImplicitOrigin() {
             using var document = OpenReport();
             var report = document.Reports["Listing"];
-            report.SetPageSettings(new AccessReportPageSettings(11908, 16840, 100, 100, 100, 100,
+            report.PageSettings(new AccessReportPageSettings(11908, 16840, 100, 100, 100, 100,
                 new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross, 180, 0, 1200, 450)));
             var originals = report.Streams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
-            Assert.Throws<ArgumentException>(() => report.SetControlBounds("Quantity", 210, 0, 1000, 400));
-            Assert.Throws<ArgumentException>(() => report.SetControlBounds("Quantity", 100, 51, 1000, 400));
-            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetSectionHeight(AccessSection.Detail, 399));
-            Assert.Throws<ArgumentException>(() => report.SetWidth(11900));
+            Assert.Throws<ArgumentException>(() => report.Controls["Quantity"].Bounds = Bounds(210, 0, 1000, 400));
+            Assert.Throws<ArgumentException>(() => report.Controls["Quantity"].Bounds = Bounds(100, 51, 1000, 400));
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.Sections[AccessSection.Detail].Height = Twips(399));
+            Assert.Throws<ArgumentException>(() => report.Width = Twips(11900));
             using (document.BeginUpdate()) {
-                report.SetControlBounds("Quantity", 200, 50, 1000, 400);
-                report.SetSectionHeight(AccessSection.Detail, 450);
-                report.SetWidth(2300);
+                report.Controls["Quantity"].Bounds = Bounds(200, 50, 1000, 400);
+                report.Sections[AccessSection.Detail].Height = Twips(450);
+                report.Width = Twips(2300);
             }
             Assert.All(report.Streams, s => Assert.Equal(originals[s.Path], s.Payload.GetBytes()));
-            report.SetControlBounds("Quantity", 200, 50, 1000, 400);
-            report.SetSectionHeight(AccessSection.Detail, 450);
-            report.SetWidth(2300);
+            report.Controls["Quantity"].Bounds = Bounds(200, 50, 1000, 400);
+            report.Sections[AccessSection.Detail].Height = Twips(450);
+            report.Width = Twips(2300);
             using var output = new MemoryStream();
             document.Save(output);
             output.Position = 0;
             using var copy = AccessDocument.Load(output);
             var edited = copy.Reports["Listing"];
             var plan = edited.PrepareReport();
-            var page = Assert.Single(plan.Paginate("Items", new[] { Row(7) }, CultureInfo.InvariantCulture,
-                new DateTime(2026, 1, 1), edited.ReadPageSettings()));
+            var page = Assert.Single(plan.Paginate(new[] { Row(7) }, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1), edited.ReadPageSettings()));
             var detail = Assert.Single(page.Sections).Content.Layout;
             var control = Assert.Single(detail.Children);
-            Assert.Equal(2300, edited.Definition!.Width);
-            Assert.Equal(450, detail.Height);
-            Assert.Equal(200, control.Left);
-            Assert.Equal(50, control.Top);
-            edited.SetControlBounds("Quantity", 100, 0, 1000, 400);
-            edited.SetSectionHeight(AccessSection.Detail, 600);
-            edited.SetWidth(2400);
+            Assert.Equal(2300, edited.Definition!.WidthTwips);
+            Assert.Equal(450, detail.HeightTwips);
+            Assert.Equal(200, control.LeftTwips);
+            Assert.Equal(50, control.TopTwips);
+            edited.Controls["Quantity"].Bounds = Bounds(100, 0, 1000, 400);
+            edited.Sections[AccessSection.Detail].Height = Twips(600);
+            edited.Width = Twips(2400);
             Assert.All(edited.Streams, s => Assert.Equal(originals[s.Path], s.Payload.GetBytes()));
         }
 
@@ -71,7 +69,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData(0, 0)]
         public void UnknownDefaultsAndFieldMetadataPreventRendering(byte template, int fieldMetadata) {
             using var document = OpenReport(template, fieldMetadata);
-            Assert.Throws<NotSupportedException>(() => document.Reports["Listing"].PrepareReport(AccessPreviewMode.StoredLayout));
+            Assert.Throws<NotSupportedException>(() => document.Reports["Listing"].PrepareReport(new AccessPreviewOptions { Mode = AccessPreviewMode.StoredLayout }));
             Assert.False(document.IsModified);
         }
 
@@ -83,35 +81,34 @@ namespace OfficeIMO.Access.Tests {
             var report = document.Reports["Listing"];
             var original = report.ReadPageSettings();
             var grid = new AccessReportColumns(2, order, 200, 80, 1200, 400);
-            Assert.Throws<ArgumentException>(() => report.SetPageSettings(new AccessReportPageSettings(
-                original.Width, original.Height, 100, 100, 9400, 100, grid)));
-            Assert.Throws<ArgumentException>(() => report.SetPageSettings(new AccessReportPageSettings(
-                original.Width, original.Height, 100, 100, 100, original.Height - 499, grid)));
+            Assert.Throws<ArgumentException>(() => report.PageSettings(new AccessReportPageSettings(
+                original.WidthTwips, original.HeightTwips, 100, 100, 9400, 100, grid)));
+            Assert.Throws<ArgumentException>(() => report.PageSettings(new AccessReportPageSettings(
+                original.WidthTwips, original.HeightTwips, 100, 100, 100, original.HeightTwips - 499, grid)));
             Assert.False(document.IsModified);
             using (document.BeginUpdate()) {
-                report.SetPageOrientation(OfficePageOrientation.Landscape);
-                Assert.Equal(original.Height, report.ReadPageSettings().Width);
+                report.PageOrientation(OfficePageOrientation.Landscape);
+                Assert.Equal(original.HeightTwips, report.ReadPageSettings().WidthTwips);
             }
             Assert.False(document.IsModified);
-            report.SetPageOrientation(OfficePageOrientation.Landscape);
-            report.SetPaperSize(AccessPaperSize.Letter);
-            report.SetPageSettings(new AccessReportPageSettings(15840, 12240, 420, 480, 540, 600, grid));
+            report.PageOrientation(OfficePageOrientation.Landscape);
+            report.PaperSize(AccessPaperSize.Letter);
+            report.PageSettings(new AccessReportPageSettings(15840, 12240, 420, 480, 540, 600, grid));
             using var output = new MemoryStream();
             document.Save(output);
             output.Position = 0;
             using var reloaded = AccessDocument.Load(output);
             var saved = reloaded.Reports["Listing"];
             var settings = saved.ReadPageSettings();
-            Assert.Equal((15840, 12240), (settings.Width, settings.Height));
-            Assert.Equal((420, 480, 540, 600), (settings.LeftMargin, settings.TopMargin, settings.RightMargin, settings.BottomMargin));
+            Assert.Equal((15840, 12240), (settings.WidthTwips, settings.HeightTwips));
+            Assert.Equal((420, 480, 540, 600), (settings.LeftMarginTwips, settings.TopMarginTwips, settings.RightMarginTwips, settings.BottomMarginTwips));
             Assert.Equal(order, settings.Columns!.Order);
             Assert.Equal(2, settings.Columns.Count);
-            var pages = saved.PrepareReport().Paginate("Items", new[] { Row(11), Row(22) },
-                CultureInfo.InvariantCulture, new DateTime(2026, 1, 1), settings);
+            var pages = saved.PrepareReport().Paginate(new[] { Row(11), Row(22) }, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1), settings);
             var placements = Assert.Single(pages).Sections;
             Assert.Equal(2, placements.Count);
-            Assert.Equal(order == AccessReportColumnOrder.AcrossThenDown ? 1820 : 420, placements[1].Left);
-            Assert.Equal(order == AccessReportColumnOrder.AcrossThenDown ? 480 : 960, placements[1].Top);
+            Assert.Equal(order == AccessReportColumnOrder.AcrossThenDown ? 1820 : 420, placements[1].LeftTwips);
+            Assert.Equal(order == AccessReportColumnOrder.AcrossThenDown ? 480 : 960, placements[1].TopTwips);
         }
 
         private static AccessRowValues Row(int value) => new AccessRowValues { ["Units"] = value };
@@ -121,9 +118,8 @@ namespace OfficeIMO.Access.Tests {
         private static AccessDocument OpenReport(byte template = 0, int fieldMetadata = -1) {
             using var model = AccessDocument.Create();
             model.Tables.Add("Items").Columns.Add("Units", AccessDataType.Int32);
-            using var app = model.BuildApplication();
-            var report = app.Reports.Add("Listing", new AccessDesign("Example", 2400, 600)
-                .TextBox("Quantity", app.Tables["Items"].Columns["Units"], 100, 0, 1000, 400));
+            var report = model.Reports.Add("Listing", new AccessDesign("Example", 2400, 600)
+                .TextBox("Quantity", model.Tables["Items"].Columns["Units"], 100, 0, 1000, 400));
             var root = report.Definition!;
             var detail = root.Children.Single();
             using var blob = new MemoryStream();
@@ -187,7 +183,7 @@ namespace OfficeIMO.Access.Tests {
                 [report.StoragePath + "PropData"] = new byte[] { 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0 }
             };
             using var saved = new MemoryStream();
-            app.Save(saved);
+            model.Save(saved);
             saved.Position = 0;
             using var source = AccessDocument.Load(saved);
             using var output = new MemoryStream();

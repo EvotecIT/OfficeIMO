@@ -335,7 +335,7 @@ internal sealed class Lz4FrameDecoder {
         _decoded = replacement;
     }
 
-    private static ArchiveCorruptionException Corrupt(long offset, string field) => new(FormatName, offset, field);
+    private static OfficeInvalidFileException Corrupt(long offset, string field) => ArchiveCorruption.Create(FormatName, offset, field);
 
     private readonly struct Frame {
         internal Frame(int blockSize, bool independent, bool blockChecksum, bool contentChecksum, long? contentSize) {

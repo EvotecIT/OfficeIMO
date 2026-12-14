@@ -51,16 +51,15 @@ public sealed class LatexMarkdownConversionTests {
 
     [Fact]
     public void DirectPdfAdapter_PreservesProjectionDiagnosticsAndProducesPdf() {
-        var result = LatexDocument.Parse(Source).Document.ConvertToPdfWithEvidence(null, default);
-        byte[] bytes = result.ToBytes();
-        LatexToMarkdownReport projection = Assert.IsType<LatexToMarkdownReport>(
-            Assert.Single(result.SourceConversionReports));
+        OfficeConversionReport report = null!;
+        using OfficeIMO.Pdf.PdfDocument pdf = LatexDocument.Parse(Source).Document.ToPdf(new LatexPdfExportOptions { OnReport = r => report = r });
+        byte[] bytes = pdf.ToBytes();
 
         Assert.True(bytes.Length > 100);
         Assert.Equal("%PDF-", Encoding.ASCII.GetString(bytes, 0, 5));
-        Assert.Contains(projection.Diagnostics, diagnostic => diagnostic.Code == "LATEXMD102");
-        Assert.DoesNotContain(result.Warnings, warning => warning.Code == "LATEXMD102");
-        Assert.True(result.HasLoss);
+        // The projection finding reaches the final report once; the PDF stage does not repeat it.
+        Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == "LATEXMD102");
+        Assert.True(report.HasLoss);
     }
 
     [Fact]

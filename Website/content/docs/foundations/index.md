@@ -104,7 +104,7 @@ MarkdownDocument document = MermaidMarkdownAdapter.Materialize(
     MarkdownDocument.Parse(File.ReadAllText("report.md")),
     diagnostic => Console.WriteLine(diagnostic.Message));
 
-using var word = document.ToWord(new MarkdownWordExportOptions { FitImagesToContextWidth = true });
+using var word = document.ToWord(new MarkdownWordExportOptions { ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth } });
 word.Save("report.docx");
 document.SaveAsPdf("report.pdf");
 ```

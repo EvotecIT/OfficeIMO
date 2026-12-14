@@ -14,9 +14,9 @@ namespace OfficeIMO.Xps;
 /// </remarks>
 public sealed class XpsPdfExportOptions : OfficeOutputOptions {
     /// <summary>Default for <see cref="MaxSvgCharacters"/>: 32 Mi characters.</summary>
-    public const long DefaultMaxSvgCharacters = 32L * 1024 * 1024;
+    public static long DefaultMaxSvgCharacters => 32L * 1024 * 1024;
     /// <summary>Default for <see cref="MaxPathCommands"/>: 200,000.</summary>
-    public const long DefaultMaxPathCommands = 200_000;
+    public static long DefaultMaxPathCommands => 200_000;
 
     private PdfCreateOptions _pdfOptions = new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers };
 

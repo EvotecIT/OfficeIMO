@@ -256,7 +256,7 @@ internal static partial class ResourceResolver {
     private static void CollectImageXObjectsFromResources(PdfDictionary resources, Dictionary<int, PdfIndirectObject> objects, int pageNumber, Action<PdfExtractedImage> emit, HashSet<(PdfStream Stream, PdfDictionary Resources)> visitedFormContexts, HashSet<(PdfDictionary? Resources, string Variant)> addedImageKeys, Dictionary<(string Name, int Object, int DirectIdentity, PdfDictionary? Resources), List<PdfImagePlacement>>? placedImagesByKey, Dictionary<string, List<PdfImagePlacement>>? placedImagesByResourceNameWithoutIdentity, bool colorizeImageMasks, PdfReadLimits limits, PdfOutputIntentColorTransform? outputIntentColorTransform, Func<int, long, bool>? colorFunctionEvaluationBudget, PdfColorFunctionResolutionContext? functionResolutionContext, int depth, ref int traversedObjects,
         PdfIndexedSoftMaskPngMemo? indexedSoftMaskMemo, PdfDeferredImagePayloads? deferredPayloads, CancellationToken cancellationToken) {
         if (depth > limits.MaxContentNestingDepth) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.ContentNestingDepth, limits.MaxContentNestingDepth, depth);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.ContentNestingDepth, limits.MaxContentNestingDepth, depth);
         }
 
         if (!resources.Items.TryGetValue("XObject", out var xoObj)) return;
@@ -269,7 +269,7 @@ internal static partial class ResourceResolver {
             cancellationToken.ThrowIfCancellationRequested();
             traversedObjects++;
             if (traversedObjects > limits.MaxContentOperands) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.ContentOperands, limits.MaxContentOperands, traversedObjects);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.ContentOperands, limits.MaxContentOperands, traversedObjects);
             }
 
             int objectNumber = 0;

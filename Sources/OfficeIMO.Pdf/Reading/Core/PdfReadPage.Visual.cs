@@ -132,7 +132,7 @@ public sealed partial class PdfReadPage {
 
     internal void DemandVisualContentExtraction() => _demandContentExtraction?.Invoke("visual content");
 
-    internal OfficeDrawing ToDrawing(CancellationToken cancellationToken, Action<OfficeDrawing>? configureDrawing = null, double functionShadingScale = 1D, long maximumFunctionPixels = OfficeImageExportOptions.DefaultMaxRasterPixels,
+    internal OfficeDrawing ToDrawing(CancellationToken cancellationToken, Action<OfficeDrawing>? configureDrawing = null, double functionShadingScale = 1D, long? maximumFunctionPixels = null,
         Action<IReadOnlyList<PdfRenderCapabilityDiagnostic>>? reportRenderDegradations = null, bool printing = false) {
         cancellationToken.ThrowIfCancellationRequested();
         _demandContentExtraction?.Invoke("visual content");
@@ -144,7 +144,7 @@ public sealed partial class PdfReadPage {
     // reportScaleDependence receives whether the drawing depends on functionShadingScale; one that does not serves any scale.
     // printing paints only annotations with the Print flag, as a printed page shows them.
     // reportRenderDegradations receives content skipped while drawing, such as forms nested beyond the available stack.
-    internal OfficeDrawing ToDisplayDrawing(CancellationToken cancellationToken, Action<OfficeDrawing>? configureDrawing = null, double functionShadingScale = 1D, long maximumFunctionPixels = OfficeImageExportOptions.DefaultMaxRasterPixels,
+    internal OfficeDrawing ToDisplayDrawing(CancellationToken cancellationToken, Action<OfficeDrawing>? configureDrawing = null, double functionShadingScale = 1D, long? maximumFunctionPixels = null,
         Action<bool>? reportScaleDependence = null, bool printing = false,
         Action<IReadOnlyList<PdfRenderCapabilityDiagnostic>>? reportRenderDegradations = null) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -154,7 +154,7 @@ public sealed partial class PdfReadPage {
         var drawing = new OfficeDrawing(size.Width, size.Height);
         var textOutputBudget = CreateTextOutputBudget();
         var pageContentBudget = new PageContentBudget(this, configureDrawing, cancellationToken) {
-            FunctionShadingScale = functionShadingScale, MaximumFunctionPixels = maximumFunctionPixels, SkipsFormsBeyondStack = true
+            FunctionShadingScale = functionShadingScale, MaximumFunctionPixels = maximumFunctionPixels ?? OfficeImageExportOptions.DefaultMaxRasterPixels, SkipsFormsBeyondStack = true
         };
         var type3GlyphBudget = new Type3GlyphBudget(_limits.MaxType3GlyphInvocationsPerPage);
         var invocationTextClippingBudget = new PdfTextClippingBudget(_limits);
@@ -432,7 +432,7 @@ public sealed partial class PdfReadPage {
             PdfDictionary? formResources = ResolveDictionary(form.Dictionary.Items.TryGetValue("Resources", out PdfObject? formResourceValue) ? formResourceValue : null) ?? resources;
             try {
                 RegisterEmbeddedFonts(drawing, formResources, visitedForms, depth + 1, registeredFonts, preserveExistingFaces, cancellationToken);
-            } catch (PdfReadLimitException exception) when (exception.IsCallStackExhaustion) {
+            } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsCallStackExhaustion(exception)) {
                 // The drawing walkers skip forms nested this deep. A shallower reference to the same form still
                 // registers its fonts, so it is not left marked as visited.
                 visitedForms.Remove(form);
@@ -1609,7 +1609,7 @@ public sealed partial class PdfReadPage {
                     initialStrokeColorSelection: invocation.StrokeColorSelection,
                     scaleStrokeWidthWithTransform: scaleStrokeWidthWithTransform,
                     initialTextState: formTextState, inheritedFontResources: formFonts);
-            } catch (PdfReadLimitException exception) when (exception.IsCallStackExhaustion && pageContentBudget.SkipsFormsBeyondStack) {
+            } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsCallStackExhaustion(exception) && pageContentBudget.SkipsFormsBeyondStack) {
                 // A form nested deeper than this thread's stack allows is skipped; the rest of the page is kept.
                 if (requireSupportedType3Content) type3GlyphBudget.RecordFailure();
                 pageContentBudget.RecordRenderDegradation(PdfRenderCapabilities.FormNestingStackId, invocation.Name);
@@ -3220,7 +3220,7 @@ public sealed partial class PdfReadPage {
         }
 
         if (stateDictionary.Items.Count > _limits.MaxFormFieldAppearanceStates) {
-            throw PdfReadLimitException.Create(
+            throw PdfReadLimit.Exceeded(
                 PdfReadLimitKind.FormAppearanceStates,
                 _limits.MaxFormFieldAppearanceStates,
                 stateDictionary.Items.Count);

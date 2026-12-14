@@ -1,6 +1,244 @@
 #nullable enable
-OfficeIMO.OfficeConversionTextFormattingKind.GeneratedReport = 9 -> OfficeIMO.OfficeConversionTextFormattingKind
 *REMOVED*OfficeIMO.Data.ObjectFlattenerOptions.CollectionMapColumns.get -> System.Collections.Generic.Dictionary<string!, OfficeIMO.Data.CollectionColumnMapping!>!
+*REMOVED*OfficeIMO.Drawing.OfficeChartImageExportOptions.Height.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Drawing.OfficeChartImageExportOptions.Width.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Drawing.OfficeDrawing.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
+*REMOVED*OfficeIMO.Drawing.OfficeDrawing.ToRasterImage(OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions? options = null) -> OfficeIMO.Drawing.OfficeRasterImage!
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.Background.get -> OfficeIMO.OfficeColor?
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.Background.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.CancellationToken.get -> System.Threading.CancellationToken
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.CancellationToken.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.DiagnosticSink.get -> System.Collections.Generic.ICollection<OfficeIMO.Drawing.OfficeImageExportDiagnostic!>?
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.DiagnosticSink.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.DiagnosticSource.get -> string?
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.DiagnosticSource.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.ImageCodec.get -> OfficeIMO.Drawing.IOfficeRasterImageCodec?
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.ImageCodec.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.MaximumClipEdgeChecks.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.MaximumClipEdgeChecks.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.MaximumRasterPixels.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.MaximumRasterPixels.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.OfficeDrawingRasterRenderOptions() -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.Scale.get -> double
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.Scale.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.TextShapingLanguage.get -> string?
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.TextShapingLanguage.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.TextShapingProvider.get -> OfficeIMO.Drawing.IOfficeTextShapingProvider?
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.TextShapingProvider.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.ThrowOnImageDecodeFailure.get -> bool
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.ThrowOnImageDecodeFailure.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.CancellationToken.get -> System.Threading.CancellationToken
+*REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.CancellationToken.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaximumManagedBytes.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaximumManagedBytes.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaximumPixels.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaximumPixels.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaximumProfileBytes.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaximumProfileBytes.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportBatchLimitException
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportBatchLimitException.Actual.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportBatchLimitException.LimitName.get -> string!
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportBatchLimitException.Maximum.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.CreateUnique = 2 -> OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.FailIfExists = 0 -> OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.Replace = 1 -> OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportLimitException
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportLimitException.EffectiveDpiX.get -> double?
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportLimitException.EffectiveDpiY.get -> double?
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportLimitException.Format.get -> OfficeIMO.Drawing.OfficeImageExportFormat?
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportLimitException.MaximumDimension.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportLimitException.MaximumPixels.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportLimitException.MinimumDpi.get -> double?
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportLimitException.RequestedPixels.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportLimitException.RequestedScale.get -> double
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.EnsureAccepted(OfficeIMO.Drawing.OfficeImageExportResult! result) -> OfficeIMO.Drawing.OfficeImageExportResult!
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.FailOnLoss.get -> bool
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.FailOnLoss.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.FileConflictPolicy.get -> OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.FileConflictPolicy.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.GetEffectiveScale(double logicalWidth, double logicalHeight) -> double
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumDegreeOfParallelism.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumDegreeOfParallelism.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumOutputCount.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumOutputCount.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumOutputHeight.get -> int?
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumOutputHeight.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumOutputWidth.get -> int?
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumOutputWidth.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumRasterPixels.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumRasterPixels.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumTotalEncodedBytes.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumTotalEncodedBytes.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumTotalRasterPixels.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumTotalRasterPixels.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.Progress.get -> System.IProgress<OfficeIMO.Drawing.OfficeImageExportProgress!>?
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.Progress.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.TargetDpi.get -> double?
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.TargetDpi.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.ValidateImageExportOptions() -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportPolicy.FailOnLoss.get -> bool
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportPolicy.FailOnLoss.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgress
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgress.CompletedCount.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgress.DestinationPath.get -> string?
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgress.Name.get -> string?
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgress.OfficeImageExportProgress(OfficeIMO.Drawing.OfficeImageExportProgressStage stage, int completedCount, int? totalCount = null, string? name = null, string? destinationPath = null) -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgress.Stage.get -> OfficeIMO.Drawing.OfficeImageExportProgressStage
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgress.TotalCount.get -> int?
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgressStage
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgressStage.Completed = 2 -> OfficeIMO.Drawing.OfficeImageExportProgressStage
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgressStage.Rendering = 0 -> OfficeIMO.Drawing.OfficeImageExportProgressStage
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgressStage.Saving = 1 -> OfficeIMO.Drawing.OfficeImageExportProgressStage
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportResult.Save(string! path, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy conflictPolicy = OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.FailIfExists) -> OfficeIMO.Drawing.OfficeImageExportResult!
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportResult.SaveAsync(string! path, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy conflictPolicy = OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.FailIfExists, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Drawing.OfficeImageExportResult!>!
+*REMOVED*OfficeIMO.Drawing.OfficeInkRenderOptions.MinimumPressureFactor.get -> double
+*REMOVED*OfficeIMO.Drawing.OfficeInkRenderOptions.MinimumPressureFactor.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeInkRenderOptions.UsePressure.get -> bool
+*REMOVED*OfficeIMO.Drawing.OfficeInkRenderOptions.UsePressure.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeInkStroke.GetTransformedTipDimensions() -> (double Width, double Height)
+*REMOVED*OfficeIMO.Drawing.OfficeMathRenderOptions.Dpi.get -> double
+*REMOVED*OfficeIMO.Drawing.OfficeMathRenderOptions.Dpi.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeMathRenderOptions.UseFontMathMetrics.get -> bool
+*REMOVED*OfficeIMO.Drawing.OfficeMathRenderOptions.UseFontMathMetrics.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeScanProcessingLimitException
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.Category.get -> OfficeIMO.OfficeConversionDiagnosticCategory
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.Code.get -> string!
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.CompatibilityImpact.get -> OfficeIMO.OfficeCompatibilityImpact
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.CompatibilityState.get -> OfficeIMO.OfficeCompatibilityState
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.FallbackArtifact.get -> string?
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.LossKind.get -> OfficeIMO.OfficeConversionLossKind
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.Message.get -> string!
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.RepresentsDataLoss.get -> bool
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.Severity.get -> OfficeIMO.OfficeConversionDiagnosticSeverity
+*REMOVED*OfficeIMO.OfficeConversionDiagnostic.SourceLocation.get -> string?
+*REMOVED*OfficeIMO.OfficeConversionDiagnosticCategory
+*REMOVED*OfficeIMO.OfficeConversionDiagnosticCategory.DataLoss = 1 -> OfficeIMO.OfficeConversionDiagnosticCategory
+*REMOVED*OfficeIMO.OfficeConversionDiagnosticCategory.DestinationFormat = 2 -> OfficeIMO.OfficeConversionDiagnosticCategory
+*REMOVED*OfficeIMO.OfficeConversionDiagnosticCategory.SourceFormat = 0 -> OfficeIMO.OfficeConversionDiagnosticCategory
+*REMOVED*OfficeIMO.OfficeConversionDiagnosticSeverity
+*REMOVED*OfficeIMO.OfficeConversionDiagnosticSeverity.Error = 2 -> OfficeIMO.OfficeConversionDiagnosticSeverity
+*REMOVED*OfficeIMO.OfficeConversionDiagnosticSeverity.Information = 0 -> OfficeIMO.OfficeConversionDiagnosticSeverity
+*REMOVED*OfficeIMO.OfficeConversionDiagnosticSeverity.Warning = 1 -> OfficeIMO.OfficeConversionDiagnosticSeverity
+*REMOVED*OfficeIMO.OfficeConversionFailureReason
+*REMOVED*OfficeIMO.OfficeConversionFailureReason.DataLossBlocked = 2 -> OfficeIMO.OfficeConversionFailureReason
+*REMOVED*OfficeIMO.OfficeConversionFailureReason.DestinationExists = 1 -> OfficeIMO.OfficeConversionFailureReason
+*REMOVED*OfficeIMO.OfficeConversionFailureReason.DestinationFeatureUnsupported = 3 -> OfficeIMO.OfficeConversionFailureReason
+*REMOVED*OfficeIMO.OfficeConversionFailureReason.SameFormat = 0 -> OfficeIMO.OfficeConversionFailureReason
+*REMOVED*OfficeIMO.OfficeConversionFileConflictPolicy
+*REMOVED*OfficeIMO.OfficeConversionFileConflictPolicy.FailIfExists = 0 -> OfficeIMO.OfficeConversionFileConflictPolicy
+*REMOVED*OfficeIMO.OfficeConversionFileConflictPolicy.Replace = 1 -> OfficeIMO.OfficeConversionFileConflictPolicy
+*REMOVED*OfficeIMO.OfficeInspectionResourceLimitException
+*REMOVED*OfficeIMO.OfficeInspectionResourceLimitException.LimitName.get -> string!
+*REMOVED*OfficeIMO.OfficeInspectionResourceLimitException.Maximum.get -> long
+*REMOVED*OfficeIMO.OfficeInspectionResourceLimitException.OfficeInspectionResourceLimitException(string! owner, string! limitName, long maximum, System.Exception? innerException = null) -> void
+*REMOVED*OfficeIMO.OfficeInspectionResourceLimitException.Owner.get -> string!
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.Clone() -> OfficeIMO.OfficeLegacyImportLimits!
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.MaxCompoundStreams.get -> int
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.MaxCompoundStreams.set -> void
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.MaxImagePixels.get -> int
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.MaxImagePixels.set -> void
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.MaxInputBytes.get -> int
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.MaxInputBytes.set -> void
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.MaxItems.get -> int
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.MaxItems.set -> void
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.MaxRecords.get -> int
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.MaxRecords.set -> void
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.MaxResourceBytes.get -> int
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.MaxResourceBytes.set -> void
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.MaxTextCharacters.get -> int
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.MaxTextCharacters.set -> void
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.OfficeLegacyImportLimits() -> void
+*REMOVED*OfficeIMO.OfficeLegacyImportLimits.Validate() -> void
+*REMOVED*OfficeIMO.OfficeLegacyImportQuality
+*REMOVED*OfficeIMO.OfficeLegacyImportQuality.Salvage = 1 -> OfficeIMO.OfficeLegacyImportQuality
+*REMOVED*OfficeIMO.OfficeLegacyImportQuality.Structured = 0 -> OfficeIMO.OfficeLegacyImportQuality
+*REMOVED*OfficeIMO.OfficeLegacyImportReport
+*REMOVED*OfficeIMO.OfficeLegacyImportReport.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeCompatibilityFinding!>!
+*REMOVED*OfficeIMO.OfficeLegacyImportReport.HasInertContent.get -> bool
+*REMOVED*OfficeIMO.OfficeLegacyImportReport.InertContent.get -> OfficeIMO.OfficeLegacyInertContentKind
+*REMOVED*OfficeIMO.OfficeLegacyImportReport.OfficeLegacyImportReport(string! sourceFormatId, OfficeIMO.OfficeLegacyImportQuality quality, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeCompatibilityFinding!>? findings = null, OfficeIMO.OfficeLegacyInertContentKind inertContent = OfficeIMO.OfficeLegacyInertContentKind.None, int recoveredItemCount = 0) -> void
+*REMOVED*OfficeIMO.OfficeLegacyImportReport.Quality.get -> OfficeIMO.OfficeLegacyImportQuality
+*REMOVED*OfficeIMO.OfficeLegacyImportReport.RecoveredItemCount.get -> int
+*REMOVED*OfficeIMO.OfficeLegacyImportReport.SourceFormatId.get -> string!
+*REMOVED*OfficeIMO.OfficeLegacyInertContentKind
+*REMOVED*OfficeIMO.OfficeLegacyInertContentKind.EmbeddedCode = 2 -> OfficeIMO.OfficeLegacyInertContentKind
+*REMOVED*OfficeIMO.OfficeLegacyInertContentKind.EmbeddedObjects = 8 -> OfficeIMO.OfficeLegacyInertContentKind
+*REMOVED*OfficeIMO.OfficeLegacyInertContentKind.ExternalLinks = 4 -> OfficeIMO.OfficeLegacyInertContentKind
+*REMOVED*OfficeIMO.OfficeLegacyInertContentKind.Macros = 1 -> OfficeIMO.OfficeLegacyInertContentKind
+*REMOVED*OfficeIMO.OfficeLegacyInertContentKind.None = 0 -> OfficeIMO.OfficeLegacyInertContentKind
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.CompatibilityLevel.get -> OfficeIMO.OfficeOpenXmlCompatibilityLevel
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.CompatibilityLevel.set -> void
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MarkupCompatibilityMode.get -> OfficeIMO.OfficeOpenXmlMarkupCompatibilityMode
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MarkupCompatibilityMode.set -> void
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MarkupCompatibilityTargetVersion.get -> OfficeIMO.OfficeOpenXmlFileFormatVersion
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MarkupCompatibilityTargetVersion.set -> void
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MaxCharactersInPart.get -> long
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MaxCharactersInPart.set -> void
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.OfficeOpenXmlLoadSettings() -> void
+*REMOVED*OfficeIMO.OfficePublicationPolicy
+*REMOVED*OfficeIMO.OfficePublicationPolicy.Fail = 0 -> OfficeIMO.OfficePublicationPolicy
+*REMOVED*OfficeIMO.OfficePublicationPolicy.Rename = 2 -> OfficeIMO.OfficePublicationPolicy
+*REMOVED*OfficeIMO.OfficePublicationPolicy.Replace = 1 -> OfficeIMO.OfficePublicationPolicy
+*REMOVED*OfficeIMO.OfficeVbaProject.Write(OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.OfficeVbaWriteResult!
+*REMOVED*OfficeIMO.OfficeVbaReadOptions.MaximumExpandedBytes.get -> int
+*REMOVED*OfficeIMO.OfficeVbaReadOptions.MaximumExpandedBytes.set -> void
+*REMOVED*OfficeIMO.OfficeVbaReadOptions.MaximumProjectBytes.get -> int
+*REMOVED*OfficeIMO.OfficeVbaReadOptions.MaximumProjectBytes.set -> void
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.AllowSignatureRemoval.get -> bool
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.AllowSignatureRemoval.set -> void
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.MaximumExpandedBytes.get -> int
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.MaximumExpandedBytes.set -> void
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.MaximumProjectBytes.get -> int
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.MaximumProjectBytes.set -> void
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.MaximumRecoveryBytes.get -> int
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.MaximumRecoveryBytes.set -> void
+*REMOVED*OfficeIMO.OfficeVbaWriteOptions.OfficeVbaWriteOptions() -> void
+*REMOVED*const OfficeIMO.Data.ObjectFlattenerOptions.DefaultMaxCells = 1000000 -> long
+*REMOVED*const OfficeIMO.Data.ObjectFlattenerOptions.DefaultMaxColumns = 16384 -> int
+*REMOVED*const OfficeIMO.Drawing.OfficeChartLayout.MaximumDataLabelSeparatorCharacters = 64 -> int
+*REMOVED*const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaximumOutputCount = 10000 -> int
+*REMOVED*const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaximumRasterPixels = 50000000 -> long
+*REMOVED*const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaximumTotalEncodedBytes = 1073741824 -> long
+*REMOVED*const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaximumTotalRasterPixels = 500000000 -> long
+*REMOVED*const OfficeIMO.Drawing.OfficeMathMarkup.DefaultMaximumParseDepth = 128 -> int
+*REMOVED*const OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.DefaultMaximumBytes = 10485760 -> long
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumContentSafetyVisualComparisons = 32 -> int
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumContentSafetyVisualPixels = 33554432 -> long
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumElements = 10000 -> int
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumViewportDimension = 8192 -> double
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumViewportPixels = 16777216 -> double
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedContentSafetyVisualComparisons = 128 -> int
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedContentSafetyVisualPixels = 134217728 -> long
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedElements = 100000 -> int
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension = 1000000 -> double
+*REMOVED*const OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedViewportPixels = 268435456 -> double
+*REMOVED*override OfficeIMO.OfficeLegacyImportReport.HasLoss.get -> bool
+*REMOVED*static OfficeIMO.Drawing.OfficeIccRasterConverter.TryConvertToSrgb(byte[]! deviceSamples, int width, int height, byte[]! profileBytes, OfficeIMO.Drawing.OfficeIccRasterConversionOptions? options, out OfficeIMO.Drawing.OfficeRasterImage? image) -> OfficeIMO.Drawing.OfficeIccRasterConversionStatus
+*REMOVED*static OfficeIMO.Drawing.OfficeImageExportOptions.ValidateScale(double scale, string! paramName = "scale") -> void
+*REMOVED*static OfficeIMO.Drawing.OfficeImageExportOptionsExtensions.UseRenderingProfile<TOptions>(this TOptions! options, OfficeIMO.Drawing.OfficeRenderingProfile! profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> TOptions!
+*REMOVED*static OfficeIMO.Drawing.OfficeImageExportQualityExtensions.UseQuality<T>(this T! options, OfficeIMO.Drawing.OfficeImageExportQuality quality) -> T!
+OfficeIMO.OfficeConversionReport.OutputFiles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.OfficeInvalidFileException
+OfficeIMO.OfficeInvalidFileException.Code.get -> string?
+OfficeIMO.OfficeInvalidFileException.Item.get -> string?
+OfficeIMO.OfficeInvalidFileException.OfficeInvalidFileException(string! owner, string! message, System.Exception? innerException = null, string? code = null, long? offset = null, string? item = null) -> void
+OfficeIMO.OfficeInvalidFileException.Offset.get -> long?
+OfficeIMO.OfficeInvalidFileException.Owner.get -> string!
+OfficeIMO.OfficePasswordException
+OfficeIMO.OfficePasswordException.Item.get -> string?
+OfficeIMO.OfficePasswordException.OfficePasswordException(string! owner, OfficeIMO.OfficePasswordFailureReason reason, string? message = null, System.Exception? innerException = null, string? item = null) -> void
+OfficeIMO.OfficePasswordException.Owner.get -> string!
+OfficeIMO.OfficePasswordException.Reason.get -> OfficeIMO.OfficePasswordFailureReason
+OfficeIMO.OfficePasswordFailureReason
+OfficeIMO.OfficePasswordFailureReason.Incorrect = 1 -> OfficeIMO.OfficePasswordFailureReason
+OfficeIMO.OfficePasswordFailureReason.Required = 0 -> OfficeIMO.OfficePasswordFailureReason
+const OfficeIMO.OfficeDiagnosticCodes.TextGlyphReplaced = "text-glyph-replaced" -> string!
 OfficeIMO.Data.ObjectFlattenerOptions.CollectionMapColumns.get -> System.Collections.Generic.IDictionary<string!, OfficeIMO.Data.CollectionColumnMapping!>!
 OfficeIMO.Drawing.OfficeChartErrorBarDirection
 OfficeIMO.Drawing.OfficeChartErrorBarDirection.X = 0 -> OfficeIMO.Drawing.OfficeChartErrorBarDirection
@@ -28,12 +266,47 @@ OfficeIMO.Drawing.OfficeChartErrorBars.Type.get -> OfficeIMO.Drawing.OfficeChart
 OfficeIMO.Drawing.OfficeChartErrorBars.Value.get -> double
 OfficeIMO.Drawing.OfficeChartErrorBars.ValueType.get -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
 OfficeIMO.Drawing.OfficeChartErrorBars.Width.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Drawing.OfficeChartImageExportOptions.Clone() -> OfficeIMO.Drawing.OfficeChartImageExportOptions!
+OfficeIMO.Drawing.OfficeChartImageExportOptions.Height.get -> int?
+OfficeIMO.Drawing.OfficeChartImageExportOptions.Width.get -> int?
+OfficeIMO.Drawing.OfficeDrawing.ToImage(OfficeIMO.Drawing.OfficeImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
+OfficeIMO.Drawing.OfficeDrawing.ToRasterImage(OfficeIMO.Drawing.OfficeImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
 OfficeIMO.Drawing.OfficeGradientPathShape
 OfficeIMO.Drawing.OfficeGradientPathShape.Circle = 0 -> OfficeIMO.Drawing.OfficeGradientPathShape
 OfficeIMO.Drawing.OfficeGradientPathShape.Rectangle = 1 -> OfficeIMO.Drawing.OfficeGradientPathShape
 OfficeIMO.Drawing.OfficeGradientPathShape.Shape = 2 -> OfficeIMO.Drawing.OfficeGradientPathShape
-*REMOVED*OfficeIMO.Drawing.OfficeInkStroke.GetTransformedTipDimensions() -> (double Width, double Height)
+OfficeIMO.Drawing.OfficeIccRasterConversionOptions.Clone() -> OfficeIMO.Drawing.OfficeIccRasterConversionOptions!
+OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxManagedBytes.get -> long
+OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxManagedBytes.set -> void
+OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxPixels.get -> long
+OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxPixels.set -> void
+OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytes.get -> int
+OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytes.set -> void
+OfficeIMO.Drawing.OfficeImageExportOptions.Clone() -> OfficeIMO.Drawing.OfficeImageExportOptions!
+OfficeIMO.Drawing.OfficeImageExportOptions.MaxDegreeOfParallelism.get -> int
+OfficeIMO.Drawing.OfficeImageExportOptions.MaxDegreeOfParallelism.set -> void
+OfficeIMO.Drawing.OfficeImageExportOptions.MaxOutputHeight.get -> int?
+OfficeIMO.Drawing.OfficeImageExportOptions.MaxOutputHeight.set -> void
+OfficeIMO.Drawing.OfficeImageExportOptions.MaxOutputWidth.get -> int?
+OfficeIMO.Drawing.OfficeImageExportOptions.MaxOutputWidth.set -> void
+OfficeIMO.Drawing.OfficeImageExportOptions.MaxOutputs.get -> int
+OfficeIMO.Drawing.OfficeImageExportOptions.MaxOutputs.set -> void
+OfficeIMO.Drawing.OfficeImageExportOptions.MaxRasterPixels.get -> long
+OfficeIMO.Drawing.OfficeImageExportOptions.MaxRasterPixels.set -> void
+OfficeIMO.Drawing.OfficeImageExportOptions.MaxTotalRasterPixels.get -> long
+OfficeIMO.Drawing.OfficeImageExportOptions.MaxTotalRasterPixels.set -> void
+OfficeIMO.Drawing.OfficeImageExportOptions.RejectSvgTextAsPaths(string! format) -> void
+OfficeIMO.Drawing.OfficeImageExportResult.Save(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail) -> OfficeIMO.Drawing.OfficeImageExportResult!
+OfficeIMO.Drawing.OfficeImageExportResult.SaveAsync(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Drawing.OfficeImageExportResult!>!
+OfficeIMO.Drawing.OfficeInkRenderOptions.MinPressureFactor.get -> double
+OfficeIMO.Drawing.OfficeInkRenderOptions.MinPressureFactor.set -> void
+OfficeIMO.Drawing.OfficeInkRenderOptions.PressureSensitive.get -> bool
+OfficeIMO.Drawing.OfficeInkRenderOptions.PressureSensitive.set -> void
 OfficeIMO.Drawing.OfficeInkStroke.TransformedTipDimensions.get -> (double Width, double Height)
+OfficeIMO.Drawing.OfficeMathRenderOptions.PreferFontMathMetrics.get -> bool
+OfficeIMO.Drawing.OfficeMathRenderOptions.PreferFontMathMetrics.set -> void
+OfficeIMO.Drawing.OfficeMathRenderOptions.Scale.get -> double
+OfficeIMO.Drawing.OfficeMathRenderOptions.Scale.set -> void
 OfficeIMO.Drawing.OfficePresetPatternType
 OfficeIMO.Drawing.OfficePresetPatternType.Cross = 22 -> OfficeIMO.Drawing.OfficePresetPatternType
 OfficeIMO.Drawing.OfficePresetPatternType.DarkDownwardDiagonal = 27 -> OfficeIMO.Drawing.OfficePresetPatternType
@@ -105,24 +378,119 @@ OfficeIMO.Drawing.OfficeShapeFillKind.PathGradient = 2 -> OfficeIMO.Drawing.Offi
 OfficeIMO.Drawing.OfficeShapeFillKind.Pattern = 3 -> OfficeIMO.Drawing.OfficeShapeFillKind
 OfficeIMO.Drawing.OfficeShapeFillKind.Picture = 4 -> OfficeIMO.Drawing.OfficeShapeFillKind
 OfficeIMO.Drawing.OfficeShapeFillKind.Solid = 0 -> OfficeIMO.Drawing.OfficeShapeFillKind
+OfficeIMO.Legacy.LegacyImportLimits
+OfficeIMO.Legacy.LegacyImportLimits.Clone() -> OfficeIMO.Legacy.LegacyImportLimits!
+OfficeIMO.Legacy.LegacyImportLimits.LegacyImportLimits() -> void
+OfficeIMO.Legacy.LegacyImportLimits.MaxCompoundStreams.get -> int
+OfficeIMO.Legacy.LegacyImportLimits.MaxCompoundStreams.set -> void
+OfficeIMO.Legacy.LegacyImportLimits.MaxImagePixels.get -> int
+OfficeIMO.Legacy.LegacyImportLimits.MaxImagePixels.set -> void
+OfficeIMO.Legacy.LegacyImportLimits.MaxInputBytes.get -> int
+OfficeIMO.Legacy.LegacyImportLimits.MaxInputBytes.set -> void
+OfficeIMO.Legacy.LegacyImportLimits.MaxItems.get -> int
+OfficeIMO.Legacy.LegacyImportLimits.MaxItems.set -> void
+OfficeIMO.Legacy.LegacyImportLimits.MaxRecords.get -> int
+OfficeIMO.Legacy.LegacyImportLimits.MaxRecords.set -> void
+OfficeIMO.Legacy.LegacyImportLimits.MaxResourceBytes.get -> int
+OfficeIMO.Legacy.LegacyImportLimits.MaxResourceBytes.set -> void
+OfficeIMO.Legacy.LegacyImportLimits.MaxTextCharacters.get -> int
+OfficeIMO.Legacy.LegacyImportLimits.MaxTextCharacters.set -> void
+OfficeIMO.Legacy.LegacyImportLimits.Validate() -> void
+OfficeIMO.Legacy.LegacyImportQuality
+OfficeIMO.Legacy.LegacyImportQuality.Salvage = 1 -> OfficeIMO.Legacy.LegacyImportQuality
+OfficeIMO.Legacy.LegacyImportQuality.Structured = 0 -> OfficeIMO.Legacy.LegacyImportQuality
+OfficeIMO.Legacy.LegacyImportReport
+OfficeIMO.Legacy.LegacyImportReport.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeCompatibilityFinding!>!
+OfficeIMO.Legacy.LegacyImportReport.HasInertContent.get -> bool
+OfficeIMO.Legacy.LegacyImportReport.InertContent.get -> OfficeIMO.Legacy.LegacyInertContentKind
+OfficeIMO.Legacy.LegacyImportReport.LegacyImportReport(string! sourceFormatId, OfficeIMO.Legacy.LegacyImportQuality quality, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeCompatibilityFinding!>? findings = null, OfficeIMO.Legacy.LegacyInertContentKind inertContent = OfficeIMO.Legacy.LegacyInertContentKind.None, int recoveredItemCount = 0) -> void
+OfficeIMO.Legacy.LegacyImportReport.Quality.get -> OfficeIMO.Legacy.LegacyImportQuality
+OfficeIMO.Legacy.LegacyImportReport.RecoveredItemCount.get -> int
+OfficeIMO.Legacy.LegacyImportReport.SourceFormatId.get -> string!
+OfficeIMO.Legacy.LegacyInertContentKind
+OfficeIMO.Legacy.LegacyInertContentKind.EmbeddedCode = 2 -> OfficeIMO.Legacy.LegacyInertContentKind
+OfficeIMO.Legacy.LegacyInertContentKind.EmbeddedObjects = 8 -> OfficeIMO.Legacy.LegacyInertContentKind
+OfficeIMO.Legacy.LegacyInertContentKind.ExternalLinks = 4 -> OfficeIMO.Legacy.LegacyInertContentKind
+OfficeIMO.Legacy.LegacyInertContentKind.Macros = 1 -> OfficeIMO.Legacy.LegacyInertContentKind
+OfficeIMO.Legacy.LegacyInertContentKind.None = 0 -> OfficeIMO.Legacy.LegacyInertContentKind
 OfficeIMO.OfficeChartType.Histogram = 40 -> OfficeIMO.OfficeChartType
 OfficeIMO.OfficeChartType.Pareto = 41 -> OfficeIMO.OfficeChartType
-*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings
-*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.CompatibilityLevel.get -> OfficeIMO.OfficeOpenXmlCompatibilityLevel
-*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.CompatibilityLevel.set -> void
-*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MarkupCompatibilityMode.get -> OfficeIMO.OfficeOpenXmlMarkupCompatibilityMode
-*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MarkupCompatibilityMode.set -> void
-*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MarkupCompatibilityTargetVersion.get -> OfficeIMO.OfficeOpenXmlFileFormatVersion
-*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MarkupCompatibilityTargetVersion.set -> void
-*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MaxCharactersInPart.get -> long
-*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MaxCharactersInPart.set -> void
-*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.OfficeOpenXmlLoadSettings() -> void
+OfficeIMO.OfficeConversionTextFormattingKind.GeneratedReport = 9 -> OfficeIMO.OfficeConversionTextFormattingKind
+OfficeIMO.OfficeFileConflictPolicy
+OfficeIMO.OfficeFileConflictPolicy.Fail = 1 -> OfficeIMO.OfficeFileConflictPolicy
+OfficeIMO.OfficeFileConflictPolicy.Rename = 2 -> OfficeIMO.OfficeFileConflictPolicy
+OfficeIMO.OfficeFileConflictPolicy.Replace = 0 -> OfficeIMO.OfficeFileConflictPolicy
+OfficeIMO.OfficeHeadingMode
+OfficeIMO.OfficeHeadingMode.Include = 0 -> OfficeIMO.OfficeHeadingMode
+OfficeIMO.OfficeHeadingMode.Omit = 1 -> OfficeIMO.OfficeHeadingMode
+OfficeIMO.OfficeHtmlDocumentOptions
+OfficeIMO.OfficeHtmlDocumentOptions.BodyClass.get -> string!
+OfficeIMO.OfficeHtmlDocumentOptions.BodyClass.set -> void
+OfficeIMO.OfficeHtmlDocumentOptions.Clone() -> OfficeIMO.OfficeHtmlDocumentOptions!
+OfficeIMO.OfficeHtmlDocumentOptions.DefaultStyles.get -> OfficeIMO.OfficeHtmlStyleDelivery
+OfficeIMO.OfficeHtmlDocumentOptions.DefaultStyles.set -> void
+OfficeIMO.OfficeHtmlDocumentOptions.Language.get -> string?
+OfficeIMO.OfficeHtmlDocumentOptions.Language.set -> void
+OfficeIMO.OfficeHtmlDocumentOptions.NewLine.get -> string!
+OfficeIMO.OfficeHtmlDocumentOptions.NewLine.set -> void
+OfficeIMO.OfficeHtmlDocumentOptions.OfficeHtmlDocumentOptions() -> void
+OfficeIMO.OfficeHtmlDocumentOptions.Shell.get -> OfficeIMO.OfficeHtmlShell
+OfficeIMO.OfficeHtmlDocumentOptions.Shell.set -> void
+OfficeIMO.OfficeHtmlDocumentOptions.StylesheetHref.get -> string?
+OfficeIMO.OfficeHtmlDocumentOptions.StylesheetHref.set -> void
+OfficeIMO.OfficeHtmlDocumentOptions.Title.get -> string?
+OfficeIMO.OfficeHtmlDocumentOptions.Title.set -> void
+OfficeIMO.OfficeHtmlDocumentOptions.TitleFallback.get -> string?
+OfficeIMO.OfficeHtmlDocumentOptions.TitleFallback.set -> void
+OfficeIMO.OfficeHtmlDocumentOptions.Validate() -> void
+OfficeIMO.OfficeHtmlDocumentOptionsFluent
+OfficeIMO.OfficeHtmlShell
+OfficeIMO.OfficeHtmlShell.Document = 0 -> OfficeIMO.OfficeHtmlShell
+OfficeIMO.OfficeHtmlShell.Fragment = 1 -> OfficeIMO.OfficeHtmlShell
+OfficeIMO.OfficeHtmlStyleDelivery
+OfficeIMO.OfficeHtmlStyleDelivery.ExternalFile = 3 -> OfficeIMO.OfficeHtmlStyleDelivery
+OfficeIMO.OfficeHtmlStyleDelivery.Inline = 0 -> OfficeIMO.OfficeHtmlStyleDelivery
+OfficeIMO.OfficeHtmlStyleDelivery.Link = 2 -> OfficeIMO.OfficeHtmlStyleDelivery
+OfficeIMO.OfficeHtmlStyleDelivery.None = 1 -> OfficeIMO.OfficeHtmlStyleDelivery
 OfficeIMO.OfficeImageExportMode
 OfficeIMO.OfficeImageExportMode.Auto = 0 -> OfficeIMO.OfficeImageExportMode
 OfficeIMO.OfficeImageExportMode.Embedded = 1 -> OfficeIMO.OfficeImageExportMode
 OfficeIMO.OfficeImageExportMode.Files = 2 -> OfficeIMO.OfficeImageExportMode
 OfficeIMO.OfficeImageExportMode.None = 4 -> OfficeIMO.OfficeImageExportMode
 OfficeIMO.OfficeImageExportMode.Placeholder = 3 -> OfficeIMO.OfficeImageExportMode
+OfficeIMO.OfficeImageSourcePolicy
+OfficeIMO.OfficeImageSourcePolicy.AllowedDirectories.get -> System.Collections.Generic.ISet<string!>!
+OfficeIMO.OfficeImageSourcePolicy.AllowedSchemes.get -> System.Collections.Generic.ISet<string!>!
+OfficeIMO.OfficeImageSourcePolicy.Clone() -> OfficeIMO.OfficeImageSourcePolicy!
+OfficeIMO.OfficeImageSourcePolicy.IncludeDataUris.get -> bool
+OfficeIMO.OfficeImageSourcePolicy.IncludeDataUris.set -> void
+OfficeIMO.OfficeImageSourcePolicy.IncludeLocalFiles.get -> bool
+OfficeIMO.OfficeImageSourcePolicy.IncludeLocalFiles.set -> void
+OfficeIMO.OfficeImageSourcePolicy.IncludeRemoteImages.get -> bool
+OfficeIMO.OfficeImageSourcePolicy.IncludeRemoteImages.set -> void
+OfficeIMO.OfficeImageSourcePolicy.MaxDataUriBytes.get -> long
+OfficeIMO.OfficeImageSourcePolicy.MaxDataUriBytes.set -> void
+OfficeIMO.OfficeImageSourcePolicy.OfficeImageSourcePolicy() -> void
+OfficeIMO.OfficeImageSourcePolicy.RemoteLoadOptions.get -> OfficeIMO.Drawing.OfficeRemoteImageLoadOptions!
+OfficeIMO.OfficeImageSourcePolicy.RemoteLoadOptions.set -> void
+OfficeIMO.OfficeImageSourcePolicy.Resolver.get -> System.Func<System.Uri!, byte[]?>?
+OfficeIMO.OfficeImageSourcePolicy.Resolver.set -> void
+OfficeIMO.OfficeImageSourcePolicy.UrlFilter.get -> System.Func<System.Uri!, bool>?
+OfficeIMO.OfficeImageSourcePolicy.UrlFilter.set -> void
+OfficeIMO.OfficeLimitExceededException
+OfficeIMO.OfficeLimitExceededException.Actual.get -> long?
+OfficeIMO.OfficeLimitExceededException.Code.get -> string?
+OfficeIMO.OfficeLimitExceededException.Detail.get -> string?
+OfficeIMO.OfficeLimitExceededException.Limit.get -> long?
+OfficeIMO.OfficeLimitExceededException.LimitName.get -> string!
+OfficeIMO.OfficeLimitExceededException.OfficeLimitExceededException(string! owner, string! limitName, long? limit, long? actual = null, string? message = null, System.Exception? innerException = null, string? code = null, string? detail = null, OfficeIMO.OfficeTextPosition? position = null) -> void
+OfficeIMO.OfficeLimitExceededException.Owner.get -> string!
+OfficeIMO.OfficeLimitExceededException.Position.get -> OfficeIMO.OfficeTextPosition?
+OfficeIMO.OfficeLimitExceededException.ToDiagnostic() -> OfficeIMO.OfficeDiagnostic!
+OfficeIMO.OfficeLimitOwners
+OfficeIMO.OfficeLossPolicy
+OfficeIMO.OfficeLossPolicy.Fail = 1 -> OfficeIMO.OfficeLossPolicy
+OfficeIMO.OfficeLossPolicy.Report = 0 -> OfficeIMO.OfficeLossPolicy
 OfficeIMO.OfficeOpenXmlPackageOptions
 OfficeIMO.OfficeOpenXmlPackageOptions.CompatibilityLevel.get -> OfficeIMO.OfficeOpenXmlCompatibilityLevel
 OfficeIMO.OfficeOpenXmlPackageOptions.CompatibilityLevel.set -> void
@@ -133,134 +501,6 @@ OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityTargetVersion.set -> vo
 OfficeIMO.OfficeOpenXmlPackageOptions.MaxCharactersInPart.get -> long
 OfficeIMO.OfficeOpenXmlPackageOptions.MaxCharactersInPart.set -> void
 OfficeIMO.OfficeOpenXmlPackageOptions.OfficeOpenXmlPackageOptions() -> void
-OfficeIMO.OfficeUnsupportedContentMode
-OfficeIMO.OfficeUnsupportedContentMode.Keep = 0 -> OfficeIMO.OfficeUnsupportedContentMode
-OfficeIMO.OfficeUnsupportedContentMode.Omit = 1 -> OfficeIMO.OfficeUnsupportedContentMode
-OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.get -> bool
-OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.set -> void
-OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.get -> bool
-OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.set -> void
-static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops) -> OfficeIMO.Drawing.OfficeShapeFill!
-static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, params OfficeIMO.OfficeColor[]! colors) -> OfficeIMO.Drawing.OfficeShapeFill!
-static OfficeIMO.Drawing.OfficeShapeFill.PathGradient(OfficeIMO.Drawing.OfficeGradientPathShape path, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops) -> OfficeIMO.Drawing.OfficeShapeFill!
-static OfficeIMO.Drawing.OfficeShapeFill.Patterned(OfficeIMO.Drawing.OfficePresetPatternType pattern, OfficeIMO.OfficeColor foreground, OfficeIMO.OfficeColor background) -> OfficeIMO.Drawing.OfficeShapeFill!
-static OfficeIMO.Drawing.OfficeShapeFill.Picture(byte[]! imageBytes, string? contentType = null) -> OfficeIMO.Drawing.OfficeShapeFill!
-static OfficeIMO.Drawing.OfficeShapeFill.Solid(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
-static OfficeIMO.Drawing.OfficeShapeFill.implicit operator OfficeIMO.Drawing.OfficeShapeFill!(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.FailIfExists = 0 -> OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.Replace = 1 -> OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
-*REMOVED*OfficeIMO.OfficePublicationPolicy.Rename = 2 -> OfficeIMO.OfficePublicationPolicy
-*REMOVED*OfficeIMO.OfficeConversionFileConflictPolicy.Replace = 1 -> OfficeIMO.OfficeConversionFileConflictPolicy
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportResult.Save(string! path, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy conflictPolicy = OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.FailIfExists) -> OfficeIMO.Drawing.OfficeImageExportResult!
-*REMOVED*OfficeIMO.OfficePublicationPolicy
-*REMOVED*OfficeIMO.OfficeConversionFileConflictPolicy
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.FileConflictPolicy.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.CreateUnique = 2 -> OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
-*REMOVED*OfficeIMO.OfficePublicationPolicy.Fail = 0 -> OfficeIMO.OfficePublicationPolicy
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportResult.SaveAsync(string! path, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy conflictPolicy = OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.FailIfExists, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Drawing.OfficeImageExportResult!>!
-*REMOVED*OfficeIMO.OfficePublicationPolicy.Replace = 1 -> OfficeIMO.OfficePublicationPolicy
-*REMOVED*OfficeIMO.OfficeConversionFileConflictPolicy.FailIfExists = 0 -> OfficeIMO.OfficeConversionFileConflictPolicy
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.FileConflictPolicy.get -> OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
-OfficeIMO.OfficeFileConflictPolicy
-OfficeIMO.OfficeFileConflictPolicy.Rename = 2 -> OfficeIMO.OfficeFileConflictPolicy
-OfficeIMO.Drawing.OfficeImageExportResult.Save(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail) -> OfficeIMO.Drawing.OfficeImageExportResult!
-OfficeIMO.OfficeFileConflictPolicy.Replace = 0 -> OfficeIMO.OfficeFileConflictPolicy
-OfficeIMO.Drawing.OfficeImageExportResult.SaveAsync(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Drawing.OfficeImageExportResult!>!
-OfficeIMO.OfficeFileConflictPolicy.Fail = 1 -> OfficeIMO.OfficeFileConflictPolicy
-*REMOVED*OfficeIMO.Drawing.OfficeChartImageExportOptions.Height.get -> OfficeIMO.OfficeLength?
-*REMOVED*OfficeIMO.Drawing.OfficeChartImageExportOptions.Width.get -> OfficeIMO.OfficeLength?
-*REMOVED*OfficeIMO.Drawing.OfficeDrawing.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
-*REMOVED*OfficeIMO.Drawing.OfficeDrawing.ToRasterImage(OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions? options = null) -> OfficeIMO.Drawing.OfficeRasterImage!
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.Background.get -> OfficeIMO.OfficeColor?
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.Background.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.CancellationToken.get -> System.Threading.CancellationToken
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.CancellationToken.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.DiagnosticSink.get -> System.Collections.Generic.ICollection<OfficeIMO.Drawing.OfficeImageExportDiagnostic!>?
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.DiagnosticSink.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.DiagnosticSource.get -> string?
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.DiagnosticSource.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.ImageCodec.get -> OfficeIMO.Drawing.IOfficeRasterImageCodec?
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.ImageCodec.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.MaximumClipEdgeChecks.get -> long
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.MaximumClipEdgeChecks.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.MaximumRasterPixels.get -> long
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.MaximumRasterPixels.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.OfficeDrawingRasterRenderOptions() -> void
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.Scale.get -> double
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.Scale.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.TextShapingLanguage.get -> string?
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.TextShapingLanguage.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.TextShapingProvider.get -> OfficeIMO.Drawing.IOfficeTextShapingProvider?
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.TextShapingProvider.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.ThrowOnImageDecodeFailure.get -> bool
-*REMOVED*OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions.ThrowOnImageDecodeFailure.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.EnsureAccepted(OfficeIMO.Drawing.OfficeImageExportResult! result) -> OfficeIMO.Drawing.OfficeImageExportResult!
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.FailOnLoss.get -> bool
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.FailOnLoss.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.GetEffectiveScale(double logicalWidth, double logicalHeight) -> double
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumDegreeOfParallelism.get -> int
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumDegreeOfParallelism.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumOutputCount.get -> int
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumOutputCount.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumOutputHeight.get -> int?
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumOutputHeight.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumOutputWidth.get -> int?
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumOutputWidth.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumRasterPixels.get -> long
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumRasterPixels.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumTotalEncodedBytes.get -> long
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumTotalEncodedBytes.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumTotalRasterPixels.get -> long
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.MaximumTotalRasterPixels.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.Progress.get -> System.IProgress<OfficeIMO.Drawing.OfficeImageExportProgress!>?
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.Progress.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.TargetDpi.get -> double?
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.TargetDpi.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.ValidateImageExportOptions() -> void
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgress
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgress.CompletedCount.get -> int
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgress.DestinationPath.get -> string?
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgress.Name.get -> string?
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgress.OfficeImageExportProgress(OfficeIMO.Drawing.OfficeImageExportProgressStage stage, int completedCount, int? totalCount = null, string? name = null, string? destinationPath = null) -> void
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgress.Stage.get -> OfficeIMO.Drawing.OfficeImageExportProgressStage
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgress.TotalCount.get -> int?
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgressStage
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgressStage.Completed = 2 -> OfficeIMO.Drawing.OfficeImageExportProgressStage
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgressStage.Rendering = 0 -> OfficeIMO.Drawing.OfficeImageExportProgressStage
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportProgressStage.Saving = 1 -> OfficeIMO.Drawing.OfficeImageExportProgressStage
-*REMOVED*OfficeIMO.Drawing.OfficeMathRenderOptions.Dpi.get -> double
-*REMOVED*OfficeIMO.Drawing.OfficeMathRenderOptions.Dpi.set -> void
-*REMOVED*const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaximumOutputCount = 10000 -> int
-*REMOVED*const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaximumRasterPixels = 50000000 -> long
-*REMOVED*const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaximumTotalEncodedBytes = 1073741824 -> long
-*REMOVED*const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaximumTotalRasterPixels = 500000000 -> long
-*REMOVED*static OfficeIMO.Drawing.OfficeImageExportOptions.ValidateScale(double scale, string! paramName = "scale") -> void
-OfficeIMO.Drawing.OfficeChartImageExportOptions.Clone() -> OfficeIMO.Drawing.OfficeChartImageExportOptions!
-OfficeIMO.Drawing.OfficeChartImageExportOptions.Height.get -> int?
-OfficeIMO.Drawing.OfficeChartImageExportOptions.Width.get -> int?
-OfficeIMO.Drawing.OfficeDrawing.ToImage(OfficeIMO.Drawing.OfficeImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
-OfficeIMO.Drawing.OfficeDrawing.ToRasterImage(OfficeIMO.Drawing.OfficeImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
-OfficeIMO.Drawing.OfficeImageExportOptions.Clone() -> OfficeIMO.Drawing.OfficeImageExportOptions!
-OfficeIMO.Drawing.OfficeImageExportOptions.MaxDegreeOfParallelism.get -> int
-OfficeIMO.Drawing.OfficeImageExportOptions.MaxDegreeOfParallelism.set -> void
-OfficeIMO.Drawing.OfficeImageExportOptions.MaxOutputHeight.get -> int?
-OfficeIMO.Drawing.OfficeImageExportOptions.MaxOutputHeight.set -> void
-OfficeIMO.Drawing.OfficeImageExportOptions.MaxOutputWidth.get -> int?
-OfficeIMO.Drawing.OfficeImageExportOptions.MaxOutputWidth.set -> void
-OfficeIMO.Drawing.OfficeImageExportOptions.MaxOutputs.get -> int
-OfficeIMO.Drawing.OfficeImageExportOptions.MaxOutputs.set -> void
-OfficeIMO.Drawing.OfficeImageExportOptions.MaxRasterPixels.get -> long
-OfficeIMO.Drawing.OfficeImageExportOptions.MaxRasterPixels.set -> void
-OfficeIMO.Drawing.OfficeImageExportOptions.MaxTotalRasterPixels.get -> long
-OfficeIMO.Drawing.OfficeImageExportOptions.MaxTotalRasterPixels.set -> void
-OfficeIMO.Drawing.OfficeImageExportOptions.RejectSvgTextAsPaths(string! format) -> void
-OfficeIMO.Drawing.OfficeMathRenderOptions.Scale.get -> double
-OfficeIMO.Drawing.OfficeMathRenderOptions.Scale.set -> void
-OfficeIMO.OfficeLossPolicy
-OfficeIMO.OfficeLossPolicy.Fail = 1 -> OfficeIMO.OfficeLossPolicy
-OfficeIMO.OfficeLossPolicy.Report = 0 -> OfficeIMO.OfficeLossPolicy
 OfficeIMO.OfficeOutputOptions
 OfficeIMO.OfficeOutputOptions.CopyOutputOptionsTo(OfficeIMO.OfficeOutputOptions! target) -> void
 OfficeIMO.OfficeOutputOptions.Culture.get -> System.Globalization.CultureInfo?
@@ -272,61 +512,150 @@ OfficeIMO.OfficeOutputOptions.LossPolicy.set -> void
 OfficeIMO.OfficeOutputOptions.MaxOutputBytes.get -> long
 OfficeIMO.OfficeOutputOptions.MaxOutputBytes.set -> void
 OfficeIMO.OfficeOutputOptions.OfficeOutputOptions() -> void
+OfficeIMO.OfficeOutputOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.OfficeOutputOptions.OnReport.set -> void
 OfficeIMO.OfficeOutputOptions.Progress.get -> System.IProgress<OfficeIMO.OfficeProgress!>?
 OfficeIMO.OfficeOutputOptions.Progress.set -> void
 OfficeIMO.OfficeOutputOptions.RejectCulture(string! format) -> void
+OfficeIMO.OfficeOutputOptions.RejectLocalOutputSettings(string! target) -> void
 OfficeIMO.OfficeOutputOptions.Validate() -> void
+OfficeIMO.OfficePageSelector.Resolve(System.Collections.Generic.IReadOnlyList<string!>! partNames, int maximumParts) -> System.Collections.Generic.IReadOnlyList<int>!
 OfficeIMO.OfficeProgress
+OfficeIMO.OfficeProgress.CompletedBytes.get -> long?
 OfficeIMO.OfficeProgress.CompletedCount.get -> int
 OfficeIMO.OfficeProgress.DestinationPath.get -> string?
 OfficeIMO.OfficeProgress.Name.get -> string?
 OfficeIMO.OfficeProgress.OfficeProgress(OfficeIMO.OfficeProgressStage stage, int completedCount, int? totalCount = null, string? name = null, string? destinationPath = null, long? completedBytes = null) -> void
-OfficeIMO.OfficeProgress.CompletedBytes.get -> long?
 OfficeIMO.OfficeProgress.Stage.get -> OfficeIMO.OfficeProgressStage
 OfficeIMO.OfficeProgress.TotalCount.get -> int?
 OfficeIMO.OfficeProgressStage
 OfficeIMO.OfficeProgressStage.Completed = 2 -> OfficeIMO.OfficeProgressStage
 OfficeIMO.OfficeProgressStage.Rendering = 0 -> OfficeIMO.OfficeProgressStage
 OfficeIMO.OfficeProgressStage.Saving = 1 -> OfficeIMO.OfficeProgressStage
+OfficeIMO.OfficeSeries.WithRenderKind(OfficeIMO.OfficeChartType? renderKind, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.OfficeSeries!
+OfficeIMO.OfficeUnsupportedContentMode
+OfficeIMO.OfficeUnsupportedContentMode.Keep = 0 -> OfficeIMO.OfficeUnsupportedContentMode
+OfficeIMO.OfficeUnsupportedContentMode.Omit = 1 -> OfficeIMO.OfficeUnsupportedContentMode
+OfficeIMO.OfficeVbaEditOptions
+OfficeIMO.OfficeVbaEditOptions.MaxExpandedBytes.get -> int
+OfficeIMO.OfficeVbaEditOptions.MaxExpandedBytes.set -> void
+OfficeIMO.OfficeVbaEditOptions.MaxProjectBytes.get -> int
+OfficeIMO.OfficeVbaEditOptions.MaxProjectBytes.set -> void
+OfficeIMO.OfficeVbaEditOptions.MaxRecoveryBytes.get -> int
+OfficeIMO.OfficeVbaEditOptions.MaxRecoveryBytes.set -> void
+OfficeIMO.OfficeVbaEditOptions.OfficeVbaEditOptions() -> void
+OfficeIMO.OfficeVbaEditOptions.RemoveSignatures.get -> bool
+OfficeIMO.OfficeVbaEditOptions.RemoveSignatures.set -> void
+OfficeIMO.OfficeVbaProject.Write(OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.OfficeVbaWriteResult!
+OfficeIMO.OfficeVbaReadOptions.MaxExpandedBytes.get -> int
+OfficeIMO.OfficeVbaReadOptions.MaxExpandedBytes.set -> void
+OfficeIMO.OfficeVbaReadOptions.MaxProjectBytes.get -> int
+OfficeIMO.OfficeVbaReadOptions.MaxProjectBytes.set -> void
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.get -> bool
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.set -> void
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.get -> bool
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.set -> void
 abstract OfficeIMO.OfficeOutputOptions.CloneCore() -> OfficeIMO.OfficeOutputOptions!
 abstract OfficeIMO.OfficeOutputOptions.ValidateCore() -> void
-const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxOutputs = 10000 -> int
-const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxRasterPixels = 50000000 -> long
-const OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxTotalRasterPixels = 500000000 -> long
-const OfficeIMO.OfficeOutputOptions.DefaultMaxOutputBytes = 1073741824 -> long
+const OfficeIMO.OfficeLimitOwners.Access = "access" -> string!
+const OfficeIMO.OfficeLimitOwners.Archives = "archives" -> string!
+const OfficeIMO.OfficeLimitOwners.Chm = "chm" -> string!
+const OfficeIMO.OfficeLimitOwners.Comic = "comic" -> string!
+const OfficeIMO.OfficeLimitOwners.ContentSafety = "content-safety" -> string!
+const OfficeIMO.OfficeLimitOwners.CssMath = "css-math" -> string!
+const OfficeIMO.OfficeLimitOwners.CssSelector = "css-selector" -> string!
+const OfficeIMO.OfficeLimitOwners.CssSyntax = "css-syntax" -> string!
+const OfficeIMO.OfficeLimitOwners.CssTokens = "css-tokens" -> string!
+const OfficeIMO.OfficeLimitOwners.DjVu = "djvu" -> string!
+const OfficeIMO.OfficeLimitOwners.DocBook = "docbook" -> string!
+const OfficeIMO.OfficeLimitOwners.Email = "email" -> string!
+const OfficeIMO.OfficeLimitOwners.EmailStore = "email-store" -> string!
+const OfficeIMO.OfficeLimitOwners.Epub = "epub" -> string!
+const OfficeIMO.OfficeLimitOwners.Excel = "excel" -> string!
+const OfficeIMO.OfficeLimitOwners.Fb2 = "fb2" -> string!
+const OfficeIMO.OfficeLimitOwners.Html = "html" -> string!
+const OfficeIMO.OfficeLimitOwners.HtmlParser = "html-parser" -> string!
+const OfficeIMO.OfficeLimitOwners.HtmlRenderArchive = "html-render-archive" -> string!
+const OfficeIMO.OfficeLimitOwners.HtmlRtf = "html-rtf" -> string!
+const OfficeIMO.OfficeLimitOwners.HtmlWord = "html-word" -> string!
+const OfficeIMO.OfficeLimitOwners.IWork = "iwork" -> string!
+const OfficeIMO.OfficeLimitOwners.ImageExport = "image-export" -> string!
+const OfficeIMO.OfficeLimitOwners.ImageExportBatch = "image-export-batch" -> string!
+const OfficeIMO.OfficeLimitOwners.Jupyter = "jupyter" -> string!
+const OfficeIMO.OfficeLimitOwners.Mhtml = "mhtml" -> string!
+const OfficeIMO.OfficeLimitOwners.Mobi = "mobi" -> string!
+const OfficeIMO.OfficeLimitOwners.Office = "office" -> string!
+const OfficeIMO.OfficeLimitOwners.OfflineAddressBook = "offline-address-book" -> string!
+const OfficeIMO.OfficeLimitOwners.OneNote = "onenote" -> string!
+const OfficeIMO.OfficeLimitOwners.OpenDocument = "opendocument" -> string!
+const OfficeIMO.OfficeLimitOwners.Opml = "opml" -> string!
+const OfficeIMO.OfficeLimitOwners.Output = "output" -> string!
+const OfficeIMO.OfficeLimitOwners.Parquet = "parquet" -> string!
+const OfficeIMO.OfficeLimitOwners.Pdf = "pdf" -> string!
+const OfficeIMO.OfficeLimitOwners.PowerPoint = "powerpoint" -> string!
+const OfficeIMO.OfficeLimitOwners.Project = "project" -> string!
+const OfficeIMO.OfficeLimitOwners.Publisher = "publisher" -> string!
+const OfficeIMO.OfficeLimitOwners.Reader = "reader" -> string!
+const OfficeIMO.OfficeLimitOwners.ReaderAdmission = "reader-admission" -> string!
+const OfficeIMO.OfficeLimitOwners.RtfRead = "rtf-read" -> string!
+const OfficeIMO.OfficeLimitOwners.RtfWrite = "rtf-write" -> string!
+const OfficeIMO.OfficeLimitOwners.ScanProcessing = "scan-processing" -> string!
+const OfficeIMO.OfficeLimitOwners.TextIntegrity = "text-integrity" -> string!
+const OfficeIMO.OfficeLimitOwners.Toml = "toml" -> string!
+const OfficeIMO.OfficeLimitOwners.Visio = "visio" -> string!
+const OfficeIMO.OfficeLimitOwners.Word = "word" -> string!
+const OfficeIMO.OfficeLimitOwners.Xps = "xps" -> string!
+const OfficeIMO.OfficeLimitOwners.Yaml = "yaml" -> string!
 override OfficeIMO.Drawing.OfficeImageExportOptions.CloneCore() -> OfficeIMO.OfficeOutputOptions!
 override OfficeIMO.Drawing.OfficeImageExportOptions.ValidateCore() -> void
-*REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.CancellationToken.get -> System.Threading.CancellationToken
-*REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.CancellationToken.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaximumManagedBytes.get -> long
-*REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaximumManagedBytes.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaximumPixels.get -> long
-*REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaximumPixels.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaximumProfileBytes.get -> int
-*REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaximumProfileBytes.set -> void
-*REMOVED*static OfficeIMO.Drawing.OfficeIccRasterConverter.TryConvertToSrgb(byte[]! deviceSamples, int width, int height, byte[]! profileBytes, OfficeIMO.Drawing.OfficeIccRasterConversionOptions? options, out OfficeIMO.Drawing.OfficeRasterImage? image) -> OfficeIMO.Drawing.OfficeIccRasterConversionStatus
-OfficeIMO.Drawing.OfficeIccRasterConversionOptions.Clone() -> OfficeIMO.Drawing.OfficeIccRasterConversionOptions!
-OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxManagedBytes.get -> long
-OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxManagedBytes.set -> void
-OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxPixels.get -> long
-OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxPixels.set -> void
-OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytes.get -> int
-OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytes.set -> void
-const OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytesCeiling = 4194304 -> int
+override OfficeIMO.Legacy.LegacyImportReport.HasLoss.get -> bool
+override OfficeIMO.OfficeLimitExceededException.Message.get -> string!
+static OfficeIMO.Data.ObjectFlattenerOptions.DefaultMaxCells.get -> long
+static OfficeIMO.Data.ObjectFlattenerOptions.DefaultMaxColumns.get -> int
+static OfficeIMO.Drawing.OfficeChartData.From<T, TCategory>(System.Collections.Generic.IEnumerable<T>! items, System.Func<T, TCategory>! category, params OfficeIMO.OfficeSeries![]! series) -> OfficeIMO.Drawing.OfficeChartData!
+static OfficeIMO.Drawing.OfficeChartData.From<T>(System.Collections.Generic.IEnumerable<T>! items, string! category, params string![]! series) -> OfficeIMO.Drawing.OfficeChartData!
+static OfficeIMO.Drawing.OfficeChartLayout.MaximumDataLabelSeparatorCharacters.get -> int
+static OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytesCeiling.get -> int
 static OfficeIMO.Drawing.OfficeIccRasterConverter.TryConvertToSrgb(byte[]! deviceSamples, int width, int height, byte[]! profileBytes, OfficeIMO.Drawing.OfficeIccRasterConversionOptions? options, out OfficeIMO.Drawing.OfficeRasterImage? image, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeIccRasterConversionStatus
-OfficeIMO.OfficePageSelector.Resolve(System.Collections.Generic.IReadOnlyList<string!>! partNames, int maximumParts) -> System.Collections.Generic.IReadOnlyList<int>!
-*REMOVED*OfficeIMO.Drawing.OfficeInkRenderOptions.MinimumPressureFactor.get -> double
-*REMOVED*OfficeIMO.Drawing.OfficeInkRenderOptions.MinimumPressureFactor.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeInkRenderOptions.UsePressure.get -> bool
-*REMOVED*OfficeIMO.Drawing.OfficeInkRenderOptions.UsePressure.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeMathRenderOptions.UseFontMathMetrics.get -> bool
-*REMOVED*OfficeIMO.Drawing.OfficeMathRenderOptions.UseFontMathMetrics.set -> void
-OfficeIMO.Drawing.OfficeInkRenderOptions.MinPressureFactor.get -> double
-OfficeIMO.Drawing.OfficeInkRenderOptions.MinPressureFactor.set -> void
-OfficeIMO.Drawing.OfficeInkRenderOptions.PressureSensitive.get -> bool
-OfficeIMO.Drawing.OfficeInkRenderOptions.PressureSensitive.set -> void
-OfficeIMO.Drawing.OfficeMathRenderOptions.PreferFontMathMetrics.get -> bool
-OfficeIMO.Drawing.OfficeMathRenderOptions.PreferFontMathMetrics.set -> void
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportPolicy.FailOnLoss.get -> bool
-*REMOVED*OfficeIMO.Drawing.OfficeImageExportPolicy.FailOnLoss.set -> void
-OfficeIMO.OfficeOutputOptions.RejectLocalOutputSettings(string! target) -> void
+static OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxOutputs.get -> int
+static OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxRasterPixels.get -> long
+static OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxTotalRasterPixels.get -> long
+static OfficeIMO.Drawing.OfficeImageExportOptionsExtensions.RenderingProfile<TOptions>(this TOptions! options, OfficeIMO.Drawing.OfficeRenderingProfile! profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> TOptions!
+static OfficeIMO.Drawing.OfficeImageExportQualityExtensions.Quality<T>(this T! options, OfficeIMO.Drawing.OfficeImageExportQuality quality) -> T!
+static OfficeIMO.Drawing.OfficeMathMarkup.DefaultMaximumParseDepth.get -> int
+static OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.DefaultMaximumBytes.get -> long
+static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, params OfficeIMO.OfficeColor[]! colors) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.PathGradient(OfficeIMO.Drawing.OfficeGradientPathShape path, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.Patterned(OfficeIMO.Drawing.OfficePresetPatternType pattern, OfficeIMO.OfficeColor foreground, OfficeIMO.OfficeColor background) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.Picture(byte[]! imageBytes, string? contentType = null) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.Solid(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeShapeFill.implicit operator OfficeIMO.Drawing.OfficeShapeFill!(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumContentSafetyVisualComparisons.get -> int
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumContentSafetyVisualPixels.get -> long
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumElements.get -> int
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumViewportDimension.get -> double
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumViewportPixels.get -> double
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedContentSafetyVisualComparisons.get -> int
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedContentSafetyVisualPixels.get -> long
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedElements.get -> int
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension.get -> double
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedViewportPixels.get -> double
+static OfficeIMO.OfficeHtmlDocumentOptionsFluent.BodyClass(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string! value) -> OfficeIMO.OfficeHtmlDocumentOptions!
+static OfficeIMO.OfficeHtmlDocumentOptionsFluent.DefaultStyles(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, OfficeIMO.OfficeHtmlStyleDelivery value) -> OfficeIMO.OfficeHtmlDocumentOptions!
+static OfficeIMO.OfficeHtmlDocumentOptionsFluent.Language(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string? value) -> OfficeIMO.OfficeHtmlDocumentOptions!
+static OfficeIMO.OfficeHtmlDocumentOptionsFluent.NewLine(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string! value) -> OfficeIMO.OfficeHtmlDocumentOptions!
+static OfficeIMO.OfficeHtmlDocumentOptionsFluent.Shell(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, OfficeIMO.OfficeHtmlShell value) -> OfficeIMO.OfficeHtmlDocumentOptions!
+static OfficeIMO.OfficeHtmlDocumentOptionsFluent.StylesheetHref(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string? value) -> OfficeIMO.OfficeHtmlDocumentOptions!
+static OfficeIMO.OfficeHtmlDocumentOptionsFluent.Title(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string? value) -> OfficeIMO.OfficeHtmlDocumentOptions!
+static OfficeIMO.OfficeHtmlDocumentOptionsFluent.TitleFallback(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string? value) -> OfficeIMO.OfficeHtmlDocumentOptions!
+OfficeIMO.OfficeHiddenDataOptions.QuarantineAttachments.get -> bool
+OfficeIMO.OfficeHiddenDataOptions.QuarantineAttachments.set -> void
+OfficeIMO.OfficeHiddenDataResult.Quarantined.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeQuarantinedAttachment!>!
+OfficeIMO.OfficeQuarantinedAttachment
+OfficeIMO.OfficeQuarantinedAttachment.ContentType.get -> string?
+OfficeIMO.OfficeQuarantinedAttachment.Length.get -> long
+OfficeIMO.OfficeQuarantinedAttachment.Name.get -> string!
+OfficeIMO.OfficeQuarantinedAttachment.ToArray() -> byte[]!
+static OfficeIMO.OfficeImageSourcePolicy.DefaultMaxDataUriBytes.get -> long
+static OfficeIMO.OfficeOutputOptions.DefaultMaxOutputBytes.get -> long

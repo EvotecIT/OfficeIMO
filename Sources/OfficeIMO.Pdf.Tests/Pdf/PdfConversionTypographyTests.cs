@@ -88,6 +88,7 @@ public sealed class PdfConversionTypographyTests {
             PdfOptions = CreatePdfOptions(fontPath)
         };
         options.PdfOptions.ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic();
+        options.PdfOptions.TextFallbacks = PdfCore.PdfTextFallbackFeatures.None;
 
         using var source = OfficeIMO.Markdown.MarkdownDocument.Parse("# Missing Glyph\n\nUnsupported " + unsupportedScalar);
         OfficeConversionException failure = Assert.Throws<OfficeConversionException>(() => source.ToPdf(options));

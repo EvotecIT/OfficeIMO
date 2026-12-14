@@ -119,7 +119,7 @@ internal static partial class ReliabilityReport {
         IReadOnlyList<OperationResult>? operations = result.Worker?.Operations;
         if (operations is null) return false;
         bool passwordRejected = operations.Any(static op => op.Name == Operations.Load && op.Outcome == Outcome.Rejected &&
-            op.ExceptionType is "OfficeIMO.Pdf.PdfInvalidPasswordException" or "OfficeIMO.Pdf.PdfPasswordRequiredException");
+            op.ExceptionType is "OfficeIMO.OfficePasswordException");
         return !passwordRejected && operations.Any(static op => op.Outcome == Outcome.Rejected);
     }
 

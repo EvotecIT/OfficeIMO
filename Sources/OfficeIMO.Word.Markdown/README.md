@@ -28,8 +28,8 @@ using var fromMarkdown = MarkdownDocument.Parse("# Title\n\nBody").ToWord();
 
 ## Insert into a template
 
-Set `Template` (or `TemplatePath`) and a bookmark or content control to insert
-Markdown into an existing document. Headings use the template's own heading
+Call `AddMarkdown` on an open document to insert Markdown at a bookmark or
+content control, or set `TemplatePath` to fill a copy of a template file. Headings use the template's own heading
 styles, including localized ones such as `Titre1` for `heading 1`.
 `PreferDocumentStyles` also formats block quotes with the template's quote
 style, and `DefaultParagraphStyleId` styles paragraphs outside lists.
@@ -44,13 +44,12 @@ using OfficeIMO.Word.Markdown;
 
 using WordDocument template = WordDocument.Load("template.docx");
 var options = new MarkdownWordExportOptions {
-    Template = template,
     BookmarkName = "Body",
     PreferDocumentStyles = true,
     DefaultParagraphStyleId = "Body Text"
 };
 using MarkdownDocument markdown = MarkdownDocument.Parse("# Report\n\nBody\n\n> Quoted", options.CreateReaderOptions());
-markdown.ToWord(options);
+template.AddMarkdown(markdown, options);
 template.Save();
 ```
 
@@ -84,15 +83,15 @@ The factory returns a fresh reader configuration with the Word semantic fences a
 ## What it maps
 
 Markdown-to-Word tables use plain native formatting and keep authored column
-alignment by default. Pass `MarkdownWordExportOptions.Theme` or set
-`ApplyDefaultTheme = true` to add OfficeIMO table decoration and inferred numeric
+alignment by default. Set `MarkdownWordExportOptions.Theme`, for
+example to `MarkdownVisualTheme.Default()`, to add OfficeIMO table decoration and inferred numeric
 alignment.
 
 - Word to Markdown with headings, paragraphs, lists, task items, tables, images, links, code, footnotes, and GitHub-friendly output.
 - Markdown to Word through the typed `OfficeIMO.Markdown` model.
 - Markdown image layout options such as local-image allowance and page-content-width fitting.
 - Selected AST-preserved inline HTML wrappers such as underline, superscript, and subscript into Word run formatting.
-- TeX math from `MathInline`, `MathBlock` and `math` fences (see `MarkdownLoadOptions.Math`) into native, editable Office Math. Inline math stays in its paragraph and display math gets its own centered equation. TeX that the shared math engine cannot read is kept as text and reported through `OnWarning`.
+- TeX math from `MathInline`, `MathBlock` and `math` fences (see `MarkdownLoadOptions.Math`) into native, editable Office Math. Inline math stays in its paragraph and display math gets its own centered equation. TeX that the shared math engine cannot read is kept as text and listed in the conversion report.
 
 ## HTML via Markdown
 
@@ -105,11 +104,11 @@ using OfficeIMO.Word.Markdown;
 using var source = OfficeIMO.Word.WordDocument.Load("report.docx");
 using var markdown = source.ToMarkdown();
 string html = markdown.ToHtml(new MarkdownHtmlExportOptions {
-    Kind = MarkdownHtmlKind.Document,
+    DocumentOutput = { Shell = OfficeHtmlShell.Document },
     Style = MarkdownHtmlStyle.Word
 });
 markdown.SaveAsHtml("report.html", new MarkdownHtmlExportOptions {
-    Kind = MarkdownHtmlKind.Document,
+    DocumentOutput = { Shell = OfficeHtmlShell.Document },
     Style = MarkdownHtmlStyle.GithubAuto
 });
 ```
@@ -122,7 +121,7 @@ For HTML input, add `OfficeIMO.Markdown.Html`, parse with `HtmlConversionDocumen
 - TOC markers: `[TOC]`, `[[TOC]]`, `{:toc}`, and `<!-- TOC -->` are recognized. Markdown -> Word creates a native Word table of contents, and Word -> Markdown exports native TOCs back as `[TOC ...]` markers.
   Parameterized form: `[TOC min=2 max=3 layout=sidebar-right sticky=true scrollspy=true title="On this page"]`.
 - Table cells: inline markdown (code/links/emphasis/images) is supported and `<br>` becomes a real line break in HTML.
-- Native Markdown tables cannot express merged Word cells or cell borders. Word-to-Markdown keeps their text in a flat table and reports the formatting loss through `ToMarkdown(options, out report)`.
+- Native Markdown tables cannot express merged Word cells or cell borders. Word-to-Markdown keeps their text in a flat table and reports the formatting loss in the report passed to `OnReport`.
 - AST-preserved inline HTML wrappers such as `<u>`, `<sub>`, and `<sup>` map to real Word run formatting during Markdown -> Word conversion.
 - Inline tags without a native Word run equivalent degrade intentionally on the Word leg: `<ins>` is treated as underline semantics and `<q>` roundtrips as literal quoted text.
 
@@ -132,26 +131,29 @@ For HTML input, add `OfficeIMO.Markdown.Html`, parse with `HtmlConversionDocumen
 using OfficeIMO.Markdown;
 using OfficeIMO.Word.Markdown;
 var options = new MarkdownWordExportOptions {
-    AllowLocalImages = true,
-    FitImagesToPageContentWidth = true,           // page width minus margins
-    MaxImageWidth = OfficeIMO.OfficeLength.Inches(5), // optional physical cap
-    MaxImageWidthPercentOfContent = 85            // optional percent-based cap
+    ImageSources = { IncludeLocalFiles = true },
+    ImageLayout = {
+        FitMode = WordMarkdownImageFitMode.PageContentWidth, // page width minus margins
+        MaxWidth = OfficeIMO.OfficeLength.Inches(5),         // optional physical cap
+        MaxWidthPercentOfContent = 85                        // optional percent-based cap
+    }
 };
 
 using var doc = MarkdownDocument.Parse("# Report\n\nBody").ToWord(options);
 ```
 
-- Typed contract is available via `MarkdownWordExportOptions.ImageLayout`.
+- `ImageSources` decides which images are read: local files and remote images are off by default, data URI images are on. `AllowedDirectories`, `UrlFilter` and the byte limits narrow it, and `Resolver` supplies remote images instead of a download.
 - `PreferNarrativeSingleLineDefinitions = true` keeps isolated `Label: value` lines as narrative paragraphs while still allowing grouped definition-list blocks.
 - `OnImageLayoutDiagnostic` reports requested, natural, effective-limit, and final dimensions as nullable `OfficeLength` values. Natural image pixels are interpreted at 96 DPI; use `ToPixels()` for that projection or `ToPoints()` for points.
 
 ## Word -> Markdown layout and visual fallback options
 
 ```csharp
-using OfficeIMO.Markdown;
+using OfficeIMO;
+using OfficeIMO.Word.Markdown;
 var options = new WordMarkdownExportOptions {
     PageBreakMode = WordMarkdownPageBreakMode.SemanticBlock,
-    UnsupportedContentMode = WordMarkdownUnsupportedContentMode.Placeholder,
+    UnsupportedContent = OfficeUnsupportedContentMode.Keep,
     VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgFile
 };
 
@@ -159,10 +161,12 @@ doc.SaveAsMarkdown("report.md", options);
 ```
 
 - `PageBreakMode.SemanticBlock` writes page breaks as fenced semantic blocks so Markdown -> Word can restore real Word page breaks.
-- Set `IncludeHeadersAndFootersAsSemanticBlocks = true` to export running content as semantic Markdown blocks. Omitted running content and explicit page breaks remain visible as omission diagnostics, including when the selected policy suppresses warning text. Native Word table-of-contents fields use semantic markers where supported.
+- Set `IncludeHeadersAndFootersAsSemanticBlocks = true` to export running content as semantic Markdown blocks. Omitted running content and explicit page breaks remain visible as omission diagnostics. Native Word table-of-contents fields use semantic markers where supported.
+- `ImageExportMode.Auto`, the default, writes images as files beside a Markdown file saved to a path and embeds them everywhere else. `Embedded` and `Files` choose one for every call.
+- `UnsupportedContent = OfficeUnsupportedContentMode.Keep` writes a paragraph that names content Markdown cannot express. The default leaves it out; the report lists it either way.
 - `VisualFallbackMode.SvgDataUri` embeds supported Word chart snapshots directly in Markdown as SVG images.
-- `VisualFallbackMode.SvgFile` writes supported chart snapshots into a sidecar `*.assets` directory next to the Markdown file and links to those files. File images and SVG sidecars are staged until loss acceptance; `FailOnLoss` leaves existing Markdown and assets unchanged when the report is rejected.
-- Chart SVG fallbacks use the shared Word chart projection. They preserve supported cached values, numeric X coordinates, bubble sizes, category combinations and secondary-axis assignments, dimensions, native plotting order, series and point styles, radial geometry, basic label content, surfaces, axes, and resolved fonts. Secondary scales are automatic; unsupported native settings remain semantic placeholders when `UnsupportedContentMode.Placeholder` is enabled.
+- `VisualFallbackMode.SvgFile` writes supported chart snapshots into a sidecar `*.assets` directory next to the Markdown file and links to those files. File images and SVG sidecars are staged until loss acceptance; `LossPolicy = OfficeLossPolicy.Fail` leaves existing Markdown and assets unchanged when the report is rejected.
+- Chart SVG fallbacks use the shared Word chart projection. They preserve supported cached values, numeric X coordinates, bubble sizes, category combinations and secondary-axis assignments, dimensions, native plotting order, series and point styles, radial geometry, basic label content, surfaces, axes, and resolved fonts. Secondary scales are automatic; unsupported native settings remain semantic placeholders when `UnsupportedContent` is `Keep`.
 
 ## Explicit IntelligenceX transcript contract
 

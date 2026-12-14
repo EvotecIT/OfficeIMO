@@ -47,15 +47,15 @@ public class RtfContinuousRunningStoryTests {
         RtfDocument source = CreateDocument(out RtfSection first);
         source.Settings.DefaultFont(source.AddFont("Arial"));
         int headerFont = source.AddFont("Courier New");
-        first.AddParagraph("FIRSTBODY").Runs[0].FontSize = 10;
+        first.AddParagraph("FIRSTBODY").Runs[0].FontSize = OfficeLength.Points(10);
         RtfSection changed = source.AddSection(RtfSectionBreakKind.Continuous);
         RtfRun header = changed.AddHeader().AddParagraph().AddText("COURIERHEADER");
         header.FontId = headerFont;
-        header.FontSize = 14;
-        changed.AddParagraph("BEFOREBREAK").Runs[0].FontSize = 10;
+        header.FontSize = OfficeLength.Points(14);
+        changed.AddParagraph("BEFOREBREAK").Runs[0].FontSize = OfficeLength.Points(10);
         RtfParagraph following = changed.AddParagraph("FOLLOWINGPAGE");
         following.PageBreakBefore = true;
-        following.Runs[0].FontSize = 10;
+        following.Runs[0].FontSize = OfficeLength.Points(10);
 
         Converted converted = Convert(source, "rtf-continuous-source-only-font");
 
@@ -370,8 +370,7 @@ public class RtfContinuousRunningStoryTests {
             RtfParagraph paragraph = section.AddParagraph(text);
             paragraph.SpaceBeforeTwips = 0;
             paragraph.SpaceAfterTwips = 0;
-            paragraph.LineSpacingTwips = 240;
-            paragraph.LineSpacingMultiple = true;
+            paragraph.LineSpacing = RtfLineSpacing.Multiple(1);
             return paragraph;
         }
 
@@ -456,8 +455,7 @@ public class RtfContinuousRunningStoryTests {
             RtfParagraph paragraph = section.AddParagraph(text);
             paragraph.SpaceBeforeTwips = 0;
             paragraph.SpaceAfterTwips = 0;
-            paragraph.LineSpacingTwips = 240;
-            paragraph.LineSpacingMultiple = true;
+            paragraph.LineSpacing = RtfLineSpacing.Multiple(1);
             return paragraph;
         }
         static double Baseline(UglyToad.PdfPig.PdfDocument pdf, string marker) =>
@@ -467,8 +465,8 @@ public class RtfContinuousRunningStoryTests {
 
     private static RtfDocument CreateDocument(out RtfSection first) {
         RtfDocument source = RtfDocument.Create();
-        source.PageSetup.PaperSize(4800, 6400);
-        source.PageSetup.Margins(leftTwips: 480, rightTwips: 480, topTwips: 640, bottomTwips: 640);
+        source.PageSetup.PaperSize(OfficeLength.Points(240), OfficeLength.Points(320));
+        source.PageSetup.Margins(left: OfficeLength.Points(24), right: OfficeLength.Points(24), top: OfficeLength.Points(32), bottom: OfficeLength.Points(32));
         source.PageSetup.HeaderDistanceTwips = 360;
         source.PageSetup.FooterDistanceTwips = 360;
         first = source.AddSection();

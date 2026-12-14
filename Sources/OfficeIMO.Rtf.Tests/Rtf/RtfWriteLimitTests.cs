@@ -10,11 +10,11 @@ public sealed class RtfWriteLimitTests {
         document.AddParagraph(new string('x', 5000));
         byte[] complete = document.ToBytes();
 
-        Assert.Equal(complete, document.ToBytes(new RtfSaveOptions { MaximumCharacters = complete.Length }, null, CancellationToken.None));
-        var error = Assert.Throws<RtfWriteLimitException>(() =>
-            document.ToBytes(new RtfSaveOptions { MaximumCharacters = 1000 }, null, CancellationToken.None));
+        Assert.Equal(complete, document.ToBytes(new RtfSaveOptions { MaxCharacters = complete.Length }, CancellationToken.None));
+        var error = Assert.Throws<OfficeLimitExceededException>(() =>
+            document.ToBytes(new RtfSaveOptions { MaxCharacters = 1000 }, CancellationToken.None));
         Assert.Equal(1000, error.Limit);
-        Assert.Throws<RtfWriteLimitException>(() => document.ToRtf(new RtfSaveOptions { MaximumCharacters = 1000 }));
-        Assert.ThrowsAny<OperationCanceledException>(() => document.ToBytes(null, null, new CancellationToken(true)));
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToRtf(new RtfSaveOptions { MaxCharacters = 1000 }));
+        Assert.ThrowsAny<OperationCanceledException>(() => document.ToBytes(null, new CancellationToken(true)));
     }
 }

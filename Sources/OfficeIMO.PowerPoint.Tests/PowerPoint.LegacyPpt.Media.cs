@@ -1,8 +1,8 @@
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using Xunit;
 using P = DocumentFormat.OpenXml.Presentation;
@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
                     writable: false);
                 slide.TransitionSound(transitionSound, "Native WAV");
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -106,12 +106,12 @@ namespace OfficeIMO.Tests {
                     writable: false);
                 media.UpdateData(updated);
 
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.False(preflight.CanWrite);
                 Assert.Contains(preflight.Findings, finding =>
                     finding.Code == "ppt-write-import-loss");
-                Assert.Throws<NotSupportedException>(() =>
+                Assert.Throws<OfficeConversionException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 Assert.Equal(replacement, media.GetData());
             }
@@ -119,12 +119,12 @@ namespace OfficeIMO.Tests {
 
         [Theory]
         [InlineData(true, "video/mp4", ".mp4",
-            LegacyPptFeature.EmbeddedVideo)]
+            PptFeature.EmbeddedVideo)]
         [InlineData(false, "audio/mpeg", ".mp3",
-            LegacyPptFeature.Media)]
+            PptFeature.Media)]
         public void NonRepresentableEmbeddedMedia_IsExplicitlyBlocked(
             bool video, string contentType, string extension,
-            LegacyPptFeature expectedFeature) {
+            PptFeature expectedFeature) {
             using PowerPointDocument source =
                 PowerPointDocument.Create();
             PowerPointSlide slide = source.AddSlide(
@@ -137,14 +137,14 @@ namespace OfficeIMO.Tests {
                 slide.AddAudio(data, contentType, extension);
             }
 
-            LegacyPptWritePreflightReport preflight = source
+            PptWritePreflightReport preflight = source
                 .AnalyzeLegacyPptWrite();
             Assert.False(preflight.CanWrite);
-            LegacyPptWriteFinding finding = Assert.Single(
+            PptWriteFinding finding = Assert.Single(
                 preflight.Findings, item =>
                     item.Code == "ppt-write-media");
             Assert.Equal(expectedFeature, finding.Feature);
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 
@@ -161,12 +161,12 @@ namespace OfficeIMO.Tests {
             Assert.Single(timing.Descendants<P.CommonMediaNode>()).Volume = 70000;
             PowerPointPackageFixture.SetSlideChild(slide, "timing", timing);
 
-            LegacyPptWritePreflightReport preflight = source
+            PptWritePreflightReport preflight = source
                 .AnalyzeLegacyPptWrite();
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, finding =>
                 finding.Code == "ppt-write-media"
-                && finding.Feature == LegacyPptFeature.Media);
+                && finding.Feature == PptFeature.Media);
         }
 
         [Fact]
@@ -287,7 +287,7 @@ namespace OfficeIMO.Tests {
                 text.Text = "Edited companion";
                 media.Left+= OfficeIMO.OfficeLength.Emus(15875L);
 
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -373,12 +373,12 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeFeatureSupportLevel.Preserved,
                 finding.SupportLevel);
             Assert.Equal(1, finding.Count);
-            LegacyPptWritePreflightReport preflight = projected
+            PptWritePreflightReport preflight = projected
                 .AnalyzeLegacyPptWrite();
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, item =>
                 item.Code == "ppt-write-preserved-external-media");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             Assert.Equal(sourceBytes, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                     LossPolicy = OfficeLossPolicy.Report
@@ -445,26 +445,26 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void CapabilityContract_SeparatesEmbeddedAndLinkedMedia() {
-            LegacyPptCapability embedded = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.Media);
-            LegacyPptCapability linked = LegacyPptCapabilityCatalog.Get(
-                LegacyPptFeature.LinkedMedia);
+            PptCapability embedded = PptCapabilityCatalog.Get(
+                PptFeature.Media);
+            PptCapability linked = PptCapabilityCatalog.Get(
+                PptFeature.LinkedMedia);
 
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 embedded.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 embedded.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 embedded.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Native,
+            Assert.Equal(PptCapabilityState.Native,
                 embedded.PptxToBinary);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 linked.ImportToEditableModel);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 linked.NewBinaryWrite);
-            Assert.Equal(LegacyPptCapabilityState.Preserved,
+            Assert.Equal(PptCapabilityState.Preserved,
                 linked.BinaryRoundTrip);
-            Assert.Equal(LegacyPptCapabilityState.Blocked,
+            Assert.Equal(PptCapabilityState.Blocked,
                 linked.PptxToBinary);
         }
 

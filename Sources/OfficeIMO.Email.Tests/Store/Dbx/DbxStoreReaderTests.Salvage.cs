@@ -83,7 +83,7 @@ public sealed partial class DbxStoreReaderTests {
     [Fact]
     public void RecoversEveryMessageWhenOnlyTheDbxIndexIsDamaged() {
         using var input = new FileStream(DamagedFixture("Inbox-no-index.dbx"), FileMode.Open, FileAccess.Read);
-        Assert.Throws<InvalidDataException>(() => EmailStoreSession.Open(input, "Inbox.dbx"));
+        Assert.Equal(OfficeLimitOwners.EmailStore, Assert.Throws<OfficeInvalidFileException>(() => EmailStoreSession.Open(input, "Inbox.dbx")).Owner);
 
         WithDestination(destination => {
             input.Position = 11;

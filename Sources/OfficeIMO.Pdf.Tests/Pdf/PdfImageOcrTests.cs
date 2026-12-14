@@ -183,7 +183,7 @@ public sealed class PdfImageOcrTests {
         int calls = 0;
         var engine = new DelegateOcrEngine("not-called", (_, _) => { calls++; return Task.FromResult(new OcrResult()); });
         var source = new PdfImageDocumentSource(png);
-        await Assert.ThrowsAsync<PdfReadLimitException>(() => source.ReadWithOcrAsync(engine,
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => source.ReadWithOcrAsync(engine,
             new PdfOcrMergeOptions { MaxRenderedBytesPerPage = png.Length - 1 }));
         await Assert.ThrowsAsync<NotSupportedException>(() => source.ReadWithOcrAsync(engine,
             new PdfOcrMergeOptions { MaxPixelsPerPage = 99 }));

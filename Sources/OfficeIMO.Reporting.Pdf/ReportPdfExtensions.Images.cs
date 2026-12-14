@@ -28,6 +28,7 @@ public static partial class ReportPdfExtensions {
 
     /// <summary>Saves one image per page in a folder, which is created when missing.</summary>
     /// <returns>The folder, the number of images and every difference from the report's layout.</returns>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static OfficeConversionReport SaveAsImages(this ReportDocument report, string folderPath, ReportData? data = null,
         ReportImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(report);
@@ -38,10 +39,11 @@ public static partial class ReportPdfExtensions {
         var saved = RenderPages(result, effective, (pdf, pdfOptions) => pdf.SaveAsImages(folderPath, pdfOptions, cancellationToken),
             out var fitted, cancellationToken);
         return new OfficeConversionReport("Report", effective.Format.ToString().ToUpperInvariant(), Path.GetFullPath(folderPath), saved.ItemsWritten,
-            timer.Elapsed, ReportExporter.Merge(result, ReportOutputs.Images, fitted.Concat(saved.Diagnostics)));
+            timer.Elapsed, ReportExporter.Merge(result, ReportOutputs.Images, fitted.Concat(saved.Diagnostics))).WithOutputFiles(saved.OutputFiles);
     }
 
     /// <summary>Asynchronously saves one image per page in a folder, which is created when missing.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static Task<OfficeConversionReport> SaveAsImagesAsync(this ReportDocument report, string folderPath, ReportData? data = null,
         ReportImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         Task.Run(() => report.SaveAsImages(folderPath, data, options, cancellationToken), cancellationToken);

@@ -1,6 +1,7 @@
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
@@ -285,7 +286,7 @@ namespace OfficeIMO.Tests {
             child.Rotation = 18D;
             child.VerticalFlip = true;
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
             LegacyPptDocument saved = LegacyPptDocument.Load(
@@ -393,7 +394,7 @@ namespace OfficeIMO.Tests {
 
             shape.Rotation = 42D;
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
             LegacyPptDocument saved = LegacyPptDocument.Load(
@@ -468,7 +469,7 @@ namespace OfficeIMO.Tests {
             start.SetUInt32Attribute("idx", 0U);
             connector.OwnerPartRef.MarkEdited();
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, finding => finding.Code == "ppt-write-import-loss");
         }
@@ -545,7 +546,7 @@ namespace OfficeIMO.Tests {
             markup.ShapeProperties!.GetFirstChild<A.EffectList>()!.GetFirstChild<A.OuterShadow>()!.RotateWithShape = true;
             PowerPointPackageFixture.WriteShapeMarkup(shape, markup);
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, finding => finding.Code == "ppt-write-import-loss");
         }
@@ -584,7 +585,7 @@ namespace OfficeIMO.Tests {
             adjustment.Formula = "val 25000";
             PowerPointPackageFixture.WriteShapeMarkup(shape, element);
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
             LegacyPptDocument original = LegacyPptDocument.Load(

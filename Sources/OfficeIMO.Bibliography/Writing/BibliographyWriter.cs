@@ -3,12 +3,12 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Bibliography;
 
 internal static class BibliographyWriter {
-    internal static BibliographyWriteResult Write(BibliographyDocument document, BibliographyWriteOptions? options, CancellationToken cancellationToken) {
+    internal static BibliographyWriteResult Write(BibliographyDocument document, BibliographySaveOptions? options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(document);
-        options = BibliographyWriteOptions.Snapshot(options);
+        options = BibliographySaveOptions.Snapshot(options);
         cancellationToken.ThrowIfCancellationRequested();
         BibliographyFormat format = options.Format ?? document.SourceFormat;
-        var report = new BibliographyConversionReport();
+        var report = new BibliographyConversionReport(document.SourceFormat, format, document.Items.Count);
 
         if (options.Mode == BibliographyWriterMode.Preserve && format == document.SourceFormat && !document.IsModifiedWithCancellation(cancellationToken) && document.OriginalText != null) {
             Encoding preservedEncoding = document.OriginalBytes == null ? ResolvePreservedEncoding(document.OriginalText, format, options.Encoding, cancellationToken) : options.Encoding;

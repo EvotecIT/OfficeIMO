@@ -68,15 +68,15 @@ internal static class NativeDomBridge {
             foreach (INode child in current.Native.ChildNodes) {
                 cancellationToken.ThrowIfCancellationRequested();
                 int depth = current.Depth + (child is IElement ? 1 : 0);
-                if (options?.MaxNodes is int maxNodes && ++nodes > maxNodes) throw new HtmlParseLimitException(nameof(options.MaxNodes), nodes, maxNodes);
-                if (options?.MaxDepth is int maxDepth && child is IElement && depth > maxDepth) throw new HtmlParseLimitException(nameof(options.MaxDepth), depth, maxDepth);
+                if (options?.MaxNodes is int maxNodes && ++nodes > maxNodes) throw HtmlParseLimit.Exceeded(nameof(options.MaxNodes), nodes, maxNodes);
+                if (options?.MaxDepth is int maxDepth && child is IElement && depth > maxDepth) throw HtmlParseLimit.Exceeded(nameof(options.MaxDepth), depth, maxDepth);
                 HtmlNode converted = ImportNode(child, owned, cancellationToken);
                 current.Owned.AppendChild(converted);
                 state.Add(child, converted);
                 pending.Push((child, converted, depth));
             }
             if (current.Native is IHtmlTemplateElement template && current.Owned is HtmlElement element) {
-                if (options?.MaxNodes is int maxNodes && ++nodes > maxNodes) throw new HtmlParseLimitException(nameof(options.MaxNodes), nodes, maxNodes);
+                if (options?.MaxNodes is int maxNodes && ++nodes > maxNodes) throw HtmlParseLimit.Exceeded(nameof(options.MaxNodes), nodes, maxNodes);
                 HtmlNode content = owned.GetOrCreateTemplateContent(element);
                 state.Add(template.Content, content);
                 pending.Push((template.Content, content, current.Depth));
@@ -135,9 +135,9 @@ internal static class NativeDomBridge {
     private static void RecordImportedNode(HtmlParseOptions? options, ref int nodes, int depth, bool isElement) {
         nodes++;
         if (options?.MaxNodes is int maxNodes && nodes > maxNodes)
-            throw new HtmlParseLimitException(nameof(options.MaxNodes), nodes, maxNodes);
+            throw HtmlParseLimit.Exceeded(nameof(options.MaxNodes), nodes, maxNodes);
         if (isElement && options?.MaxDepth is int maxDepth && depth > maxDepth)
-            throw new HtmlParseLimitException(nameof(options.MaxDepth), depth, maxDepth);
+            throw HtmlParseLimit.Exceeded(nameof(options.MaxDepth), depth, maxDepth);
     }
 
     private sealed class CallbackState {

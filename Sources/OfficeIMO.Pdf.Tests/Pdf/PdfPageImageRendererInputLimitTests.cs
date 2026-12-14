@@ -16,9 +16,9 @@ public class PdfPageImageRendererInputLimitTests {
         foreach (Action<Stream> route in routes) {
             using var input = CreateOversizedStream();
 
-            PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => route(input));
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => route(input));
 
-            Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
             Assert.Equal(3, input.Position);
             Assert.False(input.WasRead);
         }
@@ -32,18 +32,18 @@ public class PdfPageImageRendererInputLimitTests {
         byte[] bytes = new byte[4096];
 
         using (var input = new ChunkedNonSeekableStream(bytes, 256)) {
-            PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
                 PdfPageImageRenderer.RenderPage(input, 1, options));
-            Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
             Assert.InRange(input.BytesRead, 1025, 1280);
         }
 
         string path = Path.Combine(Path.GetTempPath(), "officeimo-page-render-limit-" + Guid.NewGuid().ToString("N") + ".pdf");
         try {
             File.WriteAllBytes(path, bytes);
-            PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
                 PdfPageImageRenderer.RenderPage(path, 1, options));
-            Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }

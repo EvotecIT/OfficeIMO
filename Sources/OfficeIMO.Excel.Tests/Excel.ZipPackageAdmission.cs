@@ -14,7 +14,7 @@ public sealed class ExcelZipPackageAdmissionTests {
     public void EncryptedZipEntriesAreRejectedAsUnreadableWorkbook(string entryPoint) {
         byte[] package = SetEncryptionFlag(CreateWorkbook());
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => Open(entryPoint, package));
+        NotSupportedException exception = Assert.Throws<NotSupportedException>(() => Open(entryPoint, package));
 
         Assert.Contains("encrypted entries", exception.Message, StringComparison.Ordinal);
     }
@@ -40,9 +40,9 @@ public sealed class ExcelZipPackageAdmissionTests {
         BitConverter.GetBytes((ushort)1).CopyTo(package, endRecord + 10);
         BitConverter.GetBytes(uint.MaxValue).CopyTo(package, endRecord + 16);
 
-        OfficePackageSecurityException exception = Assert.Throws<OfficePackageSecurityException>(() => Open(entryPoint, package));
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => Open(entryPoint, package));
 
-        Assert.Equal(OfficePackageSecurityRule.MalformedPackage, exception.Rule);
+        Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
     }
 
     private static int LastIndexOfSignature(byte[] bytes, uint signature) {

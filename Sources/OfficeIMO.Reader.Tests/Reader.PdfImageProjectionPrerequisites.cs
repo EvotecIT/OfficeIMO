@@ -25,8 +25,8 @@ public sealed class ReaderPdfImageProjectionPrerequisitesTests {
         Assert.Contains(result.Metadata, entry => entry.Category == "pdf.page-outcome" && entry.Value == "Read");
         Assert.Contains(result.Metadata, entry => entry.Category == "pdf.form" && entry.Name == "SourceWidgetCount" && entry.Value == "1");
         Assert.Contains(result.Metadata, entry => entry.Category == "pdf.source.form-widget" && entry.Value == "Entry");
-        ReaderAdmissionLimitException error = Assert.Throws<ReaderAdmissionLimitException>(() => reader.ReadDocument(bytes, "full.pdf", new ReaderOptions { Inspection = new ReaderInspectionOptions() }));
-        Assert.IsType<PdfReadLimitException>(error.InnerException);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(bytes, "full.pdf", new ReaderOptions { Inspection = new ReaderInspectionOptions() }));
+        Assert.IsType<OfficeLimitExceededException>(error.InnerException);
         OfficeDocumentReadResult full = new OfficeDocumentReaderBuilder().AddPdfHandler().Build().ReadDocument(bytes, "full.pdf");
         Assert.NotNull(full.Markdown); Assert.NotEmpty(full.Assets); Assert.NotEmpty(full.Forms);
         OfficeDocumentReadResult documentChunks = new OfficeDocumentReaderBuilder().AddPdfHandler(new ReaderPdfOptions { ChunkByPage = false })
@@ -45,7 +45,7 @@ public sealed class ReaderPdfImageProjectionPrerequisitesTests {
         Assert.Null(result.Markdown); Assert.NotEmpty(result.Chunks); Assert.Empty(result.Assets); Assert.Empty(result.Visuals); Assert.Empty(result.OcrCandidates);
         Assert.All(result.Chunks, chunk => Assert.Null(chunk.Markdown));
         Assert.Contains(result.Metadata, entry => entry.Category == "image.resolution");
-        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(bytes, "photo.png",
+        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(bytes, "photo.png",
             new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxAssets = 0 } }));
         Assert.NotEmpty(reader.ReadDocument(bytes, "photo.png").Assets);
     }

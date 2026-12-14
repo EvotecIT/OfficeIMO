@@ -9,9 +9,9 @@ internal sealed class OfficeConversionExecutor : IOfficeConversionExecutor {
         options.RouteId = request.ConversionRouteId;
         options.OutputProfile = request.OutputProfile;
         options.FileConflict = request.FileConflict;
-        options.MaximumInputBytes = request.Limits.MaximumInputBytes;
-        options.MaximumOutputBytes = request.Limits.MaximumOutputBytes;
-        options.MaximumXmlCharactersInPart = request.Limits.MaximumXmlCharactersInPart;
+        options.MaxInputBytes = request.Limits.MaximumInputBytes;
+        options.MaxOutputBytes = request.Limits.MaximumOutputBytes;
+        options.MaxXmlCharactersInPart = request.Limits.MaximumXmlCharactersInPart;
         options.PublicationGuard = request.PublicationGuard;
         try {
             OfficeConversionReport report = await OfficeConverter.ConvertFileAsync(request.InputPath,

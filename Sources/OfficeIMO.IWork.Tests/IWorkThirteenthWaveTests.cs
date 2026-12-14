@@ -12,7 +12,8 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 5 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadKeynote());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadKeynote());
+        Assert.Equal("MaxProjectedTextCharacters", exception.LimitName);
 
         Assert.Contains("character count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -25,7 +26,8 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 5 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadNumbers());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+        Assert.Equal("MaxProjectedTextCharacters", exception.LimitName);
 
         Assert.Contains("character count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -37,7 +39,8 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 1 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadPages());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
+        Assert.Equal("MaxProjectedTextCharacters", exception.LimitName);
 
         Assert.Contains("character count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -49,7 +52,8 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProjectedTextItems = 3 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadPages());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
+        Assert.Equal("MaxProjectedTextItems", exception.LimitName);
 
         Assert.Contains("text item count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }

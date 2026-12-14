@@ -33,15 +33,15 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
         document.Attachments.Add(CreateInlineAttachment("first", long.MaxValue));
         document.Attachments.Add(CreateInlineAttachment("second", 1));
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             EmailBodyProjection.Create(document, new EmailBodyProjectionOptions {
                 MaxResourceBytes = long.MaxValue,
                 MaxTotalResourceBytes = long.MaxValue
             }));
 
         Assert.Equal("EmailBodyProjectionOptions.MaxTotalResourceBytes", exception.LimitName);
-        Assert.Equal(long.MaxValue, exception.ActualValue);
-        Assert.Equal(long.MaxValue, exception.MaximumValue);
+        Assert.Equal(long.MaxValue, exception.Actual);
+        Assert.Equal(long.MaxValue, exception.Limit);
     }
 
     [Fact]

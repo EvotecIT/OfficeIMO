@@ -7,8 +7,8 @@ public sealed partial class ArchiveReader {
     /// compressed TAR included, is first staged in private storage (memory up to 8 MiB, then a temporary file) within
     /// <see cref="ArchiveReaderOptions.MaxInputBytes"/>, then enumerated through <see cref="Open(Stream, ArchiveReaderOptions?, CancellationToken)"/>.
     /// The stream stays open. Sparse TAR members are refused on the streaming path.</summary>
-    /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
-    /// <exception cref="ArchiveCorruptionException">The input is malformed or inconsistent.</exception>
+    /// <exception cref="OfficeLimitExceededException">A configured or fixed managed admission ceiling is exhausted.</exception>
+    /// <exception cref="OfficeInvalidFileException">The input is malformed or inconsistent.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported container or metadata profile.</exception>
     public static IEnumerable<ArchiveStreamEntry> Enumerate(Stream source, ArchiveReaderOptions? options = null,
         CancellationToken cancellationToken = default) {

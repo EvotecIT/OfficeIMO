@@ -21,7 +21,7 @@ public sealed class NewOfficeMarkdownCommand : OfficeNewLifecycleCmdlet<Markdown
     public SwitchParameter Force { get; set; }
     /// <summary>Native Markdown save settings or a hashtable, used when publishing a block.</summary>
     [Parameter(ParameterSetName = "Content"), OfficeOptionsTransformation(typeof(MarkdownSaveOptions)), ValidateNotNull]
-    public MarkdownSaveOptions? WriteOptions { get; set; }
+    public MarkdownSaveOptions? SaveOptions { get; set; }
     /// <summary>Writer profile used when publishing a block.</summary>
     [Parameter(ParameterSetName = "Content")]
     public OfficeMarkdownWriteProfile? WriteProfile { get; set; }
@@ -42,7 +42,7 @@ public sealed class NewOfficeMarkdownCommand : OfficeNewLifecycleCmdlet<Markdown
         if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         RunDocument(Path, isNew: true, Force.IsPresent,
             path => path == null ? MarkdownDocument.Create() : MarkdownDocument.Create(path),
-            (document, path, _) => { document.Save(path, options); return null; });
+            (document, path, _) => document.Save(path, options), saveOptions: options);
     }
     /// <inheritdoc />
     protected override void InvokeContent(MarkdownDocument document) {

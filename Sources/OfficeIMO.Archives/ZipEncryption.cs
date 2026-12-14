@@ -98,7 +98,7 @@ internal static partial class ZipEncryption {
     internal static ZipMemberScheme Describe(OfficeArchiveSafety.ZipCentralDirectoryRecord record, bool allowReadOnlyMethods) {
         ArchiveInspectionDiagnostic? problem = Inspect(record, out ZipMemberScheme scheme, allowReadOnlyMethods);
         if (problem == null) return scheme;
-        if (problem.Code == "ZIP_AES_EXTRA" || problem.Code == "ZIP_ENCRYPTED_SIZE") throw new ArchiveCorruptionException(problem.Message);
+        if (problem.Code == "ZIP_AES_EXTRA" || problem.Code == "ZIP_ENCRYPTED_SIZE") throw ArchiveCorruption.Create(problem.Message);
         throw new NotSupportedException(problem.Message);
     }
 
@@ -117,7 +117,7 @@ internal static partial class ZipEncryption {
         if (scheme.Cipher == ZipCipher.WinZipAes
             && (!TryReadAesExtra(localExtra, out int version, out int strength, out ushort method)
                 || version != (scheme.ChecksCrc ? 1 : 2) || 8 * (strength + 1) != scheme.KeyLength || method != scheme.Method))
-            throw new ArchiveCorruptionException("The local WinZip AES extra field is missing or disagrees with the central directory.");
+            throw ArchiveCorruption.Create("The local WinZip AES extra field is missing or disagrees with the central directory.");
         return payload;
     }
 
@@ -131,7 +131,7 @@ internal static partial class ZipEncryption {
             return OpenPlaintext(window, scheme, record.UncompressedSize, token);
         }
         if (password == null)
-            throw new ArchivePasswordException(name, false, $"ZIP member '{name}' is encrypted; supply Password to read it.");
+            throw new OfficePasswordException(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Required, $"ZIP member '{name}' is encrypted; supply Password to read it.", item: name);
         long payload = ValidatePayload(source, record, scheme, out _);
         byte[] secret = Encoding.UTF8.GetBytes(password);
         return scheme.Cipher == ZipCipher.ZipCrypto
@@ -150,7 +150,7 @@ internal static partial class ZipEncryption {
         // modification time instead, so either is accepted there. One byte is all the format offers.
         byte check = header[ZipCryptoHeaderLength - 1];
         bool matches = check == (byte)(record.Crc32 >> 24) || (record.Flags & 8) != 0 && check == (byte)(record.DosTime >> 8);
-        if (!matches) throw new ArchivePasswordException(name, true, $"The password does not open ZIP member '{name}'.");
+        if (!matches) throw new OfficePasswordException(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Incorrect, $"The password does not open ZIP member '{name}'.", item: name);
         long start = payload + ZipCryptoHeaderLength, length = record.CompressedSize - ZipCryptoHeaderLength;
         var decrypted = new ZipCryptoStream(new SeekableReadWindowStream(source, start, length, cancellationToken: token), keys);
         return OpenPlaintext(decrypted, scheme, record.UncompressedSize, token);
@@ -168,7 +168,7 @@ internal static partial class ZipEncryption {
         Buffer.BlockCopy(prefix, 0, salt, 0, saltLength);
         byte[] derived = DeriveKeys(password, salt, 2 * scheme.KeyLength + AesVerifierLength);
         if (derived[2 * scheme.KeyLength] != prefix[saltLength] || derived[2 * scheme.KeyLength + 1] != prefix[saltLength + 1])
-            throw new ArchivePasswordException(name, true, $"The password does not open ZIP member '{name}'.");
+            throw new OfficePasswordException(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Incorrect, $"The password does not open ZIP member '{name}'.", item: name);
         var key = new byte[scheme.KeyLength];
         var macKey = new byte[scheme.KeyLength];
         Buffer.BlockCopy(derived, 0, key, 0, key.Length);
@@ -191,12 +191,12 @@ internal static partial class ZipEncryption {
                         ciphertext.Write(buffer, 0, read);
                     }
                 }
-                if (ciphertext.Length != length) throw new ArchiveCorruptionException("The encrypted ZIP member is truncated.");
+                if (ciphertext.Length != length) throw ArchiveCorruption.Create("The encrypted ZIP member is truncated.");
                 hmac.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
                 byte[] expected = hmac.Hash!;
                 int difference = 0;
                 for (int index = 0; index < AesMacLength; index++) difference |= expected[index] ^ mac[index];
-                if (difference != 0) throw new ArchiveCorruptionException("ZIP", macOffset, $"the WinZip AES authentication code of '{name}'");
+                if (difference != 0) throw ArchiveCorruption.Create("ZIP", macOffset, $"the WinZip AES authentication code of '{name}'");
             }
             ciphertext.Position = 0;
             decrypted = new WinZipAesCtrStream(ciphertext, key);
@@ -255,7 +255,7 @@ internal static partial class ZipEncryption {
     private static void ReadExactly(Stream stream, byte[] buffer) {
         for (int offset = 0; offset < buffer.Length;) {
             int read = stream.Read(buffer, offset, buffer.Length - offset);
-            if (read == 0) throw new ArchiveCorruptionException("The encrypted ZIP member is truncated.");
+            if (read == 0) throw ArchiveCorruption.Create("The encrypted ZIP member is truncated.");
             offset += read;
         }
     }

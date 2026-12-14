@@ -1,6 +1,7 @@
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
@@ -34,7 +35,7 @@ namespace OfficeIMO.Tests {
                         A.TextAutoNumberSchemeValues
                             .RomanUpperCharacterPeriod, 9)));
 
-                LegacyPptWritePreflightReport preflight = presentation
+                PptWritePreflightReport preflight = presentation
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -157,7 +158,7 @@ namespace OfficeIMO.Tests {
                         }));
 
                 WriteBodyStyle(masterPart, bodyStyle);
-                LegacyPptWritePreflightReport preflight = presentation
+                PptWritePreflightReport preflight = presentation
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -235,7 +236,7 @@ namespace OfficeIMO.Tests {
                 levels[1].Append(new A.NoBullet());
                 WriteBodyStyle(masterPart, bodyStyle);
 
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -311,7 +312,7 @@ namespace OfficeIMO.Tests {
                     })));
 
                 WriteBodyStyle(masterPart, body);
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -394,7 +395,7 @@ namespace OfficeIMO.Tests {
                         StartAt = 7
                     });
                 PowerPointPackageFixture.WriteShapeMarkup(textBox, shape);
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -455,7 +456,7 @@ namespace OfficeIMO.Tests {
                     .Append(new A.NoBullet());
 
                 PowerPointPackageFixture.WriteShapeMarkup(textBox, native);
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -510,7 +511,7 @@ namespace OfficeIMO.Tests {
                 properties.RemoveAllChildren<A.AutoNumberedBullet>();
                 properties.Append(new A.NoBullet());
                 PowerPointPackageFixture.WriteShapeMarkup(textBox, native);
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));

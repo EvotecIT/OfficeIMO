@@ -114,8 +114,8 @@ public partial class DrawingTests {
             "image/png",
             new OfficeImageProjection(new OfficeImagePlacement(4D, 3D, 8D, 6D)));
 
-        OfficeImageExportBatchLimitException exception =
-            Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException exception =
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 OfficeDrawingSvgExporter.ToSvgBytes(
                     drawing,
                     1D,
@@ -126,7 +126,7 @@ public partial class DrawingTests {
                     cancellationToken: CancellationToken.None));
 
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
-        Assert.Equal(1024L, exception.Maximum);
+        Assert.Equal(1024L, exception.Limit);
     }
 
     [Fact]
@@ -139,9 +139,9 @@ public partial class DrawingTests {
         byte[] expected = System.Text.Encoding.UTF8.GetBytes(OfficeDrawingSvgExporter.ToSvg(drawing, 1D, OfficeSvgSizeUnit.Pixel));
 
         Assert.Equal(expected, Encode(expected.Length));
-        OfficeImageExportBatchLimitException exception =
-            Assert.Throws<OfficeImageExportBatchLimitException>(() => Encode(expected.Length - 1));
-        Assert.Equal(expected.Length - 1, exception.Maximum);
+        OfficeLimitExceededException exception =
+            Assert.Throws<OfficeLimitExceededException>(() => Encode(expected.Length - 1));
+        Assert.Equal(expected.Length - 1, exception.Limit);
 
         byte[] Encode(long maximumUtf8Bytes) => OfficeDrawingSvgExporter.ToSvgBytes(drawing, 1D, OfficeSvgSizeUnit.Pixel,
             imageCodec: null, resourceIdPrefix: null, maximumUtf8Bytes, CancellationToken.None);

@@ -64,12 +64,11 @@ namespace OfficeIMO.Excel {
 
         internal static ExcelCellStyleInfo Apply(ExcelCellStyleInfo style, ExcelTableHeaderVisualStyle tableStyle) {
             bool hasDirectStyle = style.StyleIndex != 0U;
-            bool hasDirectFontStyle = style.IsFontFamilyExplicit;
             bool preserveDirectFill = hasDirectStyle && HasDirectFill(style);
             bool useTableFill = !preserveDirectFill && !string.IsNullOrWhiteSpace(tableStyle.FillColorArgb);
             bool preserveDirectBorder = hasDirectStyle && style.Border != null;
             string? fillColorArgb = useTableFill ? tableStyle.FillColorArgb : style.FillColorArgb;
-            string? fontColorArgb = hasDirectFontStyle
+            string? fontColorArgb = style.OverridesTableFontColor
                 ? style.FontColorArgb ?? "000000"
                 : tableStyle.FontColorArgb;
 
@@ -78,7 +77,8 @@ namespace OfficeIMO.Excel {
                 NumberFormatId = style.NumberFormatId,
                 NumberFormatCode = style.NumberFormatCode,
                 IsDateLike = style.IsDateLike,
-                Bold = hasDirectFontStyle ? style.Bold : tableStyle.Bold,
+                Bold = style.Bold || tableStyle.Bold && !style.IsExplicitlyNotBold,
+                IsExplicitlyNotBold = style.IsExplicitlyNotBold,
                 Italic = style.Italic,
                 Underline = style.Underline,
                 UnderlineStyle = style.UnderlineStyle,
@@ -86,6 +86,7 @@ namespace OfficeIMO.Excel {
                 VerticalTextAlignment = style.VerticalTextAlignment,
                 FontName = style.FontName,
                 IsFontFamilyExplicit = style.IsFontFamilyExplicit,
+                OverridesTableFontColor = true,
                 FontSize = style.FontSize,
                 TextRotation = style.TextRotation,
                 FontColorArgb = fontColorArgb,

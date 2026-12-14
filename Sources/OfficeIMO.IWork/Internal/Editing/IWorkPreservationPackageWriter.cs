@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.IWork.Internal;
 
 /// <summary>Saves captured physical entry payloads and explicitly supported same-length native mutations.</summary>
@@ -5,14 +7,16 @@ internal static class IWorkPreservationPackageWriter {
     internal static IWorkNativeSaveResult Write(IWorkSourceDocument source, IReadOnlyDictionary<IWorkArchiveRecord, byte[]> edits,
         IWorkNativeSaveOptions limits, CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        if (edits.Count > limits.MaxEditedRecords) throw new InvalidDataException("The edited-record limit was exceeded.");
+        if (edits.Count > limits.MaxEditedRecords)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, nameof(IWorkNativeSaveOptions.MaxEditedRecords), limits.MaxEditedRecords,
+                edits.Count, "The edited-record limit was exceeded.");
         if (edits.Count > 0 && limits.LossPolicy == OfficeLossPolicy.Fail)
             throw new InvalidOperationException("Edited saves retain native visual caches without refreshing them. Set LossPolicy to Report to accept this reported boundary.");
         var entries = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
         long inputLength = 0;
         foreach (IWorkPackageEntry entry in source.ContainerEntries) {
             token.ThrowIfCancellationRequested(); inputLength += entry.Length;
-            if (inputLength > limits.MaxPackageBytes) throw new InvalidDataException("The native save input-entry limit was exceeded.");
+            if (inputLength > limits.MaxPackageBytes) throw OfficeOutputLimit.Create("The package entries a native save keeps exceed MaxOutputBytes.", limits.MaxPackageBytes, inputLength);
             entries.Add(entry.Path, entry.Bytes);
         }
         var paths = edits.Keys.Select(record => record.EntryPath).Distinct(StringComparer.Ordinal).OrderBy(path => path, StringComparer.Ordinal).ToArray();
@@ -21,7 +25,8 @@ internal static class IWorkPreservationPackageWriter {
             token.ThrowIfCancellationRequested();
             if (!entries.TryGetValue(path, out byte[]? original)) throw new NotSupportedException("The edited archive is not a physical source entry.");
             byte[] raw = IWorkSnappy.DecodeIwa(original, source.Options,
-                limits.MaxEditedArchiveBytes - decompressedBytes, token);
+                limits.MaxEditedArchiveBytes - decompressedBytes, token,
+                nameof(IWorkNativeSaveOptions.MaxEditedArchiveBytes), limits.MaxEditedArchiveBytes);
             decompressedBytes += raw.Length;
             IWorkPreservingArchiveEdit.Rewrite(raw, path, edits, source.Options, token);
             entries[path] = IWorkSnappy.EncodeIwa(raw, limits.MaxPackageBytes, token);

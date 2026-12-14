@@ -21,7 +21,8 @@ public sealed class PublisherPictureEffectTests {
         OfficeConversionReport svgReport = document.ToSvgImage(PicturePageIndex(document, 362)).CreateReport();
         Assert.Contains(svgReport.Diagnostics,
             item => item.Code == "PUB_PICTURE_EFFECT_APPROXIMATED");
-        var pdf = document.ToPdf(null, out OfficeConversionReport pdfReport);
+        OfficeConversionReport pdfReport = null!;
+        var pdf = document.ToPdf(new() { OnReport = r => pdfReport = r });
         Assert.All(document.ReadReport.Diagnostics, source => Assert.Contains(pdfReport.Diagnostics, item => item.Code == source.Code));
         Assert.True(pdfReport.HasLoss);
         Assert.Equal(document.Pages.Count, PdfDocument.Load(new System.IO.MemoryStream(pdf.ToBytes())).Pages.Count);
@@ -84,15 +85,15 @@ public sealed class PublisherPictureEffectTests {
     [Fact]
     public void Picture_effect_pixels_obey_per_image_and_cumulative_bounds() {
         byte[] input = PictureInput(new Dictionary<ushort, uint> { [0x013F] = 0x00040004 });
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input,
+        PublisherLimitAssert.Throws("MaxRasterPixels", () => PublisherDocument.Load(input,
             new PublisherLoadOptions { ImageCodec = new PictureCodec(), MaxRasterPixels = 1 }));
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input,
+        PublisherLimitAssert.Throws("MaxImageProcessingPixels", () => PublisherDocument.Load(input,
             new PublisherLoadOptions { ImageCodec = new PictureCodec(), MaxImageProcessingPixels = 3 }));
         PublisherDocument document = PublisherDocument.Load(input,
             new PublisherLoadOptions { ImageCodec = new PictureCodec(), MaxImageProcessingPixels = 4 });
         Assert.Equal(2, ProjectedRaster(document, 362).Width);
         byte[] managed = PictureInput(new Dictionary<ushort, uint> { [0x013F] = 0x00040004 }, 367);
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(managed, new PublisherLoadOptions { MaxRasterPixels = 1 }));
+        PublisherLimitAssert.Throws("MaxRasterPixels", () => PublisherDocument.Load(managed, new PublisherLoadOptions { MaxRasterPixels = 1 }));
     }
 
     [Fact]
@@ -109,7 +110,7 @@ public sealed class PublisherPictureEffectTests {
         input = PublisherDrawingFixture.Mutate(input, new Dictionary<ushort, uint> {
             [0x4104] = 1, [0x013F] = 0x00040004
         }, 1, objectId: 367);
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input,
+        PublisherLimitAssert.Throws("MaxImageProcessingPixels", () => PublisherDocument.Load(input,
             new PublisherLoadOptions { ImageCodec = new PictureCodec(), MaxImageProcessingPixels = 7 }));
         PublisherDocument document = PublisherDocument.Load(input,
             new PublisherLoadOptions { ImageCodec = new PictureCodec(), MaxImageProcessingPixels = 8 });

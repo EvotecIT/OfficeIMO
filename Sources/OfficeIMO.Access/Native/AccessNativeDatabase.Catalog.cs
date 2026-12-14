@@ -6,12 +6,12 @@ namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
         private readonly Dictionary<string, AccessNativeTable> _tables = new Dictionary<string, AccessNativeTable>(StringComparer.OrdinalIgnoreCase);
         private readonly List<NativeCatalogRecord> _catalog = new List<NativeCatalogRecord>();
-        internal void LoadCatalog(CancellationToken cancellation) {
+        internal void LoadCatalog(CancellationToken cancellation, AccessModelIdentities? identities = null) {
             AccessNativeTable catalog = Definition(2, "MSysObjects", cancellation);
             RequireFields(catalog, "Id", "Name", "Type", "Flags");
             using (AccessNativeRowCursor rows = new AccessNativeRowCursor(catalog, cancellation, rowLimit: MaxCatalogObjects)) {
                 while (rows.Read(cancellation)) {
-                    if (_catalog.Count == MaxCatalogObjects) throw new InvalidDataException("Native Access catalog exceeds MaxCatalogObjects.");
+                    if (_catalog.Count == MaxCatalogObjects) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxCatalogObjects", null, message: "Native Access catalog exceeds MaxCatalogObjects.");
                     object? source = Field(catalog, rows, "Database", cancellation), foreignTable = Field(catalog, rows, "ForeignName", cancellation);
                     NativeCatalogRecord record = new NativeCatalogRecord {
                         Id = Convert.ToInt32(RequiredField(catalog, rows, "Id", cancellation)),
@@ -51,7 +51,7 @@ namespace OfficeIMO.Access {
                 AccessNativeTable definition = Definition(record.Id & 0x00ffffff, record.Name, cancellation);
                 if (_tables.ContainsKey(record.Name)) throw new InvalidDataException("Native Access table names are ambiguous.");
                 _tables.Add(record.Name, definition);
-                AccessTable model = Model(definition, system);
+                AccessTable model = Model(definition, system, system ? null : identities);
                 LoadProperties(model, record.Properties, cancellation);
                 if (system) _document.SystemTables.AddNativeItem(model); else _document.Tables.AddNativeItem(model);
             }
@@ -59,36 +59,50 @@ namespace OfficeIMO.Access {
                 if (SelectedTables != null && !SelectedTables.Contains(record.Name)) continue;
                 AccessTable table = new AccessTable(_document, record.Name) { LinkedTable = new AccessLinkedTableInfo(record.Source, record.ForeignTable, record.Connection) };
                 table.Columns.CatalogStatus = table.Indexes.CatalogStatus = AccessCatalogStatus.NotDecoded;
-                table.Diagnostics = Array.AsReadOnly(new[] { new AccessDiagnostic("access.linked-table.inert", "Linked-table metadata is inspected without opening its source. External schema and rows are unavailable.", table.Id) });
-                if (record.HasOpaqueLinkedMetadata) table.Diagnostics = table.Diagnostics.Concat(new[] { new AccessDiagnostic("access.linked-table.encoding-opaque", "Unqualified source/table text remains available through exact catalog records and the system-table reader; unavailable metadata is not inferred from null.", table.Id) }).ToArray();
+                table.Diagnostics = Array.AsReadOnly(new[] { AccessDiagnostics.Create("access.linked-table.inert", "Linked-table metadata is inspected without opening its source. External schema and rows are unavailable.", table.Id) });
+                if (record.HasOpaqueLinkedMetadata) table.Diagnostics = table.Diagnostics.Concat(new[] { AccessDiagnostics.Create("access.linked-table.encoding-opaque", "Unqualified source/table text remains available through exact catalog records and the system-table reader; unavailable metadata is not inferred from null.", table.Id) }).ToArray();
                 _document.Tables.AddNativeItem(table);
             }
             _document.CatalogStatus = AccessCatalogStatus.Decoded;
             _document.Tables.CatalogStatus = _document.SystemTables.CatalogStatus = _document.Catalog.CatalogStatus = AccessCatalogStatus.Decoded;
             LoadComplexDefinitions(cancellation);
-            LoadRelationships(cancellation);
-            LoadQueries(cancellation);
+            LoadRelationships(cancellation, identities);
+            LoadQueries(cancellation, identities);
             if (DecodeApplicationObjects) LoadApplicationObjects(cancellation);
         }
-        private AccessTable Model(AccessNativeTable definition, bool system) {
-            AccessTable table = new AccessTable(_document, definition.Name) { NativeDefinitionPage = definition.DefinitionPage, IsSystem = system }; definition.Model = table;
+        internal AccessTable ModelSystemTable(string name) =>
+            Model(_tables[name], system: true);
+
+        private AccessTable Model(AccessNativeTable definition, bool system, AccessModelIdentities? identities = null) {
+            AccessTable? existing = identities?.Table(definition.Name);
+            AccessTable table = existing ?? new AccessTable(_document, definition.Name);
+            table.NativeDefinitionPage = definition.DefinitionPage; table.IsSystem = system; definition.Model = table;
+            AccessColumn[] columns = table.Columns.Items.ToArray();
+            AccessIndex[] indexes = table.Indexes.Items.ToArray();
+            table.Columns.Items.Clear(); table.Indexes.Items.Clear();
             foreach (AccessNativeColumn native in definition.Columns) {
                 bool unsupportedEncoding = Layout.IsJet3 && (native.Type == 10 || native.Type == 12) && native.CodePage != 0 && !QualifiedJet3CodePage(native.CodePage);
                 AccessDataType dataType = DataType(native);
-                AccessColumn column = new AccessColumn(table, native.Name, dataType, dataType == AccessDataType.ShortText ? native.Size / (Layout.IsJet3 ? 1 : 2) : (int?)null) {
-                    IsAutoNumber = (native.Flags & 0x44) != 0, AutoNumberSeed = null, IsHyperlink = (native.Flags & 0x80) != 0, IsCalculated = native.Calculated,
-                    Precision = native.Type == 16 ? native.Precision : (int?)null, Scale = native.Type == 16 ? native.Scale : (int?)null,
-                    HasGeneralLegacySort = native.Type == 10 && native.SortOrder == 1033 && native.SortVersion == 0,
-                    HasOpaqueTextValues = unsupportedEncoding && !native.RedactConnection
-                };
+                int? maxLength = dataType == AccessDataType.ShortText ? native.Size / (Layout.IsJet3 ? 1 : 2) : (int?)null;
+                AccessColumn column = columns.FirstOrDefault(c => c.Name == native.Name) ?? new AccessColumn(table, native.Name, dataType, maxLength);
+                column.DataType = dataType; column.MaxLength = maxLength;
+                column.IsAutoNumber = (native.Flags & 0x44) != 0; column.AutoNumberSeed = null;
+                column.IsHyperlink = (native.Flags & 0x80) != 0; column.IsCalculated = native.Calculated;
+                column.Precision = native.Type == 16 ? native.Precision : (int?)null; column.Scale = native.Type == 16 ? native.Scale : (int?)null;
+                column.HasGeneralLegacySort = native.Type == 10 && native.SortOrder == 1033 && native.SortVersion == 0;
+                column.HasOpaqueTextValues = unsupportedEncoding && !native.RedactConnection;
                 native.Model = column; table.Columns.AddNativeItem(column);
                 if (unsupportedEncoding && native.RedactConnection)
-                    column.Diagnostics = Array.AsReadOnly(new[] { new AccessDiagnostic("access.value.redacted.encoding", "Connection text with an unqualified encoding is withheld from ordinary readers; explicit native inspection retains the source.", column.Id) });
+                    column.Diagnostics = Array.AsReadOnly(new[] { AccessDiagnostics.Create("access.value.redacted.encoding", "Connection text with an unqualified encoding is withheld from ordinary readers; explicit native inspection retains the source.", column.Id) });
                 string? opaque = native.Calculated ? "calculated" : column.DataType == AccessDataType.Unknown ? "unknown-type" : unsupportedEncoding && !native.RedactConnection ? "encoding" : native.Type == 16 && (native.Precision < 1 || native.Precision > 28 || native.Scale > 28) ? "decimal-precision" : null;
-                if (opaque != null) column.Diagnostics = Array.AsReadOnly(new[] { new AccessDiagnostic("access.value.opaque." + opaque, "The field's native payload is retained exactly without evaluation, narrowing or coercion.", column.Id) });
+                if (opaque != null) column.Diagnostics = Array.AsReadOnly(new[] { AccessDiagnostics.Create("access.value.opaque." + opaque, "The field's native payload is retained exactly without evaluation, narrowing or coercion.", column.Id) });
             }
-            foreach (AccessNativeIndex native in definition.Indexes) table.Indexes.AddNativeItem(new AccessIndex(table, native.Name,
-                native.Columns.Select(x => x.Model!).ToArray(), native.Type == 1, (native.Flags & 1) != 0, native.Type == 2, native.Descending));
+            foreach (AccessNativeIndex native in definition.Indexes) {
+                var index = new AccessIndex(table, native.Name, native.Columns.Select(x => x.Model!).ToArray(),
+                    native.Type == 1, (native.Flags & 1) != 0, native.Type == 2, native.Descending);
+                table.Indexes.AddNativeItem(indexes.FirstOrDefault(i => i.Name == index.Name && i.Columns.SequenceEqual(index.Columns) &&
+                    i.IsPrimaryKey == index.IsPrimaryKey && i.IsUnique == index.IsUnique && i.IsForeignKey == index.IsForeignKey) ?? index);
+            }
             table.Columns.CatalogStatus = table.Indexes.CatalogStatus = AccessCatalogStatus.Decoded;
             return table;
         }
@@ -107,14 +121,16 @@ namespace OfficeIMO.Access {
             try { return AccessNamedObject.ValidateName(value); }
             catch (ArgumentException exception) { throw new InvalidDataException($"Native Access system field '{table.Name}.{name}' has an invalid name.", exception); }
         }
-        private void LoadRelationships(CancellationToken cancellation) {
+        private void LoadRelationships(CancellationToken cancellation, AccessModelIdentities? identities) {
             if (_tables.TryGetValue("MSysRelationships", out AccessNativeTable? definition)) {
                 RequireFields(definition, "szRelationship", "szReferencedObject", "szReferencedColumn", "szObject", "szColumn", "icolumn", "ccolumn", "grbit");
                 Dictionary<string, List<NativeRelationshipField>> records = new Dictionary<string, List<NativeRelationshipField>>(StringComparer.OrdinalIgnoreCase);
                 using (AccessNativeRowCursor rows = new AccessNativeRowCursor(definition, cancellation, rowLimit: checked((long)MaxCatalogObjects * 10))) while (rows.Read(cancellation)) {
                     string name = RequiredName(definition, rows, "szRelationship", cancellation);
                     if (!records.TryGetValue(name, out List<NativeRelationshipField>? fields)) records.Add(name, fields = new List<NativeRelationshipField>());
-                    if (records.Count > MaxCatalogObjects || fields.Count == 10) throw new InvalidDataException("Native Access relationship metadata exceeds its limit.");
+                    // Access allows at most ten fields in one relationship; more is damage, not a configured limit.
+                    if (fields.Count == 10) throw new InvalidDataException("Native Access relationship metadata exceeds its limit.");
+                    if (records.Count > MaxCatalogObjects) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, nameof(AccessLoadOptions.MaxCatalogObjects), MaxCatalogObjects, message: "Native Access relationship metadata exceeds its limit.");
                     fields.Add(new NativeRelationshipField {
                         ParentTable = RequiredName(definition, rows, "szReferencedObject", cancellation), ParentColumn = RequiredName(definition, rows, "szReferencedColumn", cancellation),
                         ChildTable = RequiredName(definition, rows, "szObject", cancellation), ChildColumn = RequiredName(definition, rows, "szColumn", cancellation),
@@ -130,7 +146,8 @@ namespace OfficeIMO.Access {
                         || !_catalog.Any(x => (x.Type == 1 || x.Type == 4 || x.Type == 6) && StringComparer.OrdinalIgnoreCase.Equals(x.Name, fields[0].ChildTable))) throw new InvalidDataException("Native Access relationship refers to a missing table.");
                     if (!_tables.TryGetValue(fields[0].ParentTable, out AccessNativeTable? parent) || parent.Model == null || !_tables.TryGetValue(fields[0].ChildTable, out AccessNativeTable? child) || child.Model == null) continue;
                     AccessRelationshipField[] mappings = fields.Select(x => new AccessRelationshipField(parent.Model.Columns[x.ParentColumn!], child.Model.Columns[x.ChildColumn!])).ToArray();
-                    _document.Relationships.AddNativeItem(new AccessRelationship(_document, pair.Key, mappings, fields[0].Flags));
+                    _document.Relationships.AddNativeItem(identities?.Relationship(pair.Key, mappings, fields[0].Flags) ??
+                        new AccessRelationship(_document, pair.Key, mappings, fields[0].Flags));
                 }
             }
             _document.Relationships.CatalogStatus = AccessCatalogStatus.Decoded;

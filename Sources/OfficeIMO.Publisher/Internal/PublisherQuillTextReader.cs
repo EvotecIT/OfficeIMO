@@ -14,8 +14,11 @@ internal sealed class PublisherQuillTextReader {
     internal PublisherQuillText Read(IReadOnlyList<OfficeColor?> palette) {
         IReadOnlyList<PublisherQuillChunk> chunks = PublisherQuillDirectory.Read(_data, _context);
         PublisherQuillChunk? text = PublisherQuillDirectory.Single(chunks, "TEXT");
-        if (text != null && ((text.Length & 1) != 0 || text.Length / 2 > _context.Options.Limits.MaxTextCharacters))
+        if (text != null && (text.Length & 1) != 0)
             throw new InvalidDataException("Publisher text exceeds the configured character limit or has odd UTF-16 length.");
+        if (text != null && text.Length / 2 > _context.Options.Limits.MaxTextCharacters)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxTextCharacters), _context.Options.Limits.MaxTextCharacters,
+                message: "Publisher text exceeds the configured character limit or has odd UTF-16 length.");
         var styles = new PublisherQuillStyleReader(_data, _context, chunks, palette, text).Read();
         var result = new PublisherQuillText { StyleCatalog = styles.Catalog };
         if (text == null || text.Length == 0) return result;
@@ -25,8 +28,11 @@ internal sealed class PublisherQuillTextReader {
         _data.Range(idsChunk.Offset, 8, idsChunk.End);
         _data.Range(lengthsChunk.Offset, 8, lengthsChunk.End);
         int count = _data.Offset(_data.U32(idsChunk.Offset + 4));
-        if (count != _data.U32(lengthsChunk.Offset) || count > _context.Options.Limits.MaxItems)
+        if (count != _data.U32(lengthsChunk.Offset))
             throw new InvalidDataException("Publisher story lengths and identifiers disagree or exceed the object limit.");
+        if (count > _context.Options.Limits.MaxItems)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxItems), _context.Options.Limits.MaxItems,
+                message: "Publisher story lengths and identifiers disagree or exceed the object limit.");
         int lengths = checked(lengthsChunk.Offset + 4 + _data.Offset(_data.U32(lengthsChunk.Offset + 4)));
         _data.Range(idsChunk.Offset + 8, checked(count * 4), idsChunk.End);
         _data.Range(lengths, checked(count * 4), lengthsChunk.End);

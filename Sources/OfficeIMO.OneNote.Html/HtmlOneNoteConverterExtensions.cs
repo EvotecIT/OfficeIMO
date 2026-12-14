@@ -10,8 +10,7 @@ public static partial class HtmlOneNoteConverterExtensions {
 
     internal static HtmlToOneNoteSectionResult ConvertToOneNoteSectionWithEvidence(this HtmlConversionDocument document, HtmlOneNoteExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(document);
-        HtmlOneNoteExportOptions resolved = options?.Clone() ?? new HtmlOneNoteExportOptions();
-        resolved.Limits.Validate();
+        HtmlOneNoteExportOptions resolved = HtmlOneNoteExportOptions.CreateEffective(options);
         var section = new OneNoteSection { Name = CleanName(resolved.SectionName, "Imported") };
         var result = new HtmlToOneNoteSectionResult(section);
         HtmlSemanticDocument semanticDocument = document.SemanticDocument;
@@ -70,7 +69,7 @@ public static partial class HtmlOneNoteConverterExtensions {
 
     internal static HtmlToOneNoteNotebookResult ConvertToOneNoteNotebookWithEvidence(this HtmlConversionDocument document, HtmlOneNoteExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(document);
-        HtmlOneNoteExportOptions resolved = options?.Clone() ?? new HtmlOneNoteExportOptions();
+        HtmlOneNoteExportOptions resolved = HtmlOneNoteExportOptions.CreateEffective(options);
         HtmlToOneNoteSectionResult sectionResult = document.ConvertToOneNoteSectionWithEvidence(resolved);
         var notebook = new OneNoteNotebook { Name = CleanName(resolved.NotebookName, "Imported") };
         notebook.Sections.Add(sectionResult.Value);
@@ -121,7 +120,7 @@ public static partial class HtmlOneNoteConverterExtensions {
             return;
         }
         if (block.Kind == HtmlSemanticBlockKind.Image) {
-            if (options.ImportImages && block.Resource != null) ImportImage(block.Resource, target, result, budget);
+            if (options.IncludeImages && block.Resource != null) ImportImage(block.Resource, target, result, budget);
             return;
         }
         if (block.Kind == HtmlSemanticBlockKind.List) {
@@ -130,7 +129,7 @@ public static partial class HtmlOneNoteConverterExtensions {
         }
         OneNoteParagraph? text = CreateParagraph(block, result, budget);
         if (text != null) target.Add(text);
-        if (options.ImportImages) {
+        if (options.IncludeImages) {
             foreach (HtmlSemanticResource resource in block.InlineResources.Where(item => item.Kind == HtmlResourceKind.Image)) {
                 ImportImage(resource, target, result, budget);
             }
@@ -167,7 +166,7 @@ public static partial class HtmlOneNoteConverterExtensions {
                 };
                 target.Add(paragraph);
             }
-            if (options.ImportImages) {
+            if (options.IncludeImages) {
                 foreach (HtmlSemanticResource resource in item.InlineResources.Where(candidate => candidate.Kind == HtmlResourceKind.Image)) {
                     ImportImage(resource, target, result, budget);
                 }
@@ -239,9 +238,9 @@ public static partial class HtmlOneNoteConverterExtensions {
             run.Style.FontFamily = HtmlRenderCssValues.FirstFontFamily(sourceRun.Style?.GetValue("font-family"));
             double? resolvedFontSize = sourceRun.Style?.ResolvedFontSizePoints ?? containerStyle?.ResolvedFontSizePoints;
             if (resolvedFontSize.HasValue && resolvedFontSize.Value > 0D && !double.IsInfinity(resolvedFontSize.Value)) {
-                run.Style.FontSize = ClampOneNoteFontSize(resolvedFontSize.Value);
+                run.Style.FontSizePoints = ClampOneNoteFontSize(resolvedFontSize.Value);
             } else if (TryParseCssPoints(sourceRun.Style?.GetValue("font-size"), out double fontSize)) {
-                run.Style.FontSize = ClampOneNoteFontSize(fontSize);
+                run.Style.FontSizePoints = ClampOneNoteFontSize(fontSize);
             }
             if (TryParseArgb(sourceRun.Style?.GetValue("color"), out uint foreground)) {
                 run.Style.ColorArgb = foreground;

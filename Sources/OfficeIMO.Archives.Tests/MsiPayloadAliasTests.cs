@@ -30,7 +30,7 @@ public sealed class MsiPayloadAliasTests {
         string package = fixture.Package(ArchiveFixtures.MsiAliasFiles(false,
             new MsiFixtureFile("Template.adml"), new MsiFixtureFile("Template.adml", cabinet: 2),
             new MsiFixtureFile("Template.adml", "world", cabinet: 3)));
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(package, fixture.Destination,
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(package, fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = _ => !exclude }));
         Assert.Contains("payload", error.Message.ToLowerInvariant());
         AssertNoOutput(fixture);
@@ -50,7 +50,7 @@ public sealed class MsiPayloadAliasTests {
     [Fact]
     public void ExcludedAliasActualSizeMustMatchEveryDeclaredFileRow() {
         using var fixture = new ArchiveFixtures();
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(
             fixture.Package(ArchiveFixtures.MsiAliasFiles(false, new MsiFixtureFile("Template.adml"),
                 new MsiFixtureFile("Template.adml", "hell", cabinet: 2, declaredSize: 5))), fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = _ => false }));
@@ -64,7 +64,7 @@ public sealed class MsiPayloadAliasTests {
     public void AliasCoalescingDoesNotPermitDirectoryCaseOrUnicodeNormalizationAmbiguity(string secondName, string secondParent) {
         using var fixture = new ArchiveFixtures();
         string firstName = secondName.StartsWith("Té", StringComparison.Ordinal) ? "Te\u0301mplate.adml" : "Template.adml";
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(ArchiveFixtures.MsiAliasFiles(false,
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(fixture.Package(ArchiveFixtures.MsiAliasFiles(false,
             new MsiFixtureFile(firstName), new MsiFixtureFile(secondName, parent: secondParent))), fixture.Destination));
         AssertNoOutput(fixture);
     }
@@ -80,7 +80,7 @@ public sealed class MsiPayloadAliasTests {
             new ArchiveExtractionOptions { MaxDecompressionWorkBytes = 32768 },
             new ArchiveExtractionOptions { IncludeFile = _ => false, MaxExpandedBytes = 9 }
         }) {
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(package, fixture.Destination, options));
+            Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Extract(package, fixture.Destination, options));
             AssertNoOutput(fixture);
         }
     }

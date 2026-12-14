@@ -4,13 +4,22 @@ namespace OfficeIMO;
 public sealed class OfficeHiddenDataResult {
     private readonly byte[] _data;
 
-    internal OfficeHiddenDataResult(OfficeHiddenDataReport report, byte[] data) {
+    internal OfficeHiddenDataResult(OfficeHiddenDataReport report, byte[] data, IReadOnlyList<OfficeQuarantinedAttachment>? quarantined = null) {
         Report = report;
         _data = data;
+        Quarantined = quarantined is { Count: > 0 }
+            ? new System.Collections.ObjectModel.ReadOnlyCollection<OfficeQuarantinedAttachment>(quarantined.ToArray())
+            : Array.Empty<OfficeQuarantinedAttachment>();
     }
 
     /// <summary>Every finding and what happened to it.</summary>
     public OfficeHiddenDataReport Report { get; }
+
+    /// <summary>
+    /// Attachments removed from the document and handed back because <see cref="OfficeHiddenDataOptions.QuarantineAttachments"/> was set.
+    /// Empty when quarantine was off, attachments were not selected or the document had none.
+    /// </summary>
+    public IReadOnlyList<OfficeQuarantinedAttachment> Quarantined { get; }
 
     /// <summary>The length of the cleaned document in bytes.</summary>
     public long Length => _data.LongLength;

@@ -45,7 +45,7 @@ public sealed class HostConversionRouteTests {
             JsonElement finding = AgentJson.SerializeToElement(result).GetProperty("workflow").GetProperty("diagnostics")[0];
             Assert.Equal("convert", finding.GetProperty("stage").GetString());
             Assert.False(finding.GetProperty("details").TryGetProperty("stage", out _));
-            Assert.Equal(JsonValueKind.Number, finding.GetProperty("severity").ValueKind);
+            Assert.Contains(finding.GetProperty("severity").GetString(), Enum.GetNames<OfficeDiagnosticSeverity>());
             foreach (string output in new[] { cli, agent }) {
                 using var restored = ProjectDocument.Load(output);
                 Assert.Equal(expected, restored.Inspect().DefaultSaveFormat);
@@ -56,9 +56,13 @@ public sealed class HostConversionRouteTests {
             await Assert.ThrowsAsync<AgentUsageException>(() => service.ConvertAsync(source, agent, "mpp", overwrite: true, projectFormat: "9"));
             plan.Settings.ExternallyEdited = true;
             plan.Save(source);
-            var rejected = await service.ConvertAsync(source, agent, "mpp", overwrite: true, projectFormat: generation);
-            Assert.False(rejected.Workflow?.Succeeded);
+            int refused = await OfficeImoToolApp.RunAsync(["convert", source, agent, "--force", "--project-format", generation, "--require-no-loss"],
+                Stream.Null, Stream.Null, TextWriter.Null);
+            Assert.NotEqual((int)OfficeImoToolExitCode.Success, refused);
             Assert.Equal(original, File.ReadAllBytes(agent));
+            var accepted = await service.ConvertAsync(source, agent, "mpp", overwrite: true, projectFormat: generation);
+            Assert.True(accepted.Workflow?.Succeeded, accepted.Workflow?.Summary);
+            Assert.Contains(accepted.Workflow!.Diagnostics, finding => finding.LossKind != OfficeConversionLossKind.None);
         } finally { Directory.Delete(directory, true); }
     }
 
@@ -387,7 +391,7 @@ public sealed class HostConversionRouteTests {
 
             using (System.Text.Json.JsonDocument data = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(json)))
                 Assert.Equal(2, data.RootElement.GetProperty("data").GetProperty("items")[1].GetProperty("id").GetInt32());
-            Assert.Equal(["name,id", "first,1", "second,2"], (await File.ReadAllTextAsync(csv)).Split('\n', StringSplitOptions.RemoveEmptyEntries));
+            Assert.Equal(["name,id", "first,1", "second,2"], (await File.ReadAllTextAsync(csv)).Split("\r\n", StringSplitOptions.RemoveEmptyEntries));
         } finally { Directory.Delete(directory, true); }
     }
 

@@ -18,7 +18,7 @@ internal static class MimeHeaderParser {
     };
 
     /// <summary>Reads a bounded top-level RFC message envelope without decoding body or attachment content.</summary>
-    internal static EmailDocument ReadEnvelope(Stream input, EmailReaderOptions options,
+    internal static EmailDocument ReadEnvelope(Stream input, EmailLoadOptions options,
         IList<EmailDiagnostic> diagnostics, CancellationToken cancellationToken) {
         const string location = "message";
         // A UTF-8 BOM and a CRLF separator can sit outside the configured header byte count.
@@ -30,7 +30,7 @@ internal static class MimeHeaderParser {
             cancellationToken.ThrowIfCancellationRequested();
             int allowed = (int)Math.Min(buffer.Length, captureLimit - captured.Length);
             if (allowed == 0)
-                throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxHeaderBytes),
+                throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxHeaderBytes),
                     options.MaxHeaderBytes + 1L, options.MaxHeaderBytes);
             int read = input.Read(buffer, 0, allowed);
             if (read == 0) break;
@@ -189,14 +189,14 @@ internal static class MimeHeaderParser {
         if (name != null) yield return new KeyValuePair<string, string>(name, value.ToString());
     }
 
-    internal static int Parse(byte[] data, int offset, int count, EmailReaderOptions options,
+    internal static int Parse(byte[] data, int offset, int count, EmailLoadOptions options,
         IList<EmailHeader> headers, IList<EmailDiagnostic> diagnostics, string location) {
         int end = offset + count;
         offset = SkipUtf8Bom(data, offset, end);
         int headerEnd = FindHeaderEnd(data, offset, end, out int separatorLength);
         int headerBytes = headerEnd - offset;
         if (headerBytes > options.MaxHeaderBytes) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxHeaderBytes), headerBytes, options.MaxHeaderBytes);
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxHeaderBytes), headerBytes, options.MaxHeaderBytes);
         }
 
         string block;
@@ -228,7 +228,7 @@ internal static class MimeHeaderParser {
         void Flush() {
             if (currentName == null) return;
             if (headers.Count >= options.MaxHeaderCount) {
-                throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxHeaderCount), headers.Count + 1, options.MaxHeaderCount);
+                throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxHeaderCount), headers.Count + 1, options.MaxHeaderCount);
             }
             string rawValue = currentValue.ToString().Trim();
             if (MimeTextCodec.ContainsEncodedWord(rawValue) && IsSingletonContentHeader(currentName)) {

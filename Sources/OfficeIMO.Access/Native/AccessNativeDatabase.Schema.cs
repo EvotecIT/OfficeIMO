@@ -67,7 +67,8 @@ namespace OfficeIMO.Access {
         }
         internal OfficeByteView DefinitionBytes(int pageNumber, CancellationToken cancellation) {
             OfficeByteView first = Page(pageNumber, 2); int length = I32(first, 8);
-            if (length < Layout.TableHeaderSize || length > MaxMetadataBytes) throw new InvalidDataException("Native Access table definition exceeds its metadata limit or is truncated.");
+            if (length < Layout.TableHeaderSize) throw new InvalidDataException("Native Access table definition exceeds its metadata limit or is truncated.");
+            if (length > MaxMetadataBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, nameof(AccessLoadOptions.MaxMetadataBytes), MaxMetadataBytes, length, "Native Access table definition exceeds its metadata limit or is truncated.");
             AccountMetadata(length);
             byte[] bytes = new byte[length]; int copied = Math.Min(Layout.PageSize, length);
             for (int i = 0; i < copied; i++) bytes[i] = first[i];

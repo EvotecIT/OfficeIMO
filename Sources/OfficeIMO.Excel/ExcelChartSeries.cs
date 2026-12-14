@@ -1,10 +1,8 @@
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Excel {
-    /// <summary>
-    /// Represents a chart series for Excel charts.
-    /// </summary>
-    public sealed class ExcelChartSeries {
+    /// <summary>One series of <see cref="ExcelChartData"/>, with native appearance read from the chart part.</summary>
+    internal sealed class ExcelChartSeries {
         /// <summary>
         /// Creates a chart series with the specified name and values.
         /// </summary>
@@ -207,6 +205,23 @@ namespace OfficeIMO.Excel {
         private readonly double? _markerOutlineWidth;
         /// <summary>Gets the authored physical line width.</summary>
         public OfficeLength? MarkerOutlineWidth => _markerOutlineWidth.HasValue ? OfficeLength.Points(_markerOutlineWidth.Value) : (OfficeLength?)null;
+
+        internal OfficeSeries ToShared(OfficeChartType chartType) {
+            OfficeChartType? renderKind = ChartType == chartType ? null : ChartType;
+            if (BubbleSizes != null && XValues != null) return ExcelRangeImageRenderer.CreateBubbleChartSeries(this, keepNegativeSizes: true)
+                .WithRenderKind(OfficeChartType.Bubble, AxisGroup)
+                .WithTrendline(Trendline).WithErrorBars(ErrorBars);
+            return new OfficeSeries(Name, Values, XValues, ExcelRangeImageRenderer.ResolveArgb(SeriesColorArgb),
+                ExcelRangeImageRenderer.ResolvePointColors(PointColorArgb), ShowMarkers, connectLine: ConnectLine,
+                markerSize: Positive(MarkerSize), markerShape: MarkerShape,
+                markerOutlineColor: ExcelRangeImageRenderer.ResolveArgb(MarkerOutlineColorArgb), markerOutlineWidth: Positive(MarkerOutlineWidth),
+                strokeWidth: Positive(SeriesLineWidth), strokeDashStyle: SeriesLineDashStyle, renderKind: renderKind, axisGroup: AxisGroup)
+                .WithSeriesStyle(SeriesStyle).WithPointStyles(PointStyles).WithPointExplosions(PointExplosions)
+                .WithTrendline(Trendline).WithErrorBars(ErrorBars);
+        }
+
+        // Excel stores zero for a hairline; the shared contract leaves the width to the renderer instead.
+        private static OfficeLength? Positive(OfficeLength? length) => length > OfficeLength.Zero ? length : null;
 
         private static string? NormalizeColor(string? color) {
             if (string.IsNullOrWhiteSpace(color)) {

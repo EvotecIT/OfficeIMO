@@ -651,7 +651,7 @@ public sealed class PdfPowerPointConversionReport : OfficeConversionReport {
 }
 
 /// <summary>Contains a PowerPoint presentation and the corresponding PDF conversion report.</summary>
-public sealed class PdfPowerPointConversionResult : OfficeConversionResult<PptCore.PowerPointDocument> {
+internal sealed class PdfPowerPointConversionResult : OfficeConversionResult<PptCore.PowerPointDocument> {
     /// <summary>Gets the typed conversion report.</summary>
     public new PdfPowerPointConversionReport Report => (PdfPowerPointConversionReport)base.Report;
 

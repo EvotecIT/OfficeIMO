@@ -50,7 +50,7 @@ namespace OfficeIMO.Excel {
         /// <param name="options">Optional title, size and worksheet anchor. These charts cannot be placed on a chart sheet or linked to a pivot table.</param>
         [PowerForge.Fluent.FluentScope]
 #pragma warning disable RS0026 // The other AddChart overloads take other chart types or sources, so no call is ambiguous.
-        public ExcelModernChart AddChart(ExcelModernChartType type, ExcelChartData data, OfficeChartOptions? options = null) {
+        public ExcelModernChart AddChart(ExcelModernChartType type, OfficeChartData data, OfficeChartOptions? options = null) {
 #pragma warning restore RS0026
             var native = options as ExcelChartOptions;
             int row = native?.Row ?? 1;
@@ -61,10 +61,14 @@ namespace OfficeIMO.Excel {
             if (native?.ChartSheetName != null || native?.PivotTableName != null)
                 throw new NotSupportedException("Excel 2016 chart types cannot be placed on a chart sheet or linked to a pivot table.");
             ArgumentNullException.ThrowIfNull(data);
+            return AddModernChart(type, ToExcelChartData(data, OfficeChartType.ColumnClustered, keepChartType: true), row, column, width, height, title);
+        }
+
+        private ExcelModernChart AddModernChart(ExcelModernChartType type, ExcelChartData data, int row, int column, OfficeLength width, OfficeLength height, string? title) {
             ValidateModernChartPlacement(row, column, width, height);
             string layout = GetModernChartLayout(type);
             ValidateModernChartData(data);
-            ValidateModernChartText(title, nameof(options));
+            ValidateModernChartText(title, nameof(title));
 
             using var preserveFastSaveState = _excelDocument.PreserveDirectDataSetFastSaveStateDuringDirtyMarks();
             ExcelChartDataRange? range = null;

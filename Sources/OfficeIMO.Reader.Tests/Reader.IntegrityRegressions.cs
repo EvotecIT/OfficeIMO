@@ -126,7 +126,7 @@ public sealed class ReaderIntegrityRegressionsTests {
             MaxScalarLength = limit == "scalar" ? 8 : 1_048_576
         };
         var reader = new OfficeDocumentReaderBuilder().AddXmlHandler(options).Build();
-        ReaderResourceLimitException error = Assert.Throws<ReaderResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             reader.ReadDocument(Encoding.UTF8.GetBytes(xml), "bounded.xml", new ReaderOptions { ComputeHashes = false }));
         Assert.Equal(limit == "depth" ? "MaxDepth" : limit == "nodes" ? "MaxNodes" : "MaxScalarLength", error.LimitName);
     }
@@ -199,14 +199,14 @@ public sealed class ReaderIntegrityRegressionsTests {
             var reader = new OfficeDocumentReaderBuilder().AddEmailStoreHandler().Build();
             ReaderOptions Options(long budget) => new ReaderOptions { ComputeHashes = hashes,
                 ResourceLimits = new ReaderResourceLimits { MaxChunks = budget } };
-            ReaderResourceLimitException zero = Assert.Throws<ReaderResourceLimitException>(() =>
+            OfficeLimitExceededException zero = Assert.Throws<OfficeLimitExceededException>(() =>
                 reader.ReadEmailStoreItems(directory, Options(0)).ToArray());
             Assert.Equal("MaxChunks", zero.LimitName);
             ReaderEmailStoreItemResult first = reader.ReadEmailStoreItems(directory, new ReaderOptions { ComputeHashes = hashes }).First();
             using var iterator = reader.ReadEmailStoreItems(directory, Options(first.Chunks.Count)).GetEnumerator();
             Assert.True(iterator.MoveNext());
-            Assert.Throws<ReaderResourceLimitException>(() => iterator.MoveNext());
-            Assert.Throws<ReaderResourceLimitException>(() => reader.ReadEmailStoreItem(directory, first.Reference.Id, Options(0)));
+            Assert.Throws<OfficeLimitExceededException>(() => iterator.MoveNext());
+            Assert.Throws<OfficeLimitExceededException>(() => reader.ReadEmailStoreItem(directory, first.Reference.Id, Options(0)));
         } finally { Directory.Delete(directory, recursive: true); }
     }
 

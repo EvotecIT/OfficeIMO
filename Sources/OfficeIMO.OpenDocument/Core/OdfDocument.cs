@@ -23,21 +23,21 @@ public abstract partial class OdfDocument {
     internal OdfPackage Package { get; }
 
     /// <summary>Loads an ODT, ODS, or ODP package and returns its native document type.</summary>
-    public static OdfDocument Load(string path, OdfLoadOptions? options = null) {
+    public static OdfDocument Load(string path, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
         OdfPackage package = OdfPackage.Load(path, options, out string fullPath);
         return CreateForPackage(package, fullPath);
-    }
+    });
 
     /// <summary>Loads an ODT, ODS, or ODP stream and returns its native document type.</summary>
-    public static OdfDocument Load(Stream stream, OdfLoadOptions? options = null) {
+    public static OdfDocument Load(Stream stream, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
         return CreateForPackage(OdfPackage.Load(stream, options), null);
-    }
+    });
 
     /// <summary>Asynchronously loads an ODT, ODS, or ODP package from a path.</summary>
-    public static async Task<OdfDocument> LoadAsync(
+    public static Task<OdfDocument> LoadAsync(
         string path,
         OdfLoadOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
         EnsurePath(path);
         string fullPath = Path.GetFullPath(path);
         if (!File.Exists(fullPath)) throw new FileNotFoundException($"OpenDocument file '{fullPath}' does not exist.", fullPath);
@@ -50,16 +50,16 @@ public abstract partial class OdfDocument {
             useAsync: true);
         OdfPackage package = await LoadPackageAsync(stream, options, cancellationToken).ConfigureAwait(false);
         return CreateForPackage(package, fullPath);
-    }
+    });
 
     /// <summary>Asynchronously loads an ODT, ODS, or ODP package from a caller-owned stream.</summary>
-    public static async Task<OdfDocument> LoadAsync(
+    public static Task<OdfDocument> LoadAsync(
         Stream stream,
         OdfLoadOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
         OdfPackage package = await LoadPackageAsync(stream, options, cancellationToken).ConfigureAwait(false);
         return CreateForPackage(package, null);
-    }
+    });
 
     /// <summary>Document kind.</summary>
     public OdfDocumentKind Kind => Package.Kind;
@@ -75,89 +75,131 @@ public abstract partial class OdfDocument {
     public IReadOnlyList<OdfDiagnostic> Diagnostics => Package.Diagnostics;
     /// <summary>Password-protection state for the package loaded or most recently saved.</summary>
     public OdfSecurityInfo Security => new OdfSecurityInfo(Package.SourceIsEncrypted);
-    /// <summary>Saves to the current path and returns the serialized bytes with entry-level diagnostics.</summary>
-    public OdfSaveResult Save(OdfSaveOptions? options = null) {
-        if (string.IsNullOrEmpty(_sourcePath)) throw new InvalidOperationException("This document has no source path. Supply a destination path or stream.");
-        return Save(_sourcePath!, options);
-    }
 
-    /// <summary>Saves to a path and returns the serialized bytes with entry-level diagnostics. An existing file is handled by <see cref="OfficeOutputOptions.FileConflict"/>.</summary>
-    public OdfSaveResult Save(string path, OdfSaveOptions? options = null) {
-        EnsurePath(path);
-        string fullPath = Path.GetFullPath(path);
-        OdfSaveOptions settings = OdfSaveOptions.Snapshot(options);
-        byte[] bytes = Render(settings, out OdfSaveReport report, out OdfPackage output);
-        OfficeFileCommit.WriteAllBytes(fullPath, bytes, ConflictPolicy(settings));
-        _sourcePath = fullPath;
-        CompleteSave(output);
-        return new OdfSaveResult(bytes, report);
-    }
+    /// <summary>Saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The package entries written, copied and removed.</returns>
+    public OdfSaveReport Save(OdfSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(_sourcePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
 
-    /// <summary>Saves an independent copy and returns entry-level diagnostics without changing the associated path.</summary>
-    public OdfSaveResult SaveCopy(string path, OdfSaveOptions? options = null) {
-        EnsurePath(path);
-        string fullPath = Path.GetFullPath(path);
-        OdfSaveOptions settings = OdfSaveOptions.Snapshot(options);
-        byte[] bytes = Render(settings, out OdfSaveReport report);
-        OfficeFileCommit.WriteAllBytes(fullPath, bytes, ConflictPolicy(settings));
-        return new OdfSaveResult(bytes, report);
-    }
+    private static readonly string[] OdfExtensions = {
+        ".odt", ".ott", ".fodt", ".ods", ".ots", ".fods", ".odp", ".otp", ".fodp", ".odg", ".otg", ".fodg", ".odf", ".odc", ".odb"
+    };
 
-    /// <summary>Writes to a stream and returns the serialized bytes with entry-level diagnostics.</summary>
-    public OdfSaveResult Save(Stream destination, OdfSaveOptions? options = null) {
+    /// <summary>Saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The package entries written, copied and removed.</returns>
+    public OdfSaveReport Save(string path, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, _sourcePath);
+        cancellationToken.ThrowIfCancellationRequested();
+        options = OdfSaveOptions.Snapshot(options);
         byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage output);
-        OfficeStreamWriter.WriteAllBytes(destination, bytes);
-        if (_sourcePath == null) CompleteSave(output);
-        return new OdfSaveResult(bytes, report);
-    }
-
-    /// <summary>Asynchronously saves to the original path used to load or first save the document.</summary>
-    public Task<OdfSaveResult> SaveAsync(CancellationToken cancellationToken = default) =>
-        SaveAsync(options: null, cancellationToken);
-
-    /// <summary>Asynchronously saves to the original path with optional save settings.</summary>
-    public Task<OdfSaveResult> SaveAsync(OdfSaveOptions? options, CancellationToken cancellationToken = default) {
-        if (string.IsNullOrEmpty(_sourcePath)) {
-            throw new InvalidOperationException("This document has no source path. Supply a destination path or stream.");
-        }
-        return SaveAsync(_sourcePath!, options, cancellationToken);
-    }
-
-    /// <summary>Asynchronously saves to a path and returns the serialized bytes with entry-level diagnostics.</summary>
-    public async Task<OdfSaveResult> SaveAsync(string path, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        EnsurePath(path);
-        string fullPath = Path.GetFullPath(path);
-        OdfSaveOptions settings = OdfSaveOptions.Snapshot(options);
-        byte[] bytes = Render(settings, out OdfSaveReport report, out OdfPackage output);
-        await OfficeFileCommit.WriteAllBytesAsync(fullPath, bytes, ConflictPolicy(settings), cancellationToken).ConfigureAwait(false);
-        _sourcePath = fullPath;
+        OfficeOutputBytes.ToPath(path, bytes, options, cancellationToken);
+        _sourcePath = Path.GetFullPath(path);
         CompleteSave(output);
-        return new OdfSaveResult(bytes, report);
+        return (OdfSaveReport)report.WithOutputPath(_sourcePath);
     }
 
-    /// <summary>Asynchronously saves an independent copy and returns entry-level diagnostics without changing the associated path.</summary>
-    public async Task<OdfSaveResult> SaveCopyAsync(string path, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        EnsurePath(path);
-        string fullPath = Path.GetFullPath(path);
-        OdfSaveOptions settings = OdfSaveOptions.Snapshot(options);
-        byte[] bytes = Render(settings, out OdfSaveReport report);
-        await OfficeFileCommit.WriteAllBytesAsync(fullPath, bytes, ConflictPolicy(settings), cancellationToken).ConfigureAwait(false);
-        return new OdfSaveResult(bytes, report);
-    }
-
-    /// <summary>Asynchronously writes to a stream and returns the serialized bytes with entry-level diagnostics.</summary>
-    public async Task<OdfSaveResult> SaveAsync(Stream destination, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The package entries written, copied and removed.</returns>
+    public OdfSaveReport Save(Stream stream, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        cancellationToken.ThrowIfCancellationRequested();
+        options = OdfSaveOptions.Snapshot(options);
         byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage output);
-        await OfficeStreamWriter.WriteAllBytesAsync(destination, bytes, cancellationToken).ConfigureAwait(false);
+        OfficeOutputBytes.ToStream(stream, bytes, options, cancellationToken);
         if (_sourcePath == null) CompleteSave(output);
-        return new OdfSaveResult(bytes, report);
+        return report;
     }
 
-    /// <summary>Serializes the document to a byte array.</summary>
-    public byte[] ToBytes(OdfSaveOptions? options = null) {
-        return Serialize(options).RequireValue();
+    /// <summary>Saves an independent copy of the document. The associated file does not change.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The package entries written, copied and removed.</returns>
+    public OdfSaveReport SaveCopy(string path, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, _sourcePath);
+        cancellationToken.ThrowIfCancellationRequested();
+        options = OdfSaveOptions.Snapshot(options);
+        byte[] bytes = Render(options, out OdfSaveReport report);
+        OfficeOutputBytes.ToPath(path, bytes, options, cancellationToken);
+        return (OdfSaveReport)report.WithOutputPath(Path.GetFullPath(path));
     }
 
+    /// <summary>Asynchronously saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The package entries written, copied and removed.</returns>
+    public Task<OdfSaveReport> SaveAsync(OdfSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(_sourcePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Asynchronously saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The package entries written, copied and removed.</returns>
+    public async Task<OdfSaveReport> SaveAsync(string path, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, _sourcePath);
+        cancellationToken.ThrowIfCancellationRequested();
+        options = OdfSaveOptions.Snapshot(options);
+        byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage output);
+        await OfficeOutputBytes.ToPathAsync(path, bytes, options, cancellationToken).ConfigureAwait(false);
+        _sourcePath = Path.GetFullPath(path);
+        CompleteSave(output);
+        return (OdfSaveReport)report.WithOutputPath(_sourcePath);
+    }
+
+    /// <summary>Asynchronously saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The package entries written, copied and removed.</returns>
+    public async Task<OdfSaveReport> SaveAsync(Stream stream, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        cancellationToken.ThrowIfCancellationRequested();
+        options = OdfSaveOptions.Snapshot(options);
+        byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage output);
+        cancellationToken.ThrowIfCancellationRequested();
+        await OfficeOutputBytes.ToStreamAsync(stream, bytes, options, cancellationToken).ConfigureAwait(false);
+        if (_sourcePath == null) CompleteSave(output);
+        return report;
+    }
+
+    /// <summary>Asynchronously saves an independent copy of the document. The associated file does not change.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The package entries written, copied and removed.</returns>
+    public async Task<OdfSaveReport> SaveCopyAsync(string path, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, _sourcePath);
+        cancellationToken.ThrowIfCancellationRequested();
+        options = OdfSaveOptions.Snapshot(options);
+        byte[] bytes = Render(options, out OdfSaveReport report);
+        await OfficeOutputBytes.ToPathAsync(path, bytes, options, cancellationToken).ConfigureAwait(false);
+        return (OdfSaveReport)report.WithOutputPath(Path.GetFullPath(path));
+    }
+
+    /// <summary>Returns the document as package bytes without accepting its pending changes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            byte[] bytes = Render(options, out OdfSaveReport saved);
+            report = saved;
+            return bytes;
+        });
+    }
 
     private static void EnsurePath(string path) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -221,9 +263,6 @@ public abstract partial class OdfDocument {
         OfficeBoundedDocumentSave.EnsureWithinLimit(bytes.LongLength, settings);
         return bytes;
     }
-
-    private static OfficeFileCommit.ConflictPolicy ConflictPolicy(OdfSaveOptions settings) =>
-        OfficeFileCommit.ForSave(settings.FileConflict, nameof(OdfSaveOptions.FileConflict));
 
     private void EnsureFirstPageStoriesAreSupported(OdfCompatibilityProfile profile) {
         if (Kind == OdfDocumentKind.Text &&

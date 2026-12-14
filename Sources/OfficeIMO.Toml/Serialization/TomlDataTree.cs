@@ -79,7 +79,7 @@ internal sealed class TomlDataTree {
         try {
             Run(new TomlReader(text.AsMemory(), options.ReaderOptions, CancellationToken.None));
             return true;
-        } catch (TomlException) {
+        } catch (Exception exception) when (exception is TomlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Toml }) {
             return false;
         } catch (TomlReadFallbackException) {
             return false;

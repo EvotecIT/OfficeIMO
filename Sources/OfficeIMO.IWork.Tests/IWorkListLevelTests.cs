@@ -59,7 +59,9 @@ public sealed partial class IWorkBoundaryTests {
             AttributeTable(6, Enumerable.Range(0, 20).Select(i => ListLevelEntry(0, 0)).ToArray()));
         var source = IWorkSourceDocument.Load(package,
             new IWorkLoadOptions { MaxProjectedTextItems = 10 });
-        Assert.Contains("attribute", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+        Assert.Equal("MaxProjectedTextItems", error.LimitName);
+        Assert.Contains("attribute", error.Message,
             StringComparison.OrdinalIgnoreCase);
     }
 

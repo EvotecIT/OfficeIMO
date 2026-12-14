@@ -4,12 +4,12 @@ using PSWriteOffice.Services.OpenDocument;
 
 namespace PSWriteOffice.Cmdlets.OpenDocument;
 
-/// <summary>Sets a typed zero-based cell value in an OpenDocument spreadsheet.</summary>
+/// <summary>Sets a typed cell value in an OpenDocument spreadsheet. Rows and columns count from 1.</summary>
 /// <example>
 ///   <summary>Set typed values inside the active worksheet.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>Set-OfficeOpenDocumentCell -Row 0 -Column 0 -Value 'Healthy'
-/// Set-OfficeOpenDocumentCell -Row 0 -Column 1 -Value $true</code>
+///   <code>Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Healthy'
+/// Set-OfficeOpenDocumentCell -Row 1 -Column 2 -Value $true</code>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeOpenDocumentCell", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OdsCell))]
@@ -18,14 +18,14 @@ public sealed class SetOfficeOpenDocumentCellCommand : PSCmdlet {
     [Parameter(ValueFromPipeline = true, ParameterSetName = "Default")]
     public OdsSheet? Sheet { get; set; }
 
-    /// <summary>Zero-based row index.</summary>
+    /// <summary>Row number, starting at 1.</summary>
     [Parameter(Mandatory = true)]
-    [ValidateRange(0, long.MaxValue)]
+    [ValidateRange(1L, long.MaxValue)]
     public long Row { get; set; }
 
-    /// <summary>Zero-based column index.</summary>
+    /// <summary>Column number, starting at 1.</summary>
     [Parameter(Mandatory = true)]
-    [ValidateRange(0, long.MaxValue)]
+    [ValidateRange(1L, long.MaxValue)]
     public long Column { get; set; }
 
     /// <summary>String, number, decimal, boolean, date, date-time offset, or time span value.</summary>
@@ -40,7 +40,7 @@ public sealed class SetOfficeOpenDocumentCellCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         OdsSheet sheet = Sheet ?? OpenDocumentDslContext.Require(this).RequireSheet();
-        OdsCell cell = sheet.Cell(Row, Column);
+        OdsCell cell = sheet.Cell(Row - 1, Column - 1);
         object? value = Value is PSObject psObject ? psObject.BaseObject : Value;
         switch (value) {
             case null: cell.ClearValue(); break;

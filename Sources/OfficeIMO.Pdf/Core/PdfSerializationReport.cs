@@ -1,7 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Runtime evidence describing how one PDF save bounded completed payloads.</summary>
-public sealed class PdfSerializationReport {
+internal sealed class PdfSerializationReport {
     internal PdfSerializationReport(
         int? pageCount,
         long bytesWritten,

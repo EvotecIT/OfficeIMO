@@ -98,7 +98,7 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreSessionBackend {
         try {
             document = MimeHeaderParser.ReadEnvelope(message, EmailStoreMessageReader.CreateOptions(_options),
                 diagnostics, cancellationToken);
-        } catch (EmailLimitExceededException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             throw EmailStoreMessageReader.ConvertLimit(exception);
         }
         ApplyIndexedMetadata(document, record, _options.MaxDecodedPropertyBytesPerItem, 0, cancellationToken);

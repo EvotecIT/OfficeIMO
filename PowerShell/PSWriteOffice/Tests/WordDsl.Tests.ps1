@@ -1739,6 +1739,9 @@ Describe 'Word DSL surface' {
                 $image |
                     Set-OfficeWordImage -Width 48 -Height 24 -Title 'Status Logo' -Description 'Logo alt text' -HorizontalFlip -Rotation 5 -PassThru |
                     Should -Not -BeNullOrEmpty
+                $image | Set-OfficeWordImage -Opacity 0.35
+                $image.FixedOpacity | Should -Be 35
+                { $image | Set-OfficeWordImage -Opacity 35 } | Should -Throw -ErrorId 'ParameterArgumentValidationError,*'
             }
 
             WordParagraph {

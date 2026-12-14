@@ -47,11 +47,11 @@ search_terms:
 | Read and inspect | [`Get-OfficeEmailMigrationPlan`](/api/powershell/get-officeemailmigrationplan/) | Plans an offline PST migration to a Thunderbird mailbox bundle without writing files. |
 | Convert, export and publish | [`Convert-OfficeEmailStore`](/api/powershell/convert-officeemailstore/) | Migrates a PST to a new, verified Thunderbird mailbox bundle with a durable checkpoint. |
 | Validate, protect and compare | [`Test-OfficeEmailMigration`](/api/powershell/test-officeemailmigration/) | Reopens a published mailbox bundle and verifies its contents against the migration manifest. |
-| Settings for other commands | [`New-OfficeEmailMailboxReaderOptions`](/api/powershell/new-officeemailmailboxreaderoptions/) | Creates bounded mbox reader settings through ordinary PowerShell parameters. |
-| Settings for other commands | [`New-OfficeEmailMailboxWriterOptions`](/api/powershell/new-officeemailmailboxwriteroptions/) | Creates deterministic mbox writer settings through ordinary PowerShell parameters. |
-| Settings for other commands | [`New-OfficeEmailReaderOptions`](/api/powershell/new-officeemailreaderoptions/) | Creates bounded EML, MSG, and TNEF reader settings through ordinary PowerShell parameters. |
+| Settings for other commands | [`New-OfficeEmailLoadOptions`](/api/powershell/new-officeemailloadoptions/) | Creates bounded EML, MSG, and TNEF reader settings through ordinary PowerShell parameters. |
+| Settings for other commands | [`New-OfficeEmailMailboxLoadOptions`](/api/powershell/new-officeemailmailboxloadoptions/) | Creates bounded mbox reader settings through ordinary PowerShell parameters. |
+| Settings for other commands | [`New-OfficeEmailMailboxSaveOptions`](/api/powershell/new-officeemailmailboxsaveoptions/) | Creates deterministic mbox writer settings through ordinary PowerShell parameters. |
+| Settings for other commands | [`New-OfficeEmailSaveOptions`](/api/powershell/new-officeemailsaveoptions/) | Creates deterministic email writer settings through ordinary PowerShell parameters. |
 | Settings for other commands | [`New-OfficeEmailStoreReaderOptions`](/api/powershell/new-officeemailstorereaderoptions/) | Creates bounded email-store reader settings without requiring .NET constructor syntax. |
-| Settings for other commands | [`New-OfficeEmailWriterOptions`](/api/powershell/new-officeemailwriteroptions/) | Creates deterministic email writer settings through ordinary PowerShell parameters. |
 
 ## Related
 

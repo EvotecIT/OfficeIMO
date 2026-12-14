@@ -81,7 +81,7 @@ public sealed class EpubWritingContracts {
         Assert.Equal(0, destination.Position);
         Assert.Equal("A publishing example", EpubDocument.Load(destination).Title);
         byte[] before = destination.ToArray();
-        Assert.Throws<InvalidDataException>(() => book.Save(destination, new EpubSaveOptions { MaxOutputBytes = 80 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => book.Save(destination, new EpubSaveOptions { MaxOutputBytes = 80 })).LimitName);
         Assert.Equal(before, destination.ToArray());
     }
 
@@ -94,7 +94,7 @@ public sealed class EpubWritingContracts {
             byte[] original = { 1, 2, 3, 4 };
             File.WriteAllBytes(path, original);
             EpubPublication book = CreateBook();
-            Assert.Throws<InvalidDataException>(() => book.Save(path, new EpubSaveOptions { MaxExpandedBytes = 20 }));
+            Assert.Equal("MaxExpandedBytes", Assert.Throws<OfficeLimitExceededException>(() => book.Save(path, new EpubSaveOptions { MaxExpandedBytes = 20 })).LimitName);
             Assert.Equal(original, File.ReadAllBytes(path));
             using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => book.SaveAsync(path, cancellationToken: cancellation.Token));
@@ -116,8 +116,7 @@ public sealed class EpubWritingContracts {
         EpubWriteResult result = book.Write(new EpubSaveOptions { RemoveInvalidatedSignatures = true });
         using var archive = new ZipArchive(new MemoryStream(result.Bytes));
         Assert.Null(archive.GetEntry("META-INF/signatures.xml"));
-        Assert.True(result.HasLoss);
-        Assert.Throws<OfficeConversionException>(() => result.ThrowIfLoss());
+        Assert.False(result.HasLoss);
     }
 
     [Fact]
@@ -227,7 +226,7 @@ public sealed class EpubWritingContracts {
     public void Load_RejectsRetentionLimitAndPreCanceledStreamsWithoutDisposal() {
         byte[] source = CreateBook().Write().Bytes;
         using var stream = new MemoryStream(source);
-        Assert.Throws<EpubReadException>(() => EpubPublication.Load(stream, new EpubPublicationLoadOptions { MaxExpandedBytes = 30 }));
+        Assert.Throws<OfficeLimitExceededException>(() => EpubPublication.Load(stream, new EpubPublicationLoadOptions { MaxExpandedBytes = 30 }));
         stream.Position = 0;
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => EpubPublication.Load(stream, cancellationToken: cancellation.Token));
@@ -310,15 +309,14 @@ public sealed class EpubWritingContracts {
     }
 
     [Fact]
-    public void ResourceRemoval_ReportsOmissionAndProtectsDeclaredCovers() {
+    public void ResourceRemoval_IsReportedAndProtectsDeclaredCovers() {
         EpubPublication book = CreateBook();
         book.AddResource("extra", "EPUB/extra.bin", "application/octet-stream", new byte[] { 1, 2 });
         book = EpubPublication.Load(new MemoryStream(book.Write().Bytes));
         book.RemoveResource("extra");
         EpubWriteResult result = book.Write();
         Assert.Contains("EPUB/extra.bin", result.Report.RemovedEntries);
-        Assert.True(result.HasLoss);
-        Assert.Throws<OfficeConversionException>(() => result.ThrowIfLoss());
+        Assert.False(result.HasLoss);
         book.AddResource("cover", "EPUB/cover.png", "image/png", new byte[] { 1 });
         book.CoverImage("cover");
         Assert.Throws<InvalidOperationException>(() => book.RemoveResource("cover"));
@@ -328,7 +326,7 @@ public sealed class EpubWritingContracts {
     public void Load_RejectsBrokenPhysicalMimetypeAndAuthoringRespectsRetainedBudgets() {
         byte[] bytes = CreateBook().Write().Bytes;
         bytes[8] = 8;
-        Assert.Throws<InvalidDataException>(() => EpubPublication.Load(new MemoryStream(bytes)));
+        Assert.Equal(OfficeLimitOwners.Epub, Assert.Throws<OfficeInvalidFileException>(() => EpubPublication.Load(new MemoryStream(bytes))).Owner);
         EpubPublication book = EpubPublication.Create("Bounded", retentionLimits: new EpubPublicationLoadOptions { MaxEntryBytes = 1024 });
         Assert.Throws<InvalidDataException>(() => book.AddResource("large", "EPUB/large.bin", "application/octet-stream", new byte[1025]));
         Assert.DoesNotContain(book.Manifest, item => item.Id == "large");
@@ -383,8 +381,12 @@ public sealed class EpubWritingContracts {
         byte[] source = AddEntries(CreateBook().Write().Bytes,
             ("EPUB/font.otf", new byte[] { 1, 2, 3 }), ("META-INF/encryption.xml", Encoding.UTF8.GetBytes(encryption)));
         var limits = new EpubPublicationLoadOptions { MaxMetadataBytes = 4096 };
-        Assert.Throws<InvalidDataException>(() => EpubPublication.Load(new MemoryStream(source), limits));
-        await Assert.ThrowsAsync<InvalidDataException>(() => EpubPublication.LoadAsync(new MemoryStream(source), limits));
+        IOException loadError = Assert.ThrowsAny<IOException>(() => EpubPublication.Load(new MemoryStream(source), limits));
+        IOException asyncLoadError = await Assert.ThrowsAnyAsync<IOException>(() => EpubPublication.LoadAsync(new MemoryStream(source), limits));
+        foreach (IOException error in new[] { loadError, asyncLoadError }) {
+            if (failure == "oversized") Assert.Equal(nameof(EpubPublicationLoadOptions.MaxMetadataBytes), Assert.IsType<OfficeLimitExceededException>(error).LimitName);
+            else Assert.Equal(OfficeLimitOwners.Epub, Assert.IsType<OfficeInvalidFileException>(error).Owner);
+        }
     }
 
     [Fact]
@@ -425,9 +427,8 @@ public sealed class EpubWritingContracts {
         Assert.Throws<InvalidOperationException>(() => book.Write(new EpubSaveOptions { CompressEntries = !compressionOnly }));
         EpubWriteResult result = book.Write(new EpubSaveOptions { RemoveInvalidatedSignatures = true, CompressEntries = !compressionOnly });
         Assert.False(OfficeProvenanceZip.HasCentralDirectorySignature(result.Bytes, 100));
-        Assert.True(result.HasLoss);
+        Assert.False(result.HasLoss);
         Assert.Contains(result.Report.Diagnostics, item => item.Code == "EPUB_WRITE_ZIP_SIGNATURE_REMOVED");
-        Assert.Throws<OfficeConversionException>(() => result.ThrowIfLoss());
     }
 
     [Fact]

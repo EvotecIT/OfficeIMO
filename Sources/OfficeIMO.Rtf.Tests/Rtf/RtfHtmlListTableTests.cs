@@ -41,9 +41,8 @@ public class RtfHtmlListTableTests {
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true,
-            FragmentOnly = false,
-            NewLine = "\n"
+            ImageExportMode = OfficeImageExportMode.Embedded,
+            DocumentOutput = { Shell = OfficeHtmlShell.Document, NewLine = "\n" }
         });
 
         Assert.Contains("<meta name=\"officeimo-rtf-lists\" content=\"", html, StringComparison.Ordinal);

@@ -23,9 +23,9 @@ Describe 'Notebook command workflows' {
             $cell | Set-OfficeNotebookCell -ExecutionCount 7
             $cell | Add-OfficeNotebookOutput -Text 'recorded result'
             $notebook | Add-OfficeNotebookCell -Kind Raw -Source 'scratch'
-            $notebook | Move-OfficeNotebookCell -Index 1 -DestinationIndex 0
-            $notebook | Remove-OfficeNotebookCell -Index 2
-            $notebook | Remove-OfficeNotebookCell -Index 0 -WhatIf
+            $notebook | Move-OfficeNotebookCell -Index 2 -DestinationIndex 1
+            $notebook | Remove-OfficeNotebookCell -Index 3
+            $notebook | Remove-OfficeNotebookCell -Index 1 -WhatIf
             $notebook | Save-OfficeNotebook -WhatIf
             Test-Path -LiteralPath $path | Should -BeFalse
             ($notebook | Save-OfficeNotebook -PassThru).FullName | Should -Be $path
@@ -36,10 +36,10 @@ Describe 'Notebook command workflows' {
         $loaded = Get-Item -LiteralPath $path | Open-OfficeNotebook
         try {
             @($loaded | Get-OfficeNotebookCell).Count | Should -Be 2
-            $code = $loaded | Get-OfficeNotebookCell -Index 0 -Kind Code
+            $code = $loaded | Get-OfficeNotebookCell -Index 1 -Kind Code
             $code.Language | Should -Be 'PowerShell'
             $code.ExecutionCount | Should -Be 7
-            ($code | Get-OfficeNotebookOutput -Index 0).Text | Should -Be 'recorded result'
+            ($code | Get-OfficeNotebookOutput -Index 1).Text | Should -Be 'recorded result'
             $code | Set-OfficeNotebookCell -Source 'Get-Location' -ExecutionCount $null
             @($code | Get-OfficeNotebookOutput).Count | Should -Be 1
             $code | Clear-OfficeNotebookOutput -WhatIf
@@ -89,9 +89,9 @@ Describe 'Notebook command workflows' {
         { Open-OfficeNotebook -LiteralPath $source -ErrorAction Stop } | Should -Throw '*Specify -Format*'
         $notebook = Open-OfficeNotebook -LiteralPath $source -Format JupytextPercent -CompanionPath $companion -FailOnLoss
         try {
-            ($notebook | Get-OfficeNotebookCell -Index 0 | Get-OfficeNotebookOutput -Index 0).Text |
+            ($notebook | Get-OfficeNotebookCell -Index 1 | Get-OfficeNotebookOutput -Index 1).Text |
                 Should -Be 'saved forty-two'
-            { $notebook | Save-OfficeNotebook -ErrorAction Stop } | Should -Throw '*Supply -Path*'
+            { $notebook | Save-OfficeNotebook -ErrorAction Stop } | Should -Throw '*Supply Path*'
         } finally {
             $notebook | Close-OfficeNotebook
         }
@@ -111,7 +111,7 @@ Describe 'Notebook command workflows' {
 
         $notebook = Open-OfficeNotebook -LiteralPath $source
         try {
-            $result = $notebook | Get-OfficeNotebookCell -Index 0 | Get-OfficeNotebookOutput -Index 0
+            $result = $notebook | Get-OfficeNotebookCell -Index 1 | Get-OfficeNotebookOutput -Index 1
             ($result | Export-OfficeNotebook -Path $csv).OutputPath | Should -Be $csv
             ($result | Export-OfficeNotebook -Path $xlsx).ItemsWritten | Should -Be 1
         } finally {
@@ -195,8 +195,8 @@ Describe 'Notebook command workflows' {
 
         $loaded = Open-OfficeNotebook -LiteralPath $script -Format PowerShellScript
         try {
-            ($loaded | Get-OfficeNotebookCell -Index 0).Source | Should -BeExactly '# Lab notes'
-            ($loaded | Get-OfficeNotebookCell -Index 1).Source | Should -BeExactly $source
+            ($loaded | Get-OfficeNotebookCell -Index 1).Source | Should -BeExactly '# Lab notes'
+            ($loaded | Get-OfficeNotebookCell -Index 2).Source | Should -BeExactly $source
             Test-Path -LiteralPath $marker | Should -BeFalse
         } finally {
             $loaded | Close-OfficeNotebook
@@ -218,7 +218,7 @@ Describe 'Notebook command workflows' {
         $inputHash = (Get-FileHash -LiteralPath $source).Hash
 
         $items = @(Get-Item -LiteralPath $source |
-            Invoke-OfficeNotebook -CellIndex 2, 0 -StreamOutput -OutputPath $destination -NoClobber -ErrorAction Stop)
+            Invoke-OfficeNotebook -CellIndex 3, 1 -StreamOutput -OutputPath $destination -NoClobber -ErrorAction Stop)
         $report = $items[-1]
         try {
             $items[0].GetType().Name | Should -Be 'JupyterExecutionEvent'
@@ -243,10 +243,10 @@ Describe 'Notebook command workflows' {
         try {
             $cell = $notebook | Add-OfficeNotebookCell -Kind Code -Language PowerShell -Source '$PID' -PassThru
             $null = $notebook | Invoke-OfficeNotebook -ErrorAction Stop
-            ($cell | Get-OfficeNotebookOutput -Index 0).Data['text/plain'].GetString() | Should -BeExactly "$PID"
+            ($cell | Get-OfficeNotebookOutput -Index 1).Data['text/plain'].GetString() | Should -BeExactly "$PID"
 
             $null = $notebook | Invoke-OfficeNotebook -Isolation Process -ErrorAction Stop
-            ($cell | Get-OfficeNotebookOutput -Index 0).Data['text/plain'].GetString() | Should -Not -Be "$PID"
+            ($cell | Get-OfficeNotebookOutput -Index 1).Data['text/plain'].GetString() | Should -Not -Be "$PID"
 
             { $notebook | Invoke-OfficeNotebook -Isolation Runspace -PowerShellPath (Get-Process -Id $PID).Path -ErrorAction Stop } |
                 Should -Throw '*separate process*'
@@ -269,12 +269,12 @@ Describe 'Notebook command workflows' {
                 Should -Throw '*already exists*'
             Test-Path -LiteralPath $marker | Should -BeFalse
             [IO.File]::ReadAllText($destination) | Should -BeExactly 'original destination'
-            ($cell | Get-OfficeNotebookOutput -Index 0).Text | Should -BeExactly 'stored result'
+            ($cell | Get-OfficeNotebookOutput -Index 1).Text | Should -BeExactly 'stored result'
 
             $report = $notebook | Invoke-OfficeNotebook -ErrorAction Stop
             [object]::ReferenceEquals($notebook, $report.Notebook) | Should -BeTrue
             [IO.File]::ReadAllText($marker) | Should -BeExactly 'ran'
-            ($cell | Get-OfficeNotebookOutput -Index 0).Data['text/plain'].GetString() | Should -BeExactly 'fresh result'
+            ($cell | Get-OfficeNotebookOutput -Index 1).Data['text/plain'].GetString() | Should -BeExactly 'fresh result'
         } finally {
             $notebook | Close-OfficeNotebook
         }

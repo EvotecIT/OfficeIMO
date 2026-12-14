@@ -122,7 +122,7 @@ public sealed class ProjectNativeSaveTests {
             File.WriteAllBytes(path, new byte[] { 9, 8, 7 });
             using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("delivery.mpp"));
             document.Title = "Pending metadata";
-            Assert.Throws<InvalidDataException>(() => document.Save(path, new ProjectSaveOptions { MaxOutputBytes = 128 }));
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(path, new ProjectSaveOptions { MaxOutputBytes = 128 })).LimitName);
             Assert.Equal(new byte[] { 9, 8, 7 }, File.ReadAllBytes(path)); Assert.True(document.IsModified);
             Assert.Throws<OperationCanceledException>(() => document.Save(path, cancellationToken: new CancellationToken(true)));
             Assert.Equal(new byte[] { 9, 8, 7 }, File.ReadAllBytes(path));

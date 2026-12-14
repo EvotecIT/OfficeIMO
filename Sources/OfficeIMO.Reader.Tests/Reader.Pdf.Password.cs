@@ -12,15 +12,15 @@ public sealed class ReaderPdfPasswordTests {
         byte[] encrypted = PdfDocument.Load(plain).Security.Encrypt(new("reader") {
             OwnerPassword = "owner", AllowedPermissions = PdfStandardPermissions.Accessibility
         }).Pdf;
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfReaderAdapter.ReadDocument(encrypted,
-            pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { Password = "incorrect" } }));
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfReaderAdapter.ReadDocument(encrypted,
+            pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { Password = "incorrect" } })).Reason);
         Assert.Throws<PdfPermissionDeniedException>(() => PdfReaderAdapter.ReadDocument(encrypted,
             pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { Password = "reader" } }));
-        ReaderAdmissionLimitException error = Assert.Throws<ReaderAdmissionLimitException>(() => PdfReaderAdapter.ReadDocument(encrypted,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => PdfReaderAdapter.ReadDocument(encrypted,
             readerOptions: new ReaderOptions { MaxInputBytes = encrypted.Length - 1 },
             pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { Password = "owner" } }));
-        Assert.Equal(PdfReadLimitKind.InputBytes, Assert.IsType<PdfReadLimitException>(error.InnerException).Kind);
-        Assert.Equal(encrypted.Length - 1, error.Maximum);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), Assert.IsType<OfficeLimitExceededException>(error.InnerException).LimitName);
+        Assert.Equal(encrypted.Length - 1, error.Limit);
         Assert.Equal(encrypted.Length, error.Actual);
     }
 
@@ -45,8 +45,8 @@ public sealed class ReaderPdfPasswordTests {
         Assert.Same(policy, format.LoadOptions);
         Assert.Equal(PdfPermissionPolicy.IgnoreRestrictions, policy.PermissionPolicy);
 
-        Assert.Throws<PdfInvalidPasswordException>(() => reader.ReadDocument(encrypted, "protected.pdf",
-            new ReaderOptions { OpenPassword = "incorrect", Projection = projection }));
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => reader.ReadDocument(encrypted, "protected.pdf",
+            new ReaderOptions { OpenPassword = "incorrect", Projection = projection })).Reason);
         var enforced = new OfficeDocumentReaderBuilder().AddPdfHandler().Build();
         Assert.Throws<PdfPermissionDeniedException>(() => enforced.ReadDocument(encrypted, "protected.pdf", common));
         IOException error = Assert.Throws<IOException>(() => reader.ReadDocument(encrypted, "protected.pdf",

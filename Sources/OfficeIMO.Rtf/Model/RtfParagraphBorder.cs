@@ -12,7 +12,7 @@ public sealed partial class RtfParagraphBorder {
     public RtfParagraphBorderStyle? DirectStyle { get; set; }
 
     /// <summary>Border width value carried by the RTF <c>\brdrw</c> control.</summary>
-    public int? Width { get; set; }
+    public OfficeLength? Width { get; set; }
 
     /// <summary>One-based color table index.</summary>
     public int? ColorIndex { get; set; }

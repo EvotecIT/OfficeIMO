@@ -40,7 +40,7 @@ public sealed class IWorkNativePreservationTests {
         byte[] originalBytes = File.ReadAllBytes(path); IWorkSourceDocument source = IWorkSourceDocument.Load(originalBytes);
         IWorkImageAsset image = Jpeg(source); var session = source.BeginEdit();
         float left = (float)image.Geometry!.LeftPoints + 20, top = (float)image.Geometry.TopPoints + 10;
-        session.MoveKeynoteImage(image.SourceIdentity!, left, top);
+        session.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points(left), OfficeLength.Points(top));
         Assert.Throws<InvalidOperationException>(() => session.ToBytes());
         var result = (Bytes: session.ToBytes(out var nativeReport1, AcceptCaches()), Report: nativeReport1);
         IWorkSourceDocument edited = IWorkSourceDocument.Load(result.Bytes);
@@ -66,7 +66,7 @@ public sealed class IWorkNativePreservationTests {
         using var outputStream = new MemoryStream(); converted.Value.Save(outputStream); outputStream.Position = 0;
         using var reopened = PowerPointDocument.Load(outputStream);
         Assert.Empty(reopened.ValidateDocument()); Assert.Equal(source.ReadKeynote().Slides.Count, reopened.Slides.Count);
-        session.MoveKeynoteImage(image.SourceIdentity, (float)image.Geometry.LeftPoints, (float)image.Geometry.TopPoints);
+        session.MoveKeynoteImage(image.SourceIdentity, OfficeLength.Points((float)image.Geometry.LeftPoints), OfficeLength.Points((float)image.Geometry.TopPoints));
         Assert.Equal(source.ComputePackageContentHash(), (Bytes: session.ToBytes(out var nativeReport2), Report: nativeReport2).Report.OutputPackageContentHash);
     }
 
@@ -92,8 +92,8 @@ public sealed class IWorkNativePreservationTests {
         using var indexStream = package.GetEntry("Index.zip")!.Open(); using var copy = new MemoryStream(); indexStream.CopyTo(copy);
         Assert.Equal(inner.ToArray(), copy.ToArray());
         Assert.Equal(source.ComputePackageContentHash(), saved.Report.OutputPackageContentHash);
-        Assert.Throws<NotSupportedException>(() => session.MoveKeynoteImage(Jpeg(source).SourceIdentity!, 80, 100));
-        Assert.Throws<NotSupportedException>(() => session.ResizeKeynoteImage(Jpeg(source).SourceIdentity!, 300, 180));
+        Assert.Throws<NotSupportedException>(() => session.MoveKeynoteImage(Jpeg(source).SourceIdentity!, OfficeLength.Points(80), OfficeLength.Points(100)));
+        Assert.Throws<NotSupportedException>(() => session.ResizeKeynoteImage(Jpeg(source).SourceIdentity!, OfficeLength.Points(300), OfficeLength.Points(180)));
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public sealed class IWorkNativePreservationTests {
     public void Save_rejections_preserve_existing_file_and_caller_stream(string boundary) {
         var source = IWorkSourceDocument.Load(Fixture("native-exports/keynote-created-images-v15.4.key")); var session = source.BeginEdit();
         var images = source.ReadKeynote().Slides.SelectMany(slide => slide.Images).Take(2).ToArray();
-        foreach (var image in images) session.MoveKeynoteImage(image.SourceIdentity!, (float)image.Geometry!.LeftPoints + 1, (float)image.Geometry.TopPoints);
+        foreach (var image in images) session.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points((float)image.Geometry!.LeftPoints + 1), OfficeLength.Points((float)image.Geometry.TopPoints));
         var limits = AcceptCaches();
         switch (boundary) {
             case "package": limits.MaxOutputBytes = 100; break;
@@ -139,8 +139,10 @@ public sealed class IWorkNativePreservationTests {
             case "caches": limits.LossPolicy = OfficeLossPolicy.Fail; break;
         }
         byte[] sentinel = { 9, 8, 7 }; using var stream = new MemoryStream(); stream.Write(sentinel);
-        Type expected = boundary == "caches" ? typeof(InvalidOperationException) : typeof(InvalidDataException);
-        Assert.Throws(expected, () => session.Save(stream, limits)); Assert.Equal(sentinel, stream.ToArray());
+        Type expected = boundary == "caches" ? typeof(InvalidOperationException) : typeof(OfficeLimitExceededException);
+        Exception refused = Assert.Throws(expected, () => session.Save(stream, limits)); Assert.Equal(sentinel, stream.ToArray());
+        if (refused is OfficeLimitExceededException limit)
+            Assert.Equal(boundary == "package" ? "MaxOutputBytes" : boundary == "archive" ? nameof(IWorkNativeSaveOptions.MaxEditedArchiveBytes) : nameof(IWorkNativeSaveOptions.MaxEditedRecords), limit.LimitName);
         string directory = TemporaryFolder();
         try {
             string path = Path.Combine(directory, "existing.key"); File.WriteAllBytes(path, sentinel);
@@ -153,23 +155,24 @@ public sealed class IWorkNativePreservationTests {
     public void Rejected_image_edits_leave_the_session_and_source_unchanged() {
         var source = IWorkSourceDocument.Load(Fixture("native-exports/keynote-created-images-v15.4.key"));
         var session = source.BeginEdit(); var image = Jpeg(source); var projection = source.ReadKeynote();
-        Assert.Throws<ArgumentOutOfRangeException>(() => session.MoveKeynoteImage(image.SourceIdentity!, float.NaN, 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => session.MoveKeynoteImage(image.SourceIdentity!, -1, 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => session.MoveKeynoteImage(image.SourceIdentity!, (float)projection.SlideSize!.WidthPoints, 0));
-        Assert.Throws<ArgumentException>(() => session.MoveKeynoteImage(projection.Slides[0].SourceIdentity!, 0, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points(float.NaN), OfficeLength.Points(0)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points(-1), OfficeLength.Points(0)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points((float)projection.SlideSize!.WidthPoints), OfficeLength.Points(0)));
+        Assert.Throws<ArgumentException>(() => session.MoveKeynoteImage(projection.Slides[0].SourceIdentity!, OfficeLength.Points(0), OfficeLength.Points(0)));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
-        Assert.Throws<OperationCanceledException>(() => session.MoveKeynoteImage(image.SourceIdentity!, 0, 0, cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => session.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points(0), OfficeLength.Points(0), cancellation.Token));
         var saved = (Bytes: session.ToBytes(out var nativeReport4), Report: nativeReport4); Assert.Empty(saved.Report.UpdatedRecords);
         Assert.Equal(source.ComputePackageContentHash(), saved.Report.OutputPackageContentHash);
     }
 
     [Fact]
-    public void Cancellation_after_copying_starts_leaves_the_caller_stream_open_and_reports_no_success() {
+    public void Cancellation_after_writing_starts_still_completes_the_stream() {
         var source = IWorkSourceDocument.Load(Fixture("native-exports/keynote-created-images-edited-v15.4.key"));
         byte[] before = source.Entries.Single(entry => entry.Path == "Index/Document.iwa").GetBytes();
         using var cancellation = new CancellationTokenSource(); using var stream = new CancelAfterWriteStream(cancellation);
-        Assert.Throws<OperationCanceledException>(() => source.BeginEdit().Save(stream, cancellationToken: cancellation.Token));
-        Assert.True(stream.CanWrite); Assert.InRange(stream.Length, 1, 81_920);
+        source.BeginEdit().Save(stream, cancellationToken: cancellation.Token);
+        Assert.True(cancellation.IsCancellationRequested);
+        Assert.Equal(source.BeginEdit().ToBytes(), stream.ToArray());
         Assert.Equal(before, source.Entries.Single(entry => entry.Path == "Index/Document.iwa").GetBytes());
     }
 
@@ -178,7 +181,7 @@ public sealed class IWorkNativePreservationTests {
         var source = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.pages"));
         var limit = new IWorkNativeSaveOptions { MaxOutputBytes = (int)source.Entries.Sum(entry => (long)entry.Length) };
         using var destination = new MemoryStream(); destination.WriteByte(9);
-        Assert.Throws<InvalidDataException>(() => source.BeginEdit().Save(destination, limit));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => source.BeginEdit().Save(destination, limit)).LimitName);
         Assert.Equal(new byte[] { 9 }, destination.ToArray());
     }
 
@@ -229,7 +232,7 @@ public sealed class IWorkNativePreservationTests {
         });
         Assert.Equal(91_998, source.Entries.Sum(entry => entry.Length));
         var session = source.BeginEdit();
-        if (translate) session.MoveKeynoteImage(Jpeg(source).SourceIdentity!, 100, 130);
+        if (translate) session.MoveKeynoteImage(Jpeg(source).SourceIdentity!, OfficeLength.Points(100), OfficeLength.Points(130));
         var result = (Bytes: session.ToBytes(out var nativeReport5, translate ? AcceptCaches() : null), Report: nativeReport5);
         var reopened = IWorkSourceDocument.Load(result.Bytes, IWorkDocumentKind.Keynote);
         Assert.Equal(205, reopened.Records.Count);

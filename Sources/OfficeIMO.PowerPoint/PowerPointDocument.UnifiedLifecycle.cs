@@ -1,3 +1,4 @@
+#pragma warning disable RS0026 // The required path or stream keeps the save overloads unambiguous.
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 
@@ -49,11 +50,13 @@ public sealed partial class PowerPointDocument {
     /// <summary>A binary add-in can only be written back from an imported one.</summary>
     private bool IsImportedAddIn => string.Equals(SourceFormatDescriptor.Extension, ".ppa", StringComparison.Ordinal);
 
-    /// <summary>The bytes <see cref="Save(string)"/> would write to <paramref name="path"/>, for a conversion that commits them itself.</summary>
+    /// <summary>The bytes <see cref="Save(string, PowerPointSaveOptions?, System.Threading.CancellationToken)"/> would write to <paramref name="path"/>, for a conversion that commits them itself.</summary>
     internal byte[] EncodeForPath(string path, PowerPointSaveOptions? options = null) {
         using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+        OfficeSaveReport saved = BeginSaveReport();
         byte[] bytes = CheckOutputLimit(CreateUnifiedBytesForPath(path, CopyForSave(options)), options);
         signatures.Complete();
+        options?.OnReport?.Invoke(saved.ToPath(path, Slides.Count));
         return bytes;
     }
 
@@ -64,7 +67,7 @@ public sealed partial class PowerPointDocument {
         if (IsLegacyBinaryFormat(format)) {
             PowerPointSaveOptions native = options?.Clone() ?? new PowerPointSaveOptions();
             native.Format = format;
-            return ToBytes(native);
+            return CheckOutputLimit(EncodeNativeBytes(native), native);
         }
         return ResolveSavePassword(options) is string password
             ? OfficeEncryption.EncryptPackage(CreateBytesForPath(path, options), password)
@@ -72,18 +75,30 @@ public sealed partial class PowerPointDocument {
     }
     /// <summary>Encodes the native presentation using one save options bag.</summary>
     /// <remarks>A read-only Open XML presentation is captured through an independent native copy. Saving the read-only document remains forbidden.</remarks>
-    public byte[] ToBytes(PowerPointSaveOptions? options = null) {
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(PowerPointSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => EncodeWithReport(options, out report));
+    }
+
+    private byte[] EncodeWithReport(PowerPointSaveOptions? options, out OfficeConversionReport report) {
         using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
         options?.Validate();
-        byte[] bytes = CheckOutputLimit(EncodeNativeBytes(options), options);
+        byte[] bytes;
+        if (AccessMode == DocumentAccessMode.ReadOnly && _legacyPptPackage == null) {
+            bytes = CaptureReadOnlyPackage(options, out report);
+        } else {
+            OfficeSaveReport saved = BeginSaveReport();
+            bytes = CheckOutputLimit(EncodeNativeBytes(options), options);
+            report = saved.ToStream(ResolveStreamFormat(options).ToString().ToUpperInvariant(), Slides.Count);
+        }
         signatures.Complete();
         return bytes;
     }
 
     private byte[] EncodeNativeBytes(PowerPointSaveOptions? options) {
-        if (AccessMode == DocumentAccessMode.ReadOnly && _legacyPptPackage == null)
-            return CaptureReadOnlyPackage(options);
-        PowerPointFileFormat format = options?.Format ?? PowerPointFileFormat.Pptx;
+        PowerPointFileFormat format = ResolveStreamFormat(options);
         options = ApplySavedLegacyProfile(options, format);
         if (IsLegacyBinaryFormat(format) && _legacyPptPackage?.WasEncryptedSource == true) {
             if (ResolveSavePassword(options) == null)
@@ -124,7 +139,7 @@ public sealed partial class PowerPointDocument {
             throw new InvalidOperationException("The presentation is read-only and cannot be saved.");
     }
 
-    private byte[] CaptureReadOnlyPackage(PowerPointSaveOptions? options) {
+    private byte[] CaptureReadOnlyPackage(PowerPointSaveOptions? options, out OfficeConversionReport report) {
         using var package = new MemoryStream();
         CapturePackage(package);
         package.Position = 0;
@@ -135,7 +150,9 @@ public sealed partial class PowerPointDocument {
         });
         var effective = options?.Clone() ?? new PowerPointSaveOptions();
         if (!effective.HasPasswordOverride) effective.Password = ResolveSavePassword(options);
-        return snapshot.ToBytes(effective);
+        // The snapshot returns its report to the outer ToBytes, which delivers it once.
+        effective.OnReport = null;
+        return snapshot.EncodeWithReport(effective, out report);
     }
 
     /// <summary>
@@ -174,41 +191,161 @@ public sealed partial class PowerPointDocument {
     /// </summary>
     internal long ConfiguredPartCharacterLimit => _deferredPackageOptions?.MaxCharactersInPart ?? 0;
 
-    /// <summary>Saves the native presentation to a caller-owned stream.</summary>
-    public void Save(Stream destination, PowerPointSaveOptions? options = null) {
+    /// <summary>Saves the presentation back to the file or stream it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what the file type could not carry.</returns>
+    public OfficeConversionReport Save(PowerPointSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (!string.IsNullOrEmpty(_filePath)) return Save(_filePath, options, cancellationToken);
+        if (_sourceStream == null)
+            throw new InvalidOperationException("The presentation has no associated destination. Pass a path or a stream to Save.");
+        options = KeepSourceFormatForAssociatedStream(options);
+        return Save(_sourceStream, options, cancellationToken);
+    }
+
+    /// <summary>Saves the presentation to a PowerPoint file and makes it the associated file.</summary>
+    /// <param name="path">Destination path. Its extension selects the PowerPoint file type.</param>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what the file type could not carry.</returns>
+    public OfficeConversionReport Save(string path, PowerPointSaveOptions? options = null, CancellationToken cancellationToken = default) {
         using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
-        options = CopyForSave(options);
-        EnsureWritableForSave();
-        OfficeStreamWriter.WriteAllBytes(destination, ToBytes(options));
-        RecordSavedSecurity(options, IsLegacyBinaryFormat(options?.Format ?? PowerPointFileFormat.Pptx));
+        byte[] bytes = CreatePathBytes(path, ref options, out OfficeSaveReport saved, cancellationToken);
+        CommitSavedBytes(path, bytes, options);
+        _filePath = path;
+        RecordSavedSecurity(options, IsLegacyBinaryFormat(PowerPointDocumentLoadRouting.GetFormat(path)));
         _discardChangesOnDispose = false;
         signatures.Complete();
+        return saved.ToPath(path, Slides.Count);
     }
-    /// <summary>Saves the native presentation asynchronously to a caller-owned stream.</summary>
-    public Task SaveAsync(Stream destination, CancellationToken cancellationToken = default) =>
-        SaveAsync(destination, options: null, cancellationToken);
-    /// <summary>Saves the native presentation asynchronously to a caller-owned stream.</summary>
-    public async Task SaveAsync(Stream destination, PowerPointSaveOptions? options, CancellationToken cancellationToken = default) {
+
+    /// <summary>Saves the presentation to a stream, which stays open. The associated destination does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what the file type could not carry.</returns>
+    public OfficeConversionReport Save(Stream stream, PowerPointSaveOptions? options = null, CancellationToken cancellationToken = default) {
         using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+        ArgumentNullException.ThrowIfNull(stream);
         cancellationToken.ThrowIfCancellationRequested();
         options = CopyForSave(options);
         EnsureWritableForSave();
-        byte[] bytes = ToBytes(options);
-        await OfficeStreamWriter.WriteAllBytesAsync(destination, bytes, cancellationToken).ConfigureAwait(false);
-        RecordSavedSecurity(options, IsLegacyBinaryFormat(options?.Format ?? PowerPointFileFormat.Pptx));
+        OfficeSaveReport saved = BeginSaveReport();
+        PowerPointFileFormat format = ResolveStreamFormat(options);
+        byte[] bytes = CheckOutputLimit(EncodeNativeBytes(options), options);
+        cancellationToken.ThrowIfCancellationRequested();
+        OfficeStreamWriter.WriteAllBytes(stream, bytes, cancellationToken);
+        // A copy written to another stream leaves the password the next Save() uses unchanged.
+        if (ReferenceEquals(stream, _sourceStream)) RecordSavedSecurity(options, IsLegacyBinaryFormat(format));
         _discardChangesOnDispose = false;
         signatures.Complete();
+        return saved.ToStream(format.ToString().ToUpperInvariant(), Slides.Count);
     }
-    /// <summary>Saves pending changes to the associated destination using native output options.</summary>
-    public void Save(PowerPointSaveOptions options) {
-        if (!string.IsNullOrEmpty(_filePath)) Save(_filePath, options);
-        else if (_sourceStream != null) Save(_sourceStream, options);
-        else throw new InvalidOperationException("The presentation has no associated destination.");
-    }
-    /// <summary>Saves pending changes asynchronously to the associated destination.</summary>
-    public Task SaveAsync(PowerPointSaveOptions options, CancellationToken cancellationToken = default) {
+
+    /// <summary>Asynchronously saves the presentation back to the file or stream it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what the file type could not carry.</returns>
+    public Task<OfficeConversionReport> SaveAsync(PowerPointSaveOptions? options = null, CancellationToken cancellationToken = default) {
         if (!string.IsNullOrEmpty(_filePath)) return SaveAsync(_filePath, options, cancellationToken);
-        if (_sourceStream != null) return SaveAsync(_sourceStream, options, cancellationToken);
-        throw new InvalidOperationException("The presentation has no associated destination.");
+        if (_sourceStream == null)
+            throw new InvalidOperationException("The presentation has no associated destination. Pass a path or a stream to SaveAsync.");
+        options = KeepSourceFormatForAssociatedStream(options);
+        return SaveAsync(_sourceStream, options, cancellationToken);
     }
+
+    /// <summary>Asynchronously saves the presentation to a PowerPoint file and makes it the associated file.</summary>
+    /// <param name="path">Destination path. Its extension selects the PowerPoint file type.</param>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what the file type could not carry.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, PowerPointSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+        byte[] bytes = CreatePathBytes(path, ref options, out OfficeSaveReport saved, cancellationToken);
+        await CommitSavedBytesAsync(path, bytes, options, cancellationToken).ConfigureAwait(false);
+        _filePath = path;
+        RecordSavedSecurity(options, IsLegacyBinaryFormat(PowerPointDocumentLoadRouting.GetFormat(path)));
+        _discardChangesOnDispose = false;
+        signatures.Complete();
+        return saved.ToPath(path, Slides.Count);
+    }
+
+    /// <summary>Asynchronously saves the presentation to a stream, which stays open. The associated destination does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what the file type could not carry.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(Stream stream, PowerPointSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+        ArgumentNullException.ThrowIfNull(stream);
+        cancellationToken.ThrowIfCancellationRequested();
+        options = CopyForSave(options);
+        EnsureWritableForSave();
+        OfficeSaveReport saved = BeginSaveReport();
+        PowerPointFileFormat format = ResolveStreamFormat(options);
+        byte[] bytes = CheckOutputLimit(EncodeNativeBytes(options), options);
+        await OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
+        // A copy written to another stream leaves the password the next Save() uses unchanged.
+        if (ReferenceEquals(stream, _sourceStream)) RecordSavedSecurity(options, IsLegacyBinaryFormat(format));
+        _discardChangesOnDispose = false;
+        signatures.Complete();
+        return saved.ToStream(format.ToString().ToUpperInvariant(), Slides.Count);
+    }
+
+    /// <summary>Saves an independent copy without changing the presentation's associated destination.</summary>
+    /// <param name="path">Destination path. Its extension selects the PowerPoint file type.</param>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what the file type could not carry.</returns>
+    public OfficeConversionReport SaveCopy(string path, PowerPointSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+        byte[] bytes = CreatePathBytes(path, ref options, out OfficeSaveReport saved, cancellationToken);
+        CommitSavedBytes(path, bytes, options);
+        _discardChangesOnDispose = false;
+        signatures.Complete();
+        return saved.ToPath(path, Slides.Count);
+    }
+
+    /// <summary>Asynchronously saves an independent copy without changing the presentation's associated destination.</summary>
+    /// <param name="path">Destination path. Its extension selects the PowerPoint file type.</param>
+    /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what the file type could not carry.</returns>
+    public async Task<OfficeConversionReport> SaveCopyAsync(string path, PowerPointSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+        byte[] bytes = CreatePathBytes(path, ref options, out OfficeSaveReport saved, cancellationToken);
+        await CommitSavedBytesAsync(path, bytes, options, cancellationToken).ConfigureAwait(false);
+        _discardChangesOnDispose = false;
+        signatures.Complete();
+        return saved.ToPath(path, Slides.Count);
+    }
+
+    private byte[] CreatePathBytes(string path, ref PowerPointSaveOptions? options, out OfficeSaveReport saved, CancellationToken cancellationToken) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        options = CopyForSave(options);
+        SaveConflictPolicy(options, path);
+        EnsureDestinationFileWritable(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        saved = BeginSaveReport();
+        byte[] bytes = CreateUnifiedBytesForPath(path, options);
+        cancellationToken.ThrowIfCancellationRequested();
+        return bytes;
+    }
+
+    // Saving back to the associated stream keeps a binary source binary unless the caller names another format.
+    private PowerPointSaveOptions? KeepSourceFormatForAssociatedStream(PowerPointSaveOptions? options) {
+        if (!IsLegacyBinaryFormat(SourceFormat) || options?.ExplicitFormat != null) return options;
+        PowerPointSaveOptions effective = options?.Clone() ?? new PowerPointSaveOptions();
+        effective.Format = SourceFormat;
+        return effective;
+    }
+
+    // A stream has no extension to name the file type. Without an explicit format, a macro-enabled presentation stays one.
+    private PowerPointFileFormat ResolveStreamFormat(PowerPointSaveOptions? options) =>
+        options?.ExplicitFormat ?? (_loadedDocumentType is { } loaded && IsMacroEnabledDocumentType(loaded) ? PowerPointFileFormat.Pptm : PowerPointFileFormat.Pptx);
+
+    // What the save in progress can't carry. The encoders add to it, and the save returns it.
+    private OfficeSaveReport _saveReport = new("PowerPoint");
+
+    private OfficeSaveReport BeginSaveReport() => _saveReport = new OfficeSaveReport("PowerPoint");
 }

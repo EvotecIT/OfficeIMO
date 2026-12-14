@@ -54,7 +54,8 @@ internal static class OneNoteMathNativeCodec {
 
     internal static OfficeMathExpression Decode(
         IList<OneNoteTextRun> runs,
-        int maximumDepth = OneNoteLoadOptions.DefaultMaxPropertySetDepth) {
+        int? depthLimit = null) {
+        int maximumDepth = depthLimit ?? OneNoteLoadOptions.DefaultMaxPropertySetDepth;
         ArgumentNullException.ThrowIfNull(runs);
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumDepth, 1);
         var text = new StringBuilder();
@@ -242,7 +243,7 @@ internal static class OneNoteMathNativeCodec {
 
         private OfficeMathExpression ParseObject(int depth) {
             if (depth >= _maximumDepth) {
-                throw new OneNoteFormatException(
+                throw OneNoteInput.Invalid(
                     "ONENOTE_MATH_DEPTH",
                     "The native OneNote math nesting depth limit was exceeded.");
             }

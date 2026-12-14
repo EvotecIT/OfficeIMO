@@ -21,7 +21,7 @@ internal static class OneNoteFileHeaderReader {
             return ReadPackageStore(prefix, actualFileLength, options);
         }
 
-        throw new OneNoteFormatException(
+        throw OneNoteInput.Invalid(
             "ONENOTE_UNKNOWN_FILE_FORMAT",
             "The file does not contain a recognized MS-ONESTORE or package-store format identifier.",
             48);
@@ -60,7 +60,7 @@ internal static class OneNoteFileHeaderReader {
         OneNoteBinary.EnsureRange(data, 0, OneNoteFormatConstants.PackageStoreFixedPrefixLength + 1);
         Guid fileType = OneNoteBinary.ReadGuid(data, 0);
         if (fileType != OneNoteFormatConstants.SectionFileType) {
-            throw new OneNoteFormatException(
+            throw OneNoteInput.Invalid(
                 "ONENOTE_PACKAGE_FILE_TYPE",
                 "The package-store header does not contain the required OneNote file-type identifier.",
                 0);
@@ -72,13 +72,13 @@ internal static class OneNoteFileHeaderReader {
         uint streamObjectType = (streamHeader >> 3) & 0x3FFF;
         uint declaredLength = streamHeader >> 17;
         if (headerType != 0x02 || !compound || streamObjectType != 0x7A) {
-            throw new OneNoteFormatException(
+            throw OneNoteInput.Invalid(
                 "ONENOTE_PACKAGE_START",
                 "The package-store header does not begin with the required packaging stream object.",
                 68);
         }
         if (declaredLength == 0x7FFF) {
-            throw new OneNoteFormatException(
+            throw OneNoteInput.Invalid(
                 "ONENOTE_PACKAGE_LARGE_HEADER",
                 "A package-store header with a large-length packaging prefix is not valid for the fixed OneNote envelope.",
                 68);
@@ -86,7 +86,7 @@ internal static class OneNoteFileHeaderReader {
 
         OneNoteExtendedGuid storageIndex = OneNoteExtendedGuidReader.Read(data, 72);
         if (storageIndex.Identifier == Guid.Empty) {
-            throw new OneNoteFormatException(
+            throw OneNoteInput.Invalid(
                 "ONENOTE_PACKAGE_STORAGE_INDEX",
                 "The package-store storage index identifier cannot be empty.",
                 72);
@@ -144,14 +144,14 @@ internal static class OneNoteFileHeaderReader {
         }
 
         if (!header.TransactionCount.HasValue || header.TransactionCount.Value == 0) {
-            throw new OneNoteFormatException(
+            throw OneNoteInput.Invalid(
                 "ONENOTE_TRANSACTION_COUNT",
                 "The revision-store header declares no complete transactions.",
                 96);
         }
 
         if (!header.ExpectedFileLength.HasValue || header.ExpectedFileLength.Value < OneNoteFormatConstants.RevisionStoreHeaderLength) {
-            throw new OneNoteFormatException(
+            throw OneNoteInput.Invalid(
                 "ONENOTE_EXPECTED_FILE_LENGTH",
                 "The revision-store header declares an invalid expected file length.",
                 196);
@@ -161,7 +161,7 @@ internal static class OneNoteFileHeaderReader {
             ulong actual = (ulong)header.ActualFileLength.Value;
             ulong expected = header.ExpectedFileLength.Value;
             if (actual < expected) {
-                throw new OneNoteFormatException(
+                throw OneNoteInput.Invalid(
                     "ONENOTE_TRUNCATED_FILE",
                     "The source is shorter than the file length declared by its revision-store header.",
                     header.ActualFileLength.Value);
@@ -183,7 +183,7 @@ internal static class OneNoteFileHeaderReader {
     private static OneNoteFileKind ResolveDesktopFileKind(Guid fileType) {
         if (fileType == OneNoteFormatConstants.SectionFileType) return OneNoteFileKind.Section;
         if (fileType == OneNoteFormatConstants.TableOfContentsFileType) return OneNoteFileKind.TableOfContents;
-        throw new OneNoteFormatException(
+        throw OneNoteInput.Invalid(
             "ONENOTE_FILE_TYPE",
             "The revision-store header contains an unsupported OneNote file-type identifier.",
             0);
@@ -192,14 +192,14 @@ internal static class OneNoteFileHeaderReader {
     private static OneNoteFileKind ResolveCellSchemaKind(Guid schema) {
         if (schema == OneNoteFormatConstants.SectionCellSchema) return OneNoteFileKind.Section;
         if (schema == OneNoteFormatConstants.TableOfContentsCellSchema) return OneNoteFileKind.TableOfContents;
-        throw new OneNoteFormatException(
+        throw OneNoteInput.Invalid(
             "ONENOTE_CELL_SCHEMA",
             "The package-store header contains an unsupported OneNote cell-schema identifier.");
     }
 
     private static void ValidateRequiredReference(OneNoteFileChunkReference? reference, string name, int offset, ulong expectedFileLength) {
         if (!reference.HasValue || reference.Value.IsNil || reference.Value.IsZero || reference.Value.Length == 0) {
-            throw new OneNoteFormatException(
+            throw OneNoteInput.Invalid(
                 "ONENOTE_REQUIRED_CHUNK_REFERENCE",
                 "The revision-store " + name + " reference is missing.",
                 offset);
@@ -215,7 +215,7 @@ internal static class OneNoteFileHeaderReader {
     private static void ValidateReferenceBounds(OneNoteFileChunkReference reference, string name, int offset, ulong expectedFileLength) {
         ulong length = reference.Length;
         if (reference.Offset > expectedFileLength || length > expectedFileLength - reference.Offset) {
-            throw new OneNoteFormatException(
+            throw OneNoteInput.Invalid(
                 "ONENOTE_CHUNK_REFERENCE_BOUNDS",
                 "The revision-store " + name + " reference lies outside the declared file length.",
                 offset);
@@ -229,7 +229,7 @@ internal static class OneNoteFileHeaderReader {
         string message,
         long offset) {
         if (options.StrictHeaderValidation) {
-            throw new OneNoteFormatException(code, message, offset);
+            throw OneNoteInput.Invalid(code, message, offset);
         }
         header.AddDiagnostic(code, message, offset);
     }

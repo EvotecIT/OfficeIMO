@@ -45,9 +45,9 @@ namespace OfficeIMO.Tests {
             string html = "<blockquote cite=\"https://example.com/source\"><p>Quoted text</p></blockquote>";
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
-            string roundTrip = doc.ToHtml(new WordHtmlExportOptions { ExportFootnotes = true });
+            string roundTrip = doc.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true });
 
-            Assert.Contains("<blockquote cite=\"https://example.com/source\">", roundTrip, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("<blockquote cite=\"https://example.com/source\"", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("Quoted text", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("<sup", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("class=\"footnotes\"", roundTrip, StringComparison.OrdinalIgnoreCase);
@@ -60,9 +60,9 @@ namespace OfficeIMO.Tests {
             using MemoryStream packageStream = new System.IO.MemoryStream(doc.ToBytes());
             using var loaded = WordDocument.Load(packageStream);
 
-            string roundTrip = loaded.ToHtml(new WordHtmlExportOptions { ExportFootnotes = true });
+            string roundTrip = loaded.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true });
 
-            Assert.Contains("<blockquote cite=\"https://example.com/persisted\">", roundTrip, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("<blockquote cite=\"https://example.com/persisted\"", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("Persisted quote", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("<sup", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("class=\"footnotes\"", roundTrip, StringComparison.OrdinalIgnoreCase);

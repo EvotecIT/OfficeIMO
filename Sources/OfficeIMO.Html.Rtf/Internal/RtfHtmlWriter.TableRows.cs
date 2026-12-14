@@ -55,7 +55,7 @@ internal static partial class RtfHtmlWriter {
         AddNullableInt(values, prefix + ".cellGap", row.CellGapTwips);
         AddNullableInt(values, prefix + ".leftIndent", row.LeftIndentTwips);
         AddEnum(values, prefix + ".alignment", row.Alignment);
-        AddNullableInt(values, prefix + ".preferredWidth", row.PreferredWidth);
+        AddNullableInt(values, prefix + ".preferredWidth", row.PreferredWidthValue);
         AddEnum(values, prefix + ".preferredWidthUnit", row.PreferredWidthUnit);
         AddNullableInt(values, prefix + ".backgroundColor", row.BackgroundColorIndex);
         AddNullableInt(values, prefix + ".shadingForeground", row.ShadingForegroundColorIndex);

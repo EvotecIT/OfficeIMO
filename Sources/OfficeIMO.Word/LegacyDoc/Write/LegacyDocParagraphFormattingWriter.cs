@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Word.LegacyDoc.Write {
     using OfficeIMO.Word.LegacyDoc.Model;
 
@@ -304,7 +305,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             bool oddLength = grpprl.Count % 2 != 0;
             int cb = oddLength ? (grpprl.Count + 1) / 2 : grpprl.Count / 2;
             if (cb > byte.MaxValue) {
-                throw new NotSupportedException("Native DOC saving cannot write paragraph formatting because the PAPX record is too large.");
+                throw OfficeBinaryWriteRefusal.Unwritable("Native DOC saving cannot write paragraph formatting because the PAPX record is too large.");
             }
 
             int headerLength = oddLength ? 1 : 2;
@@ -594,7 +595,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
         private static void AddVariableSprm(List<byte> grpprl, ushort sprm, List<byte> operand) {
             if (operand.Count > byte.MaxValue) {
-                throw new NotSupportedException("Native DOC saving cannot write a variable-size paragraph formatting record because the DOC record is too large.");
+                throw OfficeBinaryWriteRefusal.Unwritable("Native DOC saving cannot write a variable-size paragraph formatting record because the DOC record is too large.");
             }
 
             grpprl.Add((byte)(sprm & 0xFF));
@@ -723,7 +724,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
             int cb = checked(remainder.Count + 1);
             if (cb > ushort.MaxValue) {
-                throw new NotSupportedException("Native DOC saving cannot write table row definitions because the DOC table definition is too large.");
+                throw OfficeBinaryWriteRefusal.Unwritable("Native DOC saving cannot write table row definitions because the DOC table definition is too large.");
             }
 
             grpprl.Add((byte)(SprmTDefTable & 0xFF));

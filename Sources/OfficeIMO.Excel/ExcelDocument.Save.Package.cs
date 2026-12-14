@@ -210,6 +210,28 @@ namespace OfficeIMO.Excel {
             destination.SetLength(0);
         }
 
+        /// <summary>Replaces a stream's content with a finished package within the size limit. Once a seekable stream is cleared, the write always finishes.</summary>
+        private static void WriteFinishedPackage(Stream destination, ArraySegment<byte> package, ExcelSaveOptions? options, CancellationToken cancellationToken,
+            Action? beforeWrite = null) {
+            EnsureWithinOutputLimit(package.Count, options);
+            cancellationToken.ThrowIfCancellationRequested();
+            beforeWrite?.Invoke();
+            PrepareDestinationStreamForWrite(destination);
+            OfficeStreamWriter.CopyBytes(destination, package, OfficeStreamWriter.WhileWriting(destination, cancellationToken));
+            try { destination.Flush(); } catch (NotSupportedException) { }
+        }
+
+        /// <inheritdoc cref="WriteFinishedPackage"/>
+        private static async Task WriteFinishedPackageAsync(Stream destination, byte[] package, int offset, int count, ExcelSaveOptions? options,
+            CancellationToken cancellationToken) {
+            EnsureWithinOutputLimit(count, options);
+            cancellationToken.ThrowIfCancellationRequested();
+            CancellationToken writing = OfficeStreamWriter.WhileWriting(destination, cancellationToken);
+            PrepareDestinationStreamForWrite(destination);
+            await destination.WriteAsync(package, offset, count, writing).ConfigureAwait(false);
+            try { await destination.FlushAsync(writing).ConfigureAwait(false); } catch (NotSupportedException) { }
+        }
+
         private static Stream? CreateBoundedPackageWriteStream(
             Stream destination,
             ExcelSaveOptions? options,
@@ -248,7 +270,7 @@ namespace OfficeIMO.Excel {
                         destination,
                         outputLimit,
                         leaveOpen: true,
-                        limitExceededExceptionFactory: static limit => new IOException($"The Excel workbook exceeds MaxOutputBytes ({limit})."),
+                        limitExceededExceptionFactory: static limit => new OfficeLimitExceededException(OfficeLimitOwners.Output, nameof(ExcelSaveOptions.MaxOutputBytes), limit, null, $"The Excel workbook exceeds MaxOutputBytes ({limit})."),
                         restoreEmptyStreamOnFailure: empty);
                 }
 
@@ -271,12 +293,14 @@ namespace OfficeIMO.Excel {
         private static void CommitStagedPackageToStream(
             FileStream stagedPackage,
             Stream destination,
-            ExcelSaveOptions? options) {
+            ExcelSaveOptions? options,
+            CancellationToken cancellationToken) {
             stagedPackage.Flush();
             // A package staged only to keep the content of a caller's file never enters memory.
             if (destination is MemoryStream || !destination.CanSeek || options?.ValidatePackage == true)
                 ThrowIfPreparedPackageExceedsMemoryLimit(stagedPackage.Length, options);
             EnsureWithinOutputLimit(stagedPackage.Length, options);
+            cancellationToken.ThrowIfCancellationRequested();
             stagedPackage.Position = 0;
             PrepareDestinationStreamForWrite(destination);
             stagedPackage.CopyTo(destination);
@@ -284,15 +308,13 @@ namespace OfficeIMO.Excel {
             if (destination.CanSeek) destination.Seek(0, SeekOrigin.Begin);
         }
 
-        private bool TryWriteUnchangedPackageToStream(Stream destination, ExcelSaveOptions? options) {
+        private bool TryWriteUnchangedPackageToStream(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken) {
             if (!CanUseUnchangedPackageFastPath(options) || _unchangedPackageBytes == null) {
                 return false;
             }
 
             ThrowIfPackageMaterializationExceedsLimit(_unchangedPackageBytes.LongLength, options);
-            PrepareDestinationStreamForWrite(destination);
-            destination.Write(_unchangedPackageBytes, 0, _unchangedPackageBytes.Length);
-            try { destination.Flush(); } catch (NotSupportedException) { }
+            WriteFinishedPackage(destination, new ArraySegment<byte>(_unchangedPackageBytes), options, cancellationToken);
             return true;
         }
 
@@ -302,9 +324,7 @@ namespace OfficeIMO.Excel {
             }
 
             ThrowIfPackageMaterializationExceedsLimit(_unchangedPackageBytes.LongLength, options);
-            PrepareDestinationStreamForWrite(destination);
-            await destination.WriteAsync(_unchangedPackageBytes, 0, _unchangedPackageBytes.Length, cancellationToken).ConfigureAwait(false);
-            try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }
+            await WriteFinishedPackageAsync(destination, _unchangedPackageBytes, 0, _unchangedPackageBytes.Length, options, cancellationToken).ConfigureAwait(false);
             return true;
         }
 
@@ -383,7 +403,7 @@ namespace OfficeIMO.Excel {
                 return true;
             } catch (OperationCanceledException) {
                 throw;
-            } catch (InvalidDataException ex) when (IsPackageMaterializationLimitException(ex)) {
+            } catch (OfficeLimitExceededException ex) when (IsPackageMaterializationLimitException(ex)) {
                 throw;
             } catch (Exception ex) {
                 if (packageBytes != null) {
@@ -425,7 +445,7 @@ namespace OfficeIMO.Excel {
                 return true;
             } catch (OperationCanceledException) {
                 throw;
-            } catch (InvalidDataException ex) when (IsPackageMaterializationLimitException(ex)) {
+            } catch (OfficeLimitExceededException ex) when (IsPackageMaterializationLimitException(ex)) {
                 throw;
             } catch (Exception ex) {
                 if (packageBytes != null) {
@@ -440,8 +460,9 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void CommitPreparedPackageToFile(string targetPath, byte[] finalizedBytes, ExcelSaveOptions? options) {
+        private static void CommitPreparedPackageToFile(string targetPath, byte[] finalizedBytes, ExcelSaveOptions? options, CancellationToken cancellationToken) {
             EnsureWithinOutputLimit(finalizedBytes.LongLength, options);
+            cancellationToken.ThrowIfCancellationRequested();
             OfficeFileCommit.WriteAllBytes(targetPath, finalizedBytes, SaveConflictPolicy(options, targetPath));
         }
 
@@ -553,7 +574,7 @@ namespace OfficeIMO.Excel {
 
             try {
                 ExcelPackageUtilities.NormalizeContentTypes(working, leaveOpen: true);
-            } catch (InvalidDataException ex) when (IsPackageMaterializationLimitException(ex)) {
+            } catch (OfficeLimitExceededException ex) when (IsPackageMaterializationLimitException(ex)) {
                 throw;
             } catch {
             }
@@ -580,13 +601,8 @@ namespace OfficeIMO.Excel {
             // Encrypted XLSX saves already materialize the package for Office encryption. Keep
             // the intermediate ZIPs in bounded memory until the final package is encrypted.
             return prepareForEncryption
-                ? new PackageSaveMemoryStream(Math.Min(GetPackageMaterializationLimit(options) ?? int.MaxValue, int.MaxValue))
+                ? new ExcelMemoryLimitStream(Math.Min(GetPackageMaterializationLimit(options) ?? int.MaxValue, int.MaxValue))
                 : OfficeTemporaryFile.Create("OfficeIMO.Excel-" + purpose + "-", ".tmp", fileOptions, out _);
-        }
-
-        private sealed class PackageSaveMemoryStream(long maximumBytes) : OfficeBoundedMemoryStream(maximumBytes) {
-            protected override Exception CreateLimitException(long limit) =>
-                CreatePackageMaterializationLimitException($"The Excel package exceeds the {limit}-byte in-memory save limit.");
         }
 
         /// <summary>Checks a completed package against the memory limit and MaxOutputBytes.</summary>
@@ -629,17 +645,11 @@ namespace OfficeIMO.Excel {
             return bytes;
         }
 
-        private const string PackageMaterializationLimitMarker = "OfficeIMO.Excel.PackageMaterializationLimit";
+        internal static OfficeLimitExceededException CreatePackageMaterializationLimitException(string message, Exception? innerException = null) =>
+            new(OfficeLimitOwners.Excel, nameof(ExcelSaveOptions.MaxInMemoryPackageBytes), limit: null, message: message, innerException: innerException);
 
-        private static InvalidDataException CreatePackageMaterializationLimitException(string message) {
-            var exception = new InvalidDataException(message);
-            exception.Data[PackageMaterializationLimitMarker] = true;
-            return exception;
-        }
-
-        private static bool IsPackageMaterializationLimitException(InvalidDataException exception) {
-            return exception.Data[PackageMaterializationLimitMarker] is bool marked && marked;
-        }
+        private static bool IsPackageMaterializationLimitException(OfficeLimitExceededException exception) =>
+            exception.Owner == OfficeLimitOwners.Excel && exception.LimitName == nameof(ExcelSaveOptions.MaxInMemoryPackageBytes);
 
         private static void ThrowIfOpenXmlValidationFails(byte[] finalizedBytes, ExcelSaveOptions? options) {
             if (options?.ValidatePackage != true) {

@@ -26,11 +26,11 @@ public static partial class WordIWorkConverter {
             }
         }
         table.Description = source.AccessibilityDescription;
-        if (source.DefaultColumnWidth is > 0 || source.ColumnWidths.Count > 0) {
+        if (source.DefaultColumnWidthPoints is > 0 || source.ColumnWidthPoints.Count > 0) {
             var widths = new List<WordTableWidth?>(table.ColumnWidth);
             for (int column = 1; column <= source.ColumnCount; column++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (source.GetColumnWidth(column) is double width) widths[column - 1] = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(width));
+                if (source.GetColumnWidthPoints(column) is double width) widths[column - 1] = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(width));
             }
             table.ColumnWidth = widths;
         }

@@ -129,7 +129,7 @@ public sealed partial class EmailStoreSession {
                 result = writer.Write(item.Document, stream, EmailFileFormat.Eml);
                 stream.Flush();
             }
-            foreach (EmailDiagnostic diagnostic in result.Diagnostics)
+            foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics)
                 diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));
             if (!result.HasErrors && !RefusesLoss(lossPolicy, reference.Id, diagnostics)) {
                 budget.EnsureFits(result.BytesWritten);
@@ -142,8 +142,8 @@ public sealed partial class EmailStoreSession {
             }
         } catch (Exception exception) when (exception is InvalidDataException || exception is NotSupportedException ||
                                              exception is IOException || exception is UnauthorizedAccessException ||
-                                             exception is EmailStoreLimitExceededException ||
-                                             exception is EmailLimitExceededException) {
+                                             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
+                                             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_EXPORT_FAILED", exception.Message,
                 EmailStoreDiagnosticSeverity.Error, "item/" + reference.Id));
         } finally {
@@ -215,7 +215,7 @@ public sealed partial class EmailStoreSession {
                 result = writer.Write(item.Document, stream);
                 stream.Flush();
             }
-            foreach (EmailDiagnostic diagnostic in result.Diagnostics)
+            foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics)
                 diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));
             if (!result.HasErrors && !RefusesLoss(lossPolicy, reference.Id, diagnostics)) {
                 budget.EnsureFits(result.BytesWritten);
@@ -227,8 +227,8 @@ public sealed partial class EmailStoreSession {
             }
         } catch (Exception exception) when (exception is InvalidDataException || exception is NotSupportedException ||
                                              exception is IOException || exception is UnauthorizedAccessException ||
-                                             exception is EmailStoreLimitExceededException ||
-                                             exception is EmailLimitExceededException) {
+                                             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
+                                             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EMLX_EXPORT_FAILED", exception.Message,
                 EmailStoreDiagnosticSeverity.Error, "item/" + reference.Id));
         } finally {

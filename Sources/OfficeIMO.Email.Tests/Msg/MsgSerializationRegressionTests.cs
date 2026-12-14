@@ -142,11 +142,11 @@ public sealed class MsgSerializationRegressionTests {
         });
         byte[] msg = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
-            new EmailDocumentReader(new EmailReaderOptions(maxTnefAttributeCount: 1)).ReadDocument(msg));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
+            new EmailDocumentReader(new EmailLoadOptions(maxTnefAttributeCount: 1)).ReadDocument(msg));
 
-        Assert.Equal(nameof(EmailReaderOptions.MaxTnefAttributeCount), exception.LimitName);
-        Assert.Equal(2, exception.ActualValue);
+        Assert.Equal(nameof(EmailLoadOptions.MaxTnefAttributeCount), exception.LimitName);
+        Assert.Equal(2, exception.Actual);
     }
 
     [Fact]

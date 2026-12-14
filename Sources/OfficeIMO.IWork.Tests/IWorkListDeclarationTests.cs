@@ -142,7 +142,9 @@ public sealed partial class IWorkBoundaryTests {
         };
         using MemoryStream package = ListDeclarationPackage(IWorkDocumentKind.Numbers, fields);
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, options);
-        Assert.Contains(message, Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+        Assert.Equal(limit == "declaration" ? "MaxSourceDeclarationIssues" : "MaxProjectedTextCharacters", error.LimitName);
+        Assert.Contains(message, error.Message,
             StringComparison.OrdinalIgnoreCase);
     }
 

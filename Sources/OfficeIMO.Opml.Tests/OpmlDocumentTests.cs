@@ -116,12 +116,12 @@ public sealed class OpmlDocumentTests {
 
     [Fact]
     public void LimitsAndDtdPolicyRejectHostileInputs() {
-        Assert.Throws<InvalidDataException>(() => OpmlDocument.Parse(
+        Assert.Equal("MaxOutlines", Assert.Throws<OfficeLimitExceededException>(() => OpmlDocument.Parse(
             "<opml version=\"2.0\"><head/><body><outline text=\"a\"/><outline text=\"b\"/></body></opml>",
-            new OpmlLoadOptions { MaxOutlines = 1 }));
-        Assert.Throws<InvalidDataException>(() => OpmlDocument.Parse(
+            new OpmlLoadOptions { MaxOutlines = 1 })).LimitName);
+        Assert.Equal("MaxElements", Assert.Throws<OfficeLimitExceededException>(() => OpmlDocument.Parse(
             "<opml version=\"2.0\"><head/><body><extension/></body></opml>",
-            new OpmlLoadOptions { MaxElements = 3 }));
+            new OpmlLoadOptions { MaxElements = 3 })).LimitName);
         Assert.ThrowsAny<Exception>(() => OpmlDocument.Parse(
             "<!DOCTYPE opml [<!ENTITY x \"boom\">]><opml version=\"2.0\"><head/><body><outline text=\"&x;\"/></body></opml>"));
         using var canceled = new CancellationTokenSource(); canceled.Cancel();
@@ -135,7 +135,7 @@ public sealed class OpmlDocumentTests {
         const string source = "<opml version=\"2.0\"><head/><body><outline text=\"hello\"/></body></opml>";
         OpmlDocument document = OpmlDocument.Parse(source);
         var options = new OpmlSaveOptions { PreserveUnchangedSource = preserve, MaxOutputBytes = 1 };
-        Assert.Throws<IOException>(() => document.ToOpml(options));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToOpml(options)).LimitName);
         if (!preserve) return;
         options.MaxOutputBytes = source.Length;
         Assert.Equal(source, document.ToOpml(options));
@@ -146,8 +146,9 @@ public sealed class OpmlDocumentTests {
         string source = "<opml version=\"2.0\"><head/>" +
             string.Concat(Enumerable.Repeat("<!--padding-->", 32)) + "<body/></opml>";
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OpmlDocument.Parse(source, new OpmlLoadOptions { MaxElements = 3 }));
+        Assert.Equal("MaxElements", exception.LimitName);
         Assert.Contains("MaxMaterializedNodes", exception.Message, StringComparison.Ordinal);
     }
 
@@ -156,11 +157,15 @@ public sealed class OpmlDocumentTests {
         const string source = "<opml version=\"2.0\"><head/><body><outline text=\"a\"/><outline text=\"b\"/><";
         var options = new OpmlLoadOptions { MaxOutlines = 1 };
 
-        InvalidDataException textException = Assert.Throws<InvalidDataException>(() => OpmlDocument.Parse(source, options));
+        OfficeLimitExceededException textException = Assert.Throws<OfficeLimitExceededException>(() => OpmlDocument.Parse(source, options));
+        Assert.Equal(OfficeLimitOwners.Opml, textException.Owner);
+        Assert.Equal("MaxOutlines", textException.LimitName);
         Assert.Contains("MaxOutlines", textException.Message, StringComparison.Ordinal);
 
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(source));
-        InvalidDataException streamException = Assert.Throws<InvalidDataException>(() => OpmlDocument.Load(stream, options));
+        OfficeLimitExceededException streamException = Assert.Throws<OfficeLimitExceededException>(() => OpmlDocument.Load(stream, options));
+        Assert.Equal(OfficeLimitOwners.Opml, streamException.Owner);
+        Assert.Equal("MaxOutlines", streamException.LimitName);
         Assert.Contains("MaxOutlines", streamException.Message, StringComparison.Ordinal);
     }
 

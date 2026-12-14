@@ -168,6 +168,62 @@ public partial class Excel {
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(255, 255, 255), headerRun.Color);
     }
 
+    [Theory]
+    [InlineData(false, "#FFFFFF", "#1B2433")]
+    [InlineData(true, "#000000", "#FFFFFF")]
+    public void TableHeaderText_KeepsTheTableStyleColorUntilTheFontColorDiffersFromTheDefault(
+        bool defaultFontHasColor, string withoutColor, string withThemeColor) {
+        // The expected colours are the ones Excel shows for the same four fonts on TableStyleMedium2.
+        string path = Path.Combine(_directoryWithFiles, $"TableHeaderFontColor{defaultFontHasColor}.xlsx");
+        using (ExcelDocument source = ExcelDocument.Create(path, new ExcelCreateOptions { FirstSheetName = "Report" })) {
+            ExcelSheet sheet = source.Sheets[0];
+            string[] headers = { "Plain", "Bold", "Theme", "Red" };
+            for (int column = 1; column <= headers.Length; column++) {
+                sheet.Cell(1, column).Value(headers[column - 1]);
+                sheet.Cell(2, column).Value(column);
+            }
+            sheet.Range("B1").Bold();
+            sheet.Range("C1").Bold().Color(global::OfficeIMO.OfficeColor.Parse("00FF00"));
+            sheet.Range("D1").Bold().Color(global::OfficeIMO.OfficeColor.Parse("C00000"));
+            sheet.AddTable("A1:D2", hasHeader: true, name: "Values", style: ExcelTableStyle.TableStyleMedium2);
+            source.Save();
+        }
+        using (var package = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(path, true)) {
+            var stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            var fonts = stylesheet.Fonts!.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().ToList();
+            static void UseTextColor(DocumentFormat.OpenXml.Spreadsheet.Font font) {
+                font.RemoveAllChildren<DocumentFormat.OpenXml.Spreadsheet.Color>();
+                font.Color = new DocumentFormat.OpenXml.Spreadsheet.Color { Theme = 1U };
+            }
+            foreach (var font in fonts.Where(font => font.Color?.Rgb?.Value?.EndsWith("C00000", StringComparison.Ordinal) != true)) {
+                if (font.Color?.Rgb?.Value?.EndsWith("00FF00", StringComparison.Ordinal) == true) UseTextColor(font);
+                else font.RemoveAllChildren<DocumentFormat.OpenXml.Spreadsheet.Color>();
+            }
+            if (defaultFontHasColor) UseTextColor(fonts[0]);
+            stylesheet.Save();
+        }
+
+        using ExcelDocument document = ExcelDocument.Load(path);
+        string svg = System.Text.Encoding.UTF8.GetString(document.Sheets[0].Range("A1:D2").ToImage(
+            new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg }).Bytes);
+        PdfCore.PdfDocument pdf = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
+            IncludeSheetHeadings = false, WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable
+        }).Value;
+        PdfCore.PageBlock page = Assert.IsType<PdfCore.PageBlock>(Assert.Single(pdf.Blocks));
+        IReadOnlyList<PdfCore.PdfTableCell> cells = Assert.Single(page.Blocks.OfType<PdfCore.TableBlock>()).Cells[0];
+
+        string[] expected = { "#FFFFFF", withoutColor, withThemeColor, "#C00000" };
+        for (int column = 0; column < expected.Length; column++) {
+            PdfCore.PdfTextRun run = Assert.Single(cells[column].Runs);
+            string element = svg.Substring(0, svg.IndexOf(">" + run.Text + "</text>", StringComparison.Ordinal));
+            element = element.Substring(element.LastIndexOf("<text ", StringComparison.Ordinal));
+            Assert.Contains($"fill=\"{expected[column]}\"", element, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("font-weight=\"700\"", element, StringComparison.Ordinal);
+            Assert.Equal(global::OfficeIMO.OfficeColor.Parse(expected[column]), run.Color ?? global::OfficeIMO.OfficeColor.Black);
+            Assert.True(run.Bold);
+        }
+    }
+
     [Fact]
     public void ToPdfDocument_BoundedReadIgnoresStaleDefaultWorksheetDimension() {
         string workbookPath = Path.Combine(_directoryWithFiles, "ExcelPdfBoundedStaleDimension.xlsx");

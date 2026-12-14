@@ -144,7 +144,7 @@ public sealed partial class EarlyBiffImportTests {
             Record(writer, 0x000A, _ => { });
         }
         source.Position = 0;
-        Assert.Equal(expectedMessage, Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(source)).Message);
+        Assert.Equal(expectedMessage, Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(source)).Message);
     }
 
     private static XDocument ReadArrayWorksheet(MemoryStream output, int index) {

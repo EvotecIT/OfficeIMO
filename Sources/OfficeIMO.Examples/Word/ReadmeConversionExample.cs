@@ -126,7 +126,7 @@ namespace OfficeIMO.Examples.Word {
                     document.SaveAsHtml(htmlPath, new WordHtmlExportOptions {
                         IncludeFontStyles = true,
                         IncludeListStyles = true,
-                        IncludeDefaultCss = true
+                        DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.Inline }
                     });
                     
                     string html = File.ReadAllText(htmlPath);

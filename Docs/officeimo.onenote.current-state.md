@@ -36,7 +36,7 @@ The shared `OfficeIMO.Core` Cabinet reader handles uncompressed, MSZIP, and LZX 
 | Structured math | Yes | Yes | Shared editable AST with native OneNote mapping for groups, delimiter lists, left/right scripts, limits, slashed fractions, stacks, matrices, arrays, and decorations plus bounded MathML, LaTeX, plain-text, and Drawing projections |
 | Unknown objects/properties/relationships | Opaque | Not directly authored | Retained in sections and root/nested TOCs unless a typed edit replaces the owning relationship |
 
-Picture width and height are IEEE-754 floating-point properties expressed in half-inch units, as defined by MS-ONE. The native model exposes those units directly; Reader reports 96-DPI pixel metadata. When an image has both native payload relationships, the normal picture container wins and `WebPictureContainer14` is used as a fallback. Unresolved payloads remain visible as metadata and retain their native relationships in preservation-mode writes.
+Picture width and height are IEEE-754 floating-point properties expressed in half-inch units, as defined by MS-ONE. The model keeps those values and exposes them as `OfficeLength`; Reader reports 96-DPI pixel metadata. When an image has both native payload relationships, the normal picture container wins and `WebPictureContainer14` is used as a fallback. Unresolved payloads remain visible as metadata and retain their native relationships in preservation-mode writes.
 
 OneNote/RichEdit vertical tabs and form feeds project as line breaks. Other unsupported control characters, Unicode noncharacters, and unpaired surrogate code units project as `?`. This normalization is limited to conversion and Reader output; it does not rewrite source strings in the typed OneNote model.
 

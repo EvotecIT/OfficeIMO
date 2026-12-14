@@ -23,7 +23,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <summary>Append an object-like row to a table found by marker text.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Report.docx
-/// $table = Find-OfficeWordTable -Document $doc -Text 'Risk marker' | Select-Object -First 1
+/// $table = Get-OfficeWordTable -Document $doc -Pattern 'Risk marker' -SimpleMatch | Select-Object -First 1
 /// $table | Add-OfficeWordTableRow -InputObject ([ordered]@{
 ///     Item  = 'Mitigation plan'
 ///     Owner = 'Service Desk'
@@ -36,7 +36,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 [OutputType(typeof(WordTableRow))]
 public sealed class AddOfficeWordTableRowCommand : PSCmdlet
 {
-    /// <summary>Existing Word table to append to, usually from <c>Get-OfficeWordTable</c> or <c>Find-OfficeWordTable</c>.</summary>
+    /// <summary>Existing Word table to append to, usually from <c>Get-OfficeWordTable</c>.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, Position = 0, ParameterSetName = "Default")]
     public WordTable Table { get; set; } = null!;
 

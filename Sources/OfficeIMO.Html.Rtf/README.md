@@ -9,6 +9,7 @@ dotnet add package OfficeIMO.Html.Rtf
 The public APIs remain in the familiar `OfficeIMO.Html` namespace:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Html;
 using OfficeIMO.Drawing;
 using OfficeIMO.Rtf;
@@ -17,19 +18,20 @@ HtmlConversionDocument html = HtmlConversionDocument.Parse(
     "<p>Hello <strong>RTF</strong></p>");
 RtfDocument rtf = html.ToRtf();
 
-var options = RtfHtmlExportOptions.CreateWebSafeProfile();
-options.FailOnLoss = true;
-string roundTrip = rtf.ToHtml(options, out OfficeConversionReport report);
+var options = new RtfHtmlExportOptions { LossPolicy = OfficeLossPolicy.Fail };
+OfficeConversionReport report = null!;
+options.OnReport = r => report = r;
+string roundTrip = rtf.ToHtml(options);
 ```
 
-For a complete responsive and print-aware review document, select the named print profile and a shared theme:
+For a page meant for print review, select the print profile and a style:
 
 ```csharp
 string reviewHtml = rtf.ToHtml(
-    RtfHtmlExportOptions.CreatePrintReviewProfile(OfficeVisualThemeKind.WordLike));
+    new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview, Style = OfficeVisualThemeKind.Report });
 ```
 
-`CreateWebSafeProfile()` is the bounded semantic publishing profile. `CreateRoundTripProfile()` emits a complete HTML document with trusted private metadata and embedded payloads for editable HTML/RTF workflows. The document shell retains resource tables and document-level settings; set `FragmentOnly = true` when the consumer requires a fragment. `CreatePrintReviewProfile()` emits a complete static document with the shared OfficeIMO stylesheet; it never enables script execution or remote browser behavior. `RtfHtmlExportProfile` prevents selecting another adapter's profile, while `SharedProfile` exposes the generic engine mapping. `DocumentOutput` composes full-document versus fragment output, title, language, theme, default styles, and newlines. Conversion results retain per-construct preserved, simplified, omitted, and rejected diagnostics.
+The default options publish untrusted RTF safely: a complete, styled page without private metadata or embedded images, and only web and mail links. Set `ImageExportMode = OfficeImageExportMode.Embedded` to include images. `CreateRoundTripProfile()` emits a complete HTML document with trusted private metadata and embedded payloads for editable HTML/RTF workflows. The document shell retains resource tables and document-level settings; set `DocumentOutput.Shell = OfficeHtmlShell.Fragment` when the consumer requires a fragment. No profile enables script execution or remote browser behavior. `DocumentOutput` also sets the title, language, stylesheet delivery and newlines. Conversion results retain per-construct preserved, simplified, omitted, and rejected diagnostics.
 
 The bridge preserves supported structure and reports approximation or loss. Native RTF editing and exact unchanged-source preservation remain in `OfficeIMO.Rtf`.
 

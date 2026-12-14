@@ -37,14 +37,14 @@ public sealed partial class PdfUnderstandingPipelineTests {
         }
 
         using var document = PdfDocument.Load(created.ToBytes());
-        PdfReadLimitException failure = Assert.Throws<PdfReadLimitException>(() => document.Read(new PdfLoadOptions {
+        OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() => document.Read(new PdfLoadOptions {
             IncludeImages = false,
             IncludeFormWidgets = false,
             PageSelection = PdfPageSelection.From(firstPage, secondPage, 3, 4),
             Pipeline = new PdfUnderstandingPipelineOptions { MaxRunsPerPage = 18, MaxWordsPerPage = 13 }
         }));
 
-        Assert.Equal(PdfReadLimitKind.UnderstandingArtifacts, failure.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), failure.LimitName);
         Assert.Equal(expectedLimit, failure.Limit);
         Assert.Equal(expectedActual, failure.Actual);
 

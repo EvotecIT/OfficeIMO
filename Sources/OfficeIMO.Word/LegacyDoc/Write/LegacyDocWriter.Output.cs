@@ -11,7 +11,10 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             ArgumentNullException.ThrowIfNull(document);
             var timer = System.Diagnostics.Stopwatch.StartNew();
             using var palette = new LegacyDocPaletteProjection();
-            byte[] bytes = WriteDocumentCore(document, options, isTemplate, out int sectionCount);
+            int sectionCount = 0;
+            // The writer can't leave content out, so content it can't hold refuses the save under every loss policy.
+            byte[] bytes = OfficeBinaryWriteRefusal.Run("Word", "DOC", "doc-write-unsupported-content",
+                () => WriteDocumentCore(document, options, isTemplate, out sectionCount));
             report = palette.CreateReport(document, sectionCount, timer.Elapsed);
             if (options?.AcceptsLoss != true) report.ThrowIfLoss();
             return bytes;
@@ -25,7 +28,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             ArgumentNullException.ThrowIfNull(document);
 
             if (document.IsWord69Source) {
-                throw new NotSupportedException("Word 6/95 sources support migration to DOCX. Saving them as binary DOC is unavailable.");
+                throw OfficeBinaryWriteRefusal.Unwritable("Word 6/95 sources support migration to DOCX. Saving them as binary DOC is unavailable.");
             }
 
             ThrowIfUnsupportedLegacyDocImportState(document, options);

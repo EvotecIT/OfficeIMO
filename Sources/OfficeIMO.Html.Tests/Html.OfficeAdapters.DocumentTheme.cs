@@ -22,8 +22,8 @@ public partial class HtmlOfficeAdapters {
         bytes.Position = 0;
         using var saved = PowerPointDocument.Load(bytes);
         var settings = new PowerPointHtmlExportOptions();
-        settings.IncludeDefaultStyles = true;
-        settings.DocumentOutput.DocumentTheme = dark ? OfficeTheme.Modern : OfficeTheme.Dark;
+        settings.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.Inline;
+        settings.Theme = dark ? OfficeTheme.Modern : OfficeTheme.Dark;
         string html = saved.ToHtml(settings);
         var parsed = new HtmlParser().ParseDocument(html);
         var slidePanel = Assert.Single(parsed.QuerySelectorAll("section.officeimo-slide"));
@@ -38,14 +38,14 @@ public partial class HtmlOfficeAdapters {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SharedDocumentThemeSurvivesCloneAndQuotesFontNamesInTheGeneratedShell(bool dark) {
+    public void SharedDocumentShellAppliesTheThemeAndQuotesItsFontNames(bool dark) {
         var basis = dark ? OfficeTheme.Dark : OfficeTheme.Modern;
         var theme = basis.WithPalette(basis.Palette.With(accent1: OfficeColor.FromRgb(0x12, 0x34, 0x56)))
             .WithFonts(basis.Fonts.With(body: new OfficeThemeFont("Review </style><script>bad()</script> \\\" Font", ["Aptos"])));
-        var original = new OfficeHtmlDocumentOptions { DocumentTheme = theme, Title = "Theme review" };
+        var original = new OfficeHtmlDocumentOptions { Title = "Theme review" };
         var copy = original.Clone();
-        original.DocumentTheme = OfficeTheme.Modern.WithName("Another theme");
-        string html = OfficeHtmlDocumentShell.WrapBody("<main><p>Visible review</p><table><tr><th>Owner</th></tr><tr><td>Operations</td></tr></table></main>", copy);
+        original.Title = "Another review";
+        string html = OfficeHtmlDocumentShell.WrapBody("<main><p>Visible review</p><table><tr><th>Owner</th></tr><tr><td>Operations</td></tr></table></main>", copy, theme: theme);
         var parsed = new HtmlParser().ParseDocument(html);
         Assert.Empty(parsed.QuerySelectorAll("script"));
         Assert.Single(parsed.QuerySelectorAll("style"));
@@ -58,7 +58,7 @@ public partial class HtmlOfficeAdapters {
         Assert.Contains("\\3c ", css, StringComparison.Ordinal);
         Assert.Contains("\\22 ", css, StringComparison.Ordinal);
         Assert.Contains("\\5c ", css, StringComparison.Ordinal);
-        copy.IncludeDefaultStyles = false;
-        Assert.DoesNotContain("<style>", OfficeHtmlDocumentShell.WrapBody("<p>Unstyled</p>", copy), StringComparison.Ordinal);
+        copy.DefaultStyles = OfficeHtmlStyleDelivery.None;
+        Assert.DoesNotContain("<style>", OfficeHtmlDocumentShell.WrapBody("<p>Unstyled</p>", copy, theme: theme), StringComparison.Ordinal);
     }
 }

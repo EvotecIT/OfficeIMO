@@ -23,16 +23,16 @@ public sealed class OfficeVisualPdfConversionTests {
             .AddRow("api", "API", "Healthy")
             .AddRow("worker", "Worker", "Warning")
             .ToVisualArtifact();
-        OfficeConversionReport report;
+        OfficeConversionReport report = null!;
         byte[] pdf;
         if (format == "Word") {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph().AddVisualArtifact(artifact);
-            pdf = document.ToPdf(null, out report).ToBytes();
+            pdf = document.ToPdf(new() { OnReport = r => report = r }).ToBytes();
         } else {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             presentation.AddSlide().AddVisualArtifact(artifact, 36D, 36D);
-            pdf = presentation.ToPdf(null, out report).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+            pdf = presentation.ToPdf(new() { OnReport = r => report = r }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         using PdfDocument read = PdfDocument.Load(new MemoryStream(pdf));
@@ -41,5 +41,16 @@ public sealed class OfficeVisualPdfConversionTests {
         string text = read.ExtractText();
         Assert.Contains("Service Health", text);
         Assert.Contains("Worker", text);
+    }
+
+    [Fact]
+    public void FailingReportCallbackLeavesTheCallersDocumentOpen() {
+        VisualArtifact artifact = TableArtifact.Create("status").AddColumn("state", "State").AddRow("api", "Healthy").ToVisualArtifact();
+        using PdfDocument document = PdfDocument.Create();
+
+        Assert.Throws<InvalidOperationException>(() => document.AddVisualArtifact(artifact,
+            new() { OnReport = _ => throw new InvalidOperationException() }));
+
+        Assert.NotEmpty(document.ToBytes());
     }
 }

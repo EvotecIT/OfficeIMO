@@ -24,13 +24,17 @@ public sealed class DrawLossEvidenceCommandTests {
             Assert.Contains("page:1:First", error.ToString(), StringComparison.Ordinal);
             Assert.Contains("page:2:Second", error.ToString(), StringComparison.Ordinal);
             string diagnostics = error.ToString();
-            // Standard fonts and embedded fonts use distinct native missing-glyph diagnostics.
-            Assert.True(diagnostics.Contains("unsupported-text-glyph", StringComparison.Ordinal) ||
-                diagnostics.Contains("missing-embedded-font-glyph", StringComparison.Ordinal), diagnostics);
+            Assert.Contains("text-glyph-replaced", diagnostics, StringComparison.Ordinal);
             Assert.Contains("U+10FFFF", diagnostics, StringComparison.Ordinal);
             Assert.Empty(output.ToArray());
             Assert.Equal(original, File.ReadAllBytes(destination));
             Assert.Equal(originalSource, File.ReadAllBytes(input));
+
+            error.GetStringBuilder().Clear();
+            Assert.Equal((int)OfficeImoToolExitCode.Success, await OfficeImoToolApp.RunAsync(["convert", input, destination, "--force"], Stream.Null, output, error));
+            string printed = error + System.Text.Encoding.UTF8.GetString(output.ToArray());
+            Assert.Contains("U+10FFFF", printed, StringComparison.Ordinal);
+            Assert.NotEqual(original, File.ReadAllBytes(destination));
         } finally { Directory.Delete(root, true); }
     }
 }

@@ -42,7 +42,7 @@ namespace OfficeIMO.Excel {
                     byte[] projection;
                     try {
                         if (!TryCreateDeferredPackageBytesCore(taken, maximumBytes, out projection)) return false;
-                    } catch (InvalidDataException exception) when (IsPackageMaterializationLimitException(exception)) {
+                    } catch (OfficeLimitExceededException exception) when (IsPackageMaterializationLimitException(exception)) {
                         // The limit applies to the native output. The standard writer can use the editable model
                         // if its internal XLSX projection needs a larger buffer.
                         return false;

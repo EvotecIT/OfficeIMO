@@ -6,6 +6,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         private const int BrtSstItem = 19;
         private const int BrtBeginSst = 159;
         private const int BrtEndSst = 160;
+        private const string ItemCharactersLimitName = "MaxSharedStringItemCharacters";
 
         /// <summary>
         /// Takes ownership of the pooled part, validating every record before publishing any
@@ -38,7 +39,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                             throw new InvalidDataException($"The XLSB shared-string part '{partName}' declares fewer total strings than unique strings.");
                         }
                         if (declaredUniqueCount > limits.MaxSharedStrings) {
-                            throw new InvalidDataException($"The XLSB shared-string table declares {declaredUniqueCount} unique items, exceeding the configured limit of {limits.MaxSharedStrings} items.");
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxSharedStrings", limits.MaxSharedStrings, message: $"The XLSB shared-string table declares {declaredUniqueCount} unique items, exceeding the configured limit of {limits.MaxSharedStrings} items.");
                         }
                         // Size the index for the declared items, but never past what the part could hold:
                         // an item record takes at least seven bytes.
@@ -57,16 +58,17 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         }
                         int count = entries?.Count ?? values!.Count;
                         if (count >= limits.MaxSharedStrings) {
-                            throw new InvalidDataException($"The XLSB shared-string table exceeds the configured limit of {limits.MaxSharedStrings} items.");
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxSharedStrings", limits.MaxSharedStrings, message: $"The XLSB shared-string table exceeds the configured limit of {limits.MaxSharedStrings} items.");
                         }
                         var cursor = record.CreateCursor();
                         cursor.ReadByte();
                         int offset = cursor.Position + sizeof(uint);
-                        string? value = entries == null ? cursor.ReadWideString(maxItemCharacters) : null;
-                        int characterCount = value?.Length ?? cursor.ValidateWideString(maxItemCharacters);
+                        string? value = entries == null ? cursor.ReadWideString(maxItemCharacters, ItemCharactersLimitName) : null;
+                        int characterCount = value?.Length ?? cursor.ValidateWideString(maxItemCharacters, ItemCharactersLimitName);
                         int byteCount = cursor.Position - offset;
                         if (totalCharacters > maxCharacters - characterCount) {
-                            throw new InvalidDataException($"The XLSB shared-string table exceeds the configured aggregate limit of {maxCharacters} characters.");
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxSharedStringCharacters", maxCharacters, (long)totalCharacters + characterCount,
+                                $"The XLSB shared-string table exceeds the configured aggregate limit of {maxCharacters} characters.");
                         }
                         totalCharacters += characterCount;
                         if (entries != null && count == MaximumIndexedItems) {

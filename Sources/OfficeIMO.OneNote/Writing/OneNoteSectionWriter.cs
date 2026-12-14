@@ -5,10 +5,13 @@ namespace OfficeIMO.OneNote;
 /// <summary>Creates native desktop or FSSHTTP package-store <c>.one</c> section files.</summary>
 internal static class OneNoteSectionWriter {
     /// <summary>Serializes a section to a new byte array.</summary>
-    public static byte[] Write(OneNoteSection section, OneNoteSaveOptions? options = null) => Write(section, options, null);
+    public static byte[] Write(OneNoteSection section, OneNoteSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Write(section, options, null, cancellationToken);
 
-    private static byte[] Write(OneNoteSection section, OneNoteSaveOptions? options, OneNoteExternalFileSink? externalFiles) {
+    private static byte[] Write(OneNoteSection section, OneNoteSaveOptions? options, OneNoteExternalFileSink? externalFiles,
+        CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(section);
+        cancellationToken.ThrowIfCancellationRequested();
         OneNoteSaveOptions effective = OneNoteSaveOptions.Snapshot(options);
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder(
             effective.MaxOutputBytes,
@@ -17,6 +20,7 @@ internal static class OneNoteSectionWriter {
             effective.MaxContentDepth,
             effective.MaxInkPathValues, effective.IdentitySeed, effective.GeneratedTimestampUtc).BuildSection(section);
         byte[] data = OneNoteGraphSerializer.Write(graph, effective, section.StorageFormat, null, externalFiles);
+        cancellationToken.ThrowIfCancellationRequested();
         if (effective.ValidateRoundTrip) {
             using (var stream = new MemoryStream(data, false)) {
                 OneNoteLoadOptions readerOptions = OneNoteWriterValidation.CreateReaderOptions(effective, effective.MaxOutputBytes);
@@ -28,39 +32,31 @@ internal static class OneNoteSectionWriter {
         return data;
     }
 
-    /// <summary>Serializes a section to a caller-owned writable stream.</summary>
-    public static void Write(OneNoteSection section, Stream destination, OneNoteSaveOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(destination);
-        if (!destination.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(destination));
-        byte[] data = Write(section, options);
-        OfficeStreamWriter.WriteAllBytes(destination, data);
-    }
-
     /// <summary>
-    /// Serializes a section to a file; an existing file is handled by <see cref="OfficeOutputOptions.FileConflict"/>. Payloads at or above
-    /// <see cref="OneNoteSaveOptions.ExternalFileMinimumBytes"/> are written to the section's onefiles folder first.
+    /// Serializes a section for a file. Payloads at or above <see cref="OneNoteSaveOptions.ExternalFileMinimumBytes"/> are written to
+    /// the section's onefiles folder here, before the caller commits the section file.
     /// </summary>
-    public static void Write(OneNoteSection section, string path, OneNoteSaveOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(path);
-        if (path.Length == 0) throw new ArgumentException("Path cannot be empty.", nameof(path));
-        OneNoteSaveOptions settings = OneNoteSaveOptions.Snapshot(options);
+    public static byte[] WriteForFile(OneNoteSection section, string path, OneNoteSaveOptions settings, CancellationToken cancellationToken) {
         long? externalMinimum = settings.ExternalFileMinimumBytes;
         OneNoteExternalFileSink? externalFiles = externalMinimum.HasValue ? new OneNoteExternalFileSink(externalMinimum.Value) : null;
-        byte[] data = Write(section, settings, externalFiles);
+        byte[] data = Write(section, settings, externalFiles, cancellationToken);
         string fullPath = Path.GetFullPath(path);
         string folder = OneNoteExternalFiles.FolderFor(fullPath);
         if (externalFiles != null && RenameChangedFiles(section, folder, externalFiles)) {
             externalFiles = new OneNoteExternalFileSink(externalMinimum!.Value);
-            data = Write(section, settings, externalFiles);
+            data = Write(section, settings, externalFiles, cancellationToken);
         }
         if (externalFiles != null && externalFiles.Files.Count > 0) {
+            // A save that the conflict policy refuses must not touch the attachments of the existing section.
+            if (settings.FileConflict == OfficeFileConflictPolicy.Fail && File.Exists(fullPath)) throw new IOException("The destination file already exists: " + fullPath);
+            cancellationToken.ThrowIfCancellationRequested();
             Directory.CreateDirectory(folder);
             foreach (KeyValuePair<string, byte[]> file in externalFiles.Files) {
                 byte[] bytes = file.Value;
                 OfficeFileCommit.WriteAtomically(Path.Combine(folder, file.Key), stream => stream.Write(bytes, 0, bytes.Length));
             }
         }
-        OfficeFileCommit.WriteAtomically(fullPath, stream => stream.Write(data, 0, data.Length), default, settings.ConflictPolicy());
+        return data;
     }
 
     /// <summary>

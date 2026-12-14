@@ -24,7 +24,7 @@ public sealed class CabinetReaderTests {
         } else chunk = BuildUncompressedLzxChunk(new byte[] { 1, 2, 3, 4 });
         Assert.Equal(length, DecompressLzxCabinet(chunk, length, 16).Length);
         byte[] malformed = chunk.Concat(Enumerable.Repeat((byte)0x55, extraBytes)).ToArray();
-        var exception = Assert.Throws<OneNoteFormatException>(() => DecompressLzxCabinet(malformed, length, 16));
+        var exception = Assert.Throws<OfficeInvalidFileException>(() => DecompressLzxCabinet(malformed, length, 16));
         Assert.Equal("ONENOTE_CAB_LZX_CORRUPT", exception.Code);
     }
 
@@ -34,7 +34,7 @@ public sealed class CabinetReaderTests {
     public void LzxOddUncompressedBlocksRequireAZeroPaddingByte(bool missing) {
         byte[] chunk = BuildUncompressedLzxChunk(new byte[] { 1, 2, 3 });
         if (missing) Array.Resize(ref chunk, chunk.Length - 1); else chunk[chunk.Length - 1] = 1;
-        var exception = Assert.Throws<OneNoteFormatException>(() => DecompressLzxCabinet(chunk, 3, 16));
+        var exception = Assert.Throws<OfficeInvalidFileException>(() => DecompressLzxCabinet(chunk, 3, 16));
         Assert.Equal(missing ? "ONENOTE_CAB_LZX_TRUNCATED" : "ONENOTE_CAB_LZX_CORRUPT", exception.Code);
     }
 
@@ -80,7 +80,7 @@ public sealed class CabinetReaderTests {
         WriteUInt16(cabinet, nameOffset - 2, 0);
         cabinet[nameOffset] = 0xB9; // Windows-1250 a-ogonek, a lone UTF-8 continuation byte.
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             OneNoteCabinetArchiveReader.Read(cabinet, 1024 * 1024, 1024 * 1024, 10));
 
         Assert.Equal("ONENOTE_CAB_NAME_ENCODING", exception.Code);
@@ -163,7 +163,7 @@ public sealed class CabinetReaderTests {
         int dataOffset = checked((int)BitConverter.ToUInt32(cabinet, 36));
         cabinet[dataOffset + 8] ^= 0x01;
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             OneNoteCabinetArchiveReader.Read(cabinet, 1024 * 1024, 1024 * 1024, 10));
 
         Assert.Equal("ONENOTE_CAB_CHECKSUM", exception.Code);
@@ -202,7 +202,7 @@ public sealed class CabinetReaderTests {
     [InlineData(14)]
     [InlineData(22)]
     public void LzxRejectsWindowOutsideCabinetRange(int windowBits) {
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             DecompressLzxCabinet(Array.Empty<byte>(), 1, windowBits));
 
         Assert.Equal("ONENOTE_CAB_LZX_WINDOW", exception.Code);
@@ -215,7 +215,7 @@ public sealed class CabinetReaderTests {
         ushort compressedLength = BitConverter.ToUInt16(cabinet, dataOffset + 4);
         WriteUInt16(cabinet, dataOffset + 4, checked((ushort)(compressedLength / 2)));
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             OneNoteCabinetArchiveReader.Read(cabinet, 1024 * 1024, 1024 * 1024, 10));
 
         Assert.Contains(exception.Code, new[] { "ONENOTE_CAB_CHECKSUM", "ONENOTE_CAB_LZX_TRUNCATED", "ONENOTE_CAB_LZX_CORRUPT" });
@@ -225,27 +225,29 @@ public sealed class CabinetReaderTests {
     public void RejectsCabinetEntryPastConfiguredLimit() {
         byte[] cabinet = BuildUncompressedCabinet("large.one", new byte[128]);
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OneNoteCabinetArchiveReader.Read(cabinet, 1024, 64, 10));
 
         Assert.Equal("ONENOTE_CAB_ENTRY_LIMIT", exception.Code);
+        Assert.Equal(nameof(OneNoteNotebookReaderOptions.MaxPackageEntryBytes), exception.LimitName);
     }
 
     [Fact]
     public void RejectsAliasedCabinetEntriesPastAggregateExpansionLimit() {
         byte[] cabinet = BuildUncompressedCabinet(new[] { "first.one", "alias.one" }, new byte[80]);
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OneNoteCabinetArchiveReader.Read(cabinet, 100, 100, 10));
 
         Assert.Equal("ONENOTE_CAB_EXPANDED_LIMIT", exception.Code);
+        Assert.Equal(nameof(OneNoteNotebookReaderOptions.MaxPackageExpandedBytes), exception.LimitName);
     }
 
     [Fact]
     public void RejectsFramePastCabinetExpandedBlockSizeBeforeMaterializing() {
         byte[] cabinet = BuildOversizedDeclaredUncompressedCabinet();
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             OneNoteCabinetArchiveReader.Read(cabinet, long.MaxValue, 1, 1));
 
         Assert.Equal("ONENOTE_CAB_BLOCK_SIZE", exception.Code);
@@ -257,7 +259,7 @@ public sealed class CabinetReaderTests {
     [InlineData("group/../escape.one")]
     [InlineData("C:\\drive.one")]
     public void RejectsUnsafePackageEntryNames(string name) {
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() => OneNotePackageReader.NormalizeEntryName(name));
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => OneNotePackageReader.NormalizeEntryName(name));
 
         Assert.Equal("ONENOTE_PACKAGE_ENTRY_PATH", exception.Code);
     }

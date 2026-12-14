@@ -1,5 +1,4 @@
 using System.Management.Automation;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Jupyter;
 using PSWriteOffice.Foundation;
 
@@ -14,7 +13,7 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// </code></example>
 [Cmdlet(VerbsData.Save, "OfficeNotebook", SupportsShouldProcess = true)]
 [OutputType(typeof(FileInfo))]
-public sealed class SaveOfficeNotebookCommand : AsyncPSCmdlet {
+public sealed class SaveOfficeNotebookCommand : OfficeSaveCmdlet {
     /// <summary>Live notebook to save.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
     public JupyterDocument Document { get; set; } = null!;
@@ -35,27 +34,25 @@ public sealed class SaveOfficeNotebookCommand : AsyncPSCmdlet {
     [Parameter]
     public SwitchParameter NoClobber { get; set; }
 
-    /// <summary>Return the saved file.</summary>
-    [Parameter]
-    public SwitchParameter PassThru { get; set; }
-
     /// <inheritdoc />
-    protected override async Task ProcessRecordAsync() {
-        string destination = OfficePath.ResolveOutput(SessionState,
-            Path ?? Document.FilePath ?? throw new PSArgumentException("Supply -Path when the notebook has no associated destination."), directory: false);
+    protected override void ProcessRecord() {
+        string? destination = Path ?? Document.FilePath;
+        if (string.IsNullOrWhiteSpace(destination)) {
+            InvalidArgument(new PSArgumentException("Supply Path when the notebook has no associated destination."), Document);
+            return;
+        }
+        destination = ResolveOutputPath(destination!);
         NotebookCmdletPaths.RequireJupyterDestination(destination);
-        if (!ShouldProcess(destination, "Save Jupyter notebook")) return;
-        try {
+        SaveDocument(destination, "Save Jupyter notebook", () => {
             OfficePath.ValidateDestination(destination, NoClobber.IsPresent);
-            var options = new JupyterSaveOptions {
+            return Document.Save(destination, new JupyterSaveOptions {
                 LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
                 FileConflict = NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace,
                 PreserveMalformedSource = PreserveMalformedSource.IsPresent
-            };
-            await Document.SaveAsync(destination, options, CancelToken).ConfigureAwait(false);
-            if (PassThru) WriteObject(new FileInfo(destination));
-        } catch (Exception error) when (error is not (OperationCanceledException or PipelineStoppedException or ActionPreferenceStopException)) {
-            WriteError(OfficeError.Create(error, "notebook-save-failed", destination));
-        }
+            });
+        });
     }
+
+    /// <inheritdoc />
+    protected override void SaveFailed(Exception error, string destination) => ItemError(error, "notebook-save-failed", destination);
 }

@@ -53,17 +53,25 @@ public abstract class OneNoteElement {
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class OneNoteLayout {
+    internal double? XHalfInches { get; set; }
+
     /// <summary>Horizontal offset from the parent or page.</summary>
-    public double? X { get; set; }
+    public OfficeLength? X { get => OneNoteUnits.FromHalfInches(XHalfInches); set => XHalfInches = OneNoteUnits.ToHalfInches(value); }
+
+    internal double? YHalfInches { get; set; }
 
     /// <summary>Vertical offset from the parent or page.</summary>
-    public double? Y { get; set; }
+    public OfficeLength? Y { get => OneNoteUnits.FromHalfInches(YHalfInches); set => YHalfInches = OneNoteUnits.ToHalfInches(value); }
+
+    internal double? WidthHalfInches { get; set; }
 
     /// <summary>Layout width.</summary>
-    public double? Width { get; set; }
+    public OfficeLength? Width { get => OneNoteUnits.FromHalfInches(WidthHalfInches); set => WidthHalfInches = OneNoteUnits.ToHalfInches(value); }
+
+    internal double? HeightHalfInches { get; set; }
 
     /// <summary>Layout height.</summary>
-    public double? Height { get; set; }
+    public OfficeLength? Height { get => OneNoteUnits.FromHalfInches(HeightHalfInches); set => HeightHalfInches = OneNoteUnits.ToHalfInches(value); }
 
     /// <summary>Whether the element uses a tight layout.</summary>
     public bool? Tight { get; set; }
@@ -71,8 +79,10 @@ public sealed class OneNoteLayout {
     /// <summary>Whether the element is placed in right-to-left reading order.</summary>
     public bool? RightToLeft { get; set; }
 
+    internal double? MinimumWidthHalfInches { get; set; }
+
     /// <summary>Minimum outline width.</summary>
-    public double? MinimumWidth { get; set; }
+    public OfficeLength? MinimumWidth { get => OneNoteUnits.FromHalfInches(MinimumWidthHalfInches); set => MinimumWidthHalfInches = OneNoteUnits.ToHalfInches(value); }
 
     /// <summary>Native alignment flags relative to the parent.</summary>
     public uint? AlignmentInParent { get; set; }
@@ -94,16 +104,22 @@ public sealed class OneNoteOutline : OneNoteElement {
     /// <inheritdoc />
     public override OneNoteElementKind Kind => OneNoteElementKind.Outline;
 
+    private OneNoteHalfInchList? _indentDistances;
+
+    internal IList<double> IndentDistancesHalfInches { get; } = new List<double>();
+
     /// <summary>Outline children in source order.</summary>
     public IList<OneNoteElement> Children { get; } = new List<OneNoteElement>();
 
     /// <summary>
-    /// Indentation of each outline level in half-inch units, first level first. Empty leaves OneNote's defaults.
+    /// Indentation of each outline level, first level first. Empty leaves OneNote's defaults.
     /// </summary>
-    public IList<double> IndentDistances { get; } = new List<double>();
+    public IList<OfficeLength> IndentDistances => _indentDistances ??= new OneNoteHalfInchList(IndentDistancesHalfInches);
 
-    /// <summary>Distance between list bullets or numbers and their text in half-inch units (0.2 to 20).</summary>
-    public double? ListSpacing { get; set; }
+    internal double? ListSpacingHalfInches { get; set; }
+
+    /// <summary>Distance between list bullets or numbers and their text (0.2 to 20).</summary>
+    public OfficeLength? ListSpacing { get => OneNoteUnits.FromHalfInches(ListSpacingHalfInches); set => ListSpacingHalfInches = OneNoteUnits.ToHalfInches(value); }
 
     /// <summary>Marks a semantic container that must be emitted as an MS-ONE outline-element wrapper.</summary>
     internal bool IsOutlineElementWrapper { get; set; }
@@ -223,8 +239,10 @@ public sealed class OneNoteTextStyle {
     /// <summary>Font family.</summary>
     public string? FontFamily { get; set; }
 
-    /// <summary>Font size in points.</summary>
-    public double? FontSize { get; set; }
+    internal double? FontSizePoints { get; set; }
+
+    /// <summary>Font size.</summary>
+    public OfficeLength? FontSize { get => OneNoteUnits.FromPoints(FontSizePoints); set => FontSizePoints = OneNoteUnits.ToPoints(value); }
 
     /// <summary>Font color encoded as ARGB.</summary>
     public uint? ColorArgb { get; set; }
@@ -273,14 +291,20 @@ public sealed class OneNoteParagraphStyle {
     /// <summary>Horizontal alignment.</summary>
     public OneNoteParagraphAlignment? Alignment { get; set; }
 
-    /// <summary>Space before the paragraph in native half-inch units.</summary>
-    public double? SpaceBefore { get; set; }
+    internal double? SpaceBeforeHalfInches { get; set; }
 
-    /// <summary>Space after the paragraph in native half-inch units.</summary>
-    public double? SpaceAfter { get; set; }
+    /// <summary>Space before the paragraph.</summary>
+    public OfficeLength? SpaceBefore { get => OneNoteUnits.FromHalfInches(SpaceBeforeHalfInches); set => SpaceBeforeHalfInches = OneNoteUnits.ToHalfInches(value); }
 
-    /// <summary>Exact line spacing in native half-inch units.</summary>
-    public double? ExactLineSpacing { get; set; }
+    internal double? SpaceAfterHalfInches { get; set; }
+
+    /// <summary>Space after the paragraph.</summary>
+    public OfficeLength? SpaceAfter { get => OneNoteUnits.FromHalfInches(SpaceAfterHalfInches); set => SpaceAfterHalfInches = OneNoteUnits.ToHalfInches(value); }
+
+    internal double? ExactLineSpacingHalfInches { get; set; }
+
+    /// <summary>Exact line spacing.</summary>
+    public OfficeLength? ExactLineSpacing { get => OneNoteUnits.FromHalfInches(ExactLineSpacingHalfInches); set => ExactLineSpacingHalfInches = OneNoteUnits.ToHalfInches(value); }
 }
 
 /// <summary>
@@ -325,8 +349,10 @@ public sealed class OneNoteListInfo {
     /// <summary>Bullet or number font.</summary>
     public string? FontFamily { get; set; }
 
-    /// <summary>Distance between the bullet or number and the item's text in half-inch units (0.2 to 20).</summary>
-    public double? Spacing { get; set; }
+    internal double? SpacingHalfInches { get; set; }
+
+    /// <summary>Distance between the bullet or number and the item's text (0.2 to 20).</summary>
+    public OfficeLength? Spacing { get => OneNoteUnits.FromHalfInches(SpacingHalfInches); set => SpacingHalfInches = OneNoteUnits.ToHalfInches(value); }
 }
 
 /// <summary>
@@ -336,11 +362,15 @@ public sealed class OneNoteTable : OneNoteElement {
     /// <inheritdoc />
     public override OneNoteElementKind Kind => OneNoteElementKind.Table;
 
+    private OneNoteHalfInchList? _columnWidths;
+
+    internal IList<double> ColumnWidthsHalfInches { get; } = new List<double>();
+
     /// <summary>Whether table borders are visible.</summary>
     public bool BordersVisible { get; set; }
 
-    /// <summary>Column widths in OneNote layout units.</summary>
-    public IList<double> ColumnWidths { get; } = new List<double>();
+    /// <summary>Column widths.</summary>
+    public IList<OfficeLength> ColumnWidths => _columnWidths ??= new OneNoteHalfInchList(ColumnWidthsHalfInches);
 
     /// <summary>
     /// Columns whose widths are locked and do not resize to fit content, by column index. Empty means no column is locked.
@@ -369,14 +399,18 @@ public sealed class OneNoteTableRow {
 public sealed class OneNoteTableCell {
     internal OneNoteExtendedGuid? ObjectId { get; set; }
 
+    private OneNoteHalfInchList? _indentDistances;
+
+    internal IList<double> IndentDistancesHalfInches { get; } = new List<double>();
+
     /// <summary>Cell shading color encoded as ARGB.</summary>
     public uint? ShadingColorArgb { get; set; }
 
     /// <summary>Cell content in source order.</summary>
     public IList<OneNoteElement> Content { get; } = new List<OneNoteElement>();
 
-    /// <summary>Indentation of each outline level inside the cell in half-inch units. Empty leaves OneNote's defaults.</summary>
-    public IList<double> IndentDistances { get; } = new List<double>();
+    /// <summary>Indentation of each outline level inside the cell. Empty leaves OneNote's defaults.</summary>
+    public IList<OfficeLength> IndentDistances => _indentDistances ??= new OneNoteHalfInchList(IndentDistancesHalfInches);
 
     /// <summary>Unknown cell properties preserved in encoded source order.</summary>
     public IList<OneNoteOpaqueProperty> UnknownProperties { get; } = new List<OneNoteOpaqueProperty>();

@@ -160,7 +160,7 @@ public sealed partial class EpubPublication {
             if (syntax.Diagnostics.Count != 0)
                 KindleFinding(findings, "CSS_SYNTAX", "CSS syntax recovery was needed while checking Kindle conversion patterns.", path);
             CheckDeclarations(syntax.Contents);
-        } catch (HtmlCssSyntaxLimitException error) { KindleFinding(findings, "CSS_LIMIT", error.Message, path); }
+        } catch (HtmlLimitExceededException error) when (error.Owner == OfficeLimitOwners.CssSyntax) { KindleFinding(findings, "CSS_LIMIT", error.Message, path); }
 
         void CheckDeclarations(IReadOnlyList<HtmlCssSyntaxNode> nodes) {
             foreach (HtmlCssSyntaxNode node in nodes) {

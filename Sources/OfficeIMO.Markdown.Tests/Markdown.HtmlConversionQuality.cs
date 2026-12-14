@@ -40,9 +40,8 @@ namespace OfficeIMO.Tests {
                 var document = Omd.MarkdownDocument.Parse("# Lumen CLI\n\nBody.");
                 if (applyStyle) {
                     document.SaveAsHtml(path, new Omd.MarkdownHtmlExportOptions {
-                        Kind = Omd.MarkdownHtmlKind.Document,
-                        Style = Omd.MarkdownHtmlStyle.Clean,
-                        Title = "Lumen CLI"
+                        DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Lumen CLI" },
+                        Style = Omd.MarkdownHtmlStyle.Clean
                     });
                 } else {
                     document.SaveAsHtml(path);
@@ -67,8 +66,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void MarkdownHtml_CleanStyleDiffersFromWordStyle() {
             var markdown = Omd.MarkdownDocument.Parse("# Title\n\nBody.");
-            string clean = markdown.ToHtml(new Omd.MarkdownHtmlExportOptions { Kind = Omd.MarkdownHtmlKind.Document, Style = Omd.MarkdownHtmlStyle.Clean });
-            string word = markdown.ToHtml(new Omd.MarkdownHtmlExportOptions { Kind = Omd.MarkdownHtmlKind.Document, Style = Omd.MarkdownHtmlStyle.Word });
+            string clean = markdown.ToHtml(new Omd.MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, Style = Omd.MarkdownHtmlStyle.Clean });
+            string word = markdown.ToHtml(new Omd.MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, Style = Omd.MarkdownHtmlStyle.Word });
             Assert.NotEqual(clean, word);
         }
 
@@ -78,7 +77,7 @@ namespace OfficeIMO.Tests {
         [InlineData(Omd.MarkdownHtmlStyle.Word)]
         public void MarkdownHtml_TableCellsDoNotBreakShortWords(Omd.MarkdownHtmlStyle style) {
             string html = Omd.MarkdownDocument.Parse(QualityTableMarkdown).ToHtml(
-                new Omd.MarkdownHtmlExportOptions { Kind = Omd.MarkdownHtmlKind.Document, Style = style });
+                new Omd.MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, Style = style });
             HtmlRenderText[] texts = RenderTexts(html);
             foreach (string word in new[] { "Type", "string", "integer", "search.maxResults" }) {
                 Assert.Contains(texts, text => text.Text.Trim() == word);
@@ -91,7 +90,7 @@ namespace OfficeIMO.Tests {
         [InlineData(Omd.MarkdownHtmlStyle.Word)]
         public void MarkdownHtml_CodeUsesAMonospaceStackAndBlocksHaveOneBackground(Omd.MarkdownHtmlStyle style) {
             string html = Omd.MarkdownDocument.Parse("Use `lumen`.\n\n```bash\nlumen build\nlumen serve\n```\n").ToHtml(
-                new Omd.MarkdownHtmlExportOptions { Kind = Omd.MarkdownHtmlKind.Document, Style = style });
+                new Omd.MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, Style = style });
             HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html));
             HtmlRenderVisual[] scene = rendered.Pages.SelectMany(page => FlattenScene(page.Scene)).ToArray();
             HtmlRenderText inline = scene.OfType<HtmlRenderText>().Single(text => text.Text == "lumen");
@@ -113,7 +112,7 @@ namespace OfficeIMO.Tests {
             using var source = Omd.MarkdownDocument.Parse("# Layered heading\n\n## Low-specificity heading\n\n" +
                 "[Surface link](https://example.test/theme)\n\n```text\nSurface code\n```\n");
             string html = source.ToHtml(new Omd.MarkdownHtmlExportOptions {
-                Kind = Omd.MarkdownHtmlKind.Document,
+                DocumentOutput = { Shell = OfficeHtmlShell.Document },
                 Theme = Omd.MarkdownVisualTheme.FromOfficeTheme(theme),
                 AssetMode = Omd.MarkdownAssetMode.Offline,
                 AdditionalCssHrefs = { "https://example.test/author.css" },
@@ -143,7 +142,7 @@ namespace OfficeIMO.Tests {
             }
             using var darkSource = Omd.MarkdownDocument.Parse("Short dark document.");
             var darkOptions = new Omd.MarkdownHtmlExportOptions {
-                Kind = Omd.MarkdownHtmlKind.Document,
+                DocumentOutput = { Shell = OfficeHtmlShell.Document },
                 Theme = Omd.MarkdownVisualTheme.FromOfficeTheme(OfficeTheme.Dark)
             };
             Assert.Equal(OfficeColor.Parse("#0F1620"), CanvasPixel(darkSource.ToHtml(darkOptions)));
@@ -152,8 +151,6 @@ namespace OfficeIMO.Tests {
             darkOptions.ExternalTextResolver = _ => ":where(body){background-color:#665544}";
             Assert.Equal(OfficeColor.Parse("#665544"), CanvasPixel(darkSource.ToHtml(darkOptions)));
             string fragment = darkSource.ToHtml(new Omd.MarkdownHtmlExportOptions {
-                Kind = Omd.MarkdownHtmlKind.Fragment,
-                IncludeCssInFragment = true,
                 Theme = Omd.MarkdownVisualTheme.FromOfficeTheme(OfficeTheme.Dark)
             });
             string host = "<!doctype html><html><body>Host content.</body></html>";
@@ -169,7 +166,7 @@ namespace OfficeIMO.Tests {
         public void MarkdownHtml_ExplicitThemeUsesThemeTokensAndAlignsNumbers() {
             string html = Omd.MarkdownDocument.Parse("| Region | Revenue | Share |\n|---|---|---|\n| EMEA | 1,250 | 12.5% |\n| APAC | 980 | 9% |\n")
                 .ToHtml(new Omd.MarkdownHtmlExportOptions {
-                    Kind = Omd.MarkdownHtmlKind.Document,
+                    DocumentOutput = { Shell = OfficeHtmlShell.Document },
                     Theme = Omd.MarkdownVisualTheme.FromOfficeTheme(OfficeTheme.Default)
                 });
             OfficeTheme theme = OfficeTheme.Default;
@@ -205,7 +202,7 @@ namespace OfficeIMO.Tests {
             string html = authoredTaskMarker
                 ? document.ToMarkdown(Omd.MarkdownSaveOptions.CreateCommonMarkProfile())
                 : document.ToHtml(new Omd.MarkdownHtmlExportOptions {
-                    Kind = Omd.MarkdownHtmlKind.Document,
+                    DocumentOutput = { Shell = OfficeHtmlShell.Document },
                     Style = applyStyle ? Omd.MarkdownHtmlStyle.Clean : Omd.MarkdownHtmlStyle.Plain
                 });
             if (applyStyle) {

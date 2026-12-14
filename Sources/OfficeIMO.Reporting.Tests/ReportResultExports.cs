@@ -90,7 +90,7 @@ internal static class ReportResultExports {
     internal static OfficeConversionReport SaveRdl(ReportDocument definition, Stream destination,
         OfficeLossPolicy lossPolicy = OfficeLossPolicy.Fail, CancellationToken token = default) {
         var (bytes, report) = RdlWriter.Build(definition, lossPolicy, token);
-        OfficeStreamWriter.WriteAllBytesWithCancellation(destination, bytes, token);
+        OfficeStreamWriter.WriteAllBytes(destination, bytes, token);
         return report;
     }
 
@@ -107,7 +107,7 @@ internal static class ReportResultExports {
         var conversion = new OfficeConversionReport("Report", output.ToString(), null, written.Items,
             diagnostics: ReportExporter.Merge(report, output, written.Diagnostics));
         if (rejectOmissions && conversion.Diagnostics.Any(diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission)) conversion.ThrowIfLoss();
-        OfficeStreamWriter.WriteAllBytesWithCancellation(destination, buffer.ToArray(), token);
+        OfficeStreamWriter.WriteAllBytes(destination, buffer.ToArray(), token);
         return conversion;
     }
 

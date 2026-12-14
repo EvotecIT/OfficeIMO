@@ -264,7 +264,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
         try {
             var options = new EmailStoreReaderOptions(maxDirectoryFileCount: 1);
 
-            EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
                 () => EmailStoreSession.Open(root, options));
 
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxDirectoryFileCount), exception.LimitName);
@@ -285,7 +285,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
                 maxAttachmentBytes: 10,
                 maxTotalAttachmentBytes: 10);
 
-            EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
                 () => new EmailStoreReader(options).Read(root));
 
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), exception.LimitName);

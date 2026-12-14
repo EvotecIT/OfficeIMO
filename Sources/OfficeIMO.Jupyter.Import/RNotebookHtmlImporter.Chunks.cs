@@ -54,7 +54,10 @@ internal static partial class RNotebookHtmlImporter {
             if (label == "chunk") {
                 if (starts) {
                     if (_chunk != null) throw new InvalidDataException("R Notebook chunk annotations cannot be nested.");
-                    if (_chunks.Count >= _context.Limits.MaxCells) throw new InvalidDataException("R Notebook chunk count exceeds the import limit.");
+                    if (_chunks.Count >= _context.Limits.MaxCells) {
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Jupyter, nameof(JupyterLoadOptions.MaxCells), _context.Limits.MaxCells,
+                            message: "R Notebook chunk count exceeds the import limit.");
+                    }
                     _chunk = new SavedChunk();
                 } else if (_chunk != null) {
                     if (_annotations.Count > 0) {
@@ -138,8 +141,13 @@ internal static partial class RNotebookHtmlImporter {
         }
 
         private void AddOutput(JupyterOutput output) {
-            if (_outputs >= _context.Limits.MaxTotalOutputs || _chunk!.Outputs.Count >= _context.Limits.MaxOutputsPerCell) {
-                throw new InvalidDataException("R Notebook saved outputs exceed the import limit.");
+            if (_outputs >= _context.Limits.MaxTotalOutputs) {
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Jupyter, nameof(JupyterLoadOptions.MaxTotalOutputs),
+                    _context.Limits.MaxTotalOutputs, message: "R Notebook saved outputs exceed the import limit.");
+            }
+            if (_chunk!.Outputs.Count >= _context.Limits.MaxOutputsPerCell) {
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Jupyter, nameof(JupyterLoadOptions.MaxOutputsPerCell),
+                    _context.Limits.MaxOutputsPerCell, message: "R Notebook saved outputs exceed the import limit.");
             }
             _outputs++;
             _chunk.Outputs.Add(output);

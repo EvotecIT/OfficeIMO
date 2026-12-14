@@ -128,7 +128,7 @@ single-threaded worker per engine, two rounds in reversed order):
 | PdfOxide | 1,691 | 405 | 100 of 102 |
 
 OfficeIMO's failures are password-encrypted files, which raise
-`PdfPasswordRequiredException`. PdfOxide returns empty text for them. Median
+`OfficePasswordException`. PdfOxide returns empty text for them. Median
 text similarity against PDFium is 1.00 for every engine.
 
 Table extraction (`PdfTableExtractionBenchmarks`) against Tabula on six inputs

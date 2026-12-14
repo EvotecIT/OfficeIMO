@@ -18,7 +18,7 @@ internal static class MsgRtfBodyProjection {
             AddDiagnostics(result.Diagnostics, state.Diagnostics, location);
             string? html = result.Document.HtmlEncapsulation?.Html;
             return string.IsNullOrWhiteSpace(html) ? null : html;
-        } catch (RtfReadLimitException ex) {
+        } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.RtfRead) {
             state.Diagnostics.Add(new EmailDiagnostic(
                 "EMAIL_MSG_RTF_LIMIT_EXCEEDED",
                 ex.Message,

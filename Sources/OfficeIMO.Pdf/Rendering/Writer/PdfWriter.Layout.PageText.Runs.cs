@@ -215,7 +215,7 @@ internal static partial class PdfWriter {
                 content
                     .TextMatrix(cursorX, baselines[lineIndex])
                     .FillColor(ResolvePageTextColor(run.Color ?? color, opts))
-                    .ShowText(segment.KerningCommand ?? EncodeTextShowCommand(text, runFont, namedFont, opts, run.FeatureSettings, run.TextDirection), runFontSize, textRise);
+                    .ShowText((segment.KerningCommand ?? EncodeTextShowCommand(text, runFont, namedFont, opts, run.FeatureSettings, run.TextDirection)).WithSourceText(run.SourceText), runFontSize, textRise);
                 ResetRichTextSpacing(content, run.HorizontalTextScaling, (run.CharacterSpacing.ToPoints()));
                 cursorX += GetRichSegmentWidth(segment);
             }

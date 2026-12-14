@@ -86,7 +86,7 @@ internal static partial class PdfRedactionVerification {
                 foreach (PdfPageRenderResult render in PdfImageExportEngine.RenderPages(_ => rendered, renderOptions, options.CancellationToken)) {
                     totalOutputBytes = checked(totalOutputBytes + render.OutputByteLength);
                     if (totalOutputBytes > renderOptions.MaxOutputBytes)
-                        throw PdfReadLimitException.Create(PdfReadLimitKind.RenderBytes, renderOptions.MaxOutputBytes, totalOutputBytes);
+                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderBytes, renderOptions.MaxOutputBytes, totalOutputBytes);
                     if (!render.Succeeded) {
                         string page = render.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
                         issues.Add(new PdfRedactionVerificationIssue("ManagedRendering", page, "Managed rendering failed for redacted page " + page + ": " + string.Join("; ", render.Diagnostics)));

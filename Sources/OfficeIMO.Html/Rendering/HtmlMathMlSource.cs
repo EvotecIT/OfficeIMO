@@ -36,7 +36,7 @@ public sealed class HtmlMathMlSource {
                 Normalize(parsed);
                 Normalize(current);
                 if (XNode.DeepEquals(parsed, current)) return new HtmlMathMlSource(original, true);
-            } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
+            } catch (Exception exception) when (exception is XmlException or InvalidDataException or OfficeLimitExceededException) {
                 // Valid HTML foreign content need not be standalone XML (named HTML entities,
                 // unquoted attributes, omitted namespace). A stale source may also exceed
                 // comparison limits after editing. Preserve the bounded current DOM instead.

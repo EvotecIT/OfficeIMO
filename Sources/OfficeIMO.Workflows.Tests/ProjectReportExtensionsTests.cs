@@ -221,7 +221,20 @@ public sealed class ProjectReportExtensionsTests {
         Assert.ThrowsAny<ArgumentException>(options.Validate);
     }
 
+    [Fact]
+    public void NetworkPdfNeedsNoExtraFonts() {
+        using var project = Create(2);
+        project.Dependencies.Add(project.Tasks[0], project.Tasks[1]);
+        ProjectView view = project.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.Network }, project.CalculateSchedule());
+        var options = new ProjectPdfExportOptions();
+        options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding = false;
+        using PdfDocument pdf = view.ToPdf(options);
+        Assert.NotEmpty(pdf.ToBytes());
+    }
+
     private sealed class CancellingStream(CancellationTokenSource source) : MemoryStream {
+        // Saves to a stream that can seek finish once they start.
+        public override bool CanSeek => false;
         public override void Write(byte[] buffer, int offset, int count) { base.Write(buffer, offset, count); source.Cancel(); }
     }
 

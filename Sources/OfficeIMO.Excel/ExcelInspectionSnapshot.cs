@@ -997,6 +997,15 @@ namespace OfficeIMO.Excel {
         public bool IsFontFamilyExplicit { get; internal set; }
 
         /// <summary>
+        /// Whether the font colour replaces the one a table style gives the cell. Excel lets the table style win
+        /// as long as the cell's font has the same colour setting as the workbook's default font.
+        /// </summary>
+        internal bool OverridesTableFontColor { get; set; }
+
+        /// <summary>Whether the cell's font or a conditional format says the text is not bold, which a table style's bold can't undo.</summary>
+        internal bool IsExplicitlyNotBold { get; set; }
+
+        /// <summary>
         /// Physical font size, when specified by the resolved style.
         /// </summary>
         public OfficeLength? FontSize { get; internal set; }

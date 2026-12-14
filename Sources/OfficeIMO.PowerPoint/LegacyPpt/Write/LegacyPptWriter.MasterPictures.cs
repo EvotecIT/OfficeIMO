@@ -1,5 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
@@ -37,13 +37,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             LegacyPptWriterFontCatalog tableFonts,
             LegacyPptWriterPictureBulletCatalog pictureBullets,
             bool convertUnsupportedTables,
-            out LegacyPptFeature failureFeature, out string? reason) {
+            out PptFeature failureFeature, out string? reason) {
             ArgumentNullException.ThrowIfNull(catalog);
             ArgumentNullException.ThrowIfNull(shapes);
             IReadOnlyList<PowerPointShape> flattened =
                 FlattenShapeTreeForWrite(shapes, out reason);
             if (reason != null) {
-                failureFeature = LegacyPptFeature.Groups;
+                failureFeature = PptFeature.Groups;
                 return false;
             }
             foreach (PowerPointShape shape in flattened) {
@@ -52,7 +52,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (shape is PowerPointImage picture) {
                     if (!TryReadPicture(picture, out imageBytes,
                             out string? pictureContentType, out reason)) {
-                        failureFeature = LegacyPptFeature.RasterPictures;
+                        failureFeature = PptFeature.RasterPictures;
                         return false;
                     }
                     contentType = pictureContentType!;
@@ -62,7 +62,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         pictureBullets, out _)) {
                     if (!TryRenderTablePicture(table, out imageBytes,
                             out reason)) {
-                        failureFeature = LegacyPptFeature.Tables;
+                        failureFeature = PptFeature.Tables;
                         return false;
                     }
                     contentType = "image/png";
@@ -71,11 +71,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 }
                 if (!catalog.TryAdd(shape, imageBytes, contentType,
                         out reason)) {
-                    failureFeature = LegacyPptFeature.RasterPictures;
+                    failureFeature = PptFeature.RasterPictures;
                     return false;
                 }
             }
-            failureFeature = LegacyPptFeature.RasterPictures;
+            failureFeature = PptFeature.RasterPictures;
             reason = null;
             return true;
         }

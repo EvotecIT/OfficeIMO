@@ -10,7 +10,9 @@ internal static class AsciiDocPdfConversionEngine {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(document);
 
-        var projection = document.ToMarkdown(effective.ProjectionOptions, out OfficeConversionReport projectionReport, cancellationToken);
+        OfficeConversionReport projectionReport = null!;
+        effective.ProjectionOptions.OnReport = report => projectionReport = report;
+        var projection = document.ToMarkdown(effective.ProjectionOptions, cancellationToken);
         PdfCore.PdfDocumentConversionResult result = MarkdownPdfConverterExtensions.ConvertSnapshot(projection, effective.MarkdownOptions, cancellationToken);
         return result
             .WithSourceConversionReport(projectionReport)

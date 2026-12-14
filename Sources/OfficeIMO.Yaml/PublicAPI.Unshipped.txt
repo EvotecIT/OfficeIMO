@@ -1,6 +1,24 @@
 #nullable enable
+*REMOVED*OfficeIMO.Yaml.YamlDocument.Save() -> void
+*REMOVED*OfficeIMO.Yaml.YamlDocument.Save(System.IO.Stream! stream, OfficeIMO.Yaml.YamlSaveOptions? options = null) -> void
+*REMOVED*OfficeIMO.Yaml.YamlDocument.Save(string! path, OfficeIMO.Yaml.YamlSaveOptions? options = null) -> void
+*REMOVED*OfficeIMO.Yaml.YamlDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Yaml.YamlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Yaml.YamlDocument.SaveAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Yaml.YamlDocument.SaveAsync(string! path, OfficeIMO.Yaml.YamlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Yaml.YamlLimitExceededException
+*REMOVED*OfficeIMO.Yaml.YamlLimitExceededException.Limit.get -> long
+*REMOVED*OfficeIMO.Yaml.YamlLimitExceededException.LimitName.get -> string!
 *REMOVED*OfficeIMO.Yaml.YamlSaveOptions.WriterOptions.get -> OfficeIMO.Yaml.YamlWriterOptions?
 *REMOVED*OfficeIMO.Yaml.YamlSaveOptions.WriterOptions.set -> void
+OfficeIMO.Yaml.YamlDocument.Save(OfficeIMO.Yaml.YamlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Yaml.YamlDocument.Save(System.IO.Stream! stream, OfficeIMO.Yaml.YamlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Yaml.YamlDocument.Save(string! path, OfficeIMO.Yaml.YamlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Yaml.YamlDocument.SaveAsync(OfficeIMO.Yaml.YamlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Yaml.YamlDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Yaml.YamlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Yaml.YamlDocument.SaveAsync(string! path, OfficeIMO.Yaml.YamlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Yaml.YamlDocument.ToBytes(OfficeIMO.Yaml.YamlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Yaml.YamlNode.Descendants<TNode>() -> System.Collections.Generic.IEnumerable<TNode!>!
+OfficeIMO.Yaml.YamlReaderOptions.Clone() -> OfficeIMO.Yaml.YamlReaderOptions!
 OfficeIMO.Yaml.YamlSaveOptions.Clone() -> OfficeIMO.Yaml.YamlSaveOptions!
 OfficeIMO.Yaml.YamlSaveOptions.MappingIndent.get -> int?
 OfficeIMO.Yaml.YamlSaveOptions.MappingIndent.set -> void
@@ -11,4 +29,3 @@ OfficeIMO.Yaml.YamlSaveOptions.SequenceDashOffset.set -> void
 OfficeIMO.Yaml.YamlSaveOptions.SequenceIndent.get -> int?
 OfficeIMO.Yaml.YamlSaveOptions.SequenceIndent.set -> void
 OfficeIMO.Yaml.YamlWriterOptions.Clone() -> OfficeIMO.Yaml.YamlWriterOptions!
-OfficeIMO.Yaml.YamlNode.Descendants<TNode>() -> System.Collections.Generic.IEnumerable<TNode!>!

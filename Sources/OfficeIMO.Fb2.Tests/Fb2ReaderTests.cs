@@ -1,5 +1,4 @@
 using System.Text;
-using System.Xml;
 using OfficeIMO.Epub;
 
 namespace OfficeIMO.Fb2.Tests;
@@ -90,7 +89,7 @@ public sealed class Fb2ReaderTests {
     public void RejectsDoctypeBeforeResolvingEntities() {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(
             "<!DOCTYPE FictionBook [<!ENTITY sample 'injected'>]><FictionBook xmlns='http://www.gribuser.ru/xml/fictionbook/2.0'><body>&sample;</body></FictionBook>"));
-        Assert.Throws<XmlException>(() => Fb2Reader.Import(source));
+        Assert.Equal(OfficeLimitOwners.Fb2, Assert.Throws<OfficeInvalidFileException>(() => Fb2Reader.Import(source)).Owner);
     }
 
     [Theory]

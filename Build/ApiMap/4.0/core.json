@@ -277,6 +277,66 @@
         "OfficeInkRenderOptions.MinPressureFactor"
       ],
       "replacement": "- `ValidateImageExportOptions()` → `Validate()`; `EnsureAccepted` is internal, and the export applies it.\n- `OfficeChartImageExportOptions.Width` and `Height` are output pixels, not inches.\n- `OfficeMathRenderOptions.Dpi` → `Scale`; `UseFontMathMetrics` → `PreferFontMathMetrics`.\n- `OfficeInkRenderOptions.UsePressure` → `PressureSensitive`; `MinimumPressureFactor` → `MinPressureFactor`.\n- `OfficeIccRasterConversionOptions.Maximum...` → `Max...`; its `CancellationToken` property is now a `TryConvertToSrgb` argument.\n- `OfficeDrawing.ToRasterImage(options)` applies the raster overflow behaviour, render timeout and loss policy like `ToImage`."
+    },
+    {
+      "id": "image-use-methods",
+      "title": "Image export `UseQuality` and `UseRenderingProfile`",
+      "action": "rename",
+      "old": [
+        "OfficeImageExportQualityExtensions.UseQuality",
+        "OfficeImageExportOptionsExtensions.UseRenderingProfile"
+      ],
+      "new": [
+        "OfficeImageExportQualityExtensions.Quality",
+        "OfficeImageExportOptionsExtensions.RenderingProfile"
+      ],
+      "replacement": "The methods work on every image export options type and keep the same arguments.",
+      "renames": [
+        {
+          "old": "options.UseQuality(OfficeImageExportQuality.Print)",
+          "new": "options.Quality(OfficeImageExportQuality.Print)"
+        },
+        {
+          "old": "options.UseRenderingProfile(profile)",
+          "new": "options.RenderingProfile(profile)"
+        }
+      ]
+    },
+    {
+      "id": "legacy-import-contracts",
+      "title": "Shared legacy import types move to `OfficeIMO.Legacy`",
+      "action": "move",
+      "old": [
+        "OfficeLegacyImportQuality",
+        "OfficeLegacyInertContentKind",
+        "OfficeLegacyImportLimits",
+        "OfficeLegacyImportReport"
+      ],
+      "new": [
+        "LegacyImportQuality",
+        "LegacyInertContentKind",
+        "LegacyImportLimits",
+        "LegacyImportReport"
+      ],
+      "replacement": "Add `using OfficeIMO.Legacy;`. The types drop the `Office` prefix and are otherwise unchanged.",
+      "renames": [
+        {
+          "old": "OfficeLegacyImportQuality",
+          "new": "LegacyImportQuality"
+        },
+        {
+          "old": "OfficeLegacyInertContentKind",
+          "new": "LegacyInertContentKind"
+        },
+        {
+          "old": "OfficeLegacyImportLimits",
+          "new": "LegacyImportLimits"
+        },
+        {
+          "old": "OfficeLegacyImportReport",
+          "new": "LegacyImportReport"
+        }
+      ]
     }
   ]
 }

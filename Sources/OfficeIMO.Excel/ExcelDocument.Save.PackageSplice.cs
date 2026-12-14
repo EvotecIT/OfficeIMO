@@ -15,22 +15,20 @@ namespace OfficeIMO.Excel {
         /// relationships apart from parts it has dropped, such as the calculation chain. Part content is compared by
         /// size and CRC, because parts can change through streams that leave no trace on the document.
         /// </remarks>
-        private bool TryWriteSplicedPackage(Stream destination, ExcelSaveOptions? options) {
+        private bool TryWriteSplicedPackage(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken) {
             byte[]? package = TrySplicePackage(options);
             if (package == null) return false;
 
-            PrepareDestinationStreamForWrite(destination);
-            destination.Write(package, 0, package.Length);
-            try { destination.Flush(); } catch (NotSupportedException) { }
+            WriteFinishedPackage(destination, new ArraySegment<byte>(package), options, cancellationToken);
             MarkPackageClean(package);
             return true;
         }
 
-        private bool TrySaveSplicedPackageToFile(string targetPath, ExcelSaveOptions? options, string? fallbackReason) {
+        private bool TrySaveSplicedPackageToFile(string targetPath, ExcelSaveOptions? options, string? fallbackReason, CancellationToken cancellationToken) {
             byte[]? package = TrySplicePackage(options);
             if (package == null) return false;
 
-            CommitPreparedPackageToFile(targetPath, package, options);
+            CommitPreparedPackageToFile(targetPath, package, options, cancellationToken);
             MarkPackageClean(package);
             FilePath = targetPath;
             LastSaveDiagnostics = ExcelSaveDiagnostics.Standard(fallbackReason);

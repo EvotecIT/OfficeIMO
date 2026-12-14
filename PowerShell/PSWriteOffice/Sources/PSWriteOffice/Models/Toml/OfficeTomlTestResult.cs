@@ -5,15 +5,14 @@ namespace PSWriteOffice.Models.Toml;
 
 /// <summary>The outcome of Test-OfficeToml -Detailed for one input.</summary>
 public sealed class OfficeTomlTestResult {
-    internal OfficeTomlTestResult(string? path, TomlException? error = null, IReadOnlyList<JsonSchemaValidationResult>? schemaValidation = null) {
+    internal OfficeTomlTestResult(string? path, OfficeDiagnostic? failure = null, OfficeTextPosition position = default, IReadOnlyList<JsonSchemaValidationResult>? schemaValidation = null) {
         Path = path;
         SchemaValidation = OfficeConfigurationSchemaResult.FromResults(schemaValidation);
-        if (error != null) {
-            OfficeDiagnostic failure = error.ToDiagnostic();
+        if (failure != null) {
             Code = failure.Code;
             Message = failure.Message;
-            Line = error.Line;
-            Column = error.Column;
+            Line = position.Line;
+            Column = position.Column;
         } else if (SchemaValidation.SelectMany(document => document.Findings).FirstOrDefault() is { } finding) {
             Code = "json-schema-validation-failed";
             Message = finding.Message;

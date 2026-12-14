@@ -13,15 +13,15 @@ internal sealed partial class ThunderbirdMailboxMigration {
     private void WriteMailboxes(EmailStoreSession session, IReadOnlyList<ThunderbirdMailboxFolder> folders,
         ThunderbirdMigrationCheckpoint state, IProgress<EmailStoreMailboxMigrationProgress>? progress,
         CancellationToken cancellationToken) {
-        var messageOptions = new EmailWriterOptions {
+        var messageOptions = new EmailSaveOptions {
             SignatureMutationPolicy = _options.LossPolicy == OfficeLossPolicy.Fail
                 ? OfficeSignatureMutationPolicy.BlockSave
                 : OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures,
             IncludeBccHeader = true,
-            MaxOutputBytes = EmailReaderOptions.Default.MaxInputBytes,
+            MaxOutputBytes = EmailLoadOptions.Default.MaxInputBytes,
             RequirePortableMailboxAddresses = true
         };
-        var writer = new EmailMailboxWriter(new EmailMailboxWriterOptions {
+        var writer = new EmailMailboxWriter(new EmailMailboxSaveOptions {
             LossPolicy = _options.LossPolicy,
             MessageOptions = messageOptions
         });
@@ -102,7 +102,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             evidence = ThunderbirdMigrationContentEvidence.ReadSource(item.Document, cancellationToken);
         } catch (Exception exception) when ((item == null && exception is KeyNotFoundException) ||
             exception is InvalidDataException or IOException or
-            UnauthorizedAccessException or NotSupportedException or EmailStoreLimitExceededException or EmailLimitExceededException) {
+            UnauthorizedAccessException or NotSupportedException or OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } or OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             return SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_READ_FAILED",
                 exception.Message);
         }
@@ -132,17 +132,17 @@ internal sealed partial class ThunderbirdMailboxMigration {
         try {
             write = writer.WriteThunderbirdEntry(EmailStoreSession.CreateMboxEntry(document), output, flags,
                 cancellationToken, out rawFingerprint);
-        } catch (Exception exception) when (exception is EmailLimitExceededException or EmailStoreLimitExceededException) {
+        } catch (Exception exception) when (exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email } or OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
             return SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_WRITE_LIMIT",
                 exception.Message);
         } catch (InvalidDataException exception) {
             return SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_WRITE_FAILED",
                 exception.Message);
         }
-        string[] lossCodes = write.Diagnostics
+        string[] lossCodes = write.NativeDiagnostics
             .Where(IsWriteLoss)
             .Select(static diagnostic => diagnostic.Code).Concat(sourceLoss).Distinct(StringComparer.Ordinal).ToArray();
-        foreach (EmailDiagnostic diagnostic in write.Diagnostics) {
+        foreach (EmailDiagnostic diagnostic in write.NativeDiagnostics) {
             EmailStoreDiagnosticSeverity severity = IsWriteLoss(diagnostic) ? EmailStoreDiagnosticSeverity.Warning : EmailStoreDiagnosticSeverity.Warning;
             if (diagnostic.Severity == EmailDiagnosticSeverity.Information) severity = EmailStoreDiagnosticSeverity.Information;
             string location = "item/" + reference.Id;

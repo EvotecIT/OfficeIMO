@@ -58,7 +58,7 @@ internal sealed class ZstandardDecoder {
     internal static ZstandardDecodeResult Decode(Stream source, Stream destination, ZstandardDecoderSettings settings) =>
         new ZstandardDecoder(source, destination, settings).DecodeAll();
 
-    internal static ArchiveCorruptionException Corrupt(long offset, string expected) => new(FormatName, offset, expected);
+    internal static OfficeInvalidFileException Corrupt(long offset, string expected) => ArchiveCorruption.Create(FormatName, offset, expected);
 
     internal static int HighBit(uint value) {
         int bit = 0;
@@ -673,7 +673,7 @@ internal sealed class ZstandardDictionaryData {
     internal static ZstandardDictionaryData Raw(byte[] bytes, long maxContent) {
         // RFC 8878 section 5: raw-content dictionaries must be at least 8 bytes.
         CheckContent(bytes.Length, maxContent);
-        if (bytes.Length < 8) throw new ArchiveCorruptionException(FormatName, bytes.Length, "at least 8 bytes of raw dictionary content");
+        if (bytes.Length < 8) throw ArchiveCorruption.Create(FormatName, bytes.Length, "at least 8 bytes of raw dictionary content");
         return new ZstandardDictionaryData(0, (byte[])bytes.Clone(), new[] { 1, 4, 8 }, null, null, null, null);
     }
 
@@ -684,23 +684,23 @@ internal sealed class ZstandardDictionaryData {
 
     internal static ZstandardDictionaryData Parse(byte[] bytes, long maxContent) {
         if (bytes.Length >= 4 && Read32(bytes, 0) == DictionaryMagic && bytes.Length < 8)
-            throw new ArchiveCorruptionException(FormatName, 4, "a 4-byte dictionary ID after the dictionary magic");
+            throw ArchiveCorruption.Create(FormatName, 4, "a 4-byte dictionary ID after the dictionary magic");
         if (bytes.Length < 8 || Read32(bytes, 0) != DictionaryMagic) return Raw(bytes, maxContent);
         uint id = Read32(bytes, 4);
-        if (id == 0) throw new ArchiveCorruptionException(FormatName, 4, "a non-zero dictionary ID");
+        if (id == 0) throw ArchiveCorruption.Create(FormatName, 4, "a non-zero dictionary ID");
         int position = 8;
         try {
             position += ZstandardHuffmanTable.Read(bytes, position, bytes.Length, position, new ZstandardBackwardBits(), out ZstandardHuffmanTable huffman);
             position += ZstandardFseTable.Read(bytes, position, bytes.Length, 31, 8, position, "offsets table", out ZstandardFseTable offsets);
             position += ZstandardFseTable.Read(bytes, position, bytes.Length, 52, 9, position, "match lengths table", out ZstandardFseTable matchLengths);
             position += ZstandardFseTable.Read(bytes, position, bytes.Length, 35, 9, position, "literal lengths table", out ZstandardFseTable literalLengths);
-            if (bytes.Length - position < 12) throw new ArchiveCorruptionException(FormatName, position, "three 4-byte repeat offsets");
+            if (bytes.Length - position < 12) throw ArchiveCorruption.Create(FormatName, position, "three 4-byte repeat offsets");
             var repeats = new int[3];
             int contentLength = bytes.Length - position - 12;
             for (int index = 0; index < 3; index++) {
                 uint value = Read32(bytes, position + 4 * index);
                 if (value == 0 || value > contentLength)
-                    throw new ArchiveCorruptionException(FormatName, position + 4 * index, $"a repeat offset between 1 and the content length {contentLength}");
+                    throw ArchiveCorruption.Create(FormatName, position + 4 * index, $"a repeat offset between 1 and the content length {contentLength}");
                 repeats[index] = (int)value;
             }
             position += 12;
@@ -708,8 +708,8 @@ internal sealed class ZstandardDictionaryData {
             var content = new byte[contentLength];
             Buffer.BlockCopy(bytes, position, content, 0, contentLength);
             return new ZstandardDictionaryData(id, content, repeats, huffman, literalLengths, offsets, matchLengths);
-        } catch (ArchiveCorruptionException error) when (error.Format != FormatName) {
-            throw new ArchiveCorruptionException(FormatName, error.Offset ?? 0, error.Expected ?? error.Message, error);
+        } catch (OfficeInvalidFileException error) when (!error.Message.StartsWith(FormatName, StringComparison.Ordinal)) {
+            throw ArchiveCorruption.At(error.Offset ?? 0, $"{FormatName} dictionary: {error.Message}", error);
         }
     }
 

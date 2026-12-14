@@ -11,22 +11,22 @@ Opens a TOML file, stream or text as a lossless live document; a file content bl
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeToml [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-Show] [-Options <TomlLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeToml [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-Show] [-LoadOptions <TomlLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeToml [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-Show] [-Options <TomlLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeToml [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-Show] [-LoadOptions <TomlLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Open-OfficeToml -Text <string> [-Options <TomlLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeToml -Text <string> [-LoadOptions <TomlLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Stream
 ```powershell
-Open-OfficeToml -Stream <Stream> [-Options <TomlLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeToml -Stream <Stream> [-LoadOptions <TomlLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -86,7 +86,7 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -Options
+### -LoadOptions
 Native load options or a hashtable of their properties: MaxDepth, MaxNodes, MaxScalarLength and MaxInputBytes.
 
 ```yaml

@@ -88,10 +88,10 @@ public sealed class ReaderOpenDocumentInspectionEvidenceTests {
         Assert.Contains(result.Metadata, item => item.Name == "Layer" && item.SourceObjectId == "Hidden source" && item.Attributes["visibleOnScreen"] == "false");
         Assert.Single(result.Pages); Assert.True(result.Pages[0].Width > 0);
         OfficeDocumentReader bounded = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler(new ReaderOpenDocumentOptions { MaxImageBytes = Pixel.Length - 1 }).Build();
-        Assert.Equal("OpenDocument.MaxImageBytes", Assert.Throws<ReaderResourceLimitException>(() => bounded.ReadDocument(bytes, "stories.odg")).LimitName);
+        Assert.Equal("OpenDocument.MaxImageBytes", Assert.Throws<OfficeLimitExceededException>(() => bounded.ReadDocument(bytes, "stories.odg")).LimitName);
         OfficeDocumentReader noLinks = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler(new ReaderOpenDocumentOptions { MaxLinks = 0 }).Build();
         OdtDocument linked = OdtDocument.Create(); linked.AddParagraph().AddHyperlink("Source", "https://example.invalid/target");
-        Assert.Equal("OpenDocument.MaxLinks", Assert.Throws<ReaderResourceLimitException>(() => noLinks.ReadDocument(linked.ToBytes(), "links.odt")).LimitName);
+        Assert.Equal("OpenDocument.MaxLinks", Assert.Throws<OfficeLimitExceededException>(() => noLinks.ReadDocument(linked.ToBytes(), "links.odt")).LimitName);
     }
 
     [Fact]
@@ -102,9 +102,9 @@ public sealed class ReaderOpenDocumentInspectionEvidenceTests {
 
         byte[] bytes = source.ToBytes();
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
-        ReaderResourceLimitException error = Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(bytes, "many-shapes.odg", Inspection()));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(bytes, "many-shapes.odg", Inspection()));
         Assert.Equal("OpenDocument.MaxRichDiagnostics", error.LimitName);
-        Assert.Equal(4096, error.Maximum);
+        Assert.Equal(4096, error.Limit);
     }
 
     private static byte[] Rewrite(byte[] source, string entryName, Action<XDocument> mutate) {

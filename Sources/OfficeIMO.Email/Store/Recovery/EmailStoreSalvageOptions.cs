@@ -28,7 +28,7 @@ public sealed class EmailStoreSalvageOptions {
         int maxRecoveredItems = 10_000,
         bool includeUnindexedFragmentChains = true,
         EmailStoreReaderOptions? readerOptions = null,
-        EmailWriterOptions? writerOptions = null) {
+        EmailSaveOptions? writerOptions = null) {
         if (format.HasValue && format.Value != EmailFileFormat.Eml && format.Value != EmailFileFormat.OutlookMsg &&
             format.Value != EmailFileFormat.OutlookTemplate && format.Value != EmailFileFormat.Tnef) {
             throw new ArgumentException("Salvage supports EML, MSG, OFT, or TNEF output.", nameof(format));
@@ -40,7 +40,7 @@ public sealed class EmailStoreSalvageOptions {
         MaxRecoveredItems = maxRecoveredItems;
         IncludeUnindexedFragmentChains = includeUnindexedFragmentChains;
         ReaderOptions = readerOptions ?? EmailStoreReaderOptions.Default;
-        WriterOptions = EmailWriterOptions.Snapshot(writerOptions ?? new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+        WriterOptions = EmailSaveOptions.Snapshot(writerOptions ?? new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     /// <summary>Requested output format, or null for the source's native preservation format.</summary>
@@ -56,5 +56,5 @@ public sealed class EmailStoreSalvageOptions {
     /// <summary>Source bounds applied while scanning, decoding, and projecting recovered data.</summary>
     public EmailStoreReaderOptions ReaderOptions { get; }
     /// <summary>Item writer bounds and conversion policy; conversion loss is reported, not rejected, by default.</summary>
-    public EmailWriterOptions WriterOptions { get; }
+    public EmailSaveOptions WriterOptions { get; }
 }

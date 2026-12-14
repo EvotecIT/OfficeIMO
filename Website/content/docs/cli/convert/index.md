@@ -196,7 +196,7 @@ officeimo tabular convert pipe-delimited.csv output.csv --delimiter '|' --output
 officeimo tabular convert legacy.xls modern.xlsx
 ```
 
-Workbook input can be XLSX, XLSM, XLTX, XLTM, XLAM, XLSB or XLS; workbook output is XLSX, XLSB or XLS. Select a sheet with `--sheet <name>` or `--sheet-index <zero-based-index>`; a sheet that does not exist exits with code `2`, and the error lists the sheets the workbook has. `.tsv` input always uses a tab unless `--delimiter` overrides it, and `--output-delimiter` controls CSV or TSV output independently. `--no-header` treats the first row as data. Existing destinations require `--force`.
+Workbook input can be XLSX, XLSM, XLTX, XLTM, XLAM, XLSB or XLS; workbook output is XLSX, XLSB or XLS. Select a sheet with `--sheet <name>` or `--sheet-index <number>`, where 1 is the first sheet; a sheet that does not exist exits with code `2`, and the error lists the sheets the workbook has. `.tsv` input always uses a tab unless `--delimiter` overrides it, and `--output-delimiter` controls CSV or TSV output independently. `--no-header` treats the first row as data. Existing destinations require `--force`.
 
 ## Word image optimization
 

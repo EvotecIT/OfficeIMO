@@ -16,11 +16,11 @@ public static class EmailContactConsolidation {
         long bytes = 0;
         foreach (EmailContactSource source in sources) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (cards.Count == policy.MaxContacts) throw new EmailLimitExceededException(nameof(policy.MaxContacts), cards.Count + 1, policy.MaxContacts);
+            if (cards.Count == policy.MaxContacts) throw EmailLimit.Exceeded(nameof(policy.MaxContacts), cards.Count + 1, policy.MaxContacts);
             if (source == null) throw new ArgumentException("A contact source is null.", nameof(sources));
             if (!ids.Add(source.SourceId)) throw new ArgumentException("Contact source IDs must be unique.", nameof(sources));
             if (bytes == policy.MaxTotalBytes)
-                throw new EmailLimitExceededException(nameof(policy.MaxTotalBytes), bytes + 1, policy.MaxTotalBytes);
+                throw EmailLimit.Exceeded(nameof(policy.MaxTotalBytes), bytes + 1, policy.MaxTotalBytes);
             var export = EmailPortableContentExport.ToVCard(source.Document,
                 new EmailPortableContentExportOptions {
                     LossPolicy = OfficeLossPolicy.Report,
@@ -31,7 +31,7 @@ public static class EmailContactConsolidation {
             if (export.Document.Cards.Count != 1) throw new ArgumentException("Each contact source must contain exactly one card.", nameof(sources));
             ContentLineComponent card = export.Document.Cards[0];
             if (card.Properties.Count > policy.MaxPropertiesPerCard)
-                throw new EmailLimitExceededException(nameof(policy.MaxPropertiesPerCard), card.Properties.Count, policy.MaxPropertiesPerCard);
+                throw EmailLimit.Exceeded(nameof(policy.MaxPropertiesPerCard), card.Properties.Count, policy.MaxPropertiesPerCard);
             diagnostics.AddRange(export.Diagnostics.Select(diagnostic => new EmailDiagnostic(diagnostic.Code,
                 diagnostic.Message, diagnostic.Severity, source.SourceId + "/" + diagnostic.Location, diagnostic.LossKind)));
             int index = cards.Count; cards.Add((source.SourceId, card)); parents.Add(index);
@@ -74,13 +74,13 @@ public static class EmailContactConsolidation {
             if (choice < -1 || choice >= field.Choices.Count) throw new ArgumentOutOfRangeException(nameof(choices));
             if (choice >= 0) foreach (ContentLineProperty property in field.Choices[choice].CopyProperties()) {
                 if (card.Properties.Count == review.MaxProperties)
-                    throw new EmailLimitExceededException("MaxPropertiesPerCard", card.Properties.Count + 1, review.MaxProperties);
+                    throw EmailLimit.Exceeded("MaxPropertiesPerCard", card.Properties.Count + 1, review.MaxProperties);
                 card.Properties.Add(property);
             }
         }
         ContentLineValidationIssue? invalid = document.Validate().FirstOrDefault(issue => issue.Severity == ContentLineValidationSeverity.Error);
         if (invalid != null) throw new InvalidOperationException("Selected contact fields are invalid: " + invalid.Code + ".");
-        document.ToBytes(new ContentLineWriterOptions { MaxOutputBytes = review.MaxOutputBytes });
+        document.ToBytes(new ContentLineSaveOptions { MaxOutputBytes = review.MaxOutputBytes });
         cancellationToken.ThrowIfCancellationRequested();
         return document;
     }

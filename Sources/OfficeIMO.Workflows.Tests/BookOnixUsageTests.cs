@@ -8,7 +8,7 @@ public sealed class BookOnixUsageTests {
     private static readonly XNamespace Ns = BookProject.OnixNamespace;
     private static BookOnixUsageLimit N(BookOnixUsageUnit unit, decimal value) => BookOnixUsageLimit.Number(unit, value);
     private static BookOnixUsageConstraint C(params BookOnixUsageLimit[] limits) => new(BookOnixUsageType.Preview, BookOnixUsageStatus.Limited) { Limits = limits };
-    private static BookOnixExportOptions Options(params BookOnixUsageConstraint[] constraints) => BookOnixTests.Options() with {
+    private static BookOnixProductMetadata Options(params BookOnixUsageConstraint[] constraints) => BookOnixTests.Options() with {
         CollateralTexts = [new() { Type = BookOnixTextType.Excerpt, Audiences = [BookOnixContentAudience.EndCustomers],
             Texts = [new("Synthetic excerpt")], SourceLinks = ["https://example.org/excerpt"],
             UsageConstraints = constraints, Licenses = [new() { Names = [new("Terms")] }] }]

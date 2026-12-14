@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel.Pdf {
         internal IReadOnlyList<WorksheetCanvasGroup>? WorksheetCanvasGroups { get; set; }
 
         /// <summary>Default for <see cref="MaxMaterializedWorksheetCells"/> (1,000,000).</summary>
-        public const long DefaultMaxMaterializedWorksheetCells = 1_000_000;
+        public static long DefaultMaxMaterializedWorksheetCells => 1_000_000;
 
         private PdfCore.PdfCreateOptions _pdfOptions = new PdfCore.PdfCreateOptions();
         private bool _pdfOptionsCreatedByRenderingProfile;

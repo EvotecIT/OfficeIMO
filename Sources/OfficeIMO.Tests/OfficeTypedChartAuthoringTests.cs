@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Word;
@@ -23,24 +24,24 @@ public sealed class OfficeTypedChartAuthoringTests {
         switch (format) {
             case "Word":
                 using (var document = WordDocument.Create()) {
-                    if (named) document.AddChart(OfficeChartType.Column,rows,nameof(Trend.Week),nameof(Trend.Revenue));
-                    else document.AddChart(OfficeChartType.Column,rows,row => row.Week,OfficeSeries.From(rows, row => row.Revenue));
+                    if (named) document.AddChart(OfficeChartType.Column, OfficeChartData.From(rows,nameof(Trend.Week),nameof(Trend.Revenue)));
+                    else document.AddChart(OfficeChartType.Column, OfficeChartData.From(rows,row => row.Week,OfficeSeries.From(rows, row => row.Revenue)));
                     document.Save(output);
                 }
                 break;
             case "Excel":
                 using (var document = ExcelDocument.Create()) {
                     var sheet = document.AddSheet("Trend");
-                    if (named) sheet.AddChart(OfficeChartType.Column, rows, nameof(Trend.Week), nameof(Trend.Revenue));
-                    else sheet.AddChart(OfficeChartType.Column, rows, row => row.Week, OfficeSeries.From(rows, row => row.Revenue));
+                    if (named) sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(rows, nameof(Trend.Week), nameof(Trend.Revenue)));
+                    else sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(rows, row => row.Week, OfficeSeries.From(rows, row => row.Revenue)));
                     document.Save(output);
                 }
                 break;
             default:
                 using (var document = PowerPointDocument.Create()) {
                     var slide = document.AddSlide();
-                    if (named) slide.AddChart(OfficeChartType.Column, rows, nameof(Trend.Week), nameof(Trend.Revenue));
-                    else slide.AddChart(OfficeChartType.Column, rows, row => row.Week, OfficeSeries.From(rows, row => row.Revenue));
+                    if (named) slide.AddChart(OfficeChartType.Column, OfficeChartData.From(rows, nameof(Trend.Week), nameof(Trend.Revenue)));
+                    else slide.AddChart(OfficeChartType.Column, OfficeChartData.From(rows, row => row.Week, OfficeSeries.From(rows, row => row.Revenue)));
                     document.Save(output);
                 }
                 break;
@@ -74,7 +75,7 @@ public sealed class OfficeTypedChartAuthoringTests {
     public void UnsupportedGeneralExcelChartTypesLeaveTheWorkbookUntouched(OfficeChartType type) {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Trend");
-        var data = new ExcelChartData(new[] { "First", "Next" }, new[] { new ExcelChartSeries("Revenue", new[] { 1d, 2d }) });
+        var data = new OfficeChartData(new[] { "First", "Next" }, new[] { new OfficeSeries("Revenue", new[] { 1d, 2d }) });
         Assert.Throws<NotSupportedException>(() => sheet.AddChart(type, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 }));
         Assert.Single(document.Sheets);
         Assert.Empty(document.Inspect().Worksheets.Single().Cells);

@@ -17,6 +17,22 @@ public sealed class ContentLineCodecTests {
     }
 
     [Fact]
+    public void CharactersTheEncodingCannotHoldAreReportedOrRefused() {
+        VCardDocument card = VCardDocument.Parse("BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Zażółć\r\nEND:VCARD\r\n");
+        IcsDocument calendar = IcsDocument.Parse("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Zażółć//EN\r\nEND:VCALENDAR\r\n");
+        var reports = new List<OfficeConversionReport>();
+        var ascii = new ContentLineSaveOptions { Encoding = Encoding.ASCII, LossPolicy = OfficeLossPolicy.Report, OnReport = reports.Add };
+
+        Assert.Contains("FN:Za????", card.Serialize(ascii));
+        Assert.Contains("Za????", calendar.Serialize(ascii));
+        reports.Add(card.Save(new MemoryStream(), new ContentLineSaveOptions { Encoding = Encoding.ASCII, LossPolicy = OfficeLossPolicy.Report }));
+
+        Assert.Equal(3, reports.Count);
+        Assert.All(reports, report => Assert.True(report.HasLoss));
+        Assert.Throws<OfficeConversionException>(() => card.ToBytes(new ContentLineSaveOptions { Encoding = Encoding.ASCII }));
+    }
+
+    [Fact]
     public void MalformedInputTokensAreReportedAsInvalidData() {
         Assert.Throws<InvalidDataException>(() => IcsDocument.Parse(
             "BEGIN:VCAL ENDAR\r\nVERSION:2.0\r\nEND:VCAL ENDAR\r\n"));
@@ -51,7 +67,7 @@ public sealed class ContentLineCodecTests {
         source.Append("\r\nEND:VCARD\r\n");
 
         VCardDocument document = VCardDocument.Parse(source.ToString(),
-            new ContentLineReaderOptions(maxInputBytes: 1024 * 1024,
+            new ContentLineLoadOptions(maxInputBytes: 1024 * 1024,
                 maxUnfoldedLineBytes: 256 * 1024));
 
         Assert.Equal(100_005, document.Cards[0].GetFirstProperty("FN")?.Value.Length);
@@ -64,7 +80,7 @@ public sealed class ContentLineCodecTests {
         source.Append("\r\n end\":display name\r\nEND:VCARD\r\n");
 
         ContentLineProperty formattedName = VCardDocument.Parse(source.ToString(),
-            new ContentLineReaderOptions(maxInputBytes: 256 * 1024,
+            new ContentLineLoadOptions(maxInputBytes: 256 * 1024,
                 maxUnfoldedLineBytes: 128 * 1024)).Cards.Single().GetFirstProperty("FN")!;
 
         Assert.Equal("display name", formattedName.Value);
@@ -79,7 +95,7 @@ public sealed class ContentLineCodecTests {
         source.Append("display name\r\nEND:VCARD\r\n");
 
         ContentLineProperty formattedName = VCardDocument.Parse(source.ToString(),
-            new ContentLineReaderOptions(maxInputBytes: 256 * 1024,
+            new ContentLineLoadOptions(maxInputBytes: 256 * 1024,
                 maxUnfoldedLineBytes: 64 * 1024)).Cards.Single().GetFirstProperty("FN")!;
 
         Assert.Equal("start" + new string('x', 25_000) + "display name", formattedName.Value);
@@ -108,7 +124,7 @@ public sealed class ContentLineCodecTests {
             "=\r\n" + continuationPrefix + "b\r\nEND:VCARD\r\n";
 
         ContentLineProperty formattedName = VCardDocument.Parse(source,
-            new ContentLineReaderOptions(maxUnfoldedLineBytes: 64))
+            new ContentLineLoadOptions(maxUnfoldedLineBytes: 64))
             .Cards.Single().GetFirstProperty("FN")!;
 
         Assert.Equal(value + "b", formattedName.Value);
@@ -199,9 +215,9 @@ public sealed class ContentLineCodecTests {
         const string source = "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Long display name\r\nEND:VCARD\r\n";
 
         Assert.Throws<InvalidDataException>(() => VCardDocument.Parse(source,
-            new ContentLineReaderOptions(maxInputBytes: 8)));
+            new ContentLineLoadOptions(maxInputBytes: 8)));
         Assert.Throws<InvalidDataException>(() => VCardDocument.Parse(source,
-            new ContentLineReaderOptions(maxUnfoldedLineBytes: 8)));
+            new ContentLineLoadOptions(maxUnfoldedLineBytes: 8)));
     }
 
     [Fact]
@@ -209,17 +225,17 @@ public sealed class ContentLineCodecTests {
         var document = new VCardDocument();
         document.Cards.Single().AddProperty("FN", "A contact name");
 
-        Assert.Throws<InvalidDataException>(() => document.ToBytes(
-            new ContentLineWriterOptions { MaxOutputBytes = 16 }));
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToBytes(
+            new ContentLineSaveOptions { MaxOutputBytes = 16 }));
     }
 
     [Fact]
     public void ReaderRejectsNestingLimitsBeyondTheTraversableModelDepth() {
-        ContentLineReaderOptions supported = new ContentLineReaderOptions(maxNestingDepth: 256);
+        ContentLineLoadOptions supported = new ContentLineLoadOptions(maxNestingDepth: 256);
 
         Assert.Equal(256, supported.MaxNestingDepth);
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new ContentLineReaderOptions(maxNestingDepth: 257));
+            new ContentLineLoadOptions(maxNestingDepth: 257));
     }
 
     [Fact]
@@ -281,7 +297,7 @@ public sealed class ContentLineCodecTests {
         var document = new VCardDocument();
         document.Cards.Single().AddProperty("FN", "abcdefghijklmnop");
         var encoding = new UnicodeEncoding(bigEndian: false, byteOrderMark: false);
-        var options = new ContentLineWriterOptions { FoldAtOctets = 12, Encoding = encoding };
+        var options = new ContentLineSaveOptions { FoldAtOctets = 12, Encoding = encoding };
 
         string serialized = encoding.GetString(document.ToBytes(options));
         string[] lines = serialized.Split(new[] { "\r\n" }, StringSplitOptions.RemoveEmptyEntries);
@@ -296,6 +312,6 @@ public sealed class ContentLineCodecTests {
         document.Cards.Single().AddProperty("FN", "😀");
 
         Assert.Throws<InvalidDataException>(() => document.Serialize(
-            new ContentLineWriterOptions { FoldAtOctets = 4 }));
+            new ContentLineSaveOptions { FoldAtOctets = 4 }));
     }
 }

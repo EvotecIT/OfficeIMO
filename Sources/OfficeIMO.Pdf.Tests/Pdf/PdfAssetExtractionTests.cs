@@ -168,9 +168,9 @@ public sealed class PdfAssetExtractionTests {
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperands = 128 } });
         IReadOnlyList<string> files = document.ExtractAssetsTo(_ => new MemoryStream());
         Assert.Equal(pageCount, files.Count(file => file.StartsWith("pages/", StringComparison.Ordinal)));
-        PdfReadLimitException limit = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ExtractAssetsTo(_ => new MemoryStream(), new PdfAssetExtractionOptions { MaxInspectionWork = 1 }));
-        Assert.Equal(PdfReadLimitKind.UnderstandingArtifacts, limit.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), limit.LimitName);
     }
 
     [Fact]
@@ -179,8 +179,8 @@ public sealed class PdfAssetExtractionTests {
         string parent = Path.Combine(Path.GetTempPath(), "officeimo-asset-limit-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(parent);
         try {
-            Assert.Throws<InvalidDataException>(() =>
-                document.ExtractAssets(Path.Combine(parent, "output"), new PdfAssetExtractionOptions { MaxOutputBytes = 1 }));
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+                document.ExtractAssets(Path.Combine(parent, "output"), new PdfAssetExtractionOptions { MaxOutputBytes = 1 })).LimitName);
             Assert.Empty(Directory.EnumerateFileSystemEntries(parent));
         } finally {
             Directory.Delete(parent, recursive: true);

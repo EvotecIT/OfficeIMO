@@ -190,13 +190,13 @@ public sealed class ExcelOfficeSaveComValidationTests {
             new ExcelChartOptions { Row = 20, Column = 6, Title = "Trend" });
         sheet.AddChart(OfficeChartType.Pie, "A1:B5",
             new ExcelChartOptions { Row = 38, Column = 6, Title = "Revenue share" });
-        var combo = new ExcelChartData(quarters, new[] {
-            new ExcelChartSeries("Units", new[] { 10d, 14d, 19d, 23d }, OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary),
-            new ExcelChartSeries("Margin", new[] { 0.21d, 0.24d, 0.26d, 0.3d }, OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+        var combo = new OfficeChartData(quarters, new[] {
+            new OfficeSeries("Units", new[] { 10d, 14d, 19d, 23d }).WithRenderKind(OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary),
+            new OfficeSeries("Margin", new[] { 0.21d, 0.24d, 0.26d, 0.3d }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
         });
         sheet.AddChart(OfficeChartType.ColumnClustered, combo,
             new ExcelChartOptions { Row = 56, Column = 6, Title = "Units and margin" });
-        sheet.AddChart(OfficeChartType.Scatter, new[] { new ExcelChartSeriesRange("Revenue vs cost", "Sales!$C$2:$C$5", "Sales!$B$2:$B$5") },
+        sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Revenue vs cost", "Sales!$C$2:$C$5", "Sales!$B$2:$B$5") }),
             new ExcelChartOptions { Row = 2, Column = 16, Title = "Revenue vs cost" });
         document.Save();
         return path;

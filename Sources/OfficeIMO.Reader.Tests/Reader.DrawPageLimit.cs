@@ -19,10 +19,10 @@ public sealed class ReaderDrawPageLimitTests {
         string name = "drawing." + extension;
         var limited = Reader(1);
         using var chunks = limited.Enumerate(source, name).GetEnumerator();
-        var error = Assert.Throws<ReaderResourceLimitException>(() => chunks.MoveNext());
+        var error = Assert.Throws<OfficeLimitExceededException>(() => chunks.MoveNext());
         Assert.Equal("OpenDocument.MaxDrawingPages", error.LimitName);
-        Assert.Equal(1, error.Maximum);
-        Assert.Throws<ReaderResourceLimitException>(() => limited.ReadDocument(source, name));
+        Assert.Equal(1, error.Limit);
+        Assert.Throws<OfficeLimitExceededException>(() => limited.ReadDocument(source, name));
         Assert.Equal("Visible", Reader(2).Enumerate(source, name).First().Text);
     }
 

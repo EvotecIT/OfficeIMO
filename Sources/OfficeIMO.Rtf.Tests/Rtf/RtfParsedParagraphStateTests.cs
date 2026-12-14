@@ -61,7 +61,7 @@ public class RtfParsedParagraphStateTests {
         authoredStyle.LineSpacingMultiple = false;
         authoredStyle.SpaceBeforeTwips = 120;
         authoredStyle.SpaceAfterTwips = 240;
-        authoredStyle.AddTabStop(4320, RtfTabAlignment.Right, RtfTabLeader.Dots);
+        authoredStyle.AddTabStop(OfficeLength.Points(216), RtfTabAlignment.Right, RtfTabLeader.Dots);
         RtfParagraph authoredParagraph = authored.AddParagraph("Plain").Style(1);
         RtfDocument parsed = RtfDocument.Parse(@"{\rtf1\ansi" + Styles + @"\pard\s1 Plain\par}").Document;
         RtfParagraph parsedParagraph = Assert.Single(parsed.Paragraphs);
@@ -132,7 +132,7 @@ public class RtfParsedParagraphStateTests {
         RtfDocument source = RtfDocument.Parse(@"{\rtf1\ansi" + styleControls + @" Plain\par}").Document;
         RtfDocument cloned = source.Clone();
         AssertParsedState(cloned);
-        string html = source.ToHtml(new RtfHtmlExportOptions { IncludeRoundTripMetadata = true, FragmentOnly = false });
+        string html = source.ToHtml(new RtfHtmlExportOptions { IncludeRoundTripMetadata = true, DocumentOutput = { Shell = OfficeHtmlShell.Document } });
         RtfDocument fromHtml = HtmlConversionDocument.Parse(html).ToRtf();
         AssertParsedState(fromHtml);
         if (hasStyles) {

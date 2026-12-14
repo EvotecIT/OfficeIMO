@@ -28,7 +28,7 @@ public sealed partial class HtmlRenderingTests {
             SystemFontFallback = false,
             PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         };
-        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(
+        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options));
         PdfReadDocument pdf = PdfReadDocument.Open(result.ToBytes());
         Assert.Equal(2, pdf.Pages.Count);

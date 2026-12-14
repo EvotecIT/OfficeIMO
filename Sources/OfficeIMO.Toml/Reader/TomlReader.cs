@@ -84,7 +84,7 @@ public sealed partial class TomlReader : IDisposable {
         _options = options ?? new TomlReaderOptions();
         _cancellationToken = cancellationToken;
         if (_options.MaxInputBytes is long max && toml.Length > max) {
-            throw new TomlLimitExceededException(nameof(TomlReaderOptions.MaxInputBytes), max, new OfficeTextPosition(max, 0, 0));
+            throw TomlLimit.Exceeded(nameof(TomlReaderOptions.MaxInputBytes), max, new OfficeTextPosition(max, 0, 0));
         }
     }
 
@@ -346,7 +346,7 @@ public sealed partial class TomlReader : IDisposable {
     }
 
     private void Push(byte context) {
-        if (_depth >= _options.MaxDepth) throw new TomlLimitExceededException(nameof(TomlReaderOptions.MaxDepth), _options.MaxDepth, Position(_pos));
+        if (_depth >= _options.MaxDepth) throw TomlLimit.Exceeded(nameof(TomlReaderOptions.MaxDepth), _options.MaxDepth, Position(_pos));
         if (_depth == _contexts.Length) Array.Resize(ref _contexts, _contexts.Length * 2);
         _contexts[_depth++] = context;
     }
@@ -554,7 +554,7 @@ public sealed partial class TomlReader : IDisposable {
                     shift += keepFrom;
                     keepFrom = 0;
                 } else {
-                    if (buffer.Length > int.MaxValue / 2) throw new TomlLimitExceededException("MaxInputLength", int.MaxValue / 2, Position(_pos));
+                    if (buffer.Length > int.MaxValue / 2) throw TomlLimit.Exceeded("MaxInputLength", int.MaxValue / 2, Position(_pos));
                     char[] larger = ArrayPool<char>.Shared.Rent(buffer.Length * 2);
                     Array.Copy(buffer, larger, _length);
                     _buffer = larger;
@@ -564,7 +564,7 @@ public sealed partial class TomlReader : IDisposable {
             }
             int read = _source!.Read(buffer, _length, buffer.Length - _length);
             if (_source.Consumed > _source.MaxInput) {
-                throw new TomlLimitExceededException(nameof(TomlReaderOptions.MaxInputBytes), _source.MaxInput, new OfficeTextPosition(_source.MaxInput, 0, 0));
+                throw TomlLimit.Exceeded(nameof(TomlReaderOptions.MaxInputBytes), _source.MaxInput, new OfficeTextPosition(_source.MaxInput, 0, 0));
             }
             if (read < 0) throw EncodingError();
             if (read == 0) {
@@ -574,7 +574,7 @@ public sealed partial class TomlReader : IDisposable {
             }
             _length += read;
             if ((long)_base + _length >= int.MaxValue - 1) {
-                throw new TomlLimitExceededException("MaxInputLength", int.MaxValue - 1, Position(_pos));
+                throw TomlLimit.Exceeded("MaxInputLength", int.MaxValue - 1, Position(_pos));
             }
             int lineFeed = Array.LastIndexOf(buffer, '\n', _length - 1, read);
             if (lineFeed >= 0) {

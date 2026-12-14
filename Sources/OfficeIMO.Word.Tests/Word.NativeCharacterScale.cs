@@ -151,7 +151,7 @@ public partial class Word {
             r.RunProperties ??= new RunProperties();
             r.RunProperties.AddChild(new CharacterScale { Val = percentage }, true);
         });
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
         Assert.Contains("1 through 600", error.Message);
     }
 

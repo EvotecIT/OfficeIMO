@@ -11,18 +11,18 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Rtf_To_Word_Bridge_Applies_PageSetup_Headers_And_Footers() {
         RtfDocument rtfDocument = RtfDocument.Create();
-        rtfDocument.PageSetup.PaperSize(16838, 11906)
-            .Margins(leftTwips: 1440, rightTwips: 720, topTwips: 1080, bottomTwips: 1080)
-            .Gutter(180, rtlGutter: true)
-            .HeaderFooterDistance(headerDistanceTwips: 360, footerDistanceTwips: 540)
+        rtfDocument.PageSetup.PaperSize(OfficeLength.Points(841.9), OfficeLength.Points(595.3))
+            .Margins(left: OfficeLength.Points(72), right: OfficeLength.Points(36), top: OfficeLength.Points(54), bottom: OfficeLength.Points(54))
+            .Gutter(OfficeLength.Points(9), rtlGutter: true)
+            .HeaderFooterDistance(headerDistance: OfficeLength.Points(18), footerDistance: OfficeLength.Points(27))
             .PageNumbering(start: 5, restart: true, format: RtfPageNumberFormat.LowerRoman)
             .Landscape()
             .DifferentFirstPageHeaderFooter();
         int red = rtfDocument.AddColor(255, 0, 0);
         int blue = rtfDocument.AddColor(0, 0, 255);
         rtfDocument.PageSetup.PageBorders.DisplayOptions(RtfPageBorderScope.AllExceptFirstPageInSection, displayBehindText: false, RtfPageBorderOffset.PageEdge);
-        rtfDocument.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(30).Space(24).ColorIndex(red);
-        rtfDocument.PageSetup.PageBorders.Bottom.Style(RtfPageBorderStyle.Double).Width(45).Space(30).ColorIndex(blue);
+        rtfDocument.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(OfficeLength.Points(1.5)).Space(OfficeLength.Points(24)).ColorIndex(red);
+        rtfDocument.PageSetup.PageBorders.Bottom.Style(RtfPageBorderStyle.Double).Width(OfficeLength.Points(2.25)).Space(OfficeLength.Points(30)).ColorIndex(blue);
         rtfDocument.NoteSettings
             .FootnoteNumbering(start: 5, restart: RtfNoteNumberRestart.EachSection, format: RtfNoteNumberFormat.LowerRoman)
             .FootnotePlacement(RtfFootnotePlacement.BeneathText)
@@ -174,11 +174,11 @@ public partial class WordRtfConverterTests {
         Assert.True(rtfDocument.Sections[0].PageSetup.PageBorders.DisplayBehindText);
         Assert.Equal(RtfPageBorderOffset.PageEdge, rtfDocument.Sections[0].PageSetup.PageBorders.OffsetFrom);
         Assert.Equal(RtfPageBorderStyle.Dotted, rtfDocument.Sections[0].PageSetup.PageBorders.Left.Style);
-        Assert.Equal(20, rtfDocument.Sections[0].PageSetup.PageBorders.Left.Width);
-        Assert.Equal(12, rtfDocument.Sections[0].PageSetup.PageBorders.Left.Space);
+        Assert.Equal(OfficeLength.Points(1), rtfDocument.Sections[0].PageSetup.PageBorders.Left.Width);
+        Assert.Equal(OfficeLength.Points(12), rtfDocument.Sections[0].PageSetup.PageBorders.Left.Space);
         Assert.Equal(RtfPageBorderStyle.Dashed, rtfDocument.Sections[0].PageSetup.PageBorders.Right.Style);
-        Assert.Equal(25, rtfDocument.Sections[0].PageSetup.PageBorders.Right.Width);
-        Assert.Equal(14, rtfDocument.Sections[0].PageSetup.PageBorders.Right.Space);
+        Assert.Equal(OfficeLength.Points(1.25), rtfDocument.Sections[0].PageSetup.PageBorders.Right.Width);
+        Assert.Equal(OfficeLength.Points(14), rtfDocument.Sections[0].PageSetup.PageBorders.Right.Space);
         Assert.Equal(3, rtfDocument.Sections[0].NoteSettings.FootnoteStartNumber);
         Assert.Equal(RtfNoteNumberRestart.EachPage, rtfDocument.Sections[0].NoteSettings.FootnoteRestart);
         Assert.Equal(RtfNoteNumberFormat.UpperLetter, rtfDocument.Sections[0].NoteSettings.FootnoteNumberFormat);
@@ -245,36 +245,36 @@ public partial class WordRtfConverterTests {
     public void Rtf_To_Word_Bridge_Preserves_Sections_Columns_And_Section_PageSetup() {
         RtfDocument rtfDocument = RtfDocument.Create();
         RtfSection first = rtfDocument.AddSection();
-        first.PageSetup.PaperSize(16838, 11906)
-            .Margins(leftTwips: 1440, rightTwips: 720, topTwips: 1080, bottomTwips: 1080)
-            .Gutter(240, rtlGutter: true)
-            .HeaderFooterDistance(headerDistanceTwips: 300, footerDistanceTwips: 420)
+        first.PageSetup.PaperSize(OfficeLength.Points(841.9), OfficeLength.Points(595.3))
+            .Margins(left: OfficeLength.Points(72), right: OfficeLength.Points(36), top: OfficeLength.Points(54), bottom: OfficeLength.Points(54))
+            .Gutter(OfficeLength.Points(12), rtlGutter: true)
+            .HeaderFooterDistance(headerDistance: OfficeLength.Points(15), footerDistance: OfficeLength.Points(21))
             .PageNumbering(start: 3, restart: true, format: RtfPageNumberFormat.UpperRoman)
             .Landscape()
             .DifferentFirstPageHeaderFooter();
         first.PageSetup.PageBorders.DisplayOptions(RtfPageBorderScope.FirstPageInSection, displayBehindText: true, RtfPageBorderOffset.PageEdge);
-        first.PageSetup.PageBorders.Left.Style(RtfPageBorderStyle.Dotted).Width(20).Space(12);
-        first.PageSetup.PageBorders.Right.Style(RtfPageBorderStyle.Dashed).Width(25).Space(14);
+        first.PageSetup.PageBorders.Left.Style(RtfPageBorderStyle.Dotted).Width(OfficeLength.Points(1)).Space(OfficeLength.Points(12));
+        first.PageSetup.PageBorders.Right.Style(RtfPageBorderStyle.Dashed).Width(OfficeLength.Points(1.25)).Space(OfficeLength.Points(14));
         first.NoteSettings
             .FootnoteNumbering(start: 3, restart: RtfNoteNumberRestart.EachPage, format: RtfNoteNumberFormat.UpperLetter)
             .FootnotePlacement(RtfFootnotePlacement.PageBottom)
             .EndnoteNumbering(start: 9, restart: RtfNoteNumberRestart.EachSection, format: RtfNoteNumberFormat.LowerLetter)
             .EndnotePlacement(RtfEndnotePlacement.SectionEnd);
-        first.LineNumbering.CountBy(2).DistanceFromTextTwips(360).StartNumber(10).Restart(RtfLineNumberRestart.EachPage);
+        first.LineNumbering.CountBy(2).DistanceFromText(OfficeLength.Points(18)).StartNumber(10).Restart(RtfLineNumberRestart.EachPage);
         first.VerticalAlignment = RtfSectionVerticalAlignment.Justified;
         first.ColumnCount = 2;
         first.ColumnSpaceTwips = 720;
         first.ColumnSeparator = true;
-        first.AddColumn(widthTwips: 3000, spaceAfterTwips: 360);
-        first.AddColumn(widthTwips: 4000, spaceAfterTwips: 0);
+        first.AddColumn(width: OfficeLength.Points(150), spaceAfter: OfficeLength.Points(18));
+        first.AddColumn(width: OfficeLength.Points(200), spaceAfter: OfficeLength.Points(0));
         first.AddParagraph("First section");
         RtfSection second = rtfDocument.AddSection(RtfSectionBreakKind.Continuous);
         second.ColumnCount = 1;
         second.AddParagraph("Second section");
         RtfTable sectionTable = second.AddTable(0, 1);
         RtfTableRow sectionRow = sectionTable.AddRow();
-        sectionRow.AddCell(2400).AddParagraph("S2A");
-        sectionRow.AddCell(4800).AddParagraph("S2B");
+        sectionRow.AddCell(OfficeLength.Points(120)).AddParagraph("S2A");
+        sectionRow.AddCell(OfficeLength.Points(240)).AddParagraph("S2B");
 
         using WordDocument word = rtfDocument.ToWord();
 

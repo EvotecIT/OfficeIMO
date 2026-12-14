@@ -15,7 +15,7 @@ public sealed class EmailMimeMetadataTests {
             "Return-Receipt-To: Delivery Desk <delivery-receipts@example.com>\r\n" +
             "Content-Type: text/plain; charset=utf-8\r\n\r\nBody\r\n");
         var reader = new EmailDocumentReader();
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         EmailDocument source = reader.ReadDocument(eml).Document;
 
         EmailDocument stored = reader.ReadDocument(writer.ToBytes(source, storeFormat)).Document;
@@ -77,7 +77,7 @@ public sealed class EmailMimeMetadataTests {
         var source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "Mapi" };
         source.MapiProperties.Add(new MapiProperty(0x66aa, MapiPropertyType.Binary, new byte[] { 1 }));
 
-        EmailConversionReport report = new EmailDocumentWriter(new EmailWriterOptions {
+        EmailConversionReport report = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).AnalyzeConversion(source, EmailFileFormat.Eml);
 

@@ -69,7 +69,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
         using var oracle = ProjectDocument.Load(ProjectNativeTests.Fixture("Slots12.xml", "Project2024BaselineCost"));
         // Eight owners with 11 pairs plus the three current work intervals.
         using var native = ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 179 });
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 178 }));
+        Assert.Equal("MaxTimephasedValues", Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 178 })).LimitName);
         static object Interval(ProjectTimephasedValue t) => (t.Type, t.Start, t.Finish, t.Value);
         void Compare(IEnumerable<ProjectTimephasedValue> expected, IEnumerable<ProjectTimephasedValue> actual) =>
             Assert.Equal(expected.Where(t => t.Type > ProjectTimephasedType.AssignmentActualOvertimeWork).Select(Interval), actual.Where(t => t.Type > ProjectTimephasedType.AssignmentActualOvertimeWork).Select(Interval));
@@ -201,7 +201,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
         foreach (int uid in new[] { 0, 1, 3 })
             Assert.Equal(oracle.Tasks.GetByUid(uid).TimephasedData.Select(Interval), native.Tasks.GetByUid(uid).TimephasedData.Select(Interval));
         Assert.Equal(oracle.Resources.GetByUid(1).TimephasedData.Select(Interval), native.Resources.GetByUid(1).TimephasedData.Select(Interval));
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 110 }));
+        Assert.Equal("MaxTimephasedValues", Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 110 })).LimitName);
 
         native.Tasks.GetByUid(3).Name = "Review build";
         using var output = new MemoryStream();

@@ -48,7 +48,7 @@ public sealed class PdfDocumentSourceLifetimeTests {
 
         using (var owner = new PooledPdfInput(pdf, prefixLength: 4096)) {
             ReadOnlyMemory<byte> input = owner.Memory.Slice(4096, pdf.Length);
-            Assert.Throws<PdfReadLimitException>(() => PdfDocument.Load(input,
+            Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(input,
                 new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = pdf.Length - 1 } }));
 
             using PdfDocument document = PdfDocument.Load(input,
@@ -172,7 +172,7 @@ public sealed class PdfDocumentSourceLifetimeTests {
         var restored = Assert.IsType<PdfReference>(document.Pages[1].PageDictionary.Items["Parent"]);
         Assert.Equal(2, restored.ObjectNumber);
         Assert.False(document.Objects[3].IsValueBuilt);
-        Assert.Throws<PdfParseException>(() => PdfReadDocument.OpenOwned(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }));
+        Assert.Throws<OfficeInvalidFileException>(() => PdfReadDocument.OpenOwned(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }));
     }
 
     private static PdfDocument Load(SourceKind kind, byte[] pdf, PdfLoadOptions? options) => kind switch {

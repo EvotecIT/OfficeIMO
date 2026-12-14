@@ -2,6 +2,7 @@ using System.Data;
 using System.Globalization;
 using System.Text;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Html;
 using OfficeIMO.Reporting.Model;
@@ -374,7 +375,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] layout = RecordScopedPageLayout(includeReportHeader: true, reportHeaderExtra: item, conditionalPageHeader: false);
         byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas, additionalParameter: DateParameter("FromDate", 1),
             codeType: CrystalSavedFieldType.Int32), .. layout];
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 16, limits, default);
         return (CrystalLayoutReader.Read(layout, fields, program, null!, 200, limits, default), fields);

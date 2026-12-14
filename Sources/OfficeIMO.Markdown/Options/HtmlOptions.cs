@@ -26,21 +26,38 @@ public delegate string? MarkdownExternalTextResolver(Uri uri);
 /// <summary>
 /// Options controlling HTML rendering style and asset delivery.
 /// </summary>
+/// <remarks>
+/// Markdown to HTML reports no progress and formats no culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/>
+/// and <see cref="OfficeOutputOptions.Culture"/> must stay null. HTML is always UTF-8.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class MarkdownHtmlExportOptions {
-    /// <summary>Creates options with the default fragment rendering settings.</summary>
-    public MarkdownHtmlExportOptions() : this(assignDefaultObjects: true) {
+public sealed class MarkdownHtmlExportOptions : OfficeOutputOptions {
+    private OfficeHtmlDocumentOptions _documentOutput;
+    private MarkdownHtmlColorOverrides _colorOverrides;
+    private MarkdownPrismOptions? _prism;
+    private MarkdownLoadOptions? _readerOptions;
+
+    /// <summary>Creates options that render a fragment.</summary>
+    public MarkdownHtmlExportOptions() : this(new OfficeHtmlDocumentOptions { Shell = OfficeHtmlShell.Fragment }, new MarkdownHtmlColorOverrides()) {
     }
 
-    // A render copy assigns copies of its own, so it skips creating defaults it would replace.
-    private MarkdownHtmlExportOptions(bool assignDefaultObjects) {
-        ColorOverrides = assignDefaultObjects ? new MarkdownHtmlColorOverrides() : null!;
+    private MarkdownHtmlExportOptions(OfficeHtmlDocumentOptions documentOutput, MarkdownHtmlColorOverrides colorOverrides) {
+        _documentOutput = documentOutput;
+        _colorOverrides = colorOverrides;
     }
 
-    /// <summary>Blocks conversion when any fidelity loss is reported.</summary>
-    public bool FailOnLoss { get; set; }
-    /// <summary>Includes CSS and scripts when rendering a fragment as one self-contained string.</summary>
-    public bool IncludeCssInFragment { get; set; }
+    /// <summary>
+    /// The HTML around the content: shell, title, language, stylesheet delivery, body class and line ending. New options write a
+    /// fragment, because most Markdown HTML goes into a host page; set <see cref="OfficeHtmlDocumentOptions.Shell"/> to
+    /// <see cref="OfficeHtmlShell.Document"/> for a complete page. Either way the output carries the styles and scripts the other
+    /// settings ask for. Without a title the first level-one heading is used, then
+    /// <see cref="OfficeHtmlDocumentOptions.TitleFallback"/>, then the source file name.
+    /// </summary>
+    public OfficeHtmlDocumentOptions DocumentOutput {
+        get => _documentOutput;
+        set => _documentOutput = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
     internal Action<OfficeDiagnostic>? DiagnosticSink { get; set; }
 
     /// <summary>Enables SVG data images for an adapter that only supplies re-serialized trusted drawing scenes.</summary>
@@ -80,10 +97,9 @@ public sealed class MarkdownHtmlExportOptions {
     /// </summary>
     public static MarkdownHtmlExportOptions CreateGitHubFlavoredMarkdownProfile() {
         return new MarkdownHtmlExportOptions {
-            Kind = MarkdownHtmlKind.Fragment,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            ArticleClass = null,
             GitHubTaskListHtml = true,
             GitHubFootnoteHtml = true,
             GitHubHtmlTagFilter = true,
@@ -95,16 +111,10 @@ public sealed class MarkdownHtmlExportOptions {
         };
     }
 
-    /// <summary>Fragment vs full document. Default: <see cref="MarkdownHtmlKind.Fragment"/>.</summary>
-    public MarkdownHtmlKind Kind { get; set; } = MarkdownHtmlKind.Fragment;
     /// <summary>Built-in style preset. Defaults to unstyled <see cref="MarkdownHtmlStyle.Plain"/> output.</summary>
     public MarkdownHtmlStyle Style { get; set; } = MarkdownHtmlStyle.Plain;
-    /// <summary>How to deliver CSS. Default: <see cref="MarkdownCssDelivery.Inline"/>.</summary>
-    public MarkdownCssDelivery CssDelivery { get; set; } = MarkdownCssDelivery.Inline;
     /// <summary>Connectivity mode for external assets (CDNs). Default: <see cref="MarkdownAssetMode.Online"/>.</summary>
     public MarkdownAssetMode AssetMode { get; set; } = MarkdownAssetMode.Online;
-    /// <summary>Optional explicit CSS URL for <see cref="MarkdownCssDelivery.LinkHref"/>.</summary>
-    public string? CssHref { get; set; }
     /// <summary>Additional CSS URLs to include (link or inline depending on <see cref="MarkdownAssetMode"/>).</summary>
     public IList<string> AdditionalCssHrefs => _additionalCssHrefs ??= new List<string>();
     private List<string>? _additionalCssHrefs;
@@ -120,10 +130,11 @@ public sealed class MarkdownHtmlExportOptions {
     /// OfficeIMO never performs hidden synchronous network requests; return <see langword="null"/> to omit a resource.
     /// </summary>
     public MarkdownExternalTextResolver? ExternalTextResolver { get; set; }
-    /// <summary>Page title for full document rendering. Default: "Document".</summary>
-    public string Title { get; set; } = "Document";
-    /// <summary>Wrap content in &lt;article&gt; with this CSS class. Set to null to avoid wrapper. Default: "markdown-body".</summary>
-    public string? BodyClass { get; set; } = "markdown-body";
+    /// <summary>
+    /// CSS class of the &lt;article&gt; element around the content, or null for no such element. Default: "markdown-body", which the
+    /// built-in stylesheets select. <see cref="OfficeHtmlDocumentOptions.BodyClass"/> sets the class of the page's body element.
+    /// </summary>
+    public string? ArticleClass { get; set; } = "markdown-body";
     /// <summary>
     /// When <c>true</c>, headings render automatic <c>id</c> attributes. Default: <c>true</c> to preserve
     /// OfficeIMO's existing HTML output behavior.
@@ -149,10 +160,15 @@ public sealed class MarkdownHtmlExportOptions {
     public string BackToTopText { get; set; } = "Back to top";
     /// <summary>When true, writes a small theme toggle control if <see cref="Style"/> supports it. Default: false.</summary>
     public bool ThemeToggle { get; set; } = false;
-    /// <summary>Emit tags vs manifest-only. Default: <see cref="MarkdownAssetEmitMode.Emit"/>.</summary>
-    public MarkdownAssetEmitMode EmitMode { get; set; } = MarkdownAssetEmitMode.Emit;
-    /// <summary>Optional Prism highlighting configuration.</summary>
-    public MarkdownPrismOptions? Prism { get; set; }
+    /// <summary>Whether Prism assets are written to the HTML or only listed for the host. Default: <see cref="MarkdownAssetOutputMode.Include"/>.</summary>
+    public MarkdownAssetOutputMode AssetOutputMode { get; set; } = MarkdownAssetOutputMode.Include;
+    /// <summary>Prism highlighting settings. Highlighting is off until <see cref="MarkdownPrismOptions.Enabled"/> is set.</summary>
+    public MarkdownPrismOptions Prism {
+        get => _prism ??= new MarkdownPrismOptions();
+        set => _prism = value ?? throw new ArgumentNullException(nameof(value));
+    }
+    /// <summary>The Prism settings when highlighting is on; avoids creating the defaults.</summary>
+    internal MarkdownPrismOptions? EnabledPrism => _prism is { Enabled: true } ? _prism : null;
     /// <summary>
     /// Optional callback that can replace HTML emitted for individual code blocks.
     /// Returning <see langword="null"/> falls back to the default <c>&lt;pre&gt;&lt;code&gt;</c> rendering.
@@ -354,38 +370,41 @@ public sealed class MarkdownHtmlExportOptions {
     /// <summary>The entries of <see cref="AllowedHttpImageHosts"/>, or <see langword="null"/> when there are none.</summary>
     internal List<string>? AllowedHttpImageHostsIfAny => _allowedHttpImageHosts is { Count: > 0 } ? _allowedHttpImageHosts : null;
 
-    // The following are used internally by the renderer; not part of the public API surface.
-    internal string? ExternalCssOutputPath { get; set; }
-    internal string? _externalCssContentToWrite { get; set; }
-
-    /// <summary>Shared visual theme used to keep Markdown HTML, PDF, and Word exports visually aligned.</summary>
+    /// <summary>
+    /// Visual theme shared with the PDF and Word exports. Null keeps the stylesheet of <see cref="Style"/> alone;
+    /// <see cref="MarkdownVisualTheme.Default()"/> is the theme those exports use by default.
+    /// </summary>
     public MarkdownVisualTheme? Theme { get; set; }
 
-    /// <summary>Parser settings used by source-to-HTML conversion routes before rendering. An already parsed document keeps its existing syntax tree.</summary>
-    public MarkdownLoadOptions? ReaderOptions { get; set; }
+    /// <summary>Parser settings used by conversions that start from Markdown source. An already parsed document is not parsed again.</summary>
+    public MarkdownLoadOptions ReaderOptions {
+        get => _readerOptions ??= new MarkdownLoadOptions();
+        set => _readerOptions = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
-    /// <summary>Opts into the shared default visual theme when <see cref="Theme"/> is omitted and the selected HTML style supports document theming.</summary>
-    public bool ApplyDefaultTheme { get; set; }
+    /// <summary>The parser settings the caller assigned or read, or null when these options never had any.</summary>
+    internal MarkdownLoadOptions? AssignedReaderOptions => _readerOptions;
 
     /// <summary>
     /// Optional additional color overrides for links, headings, and TOC.
     /// Values set here override colors derived from <see cref="Theme"/>.
     /// </summary>
-    public MarkdownHtmlColorOverrides ColorOverrides { get; set; }
+    public MarkdownHtmlColorOverrides ColorOverrides {
+        get => _colorOverrides;
+        set => _colorOverrides = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
-    internal MarkdownHtmlExportOptions CloneForRender(MarkdownHtmlKind? kind = null) {
-        var clone = new MarkdownHtmlExportOptions(assignDefaultObjects: false) {
-            FailOnLoss = FailOnLoss,
-            IncludeCssInFragment = IncludeCssInFragment,
+    /// <summary>Creates an independent copy. Callbacks and render extensions are shared.</summary>
+    public MarkdownHtmlExportOptions Clone() => (MarkdownHtmlExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var clone = new MarkdownHtmlExportOptions(_documentOutput.Clone(), _colorOverrides.Clone()) {
             DiagnosticSink = DiagnosticSink,
-            Kind = kind ?? Kind,
             Style = Style,
-            CssDelivery = CssDelivery,
             AssetMode = AssetMode,
-            CssHref = CssHref,
             ExternalTextResolver = ExternalTextResolver,
-            Title = Title,
-            BodyClass = BodyClass,
+            ArticleClass = ArticleClass,
             AutoHeadingIdentifiers = AutoHeadingIdentifiers,
             HeadingIdentifierStyle = HeadingIdentifierStyle,
             IncludeAnchorLinks = IncludeAnchorLinks,
@@ -396,8 +415,8 @@ public sealed class MarkdownHtmlExportOptions {
             BackToTopMinLevel = BackToTopMinLevel,
             BackToTopText = BackToTopText,
             ThemeToggle = ThemeToggle,
-            EmitMode = EmitMode,
-            Prism = Prism?.CloneForRender(),
+            AssetOutputMode = AssetOutputMode,
+            _prism = _prism?.Clone(),
             CodeBlockHtmlRenderer = CodeBlockHtmlRenderer,
             SemanticFencedBlockHtmlRenderer = SemanticFencedBlockHtmlRenderer,
             TocHtmlRenderer = TocHtmlRenderer,
@@ -423,9 +442,7 @@ public sealed class MarkdownHtmlExportOptions {
             ImagesDecodingAsync = ImagesDecodingAsync,
             ImagesReferrerPolicy = ImagesReferrerPolicy,
             Theme = Theme?.Clone(),
-            ReaderOptions = ReaderOptions?.Clone(),
-            ApplyDefaultTheme = ApplyDefaultTheme,
-            ColorOverrides = ColorOverrides?.CloneForRender() ?? new MarkdownHtmlColorOverrides(),
+            _readerOptions = _readerOptions?.Clone()
         };
         clone._additionalCssHrefs = CopyIfAny(_additionalCssHrefs);
         clone._additionalJsHrefs = CopyIfAny(_additionalJsHrefs);
@@ -436,7 +453,29 @@ public sealed class MarkdownHtmlExportOptions {
         clone._allowedHttpLinkHosts = CopyIfAny(_allowedHttpLinkHosts);
         clone._additionalAllowedLinkSchemes = CopyIfAny(_additionalAllowedLinkSchemes);
         clone._allowedHttpImageHosts = CopyIfAny(_allowedHttpImageHosts);
+        CopyOutputOptionsTo(clone);
         return clone;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Markdown to HTML");
+        if (Progress != null) throw new ArgumentException("Markdown to HTML reports no progress, so Progress must stay null.", nameof(Progress));
+        if (!Enum.IsDefined(typeof(MarkdownHtmlStyle), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
+        if (!Enum.IsDefined(typeof(MarkdownAssetMode), AssetMode)) throw new ArgumentOutOfRangeException(nameof(AssetMode));
+        if (!Enum.IsDefined(typeof(MarkdownAssetOutputMode), AssetOutputMode)) throw new ArgumentOutOfRangeException(nameof(AssetOutputMode));
+        if (!Enum.IsDefined(typeof(MarkdownHeadingIdentifierStyle), HeadingIdentifierStyle)) throw new ArgumentOutOfRangeException(nameof(HeadingIdentifierStyle));
+        if (!Enum.IsDefined(typeof(MarkdownRawHtmlHandling), RawHtmlHandling)) throw new ArgumentOutOfRangeException(nameof(RawHtmlHandling));
+        if (BackToTopMinLevel < 1) throw new ArgumentOutOfRangeException(nameof(BackToTopMinLevel), "The back-to-top heading level must be positive.");
+        _documentOutput.Validate();
+    }
+
+    /// <summary>The validated copy an entry point works on. <paramref name="path"/> is the HTML file of a path save.</summary>
+    internal static MarkdownHtmlExportOptions CreateEffective(MarkdownHtmlExportOptions? options, string? path = null) {
+        MarkdownHtmlExportOptions effective = options?.Clone() ?? new MarkdownHtmlExportOptions();
+        effective.Validate();
+        OfficeHtmlStylesheetFile.Bind(effective._documentOutput, path, effective.FileConflict);
+        return effective;
     }
 
     private static List<T>? CopyIfAny<T>(List<T>? source) => source is { Count: > 0 } ? new List<T>(source) : null;

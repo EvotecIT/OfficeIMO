@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing.Binary;
+using OfficeIMO.Legacy;
 using OfficeIMO.Publisher.Internal;
 
 namespace OfficeIMO.Publisher.Tests;
@@ -32,8 +33,8 @@ public sealed class PublisherRetiredImageSlotTests {
         Assert.NotNull(artwork);
         byte[] input = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]> { ["Escher/EscherStm"] = artwork! });
         Assert.True(input.Length < copies * 200, "The encoded input must fit below the repeated stale-payload work.");
-        var exception = Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input,
-            new PublisherLoadOptions { Limits = new OfficeLegacyImportLimits { MaxInputBytes = input.Length } }));
+        var exception = PublisherLimitAssert.Throws("MaxInputBytes", () => PublisherDocument.Load(input,
+            new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxInputBytes = input.Length } }));
         Assert.Contains("image processing byte limit", exception.Message);
     }
 
@@ -96,7 +97,8 @@ public sealed class PublisherRetiredImageSlotTests {
                 Assert.True(changed);
             }
         }, Fixture);
-        var error = Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => PublisherDocument.Load(input));
+        Assert.Equal(OfficeLimitOwners.Publisher, error.Owner);
         Assert.Contains("Truncated Publisher image payload", error.Message);
     }
 }

@@ -13,21 +13,20 @@ namespace OfficeIMO.Access.Tests {
         [InlineData(AccessFileFormat.Accdb)]
         public void StoredLayoutPreviewValidatesBindingsWithoutApplyingEventEffects(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
-            using var app = model.BuildApplication();
-            var form = app.Forms.Add("Entry", new AccessDesign("Product").Button("Done", "Close", 100, 100, 1200, 360));
+            var form = model.Forms.Add("Entry", new AccessDesign("Product").Button("Done", "Close", 100, 100, 1200, 360));
             string expected = OfficeDrawingSvgExporter.ToSvg(form.CreateFormPreview());
-            var macro = app.Macros.Add("Notice", AccessMacroAction.MessageBox("Private argument"), AccessMacroAction.StopMacro);
+            var macro = model.Macros.Add("Notice", AccessMacroAction.MessageBox("Private argument"), AccessMacroAction.StopMacro);
             form.BindMacro(AccessEventKind.Click, macro, "Done");
             form.CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\nCancel = True\r\nEnd Sub\r\n");
             form.BindProcedure(AccessEventKind.Open);
             using var buffer = new MemoryStream();
-            app.Save(buffer);
+            model.Save(buffer);
             buffer.Position = 0;
             using var copy = AccessDocument.Load(buffer);
             var saved = copy.Forms["Entry"];
-            string Preview() => OfficeDrawingSvgExporter.ToSvg(saved.CreateFormPreview(mode: AccessPreviewMode.StoredLayout));
+            string Preview() => OfficeDrawingSvgExporter.ToSvg(saved.CreateFormPreview(options: new AccessPreviewOptions { Mode = AccessPreviewMode.StoredLayout }));
             Assert.Throws<NotSupportedException>(() => saved.CreateFormPreview());
-            Assert.Throws<ArgumentOutOfRangeException>(() => saved.CreateFormPreview(mode: (AccessPreviewMode)99));
+            Assert.Throws<ArgumentOutOfRangeException>(() => saved.CreateFormPreview(options: new AccessPreviewOptions { Mode = (AccessPreviewMode)99 }));
             Assert.Equal(expected, Preview());
             Assert.False(copy.IsModified);
             using (copy.BeginUpdate()) {
@@ -48,14 +47,12 @@ namespace OfficeIMO.Access.Tests {
         public void StoredLayoutPreviewRepeatsOnlyTheSuppliedRecordsOnContinuousForms(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             model.Tables.Add("Items").Columns.Add("DisplayName", AccessDataType.ShortText, 50);
-            using var app = model.BuildApplication();
-            var form = app.Forms.Add("Listing", new AccessDesign("Items", 4800, 600).FormView(AccessFormView.Continuous)
-                .TextBox("ItemText", app.Tables["Items"].Columns["DisplayName"], 100, 100, 2500, 360));
-            form.BindMacro(AccessEventKind.AfterUpdate, app.Macros.Add("Browse", AccessMacroAction.FindNext), "ItemText");
+            var form = model.Forms.Add("Listing", new AccessDesign("Items", 4800, 600).FormView(AccessFormView.Continuous)
+                .TextBox("ItemText", model.Tables["Items"].Columns["DisplayName"], 100, 100, 2500, 360));
+            form.BindMacro(AccessEventKind.AfterUpdate, model.Macros.Add("Browse", AccessMacroAction.FindNext), "ItemText");
             var rows = new[] { new AccessRowValues { ["DisplayName"] = "One" }, new AccessRowValues { ["DisplayName"] = "Two" } };
-            Assert.Throws<NotSupportedException>(() => form.CreateContinuousFormPreview("Items", rows, CultureInfo.InvariantCulture, Clock));
-            var drawing = form.CreateContinuousFormPreview("Items", rows, CultureInfo.InvariantCulture, Clock,
-                mode: AccessPreviewMode.StoredLayout);
+            Assert.Throws<NotSupportedException>(() => form.CreateFormPreview(rows, CultureInfo.InvariantCulture, Clock));
+            var drawing = form.CreateFormPreview(rows, CultureInfo.InvariantCulture, Clock, mode: AccessPreviewMode.StoredLayout);
             var text = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing)).Descendants(XName.Get("text", "http://www.w3.org/2000/svg"));
             Assert.Equal(new[] { "One", "Two" }, text.Select(t => t.Value));
         }
@@ -71,14 +68,13 @@ namespace OfficeIMO.Access.Tests {
             names.AddAutoNumber("Id");
             names.Add("Label", AccessDataType.ShortText, 50);
             names.Add("Other", AccessDataType.ShortText, 50);
-            using var app = model.BuildApplication();
-            var groups = app.Tables["Groups"].Columns;
-            var key = app.Tables["Contacts"].Columns["GroupId"];
+            var groups = model.Tables["Groups"].Columns;
+            var key = model.Tables["Contacts"].Columns["GroupId"];
             AccessDesign Layout() => new AccessDesign("Members", 7200, 1800)
                 .ComboBox("Choice", key, groups["Id"], groups["Label"], 120, 1320, 3000, 360)
                 .TextBox("Number", key, 120, 120, 3000, 360).TabOrder("Number", "Choice");
-            Assert.Throws<NotSupportedException>(() => app.Reports.Add("Invalid", Layout()));
-            var form = app.Forms.Add("Members", Layout());
+            Assert.Throws<NotSupportedException>(() => model.Reports.Add("Invalid", Layout()));
+            var form = model.Forms.Add("Members", Layout());
             AccessDesignerNode Lookup(AccessDesigner host) => host.Definition!.Children.Single(n => n.Name == "Detail")
                 .Children.Single(n => n.NativeKind == 111);
             var desktop = Lookup(reference.Forms["BoundForm1"]);
@@ -90,28 +86,26 @@ namespace OfficeIMO.Access.Tests {
                 if (property.NativeCode is not (20 or 91 or 376)) Assert.Equal(property.Value, saved.Value);
             }
             Assert.Equal(new[] { "Number", "Choice" }, form.GetTabOrder());
-            using (app.BeginUpdate()) {
-                form.SetComboBoxRowSource("Choice", groups["Id"], groups["Other"]);
+            using (model.BeginUpdate()) {
+                form.Controls["Choice"].SetLookup(groups["Id"], groups["Other"]);
                 Assert.Equal("SELECT [Id], [Other] FROM [Groups]; ", Lookup(form).RowSource);
             }
             Assert.Equal("SELECT [Id], [Label] FROM [Groups]; ", Lookup(form).RowSource);
-            Assert.Throws<ArgumentException>(() => form.SetComboBoxRowSource("Choice", groups["Id"], names["Other"]));
-            form.SetComboBoxRowSource("Choice", groups["Id"], groups["Other"]);
-            form.SetControlBounds("Choice", 160, 800, 2400, 360);
+            form.Controls["Choice"].SetLookup(groups["Id"], groups["Other"]);
+            form.Controls["Choice"].Bounds = Bounds(160, 800, 2400, 360);
             form.EditLayout(layout => layout.TabOrder("Choice", "Number"));
             using var stream = new MemoryStream();
-            app.Save(stream);
+            model.Save(stream);
             stream.Position = 0;
             using var copy = AccessDocument.Load(stream);
             var editor = copy.Forms["Members"];
             Assert.Equal(new[] { "Choice", "Number" }, editor.GetTabOrder());
-            Assert.Equal(160, Lookup(editor).Left);
+            Assert.Equal(160, Lookup(editor).LeftTwips);
             Assert.Equal("GroupId", Lookup(editor).ControlSource);
             var fields = copy.Tables["Groups"].Columns;
             var labels = new Dictionary<int, string?> { [7] = "Łódź" };
             string[] Preview(params AccessComboBoxLookup[] maps) => XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(
-                editor.CreateFormPreview("Contacts", new AccessRowValues { ["GroupId"] = 7 }, CultureInfo.InvariantCulture,
-                    Clock, lookups: maps))).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
+                editor.CreateFormPreview(new AccessRowValues { ["GroupId"] = 7 }, CultureInfo.InvariantCulture, Clock, lookups: maps))).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
             Assert.Equal(new[] { "7", "7" }, Preview());
             Assert.Throws<ArgumentException>(() => Preview(new AccessComboBoxLookup(fields["Id"], fields["Label"], labels)));
             Assert.Equal(new[] { "Łódź", "7" }, Preview(new AccessComboBoxLookup(fields["Id"], fields["Other"], labels)));
@@ -134,7 +128,7 @@ namespace OfficeIMO.Access.Tests {
             var group = new AccessComboBoxLookup(groups["Id"], groups["Label"], new Dictionary<int, string?> { [7] = "Sales" });
             var row = new AccessRowValues { ["DisplayName"] = "Example", ["GroupId"] = 7 };
             string[] Preview(params AccessComboBoxLookup[] maps) => XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(
-                form.CreateFormPreview("Contacts", row, CultureInfo.InvariantCulture, Clock, lookups: maps)))
+                form.CreateFormPreview(row, CultureInfo.InvariantCulture, Clock, lookups: maps)))
                 .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
             Assert.Equal(new[] { "Caption 1", "Example", "Sales", "Sam", "Sales" }, Preview(person, group));
             Assert.Equal(new[] { "Caption 1", "Example", "Sales", "7", "Sales" }, Preview(group));
@@ -151,8 +145,7 @@ namespace OfficeIMO.Access.Tests {
             using var document = AccessDocument.Load(new MemoryStream(bytes));
             var form = document.Forms["BoundForm2"];
             Assert.False(document.Capabilities.Single(c => c.Operation == "form.preview").IsSupported);
-            Assert.Throws<NotSupportedException>(() => form.CreateFormPreview("Contacts",
-                new AccessRowValues { ["DisplayName"] = "Example", ["GroupId"] = 42 }, CultureInfo.InvariantCulture, Clock));
+            Assert.Throws<NotSupportedException>(() => form.CreateFormPreview(new AccessRowValues { ["DisplayName"] = "Example", ["GroupId"] = 42 }, CultureInfo.InvariantCulture, Clock));
         }
 
         [Theory]
@@ -167,7 +160,7 @@ namespace OfficeIMO.Access.Tests {
             var labels = new Dictionary<int, string?> { [42] = "Łódź & North", [7] = null };
             var lookup = new AccessComboBoxLookup(groups["Id"], groups["Label"], labels);
             string[] Preview(AccessComboBoxLookup? map = null) => XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(
-                form.CreateFormPreview("Contacts", row, CultureInfo.InvariantCulture, Clock, lookups: map == null ? null : new[] { map })))
+                form.CreateFormPreview(row, CultureInfo.InvariantCulture, Clock, lookups: map == null ? null : new[] { map })))
                 .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
 
             Assert.Equal(new[] { "Caption 1", "Example", "42" }, Preview());
@@ -185,12 +178,11 @@ namespace OfficeIMO.Access.Tests {
             Assert.False(document.IsModified);
             Assert.True(document.Capabilities.Single(c => c.Operation == "form.preview").IsSupported);
             if (profile == AccessFormatProfile.Ace14) {
-                Assert.Throws<NotSupportedException>(() => document.Forms["BoundForm1"].CreateFormPreview(
-                    "Contacts", row, CultureInfo.InvariantCulture, Clock, lookups: new[] { lookup }));
+                Assert.Throws<NotSupportedException>(() => document.Forms["BoundForm1"].CreateFormPreview(row, CultureInfo.InvariantCulture, Clock, lookups: new[] { lookup }));
                 return;
             }
             var contacts = document.Tables["Contacts"].Columns;
-            form.SetComboBoxRowSource("GroupChoice2", contacts["Id"], contacts["DisplayName"]);
+            form.Controls["GroupChoice2"].SetLookup(contacts["Id"], contacts["DisplayName"]);
             Assert.Throws<ArgumentException>(() => Preview(lookup));
             row["GroupId"] = 42;
             Assert.Equal(new[] { "Caption 1", "Example", "Łódź & North" },
@@ -209,20 +201,19 @@ namespace OfficeIMO.Access.Tests {
             columns.Add("Distance", AccessDataType.Double);
             columns.Add("ZoneId", AccessDataType.Byte);
             columns.Add("ShiftId", AccessDataType.Int16);
-            using var app = model.BuildApplication();
-            var fields = app.Tables["Samples"].Columns;
+            var fields = model.Tables["Samples"].Columns;
             var layout = new AccessDesign("Readings", 7200, 480)
                 .TextBox("Reading", fields["Distance"], 0, 0, 2200, 360)
                 .TextBox("Zone", fields["ZoneId"], 2400, 0, 2200, 360)
                 .TextBox("Shift", fields["ShiftId"], 4800, 0, 2200, 360);
-            var form = app.Forms.Add("Entry", layout);
-            form.BindTextBox("Reading", fields["ShiftId"]);
-            form.BindTextBox("Reading", fields["Distance"]);
-            var report = app.Reports.Add("Listing", layout);
-            report.BindTextBox("Zone", fields["Distance"]);
-            report.BindTextBox("Zone", fields["ZoneId"]);
+            var form = model.Forms.Add("Entry", layout);
+            form.Controls["Reading"].Bind(fields["ShiftId"]);
+            form.Controls["Reading"].Bind(fields["Distance"]);
+            var report = model.Reports.Add("Listing", layout);
+            report.Controls["Zone"].Bind(fields["Distance"]);
+            report.Controls["Zone"].Bind(fields["ZoneId"]);
             using var stream = new MemoryStream();
-            app.Save(stream);
+            model.Save(stream);
             stream.Position = 0;
             using var copy = AccessDocument.Load(stream);
             var plan = copy.Reports["Listing"].PrepareReport();
@@ -230,21 +221,21 @@ namespace OfficeIMO.Access.Tests {
             var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
             culture.NumberFormat.NumberDecimalSeparator = ",";
             var row = new AccessRowValues { ["Distance"] = -12.375d, ["ZoneId"] = byte.MaxValue, ["ShiftId"] = short.MinValue };
-            var values = Assert.Single(plan.Evaluate("Samples", new[] { row }, culture, Clock)).Values;
+            var values = Assert.Single(plan.Evaluate(new[] { row }, culture, Clock)).Values;
             Assert.Equal(-12.375d, values["Reading"]);
             Assert.Equal(255, values["Zone"]);
             Assert.Equal(-32768, values["Shift"]);
             static string[] Text(OfficeDrawing drawing) => XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing))
                 .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
             var expected = new[] { "-12,375", "255", "-32768" };
-            Assert.Equal(expected, Text(copy.Forms["Entry"].CreateFormPreview("Samples", row, culture, Clock)));
-            var page = Assert.Single(plan.Paginate("Samples", new[] { row }, culture, Clock, paper));
+            Assert.Equal(expected, Text(copy.Forms["Entry"].CreateFormPreview(row, culture, Clock)));
+            var page = Assert.Single(plan.Paginate(new[] { row }, culture, Clock, paper));
             Assert.Equal(expected, Text(page.CreateDrawing()));
             row["ZoneId"] = 256;
-            Assert.Throws<ArgumentException>(() => copy.Forms["Entry"].CreateFormPreview("Samples", row, culture, Clock));
+            Assert.Throws<ArgumentException>(() => copy.Forms["Entry"].CreateFormPreview(row, culture, Clock));
             row["ZoneId"] = null;
             row["ShiftId"] = -32769;
-            Assert.Throws<ArgumentException>(() => plan.Evaluate("Samples", new[] { row }, culture, Clock).ToArray());
+            Assert.Throws<ArgumentException>(() => plan.Evaluate(new[] { row }, culture, Clock).ToArray());
         }
 
         [Theory]
@@ -255,20 +246,19 @@ namespace OfficeIMO.Access.Tests {
             var table = model.Tables.Add("Adjustments");
             table.Columns.Add("Amount", AccessDataType.Currency);
             table.Columns.Add("Posted", AccessDataType.DateTime);
-            using var app = model.BuildApplication();
-            AccessDesign Layout() => new AccessDesign("Totals", 7200, 420).Bind(app.Tables["Adjustments"]);
+            AccessDesign Layout() => new AccessDesign("Totals", 7200, 420).Bind(model.Tables["Adjustments"]);
             var invalid = Layout().CalculatedTextBox("Bad", AccessExpression.Parse("=Int([Posted])"), 0, 0, 2000, 360);
-            Assert.Throws<NotSupportedException>(() => app.Reports.Add("Invalid", invalid));
-            app.Reports.Add("Listing", Layout().ReportSections(420, 420)
+            Assert.Throws<NotSupportedException>(() => model.Reports.Add("Invalid", invalid));
+            model.Reports.Add("Listing", Layout().ReportSections(420, 420)
                 .CalculatedTextBox("Whole", AccessExpression.Parse("=Fix([Amount])"), 0, 0, 2000, 360)
                 .CalculatedTextBox("Gross", AccessExpression.Parse("=Sum(Abs([Amount]))"), 0, 0, 2000, 360, AccessSection.ReportFooter)
                 .CalculatedTextBox("Direction", AccessExpression.Parse("=Sum(Sgn(Int([Amount])))"), 2200, 0, 2000, 360, AccessSection.ReportFooter));
             using var stream = new MemoryStream();
-            app.Save(stream);
+            model.Save(stream);
             stream.Position = 0;
             using var copy = AccessDocument.Load(stream);
             var rows = new[] { new AccessRowValues { ["Amount"] = -0.75m }, new AccessRowValues { ["Amount"] = 2.5m } };
-            var sections = copy.Reports["Listing"].PrepareReport().Evaluate("Adjustments", rows, CultureInfo.InvariantCulture, Clock).ToArray();
+            var sections = copy.Reports["Listing"].PrepareReport().Evaluate(rows, CultureInfo.InvariantCulture, Clock).ToArray();
             Assert.Equal(new object?[] { 0m, 2m }, sections.Where(s => s.Section == AccessSection.Detail).Select(s => s.Values["Whole"]));
             var footer = sections.Single(s => s.Section == AccessSection.ReportFooter);
             Assert.Equal(3.25d, footer.Values["Gross"]);
@@ -283,22 +273,21 @@ namespace OfficeIMO.Access.Tests {
             var table = model.Tables.Add("Samples");
             table.Columns.Add("RecordedAt", AccessDataType.DateTime);
             table.Columns.Add("Units", AccessDataType.Int32);
-            using var app = model.BuildApplication();
-            AccessDesign Layout() => new AccessDesign("Readings", 7200, 420).Bind(app.Tables["Samples"])
-                .TextBox("Quantity", app.Tables["Samples"].Columns["Units"], 0, 0, 2400, 360)
+            AccessDesign Layout() => new AccessDesign("Readings", 7200, 420).Bind(model.Tables["Samples"])
+                .TextBox("Quantity", model.Tables["Samples"].Columns["Units"], 0, 0, 2400, 360)
                 .ReportSections(420, 420);
             foreach (string invalid in new[] { "=Sum(Year([Units]))", "=Sum(Year([RecordedAt])+[RecordedAt])" }) {
                 var layout = Layout().CalculatedTextBox("Result", AccessExpression.Parse(invalid),
                     0, 0, 2400, 360, AccessSection.ReportFooter);
-                Assert.Throws<NotSupportedException>(() => app.Reports.Add("Invalid", layout));
+                Assert.Throws<NotSupportedException>(() => model.Reports.Add("Invalid", layout));
             }
-            app.Reports.Add("Listing", Layout()
+            model.Reports.Add("Listing", Layout()
                 .CalculatedTextBox("Minutes", AccessExpression.Parse("=Sum(Hour([RecordedAt])*60+Minute([RecordedAt]))"),
                     0, 0, 2400, 360, AccessSection.ReportFooter)
                 .CalculatedTextBox("Weighted", AccessExpression.Parse("=Sum(Day([RecordedAt])*[Units])"),
                     2600, 0, 2400, 360, AccessSection.ReportFooter));
             using var stream = new MemoryStream();
-            app.Save(stream);
+            model.Save(stream);
             stream.Position = 0;
             using var copy = AccessDocument.Load(stream);
             var rows = new[] {
@@ -306,7 +295,7 @@ namespace OfficeIMO.Access.Tests {
                 new AccessRowValues { ["RecordedAt"] = null, ["Units"] = 100 },
                 new AccessRowValues { ["RecordedAt"] = new DateTime(2024, 3, 1, 0, 5, 0), ["Units"] = 3 }
             };
-            var footer = copy.Reports["Listing"].PrepareReport().Evaluate("Samples", rows, CultureInfo.InvariantCulture, Clock)
+            var footer = copy.Reports["Listing"].PrepareReport().Evaluate(rows, CultureInfo.InvariantCulture, Clock)
                 .Single(section => section.Section == AccessSection.ReportFooter);
             Assert.Equal(815d, footer.Values["Minutes"]);
             Assert.Equal(61d, footer.Values["Weighted"]);
@@ -321,14 +310,13 @@ namespace OfficeIMO.Access.Tests {
             table.Columns.Add("Departure", AccessDataType.DateTime);
             table.Columns.Add("Arrival", AccessDataType.DateTime);
             table.Columns.Add("Seats", AccessDataType.Int32);
-            using var app = model.BuildApplication();
-            AccessDesign Layout() => new AccessDesign("Durations", 7200, 420).Bind(app.Tables["Trips"])
-                .TextBox("Capacity", app.Tables["Trips"].Columns["Seats"], 0, 0, 2200, 360)
+            AccessDesign Layout() => new AccessDesign("Durations", 7200, 420).Bind(model.Tables["Trips"])
+                .TextBox("Capacity", model.Tables["Trips"].Columns["Seats"], 0, 0, 2200, 360)
                 .ReportSections(420, 420);
             var invalid = Layout().CalculatedTextBox("Duration", AccessExpression.Parse("=Sum(DateDiff(\"n\",[Departure],[Seats]))"),
                 0, 0, 2200, 360, AccessSection.ReportFooter);
-            Assert.Throws<NotSupportedException>(() => app.Reports.Add("Invalid", invalid));
-            app.Reports.Add("Schedule", Layout()
+            Assert.Throws<NotSupportedException>(() => model.Reports.Add("Invalid", invalid));
+            model.Reports.Add("Schedule", Layout()
                 .CalculatedTextBox("Minutes", AccessExpression.Parse("=Sum(DateDiff(\"n\",[Departure],[Arrival]))"),
                     0, 0, 2200, 360, AccessSection.ReportFooter)
                 .CalculatedTextBox("WeekNumber", AccessExpression.Parse("=Max(DatePart(\"ww\",[Arrival],2,2))"),
@@ -336,7 +324,7 @@ namespace OfficeIMO.Access.Tests {
                 .CalculatedTextBox("Departures", AccessExpression.Parse("=Sum(Weekday([Departure],2))"),
                     4800, 0, 2200, 360, AccessSection.ReportFooter));
             using var stream = new MemoryStream();
-            app.Save(stream);
+            model.Save(stream);
             stream.Position = 0;
             using var copy = AccessDocument.Load(stream);
             var rows = new[] {
@@ -344,7 +332,7 @@ namespace OfficeIMO.Access.Tests {
                 new AccessRowValues { ["Departure"] = new DateTime(2021, 1, 3), ["Arrival"] = null, ["Seats"] = 1 },
                 new AccessRowValues { ["Departure"] = null, ["Arrival"] = new DateTime(2021, 1, 4), ["Seats"] = 3 }
             };
-            var footer = copy.Reports["Schedule"].PrepareReport().Evaluate("Trips", rows, CultureInfo.InvariantCulture, Clock)
+            var footer = copy.Reports["Schedule"].PrepareReport().Evaluate(rows, CultureInfo.InvariantCulture, Clock)
                 .Single(section => section.Section == AccessSection.ReportFooter);
             Assert.Equal(1d, footer.Values["Minutes"]);
             Assert.Equal(53, footer.Values["WeekNumber"]);
@@ -357,36 +345,34 @@ namespace OfficeIMO.Access.Tests {
         public void ShortTextCalculationsSurviveNativeFormAndReportStorage(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             model.Tables.Add("Samples").Columns.Add("Title", AccessDataType.ShortText, 80);
-            using var app = model.BuildApplication();
-            var layout = new AccessDesign("Readings", 7200, 420).Bind(app.Tables["Samples"])
+            var layout = new AccessDesign("Readings", 7200, 420).Bind(model.Tables["Samples"])
                 .CalculatedTextBox("Prefix", AccessExpression.Parse("=UCase(Left(Trim([Title]),3))"), 0, 0, 2400, 360)
                 .CalculatedTextBox("Suffix", AccessExpression.Parse("=IIf(IsNull([Title]),\"missing\",Mid([Title],2))"), 2600, 0, 3600, 360);
-            app.Forms.Add("Entry", layout);
-            app.Reports.Add("Listing", layout.ReportSections(420, 420)
+            model.Forms.Add("Entry", layout);
+            model.Reports.Add("Listing", layout.ReportSections(420, 420)
                 .CalculatedTextBox("Letters", AccessExpression.Parse("=Sum(Len(Mid(Trim([Title]),2,3)))"), 0, 0, 2400, 360, AccessSection.ReportFooter)
                 .CalculatedTextBox("Ending", AccessExpression.Parse("=Max(Right([Title],2))"), 2600, 0, 2400, 360, AccessSection.ReportFooter)
                 .CalculatedTextBox("Initial", AccessExpression.Parse("=First(UCase(Left(Trim([Title]),1)))"), 5200, 0, 1200, 360, AccessSection.ReportFooter));
             using var stream = new MemoryStream();
-            app.Save(stream);
+            model.Save(stream);
             stream.Position = 0;
             using var copy = AccessDocument.Load(stream);
             var row = new AccessRowValues { ["Title"] = " paper" };
             var culture = CultureInfo.InvariantCulture;
             var sections = copy.Reports["Listing"].PrepareReport()
-                .Evaluate("Samples", new[] { row, new AccessRowValues { ["Title"] = null } }, culture, Clock).ToArray();
+                .Evaluate(new[] { row, new AccessRowValues { ["Title"] = null } }, culture, Clock).ToArray();
             var footer = sections.Single(section => section.Section == AccessSection.ReportFooter).Values;
             Assert.Equal(3d, footer["Letters"]);
             Assert.Equal("er", footer["Ending"]);
             Assert.Equal("P", footer["Initial"]);
-            var localized = copy.Reports["Listing"].PrepareReport().Evaluate("Samples",
-                new[] { new AccessRowValues { ["Title"] = " izmir" } }, CultureInfo.GetCultureInfo("tr-TR"), Clock);
+            var localized = copy.Reports["Listing"].PrepareReport().Evaluate(new[] { new AccessRowValues { ["Title"] = " izmir" } }, CultureInfo.GetCultureInfo("tr-TR"), Clock);
             Assert.Equal("İ", localized.Single(s => s.Section == AccessSection.ReportFooter).Values["Initial"]);
             var details = sections.Where(section => section.Section == AccessSection.Detail).ToArray();
             Assert.Equal("PAP", details[0].Values["Prefix"]);
             Assert.Equal("paper", details[0].Values["Suffix"]);
             Assert.Null(details[1].Values["Prefix"]);
             Assert.Equal("missing", details[1].Values["Suffix"]);
-            var preview = copy.Forms["Entry"].CreateFormPreview("Samples", row, culture, Clock);
+            var preview = copy.Forms["Entry"].CreateFormPreview(row, culture, Clock);
             Assert.Contains(">PAP</text>", OfficeDrawingSvgExporter.ToSvg(preview));
         }
 
@@ -396,35 +382,34 @@ namespace OfficeIMO.Access.Tests {
         public void SingleBindingsKeepTheirTypeThroughNativeReportsAndFormPreviews(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             model.Tables.Add("Samples").Columns.Add("Reading", AccessDataType.Single);
-            using var app = model.BuildApplication();
-            var field = app.Tables["Samples"].Columns["Reading"];
+            var field = model.Tables["Samples"].Columns["Reading"];
             var layout = new AccessDesign("Readings", 7200, 420)
                 .TextBox("Measured", field, 0, 0, 2400, 360)
                 .CalculatedTextBox("Scaled", AccessExpression.Parse("=[Reading]*3"), 2600, 0, 3600, 360);
-            app.Forms.Add("Entry", layout);
-            app.Reports.Add("Listing", layout.ReportSections(420, 420)
+            model.Forms.Add("Entry", layout);
+            model.Reports.Add("Listing", layout.ReportSections(420, 420)
                 .CalculatedTextBox("Least", AccessExpression.Parse("=Min([Reading])"), 0, 0, 2400, 360, AccessSection.ReportFooter)
                 .CalculatedTextBox("Spread", AccessExpression.Parse("=StDevP([Reading])"), 2600, 0, 3600, 360, AccessSection.ReportFooter));
             using var stream = new MemoryStream();
-            app.Save(stream);
+            model.Save(stream);
             stream.Position = 0;
             using var copy = AccessDocument.Load(stream);
             var plan = copy.Reports["Listing"].PrepareReport();
             var row = new AccessRowValues { ["Reading"] = 3.8f };
             var culture = CultureInfo.InvariantCulture;
-            var sections = plan.Evaluate("Samples", new[] { row }, culture, Clock).ToArray();
+            var sections = plan.Evaluate(new[] { row }, culture, Clock).ToArray();
             var detail = sections.Single(s => s.Section == AccessSection.Detail).Values;
             Assert.Equal(3.8f, Assert.IsType<float>(detail["Measured"]));
             Assert.Equal((double)3.8f * 3, Assert.IsType<double>(detail["Scaled"]));
             var totals = sections.Single(s => s.Section == AccessSection.ReportFooter).Values;
             Assert.Equal(3.8f, Assert.IsType<float>(totals["Least"]));
             Assert.Equal(0.0002392079874463053d, Assert.IsType<double>(totals["Spread"]));
-            var preview = copy.Forms["Entry"].CreateFormPreview("Samples", row, culture, Clock);
+            var preview = copy.Forms["Entry"].CreateFormPreview(row, culture, Clock);
             Assert.Contains(">3.8</text>", OfficeDrawingSvgExporter.ToSvg(preview));
             row["Reading"] = 3.8d;
-            Assert.Throws<ArgumentException>(() => plan.Evaluate("Samples", new[] { row }, culture, Clock).ToArray());
+            Assert.Throws<ArgumentException>(() => plan.Evaluate(new[] { row }, culture, Clock).ToArray());
             row["Reading"] = float.PositiveInfinity;
-            Assert.Throws<OverflowException>(() => copy.Forms["Entry"].CreateFormPreview("Samples", row, culture, Clock));
+            Assert.Throws<OverflowException>(() => copy.Forms["Entry"].CreateFormPreview(row, culture, Clock));
         }
 
         [Theory]
@@ -435,19 +420,18 @@ namespace OfficeIMO.Access.Tests {
             var table = schema.Tables.Add("Items");
             table.Columns.Add("RecordedAt", AccessDataType.DateTime);
             table.Columns.Add("Cost", AccessDataType.Currency);
-            using var app = schema.BuildApplication();
-            var fields = app.Tables["Items"].Columns;
+            var fields = schema.Tables["Items"].Columns;
             var layout = new AccessDesign("Items", 7200, 480)
                 .TextBox("Recorded", fields["RecordedAt"], 60, 30, 3600, 360)
                 .TextBox("Amount", fields["Cost"], 3900, 30, 2900, 360);
-            var form = app.Forms.Add("Inventory", layout);
-            form.BindTextBox("Recorded", fields["Cost"]);
-            form.BindTextBox("Recorded", fields["RecordedAt"]);
-            var report = app.Reports.Add("Listing", layout);
-            report.BindTextBox("Amount", fields["RecordedAt"]);
-            report.BindTextBox("Amount", fields["Cost"]);
+            var form = schema.Forms.Add("Inventory", layout);
+            form.Controls["Recorded"].Bind(fields["Cost"]);
+            form.Controls["Recorded"].Bind(fields["RecordedAt"]);
+            var report = schema.Reports.Add("Listing", layout);
+            report.Controls["Amount"].Bind(fields["RecordedAt"]);
+            report.Controls["Amount"].Bind(fields["Cost"]);
             using var stream = new MemoryStream();
-            app.Save(stream);
+            schema.Save(stream);
             stream.Position = 0;
             using var copy = AccessDocument.Load(stream);
             var plan = copy.Reports["Listing"].PrepareReport();
@@ -459,18 +443,18 @@ namespace OfficeIMO.Access.Tests {
             culture.DateTimeFormat.LongTimePattern = "HH:mm:ss";
             var timestamp = new DateTime(2024, 2, 29, 13, 30, 45);
             var row = new AccessRowValues { ["RecordedAt"] = timestamp, ["Cost"] = 1.1234m };
-            var values = Assert.Single(plan.Evaluate("Items", new[] { row }, culture, Clock)).Values;
+            var values = Assert.Single(plan.Evaluate(new[] { row }, culture, Clock)).Values;
             Assert.Equal(timestamp, values["Recorded"]);
             Assert.Equal(1.1234m, values["Amount"]);
             static string[] Text(OfficeDrawing drawing) => XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing))
                 .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
             void Check(params string[] expected) {
-                Assert.Equal(expected, Text(copy.Forms["Inventory"].CreateFormPreview("Items", row, culture, Clock)));
-                var page = Assert.Single(plan.Paginate("Items", new[] { row }, culture, Clock, paper));
+                Assert.Equal(expected, Text(copy.Forms["Inventory"].CreateFormPreview(row, culture, Clock)));
+                var page = Assert.Single(plan.Paginate(new[] { row }, culture, Clock, paper));
                 Assert.Equal(expected, Text(page.CreateDrawing()));
             }
             Check("29.02.2024 13:30:45", "USD1.12");
-            var drawing = Assert.Single(plan.Paginate("Items", new[] { row }, culture, Clock, paper)).CreateDrawing();
+            var drawing = Assert.Single(plan.Paginate(new[] { row }, culture, Clock, paper)).CreateDrawing();
             var labels = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point))
                 .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).ToArray();
             Assert.Equal("end", (string?)labels[1].Attribute("text-anchor"));
@@ -492,18 +476,17 @@ namespace OfficeIMO.Access.Tests {
         public void FixedSectionsUseSelectedRecordAndTotalsAcrossSuppliedRows(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             schema.Tables.Add("Items").Columns.Add("Units", AccessDataType.Int32);
-            using var app = schema.BuildApplication();
-            var units = app.Tables["Items"].Columns["Units"];
-            var form = app.Forms.Add("Inventory", new AccessDesign("Items", 3000, 720)
+            var units = schema.Tables["Items"].Columns["Units"];
+            var form = schema.Forms.Add("Inventory", new AccessDesign("Items", 3000, 720)
                 .FormSections(480, 540)
                 .TextBox("Selected", units, 120, 60, 1200, 360, AccessSection.FormHeader)
                 .TextBox("Total", units, 1500, 60, 1200, 360, AccessSection.FormHeader)
                 .TextBox("Quantity", units, 120, 60, 1200, 360)
                 .TextBox("DoubleUnits", units, 120, 60, 1200, 360, AccessSection.FormFooter));
-            form.SetTextBoxExpression("Total", AccessExpression.Parse("=Sum([Units])"));
-            form.SetTextBoxExpression("DoubleUnits", AccessExpression.Parse("=[Units]*2"));
+            form.Controls["Total"].Expression = AccessExpression.Parse("=Sum([Units])");
+            form.Controls["DoubleUnits"].Expression = AccessExpression.Parse("=[Units]*2");
             using var stream = new MemoryStream();
-            app.Save(stream);
+            schema.Save(stream);
             stream.Position = 0;
             using var reopened = AccessDocument.Load(stream);
             var saved = reopened.Forms["Inventory"];
@@ -512,12 +495,12 @@ namespace OfficeIMO.Access.Tests {
             static string[] Values(OfficeDrawing drawing) => XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing))
                 .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
             var culture = CultureInfo.InvariantCulture;
-            Assert.Equal(new[] { "4", "12", "4", "8", "8" }, Values(saved.CreateContinuousFormPreview("Items", rows, culture, Clock)));
-            Assert.Equal(new[] { "8", "12", "4", "8", "16" }, Values(saved.CreateContinuousFormPreview("Items", rows, culture, Clock, 1)));
-            Assert.Equal(new[] { "12", "4", "8" }, Values(saved.CreateContinuousFormPreview("Items", rows, culture, Clock, 2)));
-            Assert.Equal(new[] { "8", "8", "8", "16" }, Values(saved.CreateFormPreview("Items", rows[1], culture, Clock)));
-            Assert.Throws<ArgumentOutOfRangeException>(() => saved.CreateContinuousFormPreview("Items", rows, culture, Clock, -1));
-            Assert.Throws<ArgumentOutOfRangeException>(() => saved.CreateContinuousFormPreview("Items", rows, culture, Clock, rows.Length));
+            Assert.Equal(new[] { "4", "12", "4", "8", "8" }, Values(saved.CreateFormPreview(rows, culture, Clock)));
+            Assert.Equal(new[] { "8", "12", "4", "8", "16" }, Values(saved.CreateFormPreview(rows, culture, Clock, 1)));
+            Assert.Equal(new[] { "12", "4", "8" }, Values(saved.CreateFormPreview(rows, culture, Clock, 2)));
+            Assert.Equal(new[] { "8", "8", "8", "16" }, Values(saved.CreateFormPreview(rows[1], culture, Clock)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => saved.CreateFormPreview(rows, culture, Clock, -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => saved.CreateFormPreview(rows, culture, Clock, rows.Length));
         }
 
 
@@ -527,31 +510,30 @@ namespace OfficeIMO.Access.Tests {
         public void FormSectionsSurroundAllRowsAndProtectFooterEvents(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             schema.Tables.Add("Items").Columns.Add("Units", AccessDataType.Int32);
-            using var app = schema.BuildApplication();
-            var units = app.Tables["Items"].Columns["Units"];
+            var units = schema.Tables["Items"].Columns["Units"];
             var layout = new AccessDesign("Items", 2400, 720)
                 .TextBox("CountText", units, 120, 60, 1200, 360)
                 .FormSections(480, 540)
                 .Button("Done", "Close", 240, 60, 1200, 360, AccessSection.FormFooter)
                 .Label("Title", "Stock", 120, 60, 1200, 360, AccessSection.FormHeader);
-            Assert.Throws<ArgumentException>(() => app.Reports.Add("Invalid", layout));
-            var form = app.Forms.Add("Inventory", layout);
-            form.SetSectionHeight(AccessSection.FormHeader, 600);
-            form.SetControlBounds("Done", 240, 90, 1500, 360);
-            Assert.Throws<ArgumentOutOfRangeException>(() => form.SetSectionHeight(AccessSection.FormFooter, 440));
+            Assert.Throws<ArgumentException>(() => schema.Reports.Add("Invalid", layout));
+            var form = schema.Forms.Add("Inventory", layout);
+            form.Sections[AccessSection.FormHeader].Height = Twips(600);
+            form.Controls["Done"].Bounds = Bounds(240, 90, 1500, 360);
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.Sections[AccessSection.FormFooter].Height = Twips(440));
             var rows = new[] { new AccessRowValues { ["Units"] = 4 }, new AccessRowValues { ["Units"] = 8 } };
-            var list = form.CreateContinuousFormPreview("Items", rows, CultureInfo.InvariantCulture, Clock);
+            var list = form.CreateFormPreview(rows, CultureInfo.InvariantCulture, Clock);
             Assert.Equal(129, list.Height);
             Assert.Equal(new[] { 3d, 33d, 69d, 106.5d }, list.Elements.OfType<OfficeDrawingGroup>().Select(g => g.Y));
             XNamespace ns = "http://www.w3.org/2000/svg";
             Assert.Equal(new[] { "Stock", "4", "8", "Close" },
                 XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(list)).Descendants(ns + "text").Select(t => t.Value));
-            Assert.Equal(93, form.CreateFormPreview("Items", rows[0], CultureInfo.InvariantCulture, Clock).Height);
-            app.Macros.Add("Halt", AccessMacroAction.StopMacro);
+            Assert.Equal(93, form.CreateFormPreview(rows[0], CultureInfo.InvariantCulture, Clock).Height);
+            schema.Macros.Add("Halt", AccessMacroAction.StopMacro);
             form.SetEventBinding(AccessEventKind.Click, "Halt", "Done");
             form.EditLayout(d => d.Label("Extra", "More", 1450, 60, 900, 360, AccessSection.FormHeader));
             using var stream = new MemoryStream();
-            app.Save(stream);
+            schema.Save(stream);
             stream.Position = 0;
             using var reopened = AccessDocument.Load(stream);
             var saved = reopened.Forms["Inventory"];
@@ -561,7 +543,7 @@ namespace OfficeIMO.Access.Tests {
             saved.SetEventBinding(AccessEventKind.Click, null, "Done");
             saved.EditLayout(d => d.RemoveFormSections());
             Assert.Equal("Detail", Assert.Single(saved.Definition!.Children).Name);
-            Assert.Equal(72, saved.CreateContinuousFormPreview("Items", rows, CultureInfo.InvariantCulture, Clock).Height);
+            Assert.Equal(72, saved.CreateFormPreview(rows, CultureInfo.InvariantCulture, Clock).Height);
         }
 
         [Theory]
@@ -571,43 +553,38 @@ namespace OfficeIMO.Access.Tests {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var units = schema.Tables.Add("Items").Columns.Add("Units", AccessDataType.Int32);
             schema.Queries.Add("Listing", new AccessSelect(units));
-            using var app = schema.BuildApplication();
-            var design = new AccessDesign("Items", 2400, 721).Bind(app.Queries["Listing"])
+            var design = new AccessDesign("Items", 2400, 721).Bind(schema.Queries["Listing"])
                 .CalculatedTextBox("Doubled", AccessExpression.Parse("=[Units]*2"), 120, 60, 1200, 360);
-            var form = app.Forms.Add("Inventory", design);
+            var form = schema.Forms.Add("Inventory", design);
             Assert.Equal(AccessFormView.Continuous, form.DefaultView);
             var rows = new[] { new AccessRowValues { ["Units"] = 6 }, new AccessRowValues { ["Units"] = 2 } };
-            var drawing = form.CreateContinuousFormPreview("Listing", rows, CultureInfo.InvariantCulture, Clock);
+            var drawing = form.CreateFormPreview(rows, CultureInfo.InvariantCulture, Clock);
             Assert.Equal(72.1, drawing.Height);
             var frames = drawing.Elements.OfType<OfficeDrawingGroup>().ToArray();
             Assert.Equal(new[] { 3d, 39.05d }, frames.Select(f => f.Y));
             var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing));
             XNamespace ns = "http://www.w3.org/2000/svg";
             Assert.Equal(new[] { "12", "4" }, svg.Descendants(ns + "text").Select(t => t.Value));
-            Assert.Throws<ArgumentException>(() => form.CreateContinuousFormPreview("Items", rows, CultureInfo.InvariantCulture, Clock));
-            Assert.Throws<ArgumentOutOfRangeException>(() => form.CreateContinuousFormPreview("Listing",
-                Array.Empty<AccessRowValues>(), CultureInfo.InvariantCulture, Clock));
-            Assert.Throws<ArgumentOutOfRangeException>(() => form.CreateContinuousFormPreview("Listing",
-                Enumerable.Repeat(rows[0], 1001).ToArray(), CultureInfo.InvariantCulture, Clock));
-            Assert.Throws<OperationCanceledException>(() => form.CreateContinuousFormPreview("Listing", rows,
-                CultureInfo.InvariantCulture, Clock, cancellationToken: new CancellationToken(true)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.CreateFormPreview(Array.Empty<AccessRowValues>(), CultureInfo.InvariantCulture, Clock));
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.CreateFormPreview(Enumerable.Repeat(rows[0], 1001).ToArray(), CultureInfo.InvariantCulture, Clock));
+            Assert.Throws<OperationCanceledException>(() => form.CreateFormPreview(rows, CultureInfo.InvariantCulture, Clock, cancellationToken: new CancellationToken(true)));
             rows[1]["Units"] = "two";
-            Assert.Throws<ArgumentException>(() => form.CreateContinuousFormPreview("Listing", rows, CultureInfo.InvariantCulture, Clock));
+            Assert.Throws<ArgumentException>(() => form.CreateFormPreview(rows, CultureInfo.InvariantCulture, Clock));
             form.EditLayout(d => d.FormView(AccessFormView.Single));
             using var stream = new MemoryStream();
-            app.Save(stream);
+            schema.Save(stream);
             stream.Position = 0;
             using var reopened = AccessDocument.Load(stream);
             var single = reopened.Forms["Inventory"];
             Assert.Equal(AccessFormView.Single, single.DefaultView);
-            Assert.Throws<InvalidOperationException>(() => single.CreateContinuousFormPreview("Listing", rows, CultureInfo.InvariantCulture, Clock));
-            Assert.Equal(36.05, single.CreateFormPreview("Listing", rows[0], CultureInfo.InvariantCulture, Clock).Height);
-            single.SetSectionHeight(AccessSection.Detail, 900);
-            single.SetWidth(2500);
-            Assert.Equal(45, single.CreateFormPreview("Listing", rows[0], CultureInfo.InvariantCulture, Clock).Height);
+            Assert.Throws<ArgumentException>(() => single.CreateFormPreview(rows, CultureInfo.InvariantCulture, Clock));
+            Assert.Equal(36.05, single.CreateFormPreview(rows[0], CultureInfo.InvariantCulture, Clock).Height);
+            single.Sections[AccessSection.Detail].Height = Twips(900);
+            single.Width = Twips(2500);
+            Assert.Equal(45, single.CreateFormPreview(rows[0], CultureInfo.InvariantCulture, Clock).Height);
             single.EditLayout(d => d.FormView(AccessFormView.Continuous));
             Assert.Equal(AccessFormView.Continuous, single.DefaultView);
-            Assert.Throws<ArgumentException>(() => app.Reports.Add("Invalid", design.FormView(AccessFormView.Single)));
+            Assert.Throws<ArgumentException>(() => schema.Reports.Add("Invalid", design.FormView(AccessFormView.Single)));
         }
 
         [Theory]
@@ -619,16 +596,15 @@ namespace OfficeIMO.Access.Tests {
             var flag = items.Columns.Add("InStock", AccessDataType.Boolean);
             items.Columns.Add("Quantity", AccessDataType.Int32);
             schema.Queries.Add("Inventory", new AccessSelect(flag));
-            using var app = schema.BuildApplication();
-            var fields = app.Tables["Items"].Columns;
+            var fields = schema.Tables["Items"].Columns;
             var layout = new AccessDesign("Items", 2400, 900);
             Assert.Throws<ArgumentException>(() => layout.CheckBox("Available", fields["Quantity"], 120, 60, 300, 300));
             layout.CheckBox("Available", fields["InStock"], 120, 60, 300, 300);
-            var form = app.Forms.Add("Stock", layout);
-            form.SetControlBounds("Available", 180, 90, 360, 360);
-            app.Reports.Add("Listing", layout.Bind(app.Queries["Inventory"]));
+            var form = schema.Forms.Add("Stock", layout);
+            form.Controls["Available"].Bounds = Bounds(180, 90, 360, 360);
+            schema.Reports.Add("Listing", layout.Bind(schema.Queries["Inventory"]));
             using var stream = new MemoryStream();
-            app.Save(stream);
+            schema.Save(stream);
             stream.Position = 0;
             using var loaded = AccessDocument.Load(stream);
             var preview = loaded.Forms["Stock"];
@@ -636,8 +612,8 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(AccessDataType.Boolean, plan.RequiredFields["InStock"]);
             var row = new AccessRowValues { ["InStock"] = true };
             XDocument Draw() => XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(
-                preview.CreateFormPreview("Items", row, CultureInfo.InvariantCulture, Clock)));
-            object? Read() => Assert.Single(plan.Evaluate("Inventory", new[] { row }, CultureInfo.InvariantCulture, Clock)).Values["Available"];
+                preview.CreateFormPreview(row, CultureInfo.InvariantCulture, Clock)));
+            object? Read() => Assert.Single(plan.Evaluate(new[] { row }, CultureInfo.InvariantCulture, Clock)).Values["Available"];
             XNamespace ns = "http://www.w3.org/2000/svg";
             var selected = Draw();
             Assert.True(Assert.IsType<bool>(Read()));
@@ -657,9 +633,9 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<NotSupportedException>(() => preview.EditLayout(d => d.RemoveControl("Available")));
             preview.EditLayout(d => d.Label("Title", "In stock", 600, 90, 1500, 360));
             var check = preview.Definition!.Children.Single().Children.Single(c => c.Name == "Available");
-            Assert.Equal(180, check.Left);
-            Assert.Equal("Halt", check.EventBindings.Single(b => b.Name == "AfterUpdate").Expression);
-            Assert.Equal("Halt", check.EventBindings.Single(b => b.Name == "Click").Expression);
+            Assert.Equal(180, check.LeftTwips);
+            Assert.Equal("Halt", check.EventBindings.Single(b => b.Kind == AccessEventKind.AfterUpdate).Expression);
+            Assert.Equal("Halt", check.EventBindings.Single(b => b.Kind == AccessEventKind.Click).Expression);
             row["InStock"] = true;
             Assert.Throws<NotSupportedException>(() => Draw());
         }
@@ -673,20 +649,19 @@ namespace OfficeIMO.Access.Tests {
             items.Columns.Add("Item", AccessDataType.ShortText);
             items.Columns.Add("Units", AccessDataType.Int32);
             items.AppendRow(new AccessRowValues { ["Item"] = "Stored", ["Units"] = 77 });
-            using var application = schema.BuildApplication();
-            application.Forms.Add("Stock", new AccessDesign("Items", 7200, 1440)
+            schema.Forms.Add("Stock", new AccessDesign("Items", 7200, 1440)
                 .Label("Title", "Item", 120, 60, 1200, 400)
-                .TextBox("Product", application.Tables["Items"].Columns["Item"], 1500, 60, 3200, 400)
+                .TextBox("Product", schema.Tables["Items"].Columns["Item"], 1500, 60, 3200, 400)
                 .CalculatedTextBox("DoubleUnits", AccessExpression.Parse("=[Units]*2"), 4800, 60, 1800, 400)
                 .Button("Done", "Done", 5400, 840, 1800, 600));
             using var stream = new MemoryStream();
-            application.Save(stream);
+            schema.Save(stream);
             stream.Position = 0;
             using var loaded = AccessDocument.Load(stream);
             var form = loaded.Forms["Stock"];
             var row = new AccessRowValues { ["Item"] = "Łódź & <papier>", ["units"] = 12 };
             Assert.True(loaded.Capabilities.Single(c => c.Operation == "form.preview").IsSupported);
-            var drawing = form.CreateFormPreview("items", row, CultureInfo.InvariantCulture, Clock);
+            var drawing = form.CreateFormPreview(row, CultureInfo.InvariantCulture, Clock);
             Assert.Equal(360, drawing.Width);
             Assert.Equal(72, drawing.Height);
             var clips = drawing.Elements.OfType<OfficeDrawingGroup>().ToArray();
@@ -699,12 +674,11 @@ namespace OfficeIMO.Access.Tests {
             var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing));
             XNamespace ns = "http://www.w3.org/2000/svg";
             Assert.Equal(new[] { "Item", "Łódź & <papier>", "24", "Done" }, svg.Descendants(ns + "text").Select(t => t.Value));
-            Assert.Equal(3, form.CreateFormPreview("Items", row, CultureInfo.InvariantCulture, Clock)
+            Assert.Equal(3, form.CreateFormPreview(row, CultureInfo.InvariantCulture, Clock)
                 .Elements.OfType<OfficeDrawingGroup>().Count());
-            Assert.Throws<InvalidOperationException>(() => form.CreateFormPreview());
-            Assert.Throws<ArgumentException>(() => form.CreateFormPreview("Other", row, CultureInfo.InvariantCulture, Clock));
+            Assert.Throws<ArgumentNullException>(() => form.CreateFormPreview());
             row.Remove("Units");
-            Assert.Throws<KeyNotFoundException>(() => form.CreateFormPreview("Items", row, CultureInfo.InvariantCulture, Clock));
+            Assert.Throws<KeyNotFoundException>(() => form.CreateFormPreview(row, CultureInfo.InvariantCulture, Clock));
             Assert.False(loaded.IsModified);
         }
 
@@ -712,32 +686,28 @@ namespace OfficeIMO.Access.Tests {
         public void ContinuousPreviewAppliesControlAndTextLimitsAcrossTheWholeDrawing() {
             using var schema = AccessDocument.Create();
             schema.Tables.Add("Items").Columns.Add("Item", AccessDataType.ShortText, 255);
-            using var app = schema.BuildApplication();
             var design = new AccessDesign("Items", 2400, 4800);
             for (int i = 0; i < 11; i++)
-                design.TextBox("Text" + i, app.Tables["Items"].Columns["Item"], 120, i * 400, 1800, 360);
-            var form = app.Forms.Add("Inventory", design);
+                design.TextBox("Text" + i, schema.Tables["Items"].Columns["Item"], 120, i * 400, 1800, 360);
+            var form = schema.Forms.Add("Inventory", design);
             var row = new AccessRowValues { ["Item"] = new string('A', 255) };
-            Assert.Throws<ArgumentOutOfRangeException>(() => form.CreateContinuousFormPreview("Items",
-                Enumerable.Repeat(row, 910).ToArray(), CultureInfo.InvariantCulture, Clock));
-            Assert.Throws<InvalidOperationException>(() => form.CreateContinuousFormPreview("Items",
-                Enumerable.Repeat(row, 357).ToArray(), CultureInfo.InvariantCulture, Clock));
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.CreateFormPreview(Enumerable.Repeat(row, 910).ToArray(), CultureInfo.InvariantCulture, Clock));
+            Assert.Throws<InvalidOperationException>(() => form.CreateFormPreview(Enumerable.Repeat(row, 357).ToArray(), CultureInfo.InvariantCulture, Clock));
         }
 
         [Fact]
         public void UnboundPreviewRequiresAnInertFormAndHonorsCancellation() {
             using var schema = AccessDocument.Create();
             schema.Tables.Add("Items").Columns.Add("Units", AccessDataType.Int32);
-            using var app = schema.BuildApplication();
             var design = new AccessDesign("Menu").Button("CloseMenu", "Close", 0, 0, 1500, 400);
-            var form = app.Forms.Add("Menu", design);
+            var form = schema.Forms.Add("Menu", design);
             Assert.Contains("Close", OfficeDrawingSvgExporter.ToSvg(form.CreateFormPreview()));
             Assert.Throws<OperationCanceledException>(() => form.CreateFormPreview(cancellationToken: new CancellationToken(true)));
-            var report = app.Reports.Add("Summary", new AccessDesign("Items"));
+            var report = schema.Reports.Add("Summary", new AccessDesign("Items"));
             Assert.Throws<InvalidOperationException>(() => report.CreateFormPreview());
-            app.Macros.Add("Halt", AccessMacroAction.StopMacro);
+            schema.Macros.Add("Halt", AccessMacroAction.StopMacro);
             form.SetEventBinding(AccessEventKind.Click, "Halt", "CloseMenu");
-            Assert.False(app.Capabilities.Single(c => c.Operation == "form.preview").IsSupported);
+            Assert.False(schema.Capabilities.Single(c => c.Operation == "form.preview").IsSupported);
             Assert.Throws<NotSupportedException>(() => form.CreateFormPreview());
         }
     }

@@ -9,7 +9,7 @@ public sealed class IWorkPagesImage : IWorkPagesBodyBlock {
         Geometry = new IWorkGeometry(0, 0, width, height, 0);
     }
 
-    /// <summary>Gets the zero-offset frame in points. The complete image fills this frame without a crop or mask.</summary>
+    /// <summary>Gets the zero-offset frame. The complete image fills this frame without a crop or mask.</summary>
     public IWorkGeometry Geometry { get; }
     /// <summary>Gets the validated pixel width.</summary>
     public int PixelWidth => Data.PixelWidth;

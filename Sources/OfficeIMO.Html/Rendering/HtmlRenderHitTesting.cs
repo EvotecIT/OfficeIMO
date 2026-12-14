@@ -15,11 +15,11 @@ public enum HtmlRenderHitTestAccuracy {
 [PowerForge.Fluent.Fluent]
 public sealed class HtmlRenderHitTestOptions {
     /// <summary>Default maximum matches returned by one query.</summary>
-    public const int DefaultMaximumResults = 32;
+    public static int DefaultMaximumResults => 32;
     /// <summary>Default maximum scene nodes visited by one query.</summary>
-    public const int DefaultMaximumVisitedVisuals = 100_000;
+    public static int DefaultMaximumVisitedVisuals => 100_000;
     /// <summary>Default maximum flattened clip-path line segments evaluated by one query.</summary>
-    public const int DefaultMaximumPathSegments = 100_000;
+    public static int DefaultMaximumPathSegments => 100_000;
 
     /// <summary>Maximum topmost-first matches returned.</summary>
     public int MaximumResults { get; set; } = DefaultMaximumResults;

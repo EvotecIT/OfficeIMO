@@ -127,7 +127,7 @@ internal static class MimeSmimeExtractor {
         out ExtractedSmimePayload? payload) {
         payload = null;
         var headers = new List<EmailHeader>();
-        EmailReaderOptions options = EmailReaderOptions.Default;
+        EmailLoadOptions options = EmailLoadOptions.Default;
         int bodyOffset = MimeHeaderParser.Parse(
             source,
             0,
@@ -190,7 +190,7 @@ internal static class MimeSmimeExtractor {
     internal static byte[] DecodePart(
         ArraySegment<byte> part,
         byte[] source,
-        EmailReaderOptions options,
+        EmailLoadOptions options,
         IList<EmailDiagnostic> diagnostics,
         string location,
         long maximumBytes) {

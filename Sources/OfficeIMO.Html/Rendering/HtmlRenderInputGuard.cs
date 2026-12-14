@@ -9,14 +9,14 @@ internal static class HtmlRenderInputGuard {
         if (liveCharacters == 0) return;
         long characters = liveCharacters + (sourceCharacters ?? (document.DocumentElement?.OuterHtml.Length ?? 0));
         if (characters > options.MaxInputCharacters)
-            throw new HtmlDomLimitException(HtmlRenderDiagnosticCodes.InputCharacterLimitExceeded,
+            throw HtmlDomLimit.Exceeded(HtmlRenderDiagnosticCodes.InputCharacterLimitExceeded,
                 "HTML source and retained form values exceeded the configured render limit.",
                 nameof(HtmlRenderOptions.MaxInputCharacters), characters, options.MaxInputCharacters);
     }
 
     internal static void ValidateSource(string html, HtmlRenderOptions options) {
         if (html.Length <= options.MaxInputCharacters) return;
-        throw new HtmlDomLimitException(
+        throw HtmlDomLimit.Exceeded(
             HtmlRenderDiagnosticCodes.InputCharacterLimitExceeded,
             "HTML source length exceeded the configured render limit.",
             nameof(HtmlRenderOptions.MaxInputCharacters),

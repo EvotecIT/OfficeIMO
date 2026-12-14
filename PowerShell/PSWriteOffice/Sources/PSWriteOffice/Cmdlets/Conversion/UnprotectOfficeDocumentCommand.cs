@@ -150,8 +150,7 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
         var engine = (EngineIntrinsics)SessionState.PSVariable.GetValue("ExecutionContext");
         foreach (var input in Options ?? Array.Empty<object>()) {
             var value = OfficeArgumentValue.Unwrap(input);
-            if (value is Models.Pdf.PdfReadOptions shell) read = shell.Snapshot().LoadOptions;
-            else if (value is PdfLoadOptions typed) read = typed.Clone();
+            if (value is PdfLoadOptions typed) read = typed.Clone();
             else if (value is System.Collections.IDictionary properties) read = (PdfLoadOptions)new OfficeOptionsTransformationAttribute(typeof(PdfLoadOptions)).ApplyTo(engine, read, properties);
             else throw new PSArgumentException("PDF unprotection accepts native bounded read options.");
         }

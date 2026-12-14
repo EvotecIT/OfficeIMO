@@ -11,7 +11,7 @@ Creates an archive from files and folders.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Compress-OfficeArchive [-Path] <string[]> [-DestinationPath] <string> [-Format <ArchiveFormat>] [-CabCompression <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-PreserveFileTimes] [-PreserveUnixPermissions] [-StoreSymbolicLinks] [-VolumeSize <long>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Compress-OfficeArchive [-Path] <string[]> [-OutputPath] <string> [-Format <ArchiveFormat>] [-CabCompression <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-PreserveFileTimes] [-PreserveUnixPermissions] [-StoreSymbolicLinks] [-VolumeSize <long>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -24,38 +24,38 @@ and an existing destination is never replaced.
 
 ### EXAMPLE 1
 ```powershell
-Compress-OfficeArchive -Path ./reports, ./summary.xlsx -DestinationPath ./reports.tar.gz
+Compress-OfficeArchive -Path ./reports, ./summary.xlsx -OutputPath ./reports.tar.gz
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Compress-OfficeArchive -Path ./reports -DestinationPath ./reports.cab -CabCompression Lzx
+Compress-OfficeArchive -Path ./reports -OutputPath ./reports.cab -CabCompression Lzx
             Expand-OfficeArchive -LiteralPath ./reports.cab -Destination ./restored
 ```
 
 
 ### EXAMPLE 3
 ```powershell
-Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.zip -VolumeSize 100MB
+Compress-OfficeArchive -Path ./publish -OutputPath ./publish.zip -VolumeSize 100MB
 ```
 
 
 ### EXAMPLE 4
 ```powershell
-Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.tar.gz -PreserveUnixPermissions -StoreSymbolicLinks
+Compress-OfficeArchive -Path ./publish -OutputPath ./publish.tar.gz -PreserveUnixPermissions -StoreSymbolicLinks
 ```
 
 
 ### EXAMPLE 5
 ```powershell
-Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest
+Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -OutputPath ./logs.7z -CompressionLevel Smallest
 ```
 
 
 ### EXAMPLE 6
 ```powershell
-Compress-OfficeArchive -Path ./data -DestinationPath ./data.tar.zst -PartSize 16MB -ThrottleLimit 8
+Compress-OfficeArchive -Path ./data -OutputPath ./data.tar.zst -PartSize 16MB -ThrottleLimit 8
 ```
 
 
@@ -93,22 +93,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -DestinationPath
-The archive to create. It must not exist.
-
-```yaml
-Type: String
-Parameter Sets: __AllParameterSets
-Aliases: None
-Possible values:
-
-Required: True
-Position: 1
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Format
 The archive format, such as Zip, TarGZip or SevenZip. Defaults to the one the destination's extension names.
 
@@ -120,6 +104,22 @@ Possible values:
 
 Required: False
 Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -OutputPath
+The archive to create. It must not exist.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: True
+Position: 1
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

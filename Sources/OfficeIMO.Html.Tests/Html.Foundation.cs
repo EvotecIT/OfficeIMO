@@ -222,12 +222,12 @@ public sealed class HtmlFoundationTests {
     [Fact]
     public void ParserRejectsConfiguredLimitsAndCancellation() {
         var parser = AngleSharpHtmlParser.Instance;
-        Assert.Throws<HtmlParseLimitException>(() => parser.ParseDocument("12345", new HtmlParseOptions { MaxInputCharacters = 4 }));
-        Assert.Throws<HtmlParseLimitException>(() => parser.ParseDocument("<template><p>A</p><p>B</p></template>", new HtmlParseOptions { MaxNodes = 5 }));
-        Assert.Throws<HtmlParseLimitException>(() => parser.ParseDocument("<div><div><div>x</div></div></div>", new HtmlParseOptions { MaxDepth = 3 }));
+        Assert.Throws<HtmlLimitExceededException>(() => parser.ParseDocument("12345", new HtmlParseOptions { MaxInputCharacters = 4 }));
+        Assert.Throws<HtmlLimitExceededException>(() => parser.ParseDocument("<template><p>A</p><p>B</p></template>", new HtmlParseOptions { MaxNodes = 5 }));
+        Assert.Throws<HtmlLimitExceededException>(() => parser.ParseDocument("<div><div><div>x</div></div></div>", new HtmlParseOptions { MaxDepth = 3 }));
         Assert.Throws<OperationCanceledException>(() => parser.ParseDocument("<p>x</p>", new HtmlParseOptions(), new CancellationToken(true)));
         var options = new HtmlConversionDocumentOptions { Limits = new HtmlConversionLimits { MaxHtmlNodes = 5 } };
-        Assert.Throws<HtmlDomLimitException>(() => HtmlConversionDocument.FromDocument(Parse("<template><p>A</p><p>B</p></template>"), options));
+        Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.FromDocument(Parse("<template><p>A</p><p>B</p></template>"), options));
     }
 
     [Fact]
@@ -303,7 +303,7 @@ public sealed class HtmlFoundationTests {
             }
             foreach (ConstructorInfo constructor in type.GetConstructors()) foreach (ParameterInfo parameter in constructor.GetParameters()) AssertOwnedSignature(parameter.ParameterType, type.FullName);
         }
-        Assert.DoesNotContain(typeof(HtmlDocument).Assembly.GetReferencedAssemblies(), name => name.Name!.StartsWith("AngleSharp", StringComparison.Ordinal) || name.Name == "OfficeIMO.Core");
+        Assert.DoesNotContain(typeof(HtmlDocument).Assembly.GetReferencedAssemblies(), name => name.Name!.StartsWith("AngleSharp", StringComparison.Ordinal));
     }
 
     private static void AssertOwnedSignature(Type type, string? member = null) {

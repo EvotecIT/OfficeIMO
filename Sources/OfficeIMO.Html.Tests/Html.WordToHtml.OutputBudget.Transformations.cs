@@ -15,16 +15,16 @@ namespace OfficeIMO.Tests {
             document.AddParagraph().Edit(xml => xml.Append(
                 new M.OfficeMath(new M.Run(new M.Text(equationText)))));
             string expected = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }
             }).RequireValue();
 
             HtmlTextConversionResult bounded = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = expected.Length
             });
-            HtmlConversionLimitException exceeded = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exceeded = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = expected.Length - 1
                 }));
 
@@ -34,10 +34,10 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("&quot;", projectedMathMl, StringComparison.Ordinal);
             Assert.DoesNotContain("&apos;", projectedMathMl, StringComparison.Ordinal);
             Assert.Equal("word-html-output-limit-exceeded", exceeded.Code);
-            Assert.Equal("EquationMathMl", exceeded.LimitSource);
+            Assert.Equal("MaxOutputCharacters", exceeded.LimitName);
             Assert.Equal(expected.Length - 1L, exceeded.Limit);
             Assert.True(exceeded.Actual > exceeded.Limit);
-            Assert.Equal($"Actual={exceeded.Actual}; Limit={exceeded.Limit}", exceeded.Detail);
+            Assert.Equal($"Actual={exceeded.Actual}; Limit={exceeded.Limit}; Source=EquationMathMl", exceeded.Detail);
         }
 
         [Fact]
@@ -49,14 +49,14 @@ namespace OfficeIMO.Tests {
             }
             document.AddParagraph().Edit(xml => xml.Append(run));
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    IncludeDefaultCss = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = 4096
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Contains("document.xml", exception.LimitSource, StringComparison.Ordinal);
+            Assert.Contains("document.xml", exception.Detail, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -64,11 +64,11 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph().AddStructuredDocumentTag(new string('"', 2048));
             string expected = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }
             }).RequireValue();
 
             HtmlTextConversionResult bounded = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = expected.Length
             });
 
@@ -83,12 +83,12 @@ namespace OfficeIMO.Tests {
                 new RunProperties(new RunFonts { Ascii = new string('F', 2048) }),
                 new Text("Visible content"))));
             string expected = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 IncludeFontStyles = true
             }).RequireValue();
 
             HtmlTextConversionResult bounded = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 IncludeFontStyles = true,
                 MaxOutputCharacters = expected.Length
             });
@@ -107,17 +107,19 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph().AddImage(stream,"compact.svg",width:null,height:null);
             }
             string expected = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDefaultCss = false
+                IncludeDrawingReviewMetadata = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }
             }).RequireValue();
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                    IncludeDefaultCss = false,
+                IncludeDrawingReviewMetadata = false,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     MaxOutputCharacters = expected.Length - 1
                 }));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Equal("InlineSvg:serialized", exception.LimitSource);
+            Assert.EndsWith("; Source=InlineSvg:serialized", exception.Detail, StringComparison.Ordinal);
             Assert.True(exception.Actual > exception.Limit);
         }
     }

@@ -37,7 +37,7 @@ public partial class Html {
         const string html = "<div role='table'><div role='row'><div role='cell'>A</div><div role='cell'>B</div></div>" +
             "<div role='row'><div role='cell'>C</div><div role='cell'>D</div></div></div>";
 
-        var exception = Assert.Throws<HtmlConversionLimitException>(() =>
+        var exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { MaxTableCells = 3 }));
 
         Assert.Equal("table-size-limit-exceeded", exception.Code);
@@ -101,7 +101,7 @@ public partial class Html {
         const string html = "<div role='table'><div role='row'><div role='cell'></div></div></div>";
 
         using WordDocument document = HtmlConversionDocument.Parse(html)
-            .ToWord(new HtmlWordExportOptions { MaxHtmlDepth = 5 });
+            .ToWord(new HtmlWordExportOptions { Limits = { MaxHtmlDepth = 5 } });
 
         Assert.Single(document.Tables);
     }

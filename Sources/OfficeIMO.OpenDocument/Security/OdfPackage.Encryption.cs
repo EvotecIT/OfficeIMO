@@ -10,8 +10,8 @@ internal sealed partial class OdfPackage {
             .ToList();
         if (encryptedFileEntries.Count == 0) return;
         if (string.IsNullOrEmpty(options.Password)) {
-            throw new OdfEncryptedPackageException("This OpenDocument package is encrypted; supply OdfLoadOptions.Password to open it.",
-                OdfEncryptionFailureReason.PasswordRequired);
+            throw new OfficePasswordException(OfficeLimitOwners.OpenDocument, OfficePasswordFailureReason.Required,
+                "The document is encrypted. Set OdfLoadOptions.Password to open it.");
         }
 
         string[] encryptedPathList = encryptedFileEntries.Select(element =>
@@ -41,26 +41,26 @@ internal sealed partial class OdfPackage {
                 }
                 totalKdfIterations = checked(totalKdfIterations + iterationCount);
                 if (totalKdfIterations > options.MaxTotalKdfIterations) {
-                    throw new OdfEncryptedPackageException(
-                        $"Encrypted ODF package exceeds MaxTotalKdfIterations ({options.MaxTotalKdfIterations}).",
-                        OdfEncryptionFailureReason.ResourceLimitExceeded, path);
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, nameof(OdfLoadOptions.MaxTotalKdfIterations),
+                        options.MaxTotalKdfIterations, totalKdfIterations,
+                        $"Encrypted ODF package exceeds MaxTotalKdfIterations ({options.MaxTotalKdfIterations}).", detail: path);
                 }
                 long originalSize = ReadLongAttribute(fileEntry, "size", path);
                 if (originalSize > options.MaxEntryUncompressedBytes) {
-                    throw new OdfEncryptedPackageException(
-                        $"Decrypted ODF entry '{path}' exceeds MaxEntryUncompressedBytes ({options.MaxEntryUncompressedBytes}).",
-                        OdfEncryptionFailureReason.ResourceLimitExceeded, path);
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, nameof(OdfLoadOptions.MaxEntryUncompressedBytes),
+                        options.MaxEntryUncompressedBytes, originalSize,
+                        $"Decrypted ODF entry '{path}' exceeds MaxEntryUncompressedBytes ({options.MaxEntryUncompressedBytes}).", detail: path);
                 }
                 finalUncompressedBytes = checked(finalUncompressedBytes + originalSize);
                 if (finalUncompressedBytes > options.MaxTotalUncompressedBytes) {
-                    throw new OdfEncryptedPackageException(
-                        $"Decrypted ODF package exceeds MaxTotalUncompressedBytes ({options.MaxTotalUncompressedBytes}).",
-                        OdfEncryptionFailureReason.ResourceLimitExceeded, path);
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, nameof(OdfLoadOptions.MaxTotalUncompressedBytes),
+                        options.MaxTotalUncompressedBytes, finalUncompressedBytes,
+                        $"Decrypted ODF package exceeds MaxTotalUncompressedBytes ({options.MaxTotalUncompressedBytes}).", detail: path);
                 }
             }
         } catch (OverflowException ex) {
-            throw new OdfEncryptedPackageException("Decrypted ODF package size metadata exceeds supported limits.",
-                OdfEncryptionFailureReason.ResourceLimitExceeded, null, ex);
+            throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, nameof(OdfLoadOptions.MaxTotalUncompressedBytes),
+                options.MaxTotalUncompressedBytes, null, "Decrypted ODF package size metadata exceeds supported limits.", ex);
         }
 
         // Keep complete declared-size/KDF preflight above. Deferred binary reads cannot retain
@@ -76,7 +76,7 @@ internal sealed partial class OdfPackage {
         try {
             startKey = OdfPasswordEncryption.CreateStartKey(options.Password!);
         } catch (ArgumentException ex) {
-            throw new OdfEncryptedPackageException(ex.Message, OdfEncryptionFailureReason.PasswordRequired, null, ex);
+            throw new OfficePasswordException(OfficeLimitOwners.OpenDocument, OfficePasswordFailureReason.Incorrect, ex.Message, ex);
         }
 
         try {
@@ -259,7 +259,6 @@ internal sealed partial class OdfPackage {
         return result;
     }
 
-    private static OdfEncryptedPackageException InvalidMetadata(string message, string? entryPath,
-        Exception? innerException = null) => new OdfEncryptedPackageException(message,
-        OdfEncryptionFailureReason.InvalidEncryptedPackage, entryPath, innerException);
+    private static OfficeInvalidFileException InvalidMetadata(string message, string? entryPath,
+        Exception? innerException = null) => new(OfficeLimitOwners.OpenDocument, message, innerException, item: entryPath);
 }

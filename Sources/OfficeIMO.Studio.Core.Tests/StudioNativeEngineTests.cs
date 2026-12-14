@@ -479,8 +479,8 @@ public sealed class StudioNativeEngineTests : IDisposable {
 
         await document.SaveProtectedCopyAsync(new StudioNativeProtectionRequest(locked, "open sesame", "owner", null), default);
 
-        await Assert.ThrowsAsync<PdfPasswordRequiredException>(() => StudioNativeDocument.OpenAsync(locked, null, default));
-        await Assert.ThrowsAsync<PdfInvalidPasswordException>(() => StudioNativeDocument.OpenAsync(locked, "wrong", default));
+        Assert.Equal(OfficePasswordFailureReason.Required, (await Assert.ThrowsAsync<OfficePasswordException>(() => StudioNativeDocument.OpenAsync(locked, null, default))).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, (await Assert.ThrowsAsync<OfficePasswordException>(() => StudioNativeDocument.OpenAsync(locked, "wrong", default))).Reason);
         using StudioNativeDocument opened = await StudioNativeDocument.OpenAsync(locked, "open sesame", default);
         Assert.True((await opened.GetInfoAsync(default)).IsEncrypted);
 
@@ -1165,8 +1165,8 @@ public sealed class StudioNativeEngineTests : IDisposable {
 
     [Fact]
     public void Password_errors_ask_the_host_to_prompt() {
-        Assert.Equal(StudioNativeAbi.PasswordRequired, StudioNativeAbi.StatusOf(new PdfPasswordRequiredException("Password required.")));
-        Assert.Equal(StudioNativeAbi.InvalidPassword, StudioNativeAbi.StatusOf(new PdfInvalidPasswordException("Wrong password.")));
+        Assert.Equal(StudioNativeAbi.PasswordRequired, StudioNativeAbi.StatusOf(new OfficePasswordException(OfficeLimitOwners.Pdf, OfficePasswordFailureReason.Required, "Password required.")));
+        Assert.Equal(StudioNativeAbi.InvalidPassword, StudioNativeAbi.StatusOf(new OfficePasswordException(OfficeLimitOwners.Pdf, OfficePasswordFailureReason.Incorrect, "Wrong password.")));
         Assert.Equal(StudioNativeAbi.Unsupported, StudioNativeAbi.StatusOf(new PdfUnsupportedEncryptionException("Unsupported encryption.")));
     }
 }

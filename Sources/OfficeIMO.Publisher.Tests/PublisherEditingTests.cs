@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 using OfficeIMO.Pdf;
 using OfficeIMO.Publisher.Internal;
 using OfficeIMO.Publisher.Pdf;
@@ -170,7 +171,7 @@ public sealed class PublisherEditingTests {
     [Fact]
     public void Edited_labels_count_toward_the_publication_character_limit() {
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/Newsletter/native-newsletter.pub"),
-            new PublisherLoadOptions { Limits = new OfficeLegacyImportLimits { MaxTextCharacters = 12000 } });
+            new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxTextCharacters = 12000 } });
         Assert.True(document.TextStories.Count >= 2);
         uint[] ids = document.TextStories.Take(2).Select(story => story.Id).ToArray();
         // Unplaced labels still belong to the publication's retained content;
@@ -189,11 +190,11 @@ public sealed class PublisherEditingTests {
     [Fact]
     public void Projection_budget_failure_from_labels_leaves_previous_state_usable() {
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/Text/native-text.pub"),
-            new PublisherLoadOptions { Limits = new OfficeLegacyImportLimits { MaxTextCharacters = 200 } });
+            new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxTextCharacters = 200 } });
         var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun(new string('x', 100), 1, OfficeColor.Black), 0);
         var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Body", 12, OfficeColor.Black) }, label);
         var stories = document.TextStories; var pages = document.Pages; string svg = document.ToSvg();
-        Assert.Throws<InvalidDataException>(() => document.ReplaceStoryParagraphs(stories[0].Id, new[] { paragraph }));
+        PublisherLimitAssert.Throws("MaxTextCharacters", () => document.ReplaceStoryParagraphs(stories[0].Id, new[] { paragraph }));
         Assert.Same(stories, document.TextStories); Assert.Same(pages, document.Pages);
         Assert.Equal(svg, document.ToSvg());
     }

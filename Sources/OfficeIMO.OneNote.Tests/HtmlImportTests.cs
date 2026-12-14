@@ -76,9 +76,9 @@ public sealed class HtmlImportTests {
         Assert.True(result.Succeeded);
         OneNoteTextRun[] runs = result.Value.Pages.SelectMany(page => page.Outlines).SelectMany(outline => outline.Children)
             .OfType<OneNoteParagraph>().SelectMany(paragraph => paragraph.Runs).ToArray();
-        Assert.Equal(144D, Assert.Single(runs, run => run.Text == "big").Style.FontSize);
-        Assert.Equal(6D, Assert.Single(runs, run => run.Text == "small").Style.FontSize);
-        double? huge = Assert.Single(runs, run => run.Text == "huge").Style.FontSize;
+        Assert.Equal(144D, Assert.Single(runs, run => run.Text == "big").Style.FontSizePoints);
+        Assert.Equal(6D, Assert.Single(runs, run => run.Text == "small").Style.FontSizePoints);
+        double? huge = Assert.Single(runs, run => run.Text == "huge").Style.FontSizePoints;
         Assert.True(huge is null or (>= 6D and <= 144D), $"font size {huge}");
         Assert.NotEmpty(result.Value.ToBytes());
     }

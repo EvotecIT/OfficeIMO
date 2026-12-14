@@ -9,8 +9,8 @@ packages:
 cmdlets:
   - Open-OfficeEmail
   - Save-OfficeEmail
-  - New-OfficeEmailReaderOptions
-  - New-OfficeEmailWriterOptions
+  - New-OfficeEmailLoadOptions
+  - New-OfficeEmailSaveOptions
   - Convert-OfficeDocument
 commands:
   - officeimo convert
@@ -77,14 +77,14 @@ using OfficeIMO;
 using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("message.msg");
-var options = new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report };
+var options = new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report };
 EmailWriteResult converted = message.Save("message.eml", options);
-foreach (EmailDiagnostic diagnostic in converted.Diagnostics) {
+foreach (EmailDiagnostic diagnostic in converted.NativeDiagnostics) {
     Console.WriteLine(diagnostic.Message);
 }
 
 EmailDocument fromEml = EmailDocument.Load("message.eml");
-fromEml.Save("message.bin", EmailFileFormat.OutlookMsg);
+fromEml.Save("message.bin", new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
 ```
 
 The asynchronous methods use asynchronous file I/O and observe cancellation:
@@ -102,11 +102,11 @@ await message.SaveAsync("message.msg", cancellationToken: cancellation.Token);
 ### PowerShell
 
 ```powershell
-$options = New-OfficeEmailWriterOptions -AllowLoss
-$converted = Open-OfficeEmail -Path .\message.msg |
-    Save-OfficeEmail -Path .\message.eml -Options $options -PassThru
-$converted.Diagnostics
-Open-OfficeEmail -Path .\winmail.dat | Save-OfficeEmail -Path .\imported.msg -PassThru
+$options = New-OfficeEmailSaveOptions -AllowLoss
+Open-OfficeEmail -Path .\message.msg |
+    Save-OfficeEmail -Path .\message.eml -SaveOptions $options -ReportVariable report
+$report.Diagnostics
+Open-OfficeEmail -Path .\winmail.dat | Save-OfficeEmail -Path .\imported.msg
 ```
 
 Review the [conversion diagnostics](#check-what-a-conversion-would-lose) before accepting the loss of Outlook metadata or other fields.
@@ -152,10 +152,10 @@ using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("meeting.msg");
 
-var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 EmailWriteResult result = writer.Write(message, "meeting.eml", EmailFileFormat.Eml);
 
-foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
+foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 }
 ```
@@ -163,8 +163,8 @@ foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
 ### PowerShell
 
 ```powershell
-$options = New-OfficeEmailWriterOptions -AllowLoss
-Open-OfficeEmail -Path .\meeting.msg | Save-OfficeEmail -Path .\meeting.eml -Options $options -PassThru
+$options = New-OfficeEmailSaveOptions -AllowLoss
+Open-OfficeEmail -Path .\meeting.msg | Save-OfficeEmail -Path .\meeting.eml -SaveOptions $options -ReportVariable report
 ```
 
 ## Stream large attachments
@@ -176,7 +176,7 @@ Read into temporary files when attachment content should not stay in memory. Dis
 ```csharp
 using OfficeIMO.Email;
 
-var options = new EmailReaderOptions(
+var options = new EmailLoadOptions(
     maxInputBytes: 64L * 1024 * 1024,
     maxAttachmentBytes: 32L * 1024 * 1024);
 
@@ -197,7 +197,7 @@ Attachment names come from the message. Sanitize them before using them as file 
 ### PowerShell
 
 ```powershell
-$options = New-OfficeEmailReaderOptions -MaxInputBytes 64MB -MaxAttachmentBytes 32MB
+$options = New-OfficeEmailLoadOptions -MaxInputBytes 64MB -MaxAttachmentBytes 32MB
 $result = Open-OfficeEmail -Path .\large-message.msg -Options $options -AsResult
 $result.Diagnostics | Format-Table Severity, Code, Message
 ```

@@ -21,7 +21,7 @@ Returns saved notebook outputs in cell order without running any code.
 
 ### EXAMPLE 1
 ```powershell
-$notebook | Get-OfficeNotebookCell -Index 1 | Get-OfficeNotebookOutput -Index 0
+$notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput -Index 1
 ```
 
 
@@ -44,7 +44,7 @@ Accept wildcard characters: False
 ```
 
 ### -Index
-Zero-based saved output position. Omit to enumerate the available outputs.
+Saved output position, starting at 1. Omit to enumerate the available outputs.
 
 ```yaml
 Type: Int32

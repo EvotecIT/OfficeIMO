@@ -104,6 +104,7 @@ public sealed partial class PdfTextRun {
         internal string? LinkDestinationName;
         internal string? LinkContents;
         internal string? LayoutAnchor;
+        internal string? SourceText;
         internal PdfInlineElement? InlineElement;
         internal PdfInlineFormField? FormField;
         internal PdfEmbeddedFontFallbackCandidate? PlannedFontFallback;
@@ -249,6 +250,7 @@ public sealed partial class PdfTextRun {
         copy.FeatureSettings = FeatureSettings;
         copy.HorizontalOffset = HorizontalOffset;
         copy.TextDirection = TextDirection;
+        copy.SourceText = null;
         return copy;
     }
 

@@ -39,7 +39,8 @@ internal sealed class IWorkTableCatalogIndex {
             return result;
         }
         if (declaredEntries > budget.RemainingTableCatalogEntries) {
-            throw new InvalidDataException($"An iWork {catalogName} catalog exceeds the remaining table-catalog limit of {budget.RemainingTableCatalogEntries}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, nameof(IWorkLoadOptions.MaxTableCatalogEntries), source.Options.MaxTableCatalogEntries,
+                message: $"An iWork {catalogName} catalog exceeds the remaining table-catalog limit of {budget.RemainingTableCatalogEntries}.");
         }
         budget.AddTableCatalogEntries(declaredEntries);
         IWorkWireMessage message = source.Index.Message(list);

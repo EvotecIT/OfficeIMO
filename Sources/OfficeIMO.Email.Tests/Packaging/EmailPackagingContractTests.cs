@@ -48,8 +48,8 @@ public sealed class EmailPackagingContractTests {
 
     [Fact]
     public void ExistingOptionsConstructorSignaturesRemainAvailable() {
-        Assert.NotNull(typeof(EmailMailboxReaderOptions).GetConstructor(new[] {
-            typeof(EmailReaderOptions), typeof(MboxVariant), typeof(int)
+        Assert.NotNull(typeof(EmailMailboxLoadOptions).GetConstructor(new[] {
+            typeof(EmailLoadOptions), typeof(MboxVariant), typeof(int)
         }));
     }
 

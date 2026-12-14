@@ -23,7 +23,7 @@ OfficeIMO creates, edits, reads and converts Word, Excel, PowerPoint and PDF fil
 
 - **No Office, no COM, no native dependencies.** The engines are managed code that runs on Windows, macOS and Linux, in services, containers and build agents. Optional providers, such as Tesseract for OCR, are opt-in. The [package catalog](Docs/officeimo.package-catalog.md#dependencies) lists every third-party dependency.
 - **One library for old and new files.** Word, Excel and PowerPoint cover the Open XML formats and the documented subsets of `.doc`, `.xls`, `.xlsb` and `.ppt`, with compatibility reports for what a subset doesn't carry.
-- **Conversions say what they lost.** `OfficeConverter` and the `SaveAs` and `To` conversion methods return a report of what the target couldn't carry. You can inspect it, or set `FailOnLoss` to stop instead of writing a lossy file. The [route catalog](Docs/Compatibility/generated/conversion-routes.md) lists each route's result type and limits.
+- **Conversions say what they lost.** `OfficeConverter` and the `SaveAs` and `To` conversion methods return a report of what the target couldn't carry. You can inspect it, or set `LossPolicy = OfficeLossPolicy.Fail` to stop instead of writing a lossy file. The [route catalog](Docs/Compatibility/generated/conversion-routes.md) lists each route's result type and limits.
 - **Careful with untrusted input.** Readers bound bytes, package entries, ZIP expansion and decoded text before allocating, and flag hidden or prompt-like content before it reaches an AI pipeline. See the [content safety matrix](Docs/officeimo.content-safety-support-matrix.md).
 - **NativeAOT and WebAssembly.** CI publishes the core engines with NativeAOT on Linux and Windows, and the officeimo.com browser tools run them in WebAssembly.
 - **Measured, not claimed.** Performance figures come from repeatable workloads in [`Docs/performance`](Docs/performance) and the [published benchmarks](https://officeimo.com/benchmarks/), with the method next to each result.
@@ -43,6 +43,7 @@ A Word report, an Excel table with a chart and a PowerPoint deck from the same d
 
 <!-- powerforge:code source="Build/DocumentationExamples/QuickStart/Program.cs" region="QuickStart" -->
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Pdf;
@@ -57,7 +58,7 @@ using (var report = WordDocument.Create("Sales.docx")) {
     report.AddHeading("Quarterly sales", level: 1);
     report.AddParagraph("Revenue by region for the third quarter.");
     report.AddTable(sales);
-    report.AddChart(OfficeChartType.Column, sales, nameof(Sale.Region), nameof(Sale.Revenue));
+    report.AddChart(OfficeChartType.Column, OfficeChartData.From(sales, nameof(Sale.Region), nameof(Sale.Revenue)));
     report.Save();
     report.SaveAsPdf("Sales.pdf");
 }
@@ -65,8 +66,8 @@ using (var report = WordDocument.Create("Sales.docx")) {
 using (var book = ExcelDocument.Create("Sales.xlsx", new ExcelCreateOptions { Theme = OfficeTheme.Modern })) {
     ExcelSheet sheet = book.AddSheet("Sales");
     sheet.AddTable(sales, new OfficeTableOptions { Name = "Sales" });
-    sheet.AddChart(OfficeChartType.Column, sales, nameof(Sale.Region),
-        new ExcelChartOptions { Title = "Revenue by region", Row = 2, Column = 6 }, nameof(Sale.Revenue));
+    sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(sales, nameof(Sale.Region), nameof(Sale.Revenue)),
+        new ExcelChartOptions { Title = "Revenue by region", Row = 2, Column = 6 });
     book.Save();
     book.SaveAsPdf("Sales-workbook.pdf");
 }
@@ -75,10 +76,10 @@ using (var deck = PowerPointDocument.Create("Sales.pptx")) {
     deck.AddSlide().AddTitle("Quarterly sales");
     PowerPointSlide chartSlide = deck.AddSlide();
     chartSlide.AddTitle("Revenue by region");
-    chartSlide.AddChart(OfficeChartType.Column, sales, nameof(Sale.Region), new PowerPointChartOptions {
+    chartSlide.AddChart(OfficeChartType.Column, OfficeChartData.From(sales, nameof(Sale.Region), nameof(Sale.Revenue)), new PowerPointChartOptions {
         Left = OfficeLength.Centimeters(2.3), Top = OfficeLength.Centimeters(5.5),
         Width = OfficeLength.Centimeters(29), Height = OfficeLength.Centimeters(12)
-    }, nameof(Sale.Revenue));
+    });
     deck.Save();
     deck.SaveAsPdf("Sales-deck.pdf");
 }

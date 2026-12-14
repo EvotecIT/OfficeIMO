@@ -33,12 +33,13 @@ public sealed class IWorkKeynoteTextBox : IWorkKeynoteCreationDrawable {
     public string Text { get; }
     /// <summary>Gets the immutable character runs in text order.</summary>
     public IReadOnlyList<IWorkTextRunData> Runs { get; }
-    /// <summary>Gets the frame geometry in points.</summary>
+    /// <summary>Gets the frame geometry.</summary>
     public IWorkGeometry Geometry { get; }
     /// <summary>Gets the first run's font, also used as the paragraph default.</summary>
     public string FontName { get; }
+    internal float FontSizePoints { get; }
     /// <summary>Gets the first run's font size, also used as the paragraph default.</summary>
-    public float FontSizePoints { get; }
+    public OfficeLength FontSize => IWorkUnits.FromPoints(FontSizePoints);
     /// <summary>Gets the first run's opaque sRGB color, also used as the paragraph default.</summary>
     public IWorkColor Color { get; }
 

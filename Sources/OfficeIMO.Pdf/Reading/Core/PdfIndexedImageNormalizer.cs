@@ -357,7 +357,7 @@ internal static class PdfIndexedImageNormalizer {
             try {
                 lookupBytes = Truncate(Filters.StreamDecoder.DecodeRequired(lookupStream, objects, maxReadBytes), maxLookupBytes);
                 return lookupBytes.Length > 0;
-            } catch (PdfReadLimitException) {
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf) {
                 throw;
             } catch (InvalidDataException) {
                 return false;

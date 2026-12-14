@@ -55,12 +55,12 @@ public static partial class WordHtmlConverterExtensions {
                     limits: resolved.Limits,
                     preserveRegionsBeforeForcedPageBreaks: true,
                     preserveUnrenderedSourceImages: true);
-            } catch (HtmlDomLimitException exception) {
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
                 HtmlToWordConverter.ThrowLimitExceeded(
                     resolved,
-                    exception.Code,
+                    exception.Code!,
                     exception.Message,
-                    exception.LimitSource,
+                    exception.LimitName,
                     exception.Actual,
                     exception.Limit);
                 throw;
@@ -93,7 +93,7 @@ public static partial class WordHtmlConverterExtensions {
         HtmlConversionDocument document,
         HtmlWordExportOptions options) {
         if (options.StylesheetPaths.Any(path => !string.IsNullOrWhiteSpace(path))) return true;
-        if (!options.AllowDocumentStylesheetLinks) return false;
+        if (!options.IncludeDocumentStylesheetLinks) return false;
         AngleSharp.Html.Dom.IHtmlDocument source = document.CreateSourceDocumentForConversion();
         return source.QuerySelectorAll("link[rel~='stylesheet'][href]").Length > 0;
     }

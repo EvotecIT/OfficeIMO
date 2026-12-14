@@ -23,7 +23,7 @@ internal sealed record OfficeReportExportResult(string Format, int? PageCount, l
         ReportException report => $"{report.Code} ({report.Location}): {report.Message}",
         OfficeConversionException loss => "The export would change the report: " +
             string.Join(", ", loss.Report.Diagnostics.Select(diagnostic => diagnostic.Code).Distinct(StringComparer.Ordinal)),
-        InvalidDataException or NotSupportedException or ArgumentException or FileNotFoundException => error.Message,
+        InvalidDataException or NotSupportedException or ArgumentException or FileNotFoundException or OfficePasswordException => error.Message,
         _ => null
     };
 

@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
             Directory.CreateDirectory(tempDir);
 
             var options = new WordMarkdownExportOptions {
-                ImageExportMode = WordMarkdownImageExportMode.File,
+                ImageExportMode = OfficeImageExportMode.Files,
                 ImageDirectory = tempDir
             };
 
@@ -98,13 +98,13 @@ namespace OfficeIMO.Tests {
             paragraph.AddText(" and ");
             paragraph.AddText("important").Underline = OfficeIMO.Word.WordUnderlineStyle.Single;
 
-            MarkdownDocument markdown = doc.ToMarkdown(new WordMarkdownExportOptions { EnableUnderline = true });
+            MarkdownDocument markdown = doc.ToMarkdown(new WordMarkdownExportOptions { IncludeUnderline = true });
             var block = Assert.IsType<ParagraphBlock>(Assert.Single(markdown.Blocks));
 
             Assert.Contains(block.Inlines.Nodes, inline => inline is HtmlTagSequenceInline tag && tag.TagName == "sub");
             Assert.Contains(block.Inlines.Nodes, inline => inline is HtmlTagSequenceInline tag && tag.TagName == "u");
 
-            string renderedHtml = markdown.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            string renderedHtml = markdown.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("<sub>2</sub>", renderedHtml, StringComparison.Ordinal);
             Assert.Contains("<u>important</u>", renderedHtml, StringComparison.Ordinal);
         }
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Console.WriteLine(1);", code.Content);
             Assert.Empty(footnote.ParagraphBlocks);
 
-            string renderedHtml = markdown.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            string renderedHtml = markdown.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("<li id=\"fn:1\"><pre><code class=\"language-csharp\">Console.WriteLine(1);", renderedHtml, StringComparison.Ordinal);
             Assert.Contains("<a class=\"footnote-backref\"", renderedHtml, StringComparison.Ordinal);
         }
@@ -349,7 +349,7 @@ namespace OfficeIMO.Tests {
             item.AddText(" after");
 
             string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions {
-                UnsupportedContentMode = WordMarkdownUnsupportedContentMode.Placeholder
+                UnsupportedContent = OfficeUnsupportedContentMode.Keep
             }).ToMarkdown()));
 
             Assert.Contains("- Formula:", markdown, StringComparison.Ordinal);
@@ -663,7 +663,7 @@ namespace OfficeIMO.Tests {
             paragraph.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
 
             string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions {
-                UnsupportedContentMode = WordMarkdownUnsupportedContentMode.Placeholder
+                UnsupportedContent = OfficeUnsupportedContentMode.Keep
             }).ToMarkdown()));
 
             Assert.Contains("```math", markdown, StringComparison.Ordinal);
@@ -826,12 +826,11 @@ namespace OfficeIMO.Tests {
             doc.AddParagraph("Before");
             doc.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
             doc.AddParagraph("After");
-            var warnings = new List<string>();
 
-            string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions {
-                UnsupportedContentMode = WordMarkdownUnsupportedContentMode.Placeholder,
-                OnWarning = warnings.Add
-            }).ToMarkdown()));
+            string markdown = doc.ToMarkdown(new WordMarkdownExportOptions {
+                UnsupportedContent = OfficeUnsupportedContentMode.Keep
+            }, out OfficeConversionReport report).ToMarkdown();
+            string[] warnings = report.Diagnostics.Select(diagnostic => diagnostic.Message).ToArray();
 
             Assert.Contains("Before", markdown, StringComparison.Ordinal);
             Assert.Contains("Unsupported Word content: shape", markdown, StringComparison.Ordinal);
@@ -843,40 +842,28 @@ namespace OfficeIMO.Tests {
         public void WordToMarkdown_ReportsUnsupportedContentOmission() {
             using var document = WordDocument.Create();
             document.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
-            var options = new WordMarkdownExportOptions { UnsupportedContentMode = WordMarkdownUnsupportedContentMode.Placeholder };
+            var options = new WordMarkdownExportOptions { UnsupportedContent = OfficeUnsupportedContentMode.Keep };
             using var markdown = document.ToMarkdown(options, out OfficeConversionReport report);
             Assert.True(report.HasLoss);
             Assert.Contains(report.Diagnostics, diagnostic =>
                 diagnostic.Code == OfficeDiagnosticCodes.WordToMarkdownWarning &&
                 diagnostic.LossKind == OfficeConversionLossKind.Omission);
-            options.FailOnLoss = true;
+            options.LossPolicy = OfficeLossPolicy.Fail;
             Assert.Throws<OfficeConversionException>(() => document.ToMarkdown(options));
         }
 
         [Fact]
-        public void WordToMarkdown_UnsupportedContentMode_Emits_Placeholders_For_Mixed_Paragraph_Content() {
+        public void WordToMarkdown_UnsupportedContent_Emits_Placeholders_For_Mixed_Paragraph_Content() {
             using var doc = WordDocument.Create();
             var paragraph = doc.AddParagraph("Before");
             paragraph.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
 
             string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions {
-                UnsupportedContentMode = WordMarkdownUnsupportedContentMode.Placeholder
+                UnsupportedContent = OfficeUnsupportedContentMode.Keep
             }).ToMarkdown()));
 
             Assert.Contains("Before", markdown, StringComparison.Ordinal);
             Assert.Contains("Unsupported Word content: shape", markdown, StringComparison.Ordinal);
-        }
-
-        [Fact]
-        public void WordToMarkdown_UnsupportedContentMode_Can_Emit_HtmlComments() {
-            using var doc = WordDocument.Create();
-            doc.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
-
-            string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions {
-                UnsupportedContentMode = WordMarkdownUnsupportedContentMode.HtmlComment
-            }).ToMarkdown()));
-
-            Assert.Contains("<!-- Unsupported Word content: shape -->", markdown, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -976,9 +963,8 @@ namespace OfficeIMO.Tests {
 
                 var options = new MarkdownWordExportOptions { BookmarkName = "MainContent" };
                 MarkdownDocument source = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options.CreateReaderOptions());
-                WordDocument templateDocument = WordDocument.Load(templatePath);
-                options.Template = templateDocument;
-                using var document = source.ToWord(options);
+                using WordDocument document = WordDocument.Load(templatePath);
+                document.AddMarkdown(source, options);
 
                 var paragraphTexts = document.Paragraphs
                     .Select(paragraph => paragraph.Text.Trim())
@@ -1018,9 +1004,8 @@ namespace OfficeIMO.Tests {
 
                 var options = new MarkdownWordExportOptions { BookmarkName = "MainContent" };
                 MarkdownDocument source = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options.CreateReaderOptions());
-                WordDocument templateDocument = WordDocument.Load(templatePath);
-                options.Template = templateDocument;
-                using var document = source.ToWord(options);
+                using WordDocument document = WordDocument.Load(templatePath);
+                document.AddMarkdown(source, options);
 
                 Assert.NotNull(document.TableOfContent);
                 Assert.Equal("Contents", document.TableOfContent!.Text);
@@ -1037,12 +1022,11 @@ namespace OfficeIMO.Tests {
         public void WordToMarkdown_Emits_ExternalImages_As_Links_Instead_Of_Failing() {
             using var doc = WordDocument.Create();
             doc.AddParagraph().AddImage(new Uri("cid:86dec9c7-5eda-46b3-b8fb-2e2b7b0d6fb8"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), options: new OfficeIMO.Word.WordImageOptions { AltText = "Linked image" });
-            var warnings = new List<string>();
 
-            string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions {
-                ImageExportMode = WordMarkdownImageExportMode.File,
-                OnWarning = warnings.Add
-            }).ToMarkdown()));
+            string markdown = doc.ToMarkdown(new WordMarkdownExportOptions {
+                ImageExportMode = OfficeImageExportMode.Files
+            }, out OfficeConversionReport report).ToMarkdown();
+            string[] warnings = report.Diagnostics.Select(diagnostic => diagnostic.Message).ToArray();
 
             Assert.Contains("![Linked image](cid:86dec9c7-5eda-46b3-b8fb-2e2b7b0d6fb8)", markdown);
             Assert.Contains(warnings, warning => warning.Contains("Externally linked image", StringComparison.Ordinal));
@@ -1060,11 +1044,11 @@ namespace OfficeIMO.Tests {
             Directory.CreateDirectory(tempDir);
             try {
                 string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions {
-                    ImageExportMode = WordMarkdownImageExportMode.File,
+                    ImageExportMode = OfficeImageExportMode.Files,
                     ImageDirectory = tempDir
                 }).ToMarkdown()));
 
-                Assert.Contains("![Logo](Picture 1.png)", markdown);
+                Assert.Contains("![Logo](Picture%201.png)", markdown);
                 Assert.True(File.Exists(Path.Combine(tempDir, "Picture 1.png")));
             } finally {
                 Directory.Delete(tempDir, recursive: true);
@@ -1379,12 +1363,11 @@ namespace OfficeIMO.Tests {
             var chart = doc.AddEmptyChart("Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
             chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
             chart.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
-            var warnings = new System.Collections.Generic.List<string>();
 
-            string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions {
-                VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgDataUri,
-                OnWarning = warnings.Add
-            }).ToMarkdown()));
+            string markdown = doc.ToMarkdown(new WordMarkdownExportOptions {
+                VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgDataUri
+            }, out OfficeConversionReport report).ToMarkdown();
+            string[] warnings = report.Diagnostics.Select(diagnostic => diagnostic.Message).ToArray();
 
             const string prefix = "data:image/svg+xml;base64,";
             int sourceStart = markdown.IndexOf(prefix, StringComparison.Ordinal);

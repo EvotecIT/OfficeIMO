@@ -78,13 +78,13 @@ public sealed partial class IWorkTableCell {
     /// <see cref="IWorkCellFill.IsNone"/> distinguishes an explicit no-fill override.</summary>
     public IWorkCellFill? Fill { get; }
 
-    /// <summary>Gets selected native padding in points. Null means absent or unresolved; an explicit empty message retains zero on all four sides.</summary>
+    /// <summary>Gets selected native padding. Null means absent or unresolved; an explicit empty message retains zero on all four sides.</summary>
     public IWorkCellPadding? Padding { get; }
 
     /// <summary>Gets selected native vertical alignment. Null means absent or unresolved.</summary>
     public IWorkCellVerticalAlignment? VerticalAlignment { get; }
 
-    /// <summary>Gets supported selected cell-style borders in points. Null means no selected declaration;
+    /// <summary>Gets supported selected cell-style borders. Null means no selected declaration;
     /// an absent side may also be unresolved. Table defaults and sparse edge edits are resolved by <see cref="IWorkTable.GetBorders"/>.</summary>
     public OfficeBorderBox? Borders => BorderStyle?.HasDeclarations == true ? BorderStyle.Borders : null;
     internal Internal.IWorkCellBorderStyle? BorderStyle { get; }
@@ -208,13 +208,13 @@ public sealed partial class IWorkTable {
         HeaderRowCount = headerRowCount;
         HeaderColumnCount = headerColumnCount;
         FooterRowCount = footerRowCount;
-        DefaultRowHeight = defaultRowHeight;
+        DefaultRowHeightPoints = defaultRowHeight;
         AutoResizeRows = autoResizeRows;
         FillStyles = fillStyles ?? new IWorkTableFillStyles(null, null, null, null);
         TextStyles = textStyles ?? new IWorkTableTextStyles(null, null, null, null);
-        DefaultColumnWidth = defaultColumnWidth;
-        RowHeights = CopyDimensions(rowHeights);
-        ColumnWidths = CopyDimensions(columnWidths);
+        DefaultColumnWidthPoints = defaultColumnWidth;
+        RowHeightPoints = CopyDimensions(rowHeights);
+        ColumnWidthPoints = CopyDimensions(columnWidths);
         HiddenRows = Array.AsReadOnly((hiddenRows ?? Array.Empty<int>()).OrderBy(index => index).ToArray());
         HiddenColumns = Array.AsReadOnly((hiddenColumns ?? Array.Empty<int>()).OrderBy(index => index).ToArray());
         MergedRanges = Array.AsReadOnly((mergedRanges ?? Array.Empty<IWorkTableMergeRange>()).ToArray());
@@ -237,13 +237,13 @@ public sealed partial class IWorkTable {
     internal IWorkArchiveRecord? ModelRecord { get; }
     internal IWorkTable WithCells(IReadOnlyList<IWorkTableCell> cells) =>
         new(Name, RowCount, ColumnCount, cells, HeaderRowCount, HeaderColumnCount, FooterRowCount,
-            DefaultRowHeight, DefaultColumnWidth, MergedRanges, Geometry, AccessibilityDescription,
-            SourceIdentity, OmittedTextUnits, RowHeights, ColumnWidths, FormulaIdentifier, ModelRecord, BodyMetadataIsComplete, AutoResizeRows, TextStyles, FillStyles, HiddenRows, HiddenColumns, _borderResolver, CellLayoutDefaults, CellStorageIsComplete);
+            DefaultRowHeightPoints, DefaultColumnWidthPoints, MergedRanges, Geometry, AccessibilityDescription,
+            SourceIdentity, OmittedTextUnits, RowHeightPoints, ColumnWidthPoints, FormulaIdentifier, ModelRecord, BodyMetadataIsComplete, AutoResizeRows, TextStyles, FillStyles, HiddenRows, HiddenColumns, _borderResolver, CellLayoutDefaults, CellStorageIsComplete);
 
     /// <summary>Gets whether native table defaults or selected edges declare border formatting, including invisible or unresolved borders.</summary>
     public bool HasBorderDeclarations => _borderResolver?.HasDeclarations == true || Cells.Any(cell => cell.BorderStyle?.HasDeclarations == true);
 
-    /// <summary>Gets effective borders in points at a one-based cell without materializing an empty grid.
+    /// <summary>Gets effective borders at a one-based cell without materializing an empty grid.
     /// Zero-width sides explicitly clear borders. Null sides are absent or unsupported, with source diagnostics distinguishing rejected declarations.
     /// Native sparse edits resolve both neighboring cells to the same physical edge using their edit order.</summary>
     public OfficeBorderBox GetBorders(int row, int column) {
@@ -302,31 +302,47 @@ public sealed partial class IWorkTable {
     public int HeaderColumnCount { get; }
     /// <summary>Gets the declared trailing footer-row count.</summary>
     public int FooterRowCount { get; }
-    /// <summary>Gets the default row height in source points.</summary>
-    public double? DefaultRowHeight { get; }
+    internal double? DefaultRowHeightPoints { get; }
+    /// <summary>Gets the default row height.</summary>
+    public OfficeLength? DefaultRowHeight => IWorkUnits.FromPoints(DefaultRowHeightPoints);
     /// <summary>Gets whether native table rows grow to fit content. Null means the setting is absent or unresolved.</summary>
     public bool? AutoResizeRows { get; }
-    /// <summary>Gets the default column width in source points.</summary>
-    public double? DefaultColumnWidth { get; }
-    /// <summary>Gets explicit row heights in points, keyed by one-based row position. Zero-size native entries use the default and are omitted.</summary>
-    public IReadOnlyDictionary<int, double> RowHeights { get; }
-    /// <summary>Gets explicit column widths in points, keyed by one-based column position. Zero-size native entries use the default and are omitted.</summary>
-    public IReadOnlyDictionary<int, double> ColumnWidths { get; }
+    internal double? DefaultColumnWidthPoints { get; }
+    /// <summary>Gets the default column width.</summary>
+    public OfficeLength? DefaultColumnWidth => IWorkUnits.FromPoints(DefaultColumnWidthPoints);
+    internal IReadOnlyDictionary<int, double> RowHeightPoints { get; }
+    internal IReadOnlyDictionary<int, double> ColumnWidthPoints { get; }
+    private IReadOnlyDictionary<int, OfficeLength>? _rowHeights;
+    private IReadOnlyDictionary<int, OfficeLength>? _columnWidths;
+    /// <summary>Gets explicit row heights, keyed by one-based row position. Zero-size native entries use the default and are omitted.</summary>
+    public IReadOnlyDictionary<int, OfficeLength> RowHeights => _rowHeights ??= ToLengths(RowHeightPoints);
+    /// <summary>Gets explicit column widths, keyed by one-based column position. Zero-size native entries use the default and are omitted.</summary>
+    public IReadOnlyDictionary<int, OfficeLength> ColumnWidths => _columnWidths ??= ToLengths(ColumnWidthPoints);
     /// <summary>Gets qualified base user-hidden rows as sorted one-based positions. Other visibility states remain in source diagnostics.</summary>
     public IReadOnlyList<int> HiddenRows { get; }
     /// <summary>Gets qualified base user-hidden columns as sorted one-based positions. Other visibility states remain in source diagnostics.</summary>
     public IReadOnlyList<int> HiddenColumns { get; }
 
     /// <summary>Gets the explicit height or default height of a one-based row, when known.</summary>
-    public double? GetRowHeight(int row) {
+    public OfficeLength? GetRowHeight(int row) => IWorkUnits.FromPoints(GetRowHeightPoints(row));
+
+    internal double? GetRowHeightPoints(int row) {
         if (row < 1 || row > RowCount) throw new ArgumentOutOfRangeException(nameof(row));
-        return RowHeights.TryGetValue(row, out double height) ? height : DefaultRowHeight;
+        return RowHeightPoints.TryGetValue(row, out double height) ? height : DefaultRowHeightPoints;
     }
 
     /// <summary>Gets the explicit width or default width of a one-based column, when known.</summary>
-    public double? GetColumnWidth(int column) {
+    public OfficeLength? GetColumnWidth(int column) => IWorkUnits.FromPoints(GetColumnWidthPoints(column));
+
+    internal double? GetColumnWidthPoints(int column) {
         if (column < 1 || column > ColumnCount) throw new ArgumentOutOfRangeException(nameof(column));
-        return ColumnWidths.TryGetValue(column, out double width) ? width : DefaultColumnWidth;
+        return ColumnWidthPoints.TryGetValue(column, out double width) ? width : DefaultColumnWidthPoints;
+    }
+
+    private static IReadOnlyDictionary<int, OfficeLength> ToLengths(IReadOnlyDictionary<int, double> points) {
+        var lengths = new Dictionary<int, OfficeLength>(points.Count);
+        foreach (KeyValuePair<int, double> entry in points) lengths[entry.Key] = IWorkUnits.FromPoints(entry.Value);
+        return new System.Collections.ObjectModel.ReadOnlyDictionary<int, OfficeLength>(lengths);
     }
 
     /// <summary>Gets merged ranges in source order.</summary>

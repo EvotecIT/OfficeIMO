@@ -30,9 +30,9 @@ OfficeIMO.Tool - tabular data
 
 Usage:
   officeimo tabular sheets <workbook>
-  officeimo tabular schema <workbook|csv|data> [--sheet <name>|--sheet-index <index>]
+  officeimo tabular schema <workbook|csv|data> [--sheet <name>|--sheet-index <number>]
                            [--delimiter <character|\t>] [--no-header]
-  officeimo tabular convert <input> <output> [--sheet <name>|--sheet-index <index>]
+  officeimo tabular convert <input> <output> [--sheet <name>|--sheet-index <number>]
                             [--delimiter <character|\t>] [--output-delimiter <character|\t>]
                             [--no-header] [--force]
 
@@ -87,7 +87,13 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
         } catch (TabularOutputException exception) {
             await standardError.WriteLineAsync(exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OutputFailed;
-        } catch (IOException exception) {
+        } catch (Exception exception) when (OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
+            await standardError.WriteLineAsync(exception.Message).ConfigureAwait(false);
+            return (int)OfficeImoToolExitCode.OutputFailed;
+        } catch (Exception exception) when (OfficeIMO.Core.Internal.OfficeInputFailure.Is(exception)) {
+            await standardError.WriteLineAsync(exception.Message).ConfigureAwait(false);
+            return (int)OfficeImoToolExitCode.UnsupportedInput;
+        } catch (IOException exception) when (!OfficeIMO.Core.Internal.OfficeContentLimit.Is(exception)) {
             await standardError.WriteLineAsync("I/O failed: " + exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.UnsupportedInput;
         } catch (UnauthorizedAccessException exception) {
@@ -283,14 +289,14 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
         if (options.SheetName is null && !options.SheetIndex.HasValue) return null;
         IReadOnlyList<string> names = SheetNames(options.InputPath, cancellationToken);
         EnsureSheetExists(options, names);
-        return options.SheetName ?? names[options.SheetIndex!.Value];
+        return options.SheetName ?? names[options.SheetIndex!.Value - 1];
     }
 
     // A missing sheet is a usage error that names the sheets, as in officeimo convert.
     private static void EnsureSheetExists(TabularArguments options, IReadOnlyList<string> names) {
         string? problem = options.SheetName is { } name
             ? names.Contains(name, StringComparer.OrdinalIgnoreCase) ? null : "Sheet '" + name + "' was not found."
-            : options.SheetIndex!.Value < names.Count ? null : "Sheet index " + options.SheetIndex.Value + " is out of range.";
+            : options.SheetIndex!.Value <= names.Count ? null : "There is no sheet " + options.SheetIndex.Value + ".";
         if (problem != null)
             throw new TabularUsageException(problem + " The workbook has: " + string.Join(", ", names.Select(EscapeOutputField)) + ".");
     }

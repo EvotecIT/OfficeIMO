@@ -10,7 +10,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <example><summary>Start slides at level-two headings.</summary><code>$options = New-OfficeMarkdownPowerPointOptions -SlideBreak Heading -TitleHeadingLevel 2
 /// Convert-OfficeDocument -Path ./Kickoff.md -To PowerPoint -OutputPath ./Kickoff.pptx -Options $options</code></example>
 [Cmdlet(VerbsCommon.New, "OfficeMarkdownPowerPointOptions", DefaultParameterSetName = "Default")]
-[OutputType(typeof(MarkdownToPowerPointOptions))]
+[OutputType(typeof(MarkdownPowerPointExportOptions))]
 public sealed class NewOfficeMarkdownPowerPointOptionsCommand : OfficeCmdlet {
     /// <summary>Native boundaries that begin a slide.</summary>
     [Parameter(ParameterSetName = "Default")]
@@ -43,33 +43,33 @@ public sealed class NewOfficeMarkdownPowerPointOptionsCommand : OfficeCmdlet {
     [Parameter]
     public SwitchParameter NoDataUriImages { get; set; }
     /// <summary>Maximum decoded data URI image bytes.</summary>
-    [Parameter, ValidateRange(0, long.MaxValue)]
+    [Parameter, ValidateRange(1, long.MaxValue)]
     public long? MaximumDataUriImageBytes { get; set; }
-    /// <summary>Native Markdown dialect profile; mutually exclusive with ReaderOptions.</summary>
+    /// <summary>Native Markdown dialect profile; mutually exclusive with LoadOptions.</summary>
     [Parameter]
     public MarkdownLoadOptions.MarkdownDialectProfile? Profile { get; set; }
     /// <summary>Native parser, normalization and input-limit policy, captured independently.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(MarkdownLoadOptions))]
-    public MarkdownLoadOptions? ReaderOptions { get; set; }
+    public MarkdownLoadOptions? LoadOptions { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (ReaderOptions != null && Profile.HasValue) throw new PSArgumentException("Specify either ReaderOptions or Profile.");
-        var options = new MarkdownToPowerPointOptions {
-            ReaderOptions = ReaderOptions?.Clone() ?? (Profile.HasValue ? MarkdownLoadOptions.CreateProfile(Profile.Value) : null)
-        };
+        if (LoadOptions != null && Profile.HasValue) throw new PSArgumentException("Specify either LoadOptions or Profile.");
+        var options = new MarkdownPowerPointExportOptions();
+        if (LoadOptions != null) options.ReaderOptions = LoadOptions.Clone();
+        else if (Profile.HasValue) options.ReaderOptions = MarkdownLoadOptions.CreateProfile(Profile.Value);
         if (SlideBreak.HasValue) options.SlideBreak = SlideBreak.Value;
         if (TitleHeadingLevel.HasValue) options.TitleHeadingLevel = TitleHeadingLevel.Value;
         if (BoundSwitch(nameof(NoBlockquoteNotes)) is bool noNotes) options.BlockquotesAsNotes = !noNotes;
-        if (BoundSwitch(nameof(NoFrontMatter)) is bool noFrontMatter) options.RenderFrontMatter = !noFrontMatter;
+        if (BoundSwitch(nameof(NoFrontMatter)) is bool noFrontMatter) options.IncludeFrontMatter = !noFrontMatter;
         if (SlideSize.HasValue) options.SlideSize = SlideSize.Value;
         if (BaseDirectory != null) options.BaseDirectory = SessionState.Path.GetUnresolvedProviderPathFromPSPath(BaseDirectory);
-        if (BoundSwitch(nameof(AllowLocalImages)) is bool local) options.AllowLocalImages = local;
+        if (BoundSwitch(nameof(AllowLocalImages)) is bool local) options.ImageSources.IncludeLocalFiles = local;
         foreach (string directory in AllowedImageDirectory ?? Array.Empty<string>())
-            options.AllowedImageDirectories.Add(SessionState.Path.GetUnresolvedProviderPathFromPSPath(directory));
-        if (BoundSwitch(nameof(AllowRemoteImages)) is bool remote) options.AllowRemoteImages = remote;
-        if (BoundSwitch(nameof(NoDataUriImages)) is bool noData) options.AllowDataUriImages = !noData;
-        if (MaximumDataUriImageBytes.HasValue) options.MaximumDataUriImageBytes = MaximumDataUriImageBytes.Value;
+            options.ImageSources.AllowedDirectories.Add(SessionState.Path.GetUnresolvedProviderPathFromPSPath(directory));
+        if (BoundSwitch(nameof(AllowRemoteImages)) is bool remote) options.ImageSources.IncludeRemoteImages = remote;
+        if (BoundSwitch(nameof(NoDataUriImages)) is bool noData) options.ImageSources.IncludeDataUris = !noData;
+        if (MaximumDataUriImageBytes.HasValue) options.ImageSources.MaxDataUriBytes = MaximumDataUriImageBytes.Value;
         WriteObject(options);
     }
 }

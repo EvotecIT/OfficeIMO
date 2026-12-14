@@ -117,7 +117,7 @@ public class OpenDocumentPackageKernelTests {
             new OdfTestPackageEntry("../escape.xml", Encoding.UTF8.GetBytes("<escape/>"))
         });
 
-        Assert.Throws<InvalidDataException>(() => OdtDocument.Load(new MemoryStream(unsafePackage)));
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.Load(new MemoryStream(unsafePackage))).Owner);
     }
 
     [Fact]
@@ -126,8 +126,8 @@ public class OpenDocumentPackageKernelTests {
         byte[] bytes = document.ToBytes();
         var options = new OdfLoadOptions { MaxPackageBytes = bytes.Length - 1 };
 
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => OdtDocument.Load(new MemoryStream(bytes), options));
-        Assert.Equal("opendocument", error.Owner); Assert.Equal("MaxPackageBytes", error.LimitName); Assert.Equal(bytes.Length - 1, error.Maximum);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => OdtDocument.Load(new MemoryStream(bytes), options));
+        Assert.Equal("opendocument", error.Owner); Assert.Equal("MaxPackageBytes", error.LimitName); Assert.Equal(bytes.Length - 1, error.Limit);
     }
 
     [Fact]
@@ -229,16 +229,16 @@ public class OpenDocumentPackageKernelTests {
     }
 
     [Fact]
-    public async Task SaveAsyncReturnsExactBytesAndOperationReport() {
+    public async Task SaveAsyncWritesTheDocumentAndReportsItsEntries() {
         OdtDocument document = OdtDocument.Create();
         document.Properties.Title = "Async save result";
         using var destination = new MemoryStream();
 
-        OdfSaveResult result = await document.SaveAsync(destination);
+        OdfSaveReport result = await document.SaveAsync(destination);
 
-        Assert.Equal(result.Value, destination.ToArray());
+        Assert.Equal("Async save result", OdtDocument.Load(destination).Properties.Title);
         result.ThrowIfLoss();
-        Assert.Contains("meta.xml", result.Report.RewrittenEntries);
+        Assert.Contains("meta.xml", result.RewrittenEntries);
     }
 
     [Fact]

@@ -41,7 +41,7 @@ public partial class Html {
     [Fact]
     public void UrlPathCannotHideNestingBudgetViolationsInFollowingRules() {
         const string css = "a { background:url(images/*literal/icon.png); } @media screen { @supports (color:red) { b {color:red} } }";
-        Assert.Throws<HtmlDomLimitException>(() => HtmlResourcePipeline.BuildManifest("<style>" + css + "</style>",
+        Assert.Throws<OfficeLimitExceededException>(() => HtmlResourcePipeline.BuildManifest("<style>" + css + "</style>",
             new HtmlResourcePipelineOptions { Limits = new HtmlConversionLimits { MaxCssNestingDepth = 2 } }));
     }
 

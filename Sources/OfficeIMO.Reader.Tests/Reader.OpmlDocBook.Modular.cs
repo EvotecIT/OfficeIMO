@@ -666,7 +666,7 @@ public sealed class ReaderOpmlDocBookModularTests {
     [Fact]
     public void ReaderLimitIsAppliedBeforeNativeParsing() {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("<opml version=\"2.0\"><head/><body><outline text=\"too long\"/></body></opml>"));
-        Assert.Throws<InvalidDataException>(() => OpmlReaderAdapter.Read(stream, "a.opml", new ReaderOptions { MaxInputBytes = 8 }).ToArray());
+        Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => OpmlReaderAdapter.Read(stream, "a.opml", new ReaderOptions { MaxInputBytes = 8 }).ToArray()).LimitName);
         using var canceled = new System.Threading.CancellationTokenSource(); canceled.Cancel();
         using var second = new MemoryStream(Encoding.UTF8.GetBytes("<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"/>"));
         Assert.Throws<OperationCanceledException>(() => DocBookReaderAdapter.Read(second, "a.docbook", cancellationToken: canceled.Token).ToArray());

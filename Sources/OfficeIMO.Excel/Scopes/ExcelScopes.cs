@@ -6,7 +6,7 @@ public partial class ExcelDocument {
     /// <summary>
     /// Creates a workbook associated with <paramref name="filePath"/> and composes its sheets with the scoped DSL.
     /// </summary>
-    /// <param name="filePath">Destination associated with the workbook, written on <see cref="Save()"/>.</param>
+    /// <param name="filePath">Destination associated with the workbook, written on <see cref="Save(ExcelSaveOptions?, System.Threading.CancellationToken)"/>.</param>
     /// <param name="compose">Builds the content through the workbook's scope: sheets, cells, ranges, tables and charts.</param>
     /// <param name="options">Creation and persistence options.</param>
     /// <returns>The composed workbook. Saving it stays a separate call, as with every other way of building a workbook.</returns>
@@ -38,6 +38,15 @@ public partial class ExcelDocument {
 // Hand-written keywords next to the ones generated from [FluentScope]: a cell written in one call, and the typed table
 // keyword, which has to repeat the trimming annotation of the method it calls.
 public sealed partial class ExcelSheetScope {
+    /// <summary>Keeps the top rows, and optionally the left columns, visible while the sheet scrolls.</summary>
+    /// <param name="rows">Number of rows at the top to freeze.</param>
+    /// <param name="columns">Number of columns on the left to freeze.</param>
+    /// <returns>The same scope.</returns>
+    public ExcelSheetScope FreezeRows(int rows, int columns = 0) {
+        Model.View.Freeze(rows, columns);
+        return this;
+    }
+
     /// <summary>Writes a value to the cell at <paramref name="reference"/>.</summary>
     /// <param name="reference">A1 reference of the cell.</param>
     /// <param name="value">Value to write; numbers, dates and booleans keep their type.</param>

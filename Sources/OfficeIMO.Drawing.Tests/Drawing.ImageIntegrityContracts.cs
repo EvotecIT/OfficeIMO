@@ -617,7 +617,7 @@ public partial class DrawingTests {
         var results = new List<OfficeImageExportResult>();
         var options = new OfficeImageExportOptions { MaxOutputs = maximum };
 
-        await Assert.ThrowsAsync<OfficeImageExportBatchLimitException>(() =>
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             OfficeImageExportBatchProcessor.RunAsync(
                 options,
                 async (accept, token) => await Task.WhenAll(
@@ -855,7 +855,7 @@ public partial class DrawingTests {
                     1,
                     png,
                     name: index.ToString()));
-            } catch (OfficeImageExportBatchLimitException) {
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.ImageExportBatch) {
                 Interlocked.Increment(ref rejected);
             }
         });

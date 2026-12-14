@@ -29,11 +29,11 @@ public sealed class IWorkPagesDecimalMarkerWritingTests {
 
         IWorkPagesDocument Create(IWorkDecimalListMarkerStyle style) {
             var document = IWorkPagesDocument.Create();
-            var list = document.CreateNumberedList(style, "Arial", 12);
+            var list = document.CreateNumberedList(style, "Arial", OfficeLength.Points(12));
             if (mode == "plain") list.AddItem("Same marker body");
             else list.AddRichItem(new[] {
-                new IWorkTextRunData("Same marker", "Times New Roman", mode == "mixed-size" ? 18 : 12, bold: true),
-                new IWorkTextRunData(" body", "Courier New", mode == "mixed-size" ? 8 : 12, italic: true)
+                new IWorkTextRunData("Same marker", "Times New Roman", OfficeLength.Points(mode == "mixed-size" ? 18 : 12), bold: true),
+                new IWorkTextRunData(" body", "Courier New", OfficeLength.Points(mode == "mixed-size" ? 8 : 12), italic: true)
             });
             return document;
         }

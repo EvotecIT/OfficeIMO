@@ -221,7 +221,7 @@ internal static class OfficeImoToolCommands {
             },
             KeyOptions = [
                 new("--sheet", "Worksheet to read by name."),
-                new("--sheet-index", "Worksheet to read by position."),
+                new("--sheet-index", "Worksheet to read by position, starting at 1."),
                 new("--delimiter", "Delimiter of delimited input."),
                 new("--output-delimiter", "Delimiter of delimited output."),
                 new("--no-header", "Treat the first row as data.")

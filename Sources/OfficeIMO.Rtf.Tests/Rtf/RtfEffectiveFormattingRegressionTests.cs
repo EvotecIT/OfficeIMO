@@ -55,7 +55,7 @@ public class RtfEffectiveFormattingRegressionTests {
         RtfDocument source = RtfDocument.Parse(input).Document;
         AssertDefaults(source);
         AssertDefaults(RtfDocument.Parse(source.ToRtf().Value).Document);
-        string html = source.ToHtml(new RtfHtmlExportOptions { IncludeRoundTripMetadata = true, FragmentOnly = false });
+        string html = source.ToHtml(new RtfHtmlExportOptions { IncludeRoundTripMetadata = true, DocumentOutput = { Shell = OfficeHtmlShell.Document } });
         AssertDefaults(HtmlConversionDocument.Parse(html).ToRtf());
 
         static void AssertDefaults(RtfDocument document) {
@@ -67,7 +67,7 @@ public class RtfEffectiveFormattingRegressionTests {
             Assert.Equal(0, cleared.ForegroundColorIndex);
             RtfRun plain = document.ResolveRunFormatting(paragraph, paragraph.Runs.Single(run => run.Text == "Default"));
             Assert.False(plain.Bold);
-            Assert.Equal(12, plain.FontSize);
+            Assert.Equal(OfficeLength.Points(12), plain.FontSize);
             Assert.Equal(0, plain.ForegroundColorIndex);
             Assert.Equal(RtfParagraphBorderStyle.Single, document.ResolveParagraphFormatting(paragraph).TopBorder.Style);
             Assert.Equal(RtfParagraphBorderStyle.None, document.ResolveParagraphFormatting(document.Paragraphs[1]).TopBorder.Style);
@@ -114,7 +114,7 @@ public class RtfEffectiveFormattingRegressionTests {
     [Fact]
     public void Html_And_Markdown_Render_Resolved_Formatting_While_Html_Metadata_Retains_Authored_Overrides() {
         RtfDocument document = RtfDocument.Parse(Input).Document;
-        string html = document.ToHtml(new RtfHtmlExportOptions { FragmentOnly = false, IncludeRoundTripMetadata = true });
+        string html = document.ToHtml(new RtfHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, IncludeRoundTripMetadata = true });
         Assert.Contains("text-align:center", html, StringComparison.Ordinal);
         Assert.Contains("<strong><em>Inherited ", html, StringComparison.Ordinal);
         Assert.Contains("***Inherited", document.ToMarkdown().ToMarkdown(), StringComparison.Ordinal);

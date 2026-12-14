@@ -113,7 +113,7 @@ public sealed partial class EmailStoreSession {
                 if (sourceOrdinal == effective.MaxItems) {
                     truncated = true;
                     diagnostics.Add(EmailStoreDiagnostic.FromLimit(
-                        new EmailStoreLimitExceededException(nameof(effective.MaxItems), probeLimit, effective.MaxItems),
+                        EmailStoreLimit.Exceeded(nameof(effective.MaxItems), probeLimit, effective.MaxItems),
                         "PST conversion", code: "EMAIL_STORE_PST_CONVERT_ITEM_LIMIT"));
                     break;
                 }
@@ -146,7 +146,7 @@ public sealed partial class EmailStoreSession {
                     item = ReadItem(reference, readOptions, cancellationToken);
                 } catch (Exception exception) when (effective.ContinueOnError &&
                     (exception is InvalidDataException || exception is NotSupportedException ||
-                     exception is IOException || exception is EmailStoreLimitExceededException)) {
+                     exception is IOException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
                     state.SkippedItems++;
                     diagnostics.Add(new EmailStoreDiagnostic(
                         "EMAIL_STORE_PST_CONVERT_ITEM_SKIPPED",

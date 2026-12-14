@@ -18,7 +18,7 @@ internal sealed partial class PstStoreWriterCore {
         PstMailboxMetadata.ReportBookkeeping(document, emailDiagnostics);
         MsgPropertyBuilder messageBuilder = MsgWriter.CreateMessageProperties(
             document, emailDiagnostics, string.Concat("message/", FormatId(messageNid)),
-            new EmailWriterOptions {
+            new EmailSaveOptions {
                 LossPolicy = OfficeLossPolicy.Report,
                 MaxNestedMessageDepth = _options.MaxNestedMessageDepth,
                 MaxOutputBytes = uint.MaxValue

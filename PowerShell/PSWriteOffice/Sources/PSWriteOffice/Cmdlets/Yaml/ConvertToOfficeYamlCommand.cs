@@ -14,7 +14,7 @@ namespace PSWriteOffice.Cmdlets.Yaml;
 /// <code>[ordered]@{ name = 'web'; replicas = 3; ports = 80, 443 } | ConvertTo-OfficeYaml</code></example>
 /// <example><summary>Write nested service data with four-space indentation.</summary>
 /// <code>Get-Service | Select-Object -First 3 Name, Status, DependentServices |
-///     ConvertTo-OfficeYaml -Depth 3 -WriteOptions @{ MappingIndent = 4; SequenceIndent = 4; SequenceDashOffset = 2 }</code></example>
+///     ConvertTo-OfficeYaml -Depth 3 -SaveOptions @{ MappingIndent = 4; SequenceIndent = 4; SequenceDashOffset = 2 }</code></example>
 [Cmdlet(VerbsData.ConvertTo, "OfficeYaml", DefaultParameterSetName = "InputObject")]
 [OutputType(typeof(string))]
 public sealed class ConvertToOfficeYamlCommand : OfficeCmdlet {
@@ -28,7 +28,7 @@ public sealed class ConvertToOfficeYamlCommand : OfficeCmdlet {
     public int Depth { get; set; } = 2;
     /// <summary>Indentation and line-break settings, as a YamlWriterOptions object or hashtable.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(YamlWriterOptions)), ValidateNotNull]
-    public YamlWriterOptions? WriteOptions { get; set; }
+    public YamlWriterOptions? SaveOptions { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() => _input.Add(this, InputObject);
@@ -37,9 +37,9 @@ public sealed class ConvertToOfficeYamlCommand : OfficeCmdlet {
     protected override void EndProcessing() {
         if (!_input.HasInput) return;
         try {
-            WriteObject(_input.Serialize(this, Depth, WriteOptions));
+            WriteObject(_input.Serialize(this, Depth, SaveOptions));
         } catch (PipelineStoppedException) { throw; }
-        catch (Exception error) when (error is YamlException or ArgumentException or InvalidOperationException or NotSupportedException) {
+        catch (Exception error) when (error is YamlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Yaml } or ArgumentException or InvalidOperationException or NotSupportedException) {
             ThrowTerminatingError(OfficeYamlDocuments.Error(error, InputObject));
         }
     }

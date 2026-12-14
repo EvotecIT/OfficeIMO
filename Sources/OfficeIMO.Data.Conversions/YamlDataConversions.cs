@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
 using OfficeIMO.Csv;
@@ -12,10 +13,11 @@ public static class YamlDataConversions {
     /// Returns the document as a JSON model. A stream of several documents becomes a JSON array of them; an empty stream
     /// is JSON <c>null</c>. Comments, custom tags and other YAML-only content are reported.
     /// </summary>
-    public static JsonNode? ToJson(this YamlDocument document, DataConversionOptions? options = null) => ToJson(document, options, out _);
+    public static JsonNode? ToJson(this YamlDocument document, DataConversionOptions? options = null) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToJson(document, options, out report));
 
     /// <summary>Returns the document as a JSON model, with the conversion report.</summary>
-    public static JsonNode? ToJson(this YamlDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
+    internal static JsonNode? ToJson(this YamlDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
         DataConversionPublishing.ToJson(Open(document), Count(document), DataFormat.Yaml, options, out report);
 
     /// <summary>Writes JSON, or JSON Lines when the path ends in <c>.jsonl</c> or <see cref="DataConversionOptions.JsonLines"/> is set.</summary>
@@ -27,10 +29,11 @@ public static class YamlDataConversions {
         DataConversionPublishing.SaveAs(Open(document), Count(document), DataFormat.Yaml, DataFormat.Json, stream, options);
 
     /// <summary>Returns the rows of the document as CSV: see <see cref="StructuredDataReader"/> for how rows and columns are found.</summary>
-    public static CsvDocument ToCsv(this YamlDocument document, DataConversionOptions? options = null) => ToCsv(document, options, out _);
+    public static CsvDocument ToCsv(this YamlDocument document, DataConversionOptions? options = null) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToCsv(document, options, out report));
 
     /// <summary>Returns the rows of the document as CSV, with the conversion report.</summary>
-    public static CsvDocument ToCsv(this YamlDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
+    internal static CsvDocument ToCsv(this YamlDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
         DataConversionPublishing.ToCsv(Open(document), Count(document), DataFormat.Yaml, options, out report);
 
     /// <summary>Writes the rows of the document as CSV, or as TSV when the path ends in <c>.tsv</c> or <c>.tab</c>.</summary>
@@ -42,10 +45,11 @@ public static class YamlDataConversions {
         DataConversionPublishing.SaveAs(Open(document), Count(document), DataFormat.Yaml, DataFormat.Csv, stream, options);
 
     /// <summary>Returns the document as XML.</summary>
-    public static XDocument ToXml(this YamlDocument document, DataConversionOptions? options = null) => ToXml(document, options, out _);
+    public static XDocument ToXml(this YamlDocument document, DataConversionOptions? options = null) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToXml(document, options, out report));
 
     /// <summary>Returns the document as XML, with the conversion report.</summary>
-    public static XDocument ToXml(this YamlDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
+    internal static XDocument ToXml(this YamlDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
         DataConversionPublishing.ToXml(Open(document), Count(document), DataFormat.Yaml, options, out report);
 
     /// <summary>Writes the document as XML.</summary>
@@ -57,10 +61,11 @@ public static class YamlDataConversions {
         DataConversionPublishing.SaveAs(Open(document), Count(document), DataFormat.Yaml, DataFormat.Xml, stream, options);
 
     /// <summary>Returns the document (a stream of several documents is wrapped as an array of tables) as a TOML document. Nulls are omitted and a root that is not an object is wrapped in <see cref="DataConversionOptions.RootName"/>; both are reported.</summary>
-    public static TomlDocument ToToml(this YamlDocument document, DataConversionOptions? options = null) => ToToml(document, options, out _);
+    public static TomlDocument ToToml(this YamlDocument document, DataConversionOptions? options = null) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToToml(document, options, out report));
 
     /// <summary>Returns the document (a stream of several documents is wrapped as an array of tables) as a TOML document, with the conversion report.</summary>
-    public static TomlDocument ToToml(this YamlDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
+    internal static TomlDocument ToToml(this YamlDocument document, DataConversionOptions? options, out OfficeConversionReport report) =>
         DataConversionPublishing.ToToml(Open(document), Count(document), DataFormat.Yaml, options, out report);
 
     /// <summary>Writes the document (a stream of several documents is wrapped as an array of tables) as TOML.</summary>

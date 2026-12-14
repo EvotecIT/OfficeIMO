@@ -30,13 +30,13 @@ public sealed class OneNoteSaveOptions : OfficeOutputOptions {
     public DateTime? GeneratedTimestampUtc { get; set; }
 
     /// <summary>Hard maximum accepted for recursive writer traversal limits.</summary>
-    public const int MaximumTraversalDepth = 256;
+    public static int MaximumTraversalDepth => 256;
 
     /// <summary>Default maximum nesting depth for serializable content elements.</summary>
-    public const int DefaultMaxContentDepth = OneNoteLoadOptions.DefaultMaxPropertySetDepth;
+    public static int DefaultMaxContentDepth => OneNoteLoadOptions.DefaultMaxPropertySetDepth;
 
     /// <summary>Default maximum nesting depth for notebook section groups.</summary>
-    public const int DefaultMaxSectionGroupDepth = OneNoteNotebookReaderOptions.DefaultMaxSectionGroupDepth;
+    public static int DefaultMaxSectionGroupDepth => OneNoteNotebookReaderOptions.DefaultMaxSectionGroupDepth;
 
     /// <summary>
     /// Physical encoding for generated <c>.one</c> and <c>.onetoc2</c> payloads.

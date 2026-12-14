@@ -1,8 +1,10 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.Xlsb;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -165,7 +167,7 @@ namespace OfficeIMO.Excel {
                                 cancellationToken: cancellationToken).ConfigureAwait(false);
                         }
                     }
-                } catch (NotSupportedException exception) {
+                } catch (Exception exception) when (exception is NotSupportedException or OfficeConversionException) {
                     diagnostics.Add(new OfficeConversionDiagnostic(
                         "excel-destination-feature-unsupported",
                         OfficeConversionDiagnosticCategory.DestinationFormat,
@@ -278,7 +280,7 @@ namespace OfficeIMO.Excel {
                     representsDataLoss: false));
             }
 
-            if (document.EarlyBiffImportReport is OfficeLegacyImportReport early) {
+            if (document.EarlyBiffImportReport is LegacyImportReport early) {
                 diagnostics.Add(new OfficeConversionDiagnostic(
                     early.SourceFormatId,
                     OfficeConversionDiagnosticCategory.SourceFormat,
@@ -296,7 +298,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            foreach (LegacyXlsUnsupportedFeature feature in document.LegacyXlsUnsupportedFeatures) {
+            foreach (XlsUnsupportedFeature feature in document.LegacyXlsUnsupportedFeatures) {
                 diagnostics.Add(CreateExcelDataLossDiagnostic(
                     feature.Code,
                     feature.Description,
@@ -305,7 +307,7 @@ namespace OfficeIMO.Excel {
                     GetLegacyXlsUnsupportedImpact(feature.Kind),
                     feature.SheetName));
             }
-            foreach (LegacyXlsPreservedFeatureRecord feature in document.LegacyXlsPreservedFeatures) {
+            foreach (XlsPreservedFeatureRecord feature in document.LegacyXlsPreservedFeatures) {
                 diagnostics.Add(CreateExcelDataLossDiagnostic(
                     feature.Code,
                     feature.Description,
@@ -314,7 +316,7 @@ namespace OfficeIMO.Excel {
                     GetLegacyXlsUnsupportedImpact(feature.Kind),
                     feature.SheetName));
             }
-            foreach (LegacyXlsUnsupportedSheet sheet in document.LegacyXlsUnsupportedSheets) {
+            foreach (XlsUnsupportedSheet sheet in document.LegacyXlsUnsupportedSheets) {
                 diagnostics.Add(CreateExcelDataLossDiagnostic(
                     $"Excel.LegacyXls.UnsupportedSheet.{sheet.Kind}",
                     $"Legacy sheet '{sheet.Name}' ({sheet.Kind}) was not projected as a normal worksheet.",
@@ -324,7 +326,7 @@ namespace OfficeIMO.Excel {
                         | OfficeCompatibilityImpact.Editability,
                     sheet.Name));
             }
-            foreach (LegacyXlsCompoundFeatureRecord feature in document.LegacyXlsCompoundFeatures.Where(IsLossyExcelCompoundFeature)) {
+            foreach (XlsCompoundFeatureRecord feature in document.LegacyXlsCompoundFeatures.Where(IsLossyExcelCompoundFeature)) {
                 diagnostics.Add(CreateExcelDataLossDiagnostic(
                     $"Excel.LegacyXls.Compound.{feature.Kind}",
                     $"Legacy compound feature '{feature.Kind}' with {feature.Entries.Count} entr{(feature.Entries.Count == 1 ? "y" : "ies")} is not projected into XLSX.",
@@ -354,7 +356,7 @@ namespace OfficeIMO.Excel {
                         : OfficeCompatibilityImpact.None,
                     CreateXlsbSourceLocation(diagnostic.PartName, diagnostic.RecordOffset)));
             }
-            foreach (XlsbPreservedRecordInfo record in document.XlsbPreservedRecords) {
+            foreach (XlsbPreservedRecordInfo record in document.XlsbPreservedRecords.Where(static record => record.CarriesContent)) {
                 diagnostics.Add(new OfficeConversionDiagnostic(
                     OfficeDiagnosticCodes.XlsbUnprojectedRecord,
                     OfficeConversionDiagnosticCategory.DataLoss,
@@ -465,10 +467,10 @@ namespace OfficeIMO.Excel {
                 .ToList();
         }
 
-        private static bool IsLossyExcelCompoundFeature(LegacyXlsCompoundFeatureRecord feature) {
-            return feature.Kind == LegacyXlsCompoundFeatureRecordKind.VbaProject
-                || feature.Kind == LegacyXlsCompoundFeatureRecordKind.OleObject
-                || feature.Kind == LegacyXlsCompoundFeatureRecordKind.DigitalSignature;
+        private static bool IsLossyExcelCompoundFeature(XlsCompoundFeatureRecord feature) {
+            return feature.Kind == XlsCompoundFeatureRecordKind.VbaProject
+                || feature.Kind == XlsCompoundFeatureRecordKind.OleObject
+                || feature.Kind == XlsCompoundFeatureRecordKind.DigitalSignature;
         }
 
         private static string? CreateXlsbSourceLocation(string? partName, long? offset) {
@@ -508,36 +510,36 @@ namespace OfficeIMO.Excel {
             };
 
         private static OfficeCompatibilityImpact GetLegacyXlsUnsupportedImpact(
-            LegacyXlsUnsupportedFeatureKind kind) {
+            XlsUnsupportedFeatureKind kind) {
             OfficeCompatibilityImpact impact = OfficeCompatibilityImpact.Semantic
                 | OfficeCompatibilityImpact.Carrier
                 | OfficeCompatibilityImpact.Editability;
-            if (kind is LegacyXlsUnsupportedFeatureKind.VbaProject
-                or LegacyXlsUnsupportedFeatureKind.OleObject
-                or LegacyXlsUnsupportedFeatureKind.DrawingObject) {
+            if (kind is XlsUnsupportedFeatureKind.VbaProject
+                or XlsUnsupportedFeatureKind.OleObject
+                or XlsUnsupportedFeatureKind.DrawingObject) {
                 impact |= OfficeCompatibilityImpact.Behavioral;
             }
-            if (kind is LegacyXlsUnsupportedFeatureKind.VbaProject
-                or LegacyXlsUnsupportedFeatureKind.OleObject
-                or LegacyXlsUnsupportedFeatureKind.DigitalSignature
-                or LegacyXlsUnsupportedFeatureKind.EncryptedWorkbook) {
+            if (kind is XlsUnsupportedFeatureKind.VbaProject
+                or XlsUnsupportedFeatureKind.OleObject
+                or XlsUnsupportedFeatureKind.DigitalSignature
+                or XlsUnsupportedFeatureKind.EncryptedWorkbook) {
                 impact |= OfficeCompatibilityImpact.Security;
             }
             return impact;
         }
 
         private static OfficeCompatibilityImpact GetLegacyXlsCompoundImpact(
-            LegacyXlsCompoundFeatureRecordKind kind) {
+            XlsCompoundFeatureRecordKind kind) {
             OfficeCompatibilityImpact impact = OfficeCompatibilityImpact.Semantic
                 | OfficeCompatibilityImpact.Carrier
                 | OfficeCompatibilityImpact.Editability;
-            if (kind is LegacyXlsCompoundFeatureRecordKind.VbaProject
-                or LegacyXlsCompoundFeatureRecordKind.OleObject) {
+            if (kind is XlsCompoundFeatureRecordKind.VbaProject
+                or XlsCompoundFeatureRecordKind.OleObject) {
                 impact |= OfficeCompatibilityImpact.Behavioral;
             }
-            if (kind is LegacyXlsCompoundFeatureRecordKind.VbaProject
-                or LegacyXlsCompoundFeatureRecordKind.OleObject
-                or LegacyXlsCompoundFeatureRecordKind.DigitalSignature) {
+            if (kind is XlsCompoundFeatureRecordKind.VbaProject
+                or XlsCompoundFeatureRecordKind.OleObject
+                or XlsCompoundFeatureRecordKind.DigitalSignature) {
                 impact |= OfficeCompatibilityImpact.Security;
             }
             return impact;

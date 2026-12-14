@@ -5,7 +5,8 @@
   "title": "OfficeIMO.Markdown",
   "packages": [
     "OfficeIMO.Markdown",
-    "OfficeIMO.MarkdownRenderer"
+    "OfficeIMO.MarkdownRenderer",
+    "OfficeIMO.Markdown.Html"
   ],
   "entries": [
     {
@@ -256,6 +257,183 @@
         "language": "csharp",
         "before": "AdfConverter.ToMarkdown(document, new AdfConversionOptions {\n    MaxNodes = 5000,\n    CancellationToken = token\n});",
         "after": "AdfConverter.ToMarkdown(document, new AdfConversionOptions {\n    Limits = { MaxNodes = 5000 }\n}, token);"
+      }
+    },
+    {
+      "id": "markdown-html-options",
+      "title": "Markdown to HTML options",
+      "action": "change",
+      "old": [
+        "MarkdownAssetEmitMode.Emit",
+        "MarkdownAssetEmitMode.ManifestOnly",
+        "MarkdownCssDelivery.ExternalFile",
+        "MarkdownCssDelivery.Inline",
+        "MarkdownCssDelivery.LinkHref",
+        "MarkdownCssDelivery.None",
+        "MarkdownHtmlExportOptions.ApplyDefaultTheme",
+        "MarkdownHtmlExportOptions.BodyClass",
+        "MarkdownHtmlExportOptions.CssDelivery",
+        "MarkdownHtmlExportOptions.CssHref",
+        "MarkdownHtmlExportOptions.EmitMode",
+        "MarkdownHtmlExportOptions.FailOnLoss",
+        "MarkdownHtmlExportOptions.IncludeCssInFragment",
+        "MarkdownHtmlExportOptions.Kind",
+        "MarkdownHtmlExportOptions.Title",
+        "MarkdownHtmlKind.Document",
+        "MarkdownHtmlKind.Fragment"
+      ],
+      "new": [],
+      "replacement": "- `MarkdownHtmlExportOptions` derives from `OfficeOutputOptions`; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.\n- The page settings are in `DocumentOutput`, as in the other HTML converters: `Shell` (`Fragment`, still the default here, or `Document`), `Title`, `Language`, `NewLine`, `DefaultStyles` and `StylesheetHref`.\n- A fragment now carries the styles you choose: with a `Style`, `Theme` or extra CSS it starts with a `<style>` block, so `IncludeCssInFragment` is gone. Set `DefaultStyles = OfficeHtmlStyleDelivery.None` when the host page has the styles. A fragment without a style is unchanged.\n- `DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile` needs a complete document saved to a path.\n- `ApplyDefaultTheme = true` → `Theme = MarkdownVisualTheme.Default()`.\n- `BodyClass` → `ArticleClass`: it names the class of the `<article>` wrapper. `DocumentOutput.BodyClass` is the class of `<body>`.\n- `EmitMode` → `AssetOutputMode`, with `Include` and `ManifestOnly`.\n- `Prism` and `ReaderOptions` are never `null`.",
+      "renames": [
+        {
+          "old": "MarkdownHtmlExportOptions.Kind",
+          "new": "MarkdownHtmlExportOptions.DocumentOutput.Shell"
+        },
+        {
+          "old": "MarkdownHtmlExportOptions.Title",
+          "new": "MarkdownHtmlExportOptions.DocumentOutput.Title"
+        },
+        {
+          "old": "MarkdownHtmlExportOptions.CssDelivery",
+          "new": "MarkdownHtmlExportOptions.DocumentOutput.DefaultStyles"
+        },
+        {
+          "old": "MarkdownHtmlExportOptions.CssHref",
+          "new": "MarkdownHtmlExportOptions.DocumentOutput.StylesheetHref"
+        },
+        {
+          "old": "MarkdownHtmlExportOptions.IncludeCssInFragment",
+          "new": "MarkdownHtmlExportOptions.DocumentOutput.DefaultStyles"
+        },
+        {
+          "old": "MarkdownHtmlExportOptions.BodyClass",
+          "new": "MarkdownHtmlExportOptions.ArticleClass"
+        },
+        {
+          "old": "MarkdownHtmlExportOptions.EmitMode",
+          "new": "MarkdownHtmlExportOptions.AssetOutputMode"
+        },
+        {
+          "old": "MarkdownHtmlExportOptions.ApplyDefaultTheme",
+          "new": "MarkdownHtmlExportOptions.Theme"
+        },
+        {
+          "old": "MarkdownHtmlExportOptions.FailOnLoss",
+          "new": "MarkdownHtmlExportOptions.LossPolicy"
+        },
+        {
+          "old": "MarkdownHtmlKind.Document",
+          "new": "OfficeHtmlShell.Document"
+        },
+        {
+          "old": "MarkdownHtmlKind.Fragment",
+          "new": "OfficeHtmlShell.Fragment"
+        },
+        {
+          "old": "MarkdownCssDelivery.Inline",
+          "new": "OfficeHtmlStyleDelivery.Inline"
+        },
+        {
+          "old": "MarkdownCssDelivery.LinkHref",
+          "new": "OfficeHtmlStyleDelivery.Link"
+        },
+        {
+          "old": "MarkdownCssDelivery.ExternalFile",
+          "new": "OfficeHtmlStyleDelivery.ExternalFile"
+        },
+        {
+          "old": "MarkdownCssDelivery.None",
+          "new": "OfficeHtmlStyleDelivery.None"
+        },
+        {
+          "old": "MarkdownAssetEmitMode.Emit",
+          "new": "MarkdownAssetOutputMode.Include"
+        },
+        {
+          "old": "MarkdownAssetEmitMode.ManifestOnly",
+          "new": "MarkdownAssetOutputMode.ManifestOnly"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "document.SaveAsHtml(\"report.html\", new MarkdownHtmlExportOptions {\n    Kind = MarkdownHtmlKind.Document,\n    Title = \"Report\",\n    Style = MarkdownHtmlStyle.Clean,\n    CssDelivery = MarkdownCssDelivery.ExternalFile\n});",
+        "after": "document.SaveAsHtml(\"report.html\", new MarkdownHtmlExportOptions {\n    DocumentOutput = {\n        Shell = OfficeHtmlShell.Document,\n        Title = \"Report\",\n        DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile\n    },\n    Style = MarkdownHtmlStyle.Clean\n});"
+      }
+    },
+    {
+      "id": "html-markdown-options",
+      "title": "HTML to Markdown options",
+      "action": "change",
+      "old": [
+        "HtmlMarkdownExportOptions.Base64ImageFileNameGenerator",
+        "HtmlMarkdownExportOptions.Base64ImageOutputDirectory",
+        "HtmlMarkdownExportOptions.Base64Images",
+        "HtmlMarkdownExportOptions.Encoding",
+        "HtmlMarkdownExportOptions.FailOnLoss",
+        "HtmlMarkdownExportOptions.MarkdownWriteOptions",
+        "HtmlMarkdownExportOptions.PreserveUnsupportedBlocks",
+        "HtmlMarkdownExportOptions.PreserveUnsupportedInlineHtml",
+        "HtmlMarkdownExportOptions.UseBodyContentsOnly",
+        "MarkdownHtmlBase64ImageHandling.Include",
+        "MarkdownHtmlBase64ImageHandling.SaveToFile",
+        "MarkdownHtmlBase64ImageHandling.Skip"
+      ],
+      "new": [],
+      "replacement": "- `HtmlMarkdownExportOptions` derives from `OfficeOutputOptions`; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.\n- The Markdown writer settings, `Encoding` included, are in `Output`, which is never `null`.\n- `Base64Images` → `ImageExportMode`: `Embedded` (the default) keeps data URIs, `Files` writes them to `ImageDirectory`, and `None` leaves them out.\n- `UnknownBlockHandling` and `UnknownInlineHandling` are the only settings for elements without a Markdown form. `PreserveUnsupportedBlocks = false` and `PreserveUnsupportedInlineHtml = false` → `MarkdownHtmlUnknownTagHandling.Bypass`, which keeps the content without the tags. Audio, video and other media elements follow `UnknownBlockHandling` too.",
+      "renames": [
+        {
+          "old": "HtmlMarkdownExportOptions.FailOnLoss",
+          "new": "HtmlMarkdownExportOptions.LossPolicy"
+        },
+        {
+          "old": "HtmlMarkdownExportOptions.Encoding",
+          "new": "HtmlMarkdownExportOptions.Output.Encoding"
+        },
+        {
+          "old": "HtmlMarkdownExportOptions.MarkdownWriteOptions",
+          "new": "HtmlMarkdownExportOptions.Output"
+        },
+        {
+          "old": "HtmlMarkdownExportOptions.UseBodyContentsOnly",
+          "new": "HtmlMarkdownExportOptions.BodyContentsOnly"
+        },
+        {
+          "old": "HtmlMarkdownExportOptions.Base64Images",
+          "new": "HtmlMarkdownExportOptions.ImageExportMode"
+        },
+        {
+          "old": "HtmlMarkdownExportOptions.Base64ImageOutputDirectory",
+          "new": "HtmlMarkdownExportOptions.ImageDirectory"
+        },
+        {
+          "old": "HtmlMarkdownExportOptions.Base64ImageFileNameGenerator",
+          "new": "HtmlMarkdownExportOptions.ImageFileNameGenerator"
+        },
+        {
+          "old": "HtmlMarkdownExportOptions.PreserveUnsupportedBlocks",
+          "new": "HtmlMarkdownExportOptions.UnknownBlockHandling"
+        },
+        {
+          "old": "HtmlMarkdownExportOptions.PreserveUnsupportedInlineHtml",
+          "new": "HtmlMarkdownExportOptions.UnknownInlineHandling"
+        },
+        {
+          "old": "MarkdownHtmlBase64ImageHandling.Include",
+          "new": "OfficeImageExportMode.Embedded"
+        },
+        {
+          "old": "MarkdownHtmlBase64ImageHandling.SaveToFile",
+          "new": "OfficeImageExportMode.Files"
+        },
+        {
+          "old": "MarkdownHtmlBase64ImageHandling.Skip",
+          "new": "OfficeImageExportMode.None"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var options = new HtmlMarkdownExportOptions {\n    PreserveUnsupportedBlocks = false,\n    Base64Images = MarkdownHtmlBase64ImageHandling.SaveToFile,\n    Base64ImageOutputDirectory = \"images\"\n};",
+        "after": "var options = new HtmlMarkdownExportOptions {\n    UnknownBlockHandling = MarkdownHtmlUnknownTagHandling.Bypass,\n    ImageExportMode = OfficeImageExportMode.Files,\n    ImageDirectory = \"images\"\n};"
       }
     }
   ]

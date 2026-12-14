@@ -94,7 +94,7 @@ public class ExcelConversionTests {
         byte[] json = Encoding.UTF8.GetBytes("[{\"id\":12345678901234567}]");
 
         Assert.Throws<OfficeConversionException>(() =>
-            sheet.ImportData(new MemoryStream(json), DataFormat.Json, options: new DataConversionOptions { FailOnLoss = true }));
+            sheet.ImportData(new MemoryStream(json), DataFormat.Json, options: new DataConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
         Assert.Throws<ArgumentException>(() => sheet.ImportData(new MemoryStream(json), DataFormat.Xlsx));
         byte[] overlong = Encoding.UTF8.GetBytes("[{\"id\":\"a\"},{\"id\":\"" + new string('x', 32_768) + "\"}]");
         Assert.Throws<OfficeConversionException>(() => sheet.ImportData(new MemoryStream(overlong), DataFormat.Json));

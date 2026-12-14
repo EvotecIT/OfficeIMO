@@ -2,11 +2,12 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Internal;
 using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Excel;
 
 public partial class ExcelDocument {
-    internal OfficeLegacyImportReport? EarlyBiffImportReport { get; private set; }
+    internal LegacyImportReport? EarlyBiffImportReport { get; private set; }
     private WeakReference<Stream>? _earlyBiffSourceStream;
 
     private void RememberEarlyBiffSource(Stream? source) {
@@ -39,28 +40,28 @@ public partial class ExcelDocument {
         }
     }
 
-    private static void ValidateEarlyBiffSecurity(OfficeLegacyImportReport? report, OfficePackageSecurityOptions? policy) {
+    private static void ValidateEarlyBiffSecurity(LegacyImportReport? report, OfficePackageSecurityOptions? policy) {
         if (report == null || policy == null) return;
-        OfficeLegacyInertContentKind content = report.InertContent;
-        if ((content & OfficeLegacyInertContentKind.Macros) != 0 && policy.Macros == OfficePackageContentPolicy.Reject) {
+        LegacyInertContentKind content = report.InertContent;
+        if ((content & LegacyInertContentKind.Macros) != 0 && policy.Macros == OfficePackageContentPolicy.Reject) {
             throw new OfficePackageSecurityException(OfficePackageSecurityRule.Macros, "The early BIFF source contains an Excel macro sheet.");
         }
-        if ((content & OfficeLegacyInertContentKind.EmbeddedObjects) != 0 && policy.EmbeddedPayloads == OfficePackageContentPolicy.Reject) {
+        if ((content & LegacyInertContentKind.EmbeddedObjects) != 0 && policy.EmbeddedPayloads == OfficePackageContentPolicy.Reject) {
             throw new OfficePackageSecurityException(OfficePackageSecurityRule.EmbeddedPayloads, "The early BIFF source contains an embedded object record.");
         }
-        if ((content & OfficeLegacyInertContentKind.ExternalLinks) != 0 && policy.ExternalRelationships == OfficePackageContentPolicy.Reject) {
+        if ((content & LegacyInertContentKind.ExternalLinks) != 0 && policy.ExternalRelationships == OfficePackageContentPolicy.Reject) {
             throw new OfficePackageSecurityException(OfficePackageSecurityRule.ExternalRelationships, "The early BIFF source contains an external reference record.");
         }
     }
 
     private static ExcelDocument LoadEarlyBiff(byte[] bytes, bool readOnly, string? path,
         LegacyXlsImportOptions options, OfficePackageSecurityOptions? securityPolicy) {
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         limits.MaxInputBytes = Math.Min(limits.MaxInputBytes, options.MaxInputBytes);
         (LegacySpreadsheetModel model, string profile) = EarlyBiffWorkbook.Parse(bytes, limits, options.CancellationToken);
-        var report = new OfficeLegacyImportReport(profile, model.Quality, model.Findings, model.InertContent, model.RecoveredCellCount);
+        var report = new LegacyImportReport(profile, model.Quality, model.Findings, model.InertContent, model.RecoveredCellCount);
         ValidateEarlyBiffSecurity(report, securityPolicy);
-        ExcelDocument document = LegacySpreadsheetImporter.Project(model, options.CancellationToken);
+        ExcelDocument document = SpreadsheetImporter.Project(model, options.CancellationToken);
         try {
             if (readOnly) document = ReopenProjectedWorkbookReadOnly(document);
             options.CancellationToken.ThrowIfCancellationRequested();

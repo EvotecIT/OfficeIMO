@@ -91,7 +91,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Invalid_list_kind_still_charges_declared_catalog_entry_work(int field) {
         using var package = CatalogContractPackage(field, VarintField(1, 99), entries: 2);
         var source = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxTableCatalogEntries = 1 });
-        Assert.Contains("catalog limit", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message);
+        Assert.Contains("catalog limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableCatalogEntries), () => source.ReadNumbers()).Message);
     }
 
     [Theory]

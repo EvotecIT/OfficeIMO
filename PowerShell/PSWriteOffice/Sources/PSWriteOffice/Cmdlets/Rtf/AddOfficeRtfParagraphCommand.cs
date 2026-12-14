@@ -75,7 +75,7 @@ public sealed class AddOfficeRtfParagraphCommand : OfficeCmdlet {
             if (BoundSwitch(nameof(Strikethrough)) is bool strike) run.Strikethrough = strike;
             if (Underline.HasValue) run.UnderlineStyle = Underline.Value;
             if (fontId.HasValue) run.FontId = fontId.Value;
-            if (Size.HasValue) run.FontSize = Size.Value.ToPoints();
+            if (Size.HasValue) run.FontSize = Size.Value;
             if (colorIndex.HasValue) run.ForegroundColorIndex = colorIndex.Value;
             if (Link != null) run.Hyperlink = Link;
         }

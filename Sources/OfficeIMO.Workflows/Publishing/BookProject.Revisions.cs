@@ -9,11 +9,11 @@ public sealed record BookProjectRevision(string Id, string Name, DateTimeOffset 
 
 public sealed partial class BookProject {
     /// <summary>Maximum combined stored EPUB bytes in named revisions.</summary>
-    public const long MaximumRevisionBytes = 128L * 1024 * 1024;
+    public static long MaximumRevisionBytes => 128L * 1024 * 1024;
     /// <summary>Maximum combined expanded EPUB bytes in named revisions.</summary>
-    public const long MaximumRevisionExpandedBytes = 256L * 1024 * 1024;
+    public static long MaximumRevisionExpandedBytes => 256L * 1024 * 1024;
     /// <summary>Maximum named revisions retained by one project.</summary>
-    public const int MaximumRevisionCount = 100;
+    public static int MaximumRevisionCount => 100;
     private readonly List<(BookProjectRevision Info, byte[] Bytes, long ExpandedBytes)> _revisions = [];
     private long _revisionExpandedBytes;
     /// <summary>Named revisions in creation order. Import review state is project-wide, not reverted with content.</summary>

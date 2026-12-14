@@ -38,7 +38,7 @@ namespace OfficeIMO.Word.Html {
                 AddDiagnostic(_options, "stylesheet-resource-rejected-by-policy", "Stylesheet resource was skipped because its address or redirect destination is not allowed by the current stylesheet policy.", url.Href, ex);
             } catch (HttpRequestException ex) {
                 AddDiagnostic(_options, "stylesheet-transport-failed", "Stylesheet resource could not be fetched and was skipped.", url.Href, ex);
-            } catch (HtmlConversionLimitException) {
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.HtmlWord) {
                 throw;
             } catch (Exception ex) {
                 AddDiagnostic(_options, "stylesheet-load-failed", "Stylesheet resource could not be loaded and was skipped.", url.Href, ex);
@@ -91,7 +91,7 @@ namespace OfficeIMO.Word.Html {
             var readLimit = GetCssReadLimit();
             if (readLimit.Limit.HasValue && content.Headers.ContentLength.HasValue && content.Headers.ContentLength.Value > readLimit.Limit.Value) {
                 if (readLimit.LimitedByTotalBudget) {
-                    ThrowLimitExceeded(_options, "css-total-size-limit-exceeded", "Total CSS size exceeded the configured conversion limit.", source, _cssBytesUsed + content.Headers.ContentLength.Value, _options.MaxTotalCssBytes!.Value);
+                    ThrowLimitExceeded(_options, "css-total-size-limit-exceeded", "Total CSS size exceeded the configured conversion limit.", source, _cssBytesUsed + content.Headers.ContentLength.Value, _options.Limits.MaxTotalCssBytes!.Value);
                 }
 
                 ThrowLimitExceeded(_options, "css-size-limit-exceeded", "CSS size exceeded the configured conversion limit.", source, content.Headers.ContentLength.Value, readLimit.Limit.Value);
@@ -116,7 +116,7 @@ namespace OfficeIMO.Word.Html {
                 total += read;
                 if (readLimit.Limit.HasValue && total > readLimit.Limit.Value) {
                     if (readLimit.LimitedByTotalBudget) {
-                        ThrowLimitExceeded(_options, "css-total-size-limit-exceeded", "Total CSS size exceeded the configured conversion limit.", source, _cssBytesUsed + total, _options.MaxTotalCssBytes!.Value);
+                        ThrowLimitExceeded(_options, "css-total-size-limit-exceeded", "Total CSS size exceeded the configured conversion limit.", source, _cssBytesUsed + total, _options.Limits.MaxTotalCssBytes!.Value);
                     }
 
                     ThrowLimitExceeded(_options, "css-size-limit-exceeded", "CSS size exceeded the configured conversion limit.", source, total, readLimit.Limit.Value);
@@ -137,7 +137,7 @@ namespace OfficeIMO.Word.Html {
                 var length = new FileInfo(path).Length;
                 if (length > readLimit.Limit.Value) {
                     if (readLimit.LimitedByTotalBudget) {
-                        ThrowLimitExceeded(_options, "css-total-size-limit-exceeded", "Total CSS size exceeded the configured conversion limit.", path, _cssBytesUsed + length, _options.MaxTotalCssBytes!.Value);
+                        ThrowLimitExceeded(_options, "css-total-size-limit-exceeded", "Total CSS size exceeded the configured conversion limit.", path, _cssBytesUsed + length, _options.Limits.MaxTotalCssBytes!.Value);
                     }
 
                     ThrowLimitExceeded(_options, "css-size-limit-exceeded", "CSS size exceeded the configured conversion limit.", path, length, readLimit.Limit.Value);
@@ -500,9 +500,9 @@ namespace OfficeIMO.Word.Html {
                 if (string.IsNullOrWhiteSpace(selector)) continue;
                 try {
                     _cssProcessingBudget.RecordRule(declarationCount);
-                } catch (HtmlDomLimitException exception) {
-                    ThrowLimitExceeded(_options, exception.Code, exception.Message,
-                        exception.LimitSource, exception.Actual, exception.Limit);
+                } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
+                    ThrowLimitExceeded(_options, exception.Code!, exception.Message,
+                        exception.LimitName, exception.Actual, exception.Limit);
                 }
             }
         }
@@ -510,9 +510,9 @@ namespace OfficeIMO.Word.Html {
         private void RecordSelectorEvaluation() {
             try {
                 _cssProcessingBudget.RecordSelectorEvaluation();
-            } catch (HtmlDomLimitException exception) {
-                ThrowLimitExceeded(_options, exception.Code, exception.Message,
-                    exception.LimitSource, exception.Actual, exception.Limit);
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
+                ThrowLimitExceeded(_options, exception.Code!, exception.Message,
+                    exception.LimitName, exception.Actual, exception.Limit);
             }
         }
 

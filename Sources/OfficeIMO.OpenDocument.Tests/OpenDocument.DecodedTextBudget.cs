@@ -12,7 +12,7 @@ public sealed class OpenDocumentDecodedTextBudgetTests {
         XElement first = ParagraphWithSpaces(HalfLimit);
         XElement second = ParagraphWithSpaces(HalfLimit);
 
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => OdfTextCodec.ReadJoined(new[] { first, second }));
+        Assert.Throws<OfficeLimitExceededException>(() => OdfTextCodec.ReadJoined(new[] { first, second }));
         Assert.Equal("one\ntwo  ", OdfTextCodec.ReadJoined(new[] {
             new XElement(OdfNamespaces.Text + "p", "one"),
             new XElement(OdfNamespaces.Text + "p", "two", new XElement(OdfNamespaces.Text + "s",
@@ -43,9 +43,9 @@ public sealed class OpenDocumentDecodedTextBudgetTests {
             XText visible = element.Nodes().OfType<XText>().Single(); visible.Remove(); element.Add(visible);
         }
         Assert.Equal("visible", readText());
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(read);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(read);
         Assert.Equal("opendocument", error.Owner); Assert.Equal("MaximumDecodedCharacters", error.LimitName);
-        Assert.Equal(2 * HalfLimit, error.Maximum);
+        Assert.Equal(2 * HalfLimit, error.Limit);
     }
 
     [Fact]
@@ -57,9 +57,9 @@ public sealed class OpenDocumentDecodedTextBudgetTests {
         cell.Element.Elements(OdfNamespaces.Text + "p").Remove();
         cell.Element.Add(ParagraphWithSpaces(HalfLimit), ParagraphWithSpaces(HalfLimit));
 
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => _ = cell.Text);
+        Assert.Throws<OfficeLimitExceededException>(() => _ = cell.Text);
         OdsDataPilotTable pivot = document.AddDataPilotTable("Pivot", "Data.A1:Data.A2", "Data.C1:Data.D2");
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => pivot.AddField("Header", "row"));
+        Assert.Throws<OfficeLimitExceededException>(() => pivot.AddField("Header", "row"));
     }
 
     [Fact]

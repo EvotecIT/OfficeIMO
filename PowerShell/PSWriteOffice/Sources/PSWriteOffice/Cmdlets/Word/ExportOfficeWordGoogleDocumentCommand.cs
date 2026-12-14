@@ -1,6 +1,8 @@
 using System.Management.Automation;
 using OfficeIMO;
+using OfficeIMO.Drawing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
 using OfficeIMO.Word.GoogleDocs;
 using OfficeIMO.GoogleWorkspace;
 using PSWriteOffice.Foundation;
@@ -47,10 +49,22 @@ public sealed class ExportOfficeWordGoogleDocumentCommand : GoogleExportCmdlet<W
             throw new PSArgumentException("Provide -Session for Export mode, or use -Mode Plan or Batch.");
         var options = GoogleExportOptionBinding.Capture((EngineIntrinsics)SessionState.PSVariable.GetValue("ExecutionContext"), Options,
             () => new GoogleDocsSaveOptions(), value => value.Clone());
+        options.PageRenderer ??= RenderPages;
         return WithInputsAsync(path => WordDocument.Load(path, new WordLoadOptions {
             AccessMode = DocumentAccessMode.ReadOnly, PersistenceMode = DocumentPersistenceMode.Explicit
         }), (document, path) => ExportAsync(document, path, options));
     }
+
+    // Pages for rasterized content, within the bounds the module has always used.
+    private static IReadOnlyList<OfficeImageExportResult> RenderPages(WordDocument document, CancellationToken cancellationToken) =>
+        document.ToImages(new WordImageExportOptions {
+            Format = OfficeImageExportFormat.Png,
+            MaxOutputs = 100,
+            MaxRasterPixels = 25_000_000,
+            MaxTotalRasterPixels = 250_000_000,
+            MaxOutputBytes = 128L * 1024 * 1024,
+            MaxDegreeOfParallelism = 1,
+        }, cancellationToken);
 
     private async Task ExportAsync(WordDocument document, string? path, GoogleDocsSaveOptions options) {
         CancelToken.ThrowIfCancellationRequested();

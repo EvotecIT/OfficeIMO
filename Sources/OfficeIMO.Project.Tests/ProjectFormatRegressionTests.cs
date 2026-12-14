@@ -31,7 +31,7 @@ public sealed class ProjectFormatRegressionTests {
         Assert.Contains(assessment.Diagnostics,
             diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
         using var destination = new MemoryStream(new byte[] { 1, 2, 3 }, true);
-        Assert.Throws<InvalidDataException>(() => document.Save(destination, tooSmall));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(destination, tooSmall)).LimitName);
         Assert.Equal(new byte[] { 1, 2, 3 }, destination.ToArray());
         Assert.False(document.IsModified);
     }
@@ -59,7 +59,7 @@ public sealed class ProjectFormatRegressionTests {
             var assessment = document.AssessSave(tooSmall);
             Assert.Contains(assessment.Diagnostics, d => d.Code == "PROJECT_OUTPUT_LIMIT" && d.Severity == OfficeDiagnosticSeverity.Error);
             using var destination = new MemoryStream(new byte[] { 1, 2, 3 }, true);
-            Assert.Throws<InvalidDataException>(() => document.Save(destination, tooSmall));
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(destination, tooSmall)).LimitName);
             Assert.Equal(new byte[] { 1, 2, 3 }, destination.ToArray());
         }
     }
@@ -99,7 +99,7 @@ public sealed class ProjectFormatRegressionTests {
             var assessment = document.AssessSave(tooSmall);
             Assert.Contains(assessment.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_OUTPUT_LIMIT" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             using var destination = new MemoryStream(new byte[] { 1, 2, 3 }, true);
-            Assert.Throws<InvalidDataException>(() => document.Save(destination, tooSmall));
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(destination, tooSmall)).LimitName);
             Assert.Equal(new byte[] { 1, 2, 3 }, destination.ToArray());
         }
     }
@@ -119,7 +119,7 @@ public sealed class ProjectFormatRegressionTests {
         var assessment = document.AssessSave(options);
         Assert.Contains(assessment.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_OUTPUT_LIMIT" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         using var destination = new MemoryStream(new byte[] { 1, 2, 3 }, true);
-        Assert.Throws<InvalidDataException>(() => document.Save(destination, options));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(destination, options)).LimitName);
         Assert.Equal(new byte[] { 1, 2, 3 }, destination.ToArray());
     }
 

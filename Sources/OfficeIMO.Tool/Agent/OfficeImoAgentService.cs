@@ -305,7 +305,7 @@ internal sealed partial class OfficeImoAgentService {
     internal async Task<AgentConvertResult> ConvertAsync(
         string path,
         string outputPath,
-        string format = "markdown",
+        string? format = null,
         bool overwrite = false,
         CancellationToken cancellationToken = default,
         AgentIWorkOptions? iworkOptions = null,
@@ -314,7 +314,7 @@ internal sealed partial class OfficeImoAgentService {
         OfficeConversionProfile outputProfile = OfficeConversionProfile.Faithful,
         PdfEpubLayout? epubLayout = null, bool ocr = false, string? ocrLanguage = null, string? ocrPages = null,
         EpubReaderProfile? epubProfile = null, bool epubGrayscale = false, string? projectFormat = null, string? projectCurrencyCode = null) {
-        string requested = format.ToLowerInvariant();
+        string requested = ResolveConversionFormat(path, outputPath, format);
         var generation = projectFormat == null ? null : RouteConvertArguments.ParseProjectFormat(projectFormat);
         if (projectCurrencyCode != null && (requested != "xml" || iworkOptions != null ||
             OfficeConversionCapabilityCatalog.GetSourceExtension(path).ToLowerInvariant() is not (".mpx" or ".mpp" or ".mpt")))
@@ -336,10 +336,10 @@ internal sealed partial class OfficeImoAgentService {
             throw new AgentUsageException("EPUB layout and OCR options apply to PDF-to-EPUB conversion.");
         if (epubLayout is { } layout && !Enum.IsDefined(layout))
             throw new AgentUsageException("Choose a supported EPUB layout.");
-        if (requested is not ("markdown" or "md" or "json")) {
+        if (requested is not ("markdown" or "reader-json")) {
             if (IsIWorkPackage(_pathPolicy.ResolveInput(path)) || iworkOptions is not null) {
                 RequireDefaultOutputProfile(outputProfile);
-                return await ConvertIWorkAsync(path, outputPath, format, overwrite, iworkOptions, maximumInputBytes,
+                return await ConvertIWorkAsync(path, outputPath, requested, overwrite, iworkOptions, maximumInputBytes,
                     maximumOutputBytes, cancellationToken).ConfigureAwait(false);
             }
             return await ConvertRouteAsync(path, outputPath, requested, overwrite, maximumInputBytes,
@@ -361,14 +361,14 @@ internal sealed partial class OfficeImoAgentService {
             throw new AgentUsageException(
                 "Output file already exists. Choose a new path or explicitly enable overwrite.");
         }
-        if (source is not null && requested != "json" && ConvertRoutes.UsesNotebookMarkdown(inputPath, destination)) {
+        if (source is not null && requested == "markdown" && ConvertRoutes.UsesNotebookMarkdown(inputPath, destination)) {
             AgentConvertResult converted = await ConvertRouteAsync(inputPath, destination, "md", overwrite,
                 maximumInputBytes, maximumOutputBytes, outputProfile, cancellationToken).ConfigureAwait(false);
             converted.SourceId = source.SourceId;
             converted.Format = "markdown";
             return converted;
         }
-        ReaderToolOutputFormat outputFormat = requested == "json" ? ReaderToolOutputFormat.Json : ReaderToolOutputFormat.Markdown;
+        ReaderToolOutputFormat outputFormat = requested == "reader-json" ? ReaderToolOutputFormat.Json : ReaderToolOutputFormat.Markdown;
         var captured = await ReadDocumentSourceAsync(inputPath, source, cancellationToken, useIngestionProfile: false).ConfigureAwait(false);
         source = captured.Source;
         OfficeDocumentReadResult document = captured.Document;
@@ -387,7 +387,7 @@ internal sealed partial class OfficeImoAgentService {
             SourceId = source.SourceId,
             SourcePath = source.Path,
             OutputPath = destination,
-            Format = outputFormat == ReaderToolOutputFormat.Json ? "json" : "markdown",
+            Format = requested,
             LengthBytes = fingerprint.LengthBytes,
             Sha256 = fingerprint.Sha256,
             DiagnosticCount = document.Diagnostics.Count

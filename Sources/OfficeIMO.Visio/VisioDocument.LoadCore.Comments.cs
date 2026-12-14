@@ -58,7 +58,8 @@ namespace OfficeIMO.Visio {
                 cancellationToken.ThrowIfCancellationRequested();
                 loadedCommentCount++;
                 if (loadedCommentCount > MaxLoadedComments) {
-                    throw new InvalidDataException($"Visio comments part contains more than {MaxLoadedComments} comments.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, nameof(MaxLoadedComments), MaxLoadedComments, loadedCommentCount,
+                        $"Visio comments part contains more than {MaxLoadedComments} comments.");
                 }
 
                 string commentText = GetBoundedCommentText(commentElement);
@@ -104,11 +105,15 @@ namespace OfficeIMO.Visio {
 
         private static XDocument LoadCommentsXml(VisioPackagePart commentsPart, CancellationToken cancellationToken) {
             using Stream commentsStream = commentsPart.OpenRead();
-            using Stream boundedStream = new BoundedReadStream(commentsStream, MaxCommentsPartBytes, "Visio comments part");
+            using Stream boundedStream = new BoundedReadStream(commentsStream, MaxCommentsPartBytes, nameof(MaxCommentsPartBytes), "Visio comments part");
             using XmlReader reader = XmlReader.Create(boundedStream, CommentsXmlReaderSettings);
             using var cancellable = new OfficeXmlLimitingReader(reader, "Visio comments XML",
                 int.MaxValue, int.MaxValue, int.MaxValue, cancellationToken);
-            return XDocument.Load(cancellable);
+            try {
+                return XDocument.Load(cancellable);
+            } catch (XmlException exception) when (OfficeInvalidFile.IsXmlCharacterLimit(exception)) {
+                throw XmlCharacterLimit(nameof(MaxCommentsXmlCharacters), MaxCommentsXmlCharacters, exception);
+            }
         }
 
         private static string GetBoundedCommentText(XElement commentElement) {
@@ -116,7 +121,8 @@ namespace OfficeIMO.Visio {
             foreach (XText text in commentElement.DescendantNodes().OfType<XText>()) {
                 textLength += text.Value.Length;
                 if (textLength > MaxCommentTextCharacters) {
-                    throw new InvalidDataException($"Visio comment text exceeds {MaxCommentTextCharacters} characters.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, nameof(MaxCommentTextCharacters), MaxCommentTextCharacters, textLength,
+                        $"Visio comment text exceeds {MaxCommentTextCharacters} characters.");
                 }
             }
 
@@ -188,12 +194,14 @@ namespace OfficeIMO.Visio {
         private sealed class BoundedReadStream : Stream {
             private readonly Stream _inner;
             private readonly long _maxBytes;
+            private readonly string _limitName;
             private readonly string _description;
             private long _bytesRead;
 
-            internal BoundedReadStream(Stream inner, long maxBytes, string description) {
+            internal BoundedReadStream(Stream inner, long maxBytes, string limitName, string description) {
                 _inner = inner ?? throw new ArgumentNullException(nameof(inner));
                 _maxBytes = maxBytes;
+                _limitName = limitName;
                 _description = string.IsNullOrWhiteSpace(description) ? "Stream" : description;
             }
 
@@ -218,7 +226,8 @@ namespace OfficeIMO.Visio {
                 int read = _inner.Read(buffer, offset, count);
                 _bytesRead += read;
                 if (_bytesRead > _maxBytes) {
-                    throw new InvalidDataException($"{_description} exceeds {_maxBytes} bytes.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, _limitName, _maxBytes, _bytesRead,
+                        $"{_description} exceeds {_maxBytes} bytes.");
                 }
 
                 return read;

@@ -3,8 +3,8 @@ namespace OfficeIMO.Html;
 public static partial class HtmlRtfConverterExtensions {
     internal static HtmlToRtfResult ConvertToRtfWithEvidence(this HtmlConversionDocument document, HtmlRtfExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(document);
-        HtmlRtfExportOptions resolved = (options ?? new HtmlRtfExportOptions()).Clone();
-        HtmlUrlPolicy requestedHyperlinkPolicy = resolved.UrlPolicy ?? HtmlUrlPolicy.CreateOfficeIMOProfile();
+        HtmlRtfExportOptions resolved = HtmlRtfExportOptions.CreateEffective(options);
+        HtmlUrlPolicy requestedHyperlinkPolicy = resolved.UrlPolicy;
         HtmlUrlPolicy requestedResourcePolicy = resolved.ResourceUrlPolicy ?? requestedHyperlinkPolicy;
         resolved.UrlPolicy = HtmlUrlPolicy.Intersect(document.HyperlinkUrlPolicy, requestedHyperlinkPolicy);
         resolved.ResourceUrlPolicy = HtmlUrlPolicy.Intersect(document.ResourceUrlPolicy, requestedResourcePolicy);
@@ -114,18 +114,18 @@ public static partial class HtmlRtfConverterExtensions {
                 region.Height, twipsPerCssPixel, out bool heightSimplified);
             paragraph.Frame
                 .Size(
-                    nativeWidth,
-                    -nativeHeight)
+                    RtfNativeUnits.FromTwips(nativeWidth),
+                    RtfNativeUnits.FromTwips(-nativeHeight))
                 .Anchors(RtfParagraphFrameHorizontalAnchor.Page, RtfParagraphFrameVerticalAnchor.Page)
                 .Position(
                     horizontalPosition < 0
                         ? RtfParagraphFrameHorizontalPosition.NegativeAbsolute
                         : RtfParagraphFrameHorizontalPosition.Absolute,
-                    horizontalPosition,
+                    RtfNativeUnits.FromTwips(horizontalPosition),
                     verticalPosition < 0
                         ? RtfParagraphFrameVerticalPosition.NegativeAbsolute
                         : RtfParagraphFrameVerticalPosition.Absolute,
-                    verticalPosition)
+                    RtfNativeUnits.FromTwips(verticalPosition))
                 .Wrapping(
                     noWrap: region.RegionKind == HtmlRenderLayoutRegionKind.Positioned,
                     overlayText: region.RegionKind == HtmlRenderLayoutRegionKind.Positioned,
@@ -282,7 +282,7 @@ public static partial class HtmlRtfConverterExtensions {
 
     internal static RtfToHtmlResult ConvertToHtmlWithEvidence(this RtfDocument document, RtfHtmlExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(document);
-        RtfHtmlExportOptions resolved = (options ?? new RtfHtmlExportOptions()).Clone();
+        RtfHtmlExportOptions resolved = RtfHtmlExportOptions.CreateEffective(options);
         string html = ToHtmlCore(document, resolved);
         return new RtfToHtmlResult(html, resolved.HtmlDiagnostics, resolved.Diagnostics.AsReadOnly(), resolved.ConversionReport);
     }

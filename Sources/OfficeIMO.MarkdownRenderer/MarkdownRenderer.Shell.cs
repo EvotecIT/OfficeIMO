@@ -7,7 +7,7 @@ public static partial class MarkdownRenderer {
         string msg = System.Net.WebUtility.HtmlEncode(message ?? "Content too large.");
         string inner = $"<blockquote class=\"callout warning\" data-omd=\"overflow\"><p>{msg}</p></blockquote>";
 
-        var bodyClass = htmlOptions.BodyClass;
+        var bodyClass = htmlOptions.ArticleClass;
         if (bodyClass != null) {
             bodyClass = bodyClass.Trim();
             if (bodyClass.Length > 0) {
@@ -25,7 +25,7 @@ public static partial class MarkdownRenderer {
     /// </summary>
     public static string BuildShellHtml(string? title = null, MarkdownRendererOptions? options = null) {
         options ??= new MarkdownRendererOptions();
-        var htmlOptions = options.HtmlOptions ?? new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment };
+        var htmlOptions = options.HtmlOptions ?? new MarkdownHtmlExportOptions();
 
         // Build head assets (CSS + optional Prism assets) from OfficeIMO.Markdown.
         // This intentionally uses an empty doc; content is pushed later via updateContent(...).

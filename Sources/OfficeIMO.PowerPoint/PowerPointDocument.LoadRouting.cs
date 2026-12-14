@@ -21,7 +21,8 @@ namespace OfficeIMO.PowerPoint {
                     case OfficeCompoundDocumentDetector.DocumentKind.ExcelWorkbook:
                         throw new InvalidDataException("The input contains a legacy Excel workbook, not a PowerPoint presentation. Load it with OfficeIMO.Excel.ExcelDocument.");
                     case OfficeCompoundDocumentDetector.DocumentKind.EncryptedOpenXmlPackage:
-                        throw new InvalidDataException("The input is a password-encrypted Office Open XML package. Use PowerPointDocument.LoadEncrypted and provide its password.");
+                        throw new OfficePasswordException(OfficeLimitOwners.PowerPoint, OfficePasswordFailureReason.Required,
+                            "The presentation is encrypted. Set PowerPointLoadOptions.Password to open it.");
                     case OfficeCompoundDocumentDetector.DocumentKind.Ambiguous:
                         throw new InvalidDataException("The OLE compound file contains more than one root Office document stream and cannot be routed safely.");
                     default:
@@ -50,7 +51,7 @@ namespace OfficeIMO.PowerPoint {
                 read = OfficeCompoundFileReader.TryRead(bytes, LegacyPptPackage.CreateCompoundReadOptions(resolved, preserveResourceLimits: true),
                     out compound, out error);
             } catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw new OfficeInspectionResourceLimitException("powerpoint", exception.LimitName, exception.MaximumValue, exception);
+                throw OfficeInspectionLimit.Exceeded("powerpoint", exception.LimitName, exception.MaximumValue, exception);
             }
             if (!read
                 || compound == null
@@ -84,7 +85,7 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeCompoundDocumentDetector.DocumentKind DetectCompound(byte[] bytes, out string? error) {
             try { return OfficeCompoundDocumentDetector.Detect(bytes, out error, preserveResourceLimits: true); }
             catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw new OfficeInspectionResourceLimitException("powerpoint", exception.LimitName, exception.MaximumValue, exception);
+                throw OfficeInspectionLimit.Exceeded("powerpoint", exception.LimitName, exception.MaximumValue, exception);
             }
         }
 
@@ -92,7 +93,7 @@ namespace OfficeIMO.PowerPoint {
             int maximumDirectoryEntries, CancellationToken cancellationToken, out string? error) {
             try { return OfficeCompoundDocumentDetector.Detect(source, maximumInputBytes, maximumDirectoryEntries, cancellationToken, out error, preserveResourceLimits: true); }
             catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw new OfficeInspectionResourceLimitException("powerpoint", exception.LimitName, exception.MaximumValue, exception);
+                throw OfficeInspectionLimit.Exceeded("powerpoint", exception.LimitName, exception.MaximumValue, exception);
             }
         }
 

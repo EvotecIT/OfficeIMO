@@ -1,10 +1,12 @@
+using OfficeIMO.Legacy;
+
 namespace OfficeIMO.Word.Legacy;
 
 internal sealed class WordForDosAdapter : LegacyWordAdapterBase {
-    public override LegacyWordFormat Format => LegacyWordFormat.WordForDos;
+    public override WordProcessorFormat Format => WordProcessorFormat.WordForDos;
     public override string ProfileId => "microsoft-word-dos-4-6-salvage";
 
-    public override int Probe(byte[] data, string? sourceName, OfficeLegacyImportLimits limits, CancellationToken cancellationToken, out string reason) {
+    public override int Probe(byte[] data, string? sourceName, LegacyImportLimits limits, CancellationToken cancellationToken, out string reason) {
         cancellationToken.ThrowIfCancellationRequested();
         bool sharedHeader = data.Length > 96 && (data[0] == 0x31 || data[0] == 0x32) && data[1] == 0xBE && data[5] == 0xAB;
         if (sharedHeader && data[96] == 0) {
@@ -19,7 +21,7 @@ internal sealed class WordForDosAdapter : LegacyWordAdapterBase {
         return 0;
     }
 
-    public override LegacyWordModel Parse(byte[] data, OfficeLegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) =>
+    public override LegacyWordModel Parse(byte[] data, LegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) =>
         Salvage(data, limits, System.Math.Min(128, data.Length), false, ProfileId,
             "Selected Word for DOS text and paragraph boundaries were salvaged; formatting, annotations, objects, and page layout were omitted.", cancellationToken);
 }

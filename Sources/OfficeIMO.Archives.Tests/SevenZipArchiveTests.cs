@@ -74,7 +74,7 @@ public sealed class SevenZipArchiveTests {
 
         bytes[32] ^= 1;
         using var bad = new ArchiveFixtures();
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(bad.Package(bytes), bad.Destination));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(bad.Package(bytes), bad.Destination));
         Assert.Contains("checksum", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.False(Directory.Exists(bad.Destination));
         Assert.Empty(Directory.GetDirectories(bad.Root, ".officeimo-archive-*"));
@@ -111,7 +111,7 @@ public sealed class SevenZipArchiveTests {
         });
         using var bad = new ArchiveFixtures();
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() =>
+        var error = Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveReader.Extract(bad.Package(archive), bad.Destination, options));
 
         Assert.Contains("member checksum", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -140,7 +140,7 @@ public sealed class SevenZipArchiveTests {
         });
         using var stream = new MemoryStream(archive, writable: false);
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ListSevenZip(stream));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ListSevenZip(stream));
 
         Assert.Contains("bind pair", error.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -150,7 +150,7 @@ public sealed class SevenZipArchiveTests {
         using var clear = new MemoryStream(ReadFixture("encrypted-member.7z"), writable: false);
         Assert.Equal("notes/café.txt", Assert.Single(ArchiveFormatReader.ListSevenZip(clear)).RelativePath);
         using var encrypted = new MemoryStream(ReadFixture("encrypted-header.7z"), writable: false);
-        Assert.False(Assert.Throws<ArchivePasswordException>(() => ArchiveFormatReader.ListSevenZip(encrypted)).PasswordSupplied);
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => ArchiveFormatReader.ListSevenZip(encrypted)).Reason);
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public sealed class SevenZipArchiveTests {
             Assert.Equal(descriptor, data.Skip(start + 19).Take(descriptor.Length).ToArray());
             data[start + 25] = 32;
         });
-        var exception = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var exception = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveFormatReader.ReadSevenZip(bytes, new ArchiveMemberReadOptions { Password = "Orbit!Fixture" }));
         Assert.Equal("MaxSevenZipAesKdfPower", exception.LimitName);
     }
@@ -183,7 +183,7 @@ public sealed class SevenZipArchiveTests {
             case "MaxExpandedBytes": options.MaxExpandedBytes = 1024 * 1024; break;
             case "MaxDecompressionWorkBytes": options.MaxDecompressionWorkBytes = 1024 * 1024; break;
         }
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ReadSevenZip(data, options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveFormatReader.ReadSevenZip(data, options));
         Assert.Equal(limit, error.LimitName);
     }
 
@@ -197,14 +197,14 @@ public sealed class SevenZipArchiveTests {
         });
         using var stream = new MemoryStream(bytes, writable: false);
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ListSevenZip(stream));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ListSevenZip(stream));
         Assert.Contains("Copy coder", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void ExtractionBoundsTheRetainedPathIndexBeforePublishingFiles() {
         using var fixture = new ArchiveFixtures();
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Extract(
             fixture.Package(ReadFixture("copy.7z")), fixture.Destination,
             new ArchiveExtractionOptions { MaxMetadataBytes = 100 }));
 
@@ -226,7 +226,7 @@ public sealed class SevenZipArchiveTests {
             data[start + 45] ^= 1;
         });
         using var bad = new MemoryStream(bytes, writable: false);
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ListSevenZip(bad));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ListSevenZip(bad));
         Assert.Contains("member checksum", error.Message, StringComparison.Ordinal);
     }
 

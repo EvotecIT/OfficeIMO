@@ -5,7 +5,7 @@ namespace OfficeIMO.Email.Store;
 /// <summary>
 /// Reads Thunderbird summary (<c>.msf</c>) files, the Mork databases Thunderbird keeps next to each mbox folder.
 /// The reader is read-only and bounded by <see cref="ThunderbirdSummaryReaderOptions"/>; malformed data raises
-/// <see cref="ThunderbirdSummaryFormatException"/> with the byte offset and line.
+/// <see cref="OfficeInvalidFileException"/> with the byte offset and line.
 /// </summary>
 public static class ThunderbirdSummaryReader {
     /// <summary>Reads a summary file.</summary>
@@ -90,7 +90,7 @@ public static class ThunderbirdSummaryReader {
         if (stream.CanSeek) {
             long remaining = stream.Length - stream.Position;
             if (remaining > maxBytes) {
-                throw new EmailStoreLimitExceededException(nameof(ThunderbirdSummaryReaderOptions.MaxInputBytes),
+                throw EmailStoreLimit.Exceeded(nameof(ThunderbirdSummaryReaderOptions.MaxInputBytes),
                     remaining, maxBytes);
             }
         }
@@ -101,7 +101,7 @@ public static class ThunderbirdSummaryReader {
             int read = stream.Read(chunk, 0, chunk.Length);
             if (read == 0) break;
             if (buffer.Length + read > maxBytes) {
-                throw new EmailStoreLimitExceededException(nameof(ThunderbirdSummaryReaderOptions.MaxInputBytes),
+                throw EmailStoreLimit.Exceeded(nameof(ThunderbirdSummaryReaderOptions.MaxInputBytes),
                     buffer.Length + read, maxBytes);
             }
             buffer.Write(chunk, 0, read);

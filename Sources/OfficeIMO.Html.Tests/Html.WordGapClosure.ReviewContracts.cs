@@ -403,7 +403,7 @@ public partial class HtmlWordGapClosure {
             shading.ThemeFillTint = "80";
         });
 
-        string html = document.ToHtml(new WordHtmlExportOptions { IncludeRunHighlightStyles = true, IncludeDefaultCss = false });
+        string html = document.ToHtml(new WordHtmlExportOptions { IncludeRunHighlightStyles = true, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
 
         Assert.Contains("background-color:#7f7f7f", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("background-color:#ffffff", html, StringComparison.OrdinalIgnoreCase);

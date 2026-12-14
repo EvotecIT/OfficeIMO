@@ -96,7 +96,7 @@ internal static partial class RtfHtmlReader {
                     break;
                 }
 
-                section.AddColumn(width, spaceAfter);
+                section.AddColumn(RtfNativeUnits.FromTwips(width), RtfNativeUnits.FromTwips(spaceAfter));
             }
         }
 
@@ -139,8 +139,8 @@ internal static partial class RtfHtmlReader {
 
         private static void ApplyPageBorder(RtfPageBorder border, Dictionary<string, string> values, string prefix) {
             border.Style = ReadEnum(values, prefix + ".style", RtfPageBorderStyle.None);
-            border.Width = ReadInt(values, prefix + ".width");
-            border.Space = ReadInt(values, prefix + ".space");
+            border.WidthTwips = ReadInt(values, prefix + ".width");
+            border.SpacePoints = ReadInt(values, prefix + ".space");
             border.ColorIndex = ReadInt(values, prefix + ".color");
             border.Shadow = ReadBool(values, prefix + ".shadow") == true;
             border.Frame = ReadBool(values, prefix + ".frame") == true;

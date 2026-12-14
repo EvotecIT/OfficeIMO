@@ -115,6 +115,7 @@ public sealed partial class CsvRowWriter
 
                 WaitForParallelFormatting(formattingTasks, cancellationToken);
                 CommitParallelBatch(workerBuffers, currentRowCount, cancellationToken);
+                ReaderRows += currentRowCount;
 
                 object[][] swap = currentRows;
                 currentRows = nextRows;

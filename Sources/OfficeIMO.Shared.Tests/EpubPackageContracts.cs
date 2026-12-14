@@ -126,36 +126,34 @@ public sealed class EpubPackageContractTests {
     }
 
     [Fact]
-    public async Task LoadAndLoadAsync_EnforcePackageSizeWithFatalDiagnostics() {
+    public async Task LoadAndLoadAsync_EnforcePackageSize() {
         byte[] package = BuildPackage(includeUnsafeEntry: false);
         var options = new EpubLoadOptions { MaxPackageBytes = package.Length - 1L };
 
-        EpubReadException syncException = Assert.Throws<EpubReadException>(() =>
+        OfficeLimitExceededException syncException = Assert.Throws<OfficeLimitExceededException>(() =>
             EpubDocument.Load(new MemoryStream(package, writable: false), options));
-        EpubDiagnostic syncDiagnostic = Assert.Single(syncException.Diagnostics);
-        Assert.Equal("epub.package.size-limit", syncDiagnostic.Code);
-        Assert.Equal(EpubDiagnosticSeverity.Error, syncDiagnostic.Severity);
+        Assert.Equal((nameof(EpubLoadOptions.MaxPackageBytes), "epub.package.size-limit"), (syncException.LimitName, syncException.Code));
 
-        EpubReadException asyncException = await Assert.ThrowsAsync<EpubReadException>(() =>
+        OfficeLimitExceededException asyncException = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             EpubDocument.LoadAsync(new MemoryStream(package, writable: false), options));
-        Assert.Equal("epub.package.size-limit", Assert.Single(asyncException.Diagnostics).Code);
+        Assert.Equal("epub.package.size-limit", asyncException.Code);
     }
 
     [Fact]
     public void Load_EnforcesArchiveEntryAndDeclaredUncompressedLimits() {
         byte[] package = BuildPackage(includeUnsafeEntry: false);
 
-        EpubReadException entryException = Assert.Throws<EpubReadException>(() =>
+        OfficeLimitExceededException entryException = Assert.Throws<OfficeLimitExceededException>(() =>
             EpubDocument.Load(
                 new MemoryStream(package, writable: false),
                 new EpubLoadOptions { MaxArchiveEntries = 2 }));
-        Assert.Equal("epub.archive.entry-count-limit", Assert.Single(entryException.Diagnostics).Code);
+        Assert.Equal((nameof(EpubLoadOptions.MaxArchiveEntries), "epub.archive.entry-count-limit"), (entryException.LimitName, entryException.Code));
 
-        EpubReadException sizeException = Assert.Throws<EpubReadException>(() =>
+        OfficeLimitExceededException sizeException = Assert.Throws<OfficeLimitExceededException>(() =>
             EpubDocument.Load(
                 new MemoryStream(package, writable: false),
                 new EpubLoadOptions { MaxTotalUncompressedBytes = 32 }));
-        Assert.Equal("epub.archive.total-size-limit", Assert.Single(sizeException.Diagnostics).Code);
+        Assert.Equal((nameof(EpubLoadOptions.MaxTotalUncompressedBytes), "epub.archive.total-size-limit"), (sizeException.LimitName, sizeException.Code));
     }
 
     [Fact]
@@ -265,13 +263,11 @@ public sealed class EpubPackageContractTests {
     }
 
     [Fact]
-    public void Load_InvalidZipThrowsStructuredFatalDiagnostic() {
-        EpubReadException exception = Assert.Throws<EpubReadException>(() =>
+    public void Load_InvalidZipThrowsInvalidFile() {
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             EpubDocument.Load(new MemoryStream(new byte[] { 1, 2, 3, 4 }, writable: false)));
 
-        EpubDiagnostic diagnostic = Assert.Single(exception.Diagnostics);
-        Assert.Equal("epub.archive.invalid", diagnostic.Code);
-        Assert.Equal(EpubDiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal((OfficeLimitOwners.Epub, "epub.archive.invalid"), (exception.Owner, exception.Code));
     }
 
     private static byte[] BuildInvalidUniqueIdentifierPackage() {

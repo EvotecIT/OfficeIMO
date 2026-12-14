@@ -59,6 +59,10 @@ namespace OfficeIMO {
                         AddContentTypeClassification(contentType, partName, macroParts, embeddedParts, activeXParts);
                     }
                 }
+            } catch (XmlException exception) when (OfficeInvalidFile.IsXmlCharacterLimit(exception)) {
+                findings.Add(Error(OfficePackageSecurityRule.MalformedPackage,
+                    $"Content-types part '{contentTypesPart.PartName}' could not be parsed safely. It has more than {maxXmlCharactersInPart} characters.",
+                    contentTypesPart.PartName, limit: maxXmlCharactersInPart));
             } catch (Exception exception) when (exception is XmlException || exception is InvalidDataException
                 || exception is IOException) {
                 findings.Add(Error(OfficePackageSecurityRule.MalformedPackage,
@@ -66,6 +70,11 @@ namespace OfficeIMO {
                     contentTypesPart.PartName));
             }
         }
+
+        // A part over the configured size is a limit the caller can raise, not a malformed package.
+        private static OfficeLimitExceededException CharacterLimit(string partName, long limit, Exception? inner) =>
+            new(OfficeLimitOwners.Office, nameof(OfficePackageSecurityOptions.MaxXmlCharactersInPart), limit,
+                message: $"Part '{partName}' has more than {limit} characters.", innerException: inner, detail: partName);
 
         private static XmlReaderSettings CreateSecureXmlSettings(long maxXmlCharactersInPart) => new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit,

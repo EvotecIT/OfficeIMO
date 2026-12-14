@@ -246,6 +246,19 @@ public sealed class PackageDependencyGuardrailTests {
         Assert.Empty(references);
     }
 
+    /// <summary>Format adapters that don't render pages must not bring the PDF engine to their users.</summary>
+    [Theory]
+    [InlineData("OfficeIMO.Word.OpenDocument")]
+    [InlineData("OfficeIMO.Word.GoogleDocs")]
+    public void AdaptersWithoutPageRendering_DoNotReachThePdfEngine(string projectName) {
+        string[] reached = ProjectClosure(GetSourcePath(projectName + "/" + projectName + ".csproj"))
+            .Select(Path.GetFileNameWithoutExtension)
+            .Where(name => name is "OfficeIMO.Pdf" or "OfficeIMO.Word.Pdf")
+            .ToArray()!;
+
+        Assert.Empty(reached);
+    }
+
     [Fact]
     public void Core_OnlyReferencesTheCodePageCompatibilityPackageOnLegacyTargets() {
         var projectPath = GetRepositoryPath("Sources/OfficeIMO.Core/OfficeIMO.Core.csproj");
@@ -876,7 +889,7 @@ public sealed class PackageDependencyGuardrailTests {
     public void ReaderCore_HasNoFormatEngineProjectDependencies() {
         string projectPath = GetRepositoryPath("Sources/OfficeIMO.Reader.Core/OfficeIMO.Reader.Core.csproj");
 
-        Assert.Empty(GetProjectReferences(projectPath));
+        Assert.Equal(["../OfficeIMO.Core/OfficeIMO.Core.csproj"], GetProjectReferences(projectPath));
         Assert.Equal(
             ["System.Text.Json"],
             GetPackageReferences(projectPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray());

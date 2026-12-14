@@ -29,17 +29,17 @@ public sealed class EmailAggregateBudgetTests {
         const string eml = "MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
             "--x\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=a\r\n\r\n12345\r\n" +
             "--x\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=b\r\n\r\n67890\r\n--x--\r\n";
-        var reader = new EmailDocumentReader(new EmailReaderOptions(
+        var reader = new EmailDocumentReader(new EmailLoadOptions(
             maxAttachmentBytes: 8, maxTotalAttachmentBytes: 8));
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             reader.ReadDocument(Encoding.ASCII.GetBytes(eml)));
 
-        Assert.Equal(nameof(EmailReaderOptions.MaxTotalAttachmentBytes), exception.LimitName);
-        EmailDiagnostic diagnostic = exception.Diagnostic;
+        Assert.Equal(nameof(EmailLoadOptions.MaxTotalAttachmentBytes), exception.LimitName);
+        EmailDiagnostic diagnostic = EmailDiagnostic.FromLimit(exception, "Read");
         Assert.Equal(EmailDiagnosticDisposition.Stopped, diagnostic.Disposition);
         Assert.Equal(EmailDataLossRisk.None, diagnostic.DataLossRisk);
         Assert.False(string.IsNullOrWhiteSpace(diagnostic.SuggestedAction));
-        Assert.Equal(exception.ActualValue, diagnostic.ActualValue);
+        Assert.Equal(exception.Actual, diagnostic.ActualValue);
     }
 }

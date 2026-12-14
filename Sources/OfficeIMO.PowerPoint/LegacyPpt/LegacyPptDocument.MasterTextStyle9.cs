@@ -1,4 +1,4 @@
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt {
@@ -15,7 +15,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 .Where(IsPpt9BinaryTag).ToArray();
             if (tags.Length > 1) {
                 AddDiagnostic("ppt-text-master-style9-duplicate",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "A master has multiple PPT9 extended-style tags; they remain preserve-only.",
                     tags[1].Offset);
                 return result;
@@ -26,7 +26,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (blobs.Length != 1 || blobs[0].Version != 0
                 || blobs[0].Instance != 0) {
                 AddDiagnostic("ppt-text-master-style9-data",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "A master PPT9 tag has no unique valid data blob; its text defaults remain preserve-only.",
                     tags[0].Offset);
                 return result;
@@ -43,7 +43,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                              record => {
                         AddDiagnostic(
                             "ppt-text-master-style9-type-duplicate",
-                            LegacyPptDiagnosticSeverity.Warning,
+                            PptDiagnosticSeverity.Warning,
                             $"A master has multiple TextMasterStyle9Atom records for instance {record.Instance}; that extended style remains preserve-only.",
                             record.Offset);
                              })) {
@@ -53,7 +53,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 is InvalidDataException or OverflowException
                     or ArgumentOutOfRangeException) {
                 AddDiagnostic("ppt-text-master-style9-truncated",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "A master PPT9 tag is malformed or truncated; its extended text defaults remain preserve-only.",
                     blobs[0].Offset);
                 result.Clear();

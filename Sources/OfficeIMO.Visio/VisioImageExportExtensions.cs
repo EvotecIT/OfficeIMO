@@ -60,7 +60,7 @@ public static partial class VisioImageExportExtensions {
         if (pageCount == 0) throw new InvalidOperationException("The document does not contain any pages to export.");
         if (effective.PageSelector == null) {
             if (pageCount > effective.MaxOutputs) {
-                throw new OfficeImageExportBatchLimitException(nameof(OfficeImageExportOptions.MaxOutputs), pageCount, effective.MaxOutputs);
+                throw OfficeImageBatchLimit.Exceeded(nameof(OfficeImageExportOptions.MaxOutputs), pageCount, effective.MaxOutputs);
             }
             var all = new int[pageCount];
             for (int i = 0; i < pageCount; i++) all[i] = i;

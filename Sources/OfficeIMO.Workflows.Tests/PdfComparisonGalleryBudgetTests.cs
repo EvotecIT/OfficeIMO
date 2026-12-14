@@ -93,7 +93,7 @@ namespace OfficeIMO.Workflows.Tests {
             OfficeWorkflowResult bounded = await new OfficeWorkflowRunner().RunAsync(request);
             Assert.Equal(OfficeWorkflowStatus.Failed, bounded.Status);
             OfficeDiagnostic failure = Assert.Single(bounded.Diagnostics, diagnostic => diagnostic.Code == "WorkflowFailed");
-            Assert.Equal(nameof(PdfReadLimitException), failure.Details["exceptionType"]);
+            Assert.Equal(nameof(OfficeLimitExceededException), failure.Details["exceptionType"]);
             Assert.Contains("RenderBytes", failure.Message, StringComparison.Ordinal);
             Assert.Null(bounded.OutputPath);
             Assert.Equal(0, bounded.OutputBytes);

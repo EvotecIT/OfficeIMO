@@ -15,7 +15,7 @@ namespace OfficeIMO.Word.GoogleDocs {
         /// <inheritdoc />
         protected override OfficeOutputOptions CloneCore() {
             if (Location == null || FidelityPolicy == null || UnsupportedFeatures == null || Tabs == null ||
-                Replace == null || RasterFallbackImageOptions == null)
+                Replace == null)
                 throw new ArgumentException("Google Docs export option groups cannot be null.");
             var copy = new GoogleDocsSaveOptions {
                 Title = Title,
@@ -36,7 +36,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     ConflictMode = Replace.ConflictMode, ExpectedRevisionId = Replace.ExpectedRevisionId
                 },
                 Comments = Comments,
-                RasterFallbackImageOptions = RasterFallbackImageOptions.Clone()
+                PageRenderer = PageRenderer
             };
             foreach (string code in FidelityPolicy.AcceptedDiagnosticCodes) copy.FidelityPolicy.AcceptedDiagnosticCodes.Add(code);
             CopyOutputOptionsTo(copy);
@@ -50,7 +50,7 @@ namespace OfficeIMO.Word.GoogleDocs {
         protected override void ValidateCore() {
             RejectLocalOutputSettings("Google Docs export");
             if (Location == null || FidelityPolicy == null || UnsupportedFeatures == null || Tabs == null ||
-                Replace == null || RasterFallbackImageOptions == null)
+                Replace == null)
                 throw new ArgumentException("Google Docs export option groups cannot be null.");
             RequireDefined(InlineImageMode, nameof(InlineImageMode));
             RequireDefined(Comments, nameof(Comments));
@@ -64,7 +64,6 @@ namespace OfficeIMO.Word.GoogleDocs {
             // Tabs select content of the existing document only.
             if (Tabs.Strategy == GoogleDocsTabStrategy.SelectedTab && string.IsNullOrWhiteSpace(Tabs.TabId) && !string.IsNullOrWhiteSpace(Location.ExistingFileId))
                 throw new ArgumentException("Tabs.TabId is required when SelectedTab is used.", nameof(Tabs));
-            RasterFallbackImageOptions.Validate();
         }
 
         private static void RequireDefined<T>(T value, string name) where T : struct, Enum {

@@ -36,11 +36,11 @@ public sealed partial class RtfListLevel {
     /// <summary>Starting number for numbered lists.</summary>
     public int? StartAt { get; set; }
 
-    /// <summary>Legacy minimum distance from the number's right edge to the paragraph text, in twips.</summary>
-    public int? SpaceTwips { get; set; }
+    /// <summary>Legacy minimum distance from the number's right edge to the paragraph text,.</summary>
+    public OfficeLength? Space { get; set; }
 
-    /// <summary>Legacy minimum distance from left indent to paragraph text, in twips.</summary>
-    public int? IndentTwips { get; set; }
+    /// <summary>Legacy minimum distance from left indent to paragraph text,.</summary>
+    public OfficeLength? Indent { get; set; }
 
     /// <summary>Whether previous-level numbers should be displayed as Arabic numbers.</summary>
     public bool? LegalNumbering { get; set; }
@@ -60,9 +60,9 @@ public sealed partial class RtfListLevel {
     /// <summary>One-based placeholder offsets from <c>\levelnumbers</c>. Null lets normalized output derive the offsets from <see cref="Text"/>.</summary>
     public string? Numbers { get; set; }
 
-    /// <summary>Left indentation in twips.</summary>
-    public int? LeftIndentTwips { get; set; }
+    /// <summary>Left indentation.</summary>
+    public OfficeLength? LeftIndent { get; set; }
 
-    /// <summary>First-line indentation in twips.</summary>
-    public int? FirstLineIndentTwips { get; set; }
+    /// <summary>First-line indentation.</summary>
+    public OfficeLength? FirstLineIndent { get; set; }
 }

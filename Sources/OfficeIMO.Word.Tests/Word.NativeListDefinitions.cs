@@ -135,7 +135,7 @@ public partial class Word {
         source.Lists.Single().RestartNumberingAfterBreak = true;
         source.AddSection();
         string before = WordPartXml.Numbering(source)!.OuterXml;
-        Assert.Throws<NotSupportedException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+        Assert.Throws<OfficeConversionException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
         Assert.Equal(before, WordPartXml.Numbering(source)!.OuterXml);
     }
 
@@ -143,7 +143,7 @@ public partial class Word {
     public void NativeListDefinitions_ExcessivePlaceholderCountFailsBeforeWriting() {
         using WordDocument source = CreateNativeListDefinitionControl();
         source.Lists.Single().Numbering.Levels[0].LevelText = "%1/%1";
-        Assert.Throws<NotSupportedException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+        Assert.Throws<OfficeConversionException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public partial class Word {
         table[text + 2] = 0; table[text + 3] = 0;
         byte[] altered = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]> { ["1Table"] = table });
         using WordDocument reopened = WordDocument.Load(new MemoryStream(altered));
-        Assert.Contains(reopened.LegacyDocUnsupportedFeatures, item => item.Kind == OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.Numbering);
+        Assert.Contains(reopened.LegacyDocUnsupportedFeatures, item => item.Kind == OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.Numbering);
     }
 
     [Theory]
@@ -179,7 +179,7 @@ public partial class Word {
         if (missing == "level") source.Paragraphs.First(paragraph => paragraph.Text == "First")
             .Edit(p => p.ParagraphProperties!.NumberingProperties!.NumberingLevelReference!.Val = 1);
         string before = WordPartXml.Numbering(source)!.OuterXml;
-        Assert.Throws<NotSupportedException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+        Assert.Throws<OfficeConversionException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
         Assert.Equal(before, WordPartXml.Numbering(source)!.OuterXml);
     }
 
@@ -195,8 +195,8 @@ public partial class Word {
         if (!malformed) BitConverter.GetBytes(0).CopyTo(word, 0x2EE);
         byte[] altered = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]> { ["WordDocument"] = word });
         using WordDocument reopened = WordDocument.Load(new MemoryStream(altered));
-        Assert.Contains(reopened.LegacyDocUnsupportedFeatures, item => item.Kind == OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeatureKind.Numbering);
-        Assert.Throws<NotSupportedException>(() => reopened.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+        Assert.Contains(reopened.LegacyDocUnsupportedFeatures, item => item.Kind == OfficeIMO.Word.Legacy.DocUnsupportedFeatureKind.Numbering);
+        Assert.Throws<OfficeConversionException>(() => reopened.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
     }
 
     [Theory]

@@ -36,7 +36,7 @@ internal static partial class ProjectXmlCodec {
         var levels = new Stack<KeyValuePair<int, ProjectTask>>();
         foreach (var element in Children(root, "Tasks", "Task")) {
             token.ThrowIfCancellationRequested(); CheckEntities(++entities, options);
-            if (document.TaskIndex.Count >= options.MaxTasks) throw new InvalidDataException("Project exceeds MaxTasks.");
+            if (document.TaskIndex.Count >= options.MaxTasks) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, "MaxTasks", options.MaxTasks, message: "Project exceeds MaxTasks.");
             var task = new ProjectTask(document, RequiredUid(element));
             if (document.TaskIndex.ContainsKey(task.Uid)) throw new InvalidDataException("Duplicate task UID " + task.Uid);
             Attach(document, task, element);
@@ -46,7 +46,7 @@ internal static partial class ProjectXmlCodec {
             task.SourceSummary = (bool?)element.Element(ns + "Summary") ?? false;
             task.SourceOutlineLevel = (int?)element.Element(ns + "OutlineLevel");
             int level = task.SourceOutlineLevel ?? (task.Uid == 0 ? 0 : 1);
-            if (level < 0 || level > options.MaxOutlineDepth) throw new InvalidDataException("Task outline exceeds MaxOutlineDepth.");
+            if (level < 0 || level > options.MaxOutlineDepth) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, "MaxOutlineDepth", options.MaxOutlineDepth, message: "Task outline exceeds MaxOutlineDepth.");
             if ((task.Uid == 0 && level != 0) || (task.Uid != 0 && level == 0))
                 throw new InvalidDataException("Only the reserved project summary UID 0 may use outline level zero.");
             while (levels.Count != 0 && levels.Peek().Key >= level) levels.Pop();
@@ -114,7 +114,7 @@ internal static partial class ProjectXmlCodec {
         }
     }
     private static void CheckEntities(int count, ProjectLoadOptions options) {
-        if (count > options.MaxEntities) throw new InvalidDataException("Project exceeds MaxEntities.");
+        if (count > options.MaxEntities) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, "MaxEntities", options.MaxEntities, message: "Project exceeds MaxEntities.");
     }
     private static void ReadRich(ProjectCollection<ProjectBaseline> baselines, ProjectCollection<ProjectCustomFieldValue> custom,
         ProjectCollection<ProjectTimephasedValue> timephased, XElement parent, ProjectDocument document, ProjectLoadOptions options,
@@ -136,7 +136,7 @@ internal static partial class ProjectXmlCodec {
         ProjectLoadOptions options, ref int entities, ref int count, CancellationToken token) {
         foreach (var element in parent.Elements(parent.Name.Namespace + "TimephasedData")) {
             token.ThrowIfCancellationRequested(); CheckEntities(++entities, options);
-            if (++count > options.MaxTimephasedValues) throw new InvalidDataException("Project exceeds MaxTimephasedValues.");
+            if (++count > options.MaxTimephasedValues) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, "MaxTimephasedValues", options.MaxTimephasedValues, message: "Project exceeds MaxTimephasedValues.");
             var item = values.Add(); Attach(document, item, element);
             ReadFields(item, element, document, ProjectXmlFields.TimephasedValue);
         }

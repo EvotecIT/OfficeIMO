@@ -33,15 +33,15 @@ public sealed class PdfAutomationCommandTests {
         using var scope = new DirectoryScope();
         string source = scope.File("source.pdf"), destination = scope.File("parts");
         CreatePdf(source, 5);
-        var result = await Run(["split", source, "--output", destination, "--pages-per-document", "2"]);
+        var result = await Run(["split", source, "--output-directory", destination, "--pages-per-document", "2"]);
         Assert.Equal(0, result.Exit);
         Assert.Equal([2, 2, 1], Directory.GetFiles(destination, "*.pdf").OrderBy(path => path).Select(path => PdfDocument.Load(path).Inspect().PageCount));
         using var json = JsonDocument.Parse(result.Output);
         Assert.Equal(3, json.RootElement.GetProperty("artifactCount").GetInt32());
-        var unsafeFolder = await Run(["split", source, "--output", scope.Root, "--force"]);
+        var unsafeFolder = await Run(["split", source, "--output-directory", scope.Root, "--force"]);
         Assert.Equal((int)OfficeImoToolExitCode.Usage, unsafeFolder.Exit);
         Assert.True(File.Exists(source));
-        var limited = await Run(["split", source, "--output", scope.File("too-many"), "--maximum-pages", "2"]);
+        var limited = await Run(["split", source, "--output-directory", scope.File("too-many"), "--maximum-pages", "2"]);
         Assert.NotEqual(0, limited.Exit);
         Assert.False(Directory.Exists(scope.File("too-many")));
     }

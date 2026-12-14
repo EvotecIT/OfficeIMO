@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             BiffRecord record,
             string? sheetName,
             List<LegacyXlsPivotTableRecord> records,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             BiffPivotTableMetadataReaderState? state = null,
             IList<LegacyXlsFormulaTokenRecord>? formulaTokenRecords = null) {
             if (!BiffUnsupportedRecordDiagnostics.IsPivotTableRecord(record.Type)) {

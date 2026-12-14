@@ -58,10 +58,10 @@ public static partial class ArchiveRecovery {
             try {
                 batch = reader.ReadMembers(group.Select(entry => entry.Ordinal).ToArray(), Math.Max(selected, 1),
                     ArchiveMemberStorage.TemporaryFile, token);
-            } catch (Exception error) when (error is ArchiveCorruptionException or InvalidDataException) {
+            } catch (Exception error) when (error is OfficeInvalidFileException or InvalidDataException) {
                 foreach (ArchiveEntry entry in group)
                     sink.SkippedMembers.Add(new ArchiveSkippedMember(entry.Ordinal, entry.Path, error.Message, "ARCHIVE_INTEGRITY",
-                        (error as ArchiveCorruptionException)?.Offset));
+                        (error as OfficeInvalidFileException)?.Offset));
                 continue;
             }
             using (batch) {

@@ -10,12 +10,12 @@ internal static class BibCodec {
     }, StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> TypedIdentifierFieldNames = new HashSet<string>(new[] { "doi", "isbn", "issn", "pmid", "pmcid" }, StringComparer.OrdinalIgnoreCase);
 
-    internal static IList<BibliographyItem> Parse(string source, BibliographyFormat format, BibliographyReadOptions options, List<BibliographyDiagnostic> diagnostics, IList<BibliographyNativeEntry> nativeEntries, CancellationToken cancellationToken) {
+    internal static IList<BibliographyItem> Parse(string source, BibliographyFormat format, BibliographyLoadOptions options, List<BibliographyDiagnostic> diagnostics, IList<BibliographyNativeEntry> nativeEntries, CancellationToken cancellationToken) {
         var parser = new Parser(source, format, options, diagnostics, nativeEntries, cancellationToken);
         return parser.Parse();
     }
 
-    internal static string Write(BibliographyDocument document, BibliographyFormat format, BibliographyWriteOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
+    internal static string Write(BibliographyDocument document, BibliographyFormat format, BibliographySaveOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
         var builder = new StringBuilder();
         string[] outputKeys = CodecMappings.OutputKeys(document.Items, format, cancellationToken);
         foreach (BibliographyNativeEntry entry in document.NativeEntries.Where(entry => IsBibFamily(entry.Format) && IsBibFamily(format))) {
@@ -385,7 +385,7 @@ internal static class BibCodec {
         private int _locationColumn = 1;
         private bool _diagnosticLimitReported;
 
-        internal Parser(string source, BibliographyFormat format, BibliographyReadOptions options, List<BibliographyDiagnostic> diagnostics, IList<BibliographyNativeEntry> nativeEntries, CancellationToken cancellationToken) {
+        internal Parser(string source, BibliographyFormat format, BibliographyLoadOptions options, List<BibliographyDiagnostic> diagnostics, IList<BibliographyNativeEntry> nativeEntries, CancellationToken cancellationToken) {
             _source = source; _format = format; _diagnostics = diagnostics; _nativeEntries = nativeEntries; _cancellationToken = cancellationToken; _limits = new BibliographyLimitGuard(options); _maximumDiagnosticCount = options.MaxDiagnosticCount;
         }
 

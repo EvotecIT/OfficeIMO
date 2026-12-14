@@ -355,7 +355,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     if (cursor == start) continue;
                     context.ConsumeWork();
                     if (result.Count >= context.MaxWordsPerPage) {
-                        throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, context.MaxWordsPerPage, result.Count + 1L);
+                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, context.MaxWordsPerPage, result.Count + 1L);
                     }
                     double startDistance = characterBoundaries is null ? 0D : characterBoundaries[start];
                     double endDistance = characterBoundaries is null ? singleCharacterBoundary : characterBoundaries[cursor];

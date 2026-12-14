@@ -73,14 +73,14 @@ public sealed class ExcelXlsbRelatedPartsTests {
     [Fact]
     public void Related_part_graph_obeys_configured_count_and_depth_budgets() {
         byte[] source = File.ReadAllBytes(Fixture);
-        Assert.Throws<InvalidDataException>(() => XlsbWorkbookReader.Load(source, new XlsbImportOptions { MaxRelatedParts = 1 }));
+        Assert.Equal("MaxRelatedParts", Assert.Throws<OfficeLimitExceededException>(() => XlsbWorkbookReader.Load(source, new XlsbImportOptions { MaxRelatedParts = 1 })).LimitName);
         using var extended = new MemoryStream(); extended.Write(source, 0, source.Length);
         using (var package = new ZipArchive(extended, ZipArchiveMode.Update, leaveOpen: true)) {
             using (var writer = new StreamWriter(package.CreateEntry("xl/charts/_rels/chart1.xml.rels").Open()))
                 writer.Write("<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"custom\" Type=\"https://example.test/chart-metadata\" Target=\"metadata.xml\"/></Relationships>");
             using var metadata = new StreamWriter(package.CreateEntry("xl/charts/metadata.xml").Open()); metadata.Write("<metadata/>");
         }
-        Assert.Throws<InvalidDataException>(() => XlsbWorkbookReader.Load(extended.ToArray(), new XlsbImportOptions { MaxRelationshipDepth = 1 }));
+        Assert.Equal("MaxRelationshipDepth", Assert.Throws<OfficeLimitExceededException>(() => XlsbWorkbookReader.Load(extended.ToArray(), new XlsbImportOptions { MaxRelationshipDepth = 1 })).LimitName);
     }
 
     [Fact]

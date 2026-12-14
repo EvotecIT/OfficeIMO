@@ -1,17 +1,18 @@
 using System.Text;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO;
 
 /// <summary>Shared bounded byte and text primitives used by legacy format adapters.</summary>
 internal static class OfficeLegacyImportBuffer {
-    internal static byte[] ReadAll(string path, OfficeLegacyImportLimits limits, CancellationToken cancellationToken = default) {
+    internal static byte[] ReadAll(string path, LegacyImportLimits limits, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
         using FileStream stream = File.OpenRead(path);
         return ReadAll(stream, limits, cancellationToken);
     }
 
-    internal static byte[] ReadAll(Stream stream, OfficeLegacyImportLimits limits, CancellationToken cancellationToken = default) {
+    internal static byte[] ReadAll(Stream stream, LegacyImportLimits limits, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Source stream must be readable.", nameof(stream));
         ArgumentNullException.ThrowIfNull(limits);
@@ -20,7 +21,8 @@ internal static class OfficeLegacyImportBuffer {
         try {
             return OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, limits.MaxInputBytes);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw new InvalidDataException($"Legacy input exceeds the configured {limits.MaxInputBytes} byte limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(limits.MaxInputBytes), limits.MaxInputBytes,
+                message: $"Legacy input exceeds the configured {limits.MaxInputBytes} byte limit.", innerException: exception);
         }
     }
 

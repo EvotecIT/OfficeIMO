@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Management.Automation;
 using System.Text;
 using OfficeIMO.Csv;
+using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Csv;
 
@@ -288,13 +289,14 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
     public CultureInfo? Culture { get; set; }
 
-    /// <summary>Encoding used when reading the file.</summary>
+    /// <summary>Encoding used when reading the file: a name such as utf8 or unicode, a code page number or an Encoding object.</summary>
     [Parameter(ParameterSetName = ParameterSetPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
+    [OfficeEncodingTransformation]
     public Encoding? Encoding { get; set; }
 
     /// <summary>How malformed records are handled. With <c>SkipRow</c>, each file's skipped records are written as non-terminating errors once that file has been read; capture them with <c>-ErrorVariable</c>. When parsing a file stops at <c>-MaxParseErrors</c>, that file's skipped records aren't written, only the terminating error; errors from files read before it, and rows already streamed, stay.</summary>

@@ -171,8 +171,8 @@ public sealed class IWorkCorpusTests {
         Assert.Equal(IWorkCellUnsupportedFeatures.None, table.GetCell(3, 3)!.UnsupportedFeatures);
         Assert.Equal("dd/MM/y HH:mm", table.GetCell(3, 3)!.NumberFormat!.DateTimeFormat!.SourcePattern);
         Assert.Equal(IWorkCellUnsupportedFeatures.None, table.GetCell(5, 3)!.UnsupportedFeatures);
-        Assert.InRange(table.DefaultRowHeight!.Value, 19.92d, 19.94d);
-        Assert.Equal(98d, table.DefaultColumnWidth);
+        Assert.InRange(table.DefaultRowHeightPoints!.Value, 19.92d, 19.94d);
+        Assert.Equal(98d, table.DefaultColumnWidthPoints);
         IWorkTableCell arithmetic = table.GetCell(2, 2)!;
         Assert.Equal(IWorkCellKind.Formula, arithmetic.Kind);
         Assert.Equal("=A1+A2", arithmetic.Formula);
@@ -209,7 +209,7 @@ public sealed class IWorkCorpusTests {
             Fixture("numbers-parser/test-9-merges.numbers"),
             new IWorkLoadOptions { MaxTableMergedRanges = 1 });
 
-        Assert.Throws<InvalidDataException>(() => source.ReadNumbers());
+        IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableMergedRanges), () => source.ReadNumbers());
     }
 
     [Fact]
@@ -576,17 +576,20 @@ public sealed class IWorkCorpusTests {
 
     [Fact]
     public void Rejects_configured_record_and_package_bounds() {
-        Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(
             Fixture("nim-iwork/simple.pages"), new IWorkLoadOptions { MaxRecordCount = 1 }));
-        Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(
+        Assert.Equal("MaxRecordCount", error.LimitName);
+        error = Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(
             Fixture("nim-iwork/simple.pages"), new IWorkLoadOptions { MaxPackageBytes = 1024 }));
+        Assert.Equal("MaxPackageBytes", error.LimitName);
     }
 
     [Fact]
     public void Does_not_trust_a_wrong_expected_application_kind() {
         using FileStream stream = File.OpenRead(Fixture("nim-iwork/simple.numbers"));
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             IWorkSourceDocument.Load(stream, IWorkDocumentKind.Pages));
+        Assert.Equal(OfficeLimitOwners.IWork, exception.Owner);
         Assert.Contains("Numbers", exception.Message, StringComparison.Ordinal);
     }
 
@@ -668,7 +671,8 @@ public sealed class IWorkCorpusTests {
         }
         source.Position = 0;
 
-        Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(source, IWorkDocumentKind.Pages));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => IWorkSourceDocument.Load(source, IWorkDocumentKind.Pages));
+        Assert.Equal(OfficeLimitOwners.IWork, error.Owner);
     }
 
     private static IWorkConversionReport ReadPagesVisual(string relativePath, IWorkConversionOptions options) {

@@ -18,16 +18,17 @@ public sealed class PstDamagedStoreTests {
     public void OpenRejectsDamagedUnicodeHeaderAsInvalidData(string description, Func<byte[], byte[]> damage) {
         byte[] store = damage(PstTestFileBuilder.Create());
 
-        var exception = Assert.Throws<InvalidDataException>(() => {
+        var exception = Assert.Throws<OfficeInvalidFileException>(() => {
             using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(store), "mailbox.pst");
             _ = session.EnumerateItems().ToList();
         });
         Assert.False(string.IsNullOrEmpty(exception.Message), description);
+        Assert.Equal(OfficeLimitOwners.EmailStore, exception.Owner);
     }
 
     [Fact]
     public void OpenRejectsNodeEntryBeyondTheStreamRangeAsInvalidData() {
-        Assert.Throws<InvalidDataException>(() => ReadAll(Fixture("node-entry-overflow.pst.gz")));
+        Assert.Equal(OfficeLimitOwners.EmailStore, Assert.Throws<OfficeInvalidFileException>(() => ReadAll(Fixture("node-entry-overflow.pst.gz"))).Owner);
     }
 
     [Fact]

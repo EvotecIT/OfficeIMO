@@ -123,7 +123,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
 
     private void RegisterDbxFile(string path, string name, string folderId, long length) {
         if (_files.Count >= _options.MaxDirectoryFileCount)
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxDirectoryFileCount),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDirectoryFileCount),
                 _files.Count + 1L, _options.MaxDirectoryFileCount);
         _sourceLength = AddBounded(_sourceLength, length);
         _files.Add(new MailboxFile("dbx:file:" + name, folderId, path, name, false, null, length));
@@ -175,7 +175,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                 if (!seen.Add(parent))
                     throw DbxDatabase.Invalid("The active local folder hierarchy contains a cycle.");
                 if (++depth > _options.MaxDirectoryDepth)
-                    throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxDirectoryDepth),
+                    throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDirectoryDepth),
                         depth, _options.MaxDirectoryDepth);
                 if (!folders.TryGetValue(parent, out DbxFolder? ancestor))
                     throw DbxDatabase.Invalid("An active local folder refers to a missing local parent.");

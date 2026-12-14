@@ -104,7 +104,7 @@ Native parser limits remain separate from Reader's aggregate result budgets.
 `OpenXmlMaxPartUncompressedBytes` and `OpenXmlMaxTotalUncompressedBytes` apply
 native declared part/aggregate expansion admission before model loading, even
 when `Inspection` is null. Configured ceilings produce terminal
-`ReaderResourceLimitException` with the native failure retained; they are not
+`OfficeLimitExceededException` with the native failure retained; they are not
 retried as password failures. These are package admission bounds, not a hard
 limit on process memory or every decoder's actual work.
 
@@ -115,8 +115,8 @@ Selected Lotus 1-2-3, Quattro Pro, Multiplan, Works, SYLK (`.slk`), and DIF (`.d
 
 ```csharp
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddExcelAndLegacyHandlers(new LegacySpreadsheetImportOptions {
-        Limits = new OfficeLegacyImportLimits { MaxInputBytes = 64 * 1024 * 1024 }
+    .AddExcelAndLegacyHandlers(new SpreadsheetImportOptions {
+        Limits = new LegacyImportLimits { MaxInputBytes = 64 * 1024 * 1024 }
     })
     .Build();
 
@@ -127,7 +127,7 @@ The combined registration applies the same immutable legacy options to every leg
 
 Legacy warnings include the detected profile, structured-versus-salvage quality, and feature-level losses. The handler never executes macros or refreshes external links.
 
-SYLK/DIF project stored values through the same Excel table reader. SYLK expressions and formatting are omitted with warnings; DIF error markers remain literal text with warnings. The [Excel profile coverage](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.excel-guide.md#profile-coverage) defines the exact grammar and limits. `LegacySpreadsheetImportOptions.TextEncoding` is snapshotted at registration; when absent, the per-read `ReaderOptions.TextEncoding` applies, then Windows-1252. A Unicode BOM takes precedence. `OfficeIMO.Reader.All` includes these formats when `IncludeLegacySpreadsheet` is enabled, which is the preset default.
+SYLK/DIF project stored values through the same Excel table reader. SYLK expressions and formatting are omitted with warnings; DIF error markers remain literal text with warnings. The [Excel profile coverage](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.excel-guide.md#profile-coverage) defines the exact grammar and limits. `SpreadsheetImportOptions.TextEncoding` is snapshotted at registration; when absent, the per-read `ReaderOptions.TextEncoding` applies, then Windows-1252. A Unicode BOM takes precedence. `OfficeIMO.Reader.All` includes these formats when `IncludeLegacySpreadsheet` is enabled, which is the preset default.
 
 Rows are read in blocks of `ReaderExcelOptions.ChunkRows`. When a block's Markdown table would exceed
 `ReaderOptions.MaxChars`, it is split between rows into several chunks that each repeat the title and header,
@@ -139,7 +139,7 @@ Repeated header text in later chunks comes from that first row.
 Reader table extraction admits at most 1,000,000 projected cell positions across
 the selected sheets and ranges. Sparse sources still occupy their full rectangular
 range when projected, so a wider range can fail with
-`ReaderResourceLimitException` (`excel.MaxProjectedCells`) before table rows are
+`OfficeLimitExceededException` (`excel.MaxProjectedCells`) before table rows are
 allocated. Select a smaller `ReaderExcelOptions.A1Range` for a targeted read.
 
 ## Incremental path reads
@@ -153,7 +153,7 @@ Registration snapshots `ReaderExcelOptions.ReadOptions`, its culture and executi
 Caller-supplied delegates remain caller-owned and must be safe for concurrent use.
 
 Applicable native Excel read ceilings, including shared-string limits during
-loaded-model projection, become terminal `ReaderResourceLimitException` values
+loaded-model projection, become terminal `OfficeLimitExceededException` values
 with the native owner, limit, effective maximum and inner exception preserved.
 Lazy enumeration, batch, folder and nested ZIP reads retain that classification.
 Input and metadata read limits do not retroactively admit an already-loaded

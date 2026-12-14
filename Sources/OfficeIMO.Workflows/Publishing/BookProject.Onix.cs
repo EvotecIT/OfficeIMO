@@ -19,35 +19,35 @@ public sealed partial class BookProject {
     /// The result retains the exact validated EPUB from which the title and selected ISBN were obtained.
     /// This is a complete-record notification, not a block update; commercial fields require explicit caller assertions.
     /// </summary>
-    public BookOnixExportResult ExportOnix(BookOnixExportOptions options, XmlSchemaSet schemas,
+    public BookOnixExportResult ExportOnix(BookOnixProductMetadata metadata, XmlSchemaSet schemas,
         EpubSaveOptions? epubOptions = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(metadata);
         ArgumentNullException.ThrowIfNull(schemas);
         cancellationToken.ThrowIfCancellationRequested();
         BookOnixMessage.RequireSchema(schemas);
-        string notification = options.Notification switch {
+        string notification = metadata.Notification switch {
             BookOnixNotification.Early => "01", BookOnixNotification.Advance => "02", BookOnixNotification.Confirmed => "03",
-            _ => throw new ArgumentOutOfRangeException(nameof(options.Notification))
+            _ => throw new ArgumentOutOfRangeException(nameof(metadata.Notification))
         };
-        RequireOnixText(options.SenderName, nameof(options.SenderName));
-        RequireOnixText(options.RecordReference, nameof(options.RecordReference));
-        RequireOnixText(options.IdentifierId, nameof(options.IdentifierId));
-        RequireOnixText(options.PublisherName, nameof(options.PublisherName));
-        RequireOnixLanguageCode(options.LanguageCode, nameof(options.LanguageCode));
-        if (options.TitleId != null) RequireOnixText(options.TitleId, nameof(options.TitleId));
-        if (options.Subtitle != null) RequireOnixText(options.Subtitle, nameof(options.Subtitle));
+        RequireOnixText(metadata.SenderName, nameof(metadata.SenderName));
+        RequireOnixText(metadata.RecordReference, nameof(metadata.RecordReference));
+        RequireOnixText(metadata.IdentifierId, nameof(metadata.IdentifierId));
+        RequireOnixText(metadata.PublisherName, nameof(metadata.PublisherName));
+        RequireOnixLanguageCode(metadata.LanguageCode, nameof(metadata.LanguageCode));
+        if (metadata.TitleId != null) RequireOnixText(metadata.TitleId, nameof(metadata.TitleId));
+        if (metadata.Subtitle != null) RequireOnixText(metadata.Subtitle, nameof(metadata.Subtitle));
         XNamespace onix = OnixNamespace;
-        IReadOnlyList<XElement> contributorElements = BuildOnixContributors(options.Contributors,
-            options.NoContributors, requireDeclaration: true, cancellationToken);
+        IReadOnlyList<XElement> contributorElements = BuildOnixContributors(metadata.Contributors,
+            metadata.NoContributors, requireDeclaration: true, cancellationToken);
 
-        OnixCommercialParts commercial = BuildOnixCommercial(options.Commercial, options.PublicationDate, cancellationToken);
-        IReadOnlyList<XElement> accessibility = BuildOnixAccessibility(options.Accessibility, cancellationToken);
-        IReadOnlyList<XElement> subjects = BuildOnixSubjects(options.Subjects, cancellationToken);
-        IReadOnlyList<XElement> alternativeTitles = BuildOnixAlternativeTitles(options.AlternativeTitles, cancellationToken);
-        IReadOnlyList<XElement> edition = BuildOnixEdition(options.Edition, cancellationToken);
-        IReadOnlyList<XElement> collections = BuildOnixCollections(options, cancellationToken);
-        IReadOnlyList<XElement> audience = BuildOnixAudience(options.Audience, cancellationToken);
-        XElement? collateral = BuildOnixCollateral(options.CollateralTexts, options.SupportingResources, contributorElements, cancellationToken);
+        OnixCommercialParts commercial = BuildOnixCommercial(metadata.Commercial, metadata.PublicationDate, cancellationToken);
+        IReadOnlyList<XElement> accessibility = BuildOnixAccessibility(metadata.Accessibility, cancellationToken);
+        IReadOnlyList<XElement> subjects = BuildOnixSubjects(metadata.Subjects, cancellationToken);
+        IReadOnlyList<XElement> alternativeTitles = BuildOnixAlternativeTitles(metadata.AlternativeTitles, cancellationToken);
+        IReadOnlyList<XElement> edition = BuildOnixEdition(metadata.Edition, cancellationToken);
+        IReadOnlyList<XElement> collections = BuildOnixCollections(metadata, cancellationToken);
+        IReadOnlyList<XElement> audience = BuildOnixAudience(metadata.Audience, cancellationToken);
+        XElement? collateral = BuildOnixCollateral(metadata.CollateralTexts, metadata.SupportingResources, contributorElements, cancellationToken);
         EpubWriteResult publication = Export(epubOptions ?? new EpubSaveOptions(), cancellationToken);
         // Inspect the actual exported metadata, including any writer normalization, without rereading chapters.
         XDocument package;
@@ -56,24 +56,24 @@ public sealed partial class BookProject {
             var entry = archive.GetEntry(_publication.PackagePath)
                 ?? throw new InvalidDataException("The exported EPUB does not contain its selected package.");
             byte[] bytes = Read(entry, MaximumDeliveryMetadataBytes, cancellationToken);
-            using var metadata = new MemoryStream(bytes, false);
-            using var reader = XmlReader.Create(metadata, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+            using var packageStream = new MemoryStream(bytes, false);
+            using var reader = XmlReader.Create(packageStream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
             package = XDocument.Load(reader);
         }
         XNamespace opf = "http://www.idpf.org/2007/opf", dc = "http://purl.org/dc/elements/1.1/";
         XElement metadataElement = package.Root!.Element(opf + "metadata")!;
-        XElement titleRecord = options.TitleId == null ? metadataElement.Elements(dc + "title").First() :
-            metadataElement.Elements(dc + "title").SingleOrDefault(e => (string?)e.Attribute("id") == options.TitleId)
-                ?? throw new ArgumentException("The selected title does not exist in the exported package.", nameof(options.TitleId));
+        XElement titleRecord = metadata.TitleId == null ? metadataElement.Elements(dc + "title").First() :
+            metadataElement.Elements(dc + "title").SingleOrDefault(e => (string?)e.Attribute("id") == metadata.TitleId)
+                ?? throw new ArgumentException("The selected title does not exist in the exported package.", nameof(metadata.TitleId));
         string title = titleRecord.Value;
         RequireOnixText(title, "title");
-        XElement identifier = metadataElement.Elements(dc + "identifier").SingleOrDefault(e => (string?)e.Attribute("id") == options.IdentifierId)
-            ?? throw new ArgumentException("The selected ISBN identifier does not exist in the exported package.", nameof(options.IdentifierId));
+        XElement identifier = metadataElement.Elements(dc + "identifier").SingleOrDefault(e => (string?)e.Attribute("id") == metadata.IdentifierId)
+            ?? throw new ArgumentException("The selected ISBN identifier does not exist in the exported package.", nameof(metadata.IdentifierId));
         string isbn = OfficeIsbn.Normalize(identifier.Value, isbn13: true);
 
         var titleElement = new XElement(onix + "TitleElement", new XElement(onix + "TitleElementLevel", "01"),
-            BuildOnixTitleText(title, options.TitleSorting));
-        if (options.Subtitle != null) titleElement.Add(new XElement(onix + "Subtitle", options.Subtitle));
+            BuildOnixTitleText(title, metadata.TitleSorting));
+        if (metadata.Subtitle != null) titleElement.Add(new XElement(onix + "Subtitle", metadata.Subtitle));
         var descriptive = new XElement(onix + "DescriptiveDetail",
             new XElement(onix + "ProductComposition", "00"), new XElement(onix + "ProductForm", "ED"),
             new XElement(onix + "ProductFormDetail", "E101"),
@@ -83,20 +83,20 @@ public sealed partial class BookProject {
         descriptive.Add(contributorElements);
         descriptive.Add(edition);
         descriptive.Add(new XElement(onix + "Language", new XElement(onix + "LanguageRole", "01"),
-            new XElement(onix + "LanguageCode", options.LanguageCode)));
+            new XElement(onix + "LanguageCode", metadata.LanguageCode)));
         descriptive.Add(subjects);
         descriptive.Add(audience);
         var publishing = new XElement(onix + "PublishingDetail", new XElement(onix + "Publisher",
-            new XElement(onix + "PublishingRole", "01"), new XElement(onix + "PublisherName", options.PublisherName)));
+            new XElement(onix + "PublishingRole", "01"), new XElement(onix + "PublisherName", metadata.PublisherName)));
         if (commercial.Status != null) publishing.Add(commercial.Status);
-        if (options.PublicationDate is { } date) publishing.Add(new XElement(onix + "PublishingDate",
+        if (metadata.PublicationDate is { } date) publishing.Add(new XElement(onix + "PublishingDate",
             new XElement(onix + "PublishingDateRole", "01"),
             new XElement(onix + "Date", new XAttribute("dateformat", "00"), FormatOnixDate(date))));
         publishing.Add(commercial.Rights);
         var message = new XDocument(new XElement(onix + "ONIXMessage", new XAttribute("release", "3.1"),
-            new XElement(onix + "Header", new XElement(onix + "Sender", new XElement(onix + "SenderName", options.SenderName)),
-                new XElement(onix + "SentDateTime", options.SentAt.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture))),
-            new XElement(onix + "Product", new XElement(onix + "RecordReference", options.RecordReference),
+            new XElement(onix + "Header", new XElement(onix + "Sender", new XElement(onix + "SenderName", metadata.SenderName)),
+                new XElement(onix + "SentDateTime", metadata.SentAt.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture))),
+            new XElement(onix + "Product", new XElement(onix + "RecordReference", metadata.RecordReference),
                 new XElement(onix + "NotificationType", notification),
                 new XElement(onix + "ProductIdentifier", new XElement(onix + "ProductIDType", "15"), new XElement(onix + "IDValue", isbn)),
                 descriptive, collateral, publishing, commercial.Supplies)));

@@ -35,7 +35,8 @@ public sealed class OneNoteDiagnostic {
 }
 
 /// <summary>
-/// Exception raised when OneNote binary data violates a required format or safety invariant.
+/// Thrown when a OneNote model cannot be written or exported, for example because it repeats a page or nests too deeply.
+/// A file that cannot be read throws <see cref="OfficeInvalidFileException"/>.
 /// </summary>
 public sealed class OneNoteFormatException : IOException {
     /// <summary>Creates a format exception.</summary>

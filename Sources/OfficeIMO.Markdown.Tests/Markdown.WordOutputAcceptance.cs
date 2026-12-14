@@ -19,7 +19,7 @@ public sealed class WordMarkdownOutputAcceptanceTests {
         Assert.Equal(!include, report.Diagnostics.Any(d => d.LossKind == OfficeConversionLossKind.Omission));
         Assert.Equal(include, markdown.ToMarkdown().Contains("Header content", StringComparison.Ordinal));
         if (!include) {
-            options.FailOnLoss = true;
+            options.LossPolicy = OfficeLossPolicy.Fail;
             Assert.Throws<OfficeConversionException>(() => word.ToMarkdown(options));
         }
     }
@@ -29,19 +29,17 @@ public sealed class WordMarkdownOutputAcceptanceTests {
         using var word = WordDocument.Create(); word.AddParagraph("Before"); word.AddPageBreak(); word.AddParagraph("After");
         using var markdown = word.ToMarkdown(new WordMarkdownExportOptions { PageBreakMode = WordMarkdownPageBreakMode.Omit }, out var report);
         Assert.Contains(report.Diagnostics, d => d.LossKind == OfficeConversionLossKind.Omission && d.Location == "PageBreak");
-        Assert.Throws<OfficeConversionException>(() => word.ToMarkdown(new WordMarkdownExportOptions { PageBreakMode = WordMarkdownPageBreakMode.Omit, FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => word.ToMarkdown(new WordMarkdownExportOptions { PageBreakMode = WordMarkdownPageBreakMode.Omit, LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
-    public void SilentUnsupportedContentPolicyStillReportsOmission() {
+    public void OmittedUnsupportedContentIsReported() {
         using var word = WordDocument.Create();
         word.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
-        var warnings = new List<string>();
-        var options = new WordMarkdownExportOptions { UnsupportedContentMode = WordMarkdownUnsupportedContentMode.Omit, OnWarning = warnings.Add };
+        var options = new WordMarkdownExportOptions();
         using var markdown = word.ToMarkdown(options, out var report);
-        Assert.Empty(warnings);
         Assert.Contains(report.Diagnostics, d => d.LossKind == OfficeConversionLossKind.Omission && d.Location == "shape");
-        options.FailOnLoss = true;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         Assert.Throws<OfficeConversionException>(() => word.ToMarkdown(options));
     }
 
@@ -57,7 +55,7 @@ public sealed class WordMarkdownOutputAcceptanceTests {
             string output = Path.Combine(directory, "report.md"), images = Path.Combine(directory, "images");
             File.WriteAllText(output, "original markdown");
             Assert.Throws<OfficeConversionException>(() => word.SaveAsMarkdown(output, new WordMarkdownExportOptions {
-                FailOnLoss = true, ImageExportMode = WordMarkdownImageExportMode.File, ImageDirectory = images
+                LossPolicy = OfficeLossPolicy.Fail, ImageExportMode = OfficeImageExportMode.Files, ImageDirectory = images
             }));
             Assert.False(Directory.Exists(images)); Assert.Equal("original markdown", File.ReadAllText(output));
         } finally { Directory.Delete(directory, true); }
@@ -78,7 +76,7 @@ public sealed class WordMarkdownOutputAcceptanceTests {
             Directory.CreateDirectory(assets);
             string sidecar = Path.Combine(assets, "01-chart.svg");
             File.WriteAllText(output, "original markdown"); File.WriteAllText(sidecar, "original asset");
-            var options = new WordMarkdownExportOptions { VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgFile, FailOnLoss = true };
+            var options = new WordMarkdownExportOptions { VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgFile, LossPolicy = OfficeLossPolicy.Fail };
             if (asynchronous) await Assert.ThrowsAsync<OfficeConversionException>(() => word.SaveAsMarkdownAsync(output, options));
             else Assert.Throws<OfficeConversionException>(() => word.SaveAsMarkdown(output, options));
             Assert.Equal("original markdown", File.ReadAllText(output)); Assert.Equal("original asset", File.ReadAllText(sidecar));

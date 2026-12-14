@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal;
 using Xunit;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Tests;
 
@@ -39,9 +40,10 @@ public sealed class OfficeStreamReaderContracts {
     [Fact]
     public void LegacyBufferKeepsItsLimitMessageAndForwardConsumption() {
         using var source = new CountingForwardStream(new byte[100_000]);
-        var exception = Assert.Throws<InvalidDataException>(() =>
-            OfficeLegacyImportBuffer.ReadAll(source, new OfficeLegacyImportLimits { MaxInputBytes = 64 }));
+        var exception = Assert.Throws<OfficeLimitExceededException>(() =>
+            OfficeLegacyImportBuffer.ReadAll(source, new LegacyImportLimits { MaxInputBytes = 64 }));
         Assert.Equal("Legacy input exceeds the configured 64 byte limit.", exception.Message);
+        Assert.Equal("MaxInputBytes", exception.LimitName);
         Assert.Equal(65, source.BytesRead);
         Assert.True(source.CanRead);
     }

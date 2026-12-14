@@ -7,7 +7,7 @@ namespace OfficeIMO.Project;
 public sealed class ProjectNativeInfo {
     /// <summary>Reads the MPP or MPT container and generation metadata without loading task, resource or assignment records.</summary>
     /// <remarks>Seekable input is read selectively and its position restored. Forward-only input is buffered within the configured limit. Both remain open. No schedule validation is performed.</remarks>
-    public static ProjectNativeInfo Read(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static ProjectNativeInfo Read(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Project, () => {
         ArgumentNullException.ThrowIfNull(stream);
         ProjectDocument.RejectGlobalTemplate(stream);
         options ??= ProjectLoadOptions.UntrustedDefaults;
@@ -15,6 +15,9 @@ public sealed class ProjectNativeInfo {
         cancellationToken.ThrowIfCancellationRequested();
         if (stream.CanSeek) {
             long position = stream.Position;
+            if (stream.Length > options.MaxInputBytes)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxInputBytes), options.MaxInputBytes,
+                    stream.Length, "The compound input exceeds the configured byte limit.");
             try {
                 stream.Position = 0;
                 return ProjectNativeCodec.InspectContainer(stream, options, cancellationToken);
@@ -23,7 +26,7 @@ public sealed class ProjectNativeInfo {
         byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes);
         using var buffered = new MemoryStream(bytes, writable: false);
         return ProjectNativeCodec.InspectContainer(buffered, options, cancellationToken);
-    }
+    });
 
     internal ProjectNativeInfo(string? producer, OfficeCompoundFile compound, OfficeCompoundFileReader.ReadSession? session = null, CancellationToken token = default) {
         ProducerVersion = producer;

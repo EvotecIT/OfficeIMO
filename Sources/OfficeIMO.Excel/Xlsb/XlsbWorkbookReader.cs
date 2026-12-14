@@ -120,7 +120,7 @@ namespace OfficeIMO.Excel.Xlsb {
             }
 
             if (workbook.Sheets.Count > resolved.MaxWorksheets) {
-                throw new InvalidDataException($"The XLSB workbook contains {workbook.Sheets.Count} worksheets, exceeding the configured limit of {resolved.MaxWorksheets}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxWorksheets", resolved.MaxWorksheets, message: $"The XLSB workbook contains {workbook.Sheets.Count} worksheets, exceeding the configured limit of {resolved.MaxWorksheets}.");
             }
 
             int totalCells = 0;
@@ -511,15 +511,15 @@ namespace OfficeIMO.Excel.Xlsb {
                         break;
                     case BrtSstItem:
                         if (values.Count >= options.MaxSharedStrings) {
-                            throw new InvalidDataException($"The XLSB shared-string table exceeds the configured limit of {options.MaxSharedStrings} items.");
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxSharedStrings", options.MaxSharedStrings, message: $"The XLSB shared-string table exceeds the configured limit of {options.MaxSharedStrings} items.");
                         }
 
                         var cursor = new XlsbBinaryCursor(record.Data);
                         byte flags = cursor.ReadByte();
-                        string value = cursor.ReadWideString(options.MaxSharedStringItemCharacters);
+                        string value = cursor.ReadWideString(options.MaxSharedStringItemCharacters, "MaxSharedStringItemCharacters");
                         if (value.Length > options.MaxSharedStringCharacters - totalSharedStringCharacters) {
-                            throw new InvalidDataException(
-                                $"The XLSB shared-string table exceeds the configured aggregate limit of {options.MaxSharedStringCharacters} characters.");
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxSharedStringCharacters", options.MaxSharedStringCharacters,
+                                message: $"The XLSB shared-string table exceeds the configured aggregate limit of {options.MaxSharedStringCharacters} characters.");
                         }
                         totalSharedStringCharacters += value.Length;
                         if (!XlsbTextRun.TryReadRuns(cursor, flags, value.Length, out XlsbTextRun[]? runs)) {
@@ -691,8 +691,8 @@ namespace OfficeIMO.Excel.Xlsb {
                         previousCellColumn = -1;
                         totalRowDefinitions = checked(totalRowDefinitions + 1);
                         if (totalRowDefinitions > options.MaxRowDefinitions) {
-                            throw new InvalidDataException(
-                                $"The XLSB workbook exceeds the configured limit of {options.MaxRowDefinitions} row definitions.");
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxRowDefinitions", options.MaxRowDefinitions,
+                                message: $"The XLSB workbook exceeds the configured limit of {options.MaxRowDefinitions} row definitions.");
                         }
                         worksheet.AddRow(currentRow);
                         break;
@@ -706,7 +706,7 @@ namespace OfficeIMO.Excel.Xlsb {
                         var mergeCountCursor = new XlsbBinaryCursor(record.Data);
                         declaredMergeCount = mergeCountCursor.ReadUInt32();
                         if (declaredMergeCount > options.MaxMergedRanges - totalMergedRanges) {
-                            throw new InvalidDataException($"The XLSB worksheet '{worksheet.Name}' declares {declaredMergeCount} merged ranges, exceeding the configured limit of {options.MaxMergedRanges}.");
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMergedRanges", options.MaxMergedRanges, message: $"The XLSB worksheet '{worksheet.Name}' declares {declaredMergeCount} merged ranges, exceeding the configured limit of {options.MaxMergedRanges}.");
                         }
                         inMergeCells = true;
                         sawMergeCells = true;
@@ -718,7 +718,7 @@ namespace OfficeIMO.Excel.Xlsb {
                         }
                         actualMergeCount = checked(actualMergeCount + 1);
                         if (actualMergeCount > options.MaxMergedRanges) {
-                            throw new InvalidDataException($"The XLSB workbook exceeds the configured limit of {options.MaxMergedRanges} merged ranges.");
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMergedRanges", options.MaxMergedRanges, message: $"The XLSB workbook exceeds the configured limit of {options.MaxMergedRanges} merged ranges.");
                         }
                         worksheet.AddMergedRange(ParseCellRange(record, "BrtMergeCell"));
                         break;
@@ -735,7 +735,7 @@ namespace OfficeIMO.Excel.Xlsb {
                     case BrtHLink:
                         totalHyperlinks = checked(totalHyperlinks + 1);
                         if (totalHyperlinks > options.MaxHyperlinks) {
-                            throw new InvalidDataException($"The XLSB workbook exceeds the configured limit of {options.MaxHyperlinks} worksheet hyperlinks.");
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxHyperlinks", options.MaxHyperlinks, message: $"The XLSB workbook exceeds the configured limit of {options.MaxHyperlinks} worksheet hyperlinks.");
                         }
                         worksheet.AddHyperlink(ParseHyperlink(record, worksheetRelationships, options));
                         break;
@@ -860,7 +860,7 @@ namespace OfficeIMO.Excel.Xlsb {
 
                         totalCells = checked(totalCells + 1);
                         if (totalCells > options.MaxCells) {
-                            throw new InvalidDataException($"The XLSB workbook exceeds the configured limit of {options.MaxCells} populated cells.");
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxCells", options.MaxCells, message: $"The XLSB workbook exceeds the configured limit of {options.MaxCells} populated cells.");
                         }
 
                         XlsbCell cell = XlsbWorksheetCellReader.Read(record, currentRow.Row - 1, sharedStrings, options, workbook, partName, sheetIndex);

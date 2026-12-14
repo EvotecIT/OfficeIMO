@@ -35,9 +35,9 @@ public sealed class ZstandardWriterTests {
 
         // The final byte belongs to the writer's checksum, so changing it must fail verification.
         encoded[encoded.Length - 1] ^= 0x80;
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() =>
             ZstandardArchive.Decompress(new MemoryStream(encoded), Stream.Null));
-        Assert.Contains("checksum", error.Expected);
+        Assert.Contains("checksum", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed class ZstandardWriterTests {
         Assert.True(input.CanRead);
         Assert.True(encoded.CanWrite);
         Assert.True(encoded.Length > 6); // Full nonfinal block was written before cancellation.
-        Assert.Throws<ArchiveCorruptionException>(() =>
+        Assert.Throws<OfficeInvalidFileException>(() =>
             ZstandardArchive.Decompress(new MemoryStream(encoded.ToArray()), Stream.Null));
     }
 

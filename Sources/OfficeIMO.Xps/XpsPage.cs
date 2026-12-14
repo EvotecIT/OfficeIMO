@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Xps;
@@ -119,11 +120,12 @@ public sealed partial class XpsPage {
         return drawing;
     }
     /// <summary>Renders using the existing managed drawing codecs, in the encoding <see cref="OfficeImageExportOptions.Format"/> names.</summary>
-    public OfficeImageExportResult ToImage(OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) {
-        OfficeImageExportOptions snapshot = (options ?? new OfficeImageExportOptions()).SnapshotForUnits(96D);
-        return OfficeImageExportExecutionScope.Run(snapshot, cancellationToken, token =>
-            ToDrawing(token).ToImage(snapshot, token).WithIdentity(PartName, "XPS"));
-    }
+    public OfficeImageExportResult ToImage(OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.Image(options, "XPS", () => {
+            OfficeImageExportOptions snapshot = (options ?? new OfficeImageExportOptions()).SnapshotForUnits(96D);
+            return OfficeImageExportExecutionScope.Run(snapshot, cancellationToken, token =>
+                ToDrawing(token).ToImage(snapshot, token).WithIdentity(PartName, "XPS"));
+        });
 }
 
 /// <summary>A self-contained SVG projection and its explicit loss diagnostics.</summary>

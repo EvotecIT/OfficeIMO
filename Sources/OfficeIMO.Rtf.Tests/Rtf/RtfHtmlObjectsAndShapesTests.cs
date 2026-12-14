@@ -12,8 +12,8 @@ public class RtfHtmlObjectsAndShapesTests {
         RtfObject rtfObject = paragraph.AddObject(RtfObjectKind.Embedded, new byte[] { 1, 2, 3, 255 });
         rtfObject.ClassName = "Package";
         rtfObject.Name = "Attachment";
-        rtfObject.Width = 100;
-        rtfObject.Height = 200;
+        rtfObject.Width = OfficeLength.Points(5);
+        rtfObject.Height = OfficeLength.Points(10);
         rtfObject.ScaleX = 75;
         rtfObject.ScaleY = 80;
         rtfObject.Result.AddText("Display").Bold();
@@ -35,8 +35,8 @@ public class RtfHtmlObjectsAndShapesTests {
         Assert.Equal("Package", roundTripObject.ClassName);
         Assert.Equal("Attachment", roundTripObject.Name);
         Assert.Equal(new byte[] { 1, 2, 3, 255 }, roundTripObject.Data);
-        Assert.Equal(100, roundTripObject.Width);
-        Assert.Equal(200, roundTripObject.Height);
+        Assert.Equal(OfficeLength.Points(5), roundTripObject.Width);
+        Assert.Equal(OfficeLength.Points(10), roundTripObject.Height);
         Assert.Equal(75, roundTripObject.ScaleX);
         Assert.Equal(80, roundTripObject.ScaleY);
         Assert.Contains(roundTripObject.Result.Runs, run => run.Text == "Display" && run.Bold);
@@ -53,8 +53,8 @@ public class RtfHtmlObjectsAndShapesTests {
         Assert.Equal("Package", rtfObject.ClassName);
         Assert.Equal("Attachment", rtfObject.Name);
         Assert.Equal(new byte[] { 1, 2, 3 }, rtfObject.Data);
-        Assert.Equal(100, rtfObject.Width);
-        Assert.Equal(200, rtfObject.Height);
+        Assert.Equal(OfficeLength.Points(5), rtfObject.Width);
+        Assert.Equal(OfficeLength.Points(10), rtfObject.Height);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         Assert.Contains(@"{\object\objlink\objw100\objh200{\*\objclass Package}{\*\objname Attachment}{\*\objdata 010203}}", rtf, StringComparison.Ordinal);
@@ -143,8 +143,8 @@ public class RtfHtmlObjectsAndShapesTests {
         string html = "<div data-officeimo-rtf-object=\"embedded\" data-officeimo-rtf-object-result=\"" + encodedObjectResult + "\"></div>";
         var options = new HtmlRtfExportOptions { MaxHtmlNodes = 10 };
 
-        HtmlRtfConversionLimitException exception = Assert.Throws<HtmlRtfConversionLimitException>(() => HtmlConversionDocument.Parse(html).ToRtf(options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.Parse(html).ToRtf(options));
 
-        Assert.Equal("MaxHtmlNodes", exception.LimitSource);
+        Assert.Equal("MaxHtmlNodes", exception.LimitName);
     }
 }

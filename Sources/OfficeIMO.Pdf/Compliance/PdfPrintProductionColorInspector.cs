@@ -597,9 +597,9 @@ internal static partial class PdfPrintProductionColorInspector {
                 }
             } catch (Exception exception) when (
                 exception is InvalidDataException ||
-                exception is PdfReadLimitException limit &&
-                    limit.Kind != PdfReadLimitKind.PrintProductionOperations &&
-                    limit.Kind != PdfReadLimitKind.PrintProductionContexts ||
+                exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } limit &&
+                    limit.LimitName != nameof(PdfReadLimitKind.PrintProductionOperations) &&
+                    limit.LimitName != nameof(PdfReadLimitKind.PrintProductionContexts) ||
                 exception is FormatException) {
                 colorState.IsIncomplete = true;
                 uninspectable++;
@@ -1329,7 +1329,7 @@ internal static partial class PdfPrintProductionColorInspector {
 
     private static void ThrowIfObjectDepthExceeded(int depth, int maximumObjectDepth) {
         if (depth > maximumObjectDepth) {
-            throw PdfReadLimitException.Create(
+            throw PdfReadLimit.Exceeded(
                 PdfReadLimitKind.ObjectNestingDepth,
                 maximumObjectDepth,
                 depth);
@@ -1494,12 +1494,12 @@ internal static partial class PdfPrintProductionColorInspector {
 
         internal void ChargeContext() {
             if (++_contexts > _maximumContexts)
-                throw PdfReadLimitException.Create(PdfReadLimitKind.PrintProductionContexts, _maximumContexts, _contexts);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.PrintProductionContexts, _maximumContexts, _contexts);
         }
 
         internal void ChargeOperation() {
             if (++_operations > _maximumOperations)
-                throw PdfReadLimitException.Create(PdfReadLimitKind.PrintProductionOperations, _maximumOperations, _operations);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.PrintProductionOperations, _maximumOperations, _operations);
         }
     }
 

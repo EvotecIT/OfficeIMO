@@ -13,6 +13,8 @@ public sealed class PdfAConversionResult : IOfficeResult<PdfDocument> {
 
     internal long Length => _pdf?.LongLength ?? 0L;
 
+    internal byte[] Bytes => _pdf ?? throw new PdfAConversionException(Report);
+
     /// <summary>Gets whether conversion produced a file. When <see langword="false"/>, <see cref="PdfAConversionReport.Violations"/> lists every reason.</summary>
     public bool Succeeded => _pdf is not null;
 
@@ -33,7 +35,7 @@ public sealed class PdfAConversionResult : IOfficeResult<PdfDocument> {
         Guard.NotNull(stream, nameof(stream));
         if (!stream.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(stream));
         byte[] pdf = _pdf ?? throw new PdfAConversionException(Report);
-        OfficeIMO.Core.Internal.OfficeStreamWriter.CopyBytes(stream, pdf, cancellationToken);
+        OfficeIMO.Core.Internal.OfficeStreamWriter.WriteAllBytes(stream, pdf, cancellationToken);
     }
 
     /// <summary>Writes the converted file, or throws <see cref="PdfAConversionException"/> without creating <paramref name="path"/>.</summary>

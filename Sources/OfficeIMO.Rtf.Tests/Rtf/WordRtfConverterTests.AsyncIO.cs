@@ -32,7 +32,8 @@ public partial class WordRtfConverterTests {
 
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".rtf");
         try {
-            await word.SaveAsRtfAsync(path, new OfficeIMO.Word.Rtf.WordRtfExportOptions { Output = options, Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false) });
+            options.Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+            await word.SaveAsRtfAsync(path, new OfficeIMO.Word.Rtf.WordRtfExportOptions { Output = options });
             Assert.Equal(bytes, File.ReadAllBytes(path));
 
             RtfReadResult fileRead = await RtfDocument.LoadAsync(path);

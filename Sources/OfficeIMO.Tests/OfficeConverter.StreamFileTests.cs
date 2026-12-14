@@ -53,7 +53,7 @@ public sealed class OfficeConverterStreamFileTests {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes("# Capture\n\n![Unavailable](https://example.invalid/image.png)"));
         string destination = Path.Combine(scope.Root, "new", "converted.pdf");
         await Assert.ThrowsAsync<OfficeConversionException>(() => OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Markdown,
-            destination, new OfficeConversionOptions { FailOnLoss = true }));
+            destination, new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
         Assert.False(Directory.Exists(Path.GetDirectoryName(destination)));
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();

@@ -42,9 +42,9 @@ public sealed class ReaderOdfAdmissionClassificationTests {
                 else if (route == "batch") await reader.ReadDocumentsDetailedAsync(new[] { path }, options);
                 else reader.EnumerateFolder(directory, options: options).ToArray();
             }
-            ReaderResourceLimitException error = await Assert.ThrowsAsync<ReaderResourceLimitException>(Read);
-            Assert.Equal("opendocument.MaximumDecodedCharacters", error.LimitName); Assert.Equal(maximum, error.Maximum);
-            Assert.Equal(maximum, Assert.IsType<OfficeInspectionResourceLimitException>(error.InnerException).Maximum);
+            OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(Read);
+            Assert.Equal("opendocument.MaximumDecodedCharacters", error.LimitName); Assert.Equal(maximum, error.Limit);
+            Assert.Equal(maximum, Assert.IsType<OfficeLimitExceededException>(error.InnerException).Limit);
         } finally { Directory.Delete(directory, true); }
     }
 
@@ -60,10 +60,10 @@ public sealed class ReaderOdfAdmissionClassificationTests {
         cell.ReplaceNodes(new XElement(OdfNamespaces.Text + "p", new string(' ', maximum - remaining)),
             new XElement(OdfNamespaces.Text + "p", "b"));
 
-        ReaderResourceLimitException error = Assert.Throws<ReaderResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ReadDocument("source.ods", new ReaderOptions { Projection = projection }));
-        Assert.Equal("opendocument.MaximumDecodedCharacters", error.LimitName); Assert.Equal(maximum, error.Maximum);
-        Assert.Equal(maximum, Assert.IsType<OfficeInspectionResourceLimitException>(error.InnerException).Maximum);
+        Assert.Equal("opendocument.MaximumDecodedCharacters", error.LimitName); Assert.Equal(maximum, error.Limit);
+        Assert.Equal(maximum, Assert.IsType<OfficeLimitExceededException>(error.InnerException).Limit);
     }
 
     [Theory]
@@ -98,20 +98,20 @@ public sealed class ReaderOdfAdmissionClassificationTests {
                 }
             }
             if (kind == "integer") {
-                ReaderResourceLimitException error = await Assert.ThrowsAsync<ReaderResourceLimitException>(Read);
+                OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(Read);
                 Assert.Equal("opendocument.MaximumDecodedCharacters", error.LimitName);
-                Assert.Equal(16 * 1024 * 1024, error.Maximum); Assert.IsType<OfficeInspectionResourceLimitException>(error.InnerException);
+                Assert.Equal(16 * 1024 * 1024, error.Limit); Assert.IsType<OfficeLimitExceededException>(error.InnerException);
             } else {
-                ReaderAdmissionLimitException error = await Assert.ThrowsAsync<ReaderAdmissionLimitException>(Read);
+                OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(Read);
                 if (kind == "ratio") {
                     OfficePackageSecurityException native = Assert.IsType<OfficePackageSecurityException>(error.InnerException);
                     Assert.Equal("OpenDocument.MaxCompressionRatio", error.LimitName);
-                    Assert.Equal(300d, error.Maximum); Assert.Equal(native.ObservedValue, error.Actual);
+                    Assert.Equal(300, error.Limit); Assert.Equal((long)Math.Ceiling(native.ObservedValue!.Value), error.Actual);
                 } else {
-                    OdfEncryptedPackageException native = Assert.IsType<OdfEncryptedPackageException>(error.InnerException);
-                    Assert.Equal(OdfEncryptionFailureReason.ResourceLimitExceeded, native.Reason);
-                    Assert.Equal("OpenDocument.Encryption.ResourceLimitExceeded", error.LimitName);
-                    Assert.Null(error.Maximum); Assert.Null(error.Actual);
+                    OfficeLimitExceededException native = Assert.IsType<OfficeLimitExceededException>(error.InnerException);
+                    Assert.Equal(nameof(OdfLoadOptions.MaxTotalKdfIterations), native.LimitName);
+                    Assert.Equal("opendocument.MaxTotalKdfIterations", error.LimitName);
+                    Assert.Equal(native.Limit, error.Limit);
                 }
             }
         } finally { Directory.Delete(directory, true); }
@@ -124,11 +124,11 @@ public sealed class ReaderOdfAdmissionClassificationTests {
         OdtDocument document = OdtDocument.Create(); document.AddParagraph("Readable content");
         var format = new ReaderOpenDocumentOptions { MaxExtractedCharacters = 3 };
         var options = new ReaderOptions { Projection = ReaderProjection.TextAndMetadata };
-        ReaderResourceLimitException error = Assert.Throws<ReaderResourceLimitException>(() => {
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
             if (route == "loaded") document.ReadDocument("source.odt", options, format);
             else new OfficeDocumentReaderBuilder().AddOpenDocumentHandler(format).Build().Enumerate(document.ToBytes(), "source.odt", options).ToArray();
         });
-        Assert.Equal("OpenDocument.MaxExtractedCharacters", error.LimitName); Assert.Equal(3, error.Maximum); Assert.Equal(3, format.MaxExtractedCharacters);
+        Assert.Equal("OpenDocument.MaxExtractedCharacters", error.LimitName); Assert.Equal(3, error.Limit); Assert.Equal(3, format.MaxExtractedCharacters);
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class ReaderOdfAdmissionClassificationTests {
             File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
             var reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
             ReaderDocumentReadOutcome outcome = Assert.Single(await reader.ReadDocumentsDetailedAsync(new[] { path }));
-            Assert.IsType<InvalidDataException>(outcome.Error); Assert.Null(outcome.Document);
+            Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.IsType<OfficeInvalidFileException>(outcome.Error).Owner); Assert.Null(outcome.Document);
         } finally { if (File.Exists(path)) File.Delete(path); }
     }
 

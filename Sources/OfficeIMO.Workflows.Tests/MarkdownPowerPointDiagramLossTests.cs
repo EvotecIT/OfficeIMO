@@ -49,7 +49,7 @@ public sealed class MarkdownPowerPointDiagramLossTests {
             byte[] sentinel = "unchanged destination"u8.ToArray();
             await File.WriteAllBytesAsync(rejected, sentinel);
             OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() =>
-                source.SaveAsPowerPointAsync(rejected, new MarkdownToPowerPointOptions { FailOnLoss = true }));
+                source.SaveAsPowerPointAsync(rejected, new MarkdownPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
             AssertDiagramLoss(error.Report);
             Assert.Equal(sentinel, await File.ReadAllBytesAsync(rejected));
             Assert.False(File.Exists(marker));

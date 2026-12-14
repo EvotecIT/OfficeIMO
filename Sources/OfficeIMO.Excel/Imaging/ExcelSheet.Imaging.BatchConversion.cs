@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Collections.Generic;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
@@ -10,30 +11,33 @@ public partial class ExcelSheet {
     /// <see cref="OfficeImageExportOptions.Format"/>. <see cref="OfficeImageExportOptions.PageSelector"/> picks pages by position.
     /// </summary>
     public IReadOnlyList<OfficeImageExportResult> ToImages(ExcelImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
-        return CreateImageExportBatchOperation(resolved).Export(cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.Images(options, "Excel", () => {
+            ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
+            return CreateImageExportBatchOperation(resolved).Export(cancellationToken);
+        });
 
     /// <summary>Renders the worksheet's images asynchronously using the same options and evidence contract.</summary>
     public Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(ExcelImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
-        return CreateImageExportBatchOperation(resolved).ExportAsync(cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.ImagesAsync(options, "Excel", () => {
+            ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
+            return CreateImageExportBatchOperation(resolved).ExportAsync(cancellationToken);
+        });
 
     /// <summary>Saves the worksheet's images without retaining their encoded payloads, and returns an aggregate report.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public OfficeConversionReport SaveAsImages(string folderPath, ExcelImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
         OfficeImageExportBatchSaveResult saved = CreateImageExportBatchOperation(resolved).SaveFiles(folderPath, cancellationToken);
-        return OfficeImageExportEvidence.CreateReport("Excel", resolved.Format, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("Excel", resolved.Format, saved, timer.Elapsed, folderPath);
     }
 
     /// <summary>Asynchronously saves the worksheet's images without retaining payloads, and returns an aggregate report.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public async Task<OfficeConversionReport> SaveAsImagesAsync(string folderPath,
         ExcelImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -41,7 +45,6 @@ public partial class ExcelSheet {
         ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
         OfficeImageExportBatchSaveResult saved = await CreateImageExportBatchOperation(resolved)
             .SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
-        return OfficeImageExportEvidence.CreateReport("Excel", resolved.Format, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("Excel", resolved.Format, saved, timer.Elapsed, folderPath);
     }
 }

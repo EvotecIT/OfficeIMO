@@ -83,6 +83,107 @@
       }
     },
     {
+      "id": "powerpoint-with-methods",
+      "title": "PowerPoint design brief and table column `With...` methods",
+      "action": "rename",
+      "old": [
+        "PowerPointDesignBrief.WithIdentity",
+        "PowerPointDesignBrief.WithFonts",
+        "PowerPointDesignBrief.WithPalette",
+        "PowerPointDesignBrief.WithPaletteStyle",
+        "PowerPointDesignBrief.WithTypographyStyle",
+        "PowerPointDesignBrief.WithLayoutStrategy",
+        "PowerPointDesignBrief.WithCreativeDirectionPack",
+        "PowerPointDesignBrief.WithVariety",
+        "PowerPointDesignBrief.WithDirections",
+        "PowerPointDesignBrief.WithPreferredMoods",
+        "PowerPointDesignBrief.WithPreferredDensities",
+        "PowerPointDesignBrief.WithPreferredVisualStyles",
+        "PowerPointDesignBrief.WithRecipe",
+        "PowerPointTableColumn.WithWidth"
+      ],
+      "new": [
+        "PowerPointDesignBrief.Identity",
+        "PowerPointDesignBrief.Fonts",
+        "PowerPointDesignBrief.Palette",
+        "PowerPointDesignBrief.PaletteStyle",
+        "PowerPointDesignBrief.TypographyStyle",
+        "PowerPointDesignBrief.LayoutStrategy",
+        "PowerPointDesignBrief.CreativeDirectionPack",
+        "PowerPointDesignBrief.Variety",
+        "PowerPointDesignBrief.Directions",
+        "PowerPointDesignBrief.PreferredMoods",
+        "PowerPointDesignBrief.PreferredDensities",
+        "PowerPointDesignBrief.PreferredVisualStyles",
+        "PowerPointDesignBrief.Recipe",
+        "PowerPointTableColumn.Width"
+      ],
+      "replacement": "Methods that change the brief or the column drop the `With` prefix and keep the same arguments. `With...` methods that return a changed copy, such as `PowerPointDesignTheme.WithPaletteStyle` and `OfficeTheme.WithFonts`, keep their names.",
+      "renames": [
+        {
+          "old": "PowerPointDesignBrief.WithIdentity(...)",
+          "new": "PowerPointDesignBrief.Identity(...)"
+        },
+        {
+          "old": "PowerPointDesignBrief.WithFonts(...)",
+          "new": "PowerPointDesignBrief.Fonts(...)"
+        },
+        {
+          "old": "PowerPointDesignBrief.WithPalette(...)",
+          "new": "PowerPointDesignBrief.Palette(...)"
+        },
+        {
+          "old": "PowerPointDesignBrief.WithPaletteStyle(...)",
+          "new": "PowerPointDesignBrief.PaletteStyle(...)"
+        },
+        {
+          "old": "PowerPointDesignBrief.WithTypographyStyle(...)",
+          "new": "PowerPointDesignBrief.TypographyStyle(...)"
+        },
+        {
+          "old": "PowerPointDesignBrief.WithLayoutStrategy(...)",
+          "new": "PowerPointDesignBrief.LayoutStrategy(...)"
+        },
+        {
+          "old": "PowerPointDesignBrief.WithCreativeDirectionPack(...)",
+          "new": "PowerPointDesignBrief.CreativeDirectionPack(...)"
+        },
+        {
+          "old": "PowerPointDesignBrief.WithVariety(...)",
+          "new": "PowerPointDesignBrief.Variety(...)"
+        },
+        {
+          "old": "PowerPointDesignBrief.WithDirections(...)",
+          "new": "PowerPointDesignBrief.Directions(...)"
+        },
+        {
+          "old": "PowerPointDesignBrief.WithPreferredMoods(...)",
+          "new": "PowerPointDesignBrief.PreferredMoods(...)"
+        },
+        {
+          "old": "PowerPointDesignBrief.WithPreferredDensities(...)",
+          "new": "PowerPointDesignBrief.PreferredDensities(...)"
+        },
+        {
+          "old": "PowerPointDesignBrief.WithPreferredVisualStyles(...)",
+          "new": "PowerPointDesignBrief.PreferredVisualStyles(...)"
+        },
+        {
+          "old": "PowerPointDesignBrief.WithRecipe(...)",
+          "new": "PowerPointDesignBrief.Recipe(...)"
+        },
+        {
+          "old": "PowerPointTableColumn<T>.WithWidth(width)",
+          "new": "PowerPointTableColumn<T>.Width(width)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "brief.WithIdentity(\"Contoso\").WithPaletteStyle(PowerPointPaletteStyle.SplitComplementary);",
+        "after": "brief.Identity(\"Contoso\").PaletteStyle(PowerPointPaletteStyle.SplitComplementary);"
+      }
+    },
+    {
       "id": "sealed-powerpoint-types",
       "title": "Sealed PowerPoint types",
       "action": "seal",
@@ -132,6 +233,48 @@
         "PowerPointDocument.Create"
       ],
       "replacement": "The call is ambiguous now that `Create(path, compose)` exists. Drop the `null`, or name the argument: `Create(path, options: null)`."
+    },
+    {
+      "id": "powerpoint-create-from-template",
+      "title": "Presentations from a template",
+      "action": "merge",
+      "old": [
+        "PowerPointTemplate.CreateDocument",
+        "PowerPointTemplateCreationOptions"
+      ],
+      "new": [
+        "PowerPointDocument.Create",
+        "PowerPointCreateOptions.Template",
+        "PowerPointCreateOptions.TemplateSlides",
+        "PowerPointCreateOptions.TemplateSlideIndexes",
+        "PowerPointCreateOptions.HideTemplateSlides"
+      ],
+      "replacement": "`PowerPointDocument.Create(path, options)` with `Template` set is the one way to start from a template, for `.pptx` and `.potx` files. Two defaults differ: all template slides are kept unless `TemplateSlides` says otherwise, where `CreateDocument` removed them, and the file is written when you save, where `CreateDocument` wrote it at once.",
+      "renames": [
+        {
+          "old": "PowerPointTemplateCreationOptions.SlideRetention",
+          "new": "PowerPointCreateOptions.TemplateSlides",
+          "note": "The default is `All`; it was `None`."
+        },
+        {
+          "old": "PowerPointTemplateCreationOptions.SourceSlideIndexes",
+          "new": "PowerPointCreateOptions.TemplateSlideIndexes"
+        },
+        {
+          "old": "PowerPointTemplateCreationOptions.HideRetainedSourceSlides",
+          "new": "PowerPointCreateOptions.HideTemplateSlides"
+        },
+        {
+          "old": "PowerPointTemplateCreationOptions.Overwrite",
+          "new": "PowerPointSaveOptions.FileConflict",
+          "note": "Pass it to `Save`."
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "using var deck = PowerPointTemplate.CreateDocument(\"Corporate.potx\", \"Review.pptx\");",
+        "after": "using var deck = PowerPointDocument.Create(\"Review.pptx\", new PowerPointCreateOptions {\n    Template = \"Corporate.potx\",\n    TemplateSlides = PowerPointTemplateSlideRetention.None\n});\ndeck.Save();"
+      }
     },
     {
       "id": "vertical-text-direction-names",
@@ -278,6 +421,78 @@
         {
           "old": "RenderMermaidDiagrams",
           "new": "MermaidDiagramsAsImages"
+        }
+      ]
+    },
+    {
+      "id": "legacy-powerpoint-types",
+      "title": "Legacy PowerPoint types move to `OfficeIMO.PowerPoint.Legacy`",
+      "action": "move",
+      "old": [
+        "LegacyPptFeature",
+        "LegacyPptRepresentability",
+        "LegacyPptCapabilityState",
+        "LegacyPptCapabilityLane",
+        "LegacyPptCapability",
+        "LegacyPptCapabilityCatalog",
+        "LegacyPptDiagnosticSeverity",
+        "LegacyPptImportDiagnostic",
+        "LegacyPptWriteFinding",
+        "LegacyPptWritePreflightReport"
+      ],
+      "new": [
+        "PptFeature",
+        "PptRepresentability",
+        "PptCapabilityState",
+        "PptCapabilityLane",
+        "PptCapability",
+        "PptCapabilityCatalog",
+        "PptDiagnosticSeverity",
+        "PptImportDiagnostic",
+        "PptWriteFinding",
+        "PptWritePreflightReport"
+      ],
+      "replacement": "Add `using OfficeIMO.PowerPoint.Legacy;`. Types for the binary PowerPoint format start with `Ppt`. Members are unchanged.",
+      "renames": [
+        {
+          "old": "LegacyPptFeature",
+          "new": "PptFeature"
+        },
+        {
+          "old": "LegacyPptRepresentability",
+          "new": "PptRepresentability"
+        },
+        {
+          "old": "LegacyPptCapabilityState",
+          "new": "PptCapabilityState"
+        },
+        {
+          "old": "LegacyPptCapabilityLane",
+          "new": "PptCapabilityLane"
+        },
+        {
+          "old": "LegacyPptCapability",
+          "new": "PptCapability"
+        },
+        {
+          "old": "LegacyPptCapabilityCatalog",
+          "new": "PptCapabilityCatalog"
+        },
+        {
+          "old": "LegacyPptDiagnosticSeverity",
+          "new": "PptDiagnosticSeverity"
+        },
+        {
+          "old": "LegacyPptImportDiagnostic",
+          "new": "PptImportDiagnostic"
+        },
+        {
+          "old": "LegacyPptWriteFinding",
+          "new": "PptWriteFinding"
+        },
+        {
+          "old": "LegacyPptWritePreflightReport",
+          "new": "PptWritePreflightReport"
         }
       ]
     }

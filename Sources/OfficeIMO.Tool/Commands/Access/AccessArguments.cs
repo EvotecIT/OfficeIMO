@@ -52,7 +52,8 @@ internal sealed record AccessArguments(
                 continue;
             }
             bool accepted = argument == "--max-input-bytes" ||
-                ((exports || converts || edits) && argument == "--output") ||
+                ((operation == AccessOperation.ExportTable || converts || edits) && argument == "--output") ||
+                (operation == AccessOperation.ExportAttachments && argument == "--output-directory") ||
                 (edits && argument == "--changes") ||
                 (operation != AccessOperation.Inspect && argument == "--max-rows") ||
                 ((exports || operation == AccessOperation.Compare) && argument == "--table") ||
@@ -71,14 +72,16 @@ internal sealed record AccessArguments(
         }
         options.TryGetValue("--table", out string? table);
         options.TryGetValue("--column", out string? column);
-        options.TryGetValue("--output", out string? destination);
+        if (!options.TryGetValue("--output", out string? destination)) options.TryGetValue("--output-directory", out destination);
         options.TryGetValue("--changes", out string? changes);
         if (edits && (changes == null || destination == null || Path.GetExtension(destination).ToLowerInvariant() is not (".mdb" or ".accdb")))
             throw new ArgumentException("Access editing requires --changes and a new --output of the same format.");
         if (converts && (destination == null || Path.GetExtension(destination).ToLowerInvariant() is not (".mdb" or ".accdb")))
             throw new ArgumentException("Access conversion requires --output ending in .mdb or .accdb.");
         if (exports && (table == null || destination == null))
-            throw new ArgumentException("Access export requires --table and --output.");
+            throw new ArgumentException(operation == AccessOperation.ExportAttachments
+                ? "Attachment export requires --table and --output-directory."
+                : "Access table export requires --table and --output.");
         if (operation == AccessOperation.ExportAttachments && column == null)
             throw new ArgumentException("Attachment export requires --column.");
         if (compare && table == null && options.ContainsKey("--max-rows"))

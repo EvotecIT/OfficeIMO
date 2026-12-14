@@ -4,7 +4,7 @@ namespace OfficeIMO.Workflows.Tests;
 
 public sealed class BookOnixRestrictionXhtmlTests {
     private static readonly XNamespace Ns = BookProject.OnixNamespace;
-    private static BookOnixExportOptions Options(string text, BookOnixCollateralTextFormat format = BookOnixCollateralTextFormat.Xhtml) => BookOnixTests.Options() with {
+    private static BookOnixProductMetadata Options(string text, BookOnixCollateralTextFormat format = BookOnixCollateralTextFormat.Xhtml) => BookOnixTests.Options() with {
         Commercial = new() { SalesRights = [new(BookOnixSalesRightsKind.Exclusive, new() { Worldwide = true }) {
             Restrictions = [new(BookOnixSalesRestrictionKind.Unspecified) { Notes = [new(text, "eng") { Format = format }] }]
         }] }

@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
@@ -89,7 +90,7 @@ public sealed class ExcelLegacyNativePreservationTests {
     public async Task Limits_and_cancellation_leave_the_destination_bytes_untouched() {
         using var document = ExcelDocument.Load(Fixture); document.Sheets[0].Cell(1, 1).Value("Bounded edit");
         using var output = new MemoryStream(); output.WriteByte(42);
-        Assert.Throws<InvalidDataException>(() => document.Save(output, ExcelFileFormat.Xls, new ExcelSaveOptions { MaxInMemoryPackageBytes = 1 }));
+        Assert.Equal("MaxInMemoryPackageBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(output, ExcelFileFormat.Xls, new ExcelSaveOptions { MaxInMemoryPackageBytes = 1 })).LimitName);
         Assert.Equal(new byte[] { 42 }, output.ToArray());
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => document.SaveAsync(output, ExcelFileFormat.Xls, cancellationToken: cancellation.Token));
@@ -134,7 +135,7 @@ public sealed class ExcelLegacyNativePreservationTests {
             using var saved = ExcelDocument.Load(path);
             Assert.Equal("Second file edit", saved.Sheets[0].Cell(1, 1).GetValue<string>());
             Assert.Equal(4, saved.LegacyXlsChartSheets.Count);
-            Assert.Contains(saved.LegacyXlsCompoundFeatures, feature => feature.Kind == LegacyXlsCompoundFeatureRecordKind.VbaProject);
+            Assert.Contains(saved.LegacyXlsCompoundFeatures, feature => feature.Kind == XlsCompoundFeatureRecordKind.VbaProject);
         } finally { if (File.Exists(path)) File.Delete(path); }
     }
 
@@ -151,7 +152,7 @@ public sealed class ExcelLegacyNativePreservationTests {
             case 5: document.Properties.Title = "Requested title"; break;
         }
         using var output = new MemoryStream(); output.WriteByte(42);
-        Assert.Throws<NotSupportedException>(() => {
+        Assert.Throws<OfficeConversionException>(() => {
             if (encrypted) document.SaveEncrypted(output, "test-password", ExcelFileFormat.Xls);
             else document.Save(output, ExcelFileFormat.Xls);
         });
@@ -204,7 +205,7 @@ public sealed class ExcelLegacyNativePreservationTests {
             case 3: document.CustomProperties["ReviewedAt"].Value = changed; break;
         }
         using var output = new MemoryStream(); output.WriteByte(42);
-        Assert.Throws<NotSupportedException>(() => {
+        Assert.Throws<OfficeConversionException>(() => {
             if (encrypted) document.SaveEncrypted(output, "test-password", ExcelFileFormat.Xls);
             else document.Save(output, ExcelFileFormat.Xls);
         });
@@ -212,7 +213,7 @@ public sealed class ExcelLegacyNativePreservationTests {
     }
 
     private static void AssertExtSstPointers(byte[] bytes) {
-        var records = BiffRecordReader.ReadRecords(bytes, new List<OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic>());
+        var records = BiffRecordReader.ReadRecords(bytes, new List<OfficeIMO.Excel.Legacy.XlsImportDiagnostic>());
         var offsets = records.ToDictionary(item => item.Offset);
         var ext = Assert.Single(records, item => item.Type == 0x00ff);
         for (int index = 2; index < ext.Payload.Length; index += 8) {

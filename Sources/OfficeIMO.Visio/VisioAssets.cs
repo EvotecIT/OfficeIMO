@@ -14,13 +14,13 @@ namespace OfficeIMO.Visio {
         private const string REL_PKG = "http://schemas.openxmlformats.org/package/2006/relationships";
         private const string REL_ODC = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
         /// <summary>Maximum uncompressed size accepted for a Visio master-related XML part.</summary>
-        public const long MaxMasterXmlPartBytes = 12_000_000;
+        public static long MaxMasterXmlPartBytes => 12_000_000;
         /// <summary>Maximum uncompressed size accepted for a single embedded master relationship payload.</summary>
-        public const long MaxMasterRelationshipBytes = 16_000_000;
+        public static long MaxMasterRelationshipBytes => 16_000_000;
         /// <summary>Maximum cumulative uncompressed size accepted for embedded master relationship payloads.</summary>
-        public const long MaxTotalMasterRelationshipBytes = 64_000_000;
+        public static long MaxTotalMasterRelationshipBytes => 64_000_000;
         /// <summary>Maximum number of master relationships copied from one Visio package import.</summary>
-        public const int MaxMasterRelationships = 4096;
+        public static int MaxMasterRelationships => 4096;
         private const int MaxExtractedFileNameComponentLength = 64;
 
         private static readonly XmlReaderSettings PackageXmlReaderSettings = new() {

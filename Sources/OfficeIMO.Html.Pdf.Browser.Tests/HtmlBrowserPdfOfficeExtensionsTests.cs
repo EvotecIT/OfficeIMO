@@ -20,25 +20,24 @@ public sealed class HtmlBrowserPdfOfficeExtensionsTests {
     }
 
     [Fact]
-    public void CapturedPdfOpensIntoTheCanonicalDocumentModelWithBrowserDiagnostics() {
+    public async Task CapturedPdfOpensIntoTheCanonicalDocumentModelWithBrowserDiagnostics() {
         byte[] bytes = PdfDocument.Create(pdf => pdf.Content(content => content
             .Paragraph(paragraph => paragraph.AddText("Browser capture bridge"))))
             .ToBytes();
         HtmlBrowserPdfResult capture = CreateCapture(bytes, tagged: false);
 
-        PdfDocumentConversionResult result = capture.ToPdf();
+        var result = await capture.ToPdfAsync();
 
         Assert.True(result.Value.Analyze().Preflight.CanExtractText);
         Assert.True(result.Value.PlanMutation(PdfMutationOperation.ModifyPageContent).CanExecute);
-        HtmlBrowserPdfCaptureReport report = Assert.IsType<HtmlBrowserPdfCaptureReport>(
-            Assert.Single(result.SourceConversionReports));
+        HtmlBrowserPdfCaptureReport report = result.Report;
         Assert.False(report.Tagged);
         Assert.False(report.HasLoss);
         Assert.Same(capture.Diagnostics, report.NativeDiagnostics);
     }
 
     [Fact]
-    public void CaptureReportTreatsBlockedResourcesAndWarningsAsPotentialLoss() {
+    public async Task CaptureReportTreatsBlockedResourcesAndWarningsAsPotentialLoss() {
         HtmlBrowserPdfResult capture = CreateCapture(
             PdfDocument.Create(pdf => pdf.Content(content => content
                 .Paragraph(paragraph => paragraph.AddText("Incomplete capture")))).ToBytes(),
@@ -47,9 +46,8 @@ public sealed class HtmlBrowserPdfOfficeExtensionsTests {
             blockedRequests: new[] { "https://blocked.example/font.woff2" },
             warnings: new[] { "A browser resource was unavailable." });
 
-        PdfDocumentConversionResult result = capture.ToPdf();
-        HtmlBrowserPdfCaptureReport report = Assert.IsType<HtmlBrowserPdfCaptureReport>(
-            Assert.Single(result.SourceConversionReports));
+        var result = await capture.ToPdfAsync();
+        HtmlBrowserPdfCaptureReport report = result.Report;
 
         Assert.True(report.Tagged);
         Assert.True(report.HasLoss);
@@ -65,10 +63,9 @@ public sealed class HtmlBrowserPdfOfficeExtensionsTests {
                 .Paragraph(paragraph => paragraph.AddText("Async bridge")))).ToBytes(),
             tagged: true);
 
-        PdfDocumentConversionResult result = await capture.ToPdfAsync();
+        var result = await capture.ToPdfAsync();
 
-        HtmlBrowserPdfCaptureReport report = Assert.IsType<HtmlBrowserPdfCaptureReport>(
-            Assert.Single(result.SourceConversionReports));
+        HtmlBrowserPdfCaptureReport report = result.Report;
         Assert.True(report.Tagged);
         Assert.True(result.Value.Analyze().Preflight.CanRead);
     }

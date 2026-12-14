@@ -64,9 +64,9 @@ internal static partial class RtfDocumentWriter {
             RtfParagraphBorderStyle.None => @"\brdrnil",
             _ => @"\brdrs"
         });
-        if (border.Width.HasValue) {
+        if (border.WidthTwips.HasValue) {
             builder.Append(@"\brdrw");
-            builder.Append(border.Width.Value.ToString(CultureInfo.InvariantCulture));
+            builder.Append(border.WidthTwips.Value.ToString(CultureInfo.InvariantCulture));
         }
 
         if (border.ColorIndex.HasValue) {

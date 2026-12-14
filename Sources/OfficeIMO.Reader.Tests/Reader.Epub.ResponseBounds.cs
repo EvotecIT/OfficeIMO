@@ -26,7 +26,7 @@ public sealed partial class ReaderEpubModularTests {
                     MaxChapterBytes = null,
                     MaxTotalUncompressedBytes = long.MaxValue
                 });
-            } catch (EpubReadException) {
+            } catch (OfficeInvalidFileException) {
                 // ZIP implementations may reject the deliberately inconsistent entry.
             }
             long allocated = GC.GetAllocatedBytesForCurrentThread() - before;

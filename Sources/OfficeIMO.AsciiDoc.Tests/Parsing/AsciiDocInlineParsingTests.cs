@@ -80,7 +80,7 @@ public sealed class AsciiDocInlineParsingTests {
 
     [Fact]
     public void InlineNodeLimit_IsEnforced() {
-        var options = new AsciiDocParseOptions { MaxInlineNodeCount = 2 };
+        var options = new AsciiDocLoadOptions { MaxInlineNodeCount = 2 };
 
         Assert.Throws<InvalidDataException>(() => AsciiDocDocument.Parse("*one* {two} three", options));
     }

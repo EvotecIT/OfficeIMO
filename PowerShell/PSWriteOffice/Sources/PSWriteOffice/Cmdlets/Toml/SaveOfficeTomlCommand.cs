@@ -14,17 +14,13 @@ namespace PSWriteOffice.Cmdlets.Toml;
 /// <code>Save-OfficeToml -Document $document -Path ./out/pyproject.toml -PassThru</code></example>
 [Cmdlet(VerbsData.Save, "OfficeToml", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
 [OutputType(typeof(FileInfo))]
-public sealed class SaveOfficeTomlCommand : OfficeCmdlet {
+public sealed class SaveOfficeTomlCommand : OfficeSaveCmdlet {
     /// <summary>TOML document to save.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document"), ValidateNotNull]
     public TomlDocument Document { get; set; } = null!;
     /// <summary>Optional destination, which becomes the document's FilePath; omission saves to its FilePath.</summary>
     [Parameter(Position = 0), ValidateNotNullOrEmpty]
     public string? Path { get; set; }
-    /// <summary>Return the saved file.</summary>
-    [Parameter]
-    public SwitchParameter PassThru { get; set; }
-
     /// <inheritdoc />
     protected override void ProcessRecord() {
         string? destination = Path ?? Document.FilePath;
@@ -33,11 +29,9 @@ public sealed class SaveOfficeTomlCommand : OfficeCmdlet {
             return;
         }
         destination = ResolveOutputPath(destination!);
-        if (!ShouldProcess(destination, "Save TOML document")) return;
-        try {
-            Document.Save(destination);
-            if (PassThru) WriteObject(new FileInfo(destination));
-        } catch (PipelineStoppedException) { throw; }
-        catch (Exception error) { WriteError(OfficeTomlDocuments.Error(error, destination)); }
+        SaveDocument(destination, "Save TOML document", () => Document.Save(destination));
     }
+
+    /// <inheritdoc />
+    protected override void SaveFailed(Exception error, string destination) => WriteError(OfficeTomlDocuments.Error(error, destination));
 }

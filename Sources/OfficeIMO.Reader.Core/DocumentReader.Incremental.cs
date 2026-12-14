@@ -107,7 +107,7 @@ internal sealed class ReaderIncrementalInputStream : Stream {
         int read = _source.Read(buffer, offset, requested);
         _read = checked(_read + read);
         if (_maximum.HasValue && _read > _maximum.Value) {
-            if (_limitName != null) throw new ReaderResourceLimitException(_limitName, _reportedMaximum ?? _maximum.Value);
+            if (_limitName != null) throw ReaderLimit.Exceeded(_limitName, _reportedMaximum ?? _maximum.Value);
             throw new IOException($"Input exceeds MaxInputBytes ({_maximum.Value}).");
         }
         return read;

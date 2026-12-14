@@ -46,7 +46,7 @@ public sealed partial class AgentIWorkConversionTests {
         using (var padding = File.OpenWrite(member)) padding.SetLength(maximum + 1);
         RefreshTransport();
         if (directoryPackage)
-            await Assert.ThrowsAsync<InvalidDataException>(() => service.FetchAsync(result.SourceId, hit.Id));
+            Assert.Equal("MaxPackageBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() => service.FetchAsync(result.SourceId, hit.Id))).LimitName);
         else
             await Assert.ThrowsAsync<AgentUsageException>(() => service.FetchAsync(result.SourceId, hit.Id));
         File.WriteAllText(member, "changed");
@@ -60,7 +60,7 @@ public sealed partial class AgentIWorkConversionTests {
         }
 
         async Task RejectDefaultRead(Func<Task> read) {
-            if (directoryPackage) await Assert.ThrowsAsync<InvalidDataException>(read);
+            if (directoryPackage) Assert.Equal("MaxPackageBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(read)).LimitName);
             else await Assert.ThrowsAsync<IOException>(read);
         }
     }
@@ -71,8 +71,8 @@ public sealed partial class AgentIWorkConversionTests {
     [InlineData("key", "json", true)]
     public async Task Semantic_conversion_cannot_replace_or_add_source_package_members(string kind, string format, bool existingMember) {
         using var files = new Files(true, kind);
-        string output = existingMember ? Path.Combine(files.Input, "Index", "Document.iwa")
-            : Path.Combine(files.Input, "new-output.md");
+        string output = Path.Combine(files.Input, "Index", format == "json" ? "member.json" : "member.md");
+        if (existingMember) File.WriteAllText(output, "package member");
         byte[]? original = existingMember ? File.ReadAllBytes(output) : null;
         var service = new OfficeImoAgentService(new AgentPathPolicy([files.Root]));
         await Assert.ThrowsAsync<ReaderToolOutputException>(() =>
@@ -88,11 +88,12 @@ public sealed partial class AgentIWorkConversionTests {
         using var files = new Files(true);
         string alias = Path.Combine(files.Root, "output-alias");
         Directory.CreateSymbolicLink(alias, Path.Combine(files.Input, "Index"));
-        string member = Path.Combine(files.Input, "Index", "Document.iwa");
+        string member = Path.Combine(files.Input, "Index", "member.json");
+        File.WriteAllText(member, "package member");
         byte[] original = File.ReadAllBytes(member);
         var service = new OfficeImoAgentService(new AgentPathPolicy([files.Root]));
         await Assert.ThrowsAsync<ReaderToolOutputException>(() =>
-            service.ConvertAsync(files.Input, Path.Combine(alias, "Document.iwa"), "json", overwrite: true));
+            service.ConvertAsync(files.Input, Path.Combine(alias, "member.json"), "json", overwrite: true));
         Assert.Equal(original, File.ReadAllBytes(member));
     }
 

@@ -1,7 +1,6 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
 
 namespace OfficeIMO.PowerPoint;
 
@@ -129,7 +128,7 @@ public sealed partial class PowerPointDocument {
                         carriedBytes,
                         cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
-            } catch (NotSupportedException exception) {
+            } catch (Exception exception) when (exception is NotSupportedException or OfficeConversionException) {
                 diagnostics.Add(new OfficeConversionDiagnostic(
                     "power-point-destination-feature-unsupported",
                     OfficeConversionDiagnosticCategory.DestinationFormat,
@@ -219,14 +218,14 @@ public sealed partial class PowerPointDocument {
 
         if (sourceDescriptor.Generation == OfficeFormatGeneration.Legacy
             && destinationDescriptor.Generation == OfficeFormatGeneration.Modern) {
-            foreach (LegacyPptImportDiagnostic diagnostic in presentation.LegacyPptImportDiagnostics) {
+            foreach (PptImportDiagnostic diagnostic in presentation.LegacyPptImportDiagnostics) {
                 bool encryptionRemoved = string.Equals(
                     diagnostic.Code,
                     "ppt-encryption-decrypted",
                     StringComparison.Ordinal);
                 bool representsLoss = encryptionRemoved
-                    || diagnostic.Severity == LegacyPptDiagnosticSeverity.Warning
-                    || diagnostic.Severity == LegacyPptDiagnosticSeverity.Error;
+                    || diagnostic.Severity == PptDiagnosticSeverity.Warning
+                    || diagnostic.Severity == PptDiagnosticSeverity.Error;
                 OfficeCompatibilityState state = representsLoss
                     ? GetPowerPointGenericLossState(compatibilityMode, preserveLossySource)
                     : OfficeCompatibilityState.Equivalent;
@@ -237,9 +236,9 @@ public sealed partial class PowerPointDocument {
                         : OfficeConversionDiagnosticCategory.SourceFormat,
                     state == OfficeCompatibilityState.Blocked
                         ? OfficeConversionDiagnosticSeverity.Error
-                        : diagnostic.Severity == LegacyPptDiagnosticSeverity.Error
+                        : diagnostic.Severity == PptDiagnosticSeverity.Error
                         ? OfficeConversionDiagnosticSeverity.Error
-                        : diagnostic.Severity == LegacyPptDiagnosticSeverity.Warning
+                        : diagnostic.Severity == PptDiagnosticSeverity.Warning
                             ? OfficeConversionDiagnosticSeverity.Warning
                             : OfficeConversionDiagnosticSeverity.Information,
                     encryptionRemoved
@@ -257,8 +256,8 @@ public sealed partial class PowerPointDocument {
         }
 
         if (destinationDescriptor.Generation == OfficeFormatGeneration.Legacy) {
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
-            foreach (LegacyPptWriteFinding finding in preflight.Findings) {
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            foreach (PptWriteFinding finding in preflight.Findings) {
                 OfficeCompatibilityState state = GetLegacyPptFindingState(
                     finding,
                     compatibilityMode,
@@ -353,22 +352,22 @@ public sealed partial class PowerPointDocument {
     }
 
     private static OfficeCompatibilityState GetLegacyPptFindingState(
-        LegacyPptWriteFinding finding,
+        PptWriteFinding finding,
         OfficeCompatibilityMode mode,
         bool permitsVisualFallback,
         bool preserveLossySource) {
-        if (finding.Feature == LegacyPptFeature.Charts
-            || finding.Feature == LegacyPptFeature.SmartArt
-            || finding.Feature == LegacyPptFeature.Tables) {
+        if (finding.Feature == PptFeature.Charts
+            || finding.Feature == PptFeature.SmartArt
+            || finding.Feature == PptFeature.Tables) {
             return permitsVisualFallback
                 ? OfficeCompatibilityState.Rasterized
                 : OfficeCompatibilityState.Blocked;
         }
 
-        LegacyPptCapability? capability = LegacyPptCapabilityCatalog.Capabilities
+        PptCapability? capability = PptCapabilityCatalog.Capabilities
             .FirstOrDefault(candidate => candidate.Feature == finding.Feature);
         if (mode != OfficeCompatibilityMode.StrictNative
-            && capability?.PptxToBinary == LegacyPptCapabilityState.Converted) {
+            && capability?.PptxToBinary == PptCapabilityState.Converted) {
             return OfficeCompatibilityState.Approximated;
         }
 
@@ -386,21 +385,21 @@ public sealed partial class PowerPointDocument {
         };
 
     private static OfficeCompatibilityImpact GetLegacyPptFindingImpact(
-        LegacyPptWriteFinding finding,
+        PptWriteFinding finding,
         OfficeCompatibilityState state) {
         OfficeCompatibilityImpact impact = OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Editability;
         if (state == OfficeCompatibilityState.Rasterized) impact |= OfficeCompatibilityImpact.Behavioral;
         if (state == OfficeCompatibilityState.Dropped) impact |= OfficeCompatibilityImpact.Visual | OfficeCompatibilityImpact.Carrier;
-        if (finding.Feature == LegacyPptFeature.VbaProjects
-            || finding.Feature == LegacyPptFeature.ActiveX
-            || finding.Feature == LegacyPptFeature.EmbeddedOle
-            || finding.Feature == LegacyPptFeature.LinkedOle) {
+        if (finding.Feature == PptFeature.VbaProjects
+            || finding.Feature == PptFeature.ActiveX
+            || finding.Feature == PptFeature.EmbeddedOle
+            || finding.Feature == PptFeature.LinkedOle) {
             impact |= OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Security;
         }
         return impact;
     }
 
-    private static string? CreatePowerPointSourceLocation(LegacyPptWriteFinding finding) {
+    private static string? CreatePowerPointSourceLocation(PptWriteFinding finding) {
         if (!finding.SlideIndex.HasValue) return null;
         return finding.ShapeIndex.HasValue
             ? $"slide:{finding.SlideIndex.Value + 1}/shape:{finding.ShapeIndex.Value + 1}"

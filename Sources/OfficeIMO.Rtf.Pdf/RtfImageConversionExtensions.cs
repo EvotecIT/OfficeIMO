@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
@@ -10,40 +11,43 @@ public static class RtfImageConversionExtensions {
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this RtfDocument document,
         PdfImageExportOptions? imageOptions = null, RtfPdfExportOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) =>
-        CreateOperation(document, imageOptions, conversionOptions).Export(cancellationToken);
+        OfficeImageReportDelivery.Images(imageOptions, "RTF", () =>
+            CreateOperation(document, imageOptions, conversionOptions).Export(cancellationToken));
 
     /// <summary>Streams selected pages without retaining earlier encoded payloads.</summary>
     public static void ToImages(this RtfDocument document, OfficeImageExportConsumer consumer,
         PdfImageExportOptions? imageOptions = null, RtfPdfExportOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) =>
-        CreateOperation(document, imageOptions, conversionOptions).ExportEach(consumer, cancellationToken);
+        OfficeImageReportDelivery.Images(imageOptions, "RTF", consumer, each =>
+            CreateOperation(document, imageOptions, conversionOptions).ExportEach(each, cancellationToken));
 
     /// <summary>Renders selected pages asynchronously under the shared deadline and cancellation policy.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this RtfDocument document,
         PdfImageExportOptions? imageOptions = null, RtfPdfExportOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) =>
-        CreateOperation(document, imageOptions, conversionOptions).ExportAsync(cancellationToken);
+        OfficeImageReportDelivery.ImagesAsync(imageOptions, "RTF", () =>
+            CreateOperation(document, imageOptions, conversionOptions).ExportAsync(cancellationToken));
 
     /// <summary>Saves selected pages using shared atomic image files, limits, and loss rejection.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static OfficeConversionReport SaveAsImages(this RtfDocument document, string folderPath,
         PdfImageExportOptions? imageOptions = null, RtfPdfExportOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         PdfImageExportOptions options = imageOptions?.Clone() ?? new PdfImageExportOptions();
         var saved = CreateOperation(document, options, conversionOptions).SaveFiles(folderPath, cancellationToken);
-        return OfficeImageExportEvidence.CreateReport("RTF", options.Format, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("RTF", options.Format, saved, timer.Elapsed, folderPath);
     }
 
     /// <summary>Saves selected pages asynchronously while releasing completed image payloads.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static async Task<OfficeConversionReport> SaveAsImagesAsync(this RtfDocument document, string folderPath,
         PdfImageExportOptions? imageOptions = null, RtfPdfExportOptions? conversionOptions = null,
         CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         PdfImageExportOptions options = imageOptions?.Clone() ?? new PdfImageExportOptions();
         var saved = await CreateOperation(document, options, conversionOptions).SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
-        return OfficeImageExportEvidence.CreateReport("RTF", options.Format, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("RTF", options.Format, saved, timer.Elapsed, folderPath);
     }
 
     private static OfficeImageExportBatchOperation<PdfImageExportOptions> CreateOperation(RtfDocument document,

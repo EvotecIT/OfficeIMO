@@ -162,9 +162,9 @@ public sealed class IWorkKeynoteParagraphEditingTests {
 
     private static IWorkSourceDocument Source() {
         var model = IWorkKeynoteDocument.Create(); var slide = model.AddSlide();
-        slide.AddText("Alpha café 😀\nSecond body", 40, 40, 600, 150);
-        slide.AddRichText(new[] { new IWorkTextRunData("Rich", bold: true), new IWorkTextRunData(" tail") }, 40, 240, 600, 100);
-        model.AddSlide().AddText("Final slide", 60, 60, 600, 120);
+        slide.AddText("Alpha café 😀\nSecond body", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(600), OfficeLength.Points(150));
+        slide.AddRichText(new[] { new IWorkTextRunData("Rich", bold: true), new IWorkTextRunData(" tail") }, OfficeLength.Points(40), OfficeLength.Points(240), OfficeLength.Points(600), OfficeLength.Points(100));
+        model.AddSlide().AddText("Final slide", OfficeLength.Points(60), OfficeLength.Points(60), OfficeLength.Points(600), OfficeLength.Points(120));
         return IWorkSourceDocument.Load(model.ToBytes());
     }
     private static IWorkNativeSaveOptions AcceptCaches() => new() { LossPolicy = OfficeLossPolicy.Report };

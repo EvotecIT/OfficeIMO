@@ -521,8 +521,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         };
 
         var office = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToHtml(htmlOptions);
@@ -537,8 +537,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         };
 
         var office = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownLoadOptions.CreatePortableProfile()).ToHtml(htmlOptions);
@@ -553,8 +553,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         MarkdownBlockRenderBuiltInExtensions.AddMarkdigAlertHtmlFallback(htmlOptions);
@@ -579,8 +579,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         MarkdownBlockRenderBuiltInExtensions.AddMarkdigAlertHtmlFallback(htmlOptions);
@@ -608,8 +608,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             PercentEncodeTildeInUrlAttributes = true,
             EscapeNonAsciiText = false
         };
@@ -645,8 +645,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             PercentEncodeTildeInUrlAttributes = true,
             EscapeNonAsciiText = false
         };
@@ -683,8 +683,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         var builder = new Markdig.MarkdownPipelineBuilder();
@@ -710,8 +710,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         var builder = new Markdig.MarkdownPipelineBuilder();
@@ -734,8 +734,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         var builder = new Markdig.MarkdownPipelineBuilder();
@@ -758,8 +758,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         var builder = new Markdig.MarkdownPipelineBuilder();
@@ -783,8 +783,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         var builder = new Markdig.MarkdownPipelineBuilder();
@@ -809,8 +809,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         var builder = new Markdig.MarkdownPipelineBuilder();
@@ -833,8 +833,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         var builder = new Markdig.MarkdownPipelineBuilder();
@@ -857,8 +857,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false,
             PercentEncodeTildeInUrlAttributes = true
         };
@@ -896,8 +896,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         var builder = new Markdig.MarkdownPipelineBuilder();
@@ -925,8 +925,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         var builder = new Markdig.MarkdownPipelineBuilder();
@@ -951,8 +951,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         var builder = new Markdig.MarkdownPipelineBuilder();
@@ -976,8 +976,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false,
             GitHubFootnoteHtml = true
         };
@@ -1024,8 +1024,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false,
             GitHubFootnoteHtml = true
         };
@@ -1054,8 +1054,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         var builder = new Markdig.MarkdownPipelineBuilder();
@@ -1080,8 +1080,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         var builder = new Markdig.MarkdownPipelineBuilder();
@@ -1104,8 +1104,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         var builder = new Markdig.MarkdownPipelineBuilder();
@@ -1134,11 +1134,9 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-            EscapeNonAsciiText = false,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
+            EscapeNonAsciiText = false
         });
 
         Assert.Equal("outer", outer.Name);
@@ -1170,8 +1168,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         var officeOptions = MarkdownLoadOptions.CreatePortableProfile();
@@ -1195,8 +1193,8 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         var htmlOptions = new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             EscapeNonAsciiText = false
         };
         var builder = new Markdig.MarkdownPipelineBuilder();

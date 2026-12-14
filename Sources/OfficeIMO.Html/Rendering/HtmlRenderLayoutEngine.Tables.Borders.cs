@@ -273,7 +273,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return;
         }
         if (winners.Count >= _options.MaxCollapsedTableBorderSegments) {
-            throw new HtmlDomLimitException(
+            throw HtmlDomLimit.Exceeded(
                 HtmlRenderDiagnosticCodes.CollapsedTableBorderLimitExceeded,
                 "Collapsed table border resolution exceeded the configured segment limit.",
                 nameof(HtmlRenderOptions.MaxCollapsedTableBorderSegments),

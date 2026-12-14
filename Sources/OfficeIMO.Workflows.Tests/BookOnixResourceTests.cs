@@ -10,7 +10,7 @@ public sealed class BookOnixResourceTests {
         Type = BookOnixResourceContentType.FrontCover, Mode = BookOnixResourceMode.Image,
         Audiences = [BookOnixContentAudience.EndCustomers], Versions = [Version()]
     };
-    private static BookOnixExportOptions Options(params BookOnixSupportingResource[] resources) => BookOnixTests.Options() with { SupportingResources = resources };
+    private static BookOnixProductMetadata Options(params BookOnixSupportingResource[] resources) => BookOnixTests.Options() with { SupportingResources = resources };
 
     [Fact]
     public void ResourceOnlyRecordKeepsVersionMetadataTranslationsAndPublication() {

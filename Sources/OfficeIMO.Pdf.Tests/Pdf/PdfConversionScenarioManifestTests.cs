@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Pdf.Word;
 using OfficeIMO.Pdf.Excel;
 using OfficeIMO.Pdf.PowerPoint;
@@ -1746,8 +1747,8 @@ public sealed class PdfConversionScenarioManifestTests {
         Assert.True(PdfCore.PdfInspector.Probe(encrypted).HasEncryption);
         Assert.False(blockedPreflight.CanRead);
         Assert.Contains(blockedPreflight.ReadBlockers, blocker => blocker.Kind == PdfCore.PdfReadBlockerKind.Encryption);
-        Assert.Throws<PdfCore.PdfPasswordRequiredException>(() => PdfCore.PdfReadDocument.Open(encrypted));
-        Assert.Throws<PdfCore.PdfInvalidPasswordException>(() => PdfCore.PdfReadDocument.Open(encrypted, new PdfCore.PdfLoadOptions { Password = "wrong" }));
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfCore.PdfReadDocument.Open(encrypted)).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfCore.PdfReadDocument.Open(encrypted, new PdfCore.PdfLoadOptions { Password = "wrong" })).Reason);
         Assert.True(readablePreflight.CanRead);
         Assert.False(readablePreflight.CanRewrite);
         Assert.True(info.Security.HasEncryption);
@@ -2235,8 +2236,8 @@ public sealed class PdfConversionScenarioManifestTests {
         document.Properties.Author = "OfficeIMO";
         document.Properties.Subject = "RTF PDF semantic proof";
         document.Properties.Keywords = "rtf,pdf,roundtrip";
-        document.PageSetup.PaperSize(7200, 7200);
-        document.PageSetup.Margins(leftTwips: 720, rightTwips: 720, topTwips: 720, bottomTwips: 720);
+        document.PageSetup.PaperSize(OfficeLength.Points(360), OfficeLength.Points(360));
+        document.PageSetup.Margins(left: OfficeLength.Points(36), right: OfficeLength.Points(36), top: OfficeLength.Points(36), bottom: OfficeLength.Points(36));
 
         int accentColor = document.AddColor(68, 114, 196);
         document.AddParagraph("RTF PDF Roundtrip Gate").Style(1);
@@ -2246,7 +2247,7 @@ public sealed class PdfConversionScenarioManifestTests {
         rich.AddText("bold").Bold().ForegroundColor(accentColor);
         rich.AddText(" and plain text.");
 
-        document.AddParagraph("Review bullet").List(kind: RtfListKind.Bullet).Indentation(leftTwips: 720, firstLineTwips: -360);
+        document.AddParagraph("Review bullet").List(kind: RtfListKind.Bullet).Indentation(left: OfficeLength.Points(36), firstLine: OfficeLength.Points(-18));
 
         RtfTable table = document.AddTable(2, 2);
         table.Rows[0].RepeatHeader = true;
@@ -2446,11 +2447,11 @@ public sealed class PdfConversionScenarioManifestTests {
                 Name = "Dashboard badge",
                 Description = "Dashboard badge"
             });
-            var chartData = new ExcelChartData(
+            var chartData = new OfficeChartData(
                 new[] { "Renewals", "New business", "Services", "Expansion" },
                 new[] {
-                    new ExcelChartSeries("Actual", new[] { 128D, 92D, 76D, 54D }, OfficeChartType.ColumnClustered, DrawingCore.OfficeChartAxisGroup.Primary),
-                    new ExcelChartSeries("Target", new[] { 120D, 105D, 70D, 65D }, OfficeChartType.Line, DrawingCore.OfficeChartAxisGroup.Secondary)
+                    new OfficeSeries("Actual", new[] { 128D, 92D, 76D, 54D }).WithRenderKind(OfficeChartType.ColumnClustered, DrawingCore.OfficeChartAxisGroup.Primary),
+                    new OfficeSeries("Target", new[] { 120D, 105D, 70D, 65D }).WithRenderKind(OfficeChartType.Line, DrawingCore.OfficeChartAxisGroup.Secondary)
                 });
             sheet.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(190), Title = "KPI Trend" });
             sheet.PageSetup.Header.Center.Text = "Excel Dashboard PDF Gate";

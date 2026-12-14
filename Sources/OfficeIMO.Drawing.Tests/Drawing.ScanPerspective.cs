@@ -58,8 +58,8 @@ public sealed class ScanPerspectiveTests {
         var source = new OfficeRasterImage(40, 30, OfficeColor.White);
         Assert.Throws<ArgumentException>(() => OfficeScanProcessor.CorrectPerspective(source, new() { TopRight = new(0, 1), BottomLeft = new(1, 0) }));
         Assert.Throws<ArgumentException>(() => OfficeScanProcessor.CorrectPerspective(source, new() { TopRight = new(0, 0) }));
-        Assert.Throws<OfficeScanProcessingLimitException>(() => OfficeScanProcessor.CorrectPerspective(source, new() { MaximumPixels = 100 }));
-        Assert.Throws<OfficeScanProcessingLimitException>(() => OfficeScanProcessor.CorrectPerspective(source, new() { MaximumWorkingBytes = 100 }));
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeScanProcessor.CorrectPerspective(source, new() { MaximumPixels = 100 }));
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeScanProcessor.CorrectPerspective(source, new() { MaximumWorkingBytes = 100 }));
         Assert.ThrowsAny<OperationCanceledException>(() => OfficeScanProcessor.CorrectPerspective(source, new(), new CancellationToken(true)));
     }
 

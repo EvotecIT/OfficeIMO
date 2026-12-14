@@ -29,7 +29,7 @@ internal sealed partial class CrystalReportProgram {
 
         int count = CrystalNamedGroupRecords.ReadCount(records);
         if (count > _limits.MaxItems) {
-            throw new OfficeInspectionResourceLimitException("crystal-named-group", nameof(_limits.MaxItems), _limits.MaxItems);
+            throw OfficeInspectionLimit.Exceeded("crystal-named-group", nameof(_limits.MaxItems), _limits.MaxItems);
         }
         var rules = new ReportNamedCurrencyGroup[count];
         for (int i = 0; i < rules.Length; i++) {

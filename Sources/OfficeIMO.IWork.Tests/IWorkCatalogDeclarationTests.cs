@@ -135,7 +135,7 @@ public sealed partial class IWorkBoundaryTests {
             BytesField(3, Message(Enumerable.Range(0, 9).Select(_ => VarintField(1, 0)).ToArray())));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind,
             new IWorkLoadOptions { MaxProtobufFieldCount = 8 });
-        Assert.Contains("field limit", Assert.Throws<InvalidDataException>(() => ReadSelectedRichTable(source, kind)).Message);
+        Assert.Contains("field limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => ReadSelectedRichTable(source, kind)).Message);
     }
 
     [Theory]
@@ -147,7 +147,7 @@ public sealed partial class IWorkBoundaryTests {
             Message(BytesField(3, new byte[] { 0x80 }), BytesField(3, new byte[] { 0x80 })));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxTableCatalogEntries = 1 });
-        Assert.Contains("catalog limit", Assert.Throws<InvalidDataException>(() => ReadSelectedRichTable(source, IWorkDocumentKind.Numbers)).Message);
+        Assert.Contains("catalog limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableCatalogEntries), () => ReadSelectedRichTable(source, IWorkDocumentKind.Numbers)).Message);
     }
 
     [Theory]
@@ -160,7 +160,9 @@ public sealed partial class IWorkBoundaryTests {
         var options = new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 };
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, options);
         options.MaxSourceDeclarationIssues = 10;
-        Assert.Contains("declaration issues", Assert.Throws<InvalidDataException>(() => ReadSelectedRichTable(source, IWorkDocumentKind.Numbers)).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => ReadSelectedRichTable(source, IWorkDocumentKind.Numbers));
+        Assert.Equal("MaxSourceDeclarationIssues", error.LimitName);
+        Assert.Contains("declaration issues", error.Message);
     }
 
     [Fact]
@@ -201,7 +203,9 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = SelectedCatalogPackage(IWorkDocumentKind.Numbers, 4, Message(entry, entry));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 50 });
-        Assert.Contains("Text character count", Assert.Throws<InvalidDataException>(() => ReadSelectedRichTable(source, IWorkDocumentKind.Numbers)).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => ReadSelectedRichTable(source, IWorkDocumentKind.Numbers));
+        Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
+        Assert.Contains("Text character count", error.Message);
     }
 
     [Theory]

@@ -7,7 +7,7 @@ packages:
   - OfficeIMO.Email
 cmdlets:
   - Open-OfficeEmail
-  - New-OfficeEmailReaderOptions
+  - New-OfficeEmailLoadOptions
 limits: "Signed or encrypted messages can be saved unchanged in their source format; editing them or converting them to another format is blocked by default."
 search_terms:
   - email limits
@@ -20,7 +20,7 @@ related:
 verified: 2026-11-14
 ---
 
-Treat saved email as untrusted input. `EmailReaderOptions` sets limits before decoded content is kept, and every read returns structured diagnostics for malformed input, exceeded limits, and conversions that would lose data.
+Treat saved email as untrusted input. `EmailLoadOptions` sets limits before decoded content is kept, and every read returns structured diagnostics for malformed input, exceeded limits, and conversions that would lose data.
 
 ## Set input limits and read diagnostics
 
@@ -31,7 +31,7 @@ Reader options cover source and header sizes, MIME part count and depth, attachm
 ```csharp
 using OfficeIMO.Email;
 
-var options = new EmailReaderOptions(
+var options = new EmailLoadOptions(
     maxInputBytes: 64L * 1024 * 1024,
     maxAttachmentBytes: 32L * 1024 * 1024,
     includeAttachmentContent: false);
@@ -50,7 +50,7 @@ if (!result.HasErrors) {
 ### PowerShell
 
 ```powershell
-$options = New-OfficeEmailReaderOptions -NoAttachmentContent -MaxInputBytes 64MB
+$options = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxInputBytes 64MB
 $result = Open-OfficeEmail -Path .\message.msg -Options $options -AsResult
 $result.Diagnostics | Format-Table Severity, Code, Message
 ```

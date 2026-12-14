@@ -15,9 +15,9 @@ namespace OfficeIMO.Excel {
         /// complete source workbook and checks cancellation while copying. It does not replace the normal optimized load path.
         /// </summary>
         /// <remarks>
-        /// The source file is not changed until <see cref="Save()"/> is called, or disposal when
+        /// The source file is not changed until <see cref="Save(ExcelSaveOptions?, System.Threading.CancellationToken)"/> is called, or disposal when
         /// <see cref="DocumentPersistenceMode.SaveOnDispose"/> is selected. XLS and XLSB projection remains available through
-        /// <see cref="Load(string, ExcelLoadOptions?)"/>.
+        /// <see cref="Load(string, ExcelLoadOptions?, CancellationToken)"/>.
         /// </remarks>
         internal static ExcelDocument OpenFileBacked(
             string filePath,
@@ -98,8 +98,8 @@ namespace OfficeIMO.Excel {
                 && maximumBytes.Value == options.PackageSecurity.MaxPackageBytes) {
                 OfficePackageSecurityInspector.ValidateSourceSize(sourceBytes, options.PackageSecurity);
             }
-            throw new InvalidDataException(
-                $"Workbook input contains {sourceBytes} bytes, exceeding MaxInputBytes ({maximumBytes.Value}).");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxInputBytes", maximumBytes.Value, sourceBytes,
+                message: $"Workbook input contains {sourceBytes} bytes, exceeding MaxInputBytes ({maximumBytes.Value}).");
         }
 
         private bool TrySaveFileBackedPackageToFile(
@@ -202,7 +202,7 @@ namespace OfficeIMO.Excel {
         private static void EnsureFileBackedTemporaryPackageWithinLimit(string path, long limit) {
             long length = new FileInfo(path).Length;
             if (length > limit) {
-                throw new InvalidDataException(
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(ExcelSaveOptions.MaxTemporaryPackageBytes), limit, length, message:
                     $"The file-backed Excel package exceeds MaxTemporaryPackageBytes ({limit}).");
             }
         }

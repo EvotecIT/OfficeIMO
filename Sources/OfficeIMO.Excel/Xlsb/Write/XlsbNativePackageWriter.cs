@@ -171,7 +171,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             using var input = new MemoryStream(part, writable: false);
             IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
             bool changed = false;
-            using var output = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(maximumBytes);
+            using var output = new ExcelMemoryLimitStream(maximumBytes);
             foreach (XlsbRecord record in records) {
                 byte[] payload = record.Data;
                 // iWbkView, the owning workbook window, follows 22 bytes of view settings.
@@ -302,7 +302,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             using var sourceStream = new MemoryStream(sourcePackageBytes, writable: false);
             using var sourceArchive = new ZipArchive(sourceStream, ZipArchiveMode.Read, leaveOpen: false);
-            using var destinationStream = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(maximumBytes);
+            using var destinationStream = new ExcelMemoryLimitStream(maximumBytes);
             long decompressedBytes = 0;
             byte[] buffer = new byte[81920];
             var writtenReplacements = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

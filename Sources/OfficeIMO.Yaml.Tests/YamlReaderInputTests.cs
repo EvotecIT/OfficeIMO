@@ -17,7 +17,7 @@ public class YamlReaderInputTests {
         Assert.Null(plain.Documents[0].Version);
         Assert.Empty(plain.Documents[0].TagDirectives);
         Assert.Equal(YamlScalarKind.String, plain.Root!.AsMapping()["enabled"].AsScalar().Kind);
-        Assert.Throws<YamlLimitExceededException>(() => YamlDocument.Parse("key: text", new YamlLoadOptions { MaxInputBytes = 2 }));
+        Assert.Throws<OfficeLimitExceededException>(() => YamlDocument.Parse("key: text", new YamlLoadOptions { MaxInputBytes = 2 }));
         using var next = YamlDocument.Parse("key: text");
         Assert.Equal("text", next.Root!.AsMapping()["key"].AsString());
         Assert.Equal("tag:example.com,2026:name", tagged.Root!.AsMapping()["value"].Tag);

@@ -10,13 +10,8 @@ internal sealed partial class HtmlToMarkdownConverter {
             return true;
         }
 
-        switch (context.Options.Base64Images) {
-            case MarkdownHtmlBase64ImageHandling.Include:
-                return true;
-            case MarkdownHtmlBase64ImageHandling.Skip:
-                source = string.Empty;
-                return false;
-            case MarkdownHtmlBase64ImageHandling.SaveToFile:
+        switch (context.Options.ImageExportMode) {
+            case OfficeImageExportMode.Files:
                 if (context.SavedBase64ImagesBySource.TryGetValue(originalSource, out string? savedPath)) {
                     source = savedPath;
                     return source.Length > 0;
@@ -33,8 +28,11 @@ internal sealed partial class HtmlToMarkdownConverter {
                 }
 
                 return source.Length > 0;
+            case OfficeImageExportMode.None:
+                source = string.Empty;
+                return false;
             default:
-                throw new ArgumentOutOfRangeException(nameof(context.Options.Base64Images), context.Options.Base64Images, "Unknown base64 image handling mode.");
+                return true;
         }
     }
 
@@ -44,19 +42,16 @@ internal sealed partial class HtmlToMarkdownConverter {
 
     private static string SaveBase64Image(byte[] bytes, string mimeType, ConversionContext context) {
         context.CancellationToken.ThrowIfCancellationRequested();
-        string? outputDirectory = context.Options.Base64ImageOutputDirectory;
-        if (string.IsNullOrWhiteSpace(outputDirectory)) {
-            throw new InvalidOperationException("Base64ImageOutputDirectory is required when Base64Images is SaveToFile.");
-        }
-
-        string directory = Path.GetFullPath(outputDirectory!);
+        string directory = Path.GetFullPath(context.Options.ImageDirectory!);
         int index = context.SavedBase64ImageCount++;
-        string requestedFileName = context.Options.Base64ImageFileNameGenerator?.Invoke(index, mimeType) ?? "image_" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string requestedFileName = context.Options.ImageFileNameGenerator?.Invoke(index, mimeType) ?? "image_" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
         context.CancellationToken.ThrowIfCancellationRequested();
         string fileName = SanitizeBase64ImageFileName(requestedFileName, GetImageExtension(mimeType), index);
         string path = Path.Combine(directory, fileName);
         Directory.CreateDirectory(directory);
-        return WriteBase64ImageFile(path, bytes, context.CancellationToken);
+        string written = WriteBase64ImageFile(path, bytes, context.CancellationToken);
+        context.Options.ImageFiles?.Add(written, bytes.LongLength);
+        return written;
     }
 
     private static string WriteBase64ImageFile(string path, byte[] bytes, System.Threading.CancellationToken cancellationToken) {

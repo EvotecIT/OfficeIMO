@@ -1,3 +1,23 @@
 #nullable enable
+*REMOVED*OfficeIMO.Toml.TomlDocument.Save() -> void
+*REMOVED*OfficeIMO.Toml.TomlDocument.Save(System.IO.Stream! stream) -> void
+*REMOVED*OfficeIMO.Toml.TomlDocument.Save(string! path) -> void
+*REMOVED*OfficeIMO.Toml.TomlDocument.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Toml.TomlDocument.SaveAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Toml.TomlDocument.SaveAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Toml.TomlLimitExceededException
+*REMOVED*OfficeIMO.Toml.TomlLimitExceededException.Limit.get -> long
+*REMOVED*OfficeIMO.Toml.TomlLimitExceededException.LimitName.get -> string!
+OfficeIMO.Toml.TomlDocument.Save(OfficeIMO.Toml.TomlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Toml.TomlDocument.Save(System.IO.Stream! stream, OfficeIMO.Toml.TomlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Toml.TomlDocument.Save(string! path, OfficeIMO.Toml.TomlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Toml.TomlDocument.SaveAsync(OfficeIMO.Toml.TomlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Toml.TomlDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Toml.TomlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Toml.TomlDocument.SaveAsync(string! path, OfficeIMO.Toml.TomlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Toml.TomlDocument.ToBytes(OfficeIMO.Toml.TomlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Toml.TomlReaderOptions.Clone() -> OfficeIMO.Toml.TomlReaderOptions!
+OfficeIMO.Toml.TomlSaveOptions
+OfficeIMO.Toml.TomlSaveOptions.Clone() -> OfficeIMO.Toml.TomlSaveOptions!
+OfficeIMO.Toml.TomlSaveOptions.TomlSaveOptions() -> void
 OfficeIMO.Toml.TomlWriterOptions.Clone() -> OfficeIMO.Toml.TomlWriterOptions!
 static OfficeIMO.Toml.TomlDocument.ParseUtf8(System.ReadOnlyMemory<byte> utf8, OfficeIMO.Toml.TomlLoadOptions? options = null) -> OfficeIMO.Toml.TomlDocument!

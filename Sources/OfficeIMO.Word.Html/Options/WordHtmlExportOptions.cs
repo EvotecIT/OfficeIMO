@@ -5,144 +5,65 @@ namespace OfficeIMO.Word.Html {
     /// <summary>
     /// Options controlling Word to HTML conversion.
     /// </summary>
+    /// <remarks>
+    /// Word to HTML reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null, and formats no culture-dependent values,
+    /// so <see cref="OfficeOutputOptions.Culture"/> must stay null.
+    /// </remarks>
     [PowerForge.Fluent.Fluent]
-    public sealed class WordHtmlExportOptions {
-        /// <summary>Rejects a converted target when completed stages report fidelity loss.</summary>
-        public bool FailOnLoss { get; set; }
-
-        private WordHtmlExportProfile _exportProfile = WordHtmlExportProfile.SemanticDocument;
-        private OfficeHtmlDocumentOptions _documentOutput = new() {
-            Title = null,
-            Language = null,
-            Theme = OfficeVisualThemeKind.WordLike,
-            IncludeDefaultStyles = true,
-            BodyClass = "officeimo-html officeimo-word-html"
-        };
-
-        /// <summary>
-        /// Creates a readable semantic-document export with shared OfficeIMO document styling.
-        /// </summary>
-        public static WordHtmlExportOptions CreateSemanticDocumentProfile(OfficeVisualThemeKind theme = OfficeVisualThemeKind.WordLike) =>
-            new WordHtmlExportOptions {
-                ExportProfile = WordHtmlExportProfile.SemanticDocument,
-                Theme = theme,
-                IncludeDefaultCss = true,
-                UseSharedDocumentShell = true,
-                IncludeFontStyles = true,
-                IncludeListStyles = true,
-                IncludeParagraphSpacingStyles = true,
-                IncludeParagraphIndentationStyles = true,
-                IncludeTableColumnGroups = true,
-                IncludeDrawingReviewMetadata = true,
-                TrackedChangePolicy = WordTrackedChangeExportPolicy.Markup,
-                FieldPolicy = WordFieldExportPolicy.VisibleResult
-            };
+    public sealed class WordHtmlExportOptions : OfficeOutputOptions {
+        private OfficeHtmlDocumentOptions _documentOutput = new();
 
         /// <summary>
         /// Creates a trusted editable round-trip export with document structure and private review metadata enabled.
         /// </summary>
-        public static WordHtmlExportOptions CreateDocumentRoundTripProfile(OfficeVisualThemeKind theme = OfficeVisualThemeKind.Report) =>
+        public static WordHtmlExportOptions CreateDocumentRoundTripProfile(OfficeVisualThemeKind style = OfficeVisualThemeKind.Report) =>
             new WordHtmlExportOptions {
                 ExportProfile = WordHtmlExportProfile.DocumentRoundTrip,
-                Theme = theme,
-                IncludeDefaultCss = true,
-                UseSharedDocumentShell = true,
-                IncludeFontStyles = true,
-                IncludeListStyles = true,
+                Style = style,
                 IncludeListDefinitions = true,
                 IncludeParagraphClasses = true,
                 IncludeRunClasses = true,
-                IncludeParagraphSpacingStyles = true,
-                IncludeParagraphIndentationStyles = true,
-                ExportComments = true,
-                ExportHeadersAndFooters = true,
+                IncludeComments = true,
+                IncludeHeadersAndFooters = true,
                 IncludeCustomProperties = true,
                 IncludeSectionMetadata = true,
-                IncludeTableColumnGroups = true,
-                IncludeDrawingReviewMetadata = true,
-                TrackedChangePolicy = WordTrackedChangeExportPolicy.Markup,
                 FieldPolicy = WordFieldExportPolicy.VisibleResultWithReviewMetadata
             };
 
         /// <summary>
         /// Creates a print-oriented review export with section, header, footer, and generated print styling.
         /// </summary>
-        public static WordHtmlExportOptions CreatePrintReviewProfile(OfficeVisualThemeKind theme = OfficeVisualThemeKind.WordLike) =>
+        public static WordHtmlExportOptions CreatePrintReviewProfile(OfficeVisualThemeKind style = OfficeVisualThemeKind.WordLike) =>
             new WordHtmlExportOptions {
                 ExportProfile = WordHtmlExportProfile.PrintReview,
-                Theme = theme,
-                IncludeDefaultCss = true,
-                UseSharedDocumentShell = true,
-                IncludeFontStyles = true,
-                IncludeListStyles = true,
-                IncludeParagraphSpacingStyles = true,
-                IncludeParagraphIndentationStyles = true,
-                ExportComments = true,
-                ExportHeadersAndFooters = true,
+                Style = style,
+                IncludeComments = true,
+                IncludeHeadersAndFooters = true,
                 IncludeCustomProperties = true,
                 IncludeSectionMetadata = true,
-                IncludeTableColumnGroups = true,
-                IncludeDrawingReviewMetadata = true,
-                TrackedChangePolicy = WordTrackedChangeExportPolicy.Markup,
                 FieldPolicy = WordFieldExportPolicy.VisibleResultWithReviewMetadata
             };
 
-        /// <summary>Named Word-to-HTML fidelity contract represented by this export.</summary>
-        public WordHtmlExportProfile ExportProfile {
-            get => _exportProfile;
-            set {
-                if (!Enum.IsDefined(typeof(WordHtmlExportProfile), value)) {
-                    throw new ArgumentOutOfRangeException(nameof(value), value, "Word HTML export profile is not supported.");
-                }
-                _exportProfile = value;
-            }
-        }
+        /// <summary>The kind of output the document is written as; written to the HTML so importers recognize it.</summary>
+        public WordHtmlExportProfile ExportProfile { get; set; }
 
         /// <summary>
-        /// Compatibility bridge to the former cross-format profile enum. New code should use
-        /// <see cref="ExportProfile"/> so only Word profiles are representable.
+        /// The HTML document around the content: shell, title, language, stylesheet delivery, body class and line ending. Without a
+        /// title the document's own title is used, then its first heading; without a language, the document's language.
         /// </summary>
-        public OfficeHtmlConversionProfile Profile {
-            get => ExportProfile switch {
-                WordHtmlExportProfile.DocumentRoundTrip => OfficeHtmlConversionProfile.WordDocumentRoundTrip,
-                WordHtmlExportProfile.PrintReview => OfficeHtmlConversionProfile.WordPrintReview,
-                _ => OfficeHtmlConversionProfile.WordSemanticDocument
-            };
-            set => ExportProfile = value switch {
-                OfficeHtmlConversionProfile.WordSemanticDocument => WordHtmlExportProfile.SemanticDocument,
-                OfficeHtmlConversionProfile.WordDocumentRoundTrip => WordHtmlExportProfile.DocumentRoundTrip,
-                OfficeHtmlConversionProfile.WordPrintReview => WordHtmlExportProfile.PrintReview,
-                _ => throw new ArgumentOutOfRangeException(nameof(value), value, "The selected HTML conversion profile is not a Word profile.")
-            };
-        }
-
-        /// <summary>Shared engine profile used by the selected Word export lane.</summary>
-        public HtmlConversionProfile SharedProfile => ExportProfile switch {
-            WordHtmlExportProfile.DocumentRoundTrip => HtmlConversionProfile.Document,
-            WordHtmlExportProfile.PrintReview => HtmlConversionProfile.HighFidelityPrint,
-            _ => HtmlConversionProfile.Semantic
-        };
-
-        /// <summary>Composed document-versus-fragment, theme, title, language, style, and newline settings.</summary>
         public OfficeHtmlDocumentOptions DocumentOutput {
             get => _documentOutput;
             set => _documentOutput = value ?? throw new ArgumentNullException(nameof(value));
         }
 
-        /// <summary>Compatibility alias for <see cref="OfficeHtmlDocumentOptions.Theme"/>.</summary>
-        public OfficeVisualThemeKind Theme { get => DocumentOutput.Theme; set => DocumentOutput.Theme = value; }
+        /// <summary>
+        /// Built-in stylesheet written when <see cref="OfficeHtmlDocumentOptions.DefaultStyles"/> is on. For a semantic document
+        /// without a <see cref="Theme"/>, WordLike leaves tables as the Word document formats them; the other styles format them too.
+        /// </summary>
+        public OfficeVisualThemeKind Style { get; set; } = OfficeVisualThemeKind.WordLike;
 
-        /// <summary>Optional title override. Null preserves the Word built-in title.</summary>
-        public string? Title { get => DocumentOutput.Title; set => DocumentOutput.Title = value; }
-
-        /// <summary>Optional language override. Null preserves the Word document language.</summary>
-        public string? Language { get => DocumentOutput.Language; set => DocumentOutput.Language = value; }
-
-        /// <summary>Whether to emit a complete HTML document instead of a fragment.</summary>
-        public bool EmitDocumentShell { get => DocumentOutput.EmitDocumentShell; set => DocumentOutput.EmitDocumentShell = value; }
-
-        /// <summary>Newline sequence used between generated document-shell constructs.</summary>
-        public string NewLine { get => DocumentOutput.NewLine; set => DocumentOutput.NewLine = value; }
+        /// <summary>Colors and fonts that replace the ones of <see cref="Style"/>. Null keeps the stylesheet's own.</summary>
+        public OfficeTheme? Theme { get; set; }
 
         /// <summary>Tracked-change view projected into static HTML. Defaults to markup, matching the PDF export, so insertions and deletions stay visible.</summary>
         public WordTrackedChangeExportPolicy TrackedChangePolicy { get; set; } = WordTrackedChangeExportPolicy.Markup;
@@ -159,10 +80,9 @@ namespace OfficeIMO.Word.Html {
 
         /// <summary>
         /// Emits inert wrap, anchor, crop, transform, and supported picture-effect metadata for
-        /// review without claiming browser reconstruction of Word's floating-layout algorithm.
-        /// Named export profiles enable this; the compatibility default remains false.
+        /// review without claiming browser reconstruction of Word's floating-layout algorithm. Defaults to true.
         /// </summary>
-        public bool IncludeDrawingReviewMetadata { get; set; }
+        public bool IncludeDrawingReviewMetadata { get; set; } = true;
 
         /// <summary>Maximum Open XML elements inspected during export. Defaults to 1,000,000.</summary>
         public long MaxDocumentElements { get; set; } = 1_000_000;
@@ -195,14 +115,14 @@ namespace OfficeIMO.Word.Html {
         public string? FontFamily { get; set; }
 
         /// <summary>
-        /// When true, includes run font information as inline styles.
+        /// Writes run font information as inline styles. Defaults to true.
         /// </summary>
-        public bool IncludeFontStyles { get; set; }
+        public bool IncludeFontStyles { get; set; } = true;
 
         /// <summary>
-        /// When set, includes list style information in generated HTML.
+        /// Writes list style information. Defaults to true.
         /// </summary>
-        public bool IncludeListStyles { get; set; }
+        public bool IncludeListStyles { get; set; } = true;
 
         /// <summary>
         /// When true, emits reusable CSS classes and a head stylesheet for Word list definitions.
@@ -231,37 +151,37 @@ namespace OfficeIMO.Word.Html {
         public bool IncludeRunHighlightStyles { get; set; } = true;
 
         /// <summary>
-        /// When true, includes paragraph spacing information as inline styles.
+        /// Writes paragraph spacing as inline styles. Defaults to true.
         /// </summary>
-        public bool IncludeParagraphSpacingStyles { get; set; }
+        public bool IncludeParagraphSpacingStyles { get; set; } = true;
 
         /// <summary>
-        /// When true, includes paragraph indentation information as inline styles.
+        /// Writes paragraph indentation as inline styles. Defaults to true.
         /// </summary>
-        public bool IncludeParagraphIndentationStyles { get; set; }
+        public bool IncludeParagraphIndentationStyles { get; set; } = true;
 
         /// <summary>
         /// When true, footnotes are exported to HTML. Set to false to omit footnotes.
         /// </summary>
-        public bool ExportFootnotes { get; set; } = true;
+        public bool IncludeFootnotes { get; set; } = true;
 
         /// <summary>
         /// When true, endnotes are exported to HTML. Set to false to omit endnotes.
         /// </summary>
-        public bool ExportEndnotes { get; set; } = true;
+        public bool IncludeEndnotes { get; set; } = true;
 
         /// <summary>
         /// When true, Word comments are exported as linked HTML references and a comments section.
         /// Default is false so review metadata is not exposed unless requested.
         /// </summary>
-        public bool ExportComments { get; set; }
+        public bool IncludeComments { get; set; }
 
         /// <summary>
         /// When true, Word section headers and footers are exported as semantic HTML
         /// <c>header</c> and <c>footer</c> regions with section/type metadata.
         /// Default is false to preserve the legacy body-only output.
         /// </summary>
-        public bool ExportHeadersAndFooters { get; set; }
+        public bool IncludeHeadersAndFooters { get; set; }
 
         /// <summary>
         /// When true, custom document properties are exported as typed HTML meta tags.
@@ -278,16 +198,22 @@ namespace OfficeIMO.Word.Html {
 
         /// <summary>
         /// When true, emits table column width metadata as HTML <c>colgroup</c>
-        /// and <c>col</c> elements when the Word table exposes usable column widths.
-        /// Default is false to preserve the legacy row-first table output.
+        /// and <c>col</c> elements when the Word table exposes usable column widths. Defaults to true.
         /// </summary>
-        public bool IncludeTableColumnGroups { get; set; }
+        public bool IncludeTableColumnGroups { get; set; } = true;
 
         /// <summary>
-        /// When true (default), embeds images as base64 data URIs. When false,
-        /// uses the image file paths instead.
+        /// How images are written. <see cref="OfficeImageExportMode.Auto"/>, the default, and
+        /// <see cref="OfficeImageExportMode.Embedded"/> write them into the HTML; <see cref="OfficeImageExportMode.Files"/> writes image
+        /// files and links them. Other values are rejected. Images linked from outside the document keep their own address.
         /// </summary>
-        public bool EmbedImagesAsBase64 { get; set; } = true;
+        public OfficeImageExportMode ImageExportMode { get; set; }
+
+        /// <summary>
+        /// Folder for image files. When null, a path save uses an <c>.assets</c> folder beside the HTML file. Text and stream output
+        /// need a folder to write image files, and link them by file name.
+        /// </summary>
+        public string? ImageDirectory { get; set; }
 
         /// <summary>
         /// Additional meta tags to include in the HTML head. Each tuple represents
@@ -301,25 +227,24 @@ namespace OfficeIMO.Word.Html {
         /// </summary>
         public IList<(string Rel, string Href)> AdditionalLinkTags { get; } = new List<(string Rel, string Href)>();
 
-        /// <summary>
-        /// Includes the default OfficeIMO theme CSS for readable standalone output. Enabled by default.
-        /// Set to false when the host page supplies its own styles.
-        /// </summary>
-        public bool IncludeDefaultCss { get => DocumentOutput.IncludeDefaultStyles; set => DocumentOutput.IncludeDefaultStyles = value; }
-
-        /// <summary>
-        /// Uses the shared responsive, print-aware OfficeIMO document shell when default CSS is included.
-        /// Named export profiles enable this automatically. The default is false for legacy output compatibility.
-        /// </summary>
-        public bool UseSharedDocumentShell { get; set; }
-
         internal OfficeIMO.Html.HtmlDiagnosticReport ConversionReport { get; } = new OfficeIMO.Html.HtmlDiagnosticReport();
 
-        internal WordHtmlExportOptions CloneForConversion() {
-            var clone = new WordHtmlExportOptions {
-                FailOnLoss = FailOnLoss,
+        /// <summary>Path from the saved HTML file to the image files, set by path saves.</summary>
+        internal string? ImagePathPrefix { get; set; }
+
+        /// <summary>Start of every image file name. A folder the caller shares between documents gets the HTML file's name in it.</summary>
+        internal string ImageFileNamePrefix { get; set; } = "image";
+
+        /// <summary>Creates an independent copy.</summary>
+        public WordHtmlExportOptions Clone() => (WordHtmlExportOptions)CloneCore();
+
+        /// <inheritdoc />
+        protected override OfficeOutputOptions CloneCore() {
+            var copy = new WordHtmlExportOptions {
                 ExportProfile = ExportProfile,
                 DocumentOutput = DocumentOutput.Clone(),
+                Style = Style,
+                Theme = Theme,
                 TrackedChangePolicy = TrackedChangePolicy,
                 FieldPolicy = FieldPolicy,
                 ContentControlPolicy = ContentControlPolicy,
@@ -341,19 +266,68 @@ namespace OfficeIMO.Word.Html {
                 IncludeRunHighlightStyles = IncludeRunHighlightStyles,
                 IncludeParagraphSpacingStyles = IncludeParagraphSpacingStyles,
                 IncludeParagraphIndentationStyles = IncludeParagraphIndentationStyles,
-                ExportFootnotes = ExportFootnotes,
-                ExportEndnotes = ExportEndnotes,
-                ExportComments = ExportComments,
-                ExportHeadersAndFooters = ExportHeadersAndFooters,
+                IncludeFootnotes = IncludeFootnotes,
+                IncludeEndnotes = IncludeEndnotes,
+                IncludeComments = IncludeComments,
+                IncludeHeadersAndFooters = IncludeHeadersAndFooters,
                 IncludeCustomProperties = IncludeCustomProperties,
                 IncludeSectionMetadata = IncludeSectionMetadata,
                 IncludeTableColumnGroups = IncludeTableColumnGroups,
-                EmbedImagesAsBase64 = EmbedImagesAsBase64,
-                UseSharedDocumentShell = UseSharedDocumentShell
+                ImageExportMode = ImageExportMode,
+                ImageDirectory = ImageDirectory,
+                ImagePathPrefix = ImagePathPrefix,
+                ImageFileNamePrefix = ImageFileNamePrefix
             };
-            foreach (var tag in AdditionalMetaTags) clone.AdditionalMetaTags.Add(tag);
-            foreach (var tag in AdditionalLinkTags) clone.AdditionalLinkTags.Add(tag);
-            return clone;
+            foreach (var tag in AdditionalMetaTags) copy.AdditionalMetaTags.Add(tag);
+            foreach (var tag in AdditionalLinkTags) copy.AdditionalLinkTags.Add(tag);
+            CopyOutputOptionsTo(copy);
+            return copy;
+        }
+
+        /// <inheritdoc />
+        protected override void ValidateCore() {
+            RejectCulture("Word to HTML");
+            if (Progress != null) throw new ArgumentException("Word to HTML reports no progress, so Progress must stay null.", nameof(Progress));
+            if (!Enum.IsDefined(typeof(WordHtmlExportProfile), ExportProfile)) throw new ArgumentOutOfRangeException(nameof(ExportProfile));
+            if (!Enum.IsDefined(typeof(OfficeVisualThemeKind), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
+            if (ImageExportMode is not (OfficeImageExportMode.Auto or OfficeImageExportMode.Embedded or OfficeImageExportMode.Files))
+                throw new ArgumentOutOfRangeException(nameof(ImageExportMode), ImageExportMode, "Word to HTML writes images as Auto, Embedded or Files.");
+            if (MaxDocumentElements < 1) throw new ArgumentOutOfRangeException(nameof(MaxDocumentElements));
+            if (MaxEmbeddedImageBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxEmbeddedImageBytes));
+            if (MaxTotalEmbeddedImageBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxTotalEmbeddedImageBytes));
+            if (MaxOutputCharacters < 1) throw new ArgumentOutOfRangeException(nameof(MaxOutputCharacters));
+            if (MaxEquationNestingDepth < 1 || MaxEquationNestingDepth > WordMath.DefaultMaximumProjectionDepth) {
+                throw new ArgumentOutOfRangeException(nameof(MaxEquationNestingDepth), MaxEquationNestingDepth,
+                    "The equation nesting limit must be between 1 and " + WordMath.DefaultMaximumProjectionDepth + ".");
+            }
+            if (!Enum.IsDefined(typeof(WordTrackedChangeExportPolicy), TrackedChangePolicy)) throw new ArgumentOutOfRangeException(nameof(TrackedChangePolicy));
+            if (!Enum.IsDefined(typeof(WordFieldExportPolicy), FieldPolicy)) throw new ArgumentOutOfRangeException(nameof(FieldPolicy));
+            if (!Enum.IsDefined(typeof(WordContentControlExportPolicy), ContentControlPolicy)) throw new ArgumentOutOfRangeException(nameof(ContentControlPolicy));
+            DocumentOutput.Validate();
+        }
+
+        /// <summary>The validated copy an entry point works on. <paramref name="path"/> is the HTML file of a path save.</summary>
+        internal static WordHtmlExportOptions CreateEffective(WordHtmlExportOptions? options, string? path = null) {
+            WordHtmlExportOptions effective = options?.Clone() ?? new WordHtmlExportOptions();
+            effective.Validate();
+            OfficeHtmlStylesheetFile.Bind(effective.DocumentOutput, path, effective.FileConflict);
+            if (effective.ImageExportMode != OfficeImageExportMode.Files) return effective;
+            if (path != null) {
+                string folder = Path.GetDirectoryName(Path.GetFullPath(path))!;
+                string name = Path.GetFileNameWithoutExtension(path);
+                if (string.IsNullOrWhiteSpace(effective.ImageDirectory)) effective.ImageDirectory = Path.Combine(folder, name + ".assets");
+                else effective.ImageFileNamePrefix = name + "-image";
+                effective.ImagePathPrefix = GetRelativeAddress(folder, Path.GetFullPath(effective.ImageDirectory!));
+            } else if (string.IsNullOrWhiteSpace(effective.ImageDirectory)) {
+                throw new ArgumentException("Text and stream output need an ImageDirectory to write image files.", nameof(options));
+            }
+            return effective;
+        }
+
+        private static string GetRelativeAddress(string folder, string directory) {
+            var from = new Uri(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar);
+            var to = new Uri(directory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar);
+            return from.MakeRelativeUri(to).ToString();
         }
     }
 }

@@ -56,7 +56,7 @@ internal sealed class DbxDatabase {
             : nameof(EmailStoreReaderOptions.MaxItemCount);
         long totalCount = (long)expectedCount + indexedItemCount;
         if (totalCount > maximumCount)
-            throw new EmailStoreLimitExceededException(limitName, totalCount, maximumCount);
+            throw EmailStoreLimit.Exceeded(limitName, totalCount, maximumCount);
 
         uint root = UInt32(header, folderDatabase ? 0xec : 0xe4);
         var records = new List<uint>();
@@ -85,11 +85,11 @@ internal sealed class DbxDatabase {
         ReadObject(address, header, cancellationToken);
         int propertyCount = header[10];
         if (propertyCount > _options.MaxPropertiesPerItem)
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
                 propertyCount, _options.MaxPropertiesPerItem);
         uint bodyLength = UInt32(header, 4);
         if (bodyLength > _options.MaxDecodedPropertyBytesPerItem)
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
                 bodyLength, _options.MaxDecodedPropertyBytesPerItem);
         int tableLength = propertyCount * 4;
         if (bodyLength < tableLength) throw Invalid("The indexed property table extends past its record.");
@@ -139,9 +139,9 @@ internal sealed class DbxDatabase {
         cancellationToken.ThrowIfCancellationRequested();
         int maximumDepth = Math.Min(_options.MaxBTreeDepth, MaximumTreeDepth);
         if (depth > maximumDepth)
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxBTreeDepth), depth, maximumDepth);
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxBTreeDepth), depth, maximumDepth);
         if (nodesSeen.Count >= _options.MaxNodeCount)
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxNodeCount),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxNodeCount),
                 nodesSeen.Count + 1L, _options.MaxNodeCount);
         if (!nodesSeen.Add(address)) throw Invalid("The active index repeats a tree node.");
 

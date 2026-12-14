@@ -1,0 +1,13 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "removed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Excel",
+    "PSWriteOffice"
+  ],
+  "description": "The switch that turned off the fast Excel package writer is gone. The fast writer is chosen automatically, as before.",
+  "breaking": [
+    "pswriteoffice/excel-save-options-fast-writer"
+  ]
+}

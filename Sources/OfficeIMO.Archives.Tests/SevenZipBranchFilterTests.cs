@@ -88,7 +88,7 @@ public sealed class SevenZipBranchFilterTests {
         using var output = new ArchiveFixtures();
         var options = new ArchiveExtractionOptions { IncludeFile = path => path == "a-start.bin" };
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() =>
+        var error = Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveReader.Extract(output.Package(wire), output.Destination, options));
 
         Assert.Contains("checksum", error.Message, StringComparison.OrdinalIgnoreCase);

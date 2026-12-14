@@ -22,8 +22,8 @@ internal static partial class RtfHtmlWriter {
         AppendMetadataAttribute(builder, "data-officeimo-rtf-object-class", rtfObject.ClassName);
         AppendMetadataAttribute(builder, "data-officeimo-rtf-object-name", rtfObject.Name);
         AppendMetadataAttribute(builder, "data-officeimo-rtf-object-data", EncodeBytes(rtfObject.Data));
-        AppendMetadataAttribute(builder, "data-officeimo-rtf-object-width", rtfObject.Width);
-        AppendMetadataAttribute(builder, "data-officeimo-rtf-object-height", rtfObject.Height);
+        AppendMetadataAttribute(builder, "data-officeimo-rtf-object-width", rtfObject.WidthTwips);
+        AppendMetadataAttribute(builder, "data-officeimo-rtf-object-height", rtfObject.HeightTwips);
         AppendMetadataAttribute(builder, "data-officeimo-rtf-object-scale-x", rtfObject.ScaleX);
         AppendMetadataAttribute(builder, "data-officeimo-rtf-object-scale-y", rtfObject.ScaleY);
         AppendMetadataAttribute(builder, "data-officeimo-rtf-object-result", EncodeParagraphContent(rtfObject.Result, options, document));
@@ -103,7 +103,7 @@ internal static partial class RtfHtmlWriter {
             return null;
         }
 
-        string newline = options.GetNewLine();
+        string newline = options.DocumentOutput.NewLine;
         var builder = new StringBuilder();
         for (int index = 0; index < shape.TextBoxParagraphs.Count; index++) {
             if (index > 0) {

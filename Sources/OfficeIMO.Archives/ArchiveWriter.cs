@@ -379,7 +379,7 @@ internal sealed class ArchiveOutputStream : Stream {
     public override void SetLength(long value) => throw new NotSupportedException();
     public override void Write(byte[] buffer, int offset, int count) {
         if (_position > _maxOutputBytes - count) {
-            throw new IOException("The output is larger than MaxOutputBytes (" +
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Output, nameof(OfficeOutputOptions.MaxOutputBytes), _maxOutputBytes, null, "The output is larger than MaxOutputBytes (" +
                 _maxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
         }
         if (_buffering) (_pending ??= new ArchiveSpillStream()).Write(buffer, offset, count);

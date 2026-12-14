@@ -32,7 +32,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.False(document.IsModified);
             Assert.Equal(count, document.Macros.Count);
             Assert.False(document.Capabilities.Single(c => c.Operation == "application.macro.edit").IsSupported);
-            document.Macros.Add("ReviewOrder", AccessMacroAction.Beep).SetActions(AccessMacroAction.StopMacro);
+            document.Macros.Add("ReviewOrder", AccessMacroAction.Beep).Actions(AccessMacroAction.StopMacro);
             using var output = new MemoryStream();
             document.Save(output);
             output.Position = 0;
@@ -40,7 +40,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(count + 1, copy.Macros.Count);
             Assert.Single(copy.Macros["ReviewOrder"].Definition!.Actions, AccessMacroAction.StopMacro);
             if (!empty) {
-                Assert.Throws<NotSupportedException>(() => copy.Macros["StopHere"].SetActions(AccessMacroAction.Beep));
+                Assert.Throws<NotSupportedException>(() => copy.Macros["StopHere"].Actions(AccessMacroAction.Beep));
                 Assert.False(copy.Macros["AutoExec"].HasDefinition);
             }
             var saved = copy.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());

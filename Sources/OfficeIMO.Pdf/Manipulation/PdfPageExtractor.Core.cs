@@ -228,7 +228,7 @@ internal static partial class PdfPageExtractor {
 
     private static int GetBoundedExtractionCollectionCount(long total) {
         if (total > int.MaxValue) {
-            throw PdfOutputLimitErrors.Create("The extracted PDF exceeds the supported in-memory collection limits.");
+            throw new InvalidDataException("The extracted PDF exceeds the supported in-memory collection limits.");
         }
         return (int)total;
     }
@@ -239,7 +239,7 @@ internal static partial class PdfPageExtractor {
         long maximumObjectBytes,
         ref long serializedObjectBytes) {
         if (serializedObjectBytes > maximumObjectBytes - indirectObject.Length) {
-            throw new InvalidDataException("The extracted PDF exceeds the configured output limit.");
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The extracted PDF exceeds the configured output limit.");
         }
         serializedObjectBytes += indirectObject.Length;
         objects.Add(indirectObject);
@@ -256,7 +256,7 @@ internal static partial class PdfPageExtractor {
         long assembledLength = PdfFileAssembler.GetAssembledLength(objects, catalogId, infoId, fileVersion,
             cancellationToken: cancellationToken);
         if (assembledLength > maximumOutputBytes) {
-            throw new InvalidDataException("The extracted PDF exceeds the configured output limit.");
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The extracted PDF exceeds the configured output limit.");
         }
         if (assembledLength > int.MaxValue) {
             throw new InvalidDataException("The extracted PDF exceeds the supported in-memory result size.");

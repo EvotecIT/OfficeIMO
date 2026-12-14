@@ -17,8 +17,8 @@ public sealed partial class IWorkBoundaryTests {
         Assert.False(result.Report.IsPartialEditableReconstruction);
         Assert.DoesNotContain(result.Report.Diagnostics, d => d.Code == "IWORK_PAGES_DOCX_PRECISION");
         result.Report.RequireCompleteEditableReconstruction();
-        Assert.Equal(10.125, Assert.Single(result.Projection.Tables).DefaultRowHeight);
-        Assert.Equal(20.125, Assert.Single(result.Projection.Tables).DefaultColumnWidth);
+        Assert.Equal(10.125, Assert.Single(result.Projection.Tables).DefaultRowHeightPoints);
+        Assert.Equal(20.125, Assert.Single(result.Projection.Tables).DefaultColumnWidthPoints);
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = WordDocument.Load(saved);
         var table = Assert.Single(reopened.Tables);

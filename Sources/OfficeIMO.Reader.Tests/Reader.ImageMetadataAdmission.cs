@@ -29,11 +29,11 @@ public sealed class ReaderImageMetadataAdmissionTests {
                 else if (route == "batch") await reader.ReadDocumentsDetailedAsync(new[] { path }, options);
                 else reader.EnumerateFolder(directory, options: options).ToArray();
             }
-            ReaderResourceLimitException error = await Assert.ThrowsAsync<ReaderResourceLimitException>(Read);
+            OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(Read);
             Assert.Equal("image-metadata.MaximumInputBytes", error.LimitName);
-            Assert.Equal(bytes.Length - 1, error.Maximum);
-            OfficeInspectionResourceLimitException owner = Assert.IsType<OfficeInspectionResourceLimitException>(error.InnerException);
-            Assert.Equal("image-metadata", owner.Owner); Assert.Equal(bytes.Length - 1, owner.Maximum);
+            Assert.Equal(bytes.Length - 1, error.Limit);
+            OfficeLimitExceededException owner = Assert.IsType<OfficeLimitExceededException>(error.InnerException);
+            Assert.Equal("image-metadata", owner.Owner); Assert.Equal(bytes.Length - 1, owner.Limit);
             // The metadata policy is opt-in and does not lower ordinary image admission.
             Assert.NotNull(reader.ReadDocument(bytes, "source.png", new ReaderOptions { Projection = projection }));
         } finally { Directory.Delete(directory, true); }

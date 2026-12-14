@@ -20,10 +20,6 @@ namespace OfficeIMO.Tests {
 
             WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
-            Assert.Equal(WordComparisonReportWriter.ToJson(result), result.ToJson());
-            Assert.Equal(WordComparisonReportWriter.ToMarkdown(result), result.ToMarkdown());
-            Assert.Equal(WordComparisonReportWriter.ToTextSummary(result), result.ToTextSummary());
-
             using JsonDocument parsed = JsonDocument.Parse(result.ToJson());
             JsonElement root = parsed.RootElement;
             Assert.True(root.GetProperty("hasChanges").GetBoolean());
@@ -76,13 +72,6 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains("_None._", result.ToMarkdown(), StringComparison.Ordinal);
             Assert.Equal("No structural differences detected.", result.ToTextSummary());
-        }
-
-        [Fact]
-        public void ComparisonReportWriterRejectsNullResult() {
-            Assert.Throws<ArgumentNullException>(() => WordComparisonReportWriter.ToJson(null!));
-            Assert.Throws<ArgumentNullException>(() => WordComparisonReportWriter.ToMarkdown(null!));
-            Assert.Throws<ArgumentNullException>(() => WordComparisonReportWriter.ToTextSummary(null!));
         }
     }
 }

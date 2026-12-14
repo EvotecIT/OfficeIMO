@@ -1,4 +1,6 @@
 using System.Management.Automation;
+using OfficeIMO.Drawing;
+using OfficeIMO.Html;
 using OfficeIMO.Word.Html;
 using PSWriteOffice.Foundation;
 
@@ -15,29 +17,45 @@ public sealed class NewOfficeWordHtmlOptionsCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Default"), ValidateNotNullOrEmpty]
     public string? Font { get; set; }
 
-    /// <summary>Include run font information as inline styles.</summary>
+    /// <summary>Leave out run font information.</summary>
     [Parameter]
-    public SwitchParameter IncludeFontStyles { get; set; }
+    public SwitchParameter NoFontStyles { get; set; }
 
-    /// <summary>Include list style information.</summary>
+    /// <summary>Leave out list style information.</summary>
     [Parameter]
-    public SwitchParameter IncludeListStyles { get; set; }
+    public SwitchParameter NoListStyles { get; set; }
 
-    /// <summary>Emit paragraph styles as CSS classes.</summary>
+    /// <summary>Write paragraph styles as CSS classes.</summary>
     [Parameter]
     public SwitchParameter IncludeParagraphClasses { get; set; }
 
-    /// <summary>Emit run character styles as CSS classes.</summary>
+    /// <summary>Write character styles as CSS classes.</summary>
     [Parameter]
     public SwitchParameter IncludeRunClasses { get; set; }
 
-    /// <summary>Include the native default stylesheet. Omission preserves the engine default.</summary>
+    /// <summary>Layout style of the built-in stylesheet; WordLike is the default.</summary>
     [Parameter]
-    public SwitchParameter IncludeDefaultCss { get; set; }
+    public OfficeVisualThemeKind Style { get; set; }
 
-    /// <summary>Reference image file paths instead of embedding image data.</summary>
+    /// <summary>A complete HTML document, the default, or a fragment to place in another page.</summary>
     [Parameter]
-    public SwitchParameter UseImagePaths { get; set; }
+    public OfficeHtmlShell Shell { get; set; }
+
+    /// <summary>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.</summary>
+    [Parameter]
+    public OfficeHtmlStyleDelivery DefaultStyles { get; set; }
+
+    /// <summary>Address of your own stylesheet, used with -DefaultStyles Link.</summary>
+    [Parameter, ValidateNotNullOrEmpty]
+    public string? StylesheetHref { get; set; }
+
+    /// <summary>How images are written: Embedded data URIs, Files that the page links, or Auto, the default, which embeds them.</summary>
+    [Parameter]
+    public OfficeImageExportMode ImageExportMode { get; set; }
+
+    /// <summary>Filesystem folder for images written as files; the default is a folder beside the saved HTML file.</summary>
+    [Parameter, ValidateNotNullOrEmpty]
+    public string? ImageDirectory { get; set; }
 
     /// <summary>Omit footnotes from the exported HTML.</summary>
     [Parameter]
@@ -45,15 +63,20 @@ public sealed class NewOfficeWordHtmlOptionsCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var options = new WordHtmlExportOptions();
+        var options = new WordHtmlExportOptions {
+            IncludeFontStyles = FeatureEnabled("FontStyles"),
+            IncludeListStyles = FeatureEnabled("ListStyles")
+        };
         if (Font != null) options.FontFamily = Font;
-        if (BoundSwitch(nameof(IncludeFontStyles)) is bool fonts) options.IncludeFontStyles = fonts;
-        if (BoundSwitch(nameof(IncludeListStyles)) is bool lists) options.IncludeListStyles = lists;
         if (BoundSwitch(nameof(IncludeParagraphClasses)) is bool paragraphs) options.IncludeParagraphClasses = paragraphs;
         if (BoundSwitch(nameof(IncludeRunClasses)) is bool runs) options.IncludeRunClasses = runs;
-        if (BoundSwitch(nameof(IncludeDefaultCss)) is bool css) options.IncludeDefaultCss = css;
-        if (BoundSwitch(nameof(UseImagePaths)) is bool paths) options.EmbedImagesAsBase64 = !paths;
-        if (BoundSwitch(nameof(ExcludeFootnotes)) is bool footnotes) options.ExportFootnotes = !footnotes;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Style))) options.Style = Style;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Shell))) options.DocumentOutput.Shell = Shell;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(DefaultStyles))) options.DocumentOutput.DefaultStyles = DefaultStyles;
+        if (StylesheetHref != null) options.DocumentOutput.StylesheetHref = StylesheetHref;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(ImageExportMode))) options.ImageExportMode = ImageExportMode;
+        if (ImageDirectory != null) options.ImageDirectory = ResolveOutputDirectory(ImageDirectory);
+        if (BoundSwitch(nameof(ExcludeFootnotes)) is bool footnotes) options.IncludeFootnotes = !footnotes;
         WriteObject(options);
     }
 }

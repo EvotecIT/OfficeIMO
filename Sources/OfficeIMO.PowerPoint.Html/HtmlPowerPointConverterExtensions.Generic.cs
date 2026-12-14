@@ -33,7 +33,7 @@ public static partial class HtmlPowerPointConverterExtensions {
                     && string.Equals(block.Text, section.Title, StringComparison.Ordinal);
                 bool importText = IsGenericTextBlock(block.Kind);
                 bool importTable = options.ImportTables && block.Kind == HtmlSemanticBlockKind.Table;
-                bool importPicture = options.ImportPictures && block.Kind == HtmlSemanticBlockKind.Image;
+                bool importPicture = options.IncludeImages && block.Kind == HtmlSemanticBlockKind.Image;
                 if (importText && !isSectionTitle) {
                     if (!TryImportGenericTextBlock(block, presentation, result, budget, ref slide,
                             ref contentTop, ref pictureTop, slideBottom, options)) {
@@ -169,7 +169,7 @@ public static partial class HtmlPowerPointConverterExtensions {
                     contentTop = Math.Max(contentTop, pictureTop);
                 }
                 if (slideLimitReached) break;
-                if (options.ImportPictures) {
+                if (options.IncludeImages) {
                     foreach (HtmlSemanticResource resource in EnumerateInlineResources(block)) {
                         GetGenericResourcePictureSize(resource, presentation, budget,
                             out _, out double imageHeight, out _);
@@ -454,11 +454,11 @@ public static partial class HtmlPowerPointConverterExtensions {
                 }
                 double topOffset = top - requestedTop;
                 var nativeRegionShapes = new List<PptCore.PowerPointShape>();
-                bool hasBackgroundPicture = options.ImportPictures
+                bool hasBackgroundPicture = options.IncludeImages
                     && region.BackgroundColor.HasValue
                     && HtmlEditableLayoutProjector.EnumeratePictures(region.Visuals, includeBackgroundImages: true)
                         .Any(item => item.IsBackground);
-                bool importBackgroundPictures = options.ImportPictures;
+                bool importBackgroundPictures = options.IncludeImages;
                 HtmlImportBudgetReservation? backgroundFillReservation = null;
                 if (hasBackgroundPicture) {
                     if (budget.TryReserveShape(out HtmlImportBudgetReservation reservation, out string fillLimit)) {
@@ -492,7 +492,7 @@ public static partial class HtmlPowerPointConverterExtensions {
                 else if (region.BackgroundColor.HasValue) textBox.FillColor = region.BackgroundColor.Value;
                 else textBox.FillTransparency = 100;
 
-                if (options.ImportPictures) {
+                if (options.IncludeImages) {
                     AddEditableLayoutPictures(slide, region, backgroundImages: false,
                         left, top, topOffset, maximumGeometry, budget, result, nativeRegionShapes);
                 }

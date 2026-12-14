@@ -15,7 +15,7 @@ public sealed class IWorkPagesNumberedList {
     internal IWorkPagesNumberedList(IWorkPagesDocument document, string fontName, float fontSizePoints,
         IWorkDecimalListMarkerStyle markerStyle) {
         // Reuse character validation before exposing a list or mutating its document.
-        var font = new IWorkTextRunData(string.Empty, fontName, fontSizePoints);
+        var font = new IWorkTextRunData(string.Empty, fontName, IWorkUnits.FromPoints(fontSizePoints));
         if (fontSizePoints * 2d != Math.Round(fontSizePoints * 2d))
             throw new ArgumentOutOfRangeException(nameof(fontSizePoints), "Decimal lists require a half-point font size.");
         if ((uint)markerStyle > (uint)IWorkDecimalListMarkerStyle.ClosingParenthesis)
@@ -27,8 +27,9 @@ public sealed class IWorkPagesNumberedList {
 
     /// <summary>Gets the marker font and default body font.</summary>
     public string FontName { get; }
+    internal float FontSizePoints { get; }
     /// <summary>Gets the default body size in half-point increments, also used for paragraph-relative indentation.</summary>
-    public float FontSizePoints { get; }
+    public OfficeLength FontSize => IWorkUnits.FromPoints(FontSizePoints);
     /// <summary>Gets the decimal marker punctuation shared by every level of this list.</summary>
     public IWorkDecimalListMarkerStyle MarkerStyle { get; }
     /// <summary>Gets this list's items in their body insertion order.</summary>

@@ -229,7 +229,7 @@ internal static class PdfOptimizationFileAssembler {
     private static long? GetRemainingOutputBytes(Stream output, long? maximumOutputBytes) {
         if (!maximumOutputBytes.HasValue) return null;
         long remaining = maximumOutputBytes.Value - output.Position;
-        if (remaining < 1L) throw PdfOutputLimitErrors.Create(OutputLimitMessage);
+        if (remaining < 1L) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(OutputLimitMessage);
         return remaining;
     }
 
@@ -238,7 +238,7 @@ internal static class PdfOptimizationFileAssembler {
             throw new InvalidOperationException("The optimized PDF exceeds the supported in-memory result size.");
         }
         if (maximumOutputBytes.HasValue && length > maximumOutputBytes.Value) {
-            throw PdfOutputLimitErrors.Create(OutputLimitMessage);
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(OutputLimitMessage);
         }
     }
 
@@ -248,7 +248,7 @@ internal static class PdfOptimizationFileAssembler {
         long? maximumOutputBytes) {
         EnsureTemporaryBufferWithinTotalLimit(length, maximumOutputBytes);
         if (maximumOutputBytes.HasValue && length > maximumOutputBytes.Value - output.Position) {
-            throw PdfOutputLimitErrors.Create(OutputLimitMessage);
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(OutputLimitMessage);
         }
     }
 

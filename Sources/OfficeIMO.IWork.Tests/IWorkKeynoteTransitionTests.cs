@@ -44,7 +44,7 @@ public sealed partial class IWorkBoundaryTests {
             Message(BytesField(8, Message(StringField(1, "Transition"), StringField(2, "none"))))))));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote,
             new IWorkLoadOptions { MaxProtobufDepth = 2 });
-        Assert.Throws<InvalidDataException>(() => source.ReadKeynote());
+        IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufDepth), () => source.ReadKeynote());
     }
 
     [Fact]

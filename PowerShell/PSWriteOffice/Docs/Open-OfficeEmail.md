@@ -11,12 +11,12 @@ Reads a native EML, EMLX, MSG, or TNEF artifact with bounded diagnostics.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeEmail [-Path] <string> [-Options <EmailReaderOptions>] [-StoreOptions <EmailStoreReaderOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeEmail [-Path] <string> [-LoadOptions <EmailLoadOptions>] [-StoreOptions <EmailStoreReaderOptions>] [-AsResult] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeEmail -LiteralPath <string> [-Options <EmailReaderOptions>] [-StoreOptions <EmailStoreReaderOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeEmail -LiteralPath <string> [-LoadOptions <EmailLoadOptions>] [-StoreOptions <EmailStoreReaderOptions>] [-AsResult] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,8 +26,8 @@ Reads a native EML, EMLX, MSG, or TNEF artifact with bounded diagnostics.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeEmailReaderOptions -ExcludeAttachmentContent -MaxAttachmentBytes 25MB
-Open-OfficeEmail -Path .\Message.msg -Options $options -AsResult
+PS> $options = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxAttachmentBytes 25MB
+Open-OfficeEmail -Path .\Message.msg -LoadOptions $options -AsResult
 ```
 
 
@@ -65,11 +65,11 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -Options
+### -LoadOptions
 Optional format detection, compound-file, MIME, attachment, and size limits.
 
 ```yaml
-Type: EmailReaderOptions
+Type: EmailLoadOptions
 Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:

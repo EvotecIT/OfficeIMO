@@ -64,7 +64,7 @@ public sealed partial class ZipVolumePrefixTests {
         int[] selected = { 399, 0 };
         Assert.All(inspection.Verify(selected).Members, AssertVerified);
 
-        Assert.Throws<ArchiveCorruptionException>(() =>
+        Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveReader.OpenZipVolumes(CentralParts("central-record-cross-control")));
     }
 
@@ -84,7 +84,7 @@ public sealed partial class ZipVolumePrefixTests {
         AssertPayload(decoded, 327680, LargeSha256);
 
         input.Position = 0;
-        Assert.Throws<ArchiveCorruptionException>(() =>
+        Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveReader.Open(input, new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes - 1 }));
     }
 
@@ -102,7 +102,7 @@ public sealed partial class ZipVolumePrefixTests {
         AssertPayload(first, 472, "a931fe45a0ce4b9393bb6b45ad4a9f539c55e39e599cbf98ae028f75181cc8bf");
         AssertPayload(second, 329, "ee73f73dd71a16b36cbf2dcbaf473caa8689cbe236f34cb39e133cb09f0fd44a");
 
-        Assert.Throws<ArchiveCorruptionException>(() =>
+        Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveReader.Open(path, new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes - 1 }));
     }
 
@@ -113,7 +113,7 @@ public sealed partial class ZipVolumePrefixTests {
     [InlineData("offsets-count-part-of-prefix.zip")]
     [InlineData("two-terminal-relative-and-absolute.zip")]
     public void RejectsMixedZip64CoordinatesAndConflictingTerminalDirectories(string fixture) {
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(Fixture("zip64-relative", fixture),
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(Fixture("zip64-relative", fixture),
             new ArchiveReaderOptions { MaxZipPrefixBytes = 1024 }));
     }
 
@@ -141,7 +141,7 @@ public sealed partial class ZipVolumePrefixTests {
         BinaryPrimitives.WriteUInt64LittleEndian(locatorOffset, absoluteOffset - PrefixBytes);
 
         using var input = new MemoryStream(source, writable: false);
-        Assert.Throws<ArchiveCorruptionException>(() =>
+        Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveReader.Open(input, new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes }));
     }
 
@@ -172,7 +172,7 @@ public sealed partial class ZipVolumePrefixTests {
         AssertPayload(decoded, 6642, LateSha256);
 
         paths[paths.Length - 1] = Fixture("zip64-split", "later-wrong-disk.zip");
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenZipVolumes(paths));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.OpenZipVolumes(paths));
     }
 
     [Theory]
@@ -258,12 +258,12 @@ public sealed partial class ZipVolumePrefixTests {
     public void RejectsAMissingTrueSplitDiskAndEnforcesTheAggregateInputLimit() {
         string[] paths = FiveTrueParts("native-classic", "classic");
         string[] missing = { paths[0], paths[2], paths[3], paths[4] };
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenZipVolumes(missing));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.OpenZipVolumes(missing));
 
         using var output = new ArchiveFixtures();
         long length = paths.Sum(path => new FileInfo(path).Length);
         var options = new ArchiveExtractionOptions { MaxInputBytes = length - 1 };
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(
+        var error = Assert.Throws<OfficeLimitExceededException>(
             () => ArchiveExtractor.ExtractZipVolumes(paths, output.Destination, options));
         Assert.Equal(nameof(ArchiveExtractionOptions.MaxInputBytes), error.LimitName);
         Assert.False(Directory.Exists(output.Destination));
@@ -290,7 +290,7 @@ public sealed partial class ZipVolumePrefixTests {
         Assert.Equal(ArchiveFormat.Zip, inspection.Format);
         Assert.Empty(inspection.Entries);
 
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(
+        var error = Assert.Throws<OfficeLimitExceededException>(
             () => ArchiveReader.OpenZipVolumes(FiveTrueParts("native-classic", "classic"), options));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryCount), error.LimitName);
     }
@@ -301,7 +301,7 @@ public sealed partial class ZipVolumePrefixTests {
     public void ReadsAnInertPrefixAtTheExactOptInBoundWithEitherOffsetConvention(string file) {
         string path = Fixture("prefix", file);
         Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(path));
-        Assert.Throws<ArchiveCorruptionException>(() =>
+        Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveReader.Open(path, new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes - 1 }));
         using var inspection = ArchiveReader.Open(path, new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes });
         Assert.Equal(ArchiveFormat.Zip, inspection.Format);
@@ -394,7 +394,7 @@ public sealed partial class ZipVolumePrefixTests {
     public void RejectsAmbiguousEndingsAndMixedPrefixOffsets(string file) {
         string path = Fixture("prefix", file);
         var options = new ArchiveReaderOptions { MaxZipPrefixBytes = 4096 };
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(path, options));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(path, options));
     }
 
     [Fact]
@@ -409,7 +409,7 @@ public sealed partial class ZipVolumePrefixTests {
 
         using var source = new MemoryStream(sourceBytes, writable: false);
         var options = new ArchiveReaderOptions { MaxZipPrefixBytes = PrefixBytes };
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(source, options));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(source, options));
     }
 
     [Theory]
@@ -430,7 +430,7 @@ public sealed partial class ZipVolumePrefixTests {
         BinaryPrimitives.WriteUInt32LittleEndian(withGap.AsSpan(end + 1 + 16), (uint)(central + 1));
 
         using var source = new MemoryStream(withGap, writable: false);
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenZipVolumes(new[] { source }));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.OpenZipVolumes(new[] { source }));
     }
 
     private static string[] FiveTrueParts(string profile, string name) =>

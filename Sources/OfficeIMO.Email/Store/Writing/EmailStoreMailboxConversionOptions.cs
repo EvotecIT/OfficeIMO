@@ -42,7 +42,7 @@ public sealed class EmailStoreMailboxConversionOptions : OfficeOutputOptions {
     /// <summary>Escaping convention for mbox output. Defaults to <see cref="MboxVariant.Mboxrd"/>.</summary>
     public MboxVariant MboxVariant { get; set; } = MboxVariant.Mboxrd;
 
-    internal EmailWriterOptions CreateMessageOptions() => new EmailWriterOptions {
+    internal EmailSaveOptions CreateMessageOptions() => new EmailSaveOptions {
         LossPolicy = LossPolicy,
         SignatureMutationPolicy = LossPolicy == OfficeLossPolicy.Fail
             ? OfficeSignatureMutationPolicy.BlockSave
@@ -70,7 +70,7 @@ public sealed class EmailStoreMailboxConversionOptions : OfficeOutputOptions {
     protected override void ValidateCore() {
         RejectCulture("Mailbox");
         OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
-        EmailMailboxWriterOptions.ValidateVariant(MboxVariant, nameof(MboxVariant));
+        EmailMailboxSaveOptions.ValidateVariant(MboxVariant, nameof(MboxVariant));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems, nameof(MaxItems));
     }
 

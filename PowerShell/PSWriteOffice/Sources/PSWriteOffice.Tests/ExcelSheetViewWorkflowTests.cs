@@ -77,7 +77,7 @@ public sealed class ExcelSheetViewWorkflowTests {
             data.View.Freeze(2, 1);
             using var runspace = Open(book);
             var mixed = Invoke(runspace, "$book | Get-OfficeExcelSheetView -Sheet 'Summ*', 2, $selected");
-            Assert.Equal(new[] { "Summary", "Data" }, mixed.Select(item => Assert.IsType<ExcelSheetViewInfo>(item.BaseObject).SheetName));
+            Assert.Equal(new[] { "Summary", "Data" }, mixed.Select(item => Assert.IsType<ExcelSheetViewInfo>(item.BaseObject).Sheet));
             var inferred = Assert.IsType<ExcelSheetViewInfo>(Assert.Single(Invoke(runspace, "Get-OfficeExcelSheetView -Sheet $selected")).BaseObject);
             Assert.Equal(2, inferred.FrozenRowCount);
             Assert.Null(inferred.Path);
@@ -89,7 +89,7 @@ public sealed class ExcelSheetViewWorkflowTests {
             runspace.SessionStateProxy.SetVariable("pattern", System.IO.Path.Combine(root, "report*.xlsx"));
             foreach (string input in new[] { "$file | Get-OfficeExcelSheetView -Sheet Data", "Get-OfficeExcelSheetView -LiteralPath $literal -Sheet 2", "Get-OfficeExcelSheetView -Path $pattern -Sheet 'D*'" }) {
                 var view = Assert.IsType<ExcelSheetViewInfo>(Assert.Single(Invoke(runspace, input)).BaseObject);
-                Assert.Equal("Data", view.SheetName);
+                Assert.Equal("Data", view.Sheet);
                 Assert.Equal(path, view.Path);
                 Assert.Equal(2, view.FrozenRowCount);
                 Assert.Equal(1, view.FrozenColumnCount);

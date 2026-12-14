@@ -170,7 +170,7 @@ internal static class PublisherContentsSourceWriter {
                     [directory.Id] = PublisherOplWriter.Nested(directory.Id, directory.Type, directoryRows.ToArray())
                 }, context);
                 long combinedLength = (long)next - (trailer + delta) + rewritten.Length;
-                if (combinedLength > maximumBytes) throw new InvalidDataException("Publisher native output byte limit exceeded.");
+                if (combinedLength > maximumBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Publisher native output byte limit exceeded.", maximumBytes);
                 var bytes = new byte[(int)combinedLength]; int position = 0;
                 foreach (var addition in additions) { addition.Chunk.CopyTo(bytes, position); position += addition.Chunk.Length; }
                 rewritten.CopyTo(bytes, position); edits.Add(new(trailer, trailerLength, bytes));

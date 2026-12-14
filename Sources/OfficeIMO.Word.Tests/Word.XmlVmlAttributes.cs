@@ -42,7 +42,7 @@ public sealed class WordMlVmlAttributeTests {
             diagnostic.Code == "WORDML2003_OMITTED" && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.Null(projected.Attribute(Name(wrong)));
         using var strict = new MemoryStream(Encoding.UTF8.GetBytes(unsupportedSource));
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -91,7 +91,7 @@ public sealed class WordMlVmlAttributeTests {
             diagnostic.LossKind == OfficeConversionLossKind.Omission && diagnostic.Message.Contains(invalidValue, StringComparison.Ordinal));
         Assert.Null(projected.Attribute(Name(attribute)));
         using var strict = new MemoryStream(Encoding.UTF8.GetBytes(invalidSource));
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -102,7 +102,8 @@ public sealed class WordMlVmlAttributeTests {
         XElement original = source.Descendants(Vml + element).Single();
         original.AddAfterSelf(new XElement(original));
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(source.ToString(SaveOptions.DisableFormatting)));
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(input));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(input));
+        Assert.Equal(OfficeLimitOwners.Word, error.Owner);
         Assert.Contains("duplicate VML " + element + " identifier within one story", error.Message);
     }
 
@@ -124,12 +125,13 @@ public sealed class WordMlVmlAttributeTests {
         source.Descendants(Vml + element).Single().Add(formulas);
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(source.ToString(SaveOptions.DisableFormatting)));
         if (count > 128) {
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(input));
+            OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(input));
+            Assert.Equal(OfficeLimitOwners.Word, error.Owner);
             Assert.Contains("at most 128 VML formulas", error.Message);
             return;
         }
 
-        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { FailOnLoss = !unknownChild }, out OfficeConversionReport report);
+        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { LossPolicy = !unknownChild ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report }, out OfficeConversionReport report);
         Assert.Equal(unknownChild, report.HasLoss);
         if (unknownChild) Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Location == (unknown + "f").ToString() &&
             diagnostic.Code == "WORDML2003_OMITTED");
@@ -151,7 +153,7 @@ public sealed class WordMlVmlAttributeTests {
         source.Element(Word + "body")!.Add(new XElement(Word + "sectPr", new XElement(Word + "hdr", new XAttribute(Word + "type", "odd"),
             new XElement(Word + "p", new XElement(Word + "r", new XElement(Word + "pict", new XElement(shape)))))));
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(source.ToString(SaveOptions.DisableFormatting)));
-        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport report);
+        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }, out OfficeConversionReport report);
         Assert.False(report.HasLoss);
         using var bytes = new MemoryStream(document.ToBytes());
         using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
@@ -163,7 +165,7 @@ public sealed class WordMlVmlAttributeTests {
 
     private static XElement LoadSave(string source, string element, bool strict, out OfficeConversionReport report) {
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(source));
-        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { FailOnLoss = strict }, out report);
+        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { LossPolicy = strict ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report }, out report);
         using var bytes = new MemoryStream(document.ToBytes());
         using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
         Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(saved));

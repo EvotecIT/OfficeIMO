@@ -11,7 +11,7 @@ public class HtmlOfficeAdaptersPowerPointTables {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void PowerPointSemanticTableFontsFollowSourceAndExplicitProfileIntent(bool styledProfile) {
+    public void PowerPointSemanticTableFontsFollowTheSourceAndTheDefaultStyles(bool styled) {
         using var presentation = PowerPointDocument.Create();
         presentation.ThemeLatinFonts("Source Major", "Source Minor");
         var slide = presentation.AddSlide();
@@ -47,12 +47,12 @@ public class HtmlOfficeAdaptersPowerPointTables {
         master.MarkEdited();
         table.GetCell(0, 3).Paragraphs[0].Level = 1;
 
-        string html = presentation.ToHtml(styledProfile ? PowerPointHtmlExportOptions.CreateSemanticSlidesProfile() : null);
+        string html = presentation.ToHtml(styled ? null : new PowerPointHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
         var parsed = HtmlConversionDocument.Parse(html);
         var computed = HtmlComputedStyleEngine.Compute(parsed);
         var cells = parsed.Document.QuerySelectorAll(".officeimo-slide td").ToArray();
         Assert.Equal(4, cells.Length);
-        if (styledProfile) {
+        if (styled) {
             Assert.Equal(computed[parsed.Document.Body!].GetValue("font-family"), computed[cells[0]].GetValue("font-family"));
         } else {
             Assert.Empty(parsed.Document.Head!.QuerySelectorAll("style"));
@@ -408,7 +408,7 @@ public class HtmlOfficeAdaptersPowerPointTables {
             </section>
             """;
 
-        HtmlToPowerPointResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPowerPointWithEvidence(new HtmlPowerPointExportOptions { MaxTableCells = 4 });
+        HtmlToPowerPointResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPowerPointWithEvidence(new HtmlPowerPointExportOptions { Limits = { MaxTableCells = 4 } });
         using PowerPointDocument presentation = result.Value;
 
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == HtmlConversionDiagnosticCodes.TargetLimitExceeded);
@@ -424,7 +424,7 @@ public class HtmlOfficeAdaptersPowerPointTables {
             """;
 
         HtmlToPowerPointResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPowerPointWithEvidence(
-            new HtmlPowerPointExportOptions { Mode = HtmlImportMode.Generic, MaxTableCells = 4 });
+            new HtmlPowerPointExportOptions { Mode = HtmlImportMode.Generic, Limits = { MaxTableCells = 4 } });
         using PowerPointDocument presentation = result.Value;
         PowerPointTable table = Assert.Single(Assert.Single(presentation.Slides).Tables);
 
@@ -501,7 +501,7 @@ public class HtmlOfficeAdaptersPowerPointTables {
         byte[] sourceTable = readOnly.Slides[0].Tables.Single().TableNode.OuterXml();
         string[] sourceRelationships = readOnlyPart.InternalRelationships().Select(part => part.Id).OrderBy(id => id).ToArray();
 
-        string html = readOnly.ToHtml(PowerPointHtmlExportOptions.CreateVisualReviewProfile(), out OfficeConversionReport report);
+        string html = readOnly.ToHtml(new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeIMO.Drawing.OfficeVisualThemeKind.Report }, out OfficeConversionReport report);
 
         var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
         var cells = parsed.QuerySelectorAll("td");

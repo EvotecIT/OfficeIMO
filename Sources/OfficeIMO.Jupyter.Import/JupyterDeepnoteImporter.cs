@@ -17,7 +17,7 @@ internal static partial class JupyterDeepnoteImporter {
         if (snapshot.Documents.Count != 1 || snapshot.Root is not YamlMapping root ||
             Text(root, "version") != "1.0.0" || Get(root, "project") is not YamlMapping project ||
             Get(project, "notebooks") is not YamlSequence notebooks || notebooks.Count == 0) {
-            throw new FormatException("Expected a Deepnote 1.0.0 document containing project.notebooks.");
+            throw new InvalidDataException("Expected a Deepnote 1.0.0 document containing project.notebooks.");
         }
 
         // The producer emits a JSON-like YAML tree. Aliases are outside this profile: converting
@@ -27,7 +27,7 @@ internal static partial class JupyterDeepnoteImporter {
         var notebook = (YamlMapping)notebooks[selectedIndex];
         string location = "project.notebooks[" + selectedIndex.ToString(CultureInfo.InvariantCulture) + "]";
         if (Get(notebook, "blocks") is not YamlSequence blocks) {
-            throw new FormatException("The selected Deepnote notebook must contain a blocks list.");
+            throw new InvalidDataException("The selected Deepnote notebook must contain a blocks list.");
         }
         if (blocks.Count > context.Limits.MaxCells) throw JupyterParser.Limit(nameof(context.Limits.MaxCells), context.Limits.MaxCells);
 
@@ -45,7 +45,7 @@ internal static partial class JupyterDeepnoteImporter {
             context.CancellationToken.ThrowIfCancellationRequested();
             if (blocks[i] is not YamlMapping block || Text(block, "sortingKey") is not { } sortingKey ||
                 string.IsNullOrEmpty(Text(block, "type"))) {
-                throw new FormatException("Each Deepnote block must contain its type and sorting key.");
+                throw new InvalidDataException("Each Deepnote block must contain its type and sorting key.");
             }
             ordered.Add((block, sortingKey, i));
         }
@@ -67,28 +67,28 @@ internal static partial class JupyterDeepnoteImporter {
         options.MaxScalarLength = (int)Math.Min(context.Limits.MaxInputBytes, int.MaxValue);
         try {
             return YamlDocument.Parse(text, options, context.CancellationToken);
-        } catch (YamlLimitExceededException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Yaml) {
             throw new InvalidDataException("The Deepnote YAML exceeds an import limit.", exception);
         } catch (YamlException exception) {
-            throw new FormatException("The Deepnote YAML is invalid.", exception);
+            throw new InvalidDataException("The Deepnote YAML is invalid.", exception);
         }
     }
 
     private static int SelectNotebook(YamlSequence notebooks, string? selectedId, CancellationToken token) {
         if (selectedId == null && notebooks.Count > 1) {
-            throw new FormatException("This Deepnote project contains multiple notebooks. Specify DeepnoteNotebookId.");
+            throw new InvalidDataException("This Deepnote project contains multiple notebooks. Specify DeepnoteNotebookId.");
         }
         int selected = -1;
         for (int i = 0; i < notebooks.Count; i++) {
             token.ThrowIfCancellationRequested();
             if (notebooks[i] is not YamlMapping item || string.IsNullOrWhiteSpace(Text(item, "id"))) {
-                throw new FormatException("Each Deepnote notebook must contain its ID.");
+                throw new InvalidDataException("Each Deepnote notebook must contain its ID.");
             }
             if (selectedId != null && !string.Equals(Text(item, "id"), selectedId, StringComparison.Ordinal)) continue;
-            if (selected >= 0) throw new FormatException("The selected Deepnote notebook ID is duplicated.");
+            if (selected >= 0) throw new InvalidDataException("The selected Deepnote notebook ID is duplicated.");
             selected = i;
         }
-        if (selected < 0) throw new FormatException("The selected Deepnote notebook ID was not found.");
+        if (selected < 0) throw new InvalidDataException("The selected Deepnote notebook ID was not found.");
         return selected;
     }
 
@@ -203,10 +203,10 @@ internal static partial class JupyterDeepnoteImporter {
         cancellationToken.ThrowIfCancellationRequested();
         switch (node) {
             case YamlAlias:
-                throw new FormatException("YAML aliases are outside the Deepnote import profile.");
+                throw new InvalidDataException("YAML aliases are outside the Deepnote import profile.");
             case YamlMapping mapping:
                 foreach (YamlMappingEntry entry in mapping) {
-                    if (entry.Key is not YamlScalar) throw new FormatException("Deepnote mapping keys must be scalars.");
+                    if (entry.Key is not YamlScalar) throw new InvalidDataException("Deepnote mapping keys must be scalars.");
                     CheckTree(entry.Value, cancellationToken);
                 }
                 break;

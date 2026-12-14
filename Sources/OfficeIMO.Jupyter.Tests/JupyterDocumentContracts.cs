@@ -203,7 +203,9 @@ public sealed class JupyterDocumentContracts {
             MaxTotalOutputs = limit == "totalOutputs" ? 1 : 2
         };
         using var stream = new ForwardOnlyStream(bytes);
-        InvalidDataException error = await Assert.ThrowsAsync<InvalidDataException>(() => JupyterDocument.LoadAsync(stream, options));
+        OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => JupyterDocument.LoadAsync(stream, options));
+        Assert.Equal(OfficeLimitOwners.Jupyter, error.Owner);
+        Assert.Equal(expectedOption, error.LimitName);
         Assert.Contains(expectedOption, error.Message, StringComparison.Ordinal);
         Assert.False(stream.Closed);
     }

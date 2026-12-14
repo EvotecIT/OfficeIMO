@@ -61,10 +61,10 @@ public partial class PdfPageImageRendererTests {
         AddAffineOutlinePolygon(expected, AffineOutlineCorners(a, b, c, d, 22D, 12D));
         AssertAffineOutlineRaster("character-word-spacing", pdf, page, expected);
 
-        PdfReadLimitException limit = Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(pdf,
+        OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(pdf,
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxPositionedTextCharactersPerPage = 1 } })
             .Pages[0].ToDrawing());
-        Assert.Equal(PdfReadLimitKind.PositionedTextCharacters, limit.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.PositionedTextCharacters), limit.LimitName);
         Assert.Equal(2, limit.Actual);
     }
 

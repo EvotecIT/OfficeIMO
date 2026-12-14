@@ -53,7 +53,7 @@ namespace OfficeIMO.Access {
             writer.MutateRows(database, attachments, new[] {
                 compact ? new object?[] { parent, encoded, null, name + ".png", null, "png", null, attachmentId }
                     : new object?[] { encoded, null, name + ".png", null, "png", null, attachmentId, parent }
-            }, keep, database.MaxRows, resourceFileName: attachments.Columns[compact ? 3 : 2]);
+            }, keep, database.MaxRows, resourceFileName: attachments.Columns[compact ? 3 : 2], limitName: nameof(AccessLoadOptions.MaxRows));
             writer.MutateRows(database, resources, new[] {
                 compact ? new object?[] { parent, "png", id, name, "img" }
                     : new object?[] { id, name, "img", "png", parent }

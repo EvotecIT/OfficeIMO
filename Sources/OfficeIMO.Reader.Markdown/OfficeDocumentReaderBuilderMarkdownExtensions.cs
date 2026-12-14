@@ -6,7 +6,7 @@ public static class OfficeDocumentReaderBuilderMarkdownExtensions {
     public const string HandlerId = "officeimo.reader.markdown";
 
     /// <summary>Default maximum Markdown input size. Default: 64 MiB.</summary>
-    public const long DefaultMaxInputBytes = 64L * 1024L * 1024L;
+    public static long DefaultMaxInputBytes => 64L * 1024L * 1024L;
 
     /// <summary>Adds Markdown and MDX text ingestion.</summary>
     public static OfficeDocumentReaderBuilder AddMarkdownHandler(

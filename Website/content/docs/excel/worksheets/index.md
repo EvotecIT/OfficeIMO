@@ -44,7 +44,7 @@ Console.WriteLine(sheet.Name);
 
 ## Cell Values
 
-Address cells with A1 references or with row and column numbers. `SetValue` keeps the .NET type: numbers stay numbers, dates become Excel dates, and booleans become `TRUE`/`FALSE`.
+Address cells with A1 references or with row and column numbers. `Value(...)` keeps the .NET type: numbers stay numbers, dates become Excel dates, and booleans become `TRUE`/`FALSE`.
 
 ```csharp
 using OfficeIMO.Excel;

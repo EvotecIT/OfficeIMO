@@ -38,10 +38,8 @@ namespace OfficeIMO.Examples.Markdown {
 
             File.WriteAllText(mdPath, md.ToMarkdown(), Encoding.UTF8);
 
-            var html = md.ToHtml(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Document,
-                Title = "Markdown Anchors & Theme",
+            var html = md.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Markdown Anchors & Theme" },
                 Style = MarkdownHtmlStyle.Word,
-                CssDelivery = MarkdownCssDelivery.Inline,
                 ShowAnchorIcons = true,
                 AnchorIcon = "🔗",
                 CopyHeadingLinkOnClick = true,

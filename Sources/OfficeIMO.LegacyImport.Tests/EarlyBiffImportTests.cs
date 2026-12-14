@@ -269,12 +269,13 @@ public sealed partial class EarlyBiffImportTests {
     public void RecognizedWorksheetRejectsTruncatedRecordsAndHonorsInputLimitAndCancellation() {
         byte[] bytes = BuildWorksheet(4);
         using var truncated = new MemoryStream(bytes, 0, bytes.Length - 1);
-        var malformed = Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(truncated));
+        var malformed = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(truncated));
         Assert.Contains("Truncated early BIFF record header", malformed.Message, StringComparison.Ordinal);
 
         using var bounded = new MemoryStream(bytes);
-        var limit = Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(bounded,
+        var limit = Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.Load(bounded,
             new ExcelLoadOptions { MaxLegacyInputBytes = bytes.Length - 1 }));
+        Assert.Equal(nameof(ExcelLoadOptions.MaxLegacyInputBytes), limit.LimitName);
         Assert.Contains("configured maximum size", limit.Message, StringComparison.Ordinal);
 
         using var canceled = new CancellationTokenSource();
@@ -315,10 +316,10 @@ public sealed partial class EarlyBiffImportTests {
         byte[] raw = BuildWorksheet(4);
         const int limit = 24;
         using var sync = new ForwardInput(raw);
-        Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(sync, new ExcelLoadOptions { MaxLegacyInputBytes = limit }));
+        Assert.Equal(nameof(ExcelLoadOptions.MaxLegacyInputBytes), Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.Load(sync, new ExcelLoadOptions { MaxLegacyInputBytes = limit })).LimitName);
         Assert.Equal(limit + 1, sync.BytesRead);
         using var asyncSource = new ForwardInput(raw);
-        await Assert.ThrowsAsync<InvalidDataException>(() => ExcelDocument.LoadAsync(
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => ExcelDocument.LoadAsync(
             asyncSource, new ExcelLoadOptions { MaxLegacyInputBytes = limit }));
         Assert.Equal(limit + 1, asyncSource.BytesRead);
     }
@@ -327,13 +328,13 @@ public sealed partial class EarlyBiffImportTests {
     public async Task DataReaderReportsTheEffectiveRawBiffLimitForSeekableInput() {
         const long rawLimit = 64L * 1024 * 1024;
         using var input = new SizedInput(BuildWorksheet(4), rawLimit + 1);
-        var sync = Assert.Throws<OfficeInspectionResourceLimitException>(() => ExcelDocument.OpenReader(input));
+        var sync = Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.OpenReader(input));
         Assert.Equal(nameof(ExcelLoadOptions.MaxLegacyInputBytes), sync.LimitName);
-        Assert.Equal(rawLimit, sync.Maximum);
+        Assert.Equal(rawLimit, sync.Limit);
 
-        var asyncFailure = await Assert.ThrowsAsync<OfficeInspectionResourceLimitException>(() => ExcelDocument.OpenReaderAsync(input));
+        var asyncFailure = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => ExcelDocument.OpenReaderAsync(input));
         Assert.Equal(sync.LimitName, asyncFailure.LimitName);
-        Assert.Equal(rawLimit, asyncFailure.Maximum);
+        Assert.Equal(rawLimit, asyncFailure.Limit);
     }
 
     [Fact]
@@ -343,7 +344,7 @@ public sealed partial class EarlyBiffImportTests {
         var uri = new Uri("https://example.test/early.xls");
         using var partial = new ForwardInput(bytes);
         using var boundedHandler = new RawWorkbookHandler(partial);
-        var error = await Assert.ThrowsAsync<OfficeInspectionResourceLimitException>(() => ExcelDocument.LoadAsync(uri,
+        var error = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => ExcelDocument.LoadAsync(uri,
             new ExcelLoadOptions { HttpMessageHandler = boundedHandler, MaxLegacyInputBytes = limit }));
         Assert.Equal(nameof(ExcelLoadOptions.MaxLegacyInputBytes), error.LimitName);
         Assert.Equal(limit + 1, partial.BytesRead);
@@ -399,7 +400,7 @@ public sealed partial class EarlyBiffImportTests {
             Assert.Equal(raw, originalStream.ToArray());
 
             using var destination = new MemoryStream();
-            NotSupportedException refusal = Assert.Throws<NotSupportedException>(() => fromFile.Save(destination));
+            OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => fromFile.Save(destination));
             Assert.Contains(nameof(ExcelSaveOptions.LossPolicy), refusal.Message);
             Assert.Throws<NotSupportedException>(() => fromFile.Save(destination,
                 new ExcelSaveOptions { Password = "validation", Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report }));

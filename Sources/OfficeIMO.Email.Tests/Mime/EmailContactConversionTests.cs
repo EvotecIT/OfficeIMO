@@ -563,11 +563,11 @@ public sealed class EmailContactConversionTests {
         EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
 
         EmailDocument stored = new EmailDocumentReader().ReadDocument(
-            new EmailDocumentWriter(new EmailWriterOptions {
+            new EmailDocumentWriter(new EmailSaveOptions {
                 LossPolicy = OfficeLossPolicy.Report
             }).ToBytes(document, EmailFileFormat.OutlookMsg)).Document;
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(
-            new EmailDocumentWriter(new EmailWriterOptions {
+            new EmailDocumentWriter(new EmailSaveOptions {
                 LossPolicy = OfficeLossPolicy.Report
             }).ToBytes(stored, EmailFileFormat.Eml)).Document;
 
@@ -632,12 +632,12 @@ public sealed class EmailContactConversionTests {
             "FN:Ada Lovelace\r\nCATEGORIES:Blue,Project\\, X\r\nEND:VCARD\r\n");
         EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
 
-        byte[] msg = new EmailDocumentWriter(new EmailWriterOptions {
+        byte[] msg = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).ToBytes(document, EmailFileFormat.OutlookMsg);
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(msg).Document;
         EmailDocument regeneratedVcard = new EmailDocumentReader().ReadDocument(
-            new EmailDocumentWriter(new EmailWriterOptions {
+            new EmailDocumentWriter(new EmailSaveOptions {
                 LossPolicy = OfficeLossPolicy.Report
             }).ToBytes(roundTrip, EmailFileFormat.Eml)).Document;
 
@@ -654,10 +654,10 @@ public sealed class EmailContactConversionTests {
         EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
 
         EmailDocument storeRoundTrip = new EmailDocumentReader().ReadDocument(
-            new EmailDocumentWriter(new EmailWriterOptions {
+            new EmailDocumentWriter(new EmailSaveOptions {
                 LossPolicy = OfficeLossPolicy.Report
             }).ToBytes(document, EmailFileFormat.OutlookMsg)).Document;
-        byte[] regenerated = new EmailDocumentWriter(new EmailWriterOptions {
+        byte[] regenerated = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).ToBytes(storeRoundTrip, EmailFileFormat.Eml);
         using var stream = new MemoryStream(regenerated);

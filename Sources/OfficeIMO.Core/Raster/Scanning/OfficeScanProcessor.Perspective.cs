@@ -21,9 +21,11 @@ public static partial class OfficeScanProcessor {
         int height = Math.Max(1, (int)Math.Ceiling(Math.Max(Length(settings.TopLeft, settings.BottomLeft), Length(settings.TopRight, settings.BottomRight))));
         long sourcePixels = (long)source.Width * source.Height, outputPixels = (long)width * height;
         if (sourcePixels > settings.MaximumPixels || outputPixels > settings.MaximumPixels)
-            throw new OfficeScanProcessingLimitException("Perspective correction exceeds MaximumPixels.");
+            throw OfficeScanLimit.Exceeded(nameof(options.MaximumPixels), settings.MaximumPixels, Math.Max(sourcePixels, outputPixels),
+                "Perspective correction exceeds MaximumPixels.");
         if ((sourcePixels + outputPixels) * 4L > settings.MaximumWorkingBytes)
-            throw new OfficeScanProcessingLimitException("Perspective correction exceeds MaximumWorkingBytes.");
+            throw OfficeScanLimit.Exceeded(nameof(options.MaximumWorkingBytes), settings.MaximumWorkingBytes, (sourcePixels + outputPixels) * 4L,
+                "Perspective correction exceeds MaximumWorkingBytes.");
         var mapping = new OfficeScanPerspectiveMap(settings, source.Width, source.Height, width, height);
         return new OfficeScanPerspectiveResult(OfficeRasterResampler.TransformMapped(source, mapping.MapProcessedToSource,
             width, height, OfficeColor.White, cancellationToken), mapping);

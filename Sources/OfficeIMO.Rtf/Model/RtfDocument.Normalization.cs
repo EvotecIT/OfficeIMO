@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Rtf.Diagnostics;
 
 namespace OfficeIMO.Rtf;
@@ -8,34 +9,45 @@ public sealed partial class RtfDocument {
     /// <summary>Writes normalized semantic RTF with an operation-scoped report of source content that cannot survive normalization.</summary>
     /// <remarks>Use the read result's lossless APIs when original syntax must survive. Call ThrowIfLoss on this result before accepting strict semantic output.</remarks>
     public RtfConversionResult<string> ToRtf(RtfSaveOptions? options = null) {
-        RtfSaveOptions resolved = options ?? new RtfSaveOptions();
-        var report = new RtfConversionReport();
+        RtfSaveOptions effective = RtfSaveOptions.CreateEffective(options);
+        string text = WriteNormalized(effective, CancellationToken.None, out RtfConversionReport report);
+        return new RtfConversionResult<string>(OfficeOutputBytes.Check(text, effective.Encoding, effective), report);
+    }
+
+    /// <summary>Writes the semantic RTF, reports what normalization loses and applies the loss policy.</summary>
+    private string WriteNormalized(RtfSaveOptions effective, CancellationToken cancellationToken, out RtfConversionReport report) {
+        report = new RtfConversionReport();
         foreach (RtfConversionDiagnostic diagnostic in _sourceNormalizationDiagnostics) report.Add(diagnostic);
         report.Merge(GetStyleReferenceDiagnostics());
         if (PageSetup.Landscape && Sections.Any(section => section.PageSetup.DirectLandscape == false)) {
-            report.Add(RtfConversionSeverity.Warning, "RtfNormalizationOrientationDefaultsMaterialized",
+            report.Add(RtfConversionSeverity.Information, "RtfNormalizationOrientationDefaultsMaterialized",
                 "Mixed portrait and landscape output stores orientation on each section because native RTF requires a portrait document default. Effective orientation is preserved; the document-wide landscape default is materialized.",
-                RtfConversionAction.Flattened, sourcePath: "Document/PageSetup", feature: "LandscapeInheritance");
+                RtfConversionAction.Preserved, sourcePath: "Document/PageSetup", feature: "LandscapeInheritance");
         }
-        if (HtmlEncapsulation != null && (!resolved.IncludeHtmlEncapsulation || !IsHtmlEncapsulationCurrent)) {
+        if (HtmlEncapsulation != null && (!effective.IncludeHtmlEncapsulation || !IsHtmlEncapsulationCurrent)) {
             report.Add(RtfConversionSeverity.Warning, "RtfNormalizationHtmlOmitted", "Original encapsulated HTML is omitted from semantic output because it is disabled or no longer corresponds to the edited document.", RtfConversionAction.Omitted, feature: "htmltag");
         }
-        return new RtfConversionResult<string>(Writing.RtfDocumentWriter.Write(this, resolved, report), report);
+        string text = Writing.RtfDocumentWriter.Write(this, effective, report, cancellationToken: cancellationToken);
+        if (effective.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
+        return text;
     }
 
-    internal void RecordUnboundDestination(string? destination, int position) {
+    internal void RecordUnboundDestination(string? destination, int position, bool isLoss) {
         destination ??= "unnamed";
-        _sourceNormalizationDiagnostics.Add(new RtfConversionDiagnostic(RtfConversionSeverity.Warning,
-            "RtfNormalizationDestinationOmitted", "Source destination '" + destination + "' is not represented by the semantic model and is omitted by normalized writing.",
-            RtfConversionAction.Omitted, "Source/" + position.ToString(CultureInfo.InvariantCulture), destination));
+        RecordUnbound("RtfNormalizationDestinationOmitted", "Source destination '" + destination + "'", destination, position, isLoss);
     }
 
-    internal void RecordUnboundStyleSyntax(string name, int position, bool isDestination) {
-        _sourceNormalizationDiagnostics.Add(new RtfConversionDiagnostic(RtfConversionSeverity.Warning,
-            isDestination ? "RtfNormalizationStyleDestinationOmitted" : "RtfNormalizationStyleControlOmitted",
-            "Source stylesheet syntax '" + name + "' is not represented by the semantic style model and is omitted by semantic conversion.",
-            RtfConversionAction.Omitted, "Source/" + position.ToString(CultureInfo.InvariantCulture), name));
-    }
+    internal void RecordUnboundStyleSyntax(string name, int position, bool isDestination, bool isLoss) =>
+        RecordUnbound(isDestination ? "RtfNormalizationStyleDestinationOmitted" : "RtfNormalizationStyleControlOmitted", "Style setting '" + name + "'", name, position, isLoss);
+
+    internal void RecordDroppedComplexScriptFormatting() =>
+        _sourceNormalizationDiagnostics.Add(new RtfConversionDiagnostic(RtfConversionSeverity.Warning, "RtfNormalizationComplexScriptFormattingOmitted",
+            "Right-to-left or complex-script text has its own font, size, bold or italic setting, which isn't kept.", RtfConversionAction.Omitted));
+
+    private void RecordUnbound(string code, string subject, string name, int position, bool isLoss) =>
+        _sourceNormalizationDiagnostics.Add(new RtfConversionDiagnostic(isLoss ? RtfConversionSeverity.Warning : RtfConversionSeverity.Information, code,
+            subject + (isLoss ? " isn't kept." : " isn't kept, which changes nothing in this document."),
+            isLoss ? RtfConversionAction.Omitted : RtfConversionAction.Preserved, "Source/" + position.ToString(CultureInfo.InvariantCulture), name));
 
     internal void RecordReadNormalizationDiagnostics(IEnumerable<RtfDiagnostic> diagnostics) {
         var report = new RtfConversionReport();

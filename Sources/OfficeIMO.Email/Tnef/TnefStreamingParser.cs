@@ -3,7 +3,7 @@ namespace OfficeIMO.Email;
 /// <summary>Externalizes ordinary TNEF attachment-data attributes while retaining semantic parsing.</summary>
 internal sealed class TnefStreamingParser {
     private readonly Stream _input;
-    private readonly EmailReaderOptions _options;
+    private readonly EmailLoadOptions _options;
     private readonly IList<EmailDiagnostic> _diagnostics;
     private readonly CancellationToken _cancellationToken;
     private readonly EmailReadWorkspace _workspace;
@@ -11,7 +11,7 @@ internal sealed class TnefStreamingParser {
     private readonly List<ExternalAttribute> _external = new List<ExternalAttribute>();
     private long _totalAttachmentBytes;
 
-    private TnefStreamingParser(Stream input, EmailReaderOptions options,
+    private TnefStreamingParser(Stream input, EmailLoadOptions options,
         IList<EmailDiagnostic> diagnostics, CancellationToken cancellationToken, EmailReadWorkspace workspace,
         EmailProcessingBudget budget) {
         _input = input;
@@ -22,7 +22,7 @@ internal sealed class TnefStreamingParser {
         _budget = budget;
     }
 
-    internal static EmailDocument Parse(Stream input, EmailReaderOptions options,
+    internal static EmailDocument Parse(Stream input, EmailLoadOptions options,
         IList<EmailDiagnostic> diagnostics, CancellationToken cancellationToken, EmailReadWorkspace workspace,
         EmailProcessingBudget budget) {
         var parser = new TnefStreamingParser(input, options, diagnostics, cancellationToken, workspace, budget);
@@ -60,7 +60,7 @@ internal sealed class TnefStreamingParser {
                 }
                 attributeCount++;
                 if (attributeCount > _options.MaxTnefAttributeCount) {
-                    throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxTnefAttributeCount),
+                    throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxTnefAttributeCount),
                         attributeCount, _options.MaxTnefAttributeCount);
                 }
                 if (level == (byte)TnefAttributeLevel.Attachment && tag == TnefConstants.AttachRendData) {
@@ -155,12 +155,12 @@ internal sealed class TnefStreamingParser {
 
     private void EnsureAttachmentLimits(long length) {
         if (length > _options.MaxAttachmentBytes) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxAttachmentBytes), length,
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxAttachmentBytes), length,
                 _options.MaxAttachmentBytes);
         }
         long total = checked(_totalAttachmentBytes + length);
         if (total > _options.MaxTotalAttachmentBytes) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxTotalAttachmentBytes), total,
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxTotalAttachmentBytes), total,
                 _options.MaxTotalAttachmentBytes);
         }
         _totalAttachmentBytes = total;

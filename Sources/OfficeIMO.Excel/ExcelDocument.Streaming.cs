@@ -24,11 +24,13 @@ public partial class ExcelDocument {
     }
 
     /// <summary>Creates a bounded-memory XLSX writer over a writable stream, including non-seekable streams.</summary>
+    /// <remarks>A failed operation may leave a partial workbook in a caller stream. Use a path for atomic publication.</remarks>
     public static ExcelWorkbookWriter CreateWriter(Stream stream, ExcelWriterOptions? options = null, OfficeTheme? theme = null, bool leaveOpen = false) =>
         CreateWriter(ExcelFileFormat.Xlsx, stream, options, theme, leaveOpen);
 
     /// <summary>Creates a row writer for the selected format over a writable, optionally non-seekable stream.</summary>
-    /// <remarks>Binary formats default to plain worksheets and reject tables, automatic sizing and declared styles.</remarks>
+    /// <remarks>Binary formats default to plain worksheets and reject tables, automatic sizing and declared styles.
+    /// A failed operation may leave a partial workbook in a caller stream. Use a path for atomic publication.</remarks>
     public static ExcelWorkbookWriter CreateWriter(ExcelFileFormat format, Stream stream, ExcelWriterOptions? options = null, OfficeTheme? theme = null, bool leaveOpen = false) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(stream));
@@ -79,7 +81,7 @@ public partial class ExcelDocument {
         internal StreamingPackageBuffer(long maximumBytes) : base(Math.Min(maximumBytes, int.MaxValue)) { }
 
         protected override Exception CreateLimitException(long maximumBytes) =>
-            new InvalidOperationException(StreamingMemoryLimitMessage);
+            CreatePackageMaterializationLimitException(StreamingMemoryLimitMessage);
     }
 
     /// <summary>Owns the existing native row writer's incremental package and deferred workbook metadata.</summary>
@@ -107,6 +109,7 @@ public partial class ExcelDocument {
         private bool _failed;
         private bool _disposed;
         private int _busy;
+        private readonly OfficeSaveReport _saving = new("Excel");
         private ExcelTabularStylePlan? _styles;
 
         internal long? MaximumTemporaryBytes {
@@ -250,6 +253,8 @@ public partial class ExcelDocument {
                 if (_stagedPath != null) Cleanup(() => File.Delete(_stagedPath));
                 if (_temporaryPath != null) Cleanup(() => File.Delete(_temporaryPath));
             }
+
+            if (!_failed) _options.OnReport?.Invoke(_path != null ? _saving.ToPath(_path, _sheets.Count) : _saving.ToStream(_format.ToString(), _sheets.Count));
 
             void Cleanup(Action cleanup) {
                 try { cleanup(); }

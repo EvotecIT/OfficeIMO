@@ -19,7 +19,7 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// </code></example>
 /// <example><summary>Export the first saved inline table with rows from the third cell.</summary><code>
 /// $tableMime = 'application/vnd.dataresource+json'
-/// $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
+/// $notebook | Get-OfficeNotebookCell -Index 3 | Get-OfficeNotebookOutput |
 ///     Where-Object {
 ///         if (-not $_.Data.ContainsKey($tableMime)) { return $false }
 ///         $resource = $_.Data[$tableMime]
@@ -138,7 +138,7 @@ public sealed class ExportOfficeNotebookCommand : AsyncPSCmdlet {
                 throw new PSArgumentException("-IncludeInteractiveCharts applies only to HTML exports.");
             }
         }
-        bool failOnLoss = FailOnLoss.IsPresent;
+        OfficeLossPolicy lossPolicy = FailOnLoss.IsPresent ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report;
         bool includeInteractiveWidgets = IncludeInteractiveWidgets.IsPresent;
         bool includeInteractiveCharts = IncludeInteractiveCharts.IsPresent;
         if (extension == ".ps1") {
@@ -147,7 +147,8 @@ public sealed class ExportOfficeNotebookCommand : AsyncPSCmdlet {
                 parameters.ContainsKey(nameof(Author))) {
                 throw new PSArgumentException("Document presentation options do not apply to PowerShell scripts.");
             }
-            return (stream, token) => JupyterPowerShellScript.SaveAsync(document, stream, failOnLoss, token);
+            return (stream, token) => JupyterPowerShellScript.SaveAsync(document, stream,
+                new JupyterPowerShellExportOptions { LossPolicy = lossPolicy }, token);
         }
 
         var projection = new JupyterMarkdownExportOptions {
@@ -155,14 +156,14 @@ public sealed class ExportOfficeNotebookCommand : AsyncPSCmdlet {
             IncludeOutputs = OfficeSwitch.Get(parameters, nameof(IncludeOutputs)) ?? true,
             IncludeExecutionCounts = OfficeSwitch.Get(parameters, nameof(IncludeExecutionCounts)) ?? true,
             PreserveMarkdownSource = PreserveMarkdownSource.IsPresent,
-            Title = Title, Author = Author, LossPolicy = failOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
+            Title = Title, Author = Author, LossPolicy = lossPolicy
         };
         return extension switch {
             ".md" or ".markdown" => (stream, token) => document.SaveAsMarkdownAsync(stream, projection, token),
             ".html" or ".htm" => (stream, token) => document.SaveAsHtmlAsync(stream,
                 new JupyterHtmlExportOptions {
                     ProjectionOptions = projection,
-                    FailOnLoss = failOnLoss,
+                    LossPolicy = projection.LossPolicy,
                     IncludeInteractiveWidgets = includeInteractiveWidgets,
                     IncludeInteractiveCharts = includeInteractiveCharts
                 }, token),
@@ -170,7 +171,7 @@ public sealed class ExportOfficeNotebookCommand : AsyncPSCmdlet {
                 IncludeCode = projection.IncludeCode, IncludeOutputs = projection.IncludeOutputs,
                 IncludeExecutionCounts = projection.IncludeExecutionCounts,
                 MarkdownOptions = { PdfOptions = { Metadata = { Title = projection.Title, Author = projection.Author } } },
-                LossPolicy = failOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
+                LossPolicy = lossPolicy
             }, token),
             ".docx" => (stream, token) => document.SaveAsWordAsync(stream, new JupyterWordExportOptions {
                 IncludeCode = projection.IncludeCode, IncludeOutputs = projection.IncludeOutputs,

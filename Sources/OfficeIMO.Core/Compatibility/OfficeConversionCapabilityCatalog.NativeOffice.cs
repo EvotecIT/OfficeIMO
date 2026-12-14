@@ -9,11 +9,11 @@ public static partial class OfficeConversionCapabilityCatalog {
         AddNativeFamily(routes, "powerpoint", "PowerPoint", new[] { ".ppt", ".pot", ".pps", ".ppa", ".pptx", ".pptm", ".potx", ".potm", ".ppsx", ".ppsm", ".ppam" },
             new[] { ".ppt", ".pot", ".pps", ".pptx", ".pptm", ".potx", ".potm", ".ppsx", ".ppsm", ".ppam" });
         routes.Add(Route("xls-pdf", "XLS", "PDF", OfficeConversionInputKind.File, new[] { ".xls", ".xlt", ".xla", ".xlm", ".xlw" }, ".pdf", "OfficeIMO.Excel.Pdf",
-            "ExcelDocument.Load(source, options, out var importReport).SaveAsPdf(destination)", "Project supported binary workbook content and render it with separate import and PDF findings.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"));
+            "ExcelDocument.Load(source, options).SaveAsPdf(destination)", "Project supported binary workbook content and render it with separate import and PDF findings.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"));
         routes.Add(Route("xlsb-pdf", "XLSB", "PDF", OfficeConversionInputKind.File, new[] { ".xlsb" }, ".pdf", "OfficeIMO.Excel.Pdf",
-            "ExcelDocument.Load(source, options, out var importReport).SaveAsPdf(destination)", "Project supported XLSB records and render workbook content with import and PDF findings.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"));
+            "ExcelDocument.Load(source, options).SaveAsPdf(destination)", "Project supported XLSB records and render workbook content with import and PDF findings.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"));
         routes.Add(Route("ppt-pdf", "PPT", "PDF", OfficeConversionInputKind.File, new[] { ".ppt", ".pot", ".pps", ".ppa" }, ".pdf", "OfficeIMO.PowerPoint.Pdf",
-            "PowerPointDocument.Load(source, options, out var importReport).SaveAsPdf(destination)", "Project supported binary presentation content and render slides with import and PDF findings.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"));
+            "PowerPointDocument.Load(source, options).SaveAsPdf(destination)", "Project supported binary presentation content and render slides with import and PDF findings.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"));
     }
 
     private static void AddNativeFamily(List<OfficeConversionCapability> routes, string id, string name, string[] sources, string[] targets) {

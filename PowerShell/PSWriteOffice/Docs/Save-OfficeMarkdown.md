@@ -11,7 +11,7 @@ Saves a live Markdown document using its native save policy and keeps it availab
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeMarkdown [[-Path] <string>] -Document <MarkdownDocument> [-WriteOptions <MarkdownSaveOptions>] [-WriteProfile <OfficeMarkdownWriteProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [-AllowLoss] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeMarkdown [[-Path] <string>] -Document <MarkdownDocument> [-SaveOptions <MarkdownSaveOptions>] [-WriteProfile <OfficeMarkdownWriteProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -34,7 +34,7 @@ Save-OfficeMarkdown -Document $document -Path ./Publish/Report.md -LineEnding CR
 ## PARAMETERS
 
 ### -AllowLoss
-Accept explicit native-save omissions, overriding WriteOptions when supplied.
+Accept explicit native-save omissions, overriding SaveOptions when supplied.
 
 ```yaml
 Type: SwitchParameter
@@ -98,7 +98,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Return the saved file.
+Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.
 
 ```yaml
 Type: SwitchParameter
@@ -129,14 +129,16 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -UnorderedListMarker
-Unordered list marker.
+### -ReportVariable
+Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
+holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.
 
 ```yaml
 Type: String
 Parameter Sets: Document
 Aliases: None
-Possible values: -, *, +
+Possible values:
 
 Required: False
 Position: named
@@ -145,7 +147,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -WriteOptions
+### -SaveOptions
 Native save settings, or a hashtable of native option properties.
 
 ```yaml
@@ -153,6 +155,22 @@ Type: MarkdownSaveOptions
 Parameter Sets: Document
 Aliases: None
 Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -UnorderedListMarker
+Unordered list marker.
+
+```yaml
+Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values: -, *, +
 
 Required: False
 Position: named

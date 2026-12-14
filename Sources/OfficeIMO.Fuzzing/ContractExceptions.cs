@@ -4,12 +4,10 @@ namespace OfficeIMO.Fuzzing;
 /// Decides whether an exception from a parser is part of its documented contract for malformed input.
 /// </summary>
 /// <remarks>
-/// Malformed input may be rejected with <see cref="InvalidDataException"/>, with <see cref="System.Xml.XmlException"/>
-/// for malformed XML in XML-based formats, with <see cref="NotSupportedException"/> for a feature or variant the
-/// reader does not support, or with an exception type that OfficeIMO itself declares (format, corruption, limit and
-/// password exceptions). Encrypted legacy files opened without the right password are rejected with
-/// <see cref="System.Security.Cryptography.CryptographicException"/>. An <see cref="IOException"/> that only wraps one
-/// of these with context is accepted too.
+/// Load methods reject malformed input with <see cref="OfficeInvalidFileException"/>, and parsers below them with
+/// <see cref="InvalidDataException"/> or <see cref="System.Xml.XmlException"/>. <see cref="NotSupportedException"/> covers a
+/// feature or variant the reader does not support, and OfficeIMO declares its own limit, password and syntax exceptions. Damaged or changed encrypted content is rejected with
+/// <see cref="System.Security.Cryptography.CryptographicException"/>.
 /// Anything else - <see cref="NullReferenceException"/>, <see cref="IndexOutOfRangeException"/>,
 /// <see cref="ArgumentOutOfRangeException"/>, <see cref="OverflowException"/>, <see cref="OutOfMemoryException"/>,
 /// a bare <see cref="InvalidOperationException"/> and so on - is a parser defect.
@@ -19,8 +17,6 @@ internal static class ContractExceptions {
         Exception current = Unwrap(exception);
         if (current is InvalidDataException or System.Xml.XmlException or NotSupportedException
             or System.Security.Cryptography.CryptographicException) return true;
-        // Some loaders add context by wrapping the rejection in an IOException (the Excel package loader does).
-        if (current.GetType() == typeof(IOException) && current.InnerException is { } inner && IsExpected(inner)) return true;
         Type type = current.GetType();
         return type.Namespace is { } ns && ns.StartsWith("OfficeIMO", StringComparison.Ordinal);
     }

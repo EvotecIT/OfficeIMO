@@ -1,0 +1,20 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Html",
+    "OfficeIMO.Reader.Core",
+    "OfficeIMO.OneNote.Pdf",
+    "OfficeIMO.OneNote.Html",
+    "OfficeIMO.Workflows"
+  ],
+  "description": "Presentations from a template are made with `PowerPointDocument.Create`, the reader writes Markdown with `ToMarkdown`, HTML is parsed with `HtmlConversionDocument.Parse`, and OneNote visual PDF and HTML are a mode of `ToPdf` and `ToHtml`.",
+  "breaking": [
+    "powerpoint/powerpoint-create-from-template",
+    "html/html-document-engine",
+    "reader/reader-to-markdown",
+    "other-formats/onenote-visual-output"
+  ]
+}

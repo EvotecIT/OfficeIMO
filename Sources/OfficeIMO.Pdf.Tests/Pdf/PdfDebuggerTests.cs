@@ -50,7 +50,7 @@ public class PdfDebuggerTests {
         PdfDebugPage page = Assert.Single(report.Pages);
         Assert.Equal(2, page.ContentOperators.Count);
         Assert.True(page.ContentOperatorsTruncated);
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfDebugger.Dump(encrypted));
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfDebugger.Dump(encrypted)).Reason);
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDebugger.Dump(encrypted, new PdfDebuggerOptions { MaxContentOperatorsPerPage = 0 }, new PdfLoadOptions { Password = "open" }));
     }
 
@@ -62,16 +62,16 @@ public class PdfDebuggerTests {
         };
 
         using var stream = new MemoryStream(source);
-        PdfReadLimitException streamException = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException streamException = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDebugger.Dump(stream, readOptions: readOptions));
-        Assert.Equal(PdfReadLimitKind.InputBytes, streamException.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), streamException.LimitName);
 
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO.Pdf.Debugger." + Guid.NewGuid().ToString("N") + ".pdf");
         try {
             File.WriteAllBytes(path, source);
-            PdfReadLimitException pathException = Assert.Throws<PdfReadLimitException>(() =>
+            OfficeLimitExceededException pathException = Assert.Throws<OfficeLimitExceededException>(() =>
                 PdfDebugger.Dump(path, readOptions: readOptions));
-            Assert.Equal(PdfReadLimitKind.InputBytes, pathException.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), pathException.LimitName);
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }

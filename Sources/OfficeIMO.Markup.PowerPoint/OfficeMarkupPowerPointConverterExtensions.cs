@@ -7,10 +7,11 @@ namespace OfficeIMO.Markup.PowerPoint;
 public static class OfficeMarkupPowerPointConverterExtensions {
     /// <summary>Converts markup into a detached document owned by the caller.</summary>
     public static PowerPointDocument ToPowerPoint(this OfficeMarkupDocument document, MarkupPowerPointExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToPowerPoint(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToPowerPoint(options, out report, cancellationToken));
 
     /// <summary>Converts markup and retains mapping and native validation evidence.</summary>
-    public static PowerPointDocument ToPowerPoint(this OfficeMarkupDocument document, MarkupPowerPointExportOptions? options,
+    internal static PowerPointDocument ToPowerPoint(this OfficeMarkupDocument document, MarkupPowerPointExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
@@ -74,8 +75,7 @@ public static class OfficeMarkupPowerPointConverterExtensions {
         MarkupPowerPointExportOptions effective, CancellationToken cancellationToken) {
         using PowerPointDocument value = document.ToPowerPoint(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var save = new PowerPointSaveOptions { MaxOutputBytes = effective.MaxOutputBytes };
-        return (OfficeConversionOutput.Encode(report, () => path == null ? value.ToBytes(save) : value.EncodeForPath(path, save)), report);
+        return (OfficeConversionOutput.Encode<PowerPointSaveOptions>(ref report, effective, save => path == null ? value.ToBytes(save) : value.EncodeForPath(path, save)), report);
     }
 
     private static IReadOnlyList<OfficeMarkupDiagnostic> CollectDiagnostics(

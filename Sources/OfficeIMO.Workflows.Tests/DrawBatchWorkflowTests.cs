@@ -51,7 +51,7 @@ public sealed class DrawBatchWorkflowTests {
                 InputDirectory = input, OutputDirectory = Path.Combine(root, "output"), MaxParallelism = 1,
                 MaximumXmlCharactersInPart = strictLoss ? 1024 * 1024 : 256,
                 ConversionOptions = new() {
-                FailOnLoss = strictLoss
+                LossPolicy = strictLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
             }
             };
             var result = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request);

@@ -9,13 +9,13 @@ namespace OfficeIMO.Drawing;
 /// </remarks>
 public class OfficeImageExportOptions : OfficeOutputOptions {
     /// <summary>Default maximum number of pixels allocated for one raster export.</summary>
-    public const long DefaultMaxRasterPixels = 50_000_000L;
+    public static long DefaultMaxRasterPixels => 50_000_000L;
 
     /// <summary>Default maximum number of images produced by one batch export.</summary>
-    public const int DefaultMaxOutputs = 10_000;
+    public static int DefaultMaxOutputs => 10_000;
 
     /// <summary>Default maximum total raster pixels produced by one batch export.</summary>
-    public const long DefaultMaxTotalRasterPixels = 500_000_000L;
+    public static long DefaultMaxTotalRasterPixels => 500_000_000L;
 
     /// <summary>Creates image-export options with the default settings.</summary>
     public OfficeImageExportOptions() {
@@ -123,7 +123,12 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
     }
 
     /// <summary>Maximum number of images accepted from one batch export.</summary>
-    public int MaxOutputs { get; set; } = DefaultMaxOutputs;
+    public int MaxOutputs { get => _maxOutputs ?? DefaultMaxOutputs; set => _maxOutputs = value; }
+
+    /// <summary>Whether <see cref="MaxOutputs"/> was assigned, whatever the value.</summary>
+    internal bool HasMaxOutputs => _maxOutputs.HasValue;
+
+    private int? _maxOutputs;
 
     /// <summary>Maximum total raster pixels accepted from one batch export.</summary>
     public long MaxTotalRasterPixels { get; set; } = DefaultMaxTotalRasterPixels;
@@ -198,7 +203,7 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
         target.TextShapingProvider = TextShapingProvider;
         target.TextShapingLanguage = TextShapingLanguage;
         target.Policy = Policy.Clone();
-        target.MaxOutputs = MaxOutputs;
+        target._maxOutputs = _maxOutputs;
         target.MaxTotalRasterPixels = MaxTotalRasterPixels;
         target.RenderTimeout = RenderTimeout;
         target.MaxDegreeOfParallelism = MaxDegreeOfParallelism;
@@ -216,6 +221,8 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
             throw new InvalidOperationException(GetType().FullName + " must override CloneCore to return its own type, so an export can work on a copy.");
         }
         effective.Validate();
+        // The public call delivers the report from the caller's options; the renders it makes with this copy must not.
+        effective.OnReport = null;
         if (string.IsNullOrWhiteSpace(effective.TextShapingLanguage)) effective.TextShapingLanguage = null;
         else effective.TextShapingLanguage = effective.TextShapingLanguage!.Trim();
         return effective;

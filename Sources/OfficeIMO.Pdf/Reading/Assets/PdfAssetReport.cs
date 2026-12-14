@@ -150,7 +150,7 @@ internal sealed class PdfAssetReport {
 
         internal void Add(params object?[] values) {
             if (Rows.Count >= MaximumRows) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, MaximumRows, Rows.Count + 1);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, MaximumRows, Rows.Count + 1);
             }
             Rows.Add(values);
         }

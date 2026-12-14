@@ -16,9 +16,9 @@ public partial class PdfUnderstandingPipelineTests {
                 glyphSequenceProgressesLeftToRight: true))
             .ToArray();
 
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfAdvancedUnderstandingStages.WordGrouping.GroupWords(context, runs));
-        Assert.Equal(PdfReadLimitKind.UnderstandingWork, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), error.LimitName);
         Assert.Equal(10_000, error.Limit);
 
         var permissive = new PdfUnderstandingPageContext(page, 1, new PdfTextLayoutOptions(),

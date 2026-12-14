@@ -49,7 +49,7 @@ The packages target `netstandard2.0` and .NET 10; Windows builds also target .NE
 | <!-- capability:cancellation --> Cancellation | Full | String, byte, file, and stream routes support cooperative cancellation through tokenization and semantic binding. |
 | <!-- capability:unknown-diagnostics --> Unknown and preserve-only destinations | Full | Stable diagnostics identify unknown ignorable destinations and classified advanced families while the lossless path retains syntax. |
 | <!-- capability:shared-report --> Shared conversion truth | Full | `RtfConversionReport` is used across semantic adapters. `ThrowIfLoss()` rejects flattened, omitted, blocked, or error diagnostics. `ToRtf()` reports normalization loss, including unbound syntax and stale encapsulated HTML. PDF uses `PdfConversionReport` with `RtfAction` details. |
-| <!-- capability:web-safe-html --> HTML output profiles | Full | `CreateWebSafeProfile()` blocks unsafe URL schemes, private metadata, and inline payloads by default. `CreateRoundTripProfile()` is explicit trusted output. |
+| <!-- capability:web-safe-html --> HTML output profiles | Full | The default options block unsafe URL schemes, private metadata, and embedded images. `CreateRoundTripProfile()` is explicit trusted output. |
 
 The untrusted profile is intentionally conservative. Applications can clone or create `RtfLoadOptions` with different limits, but uploaded RTF should not use the compatibility-oriented default without a host boundary.
 
@@ -107,7 +107,7 @@ RTF tab lists replace inherited lists. The Word bridge clears unused tab positio
 
 For non-exact PDF line spacing, selected font programs and resolved run sizes supply usable line metrics where available; otherwise, the shared PDF spacing policy remains in effect. Font substitution can change line heights and page breaks. Exact spacing retains its requested advance.
 
-Direct RTF PDF export disables pair kerning for runs without a positive source threshold. A positive `KerningHalfPoints` threshold is compared with the effective font size, including inherited formatting or the PDF default; kerning applies at or above that size threshold.
+Direct RTF PDF export disables pair kerning for runs without a positive source threshold. A positive `Kerning` threshold is compared with the effective font size, including inherited formatting or the PDF default; kerning applies at or above that size threshold.
 
 Direct RTF PDF export defaults to preserving source spaces unless the caller explicitly selects a whitespace mode. Default table imports preserve a borderless, zero-padding source instead of adding Word/PDF convenience styling; explicit source cell borders and padding retain their supported mapping.
 
@@ -135,8 +135,10 @@ RtfLoadOptions limits = RtfLoadOptions.UntrustedDefaults;
 using FileStream input = File.OpenRead("upload.rtf");
 RtfReadResult read = await RtfDocument.LoadAsync(input, limits, cancellationToken: cancellationToken);
 
-var htmlOptions = RtfHtmlExportOptions.CreateWebSafeProfile();
-string html = read.Document.ToHtml(htmlOptions, out OfficeConversionReport conversion);
+var htmlOptions = new RtfHtmlExportOptions();
+OfficeConversionReport conversion = null!;
+htmlOptions.OnReport = r => conversion = r;
+string html = read.Document.ToHtml(htmlOptions);
 
 var report = new RtfConversionReport();
 report.AddReadDiagnostics(read.Diagnostics, "upload.rtf");

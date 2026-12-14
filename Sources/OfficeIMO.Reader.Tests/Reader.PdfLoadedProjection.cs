@@ -24,7 +24,7 @@ public sealed class ReaderPdfLoadedProjectionTests {
     public void LoadedReducedResultRetainsTextAndEvidenceWithoutReparsingOptionalImages() {
         PdfDocument pdf = PdfDocument.Load(PdfInspectionProjectionFixture.Build(32),
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperands = 20 } });
-        Assert.Throws<PdfReadLimitException>(() => pdf.Read());
+        Assert.Throws<OfficeLimitExceededException>(() => pdf.Read());
         PdfDocumentReadResult logical = pdf.Read(new PdfLoadOptions { IncludeImages = false, IncludeFormWidgets = false });
         OfficeDocumentReadResult result = logical.ReadDocument("loaded-lean.pdf", new ReaderOptions {
             Projection = ReaderProjection.TextAndMetadata, Inspection = new ReaderInspectionOptions(),
@@ -43,7 +43,7 @@ public sealed class ReaderPdfLoadedProjectionTests {
     [Fact]
     public void LoadedProjectionCompletesSharedBudgetsAndRestoresScopeAfterFailure() {
         PdfDocumentReadResult logical = PdfDocument.Load(PdfInspectionProjectionFixture.Build()).Read();
-        Assert.Throws<ReaderResourceLimitException>(() => logical.ReadDocument(readerOptions: new ReaderOptions {
+        Assert.Throws<OfficeLimitExceededException>(() => logical.ReadDocument(readerOptions: new ReaderOptions {
             ResourceLimits = new ReaderResourceLimits { MaxAssets = 0 }
         }));
         OfficeDocumentReadResult lean = logical.ReadDocument(readerOptions: new ReaderOptions {
@@ -51,10 +51,10 @@ public sealed class ReaderPdfLoadedProjectionTests {
         });
         Assert.Empty(lean.Assets);
         Assert.Single(logical.ReadDocument().Assets);
-        Assert.Throws<ReaderResourceLimitException>(() => logical.ReadDocument(readerOptions: new ReaderOptions {
+        Assert.Throws<OfficeLimitExceededException>(() => logical.ReadDocument(readerOptions: new ReaderOptions {
             Projection = ReaderProjection.TextAndMetadata, ResourceLimits = new ReaderResourceLimits { MaxChunks = 1 }
         }, pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1, 1) } }));
-        Assert.Throws<ReaderResourceLimitException>(() => logical.ReadDocument(readerOptions: new ReaderOptions {
+        Assert.Throws<OfficeLimitExceededException>(() => logical.ReadDocument(readerOptions: new ReaderOptions {
             Projection = ReaderProjection.TextAndMetadata, Inspection = new ReaderInspectionOptions { MaxRecords = 1 }
         }));
     }

@@ -26,7 +26,7 @@ namespace OfficeIMO.PowerPoint {
         /// removal applies to the saved copy, while the open document retains its source subtype and project.
         /// </summary>
         private bool TryCreateOwnedPackageBytes(bool keepsSubtype, string? destinationContentType, bool preserveVbaProject, out byte[] bytes,
-            bool requireTransitionalTypes = false, long maxOutputBytes = long.MaxValue) {
+            bool requireTransitionalTypes = false, long maxOutputBytes = long.MaxValue, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report) {
             bytes = Array.Empty<byte>();
             if (_packageStream is not { CanRead: true, CanSeek: true } packageStream) {
                 return false;
@@ -65,6 +65,12 @@ namespace OfficeIMO.PowerPoint {
             bool kept = false;
             try {
                 bool stripVba = values.HasVbaProject && !preserveVbaProject;
+                if (stripVba) {
+                    _saveReport.Add(new OfficeDiagnostic("powerpoint-vba-project-removed", OfficeDiagnosticSeverity.Warning,
+                        "The presentation contains macros, and the selected file type cannot hold them.", null, "PowerPoint", OfficeConversionLossKind.Omission));
+                    _saveReport.ThrowIfRefused(lossPolicy, "The presentation contains macros, and the selected file type cannot hold them. "
+                        + "Save to .pptm, .potm or .ppsm, or set PowerPointSaveOptions.LossPolicy to Report to leave the macros out.");
+                }
                 bool projectOutput = !keepsSubtype || stripVba;
                 bool validateSubtype = projectOutput || !IsLoadedStandardPresentation;
                 List<string>? unreferenced = null;

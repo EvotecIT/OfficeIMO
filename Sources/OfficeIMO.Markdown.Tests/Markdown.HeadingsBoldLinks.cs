@@ -37,7 +37,7 @@ namespace OfficeIMO.Tests {
                 r.Highlight == WordHighlightColor.Yellow &&
                 string.Equals(r.Hyperlink?.Uri?.ToString(), "https://example.org/", StringComparison.Ordinal));
 
-            string roundTrip = doc.ToMarkdown(new WordMarkdownExportOptions { EnableHighlight = true }).ToMarkdown();
+            string roundTrip = doc.ToMarkdown(new WordMarkdownExportOptions { IncludeHighlight = true }).ToMarkdown();
 
             Assert.Matches("\\[\\*\\*bold link\\*\\*\\]\\(https://example\\.com/?\\)", roundTrip);
             Assert.Matches("\\[==highlighted==\\]\\(https://example\\.org/?\\)", roundTrip);

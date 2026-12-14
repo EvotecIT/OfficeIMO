@@ -8,19 +8,19 @@ public partial class ExcelDocument {
     /// <summary>Reads a detached, editable native VBA project; returns null when no project exists.</summary>
     public OfficeVbaProject? ReadVbaProject(OfficeVbaReadOptions? options = null) {
         options ??= new OfficeVbaReadOptions();
-        if (TryReadOwnedVbaPart((package, path) => OfficeVbaProject.Load(ReadOwnedVbaBytes(package, path, options.MaximumProjectBytes), options),
+        if (TryReadOwnedVbaPart((package, path) => OfficeVbaProject.Load(ReadOwnedVbaBytes(package, path, options.MaxProjectBytes), options),
                 out OfficeVbaProject? owned)) return owned;
         return Locking.ExecuteRead(EnsureLock(), () => {
-            byte[]? bytes = ReadMaterializedVbaProject(options.MaximumProjectBytes);
+            byte[]? bytes = ReadMaterializedVbaProject(options.MaxProjectBytes);
             return bytes == null ? null : OfficeVbaProject.Load(bytes, options);
         });
     }
 
     /// <summary>Applies a native source project, preserving unrelated payloads and requiring explicit VBA signature removal.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal void SetVbaProject(OfficeVbaProject project, OfficeVbaWriteOptions? options = null) {
+    internal void SetVbaProject(OfficeVbaProject project, OfficeVbaEditOptions? options = null) {
         ArgumentNullException.ThrowIfNull(project);
-        options ??= new OfficeVbaWriteOptions();
+        options ??= new OfficeVbaEditOptions();
         byte[] bytes = project.Write(options).GetBytes();
         Locking.ExecuteWrite(EnsureLock(), () => {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;

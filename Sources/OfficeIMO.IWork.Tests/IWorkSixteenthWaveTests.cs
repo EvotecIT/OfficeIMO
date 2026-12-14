@@ -78,8 +78,9 @@ public sealed partial class IWorkBoundaryTests {
 
         Assert.NotNull(IWorkDrawingReader.ReadImage(source, images[0], budget, out bool firstComplete));
         Assert.True(firstComplete);
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             IWorkDrawingReader.ReadImage(source, images[1], budget, out _));
+        Assert.Equal("MaxDecodedImageBytes", exception.LimitName);
         Assert.Contains("Decoded image data", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 

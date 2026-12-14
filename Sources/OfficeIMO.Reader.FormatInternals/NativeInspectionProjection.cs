@@ -13,11 +13,11 @@ internal static class NativeInspectionProjection {
         Func<OfficeContentSafetyOptions, OfficeContentSafetyReport> inspect, string? path) {
         OfficeContentSafetyReport report;
         try { report = inspect(SafetyOptions(builder.Options)); }
-        catch (OfficeInspectionResourceLimitException limit) {
+        catch (OfficeLimitExceededException limit) when (!ReaderLimit.IsTerminal(limit)) {
             bool readerFindings = limit.Owner == "content-safety" && limit.LimitName == nameof(OfficeContentSafetyOptions.MaxFindings)
-                && limit.Maximum == builder.Options.MaxRecords;
-            throw new ReaderResourceLimitException(readerFindings ? "Inspection.MaxRecords" : limit.Owner + "." + limit.LimitName,
-                limit.Maximum, limit);
+                && limit.Limit == builder.Options.MaxRecords;
+            throw ReaderLimit.Exceeded(readerFindings ? "Inspection.MaxRecords" : limit.Owner + "." + limit.LimitName,
+                limit.Limit, limit);
         }
         AddContentSafety(builder, report, path);
     }
@@ -70,8 +70,8 @@ internal static class NativeInspectionProjection {
                 MaxPayloads = (int)Math.Min(int.MaxValue, builder.Options.MaxRecords), IncludeSha256 = false
             }, token);
             AddPayloads(builder, inventory.Payloads, path);
-        } catch (OfficeInspectionResourceLimitException limit) {
-            throw new ReaderResourceLimitException(limit.Owner + "." + limit.LimitName, limit.Maximum, limit);
+        } catch (OfficeLimitExceededException limit) when (!ReaderLimit.IsTerminal(limit)) {
+            throw ReaderLimit.Exceeded(limit.Owner + "." + limit.LimitName, limit.Limit, limit);
         }
     }
 

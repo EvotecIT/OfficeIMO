@@ -163,7 +163,7 @@
         {
           "title": "Reset saved results and the execution count",
           "description": "Clean a code cell and save a separate notebook.",
-          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb\ntry {\n    $cell = $notebook | Get-OfficeNotebookCell -Index 0\n    $cell | Clear-OfficeNotebookOutput -ExecutionCount\n    $notebook | Save-OfficeNotebook ./clean.ipynb\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb\ntry {\n    $cell = $notebook | Get-OfficeNotebookCell -Index 1\n    $cell | Clear-OfficeNotebookOutput -ExecutionCount\n    $notebook | Save-OfficeNotebook ./clean.ipynb\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
         }
       ]
     },
@@ -307,7 +307,7 @@
         {
           "title": "Export a saved table to Excel",
           "description": "Write a selected structured table from a saved notebook output.",
-          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb\ntry {\n    $cell = $notebook | Get-OfficeNotebookCell -Index 0\n    $cell | Get-OfficeNotebookOutput -Index 0 | Export-OfficeNotebook ./results.xlsx\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb\ntry {\n    $cell = $notebook | Get-OfficeNotebookCell -Index 1\n    $cell | Get-OfficeNotebookOutput -Index 1 | Export-OfficeNotebook ./results.xlsx\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
         }
       ]
     },
@@ -343,8 +343,8 @@
       "examples": [
         {
           "title": "Read one cell",
-          "description": "Select the first cell by its zero-based index.",
-          "code": "$notebook | Get-OfficeNotebookCell -Index 0"
+          "description": "Select the first cell by its position.",
+          "code": "$notebook | Get-OfficeNotebookCell -Index 1"
         },
         {
           "title": "Inspect saved outputs on code cells",
@@ -381,7 +381,7 @@
         {
           "title": "Read one saved output",
           "description": "Select the first output attached to a code cell.",
-          "code": "$cell | Get-OfficeNotebookOutput -Index 0"
+          "code": "$cell | Get-OfficeNotebookOutput -Index 1"
         },
         {
           "title": "Read all outputs on code cells",
@@ -611,8 +611,8 @@
         },
         {
           "title": "Execute selected cells in an open notebook",
-          "description": "Run zero-based indexes in notebook order with a 15-second timeout per cell.",
-          "code": "$notebook | Invoke-OfficeNotebook -CellIndex 0, 2 -TimeoutSeconds 15"
+          "description": "Run cells 1 and 3 in notebook order with a 15-second timeout per cell.",
+          "code": "$notebook | Invoke-OfficeNotebook -CellIndex 1, 3 -TimeoutSeconds 15"
         }
       ]
     },
@@ -656,12 +656,12 @@
         {
           "title": "Reorder two cells",
           "description": "Move the second cell to the first position in an open notebook.",
-          "code": "$notebook | Move-OfficeNotebookCell -Index 1 -DestinationIndex 0"
+          "code": "$notebook | Move-OfficeNotebookCell -Index 2 -DestinationIndex 1"
         },
         {
           "title": "Save a reordered notebook",
           "description": "Save the new order to a separate file.",
-          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb\ntry {\n    $notebook | Move-OfficeNotebookCell -Index 1 -DestinationIndex 0\n    $notebook | Save-OfficeNotebook ./reordered.ipynb\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb\ntry {\n    $notebook | Move-OfficeNotebookCell -Index 2 -DestinationIndex 1\n    $notebook | Save-OfficeNotebook ./reordered.ipynb\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
         }
       ]
     },
@@ -841,12 +841,12 @@
         {
           "title": "Preview removing a cell",
           "description": "Check which cell would be removed.",
-          "code": "$notebook | Remove-OfficeNotebookCell -Index 0 -WhatIf"
+          "code": "$notebook | Remove-OfficeNotebookCell -Index 1 -WhatIf"
         },
         {
           "title": "Save a reviewed copy",
           "description": "Remove an introductory cell and save the remaining cells in a new file.",
-          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb\ntry {\n    $notebook | Remove-OfficeNotebookCell -Index 0 -Confirm:$false\n    $notebook | Save-OfficeNotebook ./reviewed.ipynb\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb\ntry {\n    $notebook | Remove-OfficeNotebookCell -Index 1 -Confirm:$false\n    $notebook | Save-OfficeNotebook ./reviewed.ipynb\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
         }
       ]
     },
@@ -891,6 +891,11 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
               "mandatory": false
             }
           ]

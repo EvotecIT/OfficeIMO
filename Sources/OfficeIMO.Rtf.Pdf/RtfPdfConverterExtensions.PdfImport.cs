@@ -7,10 +7,11 @@ namespace OfficeIMO.Rtf.Pdf;
 public static partial class RtfPdfConverterExtensions {
     /// <summary>Reconstructs editable RTF from the supported PDF semantics.</summary>
     public static RtfDocument ToRtf(this PdfCore.PdfDocument document, PdfRtfExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToRtf(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToRtf(options, out report, cancellationToken));
 
     /// <summary>Reconstructs RTF and retains completed semantic reconstruction diagnostics.</summary>
-    public static RtfDocument ToRtf(this PdfCore.PdfDocument document, PdfRtfExportOptions? options,
+    internal static RtfDocument ToRtf(this PdfCore.PdfDocument document, PdfRtfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(document);
@@ -29,7 +30,7 @@ public static partial class RtfPdfConverterExtensions {
         string fullPath = Path.GetFullPath(path);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(options));
         using RtfDocument value = document.ToRtf(effective, out OfficeConversionReport report, cancellationToken);
-        byte[] bytes = SerializeRtf(value, effective, cancellationToken);
+        byte[] bytes = SerializeRtf(value, effective, ref report, cancellationToken);
         OfficeConversionFailures.Run(report, () => OfficeFileCommit.WriteAllBytes(fullPath, bytes, conflict));
         return OfficeConversionOutput.WithPath(report, fullPath);
     }
@@ -40,8 +41,8 @@ public static partial class RtfPdfConverterExtensions {
         ArgumentNullException.ThrowIfNull(stream);
         PdfRtfExportOptions effective = PdfRtfExportOptions.CreateEffective(options);
         using RtfDocument value = document.ToRtf(effective, out OfficeConversionReport report, cancellationToken);
-        byte[] bytes = SerializeRtf(value, effective, cancellationToken);
-        OfficeConversionFailures.Run(report, () => OfficeStreamWriter.WriteAllBytes(stream, bytes));
+        byte[] bytes = SerializeRtf(value, effective, ref report, cancellationToken);
+        OfficeConversionFailures.Run(report, () => OfficeStreamWriter.WriteAllBytes(stream, bytes, cancellationToken));
         return report;
     }
 
@@ -52,7 +53,7 @@ public static partial class RtfPdfConverterExtensions {
         string fullPath = Path.GetFullPath(path);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(options));
         using RtfDocument value = document.ToRtf(effective, out OfficeConversionReport report, cancellationToken);
-        byte[] bytes = SerializeRtf(value, effective, cancellationToken);
+        byte[] bytes = SerializeRtf(value, effective, ref report, cancellationToken);
         await OfficeConversionFailures.RunAsync(report,
             () => OfficeFileCommit.WriteAllBytesAsync(fullPath, bytes, conflict, cancellationToken)).ConfigureAwait(false);
         return OfficeConversionOutput.WithPath(report, fullPath);
@@ -64,7 +65,7 @@ public static partial class RtfPdfConverterExtensions {
         ArgumentNullException.ThrowIfNull(stream);
         PdfRtfExportOptions effective = PdfRtfExportOptions.CreateEffective(options);
         using RtfDocument value = document.ToRtf(effective, out OfficeConversionReport report, cancellationToken);
-        byte[] bytes = SerializeRtf(value, effective, cancellationToken);
+        byte[] bytes = SerializeRtf(value, effective, ref report, cancellationToken);
         await OfficeConversionFailures.RunAsync(report,
             () => OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken)).ConfigureAwait(false);
         return report;
@@ -72,10 +73,11 @@ public static partial class RtfPdfConverterExtensions {
 
     /// <summary>Reconstructs editable RTF from the supported PDF semantics.</summary>
     public static RtfDocument ToRtf(this PdfCore.PdfDocumentReadResult document, PdfRtfExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToRtf(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToRtf(options, out report, cancellationToken));
 
     /// <summary>Reconstructs RTF and retains completed semantic reconstruction diagnostics.</summary>
-    public static RtfDocument ToRtf(this PdfCore.PdfDocumentReadResult document, PdfRtfExportOptions? options,
+    internal static RtfDocument ToRtf(this PdfCore.PdfDocumentReadResult document, PdfRtfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(document);
@@ -98,7 +100,7 @@ public static partial class RtfPdfConverterExtensions {
         string fullPath = Path.GetFullPath(path);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(options));
         using RtfDocument value = document.ToRtf(effective, out OfficeConversionReport report, cancellationToken);
-        byte[] bytes = SerializeRtf(value, effective, cancellationToken);
+        byte[] bytes = SerializeRtf(value, effective, ref report, cancellationToken);
         OfficeConversionFailures.Run(report, () => OfficeFileCommit.WriteAllBytes(fullPath, bytes, conflict));
         return OfficeConversionOutput.WithPath(report, fullPath);
     }
@@ -109,8 +111,8 @@ public static partial class RtfPdfConverterExtensions {
         ArgumentNullException.ThrowIfNull(stream);
         PdfRtfExportOptions effective = PdfRtfExportOptions.CreateEffective(options);
         using RtfDocument value = document.ToRtf(effective, out OfficeConversionReport report, cancellationToken);
-        byte[] bytes = SerializeRtf(value, effective, cancellationToken);
-        OfficeConversionFailures.Run(report, () => OfficeStreamWriter.WriteAllBytes(stream, bytes));
+        byte[] bytes = SerializeRtf(value, effective, ref report, cancellationToken);
+        OfficeConversionFailures.Run(report, () => OfficeStreamWriter.WriteAllBytes(stream, bytes, cancellationToken));
         return report;
     }
 
@@ -121,7 +123,7 @@ public static partial class RtfPdfConverterExtensions {
         string fullPath = Path.GetFullPath(path);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(options));
         using RtfDocument value = document.ToRtf(effective, out OfficeConversionReport report, cancellationToken);
-        byte[] bytes = SerializeRtf(value, effective, cancellationToken);
+        byte[] bytes = SerializeRtf(value, effective, ref report, cancellationToken);
         await OfficeConversionFailures.RunAsync(report,
             () => OfficeFileCommit.WriteAllBytesAsync(fullPath, bytes, conflict, cancellationToken)).ConfigureAwait(false);
         return OfficeConversionOutput.WithPath(report, fullPath);
@@ -133,20 +135,15 @@ public static partial class RtfPdfConverterExtensions {
         ArgumentNullException.ThrowIfNull(stream);
         PdfRtfExportOptions effective = PdfRtfExportOptions.CreateEffective(options);
         using RtfDocument value = document.ToRtf(effective, out OfficeConversionReport report, cancellationToken);
-        byte[] bytes = SerializeRtf(value, effective, cancellationToken);
+        byte[] bytes = SerializeRtf(value, effective, ref report, cancellationToken);
         await OfficeConversionFailures.RunAsync(report,
             () => OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken)).ConfigureAwait(false);
         return report;
     }
 
     // The written RTF is the call's output, so MaxOutputBytes bounds it.
-    private static byte[] SerializeRtf(RtfDocument value, PdfRtfExportOptions options, CancellationToken cancellationToken) {
+    private static byte[] SerializeRtf(RtfDocument value, PdfRtfExportOptions options, ref OfficeConversionReport report, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = value.ToBytes(null, null, cancellationToken);
-        if (bytes.LongLength > options.MaxOutputBytes) {
-            throw new InvalidDataException("The RTF output is " + bytes.LongLength.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                + " bytes, more than MaxOutputBytes (" + options.MaxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
-        }
-        return bytes;
+        return OfficeConversionOutput.Encode<RtfSaveOptions>(ref report, options, save => value.ToBytes(save, cancellationToken));
     }
 }

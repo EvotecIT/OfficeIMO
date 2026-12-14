@@ -1,8 +1,8 @@
 using OfficeIMO.TestSupport.OpenXml;
+using OfficeIMO.Word.Legacy;
 using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word;
 using OfficeIMO.Word.LegacyDoc;
-using OfficeIMO.Word.LegacyDoc.Diagnostics;
 using OfficeIMO.Word.LegacyDoc.Model;
 using OfficeIMO.Core.Internal;
 using System.Text;
@@ -223,7 +223,7 @@ namespace OfficeIMO.Tests {
 
             result.EnsureNoImportErrors();
             Assert.True(result.HasDocument);
-            Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == LegacyDocUnsupportedFeatureKind.MergedTableCell);
+            Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.MergedTableCell);
             WordTable table = Assert.Single(result.Document.Tables);
             WordTableRow row = Assert.Single(table.Rows);
             Assert.Equal(2, row.Cells.Count);
@@ -239,7 +239,7 @@ namespace OfficeIMO.Tests {
 
             result.EnsureNoImportErrors();
             Assert.True(result.HasDocument);
-            Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == LegacyDocUnsupportedFeatureKind.MergedTableCell);
+            Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.MergedTableCell);
             WordTable table = Assert.Single(result.Document.Tables);
             Assert.Equal(2, table.Rows.Count);
             Assert.Equal(WordCellMerge.Restart, table.Rows[0].Cells[0].VerticalMerge);
@@ -365,11 +365,11 @@ namespace OfficeIMO.Tests {
 
             result.EnsureNoImportErrors();
             Assert.True(result.HasDocument);
-            LegacyDocUnsupportedFeature feature = Assert.Single(result.UnsupportedFeatures);
-            Assert.Equal(LegacyDocUnsupportedFeatureKind.MergedTableCell, feature.Kind);
+            DocUnsupportedFeature feature = Assert.Single(result.UnsupportedFeatures);
+            Assert.Equal(DocUnsupportedFeatureKind.MergedTableCell, feature.Kind);
             Assert.Equal("doc-merged-table-cells-present", feature.Code);
             Assert.Equal("PAPX:sprmTDefTable", feature.DetailCode);
-            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[LegacyDocUnsupportedFeatureKind.MergedTableCell]);
+            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[DocUnsupportedFeatureKind.MergedTableCell]);
             Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByCode["doc-merged-table-cells-present"]);
             Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByDetail["MergedTableCell|doc-merged-table-cells-present|PAPX:sprmTDefTable"]);
             Assert.Contains(result.Document.LegacyDocUnsupportedFeatures, item => item.Code == "doc-merged-table-cells-present");
@@ -395,8 +395,8 @@ namespace OfficeIMO.Tests {
 
             result.EnsureNoImportErrors();
             Assert.True(result.HasDocument);
-            Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == LegacyDocUnsupportedFeatureKind.NestedTable);
-            Assert.False(result.ImportReport.UnsupportedFeaturesByKind.ContainsKey(LegacyDocUnsupportedFeatureKind.NestedTable));
+            Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.NestedTable);
+            Assert.False(result.ImportReport.UnsupportedFeaturesByKind.ContainsKey(DocUnsupportedFeatureKind.NestedTable));
 
             Assert.Equal(2, result.Document.TablesIncludingNestedTables.Count);
             WordTable outerTable = Assert.Single(result.Document.Tables);
@@ -439,13 +439,13 @@ namespace OfficeIMO.Tests {
 
             result.EnsureNoImportErrors();
             Assert.True(result.HasDocument);
-            LegacyDocUnsupportedFeature feature = Assert.Single(result.UnsupportedFeatures);
-            Assert.Equal(LegacyDocUnsupportedFeatureKind.NestedTable, feature.Kind);
+            DocUnsupportedFeature feature = Assert.Single(result.UnsupportedFeatures);
+            Assert.Equal(DocUnsupportedFeatureKind.NestedTable, feature.Kind);
             Assert.Equal("doc-nested-tables-present", feature.Code);
             Assert.Equal("PAPX:sprmPItap", feature.DetailCode);
             Assert.Contains("maximum table depth 3", feature.Description, StringComparison.Ordinal);
             Assert.Contains("inner table", feature.Description, StringComparison.Ordinal);
-            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[LegacyDocUnsupportedFeatureKind.NestedTable]);
+            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[DocUnsupportedFeatureKind.NestedTable]);
             Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByCode["doc-nested-tables-present"]);
             Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByDetail["NestedTable|doc-nested-tables-present|PAPX:sprmPItap"]);
             Assert.Contains(result.Document.LegacyDocUnsupportedFeatures, item => item.Code == "doc-nested-tables-present");
@@ -1438,9 +1438,9 @@ namespace OfficeIMO.Tests {
 
             Assert.False(result.HasDocument);
             Assert.True(result.HasImportErrors);
-            LegacyDocImportDiagnostic diagnostic = Assert.Single(result.NativeDiagnostics);
+            DocImportDiagnostic diagnostic = Assert.Single(result.NativeDiagnostics);
             Assert.Equal("doc-worddocument-missing", diagnostic.Code);
-            Assert.Equal(LegacyDocDiagnosticSeverity.Error, diagnostic.Severity);
+            Assert.Equal(DocDiagnosticSeverity.Error, diagnostic.Severity);
         }
 
         [Fact]
@@ -1451,9 +1451,9 @@ namespace OfficeIMO.Tests {
 
             Assert.False(result.HasDocument);
             Assert.True(result.HasImportErrors);
-            LegacyDocImportDiagnostic diagnostic = Assert.Single(result.NativeDiagnostics);
+            DocImportDiagnostic diagnostic = Assert.Single(result.NativeDiagnostics);
             Assert.Equal("doc-fib-invalid", diagnostic.Code);
-            Assert.Equal(LegacyDocDiagnosticSeverity.Error, diagnostic.Severity);
+            Assert.Equal(DocDiagnosticSeverity.Error, diagnostic.Severity);
             Assert.Contains("Unsupported Word FIB version 0x0065", diagnostic.Message);
             Assert.Equal(1, result.ImportReport.ErrorCount);
             Assert.Equal(1, result.ImportReport.DiagnosticsByCode["doc-fib-invalid"]);
@@ -1471,8 +1471,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(0, result.ImportReport.UnsupportedFeatureCount);
             Assert.Equal(2, result.CompoundFeatures.Count);
             Assert.Equal(2, result.ImportReport.CompoundFeatureCount);
-            Assert.Equal(1, result.ImportReport.CompoundFeaturesByKind[LegacyDocCompoundFeatureKind.VbaProject]);
-            Assert.Equal(1, result.ImportReport.CompoundFeaturesByKind[LegacyDocCompoundFeatureKind.OleObject]);
+            Assert.Equal(1, result.ImportReport.CompoundFeaturesByKind[DocCompoundFeatureKind.VbaProject]);
+            Assert.Equal(1, result.ImportReport.CompoundFeaturesByKind[DocCompoundFeatureKind.OleObject]);
             Assert.Equal(1, result.ImportReport.CompoundFeaturesByCode["doc-macros-present"]);
             Assert.Equal(1, result.ImportReport.CompoundFeaturesByCode["doc-ole-objects-present"]);
             Assert.Equal(1, result.ImportReport.CompoundFeaturesByDetail["VbaProject|doc-macros-present|Compound:VbaProjectStorage"]);
@@ -1514,9 +1514,9 @@ namespace OfficeIMO.Tests {
             Assert.Empty(result.UnsupportedFeatures);
             Assert.Equal(3, result.CompoundFeatures.Count);
             Assert.Equal(3, result.ImportReport.CompoundFeatureCount);
-            Assert.Equal(1, result.ImportReport.CompoundFeaturesByKind[LegacyDocCompoundFeatureKind.OleObject]);
-            Assert.Equal(1, result.ImportReport.CompoundFeaturesByKind[LegacyDocCompoundFeatureKind.ActiveXControl]);
-            Assert.Equal(1, result.ImportReport.CompoundFeaturesByKind[LegacyDocCompoundFeatureKind.EmbeddedPackage]);
+            Assert.Equal(1, result.ImportReport.CompoundFeaturesByKind[DocCompoundFeatureKind.OleObject]);
+            Assert.Equal(1, result.ImportReport.CompoundFeaturesByKind[DocCompoundFeatureKind.ActiveXControl]);
+            Assert.Equal(1, result.ImportReport.CompoundFeaturesByKind[DocCompoundFeatureKind.EmbeddedPackage]);
             Assert.Equal(1, result.ImportReport.CompoundFeaturesByCode["doc-ole-objects-present"]);
             Assert.Equal(1, result.ImportReport.CompoundFeaturesByCode["doc-activex-controls-present"]);
             Assert.Equal(1, result.ImportReport.CompoundFeaturesByCode["doc-embedded-packages-present"]);
@@ -1544,17 +1544,17 @@ namespace OfficeIMO.Tests {
             result.EnsureNoImportErrors();
             Assert.True(result.HasDocument);
             Assert.Empty(result.UnsupportedFeatures);
-            LegacyDocCompoundFeature feature = Assert.Single(result.CompoundFeatures);
-            Assert.Equal(LegacyDocCompoundFeatureKind.BinaryData, feature.Kind);
+            DocCompoundFeature feature = Assert.Single(result.CompoundFeatures);
+            Assert.Equal(DocCompoundFeatureKind.BinaryData, feature.Kind);
             Assert.Equal("doc-binary-data-stream-present", feature.Code);
             Assert.Equal("Compound:BinaryDataStream", feature.DetailCode);
             Assert.Equal("Data", feature.EntryPath);
-            Assert.Equal(1, result.ImportReport.CompoundFeaturesByKind[LegacyDocCompoundFeatureKind.BinaryData]);
+            Assert.Equal(1, result.ImportReport.CompoundFeaturesByKind[DocCompoundFeatureKind.BinaryData]);
             Assert.Equal(1, result.ImportReport.CompoundFeaturesByCode["doc-binary-data-stream-present"]);
             Assert.Equal(1, result.ImportReport.CompoundFeaturesByDetail["BinaryData|doc-binary-data-stream-present|Compound:BinaryDataStream"]);
             Assert.Empty(result.Document.LegacyDocUnsupportedFeatures);
-            LegacyDocCompoundFeature documentFeature = Assert.Single(result.Document.LegacyDocCompoundFeatures);
-            Assert.Equal(LegacyDocCompoundFeatureKind.BinaryData, documentFeature.Kind);
+            DocCompoundFeature documentFeature = Assert.Single(result.Document.LegacyDocCompoundFeatures);
+            Assert.Equal(DocCompoundFeatureKind.BinaryData, documentFeature.Kind);
 
             string markdown = result.ImportReport.ToMarkdown();
             Assert.Contains("| Preserved compound features | 1 |", markdown);
@@ -1572,18 +1572,18 @@ namespace OfficeIMO.Tests {
 
             result.EnsureNoImportErrors();
             Assert.True(result.HasDocument);
-            LegacyDocUnsupportedFeature unsupportedFeature = Assert.Single(result.UnsupportedFeatures);
-            Assert.Equal(LegacyDocUnsupportedFeatureKind.FastSave, unsupportedFeature.Kind);
-            LegacyDocPreservedFeature preservedFeature = Assert.Single(result.PreservedFeatures);
-            Assert.Equal(LegacyDocPreservedFeatureKind.Picture, preservedFeature.Kind);
-            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[LegacyDocUnsupportedFeatureKind.FastSave]);
+            DocUnsupportedFeature unsupportedFeature = Assert.Single(result.UnsupportedFeatures);
+            Assert.Equal(DocUnsupportedFeatureKind.FastSave, unsupportedFeature.Kind);
+            DocPreservedFeature preservedFeature = Assert.Single(result.PreservedFeatures);
+            Assert.Equal(DocPreservedFeatureKind.Picture, preservedFeature.Kind);
+            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[DocUnsupportedFeatureKind.FastSave]);
             Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByCode["doc-fast-save-present"]);
             Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByDetail["FastSave|doc-fast-save-present|Fib:FComplex"]);
-            Assert.Equal(1, result.ImportReport.PreservedFeaturesByKind[LegacyDocPreservedFeatureKind.Picture]);
+            Assert.Equal(1, result.ImportReport.PreservedFeaturesByKind[DocPreservedFeatureKind.Picture]);
             Assert.Equal(1, result.ImportReport.PreservedFeaturesByCode["doc-pictures-present"]);
             Assert.Equal(1, result.ImportReport.PreservedFeaturesByDetail["Picture|doc-pictures-present|Fib:FHasPic"]);
             Assert.Single(result.Document.LegacyDocUnsupportedFeatures);
-            Assert.Contains(result.Document.LegacyDocPreservedFeatures, feature => feature.Kind == LegacyDocPreservedFeatureKind.Picture);
+            Assert.Contains(result.Document.LegacyDocPreservedFeatures, feature => feature.Kind == DocPreservedFeatureKind.Picture);
 
             string markdown = result.ImportReport.ToMarkdown();
             Assert.Contains("| Preserved features | 1 |", markdown);
@@ -1603,10 +1603,10 @@ namespace OfficeIMO.Tests {
             Assert.Empty(result.UnsupportedFeatures);
             Assert.Empty(result.ImportReport.UnsupportedFeatures);
             Assert.Equal(0, result.ImportReport.UnsupportedFeatureCount);
-            Assert.False(result.ImportReport.UnsupportedFeaturesByKind.ContainsKey(LegacyDocUnsupportedFeatureKind.FastSave));
-            LegacyDocImportDiagnostic diagnostic = Assert.Single(result.NativeDiagnostics);
+            Assert.False(result.ImportReport.UnsupportedFeaturesByKind.ContainsKey(DocUnsupportedFeatureKind.FastSave));
+            DocImportDiagnostic diagnostic = Assert.Single(result.NativeDiagnostics);
             Assert.Equal("doc-quick-save-history-present", diagnostic.Code);
-            Assert.Equal(LegacyDocDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal(DocDiagnosticSeverity.Warning, diagnostic.Severity);
             Assert.Contains("3 quick-save revision", diagnostic.Message);
             Assert.Equal(1, result.ImportReport.DiagnosticsByCode["doc-quick-save-history-present"]);
 
@@ -1630,7 +1630,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(result.PreservedFeatures);
             Assert.Empty(result.Document.LegacyDocUnsupportedFeatures);
             Assert.Empty(result.Document.LegacyDocPreservedFeatures);
-            Assert.False(result.ImportReport.PreservedFeaturesByKind.ContainsKey(LegacyDocPreservedFeatureKind.RevisionTracking));
+            Assert.False(result.ImportReport.PreservedFeaturesByKind.ContainsKey(DocPreservedFeatureKind.RevisionTracking));
 
             using WordDocument reloaded = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
             Assert.True(reloaded.Settings.TrackRevisions);
@@ -1686,11 +1686,11 @@ namespace OfficeIMO.Tests {
             Assert.True(result.HasDocument);
             Assert.Equal("Body story", Assert.Single(result.Document.Paragraphs).Text);
             Assert.Equal(6, result.UnsupportedFeatures.Count);
-            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[LegacyDocUnsupportedFeatureKind.HeaderFooter]);
-            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[LegacyDocUnsupportedFeatureKind.Footnote]);
-            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[LegacyDocUnsupportedFeatureKind.Endnote]);
-            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[LegacyDocUnsupportedFeatureKind.Comment]);
-            Assert.Equal(2, result.ImportReport.UnsupportedFeaturesByKind[LegacyDocUnsupportedFeatureKind.TextBox]);
+            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[DocUnsupportedFeatureKind.HeaderFooter]);
+            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[DocUnsupportedFeatureKind.Footnote]);
+            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[DocUnsupportedFeatureKind.Endnote]);
+            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[DocUnsupportedFeatureKind.Comment]);
+            Assert.Equal(2, result.ImportReport.UnsupportedFeaturesByKind[DocUnsupportedFeatureKind.TextBox]);
             Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByCode["doc-header-footer-stories-present"]);
             Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByCode["doc-footnote-stories-present"]);
             Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByCode["doc-endnote-stories-present"]);
@@ -1717,16 +1717,16 @@ namespace OfficeIMO.Tests {
             result.EnsureNoImportErrors();
             Assert.True(result.HasDocument);
             Assert.Equal("Body story", Assert.Single(result.Document.Paragraphs).Text);
-            Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == LegacyDocUnsupportedFeatureKind.Bookmark);
-            LegacyDocPreservedFeature feature = Assert.Single(result.PreservedFeatures);
-            Assert.Equal(LegacyDocPreservedFeatureKind.Bookmark, feature.Kind);
+            Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.Bookmark);
+            DocPreservedFeature feature = Assert.Single(result.PreservedFeatures);
+            Assert.Equal(DocPreservedFeatureKind.Bookmark, feature.Kind);
             Assert.Equal("doc-bookmark-range-present", feature.Code);
             Assert.Equal("Fib:PlcfBkf", feature.DetailCode);
             Assert.Contains("UnprojectedStoryBookmark", feature.Description);
-            Assert.Equal(1, result.ImportReport.PreservedFeaturesByKind[LegacyDocPreservedFeatureKind.Bookmark]);
+            Assert.Equal(1, result.ImportReport.PreservedFeaturesByKind[DocPreservedFeatureKind.Bookmark]);
             Assert.Equal(1, result.ImportReport.PreservedFeaturesByCode["doc-bookmark-range-present"]);
             Assert.Equal(1, result.ImportReport.PreservedFeaturesByDetail["Bookmark|doc-bookmark-range-present|Fib:PlcfBkf"]);
-            Assert.Contains(result.Document.LegacyDocPreservedFeatures, item => item.Kind == LegacyDocPreservedFeatureKind.Bookmark);
+            Assert.Contains(result.Document.LegacyDocPreservedFeatures, item => item.Kind == DocPreservedFeatureKind.Bookmark);
 
             string markdown = result.ImportReport.ToMarkdown();
             Assert.Contains("| Preserved features | 1 |", markdown);
@@ -1746,7 +1746,7 @@ namespace OfficeIMO.Tests {
             result.EnsureNoImportErrors();
             Assert.True(result.HasDocument);
             Assert.Equal("Body story", Assert.Single(result.Document.Paragraphs, paragraph => paragraph.Text == "Body story").Text);
-            LegacyDocUnsupportedFeature feature = Assert.Single(result.UnsupportedFeatures, item => item.Kind == LegacyDocUnsupportedFeatureKind.TextBox);
+            DocUnsupportedFeature feature = Assert.Single(result.UnsupportedFeatures, item => item.Kind == DocUnsupportedFeatureKind.TextBox);
             Assert.Equal("doc-header-textbox-stories-present", feature.Code);
             Assert.False(result.ImportReport.UnsupportedFeaturesByCode.ContainsKey("doc-textbox-stories-present"));
             Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByCode["doc-header-textbox-stories-present"]);
@@ -1784,8 +1784,8 @@ namespace OfficeIMO.Tests {
 
                 result.EnsureNoImportErrors();
                 Assert.True(result.HasDocument);
-                Assert.DoesNotContain(result.PreservedFeatures, feature => feature.Kind == LegacyDocPreservedFeatureKind.Bookmark);
-                Assert.DoesNotContain(result.ImportReport.PreservedFeaturesByKind, entry => entry.Key == LegacyDocPreservedFeatureKind.Bookmark);
+                Assert.DoesNotContain(result.PreservedFeatures, feature => feature.Kind == DocPreservedFeatureKind.Bookmark);
+                Assert.DoesNotContain(result.ImportReport.PreservedFeaturesByKind, entry => entry.Key == DocPreservedFeatureKind.Bookmark);
 
                 result.Document.Save(docxPath);
                 using WordprocessingDocument package = WordprocessingDocument.Open(docxPath, false);
@@ -1809,7 +1809,7 @@ namespace OfficeIMO.Tests {
 
                 result.EnsureNoImportErrors();
                 Assert.True(result.HasDocument);
-                Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == LegacyDocUnsupportedFeatureKind.TextBox);
+                Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.TextBox);
 
                 Assert.Single(result.Document.TextBoxes);
 
@@ -1831,7 +1831,7 @@ namespace OfficeIMO.Tests {
                 result.EnsureNoImportErrors();
                 Assert.True(result.HasDocument);
                 Assert.Equal("Body with comment", result.Document.Sections[0].Paragraphs[0].Text);
-                Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == LegacyDocUnsupportedFeatureKind.Comment);
+                Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.Comment);
 
                 WordComment comment = Assert.Single(result.Document.Comments);
                 Assert.Equal("Projected comment", comment.Text);
@@ -1861,7 +1861,7 @@ namespace OfficeIMO.Tests {
                 result.EnsureNoImportErrors();
                 Assert.True(result.HasDocument);
                 Assert.Contains(result.Document.Sections[0].Paragraphs, paragraph => paragraph.Text == "Body with leading comment");
-                Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == LegacyDocUnsupportedFeatureKind.Comment);
+                Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.Comment);
 
                 WordComment comment = Assert.Single(result.Document.Comments);
                 Assert.Equal("Leading comment", comment.Text);
@@ -1887,7 +1887,7 @@ namespace OfficeIMO.Tests {
                 result.EnsureNoImportErrors();
                 Assert.True(result.HasDocument);
                 Assert.Equal("Body with formatted comment", result.Document.Sections[0].Paragraphs[0].Text);
-                Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == LegacyDocUnsupportedFeatureKind.Comment);
+                Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.Comment);
 
                 WordComment comment = Assert.Single(result.Document.Comments);
                 Assert.Equal("plain bold italic", comment.Text);
@@ -1914,7 +1914,7 @@ namespace OfficeIMO.Tests {
                 result.EnsureNoImportErrors();
                 Assert.True(result.HasDocument);
                 Assert.Equal("Body with note", result.Document.Sections[0].Paragraphs[0].Text);
-                Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == LegacyDocUnsupportedFeatureKind.Footnote);
+                Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.Footnote);
 
                 WordFootNote footnote = Assert.Single(result.Document.FootNotes);
                 Assert.Equal("Projected footnote", footnote.Paragraphs![1].Text);
@@ -2018,7 +2018,7 @@ namespace OfficeIMO.Tests {
                 result.EnsureNoImportErrors();
                 Assert.True(result.HasDocument);
                 Assert.Equal("Body with endnote", result.Document.Sections[0].Paragraphs[0].Text);
-                Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == LegacyDocUnsupportedFeatureKind.Endnote);
+                Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.Endnote);
 
                 WordEndNote endnote = Assert.Single(result.Document.EndNotes);
                 Assert.Equal("Projected endnote", endnote.Paragraphs![1].Text);
@@ -2495,8 +2495,8 @@ namespace OfficeIMO.Tests {
             Assert.True(result.HasDocument);
             Assert.Equal("Body story", Assert.Single(result.Document.Paragraphs).Text);
             Assert.DoesNotContain(result.Document.Paragraphs, paragraph => paragraph.Text.Contains("Header leak", StringComparison.Ordinal));
-            LegacyDocUnsupportedFeature feature = Assert.Single(result.UnsupportedFeatures);
-            Assert.Equal(LegacyDocUnsupportedFeatureKind.HeaderFooter, feature.Kind);
+            DocUnsupportedFeature feature = Assert.Single(result.UnsupportedFeatures);
+            Assert.Equal(DocUnsupportedFeatureKind.HeaderFooter, feature.Kind);
             Assert.Equal("doc-header-footer-stories-present", feature.Code);
             Assert.Equal("Fib:CcpHdd", feature.DetailCode);
         }
@@ -2513,7 +2513,7 @@ namespace OfficeIMO.Tests {
             result.EnsureNoImportErrors();
             Assert.True(result.HasDocument);
             Assert.Equal("Body story", Assert.Single(result.Document.Paragraphs).Text);
-            Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == LegacyDocUnsupportedFeatureKind.HeaderFooter);
+            Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.HeaderFooter);
 
             WordSection section = Assert.Single(result.Document.Sections);
             Assert.NotNull(section.PageSetup.GetHeader(WordHeaderFooterType.Default));
@@ -2533,19 +2533,19 @@ namespace OfficeIMO.Tests {
                 using LegacyDocLoadResult result = WordDocument.LoadLegacyDocWithReport(new MemoryStream(docBytes));
 
                 result.EnsureNoImportErrors();
-                LegacyDocUnsupportedFeature feature = Assert.Single(result.UnsupportedFeatures);
-                Assert.Equal(LegacyDocUnsupportedFeatureKind.Section, feature.Kind);
+                DocUnsupportedFeature feature = Assert.Single(result.UnsupportedFeatures);
+                Assert.Equal(DocUnsupportedFeatureKind.Section, feature.Kind);
                 Assert.Equal("doc-multiple-sections-present", feature.Code);
                 Assert.Equal("Fib:PlcfSed", feature.DetailCode);
-                Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[LegacyDocUnsupportedFeatureKind.Section]);
+                Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[DocUnsupportedFeatureKind.Section]);
                 Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByCode["doc-multiple-sections-present"]);
                 Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByDetail["Section|doc-multiple-sections-present|Fib:PlcfSed"]);
                 Assert.Contains("| Section | doc-multiple-sections-present | Fib:PlcfSed |  |", result.ImportReport.ToMarkdown());
 
                 using WordDocument document = WordDocument.Load(new MemoryStream(docBytes));
 
-                Assert.Contains(document.LegacyDocUnsupportedFeatures, item => item.Kind == LegacyDocUnsupportedFeatureKind.Section);
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                Assert.Contains(document.LegacyDocUnsupportedFeatures, item => item.Kind == DocUnsupportedFeatureKind.Section);
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
                 Assert.Contains("doc-multiple-sections-present", exception.Message);
                 Assert.False(File.Exists(docPath));
             } finally {
@@ -2562,8 +2562,8 @@ namespace OfficeIMO.Tests {
                 using LegacyDocLoadResult result = WordDocument.LoadLegacyDocWithReport(new MemoryStream(docBytes));
 
                 result.EnsureNoImportErrors();
-                LegacyDocUnsupportedFeature feature = Assert.Single(result.UnsupportedFeatures);
-                Assert.Equal(LegacyDocUnsupportedFeatureKind.Section, feature.Kind);
+                DocUnsupportedFeature feature = Assert.Single(result.UnsupportedFeatures);
+                Assert.Equal(DocUnsupportedFeatureKind.Section, feature.Kind);
                 Assert.Equal("doc-multiple-sections-present", feature.Code);
                 Assert.Equal("Fib:PlcfSed", feature.DetailCode);
                 Assert.Contains("does not align with a supported body-block boundary", feature.Description);
@@ -2578,7 +2578,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("A1 second", row.Cells[0].Paragraphs[1].Text);
                 Assert.Equal("B1", row.Cells[1].Paragraphs[0].Text);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => result.Document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => result.Document.Save(docPath));
                 Assert.Contains("doc-multiple-sections-present", exception.Message);
                 Assert.False(File.Exists(docPath));
             } finally {
@@ -2905,8 +2905,8 @@ namespace OfficeIMO.Tests {
             Assert.True(document.SourceFormat == WordFileFormat.Doc);
             Assert.Empty(document.LegacyDocUnsupportedFeatures);
             Assert.Equal(2, document.LegacyDocCompoundFeatures.Count);
-            Assert.Contains(document.LegacyDocCompoundFeatures, feature => feature.Kind == LegacyDocCompoundFeatureKind.VbaProject);
-            Assert.Contains(document.LegacyDocCompoundFeatures, feature => feature.Kind == LegacyDocCompoundFeatureKind.OleObject);
+            Assert.Contains(document.LegacyDocCompoundFeatures, feature => feature.Kind == DocCompoundFeatureKind.VbaProject);
+            Assert.Contains(document.LegacyDocCompoundFeatures, feature => feature.Kind == DocCompoundFeatureKind.OleObject);
 
             WordFeatureReport report = document.InspectFeatures();
             WordFeatureFinding finding = Assert.Single(report.PreservedFeatures, feature => feature.Name == "Legacy DOC compound storage");
@@ -2928,12 +2928,12 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(document.LegacyDocUnsupportedFeatures);
                 Assert.Equal(2, document.LegacyDocCompoundFeatures.Count);
-                Assert.Contains(document.LegacyDocCompoundFeatures, feature => feature.Kind == LegacyDocCompoundFeatureKind.VbaProject);
-                Assert.Contains(document.LegacyDocCompoundFeatures, feature => feature.Kind == LegacyDocCompoundFeatureKind.OleObject);
+                Assert.Contains(document.LegacyDocCompoundFeatures, feature => feature.Kind == DocCompoundFeatureKind.VbaProject);
+                Assert.Contains(document.LegacyDocCompoundFeatures, feature => feature.Kind == DocCompoundFeatureKind.OleObject);
                 Assert.DoesNotContain(document.LegacyDocImportDiagnostics, diagnostic => diagnostic.Code == "doc-macros-present");
                 Assert.DoesNotContain(document.LegacyDocImportDiagnostics, diagnostic => diagnostic.Code == "doc-ole-objects-present");
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("native doc saving is blocked", exception.Message.ToLowerInvariant());
                 Assert.Contains("LegacyDocCompoundFeatures", exception.Message);
@@ -3673,7 +3673,7 @@ namespace OfficeIMO.Tests {
                 paragraph.AddHyperLink("site", new Uri("https://officeimo.net/docs"), addStyle: true);
                 WordNodeXml.Edit<Hyperlink>(document, paragraph.Hyperlink!.ElementNode, h => h.AppendChild(new Run(new FootnoteReference { Id = 1 })));
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("footnote and endnote references", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -3694,7 +3694,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(document.HasMacros);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("macro", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -7310,7 +7310,7 @@ namespace OfficeIMO.Tests {
                 WordPartXml.EditStyles(document, styles => styles.Append(style));
                 document.AddParagraph("Unsupported custom style").StyleId(styleId);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("unsupported paragraph property", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -7737,7 +7737,7 @@ namespace OfficeIMO.Tests {
                     document.AddParagraph("Unsupported built-in style").Style(WordParagraphStyles.Heading1);
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("unsupported paragraph property", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -7894,7 +7894,7 @@ namespace OfficeIMO.Tests {
                 WordPartXml.EditStyles(document, styles => styles.Append(customStyle));
                 document.AddParagraph("Unsupported inherited built-in style").StyleId(customStyleId);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("unsupported paragraph property", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -8474,7 +8474,7 @@ namespace OfficeIMO.Tests {
                 table.Rows[0].Cells[0].Width = null;
                 table.Rows[0].Cells[0].AddParagraph("Too wide", removeExistingParagraphs: true);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("table grid column widths", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -9981,7 +9981,7 @@ namespace OfficeIMO.Tests {
                 });
                 table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("table look", exception.Message.ToLowerInvariant());
                 Assert.Contains("hexadecimal", exception.Message.ToLowerInvariant());
@@ -10015,7 +10015,7 @@ namespace OfficeIMO.Tests {
                 });
                 table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("table look", exception.Message.ToLowerInvariant());
                 Assert.Contains("0x0800", exception.Message);
@@ -10176,7 +10176,7 @@ namespace OfficeIMO.Tests {
                 });
                 table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 string message = exception.Message.ToLowerInvariant();
                 Assert.Contains("conditional row formatting", message);
@@ -10211,7 +10211,7 @@ namespace OfficeIMO.Tests {
                 });
                 table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("conditional row formatting", exception.Message.ToLowerInvariant());
                 Assert.Contains("gridAfter", exception.Message);
@@ -10443,7 +10443,7 @@ namespace OfficeIMO.Tests {
                 table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = childStyleId });
                 table.Rows[0].Cells[0].AddParagraph("Inherited spacing", removeExistingParagraphs: true);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("table cell spacing", exception.Message.ToLowerInvariant());
                 Assert.Contains("dxa", exception.Message.ToLowerInvariant());
@@ -10471,7 +10471,7 @@ namespace OfficeIMO.Tests {
                 table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = styleId });
                 table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("cell spacing", exception.Message.ToLowerInvariant());
                 Assert.Contains("dxa", exception.Message.ToLowerInvariant());
@@ -10592,7 +10592,7 @@ namespace OfficeIMO.Tests {
                 WordTable deepNestedTable = nestedTable.Rows[0].Cells[0].AddTable(1, 1, WordTableStyle.TableGrid);
                 deepNestedTable.Rows[0].Cells[0].AddParagraph("Deep", removeExistingParagraphs: true);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("depth 2", exception.Message, StringComparison.Ordinal);
                 Assert.False(File.Exists(docPath));
@@ -10652,7 +10652,7 @@ namespace OfficeIMO.Tests {
                     t.InsertAfter(new BookmarkEnd { Id = "61" }, rows[1]);
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("zero-length", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -10675,7 +10675,7 @@ namespace OfficeIMO.Tests {
                     t.InsertAfter(new BookmarkEnd { Id = "62" }, rows[0]);
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("row-level table bookmarks", exception.Message);
                 Assert.Contains("bookmarkEnd", exception.Message);
@@ -10857,7 +10857,7 @@ namespace OfficeIMO.Tests {
                         }));
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("Unsupported paragraph property: sectPr", exception.Message);
                 Assert.False(File.Exists(docPath));
@@ -10879,7 +10879,7 @@ namespace OfficeIMO.Tests {
                     r.RunProperties.FontSizeComplexScript = new FontSizeComplexScript { Val = "30" };
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("font size", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -10903,7 +10903,7 @@ namespace OfficeIMO.Tests {
                     };
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("single font family", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -10927,7 +10927,7 @@ namespace OfficeIMO.Tests {
                     };
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("bold", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -10949,7 +10949,7 @@ namespace OfficeIMO.Tests {
                     r.RunProperties.SmallCaps = new SmallCaps();
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("small-caps", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -11144,7 +11144,7 @@ namespace OfficeIMO.Tests {
                     });
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("tracked move", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -11291,7 +11291,7 @@ namespace OfficeIMO.Tests {
                 WordComment comment = Assert.Single(document.Comments);
                 comment.AddReply("Reviewer", "RV", "Reply comment");
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("threaded replies", exception.Message, StringComparison.OrdinalIgnoreCase);
                 Assert.False(File.Exists(docPath));
@@ -11310,7 +11310,7 @@ namespace OfficeIMO.Tests {
                 paragraph.AddComment("OfficeIMO", "OI", "Resolved comment");
                 Assert.Single(document.Comments).MarkResolved();
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("resolved-state", exception.Message, StringComparison.OrdinalIgnoreCase);
                 Assert.False(File.Exists(docPath));
@@ -11334,7 +11334,7 @@ namespace OfficeIMO.Tests {
                 AddCommentMarkers(paragraph.AddFootNote("Footnote").Paragraph.FootNote!.Paragraphs![1], "103");
                 AddCommentMarkers(paragraph.AddEndNote("Endnote").Paragraph.EndNote!.Paragraphs![1], "104");
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("comments", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
@@ -11426,7 +11426,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Floating picture")
                     .AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.Square });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("inline pictures", exception.Message, StringComparison.OrdinalIgnoreCase);
                 Assert.False(File.Exists(docPath));
@@ -11553,7 +11553,7 @@ namespace OfficeIMO.Tests {
                     "application/vnd.openxmlformats-officedocument.drawingml.chart+xml", "/word/charts/chart1.xml",
                     Encoding.UTF8.GetBytes(new Charts.ChartSpace(new Charts.Chart()).OuterXml));
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("Charts", exception.Message);
                 Assert.False(File.Exists(docPath));
@@ -11573,7 +11573,7 @@ namespace OfficeIMO.Tests {
                     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/package",
                     "application/octet-stream", "/word/embeddings/package.bin", new byte[] { 1, 2, 3, 4 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("Embedded objects and packages", exception.Message);
                 Assert.False(File.Exists(docPath));
@@ -11889,7 +11889,7 @@ namespace OfficeIMO.Tests {
                                 new Run(new Text("Unsupported cell section"))))));
                 });
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("Table cell content controls cannot contain section properties", exception.Message);
                 Assert.False(File.Exists(docPath));
@@ -12190,7 +12190,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Unsupported endnote restart");
                 document.Sections[0].AddEndnoteProperties(restartNumbering: WordNoteNumberRestart.EachPage);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("endnote numbering restart for each page", exception.Message);
                 Assert.False(File.Exists(docPath));
@@ -12208,7 +12208,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Unsupported page number format");
                 document.Sections[0].AddPageNumbering(1, WordNumberFormat.Bullet);
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("page number format", exception.Message);
                 Assert.False(File.Exists(docPath));
@@ -12294,7 +12294,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Load(new MemoryStream(LegacyDocTestBuilder.CreateSimpleDocWithDataStream("Blocked")));
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("imported from a legacy DOC", exception.Message);
                 Assert.Contains("doc-binary-data-stream-present", exception.Message);
@@ -12336,7 +12336,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Load(new MemoryStream(LegacyDocTestBuilder.CreateUnicodeDocWithInvalidMergedTableCellDefinition()));
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("imported from a legacy DOC", exception.Message);
                 Assert.Contains("doc-merged-table-cells-present", exception.Message);
@@ -12351,7 +12351,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Load(new MemoryStream(LegacyDocTestBuilder.CreateSimpleDocWithDataStream("Blocked")));
             using var output = new MemoryStream(new byte[] { 1, 2, 3, 4 }, writable: true);
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 document.Save(output,new OfficeIMO.Word.WordSaveOptions{Format=WordFileFormat.Doc}));
 
             Assert.Contains("imported from a legacy DOC", exception.Message);
@@ -12374,13 +12374,13 @@ namespace OfficeIMO.Tests {
 
             using WordDocument document = WordDocument.Load(new MemoryStream(source));
             Assert.Contains(document.LegacyDocCompoundFeatures,
-                feature => feature.Kind == LegacyDocCompoundFeatureKind.VbaProject);
+                feature => feature.Kind == DocCompoundFeatureKind.VbaProject);
             Assert.Contains(document.LegacyDocCompoundFeatures,
-                feature => feature.Kind == LegacyDocCompoundFeatureKind.OleObject);
+                feature => feature.Kind == DocCompoundFeatureKind.OleObject);
             Assert.Contains(document.LegacyDocCompoundFeatures,
-                feature => feature.Kind == LegacyDocCompoundFeatureKind.ActiveXControl);
+                feature => feature.Kind == DocCompoundFeatureKind.ActiveXControl);
             Assert.Contains(document.LegacyDocCompoundFeatures,
-                feature => feature.Kind == LegacyDocCompoundFeatureKind.BinaryData);
+                feature => feature.Kind == DocCompoundFeatureKind.BinaryData);
             Assert.Single(document.Paragraphs).Text = "Edited compound body";
 
             using var output = new MemoryStream();
@@ -12405,12 +12405,12 @@ namespace OfficeIMO.Tests {
 
             using WordDocument document = WordDocument.Load(new MemoryStream(source));
             Assert.Contains(document.LegacyDocUnsupportedFeatures,
-                feature => feature.Kind == LegacyDocUnsupportedFeatureKind.DigitalSignature);
+                feature => feature.Kind == DocUnsupportedFeatureKind.DigitalSignature);
             Assert.Contains(document.LegacyDocCompoundFeatures,
-                feature => feature.Kind == LegacyDocCompoundFeatureKind.DigitalSignature);
+                feature => feature.Kind == DocCompoundFeatureKind.DigitalSignature);
             using var blockedOutput = new MemoryStream(new byte[] { 9, 8, 7 }, writable: true);
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 document.Save(blockedOutput,new OfficeIMO.Word.WordSaveOptions{                    LossPolicy = OfficeLossPolicy.Report
 ,Format=WordFileFormat.Doc}));
 

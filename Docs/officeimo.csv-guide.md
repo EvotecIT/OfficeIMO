@@ -119,7 +119,7 @@ var document = CsvDocument.Load("input.csv")
         .Column("Id").AsInt32().Required()
         .Column("Name").AsString().Required()
         .Column("Age").AsInt32().Optional()
-        .Column("Active").AsBoolean().WithDefault(true));
+        .Column("Active").AsBoolean().Default(true));
 
 document.Validate(out var errors);
 foreach (var error in errors) {
@@ -878,7 +878,9 @@ CsvDocument.SaveObjects("summary.csv.gz", rows, new CsvSaveOptions {
 ```
 
 When the source is already an `IDataReader`, write it directly to a path or
-stream without introducing a second serialization path:
+stream without introducing a second serialization path. A stream that can seek
+holds only the new CSV afterwards and is rewound; if the write fails or is
+canceled, it keeps its old content:
 
 ```csharp
 using OfficeIMO.Csv;

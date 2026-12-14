@@ -1,0 +1,8 @@
+{
+  "package": "OfficeIMO.Reader.Epub",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Reader.Epub.OfficeDocumentReaderBuilderEpubExtensions.AddEpubHandler(OfficeIMO.Reader.OfficeDocumentReaderBuilder,OfficeIMO.Epub.EpubLoadOptions,System.Boolean)","receiver":"OfficeIMO.Reader.OfficeDocumentReaderBuilder","declaredIn":"OfficeIMO.Reader.Epub.OfficeDocumentReaderBuilderEpubExtensions","kind":"extension","member":"AddEpubHandler","signature":"static AddEpubHandler(this OfficeDocumentReaderBuilder builder, EpubLoadOptions? epubOptions = null, bool replaceExisting = false)","returns":"OfficeDocumentReaderBuilder","treatment":"keep-add","semantics":"delegates","reason":"Collection or parent-continuing addition; keep, or move to a Content scope.","flags":["returns-parent"],"source":"Sources/OfficeIMO.Reader.Epub/OfficeDocumentReaderBuilderEpubExtensions.cs:17"}
+  ]
+}

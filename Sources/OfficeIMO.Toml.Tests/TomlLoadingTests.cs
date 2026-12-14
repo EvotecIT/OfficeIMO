@@ -99,7 +99,7 @@ public class TomlLoadingTests {
     [InlineData("a = 1\nb = 2\nc = 3\n", nameof(TomlLoadOptions.MaxInputBytes))]
     public void LimitsStopLoadingWithTheirName(string toml, string limit) {
         var options = new TomlLoadOptions { MaxDepth = 4, MaxNodes = 8, MaxScalarLength = 8, MaxInputBytes = limit == nameof(TomlLoadOptions.MaxInputBytes) ? 16 : null };
-        TomlLimitExceededException ex = Assert.Throws<TomlLimitExceededException>(() => TomlDocument.Load(new MemoryStream(Encoding.UTF8.GetBytes(toml)), options));
+        OfficeLimitExceededException ex = Assert.Throws<OfficeLimitExceededException>(() => TomlDocument.Load(new MemoryStream(Encoding.UTF8.GetBytes(toml)), options));
         Assert.Equal(limit, ex.LimitName);
         Assert.Equal(TomlErrorCodes.LimitExceeded, ex.Code);
     }

@@ -382,7 +382,7 @@ internal static class OneNoteSemanticHtmlRenderer {
     private static string RunStyle(OneNoteTextStyle style) {
         var css = new List<string>();
         if (!string.IsNullOrWhiteSpace(style.FontFamily)) css.Add("font-family:\"" + CssString(style.FontFamily!) + "\"");
-        if (style.FontSize.HasValue) css.Add("font-size:" + style.FontSize.Value.ToString("0.###", CultureInfo.InvariantCulture) + "pt");
+        if (style.FontSizePoints.HasValue) css.Add("font-size:" + style.FontSizePoints.Value.ToString("0.###", CultureInfo.InvariantCulture) + "pt");
         if (style.ColorArgb.HasValue) css.Add("color:" + Color(style.ColorArgb.Value));
         if (style.HighlightColorArgb.HasValue) css.Add("background-color:" + Color(style.HighlightColorArgb.Value));
         return string.Join(";", css);
@@ -411,7 +411,7 @@ internal static class OneNoteSemanticHtmlRenderer {
 
     private static HtmlUrlPolicy CreateLinkPolicy() {
         HtmlUrlPolicy policy = HtmlUrlPolicy.CreateHyperlinkProfile();
-        policy.AllowedUrlSchemes.Add(OneNoteHtmlConverterExtensions.OneNoteLinkScheme);
+        policy.AllowedUrlSchemes.Add(OneNoteHtmlExportOptions.OneNoteLinkScheme);
         return policy;
     }
     internal static string ResolveResourceUri(string? value) =>

@@ -25,6 +25,20 @@ for (int i = 1; i < args.Length; i++) {
 var config = LedgerConfig.Load(configPath);
 if (frameworks.Count == 0) frameworks.AddRange(config.Frameworks);
 
+// The ledger covers every package the release publishes, except the ones excluded with a reason.
+string[] released = ReleaseScope.Packages(root);
+var covered = config.Packages.Concat(config.Exclusions.Select(exclusion => exclusion.Package)).ToArray();
+string[] uncovered = released.Except(covered, StringComparer.Ordinal).ToArray();
+string[] unreleased = covered.Except(released, StringComparer.Ordinal).ToArray();
+string[] duplicated = covered.GroupBy(name => name, StringComparer.Ordinal).Where(group => group.Count() > 1).Select(group => group.Key).ToArray();
+if (uncovered.Length > 0 || unreleased.Length > 0 || duplicated.Length > 0) {
+    if (uncovered.Length > 0) Console.Error.WriteLine("Released but neither listed nor excluded: " + string.Join(", ", uncovered));
+    if (unreleased.Length > 0) Console.Error.WriteLine("Listed or excluded but not released: " + string.Join(", ", unreleased));
+    if (duplicated.Length > 0) Console.Error.WriteLine("Listed more than once: " + string.Join(", ", duplicated));
+    Console.Error.WriteLine("Reconcile fluent-ledger.json with Build/project.build.json.");
+    return 1;
+}
+
 var start = new ProcessStartInfo("git") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
 foreach (string argument in new[] { "ls-files", "--cached", "--others", "--exclude-standard" }) start.ArgumentList.Add(argument);
 using (var process = Process.Start(start) ?? throw new InvalidOperationException("Could not enumerate repository inputs.")) {
@@ -39,7 +53,7 @@ using (var process = Process.Start(start) ?? throw new InvalidOperationException
     var counts = new List<string>();
     foreach (string framework in frameworks) {
         var ledger = new Ledger(config, source);
-        var rows = ledger.Build(new MetadataCatalog(root, config.Packages, framework), framework);
+        var rows = ledger.Build(new MetadataCatalog(root, config.Packages.Where(package => ReleaseScope.Targets(root, package, framework)).ToArray(), framework), framework);
         counts.Add($"{framework}: {ledger.PublicTypes} public types, {ledger.Receivers} authoring receivers, {rows.Count} members");
         foreach (var row in rows) {
             var key = (row.Id, row.Receiver);
@@ -52,6 +66,22 @@ using (var process = Process.Start(start) ?? throw new InvalidOperationException
     foreach (string line in counts) Console.WriteLine(line);
 }
 return 0;
+
+internal static class ReleaseScope {
+    /// <summary>The packages the release builds: the keys of <c>ExpectedVersionMap</c> in <c>Build/project.build.json</c>.</summary>
+    internal static string[] Packages(string root) {
+        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "Build", "project.build.json")));
+        return document.RootElement.GetProperty("ExpectedVersionMap").EnumerateObject().Select(property => property.Name).ToArray();
+    }
+
+    /// <summary>Whether a package's project declares the framework, so a package built only for net10.0 is skipped for netstandard2.0.</summary>
+    internal static bool Targets(string root, string package, string framework) {
+        string project = File.ReadAllText(Path.Combine(root, "Sources", package, package + ".csproj"));
+        return System.Text.RegularExpressions.Regex.Matches(project, "<TargetFrameworks?[^>]*>([^<]*)</TargetFrameworks?>")
+            .SelectMany(match => match.Groups[1].Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .Contains(framework, StringComparer.Ordinal);
+    }
+}
 
 internal static class LedgerOutput {
     private static readonly JsonSerializerOptions Json = new() {

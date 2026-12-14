@@ -86,7 +86,7 @@ internal static partial class ResourceResolver {
                         throw new PdfUnsupportedTextMappingException(font);
                     }
                     if ((long)text.Length + difference.Length > maximum) {
-                        throw PdfReadLimitException.Create(PdfReadLimitKind.DecodedTextCharacters, maximum,
+                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, maximum,
                             (long)text.Length + difference.Length);
                     }
                     text.Append(difference);
@@ -159,7 +159,7 @@ internal static partial class ResourceResolver {
                 value = ((char)bytes[index]).ToString();
             }
             if ((long)text.Length + value.Length > maximum) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.DecodedTextCharacters, maximum, (long)text.Length + value.Length);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, maximum, (long)text.Length + value.Length);
             }
             text.Append(value);
         }
@@ -216,7 +216,7 @@ internal static partial class ResourceResolver {
                 string? single = values[bytes[0]] ?? fallback?[bytes[0]];
                 if (single == null) throw new PdfUnsupportedTextMappingException(font);
                 if (single.Length > maximum)
-                    throw PdfReadLimitException.Create(PdfReadLimitKind.DecodedTextCharacters, maximum, single.Length);
+                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, maximum, single.Length);
                 return single;
             }
             var text = new StringBuilder();
@@ -224,7 +224,7 @@ internal static partial class ResourceResolver {
                 string? value = values[code] ?? fallback?[code];
                 if (value == null) throw new PdfUnsupportedTextMappingException(font);
                 if ((long)text.Length + value.Length > maximum)
-                    throw PdfReadLimitException.Create(PdfReadLimitKind.DecodedTextCharacters, maximum, (long)text.Length + value.Length);
+                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, maximum, (long)text.Length + value.Length);
                 text.Append(value);
             }
             return text.ToString();
@@ -254,7 +254,7 @@ internal static partial class ResourceResolver {
         int maxDecodedTextCharacters) {
         if (bytes is null || bytes.Length == 0) return string.Empty;
         if (bytes.LongLength > maxDecodedTextCharacters) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.DecodedTextCharacters, maxDecodedTextCharacters, bytes.LongLength);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, maxDecodedTextCharacters, bytes.LongLength);
         }
         if (bytes.Length == 1) {
             // The base decoder receives the same one-byte code it would get from the loop below.
@@ -262,7 +262,7 @@ internal static partial class ResourceResolver {
                 ? singleDifference!
                 : baseDecoder(bytes);
             if (single.Length > maxDecodedTextCharacters) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.DecodedTextCharacters, maxDecodedTextCharacters, single.Length);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, maxDecodedTextCharacters, single.Length);
             }
             return single;
         }
@@ -281,7 +281,7 @@ internal static partial class ResourceResolver {
             }
             long nextLength = (long)builder.Length + value.Length;
             if (nextLength > maxDecodedTextCharacters) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.DecodedTextCharacters, maxDecodedTextCharacters, nextLength);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, maxDecodedTextCharacters, nextLength);
             }
 
             builder.Append(value);

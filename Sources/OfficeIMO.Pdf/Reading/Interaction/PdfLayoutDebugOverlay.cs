@@ -214,7 +214,7 @@ internal static class PdfLayoutDebugOverlay {
 
     private static void EnsureCapacity(PdfLayoutDebugOverlayOptions options, int actual) {
         if (actual > options.MaxElements) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.InteractionRegions, options.MaxElements, actual);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.InteractionRegions, options.MaxElements, actual);
         }
     }
 

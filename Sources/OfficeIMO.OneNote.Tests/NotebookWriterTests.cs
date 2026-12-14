@@ -164,7 +164,7 @@ public sealed class NotebookWriterTests {
             File.Delete(Path.Combine(root, "Open Notebook.onetoc2"));
             Assert.Equal(alternate.Id, OneNoteNotebookReader.Read(root).Id);
             OneNoteTableOfContentsWriter.Write(new OneNoteNotebook(), Path.Combine(root, "Second.onetoc2"));
-            Assert.Equal("ONENOTE_ROOT_TOC_AMBIGUOUS", Assert.Throws<OneNoteFormatException>(
+            Assert.Equal("ONENOTE_ROOT_TOC_AMBIGUOUS", Assert.Throws<OfficeInvalidFileException>(
                 () => OneNoteNotebookReader.Read(root)).Code);
             Assert.Equal(alternate.Id, OneNoteNotebookReader.Read(alternateToc).Id);
         } finally {
@@ -270,12 +270,12 @@ public sealed class NotebookWriterTests {
         notebook.Sections.Add(first);
         notebook.Sections.Add(second);
 
-        IOException exception = Assert.Throws<IOException>(() => OneNotePackageWriter.Write(notebook, new OneNoteSaveOptions {
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => OneNotePackageWriter.Write(notebook, new OneNoteSaveOptions {
             MaxOutputBytes = firstSectionBytes + 32,
             ValidateRoundTrip = false
         }));
 
-        Assert.Contains("limit", exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("MaxOutputBytes", exception.LimitName);
         Assert.False(opened);
     }
 

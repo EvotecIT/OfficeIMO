@@ -109,14 +109,14 @@ public sealed class PdfDocumentViewingTests {
     [Fact]
     public void ViewingStillRequiresAuthenticationAndHonorsCancellationAndBudgets() {
         byte[] bytes = CreatePdf(PdfStandardPermissions.None);
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfDocument.Load(bytes).InspectForViewing());
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfDocument.Load(bytes, new PdfLoadOptions { Password = "wrong" }).Render.Page(1));
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(bytes).InspectForViewing()).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(bytes, new PdfLoadOptions { Password = "wrong" }).Render.Page(1)).Reason);
         var document = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "reader" });
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => document.InspectForViewing(cancellationToken: cancellation.Token));
         Assert.ThrowsAny<OperationCanceledException>(() => document.Render.Page(1, cancellationToken: cancellation.Token));
-        Assert.Throws<OfficeImageExportLimitException>(() => document.Render.Page(1, new PdfImageExportOptions { MaxRasterPixels = 4, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw }));
-        Assert.Throws<PdfReadLimitException>(() => document.Render.Page(1, new PdfImageExportOptions { MaxOutputBytesPerPage = 8 }));
+        Assert.Throws<OfficeLimitExceededException>(() => document.Render.Page(1, new PdfImageExportOptions { MaxRasterPixels = 4, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw }));
+        Assert.Throws<OfficeLimitExceededException>(() => document.Render.Page(1, new PdfImageExportOptions { MaxOutputBytesPerPage = 8 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.Render.Page(0));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.Render.Page(2));
         var thumbnail = document.Render.Page(1, new PdfImageExportOptions { MaxOutputWidth = 80, MaxOutputHeight = 80 });

@@ -4,15 +4,15 @@ namespace OfficeIMO.Markdown.Html;
 /// Controls how HTML-to-Markdown conversion handles elements that do not map to a built-in Markdown construct.
 /// </summary>
 public enum MarkdownHtmlUnknownTagHandling {
-    /// <summary>Preserve the original HTML for the unsupported element when the matching preserve option is enabled.</summary>
-    Preserve,
+    /// <summary>Preserve the original HTML of the unsupported element.</summary>
+    Preserve = 0,
 
     /// <summary>Drop the unsupported element and its children.</summary>
-    Drop,
+    Drop = 1,
 
     /// <summary>Ignore the unsupported element wrapper and convert its children.</summary>
-    Bypass,
+    Bypass = 2,
 
     /// <summary>Fail conversion when an unsupported element is encountered.</summary>
-    Raise
+    Raise = 3
 }

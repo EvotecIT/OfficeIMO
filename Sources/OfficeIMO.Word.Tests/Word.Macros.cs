@@ -82,7 +82,10 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddMacro(macroPath);
                 Assert.True(document.HasMacros);
-                document.Save(targetPath);
+                OfficeConversionException refused = Assert.Throws<OfficeConversionException>(() => document.Save(targetPath));
+                Assert.True(refused.Report.HasLoss);
+                Assert.False(File.Exists(targetPath));
+                Assert.True(document.Save(targetPath, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report }).HasLoss);
             }
 
             AssertPackageHasNoVbaProject(targetPath);
@@ -125,7 +128,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddMacro(macroPath);
                 Assert.True(document.HasMacros);
-                await document.SaveAsync(targetPath);
+                await document.SaveAsync(targetPath, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             }
 
             AssertPackageHasNoVbaProject(targetPath);
@@ -145,7 +148,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddMacro(macroPath);
                 document.Save();
-                await document.SaveCopyAsync(targetPath);
+                await document.SaveCopyAsync(targetPath, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
                 Assert.Equal(sourcePath, document.FilePath);
                 Assert.True(document.HasMacros);

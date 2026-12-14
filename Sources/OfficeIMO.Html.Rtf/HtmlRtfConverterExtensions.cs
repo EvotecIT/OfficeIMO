@@ -10,15 +10,12 @@ public static partial class HtmlRtfConverterExtensions {
     private static string ToHtmlCore(RtfDocument document, RtfHtmlExportOptions effectiveOptions) {
         ArgumentNullException.ThrowIfNull(document);
 
-        HtmlConversionProfileContracts.Get(effectiveOptions.SharedProfile);
-        effectiveOptions.DocumentOutput.Validate();
-
         if (effectiveOptions.PreferEncapsulatedHtml &&
             document.IsHtmlEncapsulationCurrent &&
             document.HtmlEncapsulation != null &&
             !string.IsNullOrWhiteSpace(document.HtmlEncapsulation.Html)) {
             var importOptions = HtmlRtfExportOptions.UntrustedDefaults;
-            importOptions.UrlPolicy = effectiveOptions.GetUrlPolicy().Clone();
+            importOptions.UrlPolicy = effectiveOptions.UrlPolicy.Clone();
             HtmlConversionDocument encapsulatedHtml = HtmlConversionDocument.Parse(
                 document.HtmlEncapsulation.Html,
                 new HtmlConversionDocumentOptions {

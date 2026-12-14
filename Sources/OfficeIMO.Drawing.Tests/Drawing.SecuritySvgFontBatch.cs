@@ -14,7 +14,7 @@ public partial class DrawingTests {
             .AddEffectDrawing(inner, OfficeTransform.Identity);
         var budget = new OfficeRasterTransformedTextBudget { IntermediatePixels = 64_000_000L - 4L };
 
-        Assert.Throws<OfficeImageExportLimitException>(() => OfficeDrawingRasterRenderer.Render(drawing,
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
             new OfficeDrawingRasterRenderOptions { Scale = 2, TransformedTextBudget = budget }));
     }
 
@@ -52,7 +52,7 @@ public partial class DrawingTests {
         var drawing = new OfficeDrawing(20, 20).AddEffectDrawing(inner, OfficeTransform.Identity);
         var budget = new OfficeRasterTransformedTextBudget { Pixels = 64_000_000L };
 
-        Assert.Throws<OfficeImageExportLimitException>(() => OfficeDrawingRasterRenderer.Render(drawing,
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
             new OfficeDrawingRasterRenderOptions { TransformedTextBudget = budget }));
     }
 
@@ -63,7 +63,7 @@ public partial class DrawingTests {
         var drawing = new OfficeDrawing(20, 20).AddEffectDrawing(inner, OfficeTransform.Identity);
         var budget = new OfficeRasterTransformedTextBudget();
 
-        Assert.Throws<OfficeImageExportLimitException>(() => OfficeDrawingRasterRenderer.Render(drawing,
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
             new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 500, TransformedTextBudget = budget }));
         Assert.Equal(400L, budget.IntermediatePixels);
         Assert.Equal(0L, budget.Pixels);
@@ -95,7 +95,7 @@ public partial class DrawingTests {
             new OfficeImageProjection(new OfficeImagePlacement(0, 0, 2, 2)));
         var budget = new OfficeRasterTransformedTextBudget { IntermediatePixels = 1 };
 
-        Assert.Throws<OfficeImageExportLimitException>(() => OfficeDrawingRasterRenderer.Render(drawing,
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
             new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 4, TransformedTextBudget = budget }));
         Assert.Equal(1L, budget.IntermediatePixels);
     }

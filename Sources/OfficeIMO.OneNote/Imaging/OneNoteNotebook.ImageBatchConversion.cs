@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
 
@@ -11,35 +12,38 @@ public static partial class OneNoteImageExportExtensions {
     /// </summary>
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this OneNoteNotebook notebook, OneNotePageRenderingOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        CreateBatchOperation(notebook, options).Export(cancellationToken);
+        OfficeImageReportDelivery.Images(options, "OneNote", () => CreateBatchOperation(notebook, options).Export(cancellationToken));
 
     /// <summary>Streams the selected page images to <paramref name="consumer"/> in selection order without retaining earlier payloads.</summary>
     public static void ToImages(this OneNoteNotebook notebook, OfficeImageExportConsumer consumer, OneNotePageRenderingOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        CreateBatchOperation(notebook, options).ExportEach(consumer, cancellationToken);
+        OfficeImageReportDelivery.Images(options, "OneNote", consumer, each =>
+            CreateBatchOperation(notebook, options).ExportEach(each, cancellationToken));
 
     /// <summary>Renders the selected pages asynchronously with the same options and evidence contract.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this OneNoteNotebook notebook, OneNotePageRenderingOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        CreateBatchOperation(notebook, options).ExportAsync(cancellationToken);
+        OfficeImageReportDelivery.ImagesAsync(options, "OneNote", () => CreateBatchOperation(notebook, options).ExportAsync(cancellationToken));
 
     /// <summary>Asynchronously delivers the selected page images with backpressure and cooperative cancellation.</summary>
     public static Task ToImagesAsync(this OneNoteNotebook notebook, OfficeImageExportAsyncConsumer consumer,
         OneNotePageRenderingOptions? options = null, CancellationToken cancellationToken = default) =>
-        CreateBatchOperation(notebook, options).ExportEachAsync(consumer, cancellationToken);
+        OfficeImageReportDelivery.ImagesAsync(options, "OneNote", consumer, each =>
+            CreateBatchOperation(notebook, options).ExportEachAsync(each, cancellationToken));
 
     /// <summary>Saves the selected page images to a folder without retaining payloads and returns aggregate conversion evidence.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static OfficeConversionReport SaveAsImages(this OneNoteNotebook notebook, string folderPath,
         OneNotePageRenderingOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         OneNotePageRenderingOptions snapshot = options?.Clone() ?? new OneNotePageRenderingOptions();
         OfficeImageExportBatchSaveResult saved = CreateBatchOperation(notebook, snapshot).SaveFiles(folderPath, cancellationToken);
-        return OfficeImageExportEvidence.CreateReport("OneNote", snapshot.Format, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("OneNote", snapshot.Format, saved, timer.Elapsed, folderPath);
     }
 
     /// <summary>Asynchronously saves the selected page images to a folder and returns aggregate conversion evidence.</summary>
+    /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static async Task<OfficeConversionReport> SaveAsImagesAsync(this OneNoteNotebook notebook, string folderPath,
         OneNotePageRenderingOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -47,8 +51,7 @@ public static partial class OneNoteImageExportExtensions {
         OneNotePageRenderingOptions snapshot = options?.Clone() ?? new OneNotePageRenderingOptions();
         OfficeImageExportBatchSaveResult saved = await CreateBatchOperation(notebook, snapshot)
             .SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
-        return OfficeImageExportEvidence.CreateReport("OneNote", snapshot.Format, saved.Report.NativeDiagnostics,
-            saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
+        return OfficeImageExportEvidence.CreateReport("OneNote", snapshot.Format, saved, timer.Elapsed, folderPath);
     }
 
     private static OfficeImageExportBatchOperation<OneNotePageRenderingOptions> CreateBatchOperation(

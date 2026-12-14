@@ -39,22 +39,31 @@ public sealed partial class PublisherDocument : IDisposable {
         return document;
     }
     /// <summary>Loads bounded native publication bytes. Unsupported generations and malformed records are rejected.</summary>
-    public static PublisherDocument Load(byte[] bytes, PublisherLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static PublisherDocument Load(byte[] bytes, PublisherLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Publisher, () => {
         ArgumentNullException.ThrowIfNull(bytes);
         PublisherLoadOptions operation = (options ?? new PublisherLoadOptions()).Snapshot();
         cancellationToken.ThrowIfCancellationRequested();
-        if (bytes.Length > operation.Limits.MaxInputBytes) throw new InvalidDataException("Publisher input byte limit exceeded.");
+        if (bytes.Length > operation.Limits.MaxInputBytes)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxInputBytes), operation.Limits.MaxInputBytes, bytes.Length, "Publisher input byte limit exceeded.");
         var compoundOptions = new OfficeCompoundReadOptions(maxDirectoryEntries: operation.Limits.MaxRecords,
             maxStreamCount: operation.Limits.MaxCompoundStreams, maxStreamBytes: operation.Limits.MaxInputBytes,
             maxTotalStreamBytes: operation.Limits.MaxInputBytes);
         if (!OfficeCompoundFileReader.TryRead(bytes, compoundOptions, cancellationToken, out OfficeCompoundFile? compound, out string? error))
             throw new InvalidDataException(error ?? "Invalid Publisher compound document.");
         return PublisherNativeReader.Read(compound!, operation, cancellationToken, bytes);
-    }
+    });
     /// <summary>Reads from the current position to EOF, leaving the caller's stream open. Non-seekable streams are supported.</summary>
     public static PublisherDocument Load(Stream stream, PublisherLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        if (!stream.CanRead) throw new ArgumentException("Source stream must be readable.", nameof(stream));
         PublisherLoadOptions operation = (options ?? new PublisherLoadOptions()).Snapshot();
-        return Load(OfficeLegacyImportBuffer.ReadAll(stream, operation.Limits, cancellationToken), operation, cancellationToken);
+        byte[] bytes;
+        try {
+            bytes = OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, operation.Limits.MaxInputBytes);
+        } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxInputBytes", operation.Limits.MaxInputBytes, message: $"Legacy input exceeds the configured {operation.Limits.MaxInputBytes} byte limit.");
+        }
+        return Load(bytes, operation, cancellationToken);
     }
 
     /// <summary>Asynchronously reads bounded publication bytes from a file, then parses and projects them with cancellation. No file handle is retained.</summary>
@@ -75,7 +84,7 @@ public sealed partial class PublisherDocument : IDisposable {
         try {
             bytes = await OfficeStreamReader.ReadRemainingBytesAsync(stream, cancellationToken, operation.Limits.MaxInputBytes).ConfigureAwait(false);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw new InvalidDataException($"Legacy input exceeds the configured {operation.Limits.MaxInputBytes} byte limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxInputBytes", operation.Limits.MaxInputBytes, message: $"Legacy input exceeds the configured {operation.Limits.MaxInputBytes} byte limit.");
         }
         return Load(bytes, operation, cancellationToken);
     }

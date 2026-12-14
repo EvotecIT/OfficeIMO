@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Workflows"
+  ],
+  "description": "`BookProject.Stylesheet(...)` and `CoverImage(...)` replace `SetStylesheet` and `SetCoverImage`, matching the EPUB publication API.",
+  "breaking": [
+    "conversion/book-project-set-methods"
+  ]
+}

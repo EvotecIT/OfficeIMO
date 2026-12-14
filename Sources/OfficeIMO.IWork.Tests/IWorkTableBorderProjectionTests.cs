@@ -207,7 +207,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Grouping_reference_expansion_retains_the_source_wide_dimension_limit_as_fatal() {
         using var package = DimensionPackage(IWorkDocumentKind.Numbers, modelDeclarations: ReferenceField(86, 70),
             styleRecords: new[] { ArchiveRecord(70, 6372, ReferenceField(1, 71)), ArchiveRecord(71, 6373, VarintField(6, 0)) });
-        var error = Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(package,
+        var error = IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableDimensionEntries), () => IWorkSourceDocument.Load(package,
             new IWorkLoadOptions { MaxTableDimensionEntries = 1 }).ReadNumbers());
         Assert.Contains("dimension entries", error.Message);
     }

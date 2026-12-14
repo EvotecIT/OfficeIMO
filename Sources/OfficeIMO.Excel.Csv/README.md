@@ -55,11 +55,11 @@ using var workbook = ExcelDocument.Load("sales.xlsx");
 workbook["Sales"].SaveAsCsv("sales.csv");
 ```
 
-`ToCsv(new ExcelCsvOptions { Range = "A1:C20" }, out report)` returns a materialized `CsvDocument`. Call its `ToString(CsvSaveOptions)` or `ToBytes(CsvSaveOptions)` to serialize it. `CsvDocument.ToExcel` returns a detached workbook; `ExcelCreate` and `ExcelSave` on the same options set how it is created and saved.
+`ToCsv(new ExcelCsvOptions { Range = "A1:C20" })` returns a materialized `CsvDocument`. Call its `ToString(CsvSaveOptions)` or `ToBytes(CsvSaveOptions)` to serialize it. `CsvDocument.ToExcel` returns a detached workbook; `ExcelCreate` and `ExcelSave` on the same options set how it is created and saved.
 
 To convert files or streams without opening either document, call `DataConversion.Convert` from OfficeIMO.Data.Conversions with `ExcelDataFormats.Provider` from OfficeIMO.Data.Conversions.Excel in its options; it reads and writes CSV, TSV, XLSX, XLSB and XLS in one call.
 
-`SaveAsCsv` keeps rows streaming and returns `OfficeConversionReport`. Its options retain CSV compression, encoding, date/culture/null formatting, append and no-clobber behavior. `ToCsvAsync` and `ToExcelAsync` return `OfficeConversionResult<T>`. Conversion reports identify omitted headers, typed schema projection and unassessed workbook fidelity; `FailOnLoss` rejects those findings before persistence. The adapter transports rows through `IDataReader`/`DbDataReader`;
+`SaveAsCsv` keeps rows streaming and returns `OfficeConversionReport`. Its options retain CSV compression, encoding, date/culture/null formatting, append and no-clobber behavior. `ToCsvAsync` and `ToExcelAsync` return `OfficeConversionResult<T>`. Conversion reports identify omitted headers, typed schema projection and unassessed workbook fidelity; `LossPolicy = OfficeLossPolicy.Fail` rejects those findings before persistence. The adapter transports rows through `IDataReader`/`DbDataReader`;
 it does not contain another CSV parser or Excel engine.
 
 ## Targets and dependencies

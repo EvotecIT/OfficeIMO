@@ -1,5 +1,5 @@
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Compound;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Projection;
 using OfficeIMO.Core.Internal;
@@ -23,22 +23,22 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         private readonly List<LegacyXlsDataConsolidationName> _dataConsolidationNames = new();
         private readonly List<LegacyXlsPivotTableRecord> _pivotTableRecords = new();
         private readonly List<LegacyXlsChartRecord> _chartRecords = new();
-        private readonly List<LegacyXlsChartSheet> _chartSheets = new();
+        private readonly List<XlsChartSheet> _chartSheets = new();
         private readonly List<LegacyXlsDrawingRecord> _drawingRecords = new();
         private readonly List<LegacyXlsThemeRecord> _themeRecords = new();
         private readonly List<LegacyXlsDifferentialFormat> _differentialFormats = new();
         private readonly List<LegacyXlsTableStyleCollection> _tableStyleCollections = new();
         private readonly List<LegacyXlsTableStyle> _tableStyles = new();
-        private readonly List<LegacyXlsCompoundFeatureRecord> _compoundFeatureRecords = new();
-        private readonly List<LegacyXlsUnsupportedSheet> _unsupportedSheets = new();
-        private readonly List<LegacyXlsUnsupportedFeature> _unsupportedFeatures = new();
-        private readonly List<LegacyXlsPreservedFeatureRecord> _preservedFeatureRecords = new();
+        private readonly List<XlsCompoundFeatureRecord> _compoundFeatureRecords = new();
+        private readonly List<XlsUnsupportedSheet> _unsupportedSheets = new();
+        private readonly List<XlsUnsupportedFeature> _unsupportedFeatures = new();
+        private readonly List<XlsPreservedFeatureRecord> _preservedFeatureRecords = new();
         private readonly List<LegacyXlsWorkbookMetadataRecord> _metadataRecords = new();
         private readonly List<LegacyXlsWorkbookFutureMetadataRecord> _futureMetadataRecords = new();
         private readonly List<LegacyXlsFormulaTokenRecord> _formulaTokenRecords = new();
         private readonly List<LegacyXlsFutureFunctionAlias> _futureFunctionAliases = new();
         private readonly List<LegacyXlsWorkbookWindow> _windows = new();
-        private readonly List<LegacyXlsImportDiagnostic> _diagnostics = new();
+        private readonly List<XlsImportDiagnostic> _diagnostics = new();
         private readonly LegacyXlsCalculationSettings _calculationSettings = new();
 
         /// <summary>Gets the private source container retained for same-format compound rewriting.</summary>
@@ -131,7 +131,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>
         /// Gets legacy chart sheets decoded from chart-sheet substreams.
         /// </summary>
-        public IReadOnlyList<LegacyXlsChartSheet> ChartSheets => _chartSheets;
+        public IReadOnlyList<XlsChartSheet> ChartSheets => _chartSheets;
 
         /// <summary>
         /// Gets preserve-only drawing and object BIFF records discovered during import.
@@ -161,7 +161,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>
         /// Gets preserve-only compound container features discovered during import.
         /// </summary>
-        public IReadOnlyList<LegacyXlsCompoundFeatureRecord> CompoundFeatureRecords => _compoundFeatureRecords;
+        public IReadOnlyList<XlsCompoundFeatureRecord> CompoundFeatureRecords => _compoundFeatureRecords;
 
         /// <summary>
         /// Gets calculation settings parsed from BIFF calculation records.
@@ -171,17 +171,17 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>
         /// Gets legacy sheet entries discovered but not imported as worksheets.
         /// </summary>
-        public IReadOnlyList<LegacyXlsUnsupportedSheet> UnsupportedSheets => _unsupportedSheets;
+        public IReadOnlyList<XlsUnsupportedSheet> UnsupportedSheets => _unsupportedSheets;
 
         /// <summary>
         /// Gets unsupported or preserve-only features discovered during import.
         /// </summary>
-        public IReadOnlyList<LegacyXlsUnsupportedFeature> UnsupportedFeatures => _unsupportedFeatures;
+        public IReadOnlyList<XlsUnsupportedFeature> UnsupportedFeatures => _unsupportedFeatures;
 
         /// <summary>
         /// Gets preserve-only BIFF feature records discovered during import.
         /// </summary>
-        public IReadOnlyList<LegacyXlsPreservedFeatureRecord> PreservedFeatureRecords => _preservedFeatureRecords;
+        public IReadOnlyList<XlsPreservedFeatureRecord> PreservedFeatureRecords => _preservedFeatureRecords;
 
         internal LegacyXlsDocumentProperties? DocumentProperties { get; private set; }
 
@@ -218,7 +218,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>
         /// Gets diagnostics produced while reading the legacy workbook.
         /// </summary>
-        public IReadOnlyList<LegacyXlsImportDiagnostic> Diagnostics => _diagnostics;
+        public IReadOnlyList<XlsImportDiagnostic> Diagnostics => _diagnostics;
 
         /// <summary>
         /// Gets whether the workbook uses the Excel 1904 date system.
@@ -369,7 +369,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
 
         internal List<LegacyXlsChartRecord> MutableChartRecords => _chartRecords;
 
-        internal List<LegacyXlsChartSheet> MutableChartSheets => _chartSheets;
+        internal List<XlsChartSheet> MutableChartSheets => _chartSheets;
 
         internal List<LegacyXlsDrawingRecord> MutableDrawingRecords => _drawingRecords;
 
@@ -381,15 +381,15 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
 
         internal List<LegacyXlsTableStyle> MutableTableStyles => _tableStyles;
 
-        internal List<LegacyXlsCompoundFeatureRecord> MutableCompoundFeatureRecords => _compoundFeatureRecords;
+        internal List<XlsCompoundFeatureRecord> MutableCompoundFeatureRecords => _compoundFeatureRecords;
 
         internal LegacyXlsCalculationSettings MutableCalculationSettings => _calculationSettings;
 
-        internal List<LegacyXlsUnsupportedSheet> MutableUnsupportedSheets => _unsupportedSheets;
+        internal List<XlsUnsupportedSheet> MutableUnsupportedSheets => _unsupportedSheets;
 
-        internal List<LegacyXlsUnsupportedFeature> MutableUnsupportedFeatures => _unsupportedFeatures;
+        internal List<XlsUnsupportedFeature> MutableUnsupportedFeatures => _unsupportedFeatures;
 
-        internal List<LegacyXlsPreservedFeatureRecord> MutablePreservedFeatureRecords => _preservedFeatureRecords;
+        internal List<XlsPreservedFeatureRecord> MutablePreservedFeatureRecords => _preservedFeatureRecords;
 
         internal void SetDocumentProperties(LegacyXlsDocumentProperties properties) {
             DocumentProperties = properties ?? throw new ArgumentNullException(nameof(properties));
@@ -399,7 +399,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
 
         internal List<LegacyXlsFutureFunctionAlias> MutableFutureFunctionAliases => _futureFunctionAliases;
 
-        internal List<LegacyXlsImportDiagnostic> MutableDiagnostics => _diagnostics;
+        internal List<XlsImportDiagnostic> MutableDiagnostics => _diagnostics;
 
         internal void AddCellStyle(LegacyXlsCellStyle style) {
             _cellStyles.Add(style);
@@ -525,7 +525,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             _windows.Add(window);
         }
 
-        internal void AddMetadataRecord(LegacyXlsWorkbookMetadataKind kind, int recordOffset, ushort recordType) {
+        internal void AddMetadataRecord(XlsWorkbookMetadataKind kind, int recordOffset, ushort recordType) {
             _metadataRecords.Add(new LegacyXlsWorkbookMetadataRecord(kind, recordOffset, recordType));
         }
 
@@ -662,8 +662,8 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
                 }
 
                 if (workbook.MutableDiagnostics.Count == 0) {
-                    workbook.MutableDiagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Error,
+                    workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Error,
                         "xls-compound-invalid",
                         "The input is not a supported OLE compound XLS file."));
                 }
@@ -675,8 +675,8 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             byte[]? workbookStream = LegacyWorkbookStreamLocator.FindWorkbookStream(compoundFile!.Streams);
             if (workbookStream == null) {
                 var workbook = new LegacyXlsWorkbook();
-                workbook.MutableDiagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Error,
+                workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Error,
                     "xls-workbook-stream-missing",
                     "The OLE compound file does not contain a Workbook or Book stream."));
                 return workbook;
@@ -684,8 +684,8 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
 
             if (workbookStream.Length > options.MaxInputBytes) {
                 var workbook = new LegacyXlsWorkbook();
-                workbook.MutableDiagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Error,
+                workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Error,
                     "xls-workbook-stream-too-large",
                     $"The BIFF workbook stream is {workbookStream.Length} bytes, which exceeds the configured limit of {options.MaxInputBytes} bytes."));
                 return workbook;
@@ -706,23 +706,23 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             return parsedWorkbook;
         }
 
-        private static LegacyXlsImportDiagnostic CreateCompoundDiagnostic(string message) {
+        private static XlsImportDiagnostic CreateCompoundDiagnostic(string message) {
             if (message.IndexOf("signature", StringComparison.OrdinalIgnoreCase) >= 0) {
-                return new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Error,
+                return new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Error,
                     "xls-compound-signature",
                     message);
             }
 
             if (message.IndexOf("sector sizes", StringComparison.OrdinalIgnoreCase) >= 0) {
-                return new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Error,
+                return new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Error,
                     "xls-compound-sector-size",
                     message);
             }
 
-            return new LegacyXlsImportDiagnostic(
-                LegacyXlsDiagnosticSeverity.Error,
+            return new XlsImportDiagnostic(
+                XlsDiagnosticSeverity.Error,
                 "xls-compound-corrupt",
                 message);
         }

@@ -929,7 +929,7 @@ internal static partial class PdfRedactionApplier {
 
         public void Save(int maxDepth) {
             if (Stack.Count >= maxDepth) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.GraphicsStateDepth, maxDepth, Stack.Count + 1L);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.GraphicsStateDepth, maxDepth, Stack.Count + 1L);
             }
             Stack.Push(Transform);
         }

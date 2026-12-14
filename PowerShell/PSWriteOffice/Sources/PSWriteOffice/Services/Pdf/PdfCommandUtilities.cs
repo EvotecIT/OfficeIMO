@@ -206,11 +206,10 @@ internal static class PdfCommandUtilities
             FileNotFoundException => ErrorCategory.ObjectNotFound,
             PdfOutputFileExistsException => ErrorCategory.ResourceExists,
             PSArgumentException => ErrorCategory.InvalidArgument,
-            PdfPasswordRequiredException => ErrorCategory.SecurityError,
-            PdfInvalidPasswordException => ErrorCategory.SecurityError,
+            OfficePasswordException => ErrorCategory.SecurityError,
             PdfPermissionDeniedException => ErrorCategory.PermissionDenied,
             UnauthorizedAccessException => ErrorCategory.PermissionDenied,
-            PdfReadLimitException => ErrorCategory.LimitsExceeded,
+            OfficeLimitExceededException => ErrorCategory.LimitsExceeded,
             IOException => outputOperation ? ErrorCategory.WriteError : ErrorCategory.ReadError,
             _ => ErrorCategory.InvalidOperation
         };

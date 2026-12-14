@@ -38,7 +38,7 @@ internal static class OfficeWorkflowCommandUtilities {
 
     internal static ErrorRecord? GetBatchError(OfficeBatchSummary result, bool allowEmpty, string errorPrefix) {
         if (result.FailureSummary != null)
-            return new ErrorRecord(new InvalidOperationException($"The batch stopped before completing discovery: {result.FailureSummary} Completed files remain available; inspect the summary and per-file evidence."),
+            return new ErrorRecord(new InvalidOperationException("The batch stopped before it finished: " + result.FailureSummary + (result.Completed == 0 ? string.Empty : " Completed files remain available; inspect the summary and per-file evidence.")),
                 errorPrefix + "Failed", ErrorCategory.InvalidOperation, result);
         if (result.Failed > 0)
             return new ErrorRecord(new InvalidOperationException($"{result.Failed} conversion(s) failed. Inspect the summary and per-file evidence."),

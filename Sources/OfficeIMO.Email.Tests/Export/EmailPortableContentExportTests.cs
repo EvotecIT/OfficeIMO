@@ -52,9 +52,9 @@ public sealed class EmailPortableContentExportTests {
             Assert.Equal("keep", Assert.Single(export.Document.Cards).GetFirstProperty("X-PRIVATE-EXT")!.Value);
         }
         document.Subject = "changed";
-        InvalidOperationException stopped = isCalendar
-            ? Assert.Throws<InvalidOperationException>(() => EmailPortableContentExport.ToCalendar(document))
-            : Assert.Throws<InvalidOperationException>(() => EmailPortableContentExport.ToVCard(document));
+        OfficeConversionException stopped = isCalendar
+            ? Assert.Throws<OfficeConversionException>(() => EmailPortableContentExport.ToCalendar(document))
+            : Assert.Throws<OfficeConversionException>(() => EmailPortableContentExport.ToVCard(document));
         Assert.Contains("EMAIL_MIME_SEMANTIC_CONTENT_CHANGED", stopped.Message);
         var warn = new EmailPortableContentExportOptions { LossPolicy = OfficeLossPolicy.Report };
         IReadOnlyList<EmailDiagnostic> diagnostics = isCalendar
@@ -68,14 +68,14 @@ public sealed class EmailPortableContentExportTests {
     public void ReportsOpaqueStateAndRejectsWrongKindsOversizedExportsAndCancellation() {
         var contact = Contact("Ada", "/o=directory/cn=Ada");
         contact.Contact!.Email1.AddressType = "EX";
-        Assert.Contains("EMAIL_VCARD_OPAQUE_CONTACT_IDENTITY", Assert.Throws<InvalidOperationException>(
+        Assert.Contains("EMAIL_VCARD_OPAQUE_CONTACT_IDENTITY", Assert.Throws<OfficeConversionException>(
             () => EmailPortableContentExport.ToVCard(contact)).Message);
         Assert.Contains(EmailPortableContentExport.ToVCard(contact,
             new EmailPortableContentExportOptions { LossPolicy = OfficeLossPolicy.Report }).Diagnostics,
             diagnostic => diagnostic.Code == "EMAIL_VCARD_OPAQUE_CONTACT_IDENTITY");
         Assert.Throws<ArgumentException>(() => EmailPortableContentExport.ToCalendar(contact));
         var large = Contact("Ada", "ada@example.com"); large.Body.Text = new string('x', 10000);
-        Assert.Throws<EmailLimitExceededException>(() => EmailPortableContentExport.ToVCard(large,
+        Assert.Throws<OfficeLimitExceededException>(() => EmailPortableContentExport.ToVCard(large,
             new EmailPortableContentExportOptions { MaxOutputBytes = 300 }));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => EmailPortableContentExport.ToVCard(large, cancellationToken: cancellation.Token));
@@ -100,8 +100,8 @@ public sealed class EmailPortableContentExportTests {
         else Assert.Equal(2, EmailPortableContentExport.ToVCard(read.Document).Document.Cards.Count);
         long firstBytes = read.Document.Attachments[0].Content!.LongLength;
         var small = new EmailPortableContentExportOptions { MaxSourceBytes = firstBytes };
-        if (calendar) Assert.Throws<EmailLimitExceededException>(() => EmailPortableContentExport.ToCalendar(read.Document, small));
-        else Assert.Throws<EmailLimitExceededException>(() => EmailPortableContentExport.ToVCard(read.Document, small));
+        if (calendar) Assert.Throws<OfficeLimitExceededException>(() => EmailPortableContentExport.ToCalendar(read.Document, small));
+        else Assert.Throws<OfficeLimitExceededException>(() => EmailPortableContentExport.ToVCard(read.Document, small));
     }
 
     [Fact]

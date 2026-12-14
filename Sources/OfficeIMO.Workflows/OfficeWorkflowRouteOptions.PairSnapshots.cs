@@ -1,7 +1,7 @@
 namespace OfficeIMO.Workflows;
 
 public sealed partial class OfficeWorkflowRouteOptions {
-    private static OfficeIMO.AsciiDoc.AsciiDocParseOptions? Snapshot(OfficeIMO.AsciiDoc.AsciiDocParseOptions? value) => value == null ? null : new OfficeIMO.AsciiDoc.AsciiDocParseOptions {
+    private static OfficeIMO.AsciiDoc.AsciiDocLoadOptions? Snapshot(OfficeIMO.AsciiDoc.AsciiDocLoadOptions? value) => value == null ? null : new OfficeIMO.AsciiDoc.AsciiDocLoadOptions {
             Profile = value.Profile,
             MaxInputLength = value.MaxInputLength,
             MaxBlockCount = value.MaxBlockCount,
@@ -16,9 +16,9 @@ public sealed partial class OfficeWorkflowRouteOptions {
 
     private static OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions? Snapshot(OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions? value) => value?.Clone();
 
-    private static OfficeIMO.Latex.LatexParseOptions? Snapshot(OfficeIMO.Latex.LatexParseOptions? value) {
+    private static OfficeIMO.Latex.LatexLoadOptions? Snapshot(OfficeIMO.Latex.LatexLoadOptions? value) {
         if (value == null) return null;
-        var copy = new OfficeIMO.Latex.LatexParseOptions {
+        var copy = new OfficeIMO.Latex.LatexLoadOptions {
             Profile = value.Profile,
             MaxInputLength = value.MaxInputLength,
             MaxInputBytes = value.MaxInputBytes,
@@ -49,13 +49,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
             WarnOnUnsupportedCodePages = value.WarnOnUnsupportedCodePages
     };
 
-    private static OfficeIMO.Rtf.RtfSaveOptions? Snapshot(OfficeIMO.Rtf.RtfSaveOptions? value) => value == null ? null : new OfficeIMO.Rtf.RtfSaveOptions {
-            IncludeGenerator = value.IncludeGenerator,
-            IncludeHtmlEncapsulation = value.IncludeHtmlEncapsulation,
-            MaterializeStyleFormatting = value.MaterializeStyleFormatting,
-            DefaultFontName = value.DefaultFontName,
-            MaximumCharacters = value.MaximumCharacters
-    };
+    private static OfficeIMO.Rtf.RtfSaveOptions? Snapshot(OfficeIMO.Rtf.RtfSaveOptions? value) => value?.Clone();
 
     private static OfficeIMO.OpenDocument.OdfLoadOptions? Snapshot(OfficeIMO.OpenDocument.OdfLoadOptions? value) => value == null ? null : new OfficeIMO.OpenDocument.OdfLoadOptions {
             DeferBinaryPayloads = value.DeferBinaryPayloads,

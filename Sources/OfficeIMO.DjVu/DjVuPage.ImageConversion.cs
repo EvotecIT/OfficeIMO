@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Globalization;
 using System.Text;
 using OfficeIMO.Drawing;
@@ -8,7 +9,8 @@ public sealed partial class DjVuPage {
     /// <summary>Encodes the page raster in <see cref="OfficeImageExportOptions.Format"/> through shared image limits and diagnostics.
     /// SVG embeds the raster; it does not trace vectors.</summary>
     public OfficeImageExportResult ToImage(DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        ToImageCore((options ?? new DjVuImageExportOptions()).CreateEffectiveImageExportOptions<DjVuImageExportOptions>(), cancellationToken);
+        OfficeImageReportDelivery.Image(options, "DjVu", () =>
+            ToImageCore((options ?? new DjVuImageExportOptions()).CreateEffectiveImageExportOptions<DjVuImageExportOptions>(), cancellationToken));
 
     internal OfficeImageExportResult ToImageCore(DjVuImageExportOptions settings, CancellationToken cancellationToken) {
         // Page coordinates are native pixels at the page's declared DPI, so Scale 1 still means 96 DPI.
@@ -33,7 +35,7 @@ public sealed partial class DjVuPage {
                 string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + rendered.Image.Width.ToString(CultureInfo.InvariantCulture)
                     + "\" height=\"" + rendered.Image.Height.ToString(CultureInfo.InvariantCulture) + "\"><image width=\"100%\" height=\"100%\" href=\"data:image/png;base64,"
                     + Convert.ToBase64String(bytes) + "\"/></svg>";
-                if (Encoding.UTF8.GetByteCount(svg) > image.MaxOutputBytes) throw new InvalidOperationException("SVG output exceeds the configured encoded byte limit.");
+                if (Encoding.UTF8.GetByteCount(svg) > image.MaxOutputBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("SVG output exceeds the configured encoded byte limit.", image.MaxOutputBytes);
                 bytes = Encoding.UTF8.GetBytes(svg);
             }
             var diagnostics = plan.Diagnostic == null ? Array.Empty<OfficeImageExportDiagnostic>() : new[] { plan.Diagnostic };

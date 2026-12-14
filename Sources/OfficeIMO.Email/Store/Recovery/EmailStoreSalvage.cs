@@ -68,7 +68,7 @@ public static class EmailStoreSalvage {
             throw new InvalidOperationException("Salvage cannot use its source file as the destination directory.");
         long length = source.Length;
         if (length > effective.ReaderOptions.MaxInputBytes)
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxInputBytes),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxInputBytes),
                 length, effective.ReaderOptions.MaxInputBytes);
         Directory.CreateDirectory(root);
 
@@ -155,7 +155,7 @@ internal sealed class EmailStoreSalvageWriter {
                 result = _writer.Write(document, stream, format);
                 stream.Flush();
             }
-            foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
+            foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
                 // Disposition and loss risk travel with the diagnostic so the report can classify conversion loss.
                 diagnostics.Add(new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message,
                     diagnostic.Severity == EmailDiagnosticSeverity.Error ? EmailStoreDiagnosticSeverity.Error

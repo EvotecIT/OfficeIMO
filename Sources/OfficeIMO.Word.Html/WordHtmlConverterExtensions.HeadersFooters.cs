@@ -47,6 +47,7 @@ public static partial class WordHtmlConverterExtensions {
             header.Document, target, header, CreateWordSourceDocument(htmlDocument, resolved.ConversionReport),
             resolved, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
+        DeliverAddedHtmlReport(resolved);
         return elements;
     }
 
@@ -94,6 +95,7 @@ public static partial class WordHtmlConverterExtensions {
             footer.Document, target, footer, CreateWordSourceDocument(htmlDocument, resolved.ConversionReport),
             resolved, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
+        DeliverAddedHtmlReport(resolved);
         return elements;
     }
 

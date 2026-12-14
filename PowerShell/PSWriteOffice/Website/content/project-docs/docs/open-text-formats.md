@@ -44,10 +44,10 @@ New-OfficeOpenDocument -Kind Text -Path .\Report.odt -Content {
 
 New-OfficeOpenDocument -Kind Spreadsheet -Path .\Status.ods -Content {
     Add-OfficeOpenDocumentSheet -Name Services -Content {
-        Set-OfficeOpenDocumentCell -Row 0 -Column 0 -Value 'Service'
-        Set-OfficeOpenDocumentCell -Row 0 -Column 1 -Value 'Healthy'
-        Set-OfficeOpenDocumentCell -Row 1 -Column 0 -Value 'Directory'
-        Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value $true
+        Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Service'
+        Set-OfficeOpenDocumentCell -Row 1 -Column 2 -Value 'Healthy'
+        Set-OfficeOpenDocumentCell -Row 2 -Column 1 -Value 'Directory'
+        Set-OfficeOpenDocumentCell -Row 2 -Column 2 -Value $true
     }
 }
 ```
@@ -78,7 +78,7 @@ mailbox operations, and delivery. The
 shows the handoff. PSWriteOffice creates the attachment and Mailozaurr saves a local EML review
 package. Delivery requires `-Send` and SMTP settings.
 
-Advanced safety and fidelity controls are also PowerShell-native. Use `New-OfficeEmailReaderOptions`, `New-OfficeEmailWriterOptions`, `New-OfficeEmailStoreReaderOptions`, `New-OfficeEmailMailboxReaderOptions`, and `New-OfficeEmailMailboxWriterOptions`; their output binds directly to the matching `-Options` or `-StoreOptions` parameter. You do not need a hashtable, `New-Object`, or an OfficeIMO constructor.
+Advanced safety and fidelity controls are also PowerShell-native. Use `New-OfficeEmailLoadOptions`, `New-OfficeEmailSaveOptions`, `New-OfficeEmailStoreReaderOptions`, `New-OfficeEmailMailboxLoadOptions`, and `New-OfficeEmailMailboxSaveOptions`; their output binds directly to the matching `-Options` or `-StoreOptions` parameter. You do not need a hashtable, `New-Object`, or an OfficeIMO constructor.
 
 ## AsciiDoc and LaTeX
 

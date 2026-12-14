@@ -14,8 +14,8 @@ internal static partial class ArchiveExtractor {
     /// TAR and cpio links and device records are never created. Selecting one fails the extraction.
     /// A gzip file is extracted under its stored name, or the package name without ".gz".
     /// The destination must be absent or empty. A completed staging directory is published by a same-volume move.</summary>
-    /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
-    /// <exception cref="ArchiveCorruptionException">The input is corrupt, unsafe or conflicting.</exception>
+    /// <exception cref="OfficeLimitExceededException">A configured or fixed managed admission ceiling is exhausted.</exception>
+    /// <exception cref="OfficeInvalidFileException">The input is corrupt, unsafe or conflicting.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported format or extraction feature.</exception>
     /// <exception cref="IOException">The destination is occupied, contains links, or cannot be published.</exception>
     internal static ArchiveExtractionResult Extract(string packagePath, string destinationDirectory,
@@ -28,7 +28,7 @@ internal static partial class ArchiveExtractor {
             var output = ResolveDestination(destinationDirectory, limits);
             using var source = new FileStream(packagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
             return Extract(source, output, limits, Path.GetFileName(options?.SourceName ?? packagePath), cancellationToken);
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Extracts a bounded snapshot from the stream's current position through EOF, leaving it open.
@@ -45,7 +45,7 @@ internal static partial class ArchiveExtractor {
             var output = ResolveDestination(destinationDirectory, limits);
             using Stream snapshot = ArchiveFormatReader.Snapshot(source, limits, cancellationToken);
             return Extract(snapshot, output, limits, sourceName == null ? null : Path.GetFileName(sourceName), cancellationToken, inputAdmitted: true);
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Extracts a seekable stream staged from a caller's nonseekable source, without copying it again.</summary>
@@ -58,7 +58,7 @@ internal static partial class ArchiveExtractor {
             var output = ResolveDestination(destinationDirectory, limits);
             string? sourceName = options.SourceName == null ? null : Path.GetFileName(options.SourceName);
             return Extract(staged, output, limits, sourceName, cancellationToken, inputAdmitted);
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Extracts one path given as an ordered volume set. Without a source name the format comes from the file's
@@ -75,7 +75,7 @@ internal static partial class ArchiveExtractor {
             using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             ArchiveFormatKind? format = DetectSignature(source, cancellationToken, limits.SevenZipPrefix, limits.ZipPrefix);
             return Extract(source, output, limits, Path.GetFileName(path), cancellationToken, formatHint: format);
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Detects a seekable source from its content, or returns null when no supported signature is present.</summary>
@@ -363,12 +363,12 @@ internal static partial class ArchiveExtractor {
         while (written < length) {
             token.ThrowIfCancellationRequested();
             int read = payload.Read(buffer, 0, (int)Math.Min(buffer.Length, length - written));
-            if (read <= 0) throw new ArchiveCorruptionException("Archive member is shorter than its declared length.");
+            if (read <= 0) throw ArchiveCorruption.Create("Archive member is shorter than its declared length.");
             output.Write(buffer, 0, read);
             written += read;
         }
         token.ThrowIfCancellationRequested();
-        if (payload.ReadByte() != -1) throw new ArchiveCorruptionException("Archive member exceeds its declared length.");
+        if (payload.ReadByte() != -1) throw ArchiveCorruption.Create("Archive member exceeds its declared length.");
         Record(files, new ExtractedArchiveFile(path, length), limits);
     }
 

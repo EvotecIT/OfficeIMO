@@ -11,8 +11,8 @@ public class Markdown_Renderer_RawHtmlHandling_Tests {
         var readerOptions = new MarkdownLoadOptions { GenericAttributes = true };
         var htmlOptions = new MarkdownHtmlExportOptions {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             RawHtmlHandling = MarkdownRawHtmlHandling.Sanitize
         };
 
@@ -35,8 +35,8 @@ public class Markdown_Renderer_RawHtmlHandling_Tests {
         var readerOptions = new MarkdownLoadOptions { GenericAttributes = true };
         var htmlOptions = new MarkdownHtmlExportOptions {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             RawHtmlHandling = MarkdownRawHtmlHandling.Allow
         };
 
@@ -51,7 +51,7 @@ public class Markdown_Renderer_RawHtmlHandling_Tests {
     [Fact]
     public void HtmlOptions_Can_Strip_RawHtml_Blocks() {
         var md = "<div>hi</div>\n\nParagraph";
-        var opts = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, RawHtmlHandling = MarkdownRawHtmlHandling.Strip };
+        var opts = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null, RawHtmlHandling = MarkdownRawHtmlHandling.Strip };
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToHtml(opts);
 
         Assert.DoesNotContain("<div>hi</div>", html, StringComparison.Ordinal);
@@ -61,7 +61,7 @@ public class Markdown_Renderer_RawHtmlHandling_Tests {
     [Fact]
     public void HtmlOptions_Can_Escape_RawHtml_Blocks() {
         var md = "<script>alert(1)</script>";
-        var opts = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, RawHtmlHandling = MarkdownRawHtmlHandling.Escape };
+        var opts = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null, RawHtmlHandling = MarkdownRawHtmlHandling.Escape };
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToHtml(opts);
 
         Assert.DoesNotContain("<script>", html, StringComparison.OrdinalIgnoreCase);
@@ -73,8 +73,8 @@ public class Markdown_Renderer_RawHtmlHandling_Tests {
         const string md = "Before <span>åinline</span> after\n\n<div>åblock</div>\n\n<!-- åcomment -->";
         var opts = new MarkdownHtmlExportOptions {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             RawHtmlHandling = MarkdownRawHtmlHandling.Escape,
             EscapeNonAsciiText = false
         };
@@ -89,7 +89,7 @@ public class Markdown_Renderer_RawHtmlHandling_Tests {
     [Fact]
     public void HtmlOptions_Can_Sanitize_RawHtml_Blocks_With_Allowlist() {
         var md = "<details open onclick=\"alert(1)\"><summary>Title</summary><script>alert(1)</script><u>ok</u><br></details>";
-        var opts = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, RawHtmlHandling = MarkdownRawHtmlHandling.Sanitize };
+        var opts = new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null, RawHtmlHandling = MarkdownRawHtmlHandling.Sanitize };
         var html = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToHtml(opts);
 
         Assert.Contains("<details open>", html, StringComparison.OrdinalIgnoreCase);
@@ -106,8 +106,8 @@ public class Markdown_Renderer_RawHtmlHandling_Tests {
         const string md = "<details><summary>åTitle</summary><script>åbad</script><u>åok</u></details>";
         var opts = new MarkdownHtmlExportOptions {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             RawHtmlHandling = MarkdownRawHtmlHandling.Sanitize,
             EscapeNonAsciiText = false
         };
@@ -125,8 +125,8 @@ public class Markdown_Renderer_RawHtmlHandling_Tests {
         const string md = "Before <span>åbad</span> and <u>åok</u>";
         var opts = new MarkdownHtmlExportOptions {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             RawHtmlHandling = MarkdownRawHtmlHandling.Sanitize,
             EscapeNonAsciiText = false
         };
@@ -175,8 +175,8 @@ public class Markdown_Renderer_RawHtmlHandling_Tests {
         const string md = "Inline <xmp>bad</xmp> but <strong>ok</strong>.\n\n<script>alert(1)</script>\n\n<custom>ok</custom>";
         var opts = new MarkdownHtmlExportOptions {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             RawHtmlHandling = MarkdownRawHtmlHandling.Allow,
             GitHubHtmlTagFilter = true
         };
@@ -221,8 +221,8 @@ Inline <xmp>bad</xmp>.
         const string markdown = "Inline <title>bad</title> and <em>ok</em>.\n\n<style>p{}</style>\n\n<div>kept</div>";
         var allowRaw = new MarkdownHtmlExportOptions {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             RawHtmlHandling = MarkdownRawHtmlHandling.Allow
         };
 
@@ -264,8 +264,8 @@ Inline <xmp>bad</xmp>.
     private static MarkdownHtmlExportOptions CreatePlainHtmlOptions(MarkdownRawHtmlHandling handling) =>
         new() {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null,
             RawHtmlHandling = handling
         };
 }

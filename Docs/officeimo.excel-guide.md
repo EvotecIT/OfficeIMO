@@ -283,9 +283,9 @@ links. Use `AddImage` to create an image and receive its `ExcelImage`.
 Image dimensions and anchor offsets use `OfficeLength`: `image.Width`, `image.Height`,
 `image.OffsetX` and `image.OffsetY` retain whole EMUs. Two-cell ending offsets use
 `ToOffsetX` and `ToOffsetY`. For example, replace `widthPixels: 96` with
-`new ExcelImageOptions { Width = OfficeLength.Pixels(96) }`. `SetSize`, `MoveTo`, `SetTwoCellEndingMarker` and
+`new ExcelImageOptions { Width = OfficeLength.Pixels(96) }`. `Size`, `MoveTo`, `TwoCellEndingMarker` and
 `TryGetAbsoluteAnchorBounds` use the same length contract. Cell and ending-marker
-offsets on existing XML remain inspectable when signed; `SetTwoCellEndingMarker`
+offsets on existing XML remain inspectable when signed; `TwoCellEndingMarker`
 requires non-negative ending offsets; the absolute-position `AddImage(x, y, ...)` overload requires non-negative
 authored positions. HTML round trips preserve signed positions and offsets read
 from existing native drawings. Omitted byte-image
@@ -380,7 +380,7 @@ ExcelConnector link = sheet.AddConnector(start, end, new ExcelConnectorOptions {
 });
 ExcelGroupShape flow = sheet.GroupDrawings(new ExcelDrawingObject[] { start, end, link }, "Flow");
 flow.MoveTo(12, 2);
-flow.SetSize(OfficeLength.Points(300), OfficeLength.Points(120));
+flow.Size(OfficeLength.Points(300), OfficeLength.Points(120));
 IReadOnlyList<ExcelDrawingObject> parts = flow.Ungroup();
 ```
 
@@ -542,7 +542,7 @@ Automatic date and duration formatting uses the current named-style definition, 
 
 Header lookups and text searches share their cache state across wrappers for the same worksheet, including when `SheetCachingEnabled` is false. Header names follow the current number format and date-reading options; custom value converters run for each requested header read.
 
-`SetWrapText` on cells and ranges and automatic wrapping for multiline values preserve existing alignment and other formatting. Styled hyperlinks preserve the cell's alignment, protection and other font details while applying blue text and an underline. For XLSX output, `ExcelSaveOptions.ValidatePackage` validates the encoded package before writing the destination, including when a fast package writer is used. XLS output isn't checked, and native XLSB output rejects the option before writing. Fast writers favor write throughput over ZIP size; set `FastPackageWriter = false` when the standard packaging path is preferred.
+`SetWrapText` on cells and ranges and automatic wrapping for multiline values preserve existing alignment and other formatting. Styled hyperlinks preserve the cell's alignment, protection and other font details while applying blue text and an underline. For XLSX output, `ExcelSaveOptions.ValidatePackage` validates the encoded package before writing the destination, including when a fast package writer is used. XLS output isn't checked, and native XLSB output rejects the option before writing. The fast writers are chosen automatically and favor write throughput over ZIP size.
 
 OfficeIMO.Excel is optimized for fast tabular reads and writes, but it is not
 only a streaming data pipe. The same first-party model authors and edits styles,
@@ -715,15 +715,15 @@ This is separate from XML Spreadsheet 2003 workbook conversion above.
 
 ### Import additional legacy spreadsheet formats
 
-The `OfficeIMO.Excel` package also contains an explicit, read-only importer for selected Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK (`.slk`), and DIF (`.dif`) sources. No additional package is required, and these formats are only processed when the application calls `LegacySpreadsheetImporter` or explicitly registers the corresponding Reader handler.
+The `OfficeIMO.Excel` package also contains an explicit, read-only importer for selected Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK (`.slk`), and DIF (`.dif`) sources. No additional package is required, and these formats are only processed when the application calls `SpreadsheetImporter` or explicitly registers the corresponding Reader handler.
 
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Excel.Legacy;
 
-using LegacySpreadsheetImportResult imported = LegacySpreadsheetImporter.Import("archive.wk1");
+using SpreadsheetImportResult imported = SpreadsheetImporter.Import("archive.wk1");
 Console.WriteLine(imported.Report.Quality);
-foreach (LegacySpreadsheetCellContent cell in imported.Cells) {
+foreach (SpreadsheetCellContent cell in imported.Cells) {
     Console.WriteLine($"{cell.SheetName}!R{cell.Row}C{cell.Column}: {cell.Formula ?? cell.CachedValue}");
 }
 foreach (OfficeCompatibilityFinding finding in imported.Report.Findings) {
@@ -754,7 +754,7 @@ The later Lotus, WB1, and Windows WKS readers use separate record and formula la
 
 Structured WK-derived profiles accept a valid BOF/EOF workbook with no cells and currently require ASCII text. Formula translation is allow-listed, bounded, charged against the import-wide text budget, and never evaluates the source expression. Unsupported tokens retain only a finite cached value with a loss diagnostic. `Structured` means the record stream passed the profile grammar, not that conversion is lossless; inspect `Report.Findings`, or call `imported.ThrowIfLoss()` when salvage recovery, inert content, or any known approximation must fail the workflow.
 
-SYLK and DIF use the same file, byte-array, and caller-owned stream overloads. Detection checks the content signature; an extension alone is insufficient. Stream import starts at the current position and leaves the stream open. Input bytes, physical records, cell count, and retained text are bounded by `LegacySpreadsheetImportOptions.Limits`; oversized cells, non-finite numbers, duplicate SYLK cell definitions, missing terminators, and data after a terminator are rejected. Source dimensions do not allocate blank grids. SYLK records accept at most 64 fields; omission reports retain at most 64 distinct record/topic kinds and an overflow notice.
+SYLK and DIF use the same file, byte-array, and caller-owned stream overloads. Detection checks the content signature; an extension alone is insufficient. Stream import starts at the current position and leaves the stream open. Input bytes, physical records, cell count, and retained text are bounded by `SpreadsheetImportOptions.Limits`; oversized cells, non-finite numbers, duplicate SYLK cell definitions, missing terminators, and data after a terminator are rejected. Source dimensions do not allocate blank grids. SYLK records accept at most 64 fields; omission reports retain at most 64 distinct record/topic kinds and an overflow notice.
 
 Text without a BOM uses Windows-1252. Set `TextEncoding` explicitly for a different source encoding; a Unicode BOM takes precedence, and invalid encoded text fails instead of being silently replaced. Quoted formula-looking text remains literal in the returned workbook. Numeric date values remain numbers because source formatting is omitted.
 
@@ -762,10 +762,10 @@ Text without a BOM uses Windows-1252. Set `TextEncoding` explicitly for a differ
 using OfficeIMO;
 using OfficeIMO.Excel.Legacy;
 
-using var imported = LegacySpreadsheetImporter.Import("archive.slk", new LegacySpreadsheetImportOptions {
+using var imported = SpreadsheetImporter.Import("archive.slk", new SpreadsheetImportOptions {
     RequireStructured = true,
     TextEncoding = System.Text.Encoding.UTF8,
-    Limits = new OfficeLegacyImportLimits { MaxInputBytes = 16 * 1024 * 1024, MaxItems = 50_000 }
+    Limits = new LegacyImportLimits { MaxInputBytes = 16 * 1024 * 1024, MaxItems = 50_000 }
 });
 foreach (OfficeCompatibilityFinding finding in imported.Report.Findings) {
     Console.WriteLine($"{finding.Code}: {finding.Message}");
@@ -850,7 +850,7 @@ XLS. It returns readable worksheets in workbook order and applies
 cancellation token before worksheet data is opened.
 
 Modern XML read APIs report configured input, metadata, shared-string, dense-range,
-and data-reader buffering ceilings as `OfficeInspectionResourceLimitException`.
+and data-reader buffering ceilings as `OfficeLimitExceededException`.
 Its `Owner` is `excel`; `LimitName` and `Maximum` identify the effective native
 ceiling. Malformed package content retains its existing error contract. The
 bounded decrypted-package check uses the canonical `encryption` owner.
@@ -1407,20 +1407,22 @@ print margins and header/footer image sizes. For example:
 Use the shared chart contract for typed rows, selectors or `nameof` columns.
 `OfficeChartOptions` controls the title and physical size. Use `ExcelChartOptions`
 when the chart also needs a worksheet row and column; these anchors are one-based.
-`AddChart` also takes an A1 range or table name, or `ExcelChartSeriesRange` series when each
-series has its own ranges, as scatter and bubble charts usually do. Set
+`AddChart` also takes an A1 range or table name, or `ExcelChartDataRange.From` with one
+`ExcelChartSeriesRange` per series when each series has its own ranges, as scatter and bubble
+charts usually do. Set
 `ExcelChartOptions.PivotTableName` to make the chart the pivot chart of a pivot table on the sheet.
 
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Excel;
 
 var trend = new[] { new RevenueTrend("First", 12.5m), new RevenueTrend("Next", 19.75m) };
-ExcelChart trendChart = sheet.AddChart(OfficeChartType.Column, trend,
-    nameof(RevenueTrend.Week), new ExcelChartOptions {
+ExcelChart trendChart = sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(trend,
+    nameof(RevenueTrend.Week), nameof(RevenueTrend.Revenue)), new ExcelChartOptions {
         Title = "Weekly revenue", Row = 2, Column = 5,
         Width = OfficeLength.Centimeters(16), Height = OfficeLength.Centimeters(9)
-    }, nameof(RevenueTrend.Revenue));
+    });
 
 record RevenueTrend(string Week, decimal Revenue);
 ```
@@ -1500,15 +1502,15 @@ Pass an `ExcelModernChartType` instead for the funnel, waterfall, box-and-whiske
 Excel 2016, which earlier versions don't show. These calls return an `ExcelModernChart`:
 
 ```csharp
-var modernData = new ExcelChartData(
+var modernData = new OfficeChartData(
     new[] { "Qualified", "Proposal", "Won" },
-    new[] { new ExcelChartSeries("Deals", new[] { 42d, 18d, 7d }) });
+    new[] { new OfficeSeries("Deals", new[] { 42d, 18d, 7d }) });
 
 var modernChart = sheet.AddChart(ExcelModernChartType.Funnel, modernData,
     new ExcelChartOptions { Row = 18, Column = 10, Title = "Pipeline" });
 
 modernChart.Title("Current pipeline")
-    .SetPlacement(row: 18, column: 10, width: OfficeLength.Pixels(640), height: OfficeLength.Pixels(360));
+    .Placement(row: 18, column: 10, width: OfficeLength.Pixels(640), height: OfficeLength.Pixels(360));
 ```
 
 `ExcelModernChart` can inspect imported ChartEx objects and change their name, title, supported layout, and one-cell placement without replacing unrelated markup. `UpdateData` is available only when the ChartEx formulas resolve to OfficeIMO's owned hidden chart-data sheet; visible imported business data is never claimed as writable chart storage. Other imported charts remain formatting-preserving but data replacement is rejected. Use `ExcelFormatCapabilityReport.Current.ToMarkdown()` when a workflow must choose between XLSX, XLS, and XLSB targets.
@@ -1594,15 +1596,18 @@ sheet.Cell(4, 3).Value("Q2");
 sheet.Cell(4, 4).Value(141000);
 sheet.AddTable("A1:D4", hasHeader: true, name: "SalesTable", style: ExcelTableStyle.TableStyleMedium4);
 
-sheet.Pivot("A1:D4")
-    .Rows("Region")
-    .Columns("Quarter")
-    .Filters("Product")
-    .Sum("Revenue", "Total revenue", "#,##0")
-    .Layout(ExcelPivotLayout.Tabular)
-    .Style("PivotStyleMedium9")
-    .Captions(rowHeader: "Region", columnHeader: "Quarter", grandTotal: "Total")
-    .At("F2", "SalesPivot");
+sheet.AddPivotTable("A1:D4", "F2", new ExcelPivotTableOptions {
+    Name = "SalesPivot",
+    RowFields = ["Region"],
+    ColumnFields = ["Quarter"],
+    PageFields = ["Product"],
+    DataFields = [new ExcelPivotDataField("Revenue", ExcelPivotDataFunction.Sum, "Total revenue", numberFormat: "#,##0")],
+    Layout = ExcelPivotLayout.Tabular,
+    PivotStyleName = "PivotStyleMedium9",
+    RowHeaderCaption = "Region",
+    ColumnHeaderCaption = "Quarter",
+    GrandTotalCaption = "Total"
+});
 
 sheet.Cell(5, 1).Value("APAC");
 sheet.Cell(5, 2).Value("Beta");
@@ -1618,10 +1623,9 @@ document.AddSlicer(
 var pivot = sheet.GetPivotTables().Single(p => p.Name == "SalesPivot");
 Console.WriteLine($"{pivot.Name}: {string.Join(", ", pivot.RowFields)}");
 
-var chart = sheet.ChartFromTable("SalesTable")
-    .VarianceColumns("Revenue by region")
-    .At(row: 12, column: 1);
-chart.SetPivotSource("SalesPivot");
+sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "SalesTable", new ExcelChartOptions {
+    Title = "Revenue by region", Row = 12, Column = 1, PivotTableName = "SalesPivot"
+});
 
 document.Save();
 ```
@@ -1678,9 +1682,13 @@ Console.WriteLine(result.OutputRange);
 For a typed `OrderDate` column, build and populate a year/month view in the same workbook:
 
 ```csharp
-sheet.Pivot("A1:B6").Rows("OrderDate").Sum("Sales", "Metric")
-    .DateHierarchy("OrderDate", ExcelPivotGroupBy.Years, ExcelPivotGroupBy.Months)
-    .Layout(ExcelPivotLayout.Tabular).At("D4", "SalesByMonth");
+sheet.AddPivotTable("A1:B6", "D4", new ExcelPivotTableOptions {
+    Name = "SalesByMonth",
+    RowFields = ["OrderDate"],
+    DataFields = [new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum, "Metric")],
+    Groupings = [ExcelPivotGrouping.DateHierarchy("OrderDate", ExcelPivotGroupBy.Years, ExcelPivotGroupBy.Months)],
+    Layout = ExcelPivotLayout.Tabular
+});
 sheet.MaterializePivotTable("SalesByMonth");
 ```
 
@@ -1688,8 +1696,12 @@ For a text `Product` column, create a named manual group in a derived field and
 materialize the resulting two-level row view:
 
 ```csharp
-sheet.Pivot("A1:B6").Rows("Product").Sum("Sales", "Metric")
-    .Layout(ExcelPivotLayout.Tabular).At("E4", "SalesByProductGroup");
+sheet.AddPivotTable("A1:B6", "E4", new ExcelPivotTableOptions {
+    Name = "SalesByProductGroup",
+    RowFields = ["Product"],
+    DataFields = [new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum, "Metric")],
+    Layout = ExcelPivotLayout.Tabular
+});
 sheet.AddPivotManualGrouping("SalesByProductGroup", "Product", "Product2",
     new Dictionary<string, string[]> { ["Fruit"] = new[] { "Apple", "Pear" } },
     hiddenGroupItems: new[] { "Carrot" });
@@ -2425,8 +2437,8 @@ var sheet = document["Data"];
 sheet.SetComment("A1", "Review total", author: "Alice", initials: "AA");
 sheet.UpdateComments(new ExcelCommentFilter { TextContains = "total" }, "Total reviewed", author: "Carol", initials: "CC");
 
-sheet.Range("C2:C100").ConditionalFormat().ColorScale("#FFF0F0", "#70AD47");
-sheet.Range("D2:D100").ConditionalFormat().DataBar("#5B9BD5");
+sheet.Range("C2:C100").ConditionalFormat().ColorScale(OfficeColor.Parse("#FFF0F0"), OfficeColor.Parse("#70AD47"));
+sheet.Range("D2:D100").ConditionalFormat().DataBar(OfficeColor.Parse("#5B9BD5"));
 
 // The same lifecycle covers imported classic and Office extension rules.
 var rules = sheet.GetConditionalFormattingRules("C2:D100");
@@ -2599,35 +2611,35 @@ The callback consumes the bytes during the call, escapes XML markup, preserves
 whitespace and carriage returns, and rejects invalid UTF-8 or text longer than
 Excel's 32,767-character limit.
 
-### Fluent compose
+### Report builder
 
 ```csharp
 using var document = ExcelDocument.Create("composed-report.xlsx");
 
-document.Compose("Report", composer => {
-    composer.Title("Demo Report", "Generated with OfficeIMO.Excel");
-    composer.Callout("info", "Heads up", "Generated via the fluent API");
-    composer.Section("Summary");
-    composer.PropertiesGrid(new (string, object?)[] {
-        ("Author", "OfficeIMO"),
-        ("Date", DateTime.Today.ToString("yyyy-MM-dd"))
-    });
-
-    var items = new[] {
-        new { Name = "Alice", Score = 90, Status = "OK" },
-        new { Name = "Bob", Score = 80, Status = "Warning" }
-    };
-
-    composer.TableFrom(items, title: "Scores", visuals: visuals => {
-        visuals.NumericColumnDecimals["Score"] = 0;
-        visuals.TextBackgrounds["Status"] = new Dictionary<string, string> {
-            ["Warning"] = "#FFF3CD"
-        };
-    });
-
-    composer.HeaderFooter(header => header.Center("Demo Report").FooterRight("Page &P of &N"));
-    composer.Finish(autoFitColumns: true);
+ExcelReportBuilder composer = document.AddSheet("Report").Report();
+composer.Title("Demo Report", "Generated with OfficeIMO.Excel");
+composer.Callout(OfficeIMO.OfficeCalloutKind.Info, "Heads up", "Generated via the fluent API");
+composer.Section("Summary");
+composer.PropertiesGrid(new (string, object?)[] {
+    ("Author", "OfficeIMO"),
+    ("Date", DateTime.Today.ToString("yyyy-MM-dd"))
 });
+
+var items = new[] {
+    new { Name = "Alice", Score = 90, Status = "OK" },
+    new { Name = "Bob", Score = 80, Status = "Warning" }
+};
+
+composer.AddTable(items, title: "Scores", visuals: visuals => {
+    visuals.NumericColumnDecimals["Score"] = 0;
+    visuals.TextBackgrounds["Status"] = new Dictionary<string, OfficeColor> {
+        ["Warning"] = OfficeColor.Parse("#FFF3CD")
+    };
+});
+
+composer.Sheet.PageSetup.Header.Center.Text = "Demo Report";
+composer.Sheet.PageSetup.Footer.Right.Text = "Page &P of &N";
+composer.Finish(autoFitColumns: true);
 
 document.Save();
 ```
@@ -2650,13 +2662,12 @@ rows.Rows.Add(true, "Enabled");
 rows.Rows.Add(false, "Disabled");
 
 using var document = ExcelDocument.Create("members.xlsx");
-document.Compose("Members", composer => {
-    composer.TableFrom(
-        rows,
-        title: "Members",
-        configure: options => options.Columns = new[] { "Enabled", "AD State" });
-    composer.Finish(autoFitColumns: true);
-});
+ExcelReportBuilder composer = document.AddSheet("Members").Report();
+composer.AddTable(
+    rows,
+    title: "Members",
+    configure: options => options.Columns = new[] { "Enabled", "AD State" });
+composer.Finish(autoFitColumns: true);
 document.Save();
 ```
 
@@ -2721,8 +2732,8 @@ Excel layout, print-title, page-setup, and header/footer composition stays in `O
 Charts use the same managed image contract and preserve their anchored dimensions:
 
 ```csharp
-ExcelChart chart = sheet.AddChartFromTable("RevenueTable", row: 1, column: 5,
-    title: "Revenue trend");
+ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "RevenueTable",
+    new ExcelChartOptions { Row = 1, Column = 5, Title = "Revenue trend" });
 
 chart.SaveAsImage("revenue-chart.png", new OfficeChartImageExportOptions {
     BackgroundColor = OfficeIMO.OfficeColor.White
@@ -2734,7 +2745,7 @@ chart.SaveAsImage("revenue-chart.svg", new OfficeChartImageExportOptions {
 
 `ChartRendering.Fidelity = OfficeChartFidelity.BestEffort` on `ExcelImageExportOptions` or `ExcelPdfExportOptions` also draws chart formatting that strict export rejects, such as differing pie label layouts or slice explosions it cannot reproduce, and reports each approximation as a `chart-approximation` warning.
 
-`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. `ToImage(options, out report)` also supplies fidelity diagnostics; `ToImageAsync(options)` returns bytes and report together. Single-image and batch saves return `OfficeConversionReport`, preserve caller-owned streams and support cancellation. `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing, and `FileConflict` controls existing files. One `ExcelImageExportOptions` type holds range, sheet, print-area, content, font and encoding settings. Fallback image-layout dimensions use `DefaultColumnWidth` and `DefaultRowHeight` as `OfficeLength` values.
+`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. `OnReport` on the options receives the fidelity diagnostics; `ToImageAsync(options)` uses it too. Single-image and batch saves return `OfficeConversionReport`, preserve caller-owned streams and support cancellation. `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing, and `FileConflict` controls existing files. One `ExcelImageExportOptions` type holds range, sheet, print-area, content, font and encoding settings. Fallback image-layout dimensions use `DefaultColumnWidth` and `DefaultRowHeight` as `OfficeLength` values.
 
 ## Content provenance
 
@@ -2786,7 +2797,7 @@ Save in a macro-enabled Open XML format. Source and reference edits preserve unr
 workbook parts and follow the shared model's preservation policy.
 
 Changing a signed VBA project fails by default. Pass
-`new OfficeVbaWriteOptions { AllowSignatureRemoval = true }` to remove invalidated
+`new OfficeVbaEditOptions { RemoveSignatures = true }` to remove invalidated
 VBA signatures explicitly, then re-sign the edited project. An unchanged project
 keeps its original bytes and signatures. This source API does not edit the VBA
 carrier in binary `.xls` or `.xlsb` files.

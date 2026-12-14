@@ -905,14 +905,14 @@ namespace OfficeIMO.Access.Tests {
             var culture = System.Globalization.CultureInfo.InvariantCulture;
             var rows = new[] { new AccessRowValues { ["ContactName"] = "Pear", ["Price"] = 4m, ["CustomerId"] = 100 } };
             var plan = copy.Reports["Listing"].PrepareReport();
-            var detail = Assert.Single(plan.Evaluate("ByName", rows, culture, clock));
+            var detail = Assert.Single(plan.Evaluate(rows, culture, clock));
             Assert.Equal("Pear", detail.Values["Person"]);
             Assert.Equal(8m, detail.Values["Twice"]);
-            var drawing = copy.Forms["Entry"].CreateFormPreview("ByName", rows[0], culture, clock);
+            var drawing = copy.Forms["Entry"].CreateFormPreview(rows[0], culture, clock);
             var svg = System.Xml.Linq.XDocument.Parse(OfficeIMO.Drawing.OfficeDrawingSvgExporter.ToSvg(drawing));
             Assert.Equal(new[] { "Pear", "8" }, svg.Descendants(System.Xml.Linq.XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value));
             rows[0] = new AccessRowValues { ["Last Name"] = "Pear", ["Price"] = 4m, ["CustomerId"] = 100 };
-            Assert.Throws<KeyNotFoundException>(() => plan.Evaluate("ByName", rows, culture, clock).ToArray());
+            Assert.Throws<KeyNotFoundException>(() => plan.Evaluate(rows, culture, clock).ToArray());
         }
 
         [Theory]

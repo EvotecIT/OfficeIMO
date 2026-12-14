@@ -89,7 +89,7 @@ New-OfficeOpenDocument -Path ./report.odt {
 
 ## Create an ODS spreadsheet
 
-Cells are zero-based and typed: `Text`, `Number`, `Decimal`, `Boolean`, `Date` and `Percentage` write the matching OpenDocument value type. Formulas use OpenFormula syntax, and `Recalculate` fills their cached values.
+Cells are typed. In C#, rows and columns count from 0; in PowerShell they count from 1. `Text`, `Number`, `Decimal`, `Boolean`, `Date` and `Percentage` write the matching OpenDocument value type. Formulas use OpenFormula syntax, and `Recalculate` fills their cached values.
 
 ### C#
 
@@ -120,10 +120,10 @@ workbook.Save("budget.ods");
 ```powershell
 New-OfficeOpenDocument -Path ./budget.ods {
     Add-OfficeOpenDocumentSheet -Name 'Budget' -Content {
-        Set-OfficeOpenDocumentCell -Row 0 -Column 0 -Value 'Item'
-        Set-OfficeOpenDocumentCell -Row 0 -Column 1 -Value 'Amount'
-        Set-OfficeOpenDocumentCell -Row 1 -Column 0 -Value 'Hosting'
-        Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 1200
+        Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Item'
+        Set-OfficeOpenDocumentCell -Row 1 -Column 2 -Value 'Amount'
+        Set-OfficeOpenDocumentCell -Row 2 -Column 1 -Value 'Hosting'
+        Set-OfficeOpenDocumentCell -Row 2 -Column 2 -Value 1200
     }
 }
 ```
@@ -213,12 +213,12 @@ using OdtDocument document = OdtDocument.Load("input.odt");
 document.Paragraphs[0].Text = "Updated title";
 document.AddParagraph("Reviewed and approved.");
 
-OdfSaveResult result = document.Save("output.odt", new OdfSaveOptions {
+OdfSaveReport result = document.Save("output.odt", new OdfSaveOptions {
     CompatibilityProfile = OdfCompatibilityProfile.PreserveSource
 });
 
-foreach (string entry in result.Report.RewrittenEntries) Console.WriteLine("rewritten " + entry);
-foreach (string entry in result.Report.LossyEntries) Console.WriteLine("lossy " + entry);
+foreach (string entry in result.RewrittenEntries) Console.WriteLine("rewritten " + entry);
+foreach (string entry in result.LossyEntries) Console.WriteLine("lossy " + entry);
 ```
 
 New documents use ODF 1.4. Set `CompatibilityProfile = OdfCompatibilityProfile.Odf13` when a consumer needs ODF 1.3. Changing a signed package fails by default, because saving would invalidate its signatures.
@@ -249,7 +249,7 @@ document.Save("protected-updated.odt", new OdfSaveOptions {
 });
 ```
 
-A missing or wrong password throws `OdfEncryptedPackageException` with a `Reason`. Saving an encrypted source without `Encryption` also fails, so protection is never removed by accident; set `EncryptionHandling = OdfEncryptionHandling.Remove` to write plaintext on purpose.
+A missing or wrong password throws `OfficePasswordException`; its `Reason` says which. Saving an encrypted source without `Encryption` also fails, so protection is never removed by accident; set `EncryptionHandling = OdfEncryptionHandling.Remove` to write plaintext on purpose.
 
 ### PowerShell
 

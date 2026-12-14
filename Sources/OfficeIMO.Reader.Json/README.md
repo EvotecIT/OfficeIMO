@@ -82,7 +82,7 @@ var chunks = reader.Enumerate(stream, "payload.json", new ReaderOptions {
 
 ## Limits and diagnostics
 
-The adapter checks all three limits in one forward pass over the input, before it builds the document or emits a chunk. Exceeding a limit throws `ReaderResourceLimitException` whose `LimitName` is the option name and whose `Maximum` is the configured value; it never returns a shortened value or a parse warning. Values below 1 throw `ArgumentOutOfRangeException`. Raise the limits for trusted larger inputs. `ReaderOptions.MaxInputBytes` and aggregate `ResourceLimits` apply independently.
+The adapter checks all three limits in one forward pass over the input, before it builds the document or emits a chunk. Exceeding a limit throws `OfficeLimitExceededException` whose `LimitName` is the option name and whose `Limit` is the configured value; it never returns a shortened value or a parse warning. Values below 1 throw `ArgumentOutOfRangeException`. Raise the limits for trusted larger inputs. `ReaderOptions.MaxInputBytes` and aggregate `ResourceLimits` apply independently.
 
 Comments and trailing commas are accepted. Malformed JSON produces a single `json-warning-0000` chunk instead of throwing.
 

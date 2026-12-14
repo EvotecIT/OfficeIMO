@@ -35,15 +35,15 @@ public static class HtmlCssSelectorParser {
         effective.Validate();
         cancellationToken.ThrowIfCancellationRequested();
         if (selector.Length > effective.MaxInputCharacters)
-            throw new HtmlCssSelectorLimitException(nameof(effective.MaxInputCharacters), selector.Length, effective.MaxInputCharacters);
+            throw HtmlCssSelectorLimit.Exceeded(nameof(effective.MaxInputCharacters), selector.Length, effective.MaxInputCharacters);
         string source = selector.Trim();
         try {
             return new Prepared(source, HtmlCssTokenizer.Tokenize(source, new HtmlCssTokenizationOptions {
                 MaxInputCharacters = effective.MaxInputCharacters,
                 MaxTokens = effective.MaxTokens
             }, cancellationToken), effective);
-        } catch (HtmlCssTokenizationLimitException exception) {
-            throw new HtmlCssSelectorLimitException(exception.LimitName, exception.Actual, exception.Maximum);
+        } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssTokens) {
+            throw HtmlCssSelectorLimit.Exceeded(exception.LimitName, exception.Actual, exception.Limit);
         }
     }
 
@@ -160,7 +160,7 @@ public static class HtmlCssSelectorParser {
                 if (state != ParseState.Success) return state == ParseState.Unsupported ? ParseOutcome.Unsupported(reason!) : ParseOutcome.Invalid(reason!);
                 compounds.Add(compound!);
                 specificity = HtmlCssSelectorSpecificity.Add(specificity, compoundSpecificity);
-                if (compounds.Count > _options.MaxCompounds) throw new HtmlCssSelectorLimitException(nameof(HtmlCssSelectorOptions.MaxCompounds), compounds.Count, _options.MaxCompounds);
+                if (compounds.Count > _options.MaxCompounds) throw HtmlCssSelectorLimit.Exceeded(nameof(HtmlCssSelectorOptions.MaxCompounds), compounds.Count, _options.MaxCompounds);
                 bool hadWhitespace = SkipTrivia();
                 if (Current.Kind == HtmlCssTokenKind.EndOfFile || Current.Kind == HtmlCssTokenKind.Comma || Current.Kind == HtmlCssTokenKind.CloseParenthesis) break;
                 HtmlCssCombinator combinator;
@@ -376,7 +376,7 @@ public static class HtmlCssSelectorParser {
                 return ParseState.Success;
             }
             if (function == "is" || function == "where" || function == "not") {
-                if (++_nestingDepth > _options.MaxNestingDepth) throw new HtmlCssSelectorLimitException(nameof(HtmlCssSelectorOptions.MaxNestingDepth), _nestingDepth, _options.MaxNestingDepth);
+                if (++_nestingDepth > _options.MaxNestingDepth) throw HtmlCssSelectorLimit.Exceeded(nameof(HtmlCssSelectorOptions.MaxNestingDepth), _nestingDepth, _options.MaxNestingDepth);
                 _position++;
                 ListOutcome nested = ParseListUntil(
                     HtmlCssTokenKind.CloseParenthesis,
@@ -457,10 +457,10 @@ public static class HtmlCssSelectorParser {
         }
 
         private void RecordSimple() {
-            if (++_simpleSelectors > _options.MaxSimpleSelectors) throw new HtmlCssSelectorLimitException(nameof(HtmlCssSelectorOptions.MaxSimpleSelectors), _simpleSelectors, _options.MaxSimpleSelectors);
+            if (++_simpleSelectors > _options.MaxSimpleSelectors) throw HtmlCssSelectorLimit.Exceeded(nameof(HtmlCssSelectorOptions.MaxSimpleSelectors), _simpleSelectors, _options.MaxSimpleSelectors);
         }
         private void RecordSelector() {
-            if (++_selectorCount > _options.MaxSelectors) throw new HtmlCssSelectorLimitException(nameof(HtmlCssSelectorOptions.MaxSelectors), _selectorCount, _options.MaxSelectors);
+            if (++_selectorCount > _options.MaxSelectors) throw HtmlCssSelectorLimit.Exceeded(nameof(HtmlCssSelectorOptions.MaxSelectors), _selectorCount, _options.MaxSelectors);
         }
         private bool SkipTrivia() {
             bool foundWhitespace = false;

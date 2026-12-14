@@ -269,10 +269,10 @@ public class PdfPageInteractionMapTests {
             .Paragraph(paragraph => paragraph.AddText("More than one glyph"))
             .ToBytes();
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfPageInteractionMap.Create(source, 1, new PdfPageInteractionOptions { MaxTextRegions = 1 }));
 
-        Assert.Equal(PdfReadLimitKind.InteractionRegions, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InteractionRegions), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 
@@ -288,10 +288,10 @@ public class PdfPageInteractionMapTests {
             new PdfPageRegion(1, 60D, 20D, 20D, 20D),
             PdfPngTestImages.CreateRgbPng(0, 0, 255)).Document.ToBytes();
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfPageInteractionMap.Create(second, 1, new PdfPageInteractionOptions { MaxImageRegions = 1 }));
 
-        Assert.Equal(PdfReadLimitKind.InteractionRegions, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InteractionRegions), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 
@@ -349,9 +349,9 @@ public class PdfPageInteractionMapTests {
             "trailer", "<< /Root 1 0 R /Size 6 >>", "%%EOF"
         }));
 
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfPageInteractionMap.Create(source, 1, new PdfPageInteractionOptions { MaxImageRegions = 1 }));
-        Assert.Equal(PdfReadLimitKind.InteractionRegions, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InteractionRegions), error.LimitName);
         Assert.Equal(32, error.Limit);
     }
 

@@ -11,6 +11,7 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5"><PrivateAssets>all</PrivateAssets></PackageReference>
     <None Include="PendingOptionsTypes.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Publisher.Tests/Fixtures/NativeComparison/Rectangle/native-rectangle.pub" Link="Fixtures/native-rectangle.pub" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>

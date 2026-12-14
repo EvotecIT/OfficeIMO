@@ -70,14 +70,14 @@ public static partial class WordRtfConverterExtensions {
             row.PaddingRightTwips = tableRightPadding;
             row.Alignment = tableAlignment;
             row.PreferredWidthUnit = tableWidthUnit;
-            row.PreferredWidth = tableWidth;
+            row.PreferredWidthValue = tableWidth;
             int rightBoundary = 0;
             foreach (WordTableCell wordCell in wordRow.GetCells(readOnly: true)) {
                 int width = wordCell.Width?.LengthValue is { } physicalWidth
                     ? Math.Max(1, checked((int)physicalWidth.ToTwips()))
                     : 2400;
                 rightBoundary += width;
-                RtfTableCell cell = row.AddCell(rightBoundary);
+                RtfTableCell cell = row.AddCell(RtfNativeUnits.FromTwips(rightBoundary));
                 CopyCellProperties(wordCell, cell, document);
                 CopyCellParagraphs(wordCell, cell, document, revisionAuthorIndexes, tableDepth);
             }
@@ -91,7 +91,7 @@ public static partial class WordRtfConverterExtensions {
         destination.TextFlow = ToRtfCellTextFlow(source.TextDirection);
         OfficeXmlNode cellProperties = source.PropertiesNode();
         destination.PreferredWidthUnit = ToRtfTableWidthUnit(cellProperties.ModelChild("tcW"));
-        destination.PreferredWidth = ToRtfPreferredWidthValue(cellProperties.ModelChild("tcW"));
+        destination.PreferredWidthValue = ToRtfPreferredWidthValue(cellProperties.ModelChild("tcW"));
         destination.NoWrap = !source.WrapText;
         destination.FitText = source.FitText;
 
@@ -149,7 +149,7 @@ public static partial class WordRtfConverterExtensions {
     private static void CopyCellBorder(WordBorderStyle? style, uint? width, string? colorHex, RtfTableCellBorder destination, RtfDocument document) {
         destination.Style = ToRtfBorderStyle(style);
         if (width.HasValue) {
-            destination.Width = ToRtfBorderWidth(width.Value);
+            destination.WidthTwips = ToRtfBorderWidth(width.Value);
         }
 
         if (!string.IsNullOrWhiteSpace(colorHex) &&
@@ -333,9 +333,9 @@ public static partial class WordRtfConverterExtensions {
             return;
         }
 
-        int? firstWidth = source.Rows[0].PreferredWidth;
+        int? firstWidth = source.Rows[0].PreferredWidthValue;
         RtfTableWidthUnit? firstUnit = source.Rows[0].PreferredWidthUnit;
-        if (source.Rows.Any(row => row.PreferredWidth != firstWidth || row.PreferredWidthUnit != firstUnit)) {
+        if (source.Rows.Any(row => row.PreferredWidthValue != firstWidth || row.PreferredWidthUnit != firstUnit)) {
             return;
         }
 
@@ -409,14 +409,14 @@ public static partial class WordRtfConverterExtensions {
     }
 
     private static void ApplyCellPreferredWidth(RtfTableCell source, WordTableCell destination) {
-        if (!source.PreferredWidthUnit.HasValue && !source.PreferredWidth.HasValue) return;
+        if (!source.PreferredWidthUnit.HasValue && !source.PreferredWidthValue.HasValue) return;
         destination.AddTableCellProperties();
         OfficeXmlNode properties = destination.PropertiesNode();
         OfficeXmlNode existing = properties.ModelChild("tcW");
         OfficeXmlNode native = existing.Exists ? existing.Clone() : properties.CreateElement(WordXml.W, "tcW");
         string? type = ToWordTableWidthUnit(source.PreferredWidthUnit);
         if (type != null) native.SetAttribute(WordXml.W, "type", type);
-        if (source.PreferredWidth.HasValue) native.SetAttribute(WordXml.W, "w", source.PreferredWidth.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (source.PreferredWidthValue.HasValue) native.SetAttribute(WordXml.W, "w", source.PreferredWidthValue.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (existing.IsNone) {
             properties.InsertOrdered(native, WordXml.TableCellPropertiesOrder);
         } else {
@@ -460,8 +460,8 @@ public static partial class WordRtfConverterExtensions {
         }
 
         setStyle(ToWordBorderStyle(source.Style));
-        if (source.Width.HasValue && source.Width.Value >= 0) {
-            setWidth(ToWordBorderSize(source.Width.Value));
+        if (source.WidthTwips.HasValue && source.WidthTwips.Value >= 0) {
+            setWidth(ToWordBorderSize(source.WidthTwips.Value));
         }
 
         if (source.ColorIndex.HasValue) {

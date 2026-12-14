@@ -52,15 +52,15 @@ internal static class OneNoteWriteModelValidator {
                 "ONENOTE_WRITE_TABLE_TOPOLOGY",
                 "Every native OneNote table row must contain the same number of cells.");
         }
-        if (table.ColumnWidths.Count == 0) {
-            for (int index = 0; index < columns; index++) table.ColumnWidths.Add(1D);
+        if (table.ColumnWidthsHalfInches.Count == 0) {
+            for (int index = 0; index < columns; index++) table.ColumnWidthsHalfInches.Add(1D);
         }
-        if (table.ColumnWidths.Count != columns) {
+        if (table.ColumnWidthsHalfInches.Count != columns) {
             throw new OneNoteFormatException(
                 "ONENOTE_WRITE_TABLE_WIDTHS",
                 "Native OneNote table column widths must contain exactly one value per column.");
         }
-        foreach (double width in table.ColumnWidths) {
+        foreach (double width in table.ColumnWidthsHalfInches) {
             if (double.IsNaN(width) || double.IsInfinity(width) || width < 1D) {
                 throw new OneNoteFormatException(
                     "ONENOTE_WRITE_TABLE_WIDTH",
@@ -166,14 +166,14 @@ internal static class OneNoteWriteModelValidator {
                 throw new OneNoteFormatException("ONENOTE_WRITE_PAGE_SIZE", "The native OneNote page-size value is not supported.");
             }
             OneNotePageGeometry.NormalizeForWrite(page);
-            ValidatePositive(page.Width, "page width");
-            ValidatePositive(page.Height, "page height");
-            ValidateNonNegative(page.Margins.Left, "left page margin");
-            ValidateNonNegative(page.Margins.Right, "right page margin");
-            ValidateNonNegative(page.Margins.Top, "top page margin");
-            ValidateNonNegative(page.Margins.Bottom, "bottom page margin");
-            ValidateFinite(page.Margins.OriginX, "horizontal page-margin origin");
-            ValidateFinite(page.Margins.OriginY, "vertical page-margin origin");
+            ValidatePositive(page.WidthHalfInches, "page width");
+            ValidatePositive(page.HeightHalfInches, "page height");
+            ValidateNonNegative(page.Margins.LeftHalfInches, "left page margin");
+            ValidateNonNegative(page.Margins.RightHalfInches, "right page margin");
+            ValidateNonNegative(page.Margins.TopHalfInches, "top page margin");
+            ValidateNonNegative(page.Margins.BottomHalfInches, "bottom page margin");
+            ValidateFinite(page.Margins.OriginXHalfInches, "horizontal page-margin origin");
+            ValidateFinite(page.Margins.OriginYHalfInches, "vertical page-margin origin");
             if (page.Orientation.HasValue && page.Orientation != OneNotePageOrientation.Portrait && page.Orientation != OneNotePageOrientation.Landscape) {
                 throw new OneNoteFormatException("ONENOTE_WRITE_PAGE_ORIENTATION", "The native OneNote page orientation is not supported.");
             }
@@ -228,8 +228,8 @@ internal static class OneNoteWriteModelValidator {
                     ValidateMedia(media);
                 } else if (element is OneNoteOutline outline) {
                     ValidateList(outline.WrapperList);
-                    ValidateListSpacing(outline.ListSpacing);
-                    ValidateIndents(outline.IndentDistances);
+                    ValidateListSpacing(outline.ListSpacingHalfInches);
+                    ValidateIndents(outline.IndentDistancesHalfInches);
                     foreach (OneNoteElement child in outline.Children) ValidateElement(child, depth + 1);
                 } else if (element is OneNoteTable table) {
                     foreach (OneNoteTableRow row in table.Rows) {
@@ -250,7 +250,7 @@ internal static class OneNoteWriteModelValidator {
                                     "ONENOTE_WRITE_SHARED_TABLE_CELL",
                                     "A OneNote table cell instance can appear in only one location.");
                             }
-                            ValidateIndents(cell.IndentDistances);
+                            ValidateIndents(cell.IndentDistancesHalfInches);
                             foreach (OneNoteElement child in cell.Content) ValidateElement(child, depth + 1);
                         }
                     }
@@ -277,7 +277,7 @@ internal static class OneNoteWriteModelValidator {
         }
 
         private static void ValidateList(OneNoteListInfo? list) {
-            ValidateListSpacing(list?.Spacing);
+            ValidateListSpacing(list?.SpacingHalfInches);
             if (list != null && (list.Level < 0 || list.Level > OneNoteListInfo.MaxLevel)) {
                 throw new OneNoteFormatException(
                     "ONENOTE_WRITE_LIST_LEVEL",
@@ -352,11 +352,11 @@ internal static class OneNoteWriteModelValidator {
 
         private static void ValidateLayout(OneNoteLayout? layout) {
             if (layout == null) return;
-            ValidateFinite(layout.X, "layout X offset");
-            ValidateFinite(layout.Y, "layout Y offset");
-            ValidateNonNegative(layout.Width, "layout width");
-            ValidateNonNegative(layout.Height, "layout height");
-            ValidateNonNegative(layout.MinimumWidth, "minimum outline width");
+            ValidateFinite(layout.XHalfInches, "layout X offset");
+            ValidateFinite(layout.YHalfInches, "layout Y offset");
+            ValidateNonNegative(layout.WidthHalfInches, "layout width");
+            ValidateNonNegative(layout.HeightHalfInches, "layout height");
+            ValidateNonNegative(layout.MinimumWidthHalfInches, "minimum outline width");
         }
 
         private static void ValidatePositive(double? value, string name) {

@@ -5,7 +5,12 @@ namespace OfficeIMO.Word;
 
 public partial class WordDocument {
     /// <summary>Encodes this document using the selected physical format and output encryption.</summary>
-    public byte[] ToBytes(WordSaveOptions? options = null) {
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    /// <exception cref="OfficeConversionException">The Word file type can't carry content the document holds. A DOC save throws this under every <see cref="OfficeOutputOptions.LossPolicy"/>, because the DOC writer can't leave content out yet; the destination is not changed.</exception>
+    public byte[] ToBytes(WordSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
+        cancellationToken.ThrowIfCancellationRequested();
         using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
         options = WordSaveOptions.CreateEffective(options);
         WordFileFormat format = options.Format;
@@ -15,6 +20,7 @@ public partial class WordDocument {
         byte[] bytes = ToWordBytes(format, options);
         if (password != null) bytes = OfficeEncryption.EncryptPackage(bytes, password);
         OfficeBoundedDocumentSave.EnsureWithinLimit(bytes.Length, options);
+        cancellationToken.ThrowIfCancellationRequested();
         signatures.Complete();
         return bytes;
     }

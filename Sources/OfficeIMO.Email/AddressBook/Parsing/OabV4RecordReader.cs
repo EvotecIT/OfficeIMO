@@ -20,13 +20,13 @@ internal static class OabV4RecordReader {
         }
         uint encodedSize = OabBinary.ReadUInt32(stream, location);
         if (encodedSize > int.MaxValue) {
-            throw new OfflineAddressBookLimitExceededException(
+            throw OfflineAddressBookLimit.Exceeded(
                 nameof(options.MaxRecordBytes), encodedSize, options.MaxRecordBytes, location);
         }
         int size = checked((int)encodedSize);
         if (size < 5) throw new InvalidDataException(string.Concat("OAB record is smaller than its framing at ", location, "."));
         if (size > options.MaxRecordBytes) {
-            throw new OfflineAddressBookLimitExceededException(
+            throw OfflineAddressBookLimit.Exceeded(
                 nameof(options.MaxRecordBytes), size, options.MaxRecordBytes, location);
         }
         if (size > source.Length - relative) {
@@ -166,7 +166,7 @@ internal static class OabV4RecordReader {
         while (cursor < limit && data[cursor] != 0) cursor++;
         if (cursor >= data.Length || data[cursor] != 0) {
             if (cursor >= start + maxBytes) {
-                throw new OfflineAddressBookLimitExceededException(
+                throw OfflineAddressBookLimit.Exceeded(
                     nameof(OfflineAddressBookReaderOptions.MaxStringBytes), cursor - start, maxBytes, location);
             }
             throw new InvalidDataException(string.Concat("Unterminated OAB string at ", location, "."));
@@ -194,7 +194,7 @@ internal static class OabV4RecordReader {
         OfflineAddressBookReaderOptions options, string location) {
         uint encodedLength = ReadCompactUInt32(data, ref cursor, location);
         if (encodedLength > int.MaxValue || encodedLength > options.MaxBinaryBytes) {
-            throw new OfflineAddressBookLimitExceededException(
+            throw OfflineAddressBookLimit.Exceeded(
                 nameof(options.MaxBinaryBytes), encodedLength, options.MaxBinaryBytes, location);
         }
         int length = checked((int)encodedLength);
@@ -237,7 +237,7 @@ internal static class OabV4RecordReader {
         OfflineAddressBookReaderOptions options, string location) {
         uint encoded = ReadCompactUInt32(data, ref cursor, location);
         if (encoded > int.MaxValue || encoded > options.MaxValuesPerProperty) {
-            throw new OfflineAddressBookLimitExceededException(
+            throw OfflineAddressBookLimit.Exceeded(
                 nameof(options.MaxValuesPerProperty), encoded, options.MaxValuesPerProperty, location);
         }
         return checked((int)encoded);

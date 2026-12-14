@@ -1,1 +1,3 @@
 #nullable enable
+*REMOVED*OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.Limits.get -> OfficeIMO.OfficeLegacyImportLimits?
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.Limits.get -> OfficeIMO.Legacy.LegacyImportLimits?

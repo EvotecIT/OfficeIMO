@@ -40,14 +40,16 @@ namespace OfficeIMO.Tests {
             byte[] bytes = document.ToBytes();
 
             using var syncStream = new MemoryStream(bytes);
-            Assert.Throws<InvalidDataException>(() => WordDocument.Load(
+            OfficeLimitExceededException syncError = Assert.Throws<OfficeLimitExceededException>(() => WordDocument.Load(
                 syncStream,
                 new WordLoadOptions { MaxInputBytes = bytes.Length - 1L }));
+            Assert.Equal("MaxInputBytes", syncError.LimitName);
 
             using var asyncStream = new MemoryStream(bytes);
-            await Assert.ThrowsAsync<InvalidDataException>(() => WordDocument.LoadAsync(
+            OfficeLimitExceededException asyncError = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => WordDocument.LoadAsync(
                 asyncStream,
                 new WordLoadOptions { MaxInputBytes = bytes.Length - 1L }));
+            Assert.Equal("MaxInputBytes", asyncError.LimitName);
         }
 
         [Fact]
@@ -98,8 +100,9 @@ namespace OfficeIMO.Tests {
                 "apache-poi-testdata",
                 "SimpleWithComments.xls");
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => WordDocument.Load(path));
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(path));
 
+            Assert.Equal(OfficeLimitOwners.Word, exception.Owner);
             Assert.Contains("legacy Excel workbook", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -111,8 +114,9 @@ namespace OfficeIMO.Tests {
                 "LegacyPptCorpus",
                 "BasicPowerPoint.ppt");
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => WordDocument.Load(path));
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(path));
 
+            Assert.Equal(OfficeLimitOwners.Word, exception.Owner);
             Assert.Contains("legacy PowerPoint presentation", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -185,12 +189,12 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".doc");
             File.WriteAllBytes(path, bytes);
 
-            Assert.Throws<InvalidDataException>(() =>
-                OfficeIMO.Word.LegacyDoc.Model.LegacyDocDocument.Load(bytes, options));
-            Assert.Throws<InvalidDataException>(() =>
-                OfficeIMO.Word.LegacyDoc.Model.LegacyDocDocument.Load(new MemoryStream(bytes), options));
-            Assert.Throws<InvalidDataException>(() =>
-                OfficeIMO.Word.LegacyDoc.Model.LegacyDocDocument.Load(path, options));
+            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+                OfficeIMO.Word.LegacyDoc.Model.LegacyDocDocument.Load(bytes, options)).LimitName);
+            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+                OfficeIMO.Word.LegacyDoc.Model.LegacyDocDocument.Load(new MemoryStream(bytes), options)).LimitName);
+            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+                OfficeIMO.Word.LegacyDoc.Model.LegacyDocDocument.Load(path, options)).LimitName);
         }
 
         private static void AssertOleCompoundBytes(byte[] bytes) {

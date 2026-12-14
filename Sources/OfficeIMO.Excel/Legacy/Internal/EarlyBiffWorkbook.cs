@@ -1,4 +1,5 @@
 using OfficeIMO.Excel.LegacyXls.Biff;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Excel.Legacy;
 
@@ -32,10 +33,10 @@ internal sealed partial class EarlyBiffWorkbook {
         Identify(header.AsSpan(0, length)) != null ? Math.Min(configuredLimit, DefaultInputLimit) : null;
 
     private readonly byte[] _data;
-    private readonly OfficeLegacyImportLimits _limits;
+    private readonly LegacyImportLimits _limits;
     private readonly CancellationToken _cancellationToken;
     private readonly LegacySpreadsheetModel _model = new() {
-        Quality = OfficeLegacyImportQuality.Structured,
+        Quality = LegacyImportQuality.Structured,
         PreserveBlankCoordinates = true
     };
     private readonly HashSet<ushort> _unprojected = new();
@@ -44,7 +45,7 @@ internal sealed partial class EarlyBiffWorkbook {
     private int _textCharacters;
     private bool _formulaOmitted;
 
-    private EarlyBiffWorkbook(byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellationToken) {
+    private EarlyBiffWorkbook(byte[] data, LegacyImportLimits limits, CancellationToken cancellationToken) {
         _data = data;
         _limits = limits;
         _cancellationToken = cancellationToken;
@@ -80,7 +81,7 @@ internal sealed partial class EarlyBiffWorkbook {
     }
 
     internal static (LegacySpreadsheetModel Model, string Profile) Parse(
-        byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellationToken) {
+        byte[] data, LegacyImportLimits limits, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (data.Length > limits.MaxInputBytes) {
             throw new InvalidDataException("Early BIFF input exceeds the configured byte limit.");
@@ -164,7 +165,7 @@ internal sealed partial class EarlyBiffWorkbook {
                             break;
                         case MacroSheet:
                             SkipNonWorksheet(position, end);
-                            _model.InertContent |= OfficeLegacyInertContentKind.Macros;
+                            _model.InertContent |= LegacyInertContentKind.Macros;
                             AddLoss("early-biff-macro-sheet", "Active content", "An Excel 4 macro sheet was omitted without execution.");
                             break;
                         case ChartSheet:
@@ -259,9 +260,9 @@ internal sealed partial class EarlyBiffWorkbook {
         bool ownSheet = record.Type == 0x0017 && record.Length >= 3
             && _data[record.Offset + 1] == 0x03 && _data[record.Offset] + 2 == record.Length;
         if (!ownSheet && record.Type is 0x0017 or 0x0023 or 0x0223) {
-            _model.InertContent |= OfficeLegacyInertContentKind.ExternalLinks;
+            _model.InertContent |= LegacyInertContentKind.ExternalLinks;
         }
-        if (record.Type == 0x005D) _model.InertContent |= OfficeLegacyInertContentKind.EmbeddedObjects;
+        if (record.Type == 0x005D) _model.InertContent |= LegacyInertContentKind.EmbeddedObjects;
         _unprojected.Add(record.Type);
     }
 

@@ -33,7 +33,7 @@ public sealed class PdfSaveFailureEvidenceTests {
             else if (extension == ".xlsx") options.Excel = new() { PdfOptions = { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
             else if (extension == ".pptx") options.PowerPoint = new() { PdfOptions = { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
             else options.RouteOptions = new OfficeWorkflowRouteOptions {
-                Draw = new() { PdfOptions = new() { EmbedDefaultFonts = false } }
+                Draw = new() { PdfOptions = new() { EmbedDefaultFonts = false, TextFallbacks = PdfTextFallbackFeatures.None } }
             };
             var result = await new OfficeWorkflowRunner().RunAsync(new() {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = input, OutputPath = output,

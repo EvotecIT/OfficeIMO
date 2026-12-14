@@ -223,7 +223,7 @@ public sealed class StudioSavedFolderJobTests {
     }
 
     [Fact]
-    public async Task FolderDiscoveryFailureKeepsPublishedOutputAvailableAndMarksJobFailed() {
+    public async Task FolderOverTheFileLimitIsRefusedBeforeAnythingIsWrittenAndMarksJobFailed() {
         using var session = TestAppBuilder.StartSession();
         await session.Dispatch(async () => {
             var services = ((App)Application.Current!).Services;
@@ -240,14 +240,12 @@ public sealed class StudioSavedFolderJobTests {
             var batch = model.ConversionWorkbench.BatchExport;
             await batch.LoadJobCommand.ExecuteAsync(null);
             await batch.RunCommand.ExecuteAsync(null);
-            string saved = Assert.Single(Directory.GetFiles(output, "*.pdf"));
-            Assert.Contains("Retained document", OfficeIMO.Pdf.PdfDocument.Load(saved).Read().Text);
-            Assert.Contains("1 completed", batch.Status); Assert.Contains("0 failed", batch.Status);
-            Assert.Contains("file limit", batch.Status);
+            // The whole selection is read before the first write, so a folder over the limit converts nothing.
+            Assert.False(Directory.Exists(output));
+            Assert.Contains("0 completed", batch.Status); Assert.Contains("file limit", batch.Status);
             var record = Assert.Single(model.Jobs.History.Entries);
             Assert.Equal(OfficeWorkflowStatus.Failed, record.Outcome);
-            Assert.True(record.IsFailed); Assert.True(record.CanOpenOutput);
-            Assert.Equal(output, record.OutputPath);
+            Assert.True(record.IsFailed);
             return true;
         }, CancellationToken.None);
     }

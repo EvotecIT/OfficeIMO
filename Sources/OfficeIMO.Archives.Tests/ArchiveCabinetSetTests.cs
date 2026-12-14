@@ -70,7 +70,7 @@ public sealed class ArchiveCabinetSetTests {
         else data[1][ReadOffset(data[1], 16)] ^= 1; // cbFile of the repeated member
         MemoryStream[] inputs = data.Select(bytes => new MemoryStream(bytes, writable: false)).ToArray();
         try {
-            var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenCabinetVolumes(inputs));
+            var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.OpenCabinetVolumes(inputs));
             Assert.StartsWith(code + ":", error.Message);
         } finally { foreach (MemoryStream input in inputs) input.Dispose(); }
     }
@@ -86,7 +86,7 @@ public sealed class ArchiveCabinetSetTests {
         using var inspection = ArchiveReader.OpenCabinetVolumes(new Stream[] { first, second, third });
         using var destination = new MemoryStream();
         destination.WriteByte(42);
-        var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(1, destination));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(1, destination));
         Assert.StartsWith("CAB_CHECKSUM:", error.Message);
         Assert.Equal(new byte[] { 42 }, destination.ToArray());
         Assert.Equal(new[] { ArchiveVerificationStatus.Invalid, ArchiveVerificationStatus.Verified },
@@ -110,7 +110,7 @@ public sealed class ArchiveCabinetSetTests {
         var options = new ArchiveExtractionOptions { IncludeFile = path => path == selected };
         try {
             if (corruptVolume >= 0) {
-                var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.ExtractCabinetVolumes(volumes, destination, options));
+                var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveExtractor.ExtractCabinetVolumes(volumes, destination, options));
                 Assert.StartsWith("CAB_CHECKSUM:", error.Message);
                 Assert.Empty(Directory.GetFileSystemEntries(parent));
             } else {
@@ -127,7 +127,7 @@ public sealed class ArchiveCabinetSetTests {
     public void SuppliedVolumeCountIsAdmittedBeforeConsumingStreams() {
         MemoryStream[] inputs = Volumes("linked");
         try {
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            var error = Assert.Throws<OfficeLimitExceededException>(() =>
                 ArchiveReader.OpenCabinetVolumes(inputs, new ArchiveReaderOptions { MaxCabinetCount = 2 }));
             Assert.Equal("MaxCabinetCount", error.LimitName);
             Assert.All(inputs, input => Assert.Equal(0, input.Position));
@@ -142,7 +142,7 @@ public sealed class ArchiveCabinetSetTests {
         var options = new ArchiveReaderOptions { MaxDirectoryRecords = directoryRecords, MaxEntryCount = 1 };
         try {
             if (directoryRecords == 8) {
-                var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.OpenCabinetVolumes(inputs, options));
+                var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.OpenCabinetVolumes(inputs, options));
                 Assert.Equal("MaxDirectoryRecords", error.LimitName);
             } else {
                 using var inspection = ArchiveReader.OpenCabinetVolumes(inputs, options);
@@ -168,7 +168,7 @@ public sealed class ArchiveCabinetSetTests {
             if (shared) options.OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxDecompressionWorkBytes = oneFrame });
             else options.MaxDecompressionWorkBytes = oneFrame;
             using var inspection = ArchiveReader.OpenCabinetVolumes(inputs, options);
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.ReadMembers(new[] { 1 }, 172000));
+            var error = Assert.Throws<OfficeLimitExceededException>(() => inspection.ReadMembers(new[] { 1 }, 172000));
             Assert.Equal(limit, error.LimitName);
             Assert.Equal(0, inspection.DecompressionWorkBytes);
             Assert.Equal(0, inspection.ResourceUsage.ExpandedBytes);

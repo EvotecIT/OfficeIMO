@@ -26,7 +26,7 @@ public partial class Excel {
                     return mutated;
                 });
 
-            InvalidDataException exception = AssertXlsbReaderRejects(
+            Exception exception = AssertXlsbReaderRejects(
                 path,
                 useEditableReader);
 
@@ -63,7 +63,7 @@ public partial class Excel {
                     return mutated;
                 });
 
-            InvalidDataException exception = AssertXlsbReaderRejects(
+            Exception exception = AssertXlsbReaderRejects(
                 path,
                 useEditableReader);
 
@@ -91,7 +91,7 @@ public partial class Excel {
         try {
             MakeWorkbookRelationshipExternal(path, relationshipSuffix);
 
-            InvalidDataException exception = AssertXlsbReaderRejects(
+            Exception exception = AssertXlsbReaderRejects(
                 path,
                 useEditableReader);
 
@@ -114,9 +114,10 @@ public partial class Excel {
                 worksheetOccurrence: 1,
                 relationshipSuffix: "image");
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(
                 () => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
 
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
             Assert.Contains(
                 "unrelated internal relationship",
                 exception.Message,
@@ -170,17 +171,19 @@ public partial class Excel {
         }
     }
 
-    private static InvalidDataException AssertXlsbReaderRejects(
+    // Load reports a damaged workbook as invalid; the reader opens a worksheet lazily and reports the damaged part as it reads it.
+    private static Exception AssertXlsbReaderRejects(
         string path,
         bool useEditableReader) {
-        if (useEditableReader) {
-            return Assert.Throws<InvalidDataException>(() => {
-                using ExcelDocument document = ExcelDocument.Load(path);
-            });
+        if (!useEditableReader) {
+            return Assert.Throws<InvalidDataException>(
+                () => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         }
-
-        return Assert.Throws<InvalidDataException>(
-            () => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => {
+            using ExcelDocument document = ExcelDocument.Load(path);
+        });
+        Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
+        return exception;
     }
 
     private static string CreateTwoSheetXlsb() {

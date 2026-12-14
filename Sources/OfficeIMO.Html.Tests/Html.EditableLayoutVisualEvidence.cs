@@ -81,7 +81,7 @@ public sealed class HtmlEditableLayoutVisualEvidenceTests {
         AssertNativeVisual(excelPng, minimumNonWhitePixels: 100, "XLSX");
         AssertNativeVisual(powerPointPng, minimumNonWhitePixels: 100, "PPTX");
         Assert.Contains(reopenedRtf.Document.Paragraphs, paragraph =>
-            paragraph.Frame.WidthTwips == 3600 &&
+            paragraph.Frame.Width == OfficeLength.Points(180) &&
             paragraph.ToPlainText().Contains("Editable positioned", StringComparison.Ordinal));
     }
 

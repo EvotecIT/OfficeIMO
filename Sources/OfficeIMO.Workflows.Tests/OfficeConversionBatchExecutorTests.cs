@@ -84,7 +84,7 @@ public sealed class OfficeConversionBatchExecutorTests {
         using var scope = new BatchDirectory();
         File.WriteAllBytes(Path.Combine(scope.Input, "loss.doc"), LegacyDocPdfStageTests.CreateLegacySource());
         var request = scope.Request with { ConversionOptions = new() {
-                WordLoad = new OfficeIMO.Word.WordLoadOptions { FailOnLoss = false }
+                WordLoad = new OfficeIMO.Word.WordLoadOptions { LossPolicy = OfficeLossPolicy.Report }
             } };
         var first = new CaptureItem();
         Assert.Equal(1, (await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request, first)).Completed);

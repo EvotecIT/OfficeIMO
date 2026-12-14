@@ -136,11 +136,11 @@ public sealed partial class IWorkBoundaryTests {
     public void Hidden_state_entries_are_charged_before_nested_decode_and_parser_limits_remain_fatal() {
         using MemoryStream package = HiddenStatePackage(IWorkDocumentKind.Numbers,
             HiddenOwner(rowFields: BytesField(2, new byte[] { 0x80 })));
-        Assert.Contains("dimension entries", Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(package,
+        Assert.Contains("dimension entries", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableDimensionEntries), () => IWorkSourceDocument.Load(package,
             new IWorkLoadOptions { MaxTableDimensionEntries = 4 }).ReadNumbers()).Message);
         using MemoryStream depth = HiddenStatePackage(IWorkDocumentKind.Numbers,
             HiddenOwner(rowFields: BytesField(2, VarintField(2, 0))));
-        Assert.Contains("depth", Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(depth,
+        Assert.Contains("depth", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufDepth), () => IWorkSourceDocument.Load(depth,
             new IWorkLoadOptions { MaxProtobufDepth = 3 }).ReadNumbers()).Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -154,8 +154,10 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Single(projection.SourceDeclarationIssues);
         using MemoryStream distinct = HiddenStatePackage(IWorkDocumentKind.Numbers,
             HiddenOwner(rowFields: Message(rowFields, rowFields)));
-        Assert.Contains("declaration issues", Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(distinct,
-            new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 }).ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(distinct,
+            new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 }).ReadNumbers());
+        Assert.Equal("MaxSourceDeclarationIssues", error.LimitName);
+        Assert.Contains("declaration issues", error.Message);
     }
 
     [Fact]

@@ -1,0 +1,12 @@
+{
+  "package": "OfficeIMO.Reader.Image",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Reader.Image.ReaderImageOptions.#ctor","receiver":"OfficeIMO.Reader.Image.ReaderImageOptions","kind":"constructor","member":".ctor","signature":"ReaderImageOptions()","treatment":"keep-lifecycle"},
+    {"id":"P:OfficeIMO.Reader.Image.ReaderImageOptions.CreateOcrCandidate","receiver":"OfficeIMO.Reader.Image.ReaderImageOptions","kind":"property","member":"CreateOcrCandidate","signature":"CreateOcrCandidate { get; set; }","returns":"bool","treatment":"generate","proposed":"CreateOcrCandidate(bool value = true)","powerForge":"generated","source":"Sources/OfficeIMO.Reader.Image/ReaderImageOptions.cs:14"},
+    {"id":"P:OfficeIMO.Reader.Image.ReaderImageOptions.IncludePayload","receiver":"OfficeIMO.Reader.Image.ReaderImageOptions","kind":"property","member":"IncludePayload","signature":"IncludePayload { get; set; }","returns":"bool","treatment":"generate","proposed":"IncludePayload(bool value = true)","powerForge":"generated","source":"Sources/OfficeIMO.Reader.Image/ReaderImageOptions.cs:8"},
+    {"id":"P:OfficeIMO.Reader.Image.ReaderImageOptions.MetadataInspection","receiver":"OfficeIMO.Reader.Image.ReaderImageOptions","kind":"property","member":"MetadataInspection","signature":"MetadataInspection { get; set; }","returns":"OfficeImageMetadataInspectionOptions","treatment":"generate","proposed":"MetadataInspection(OfficeImageMetadataInspectionOptions value)","powerForge":"generated","source":"Sources/OfficeIMO.Reader.Image/ReaderImageOptions.cs:17"},
+    {"id":"M:OfficeIMO.Reader.Image.OfficeDocumentReaderBuilderImageExtensions.AddImageHandler(OfficeIMO.Reader.OfficeDocumentReaderBuilder,OfficeIMO.Reader.Image.ReaderImageOptions,System.Boolean)","receiver":"OfficeIMO.Reader.OfficeDocumentReaderBuilder","declaredIn":"OfficeIMO.Reader.Image.OfficeDocumentReaderBuilderImageExtensions","kind":"extension","member":"AddImageHandler","signature":"static AddImageHandler(this OfficeDocumentReaderBuilder builder, ReaderImageOptions? imageOptions = null, bool replaceExisting = false)","returns":"OfficeDocumentReaderBuilder","treatment":"keep-add","semantics":"delegates","reason":"Collection or parent-continuing addition; keep, or move to a Content scope.","flags":["returns-parent"],"source":"Sources/OfficeIMO.Reader.Image/OfficeDocumentReaderBuilderImageExtensions.cs:12"}
+  ]
+}

@@ -293,7 +293,7 @@ public sealed class EmailCalendarConversionTests {
         source.Recipients.Add(new EmailRecipient(EmailRecipientKind.Resource,
             new EmailAddress("projector@example.com", "Projector")));
 
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { RequirePortableMailboxAddresses = portableMailbox });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { RequirePortableMailboxAddresses = portableMailbox });
         byte[] eml = writer.ToBytes(source, EmailFileFormat.Eml, out EmailWriteResult write);
         Assert.False(write.HasErrors);
         EmailDocument result = new EmailDocumentReader().ReadDocument(eml).Document;
@@ -323,15 +323,15 @@ public sealed class EmailCalendarConversionTests {
         };
         source.Recipients.Add(new EmailRecipient(EmailRecipientKind.Resource,
             new EmailAddress("/o=Example/ou=Recipients/cn=Projector") { AddressType = "SMTP" }));
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { RequirePortableMailboxAddresses = true });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { RequirePortableMailboxAddresses = true });
 
         byte[] eml = writer.ToBytes(source, EmailFileFormat.Eml, out EmailWriteResult write);
 
         Assert.Empty(eml);
-        Assert.Contains(write.Diagnostics, diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml &&
+        Assert.Contains(write.NativeDiagnostics, diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml &&
             diagnostic.Location == "recipients/0");
 
-        var warn = new EmailDocumentWriter(new EmailWriterOptions {
+        var warn = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report,
             RequirePortableMailboxAddresses = true
         });
@@ -556,10 +556,10 @@ public sealed class EmailCalendarConversionTests {
         EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
 
         EmailDocument storeRoundTrip = new EmailDocumentReader().ReadDocument(
-            new EmailDocumentWriter(new EmailWriterOptions {
+            new EmailDocumentWriter(new EmailSaveOptions {
                 LossPolicy = OfficeLossPolicy.Report
             }).ToBytes(document, EmailFileFormat.OutlookMsg)).Document;
-        byte[] regeneratedEml = new EmailDocumentWriter(new EmailWriterOptions {
+        byte[] regeneratedEml = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).ToBytes(storeRoundTrip, EmailFileFormat.Eml);
         using var stream = new MemoryStream(regeneratedEml);
@@ -720,7 +720,7 @@ public sealed class EmailCalendarConversionTests {
             new EmailAddress(null, "No Address")));
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(source, EmailFileFormat.Eml);
-        byte[] warned = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report })
+        byte[] warned = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report })
             .ToBytes(source, EmailFileFormat.Eml);
         EmailAttachment calendar = Assert.Single(new EmailDocumentReader().ReadDocument(warned).Document.Attachments,
             attachment => string.Equals(attachment.ContentType, "text/calendar", StringComparison.OrdinalIgnoreCase));
@@ -787,7 +787,7 @@ public sealed class EmailCalendarConversionTests {
         document.Subject = "Edited";
         document.Appointment!.Start = new DateTimeOffset(2026, 8, 1, 12, 0, 0, TimeSpan.Zero);
 
-        byte[] output = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report })
+        byte[] output = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report })
             .ToBytes(document, EmailFileFormat.Eml);
         EmailAttachment calendar = Assert.Single(new EmailDocumentReader().ReadDocument(output).Document.Attachments,
             attachment => string.Equals(attachment.ContentType, "text/calendar", StringComparison.OrdinalIgnoreCase));
@@ -811,7 +811,7 @@ public sealed class EmailCalendarConversionTests {
         document.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("attendee@example.com")));
 
-        byte[] output = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report })
+        byte[] output = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report })
             .ToBytes(document, EmailFileFormat.Eml);
         EmailAttachment calendar = Assert.Single(new EmailDocumentReader().ReadDocument(output).Document.Attachments,
             attachment => string.Equals(attachment.ContentType, "text/calendar", StringComparison.OrdinalIgnoreCase));

@@ -123,7 +123,7 @@ internal ref struct TomlTreeBuilder {
     }
 
     private TomlNode CreateNode(TomlReader reader, TomlTokenType type) {
-        if (++_nodes > _options.MaxNodes) throw new TomlLimitExceededException(nameof(TomlLoadOptions.MaxNodes), _options.MaxNodes, reader.Start);
+        if (++_nodes > _options.MaxNodes) throw TomlLimit.Exceeded(nameof(TomlLoadOptions.MaxNodes), _options.MaxNodes, reader.Start);
         TomlNode node;
         switch (type) {
             case TomlTokenType.StartArray:
@@ -268,13 +268,13 @@ internal ref struct TomlTreeBuilder {
     }
 
     private void CountNode(int offset) {
-        if (++_nodes > _options.MaxNodes) throw new TomlLimitExceededException(nameof(TomlLoadOptions.MaxNodes), _options.MaxNodes, _document.GetPosition(offset));
+        if (++_nodes > _options.MaxNodes) throw TomlLimit.Exceeded(nameof(TomlLoadOptions.MaxNodes), _options.MaxNodes, _document.GetPosition(offset));
     }
 
     /// <summary>Returns the depth of a child of a container at <paramref name="parentDepth"/>, failing past the limit.</summary>
     private int CheckDepth(int parentDepth, int offset) {
         int depth = parentDepth + 1;
-        if (depth > _options.MaxDepth) throw new TomlLimitExceededException(nameof(TomlLoadOptions.MaxDepth), _options.MaxDepth, _document.GetPosition(offset));
+        if (depth > _options.MaxDepth) throw TomlLimit.Exceeded(nameof(TomlLoadOptions.MaxDepth), _options.MaxDepth, _document.GetPosition(offset));
         return depth;
     }
 

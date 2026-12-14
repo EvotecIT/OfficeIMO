@@ -38,7 +38,8 @@ public sealed class PublisherTableTrackReadingTests {
     [Fact]
     public void Nonincreasing_saved_track_coordinates_are_rejected_before_cell_projection() {
         byte[] source = MutateTrack((bytes, coordinate) => BitConverter.GetBytes(777247U).CopyTo(bytes, coordinate.Offset), 3);
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(source));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => PublisherDocument.Load(source));
+        Assert.Equal(OfficeLimitOwners.Publisher, error.Owner);
         Assert.Contains("track", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 

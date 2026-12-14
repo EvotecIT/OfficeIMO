@@ -72,7 +72,9 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public int RecalculateSupportedFormulas() {
             using var context = new FormulaCalculationContext();
-            return RecalculateSupportedFormulas(context);
+            int count = RecalculateSupportedFormulas(context);
+            if (count > 0) WriteLock(_excelDocument.RefreshStoredChartValues);
+            return count;
         }
 
         private int _formulaCellCountHint;

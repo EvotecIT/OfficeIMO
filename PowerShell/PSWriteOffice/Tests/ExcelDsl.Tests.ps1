@@ -2346,7 +2346,7 @@ Describe 'Excel DSL surface' {
             }
         }
 
-        $script:currentSheetView.SheetName | Should -Be 'Data'
+        $script:currentSheetView.Sheet | Should -Be 'Data'
         $script:currentSheetView.ShowGridlines | Should -BeFalse
         $script:currentSheetView.ZoomScale | Should -Be 125
         $script:currentSheetView.View | Should -Be 'pageLayout'
@@ -3547,9 +3547,9 @@ Describe 'Excel DSL surface' {
         $breaks.Count | Should -Be 2
         $breaks[0] | Should -BeOfType ([PSWriteOffice.Models.Excel.ExcelPageBreakInfo])
         $breaks[0].Path | Should -Be $path
-        ($breaks | Where-Object Type -EQ 'Row').Index | Should -Be 5
         ($breaks | Where-Object Type -EQ 'Row').Position | Should -Be 5
-        ($breaks | Where-Object Type -EQ 'Column').Index | Should -Be 1
+        ($breaks | Where-Object Type -EQ 'Row').Position | Should -Be 5
+        ($breaks | Where-Object Type -EQ 'Column').Position | Should -Be 1
         ($breaks | Where-Object Type -EQ 'Column').Position | Should -Be 1
 
         $bothFilters = @(Get-OfficeExcelPageBreak -Path $path -Sheet Data -Row -Column)
@@ -3572,10 +3572,10 @@ Describe 'Excel DSL surface' {
         $rowBreaks.Count | Should -Be 0
         $columnBreaks = @(Get-OfficeExcelPageBreak -Path $path -Sheet Data -Column)
         $columnBreaks.Count | Should -Be 1
-        $columnBreaks[0].Index | Should -Be 1
+        $columnBreaks[0].Position | Should -Be 1
 
         $script:contextPageBreaks.Count | Should -Be 2
-        $script:contextPageBreaks[0].SheetName | Should -Be 'Data'
+        $script:contextPageBreaks[0].Sheet | Should -Be 'Data'
 
         Open-OfficeExcel -LiteralPath $path {
             $script:removedBreaks = @(Remove-OfficeExcelPageBreak -Sheet Data -All -PassThru)

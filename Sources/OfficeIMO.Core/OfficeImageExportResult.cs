@@ -177,8 +177,10 @@ public sealed class OfficeImageExportResult {
     }
 
     /// <summary>Writes the encoded image to a caller-owned stream without closing it.</summary>
-    public OfficeImageExportResult Save(Stream stream) {
-        OfficeStreamWriter.WriteAllBytes(stream, _bytes);
+    public OfficeImageExportResult Save(Stream stream) => Save(stream, CancellationToken.None);
+
+    internal OfficeImageExportResult Save(Stream stream, CancellationToken cancellationToken) {
+        OfficeStreamWriter.WriteAllBytes(stream, _bytes, cancellationToken);
         return this;
     }
 

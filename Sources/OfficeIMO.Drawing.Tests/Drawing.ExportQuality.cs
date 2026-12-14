@@ -88,7 +88,7 @@ public sealed class DrawingExportQualityTests {
     [InlineData(OfficeImageExportFormat.Webp)]
     public void DrawingRasterExportHonorsTheEncodedByteLimit(OfficeImageExportFormat format) {
         var drawing = new OfficeDrawing(24, 16);
-        var error = Assert.Throws<OfficeImageExportBatchLimitException>(() => drawing.ToImage(new OfficeImageExportOptions { Format = format, MaxOutputBytes = 1 }));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => drawing.ToImage(new OfficeImageExportOptions { Format = format, MaxOutputBytes = 1 }));
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), error.LimitName);
         var expected = drawing.ToImage(new OfficeImageExportOptions { Format = format });
         var exact = drawing.ToImage(new OfficeImageExportOptions { Format = format, MaxOutputBytes = expected.Bytes.LongLength });
@@ -141,7 +141,7 @@ public sealed class DrawingExportQualityTests {
     public void DensityIsRenderedAndEncodedWithoutMutatingOptions(OfficeImageExportQuality quality, int dpi) {
         var drawing = new OfficeDrawing(72, 36);
         drawing.AddText("Quality", 2, 2, 68, 30, new OfficeFontInfo("Arial", 12), OfficeColor.Black);
-        var options = new PointOptions().UseQuality(quality);
+        var options = new PointOptions().Quality(quality);
         var image = drawing.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
         Assert.Equal(dpi, image.Width); Assert.Equal(dpi / 2, image.Height);
         // PNG stores integer pixels per metre, with up to 0.0127 DPI rounding.
@@ -155,11 +155,11 @@ public sealed class DrawingExportQualityTests {
     public void VectorExportRetainsTextAndPixelLimitsFailExplicitly() {
         var drawing = new OfficeDrawing(72, 36);
         drawing.AddText("Vector label", 0, 0, 72, 30, new OfficeFontInfo("Arial", 10), OfficeColor.Black);
-        var options = new PointOptions().UseQuality(OfficeImageExportQuality.Print);
+        var options = new PointOptions().Quality(OfficeImageExportQuality.Print);
         var svg = drawing.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
         Assert.Contains("Vector label", System.Text.Encoding.UTF8.GetString(svg.Bytes));
         options.MaxRasterPixels = 100; options.RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw;
-        Assert.Throws<OfficeImageExportLimitException>(() => drawing.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
+        Assert.Throws<OfficeLimitExceededException>(() => drawing.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
         using var cancel = new CancellationTokenSource(); cancel.Cancel();
         Assert.Throws<OperationCanceledException>(() => drawing.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg }, cancel.Token));
     }

@@ -1,7 +1,7 @@
 using OfficeIMO.Drawing.Binary;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using Xunit;
 using P = DocumentFormat.OpenXml.Presentation;
@@ -41,14 +41,14 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { "Discover", "Build", "Validate", "Ship" },
                     snapshot.Nodes);
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.False(preflight.CanWrite);
-                LegacyPptWriteFinding finding = Assert.Single(
+                PptWriteFinding finding = Assert.Single(
                     preflight.Findings, candidate =>
                         candidate.Code == "ppt-write-smartart-converted");
-                Assert.Equal(LegacyPptFeature.SmartArt, finding.Feature);
-                Assert.Throws<NotSupportedException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+                Assert.Equal(PptFeature.SmartArt, finding.Feature);
+                Assert.Throws<OfficeConversionException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                         LossPolicy = OfficeLossPolicy.Report
                     });

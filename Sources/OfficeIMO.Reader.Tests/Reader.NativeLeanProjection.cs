@@ -152,9 +152,9 @@ public sealed class ReaderNativeLeanProjectionTests {
             OpenXmlMaxPartUncompressedBytes = perPart ? 1 : null,
             OpenXmlMaxTotalUncompressedBytes = perPart ? null : 1
         };
-        ReaderResourceLimitException failure = Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(source, name, options));
+        OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(source, name, options));
         Assert.Equal(perPart ? "OpenXmlMaxPartUncompressedBytes" : "OpenXmlMaxTotalUncompressedBytes", failure.LimitName);
-        Assert.Equal(1, failure.Maximum);
+        Assert.Equal(1, failure.Limit);
         OfficePackageSecurityException native = Assert.IsType<OfficePackageSecurityException>(failure.InnerException);
         Assert.Equal(perPart ? OfficePackageSecurityRule.PartSize : OfficePackageSecurityRule.TotalUncompressedSize, native.Rule);
         Assert.Null(options.Inspection);
@@ -230,15 +230,15 @@ public sealed class ReaderNativeLeanProjectionTests {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().AddExcelHandler().AddPowerPointHandler().Build();
         var options = new ReaderOptions { Projection = ReaderProjection.TextAndMetadata, OpenXmlMaxPartUncompressedBytes = 1 };
         try {
-            await Assert.ThrowsAsync<ReaderResourceLimitException>(() => reader.ReadDocumentsDetailedAsync(new[] { path }, options));
-            Assert.Throws<ReaderResourceLimitException>(() => reader.EnumerateFolder(directory, options: options).ToArray());
+            await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadDocumentsDetailedAsync(new[] { path }, options));
+            Assert.Throws<OfficeLimitExceededException>(() => reader.EnumerateFolder(directory, options: options).ToArray());
             File.WriteAllBytes(path, new byte[] { 0, 1, 2, 3 });
             ReaderDocumentReadOutcome malformed = Assert.Single(await reader.ReadDocumentsDetailedAsync(new[] { path }, new ReaderOptions {
                 Projection = ReaderProjection.TextAndMetadata, OpenXmlMaxPartUncompressedBytes = 1024 * 1024
             }));
             Assert.False(malformed.Succeeded);
             Assert.NotNull(malformed.Error);
-            Assert.IsNotType<ReaderResourceLimitException>(malformed.Error);
+            Assert.IsNotType<OfficeLimitExceededException>(malformed.Error);
         } finally {
             File.Delete(path); Directory.Delete(directory);
         }

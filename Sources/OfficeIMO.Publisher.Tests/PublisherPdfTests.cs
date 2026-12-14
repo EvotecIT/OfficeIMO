@@ -8,7 +8,8 @@ public sealed class PublisherPdfTests {
     [Fact]
     public void Pdf_keeps_document_pages_and_carries_source_and_rendering_evidence() {
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture("Sample.pub"));
-        var result = document.ToPdf(null, out OfficeConversionReport resultReport);
+        OfficeConversionReport resultReport = null!;
+        var result = document.ToPdf(new() { OnReport = r => resultReport = r });
         byte[] bytes = result.ToBytes();
         PdfDocument pdf = PdfDocument.Load(new System.IO.MemoryStream(bytes));
         Assert.Equal(2, pdf.Pages.Count);
@@ -35,7 +36,8 @@ public sealed class PublisherPdfTests {
     [InlineData("SampleNewsletter.pub", 4)]
     public void Unsupported_native_metafiles_do_not_abort_publication_exports(string file, int pages) {
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture(file));
-        var result = document.ToPdf(null, out OfficeConversionReport resultReport);
+        OfficeConversionReport resultReport = null!;
+        var result = document.ToPdf(new() { OnReport = r => resultReport = r });
         PdfDocument pdf = PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes()));
         Assert.Equal(pages, pdf.Pages.Count);
         Assert.Contains(document.ReadReport.Diagnostics, item => item.Code == global::OfficeIMO.OfficeDiagnosticCodes.ImageSourceDecodeFallback && item.LossKind == OfficeConversionLossKind.Omission);
@@ -62,7 +64,7 @@ public sealed class PublisherPdfTests {
     [Fact]
     public void Application_codec_output_obeys_pixel_limits_and_cancellation() {
         string file = PublisherNativeTests.Fixture("SampleBrochure.pub");
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(file, new PublisherLoadOptions { ImageCodec = new TestCodec(), MaxRasterPixels = 3 }));
+        PublisherLimitAssert.Throws("MaxRasterPixels", () => PublisherDocument.Load(file, new PublisherLoadOptions { ImageCodec = new TestCodec(), MaxRasterPixels = 3 }));
         using var source = new CancellationTokenSource();
         Assert.Throws<OperationCanceledException>(() => PublisherDocument.Load(file,
             new PublisherLoadOptions { ImageCodec = new TestCodec(source) }, source.Token));

@@ -82,7 +82,7 @@ public sealed class ReportDocumentExportTests {
         Assert.Throws<IOException>(() => report.SaveAsWord(path, new ReportData(rows),
             new ReportWordExportOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
         Assert.Throws<ReportException>(() => report.SaveAsWord(path));
-        Assert.Throws<InvalidDataException>(() => report.SaveAsWord(path, new ReportData(rows), new ReportWordExportOptions { MaxOutputBytes = 10 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => report.SaveAsWord(path, new ReportData(rows), new ReportWordExportOptions { MaxOutputBytes = 10 })).LimitName);
         Assert.Equal("existing", File.ReadAllText(path));
 
         var renamed = report.SaveAsWord(path, new ReportData(rows), new ReportWordExportOptions { FileConflict = OfficeFileConflictPolicy.Rename });

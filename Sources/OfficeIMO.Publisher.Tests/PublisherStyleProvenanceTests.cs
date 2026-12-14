@@ -80,6 +80,6 @@ public sealed class PublisherStyleProvenanceTests {
             Assert.Equal(144U, BitConverter.ToUInt32(bytes, 532));
             PublisherInputContractTests.WriteUInt32(bytes, 532, uint.MaxValue);
         }, "NativeComparison/Blank/native-blank.pub");
-        Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input));
+        Assert.Equal(OfficeLimitOwners.Publisher, Assert.Throws<OfficeInvalidFileException>(() => PublisherDocument.Load(input)).Owner);
     }
 }

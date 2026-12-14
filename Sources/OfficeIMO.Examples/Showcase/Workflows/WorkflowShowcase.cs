@@ -22,6 +22,10 @@ internal static class WorkflowShowcase {
         ["project-delivery-gantt"] = new("project", ProjectDeliveryGantt.Create),
         ["project-dependency-network"] = new("project", ProjectDependencyNetwork.Create),
         ["project-milestone-timeline"] = new("project", ProjectMilestoneTimeline.Create),
+        ["project-team-workload"] = new("project", TeamWorkload.Create),
+        ["access-equipment-loans"] = new("access", EquipmentLoans.Create),
+        ["access-csv-import"] = new("access", ProductImport.Create),
+        ["reporting-monthly-sales"] = new("reporting", MonthlySalesReport.Create),
         ["word-project-charter"] = new("word", ProjectCharter.Create),
         ["word-meeting-minutes"] = new("word", MeetingMinutes.Create),
         ["word-onboarding-checklist"] = new("word", OnboardingChecklist.Create),
@@ -99,14 +103,18 @@ internal static class WorkflowShowcase {
         }
     }
 
+    private static void RequireOnePage(string pdf) {
+        if (OfficeIMO.Pdf.PdfDocument.Load(pdf).Read().PageCount != 1)
+            throw new InvalidOperationException("Expected a one-page showcase report: " + pdf);
+    }
+
     private static void ValidateAndPreview(string format, string folder) {
         string preview = Path.Combine(folder, "preview.pdf");
         switch (format) {
             case "project":
                 using (var project = OfficeIMO.Project.ProjectDocument.Load(Path.Combine(folder, "example.xml")))
                     project.Validate().ThrowIfErrors();
-                if (OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(File.ReadAllBytes(preview))).Read().PageCount != 1)
-                    throw new InvalidOperationException("Expected a one-page Project showcase report.");
+                RequireOnePage(preview);
                 if (File.Exists(Path.Combine(folder, "report.docx"))) {
                     using var document = WordDocument.Load(Path.Combine(folder, "report.docx"));
                     if (document.Paragraphs.Count == 0) throw new InvalidOperationException("The Project Word report is empty.");
@@ -118,6 +126,26 @@ internal static class WorkflowShowcase {
                 if (File.Exists(Path.Combine(folder, "report.xlsx"))) {
                     using var workbook = ExcelDocument.Load(Path.Combine(folder, "report.xlsx"));
                     if (workbook.ValidateDocument().Count > 0) throw new InvalidOperationException("Invalid Project workbook.");
+                }
+                break;
+            case "access":
+                using (var database = OfficeIMO.Access.AccessDocument.Load(Path.Combine(folder, "example.accdb"))) {
+                    if (!database.Tables.SelectMany(table => table.ReadRows()).Any()) throw new InvalidOperationException("The Access tables are empty.");
+                    if (File.Exists(preview) && (database.Queries.Count == 0 || database.Relationships.Count == 0 || database.Reports.Count == 0))
+                        throw new InvalidOperationException("The Access database lost its query, relationship or report.");
+                }
+                if (File.Exists(preview)) RequireOnePage(preview);
+                if (File.Exists(Path.Combine(folder, "products.xlsx"))) {
+                    using var products = ExcelDocument.Load(Path.Combine(folder, "products.xlsx"));
+                    if (products.ValidateDocument().Count > 0) throw new InvalidOperationException("Invalid Access table workbook.");
+                    products.Sheets[0].UsedRange.ToImage(new ExcelImageExportOptions { Gridlines = null, Scale = 1.5 })
+                        .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+                }
+                break;
+            case "reporting":
+                RequireOnePage(preview);
+                using (var workbook = ExcelDocument.Load(Path.Combine(folder, "report.xlsx"))) {
+                    if (workbook.ValidateDocument().Count > 0) throw new InvalidOperationException("Invalid report workbook.");
                 }
                 break;
             case "word":

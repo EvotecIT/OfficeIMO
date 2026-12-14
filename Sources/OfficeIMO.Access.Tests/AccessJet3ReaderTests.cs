@@ -85,12 +85,12 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(17, input.Position); Assert.True(input.CanRead); Assert.Single(document.Tables);
             using AccessDataReader rows = document.Tables[0].OpenDataReader();
             Assert.True(rows.Read()); Assert.Equal("a", rows["A"]);
-            Assert.Throws<InvalidDataException>(() => rows.Read());
+            Assert.Equal("MaxRows", Assert.Throws<OfficeLimitExceededException>(() => rows.Read()).LimitName);
             using var canceled = new CancellationTokenSource(); canceled.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => AccessDocument.LoadAsync(input, cancellationToken: canceled.Token));
-            Assert.Throws<InvalidDataException>(() => AccessDocument.Load(new MemoryStream(bytes), new AccessLoadOptions { MaxPages = bytes.Length / 2048 - 1 }));
-            Assert.Throws<InvalidDataException>(() => AccessDocument.Load(new MemoryStream(bytes), new AccessLoadOptions { MaxMetadataBytes = 63 }));
-            Assert.Throws<InvalidDataException>(() => AccessDocument.Load(new MemoryStream(bytes), new AccessLoadOptions { MaxCatalogObjects = 1 }));
+            Assert.Equal("MaxPages", Assert.Throws<OfficeLimitExceededException>(() => AccessDocument.Load(new MemoryStream(bytes), new AccessLoadOptions { MaxPages = bytes.Length / 2048 - 1 })).LimitName);
+            Assert.Equal("MaxMetadataBytes", Assert.Throws<OfficeLimitExceededException>(() => AccessDocument.Load(new MemoryStream(bytes), new AccessLoadOptions { MaxMetadataBytes = 63 })).LimitName);
+            Assert.Equal("MaxCatalogObjects", Assert.Throws<OfficeLimitExceededException>(() => AccessDocument.Load(new MemoryStream(bytes), new AccessLoadOptions { MaxCatalogObjects = 1 })).LimitName);
         }
 
         [Fact]
@@ -98,7 +98,7 @@ namespace OfficeIMO.Access.Tests {
             string file = Fixture("test2V1997.mdb");
             using (AccessDocument limited = AccessDocument.Load(file, new AccessLoadOptions { MaxValueBytes = 128 })) {
                 using AccessDataReader rows = limited.Tables["MSP_PROJECTS"].OpenDataReader(); Assert.True(rows.Read());
-                Assert.Throws<InvalidDataException>(() => rows.GetStream(rows.GetOrdinal("RESERVED_BINARY_DATA")));
+                Assert.Equal("MaxValueBytes", Assert.Throws<OfficeLimitExceededException>(() => rows.GetStream(rows.GetOrdinal("RESERVED_BINARY_DATA"))).LimitName);
             }
             using var cancellation = new CancellationTokenSource();
             using AccessDocument document = AccessDocument.Load(file);

@@ -102,18 +102,18 @@ public sealed partial class DocBookDocument {
     }
 
     /// <summary>Loads DocBook from a caller-owned stream while preserving seekable position.</summary>
-    public static DocBookDocument Load(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static DocBookDocument Load(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.DocBook, () => {
         options ??= new DocBookLoadOptions(); options.Validate();
         return ParseOwnedBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken);
-    }
+    });
 
     /// <summary>Loads DocBook asynchronously from a caller-owned stream.</summary>
-    public static async Task<DocBookDocument> LoadAsync(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static Task<DocBookDocument> LoadAsync(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.DocBook, async () => {
         options ??= new DocBookLoadOptions(); options.Validate();
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return ParseOwnedBytes(bytes, options, cancellationToken);
-    }
+    });
 
     /// <summary>Adds a top-level section, creating a chapter container first for a book.</summary>
     public DocBookNode AddSection(string title) => Root.AddSection(title);
@@ -374,8 +374,10 @@ public sealed partial class DocBookDocument {
     }
 
     /// <summary>Returns DocBook XML, preserving the exact unchanged source by default.</summary>
-    public string ToDocBook(DocBookSaveOptions? options = null) {
-        options = DocBookSaveOptions.Snapshot(options);
+    public string ToDocBook(DocBookSaveOptions? options = null) =>
+        OfficeReportDelivery.Complete(options, "DocBook", () => WriteText(DocBookSaveOptions.Snapshot(options)));
+
+    private string WriteText(DocBookSaveOptions options) {
         if (!HasChanges && options.PreserveUnchangedSource) {
             if (_originalText != null) return OfficeOutputBytes.Check(_originalText, null, options);
             if (_originalBytes != null) return OfficeXmlTextEncoding.Decode(OfficeOutputBytes.Check(_originalBytes, options), _xml.Declaration?.Encoding);
@@ -383,39 +385,72 @@ public sealed partial class DocBookDocument {
         return Encoding.UTF8.GetString(OfficeOutputBytes.Check(Serialize(options), options));
     }
 
-    /// <summary>Writes to a caller-owned stream.</summary>
-    public void Save(Stream destination, DocBookSaveOptions? options = null) {
-        options = DocBookSaveOptions.Snapshot(options);
-        OfficeOutputBytes.ToStream(destination, Encode(options), options);
-    }
-    /// <summary>Writes asynchronously to a caller-owned stream.</summary>
-    public Task SaveAsync(Stream destination, DocBookSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        options = DocBookSaveOptions.Snapshot(options);
-        return OfficeOutputBytes.ToStreamAsync(destination, Encode(options), options, cancellationToken);
-    }
-    /// <summary>Saves to the associated path, failing when no destination is associated.</summary>
-    public void Save(DocBookSaveOptions? options = null) =>
-        Save(_filePath ?? throw new InvalidOperationException("The document has no associated path."), options);
+    /// <summary>Saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(DocBookSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(_filePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
 
-    /// <summary>Atomically saves native output and associates the successfully written path.</summary>
-    public void Save(string path, DocBookSaveOptions? options = null) {
-        string fullPath = Path.GetFullPath(path);
+    /// <summary>Saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(string path, DocBookSaveOptions? options = null, CancellationToken cancellationToken = default) {
         options = DocBookSaveOptions.Snapshot(options);
-        OfficeOutputBytes.ToPath(fullPath, Encode(options), options);
-        _filePath = fullPath;
+        OfficeConversionReport report = OfficeOutputBytes.SaveToPath("DocBook", path, options, 1, saved => Encode(options), cancellationToken);
+        _filePath = report.OutputPath;
+        return report;
     }
 
-    /// <summary>Asynchronously saves to the associated path.</summary>
-    public Task SaveAsync(DocBookSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated path."), options, cancellationToken);
+    /// <summary>Saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(Stream stream, DocBookSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = DocBookSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStream("DocBook", stream, options, 1, saved => Encode(options), cancellationToken);
+    }
 
-    /// <summary>Atomically saves native output asynchronously and associates the successfully written path.</summary>
-    public async Task SaveAsync(string path, DocBookSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        string fullPath = Path.GetFullPath(path);
+    /// <summary>Asynchronously saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(DocBookSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Asynchronously saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, DocBookSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = DocBookSaveOptions.Snapshot(options);
+        OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("DocBook", path, options, 1, saved => Encode(options), cancellationToken).ConfigureAwait(false);
+        _filePath = report.OutputPath;
+        return report;
+    }
+
+    /// <summary>Asynchronously saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(Stream stream, DocBookSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = DocBookSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStreamAsync("DocBook", stream, options, 1, saved => Encode(options), cancellationToken);
+    }
+
+    /// <summary>Returns the document as encoded bytes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(DocBookSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         options = DocBookSaveOptions.Snapshot(options);
-        await OfficeOutputBytes.ToPathAsync(fullPath, Encode(options), options, cancellationToken).ConfigureAwait(false);
-        _filePath = fullPath;
+        return OfficeOutputBytes.Check(Encode(options), options);
     }
 
     internal void MarkModified() => _modified = true;
@@ -679,12 +714,6 @@ public sealed partial class DocBookDocument {
             default:
                 return false;
         }
-    }
-
-    /// <summary>Serializes native bytes, preserving an unchanged source when requested.</summary>
-    public byte[] ToBytes(DocBookSaveOptions? options = null) {
-        options = DocBookSaveOptions.Snapshot(options);
-        return OfficeOutputBytes.Check(Encode(options), options);
     }
 
     private byte[] Encode(DocBookSaveOptions options) =>

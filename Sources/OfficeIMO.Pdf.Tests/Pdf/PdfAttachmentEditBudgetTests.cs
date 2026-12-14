@@ -10,9 +10,9 @@ public sealed class PdfAttachmentEditBudgetTests {
         var document = PdfDocument.Load(source, ReadOptions(4));
 
         PdfAttachmentEditResult result = document.Attachments.Edit(session => {
-            PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
                 session.Add(new PdfEmbeddedFile("too-large.bin", new byte[5])));
-            Assert.Equal(PdfReadLimitKind.AttachmentBytes, error.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.AttachmentBytes), error.LimitName);
             Assert.Equal(4, error.Limit);
             Assert.Equal(5, error.Actual);
             Assert.Empty(session.Attachments);
@@ -35,7 +35,7 @@ public sealed class PdfAttachmentEditBudgetTests {
         var document = PdfDocument.Load(source, ReadOptions(5));
 
         PdfAttachmentEditResult result = document.Attachments.Edit(session => {
-            PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
                 session.Replace("first.bin", new PdfEmbeddedFile("rejected.bin", new byte[4])));
             Assert.Equal(6, error.Actual);
             Assert.Equal(new[] { "first.bin", "second.bin" }, session.Attachments.Select(file => file.FileName));
@@ -70,7 +70,7 @@ public sealed class PdfAttachmentEditBudgetTests {
     public void ExplicitEditBudgetAlsoBoundsNewPayloads() {
         byte[] source = CreateSource();
         PdfAttachmentEditResult result = PdfAttachmentEditor.Edit(source, session => {
-            PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
                 session.Add(new PdfEmbeddedFile("too-large.bin", new byte[5])));
             Assert.Equal(4, error.Limit);
             session.Add(new PdfEmbeddedFile("fits.bin", new byte[4]));

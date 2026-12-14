@@ -1,9 +1,10 @@
 namespace OfficeIMO.PowerPoint {
     /// <summary>Controls PowerPoint save and conversion behavior.</summary>
     /// <remarks>
-    /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>: a save that cannot carry known
-    /// content throws, and <see cref="OfficeLossPolicy.Report"/> writes it anyway. A save returns no loss list;
-    /// call <see cref="PowerPointDocument.AnalyzeLegacyPptWrite"/> to list what a binary PPT save would lose. <see cref="OfficeOutputOptions.FileConflict"/>
+    /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>: a save throws before it writes
+    /// when the file type can't carry all of the presentation, such as macros in a PPTX file or newer effects in a PPT file.
+    /// <see cref="OfficeLossPolicy.Report"/> writes it anyway and lists the loss in the returned <see cref="OfficeConversionReport"/>;
+    /// <see cref="PowerPointDocument.AnalyzeLegacyPptWrite"/> lists what a binary PPT save would lose. <see cref="OfficeOutputOptions.FileConflict"/>
     /// applies to saves with a path and <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the written presentation.
     /// PowerPoint saves report no progress and format no culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/>
     /// and <see cref="OfficeOutputOptions.Culture"/> must stay null.
@@ -39,8 +40,14 @@ namespace OfficeIMO.PowerPoint {
             get => LossPolicy == OfficeLossPolicy.Report ? OfficeConversionLossPolicy.Allow : OfficeConversionLossPolicy.Block;
             set => LossPolicy = value == OfficeConversionLossPolicy.Allow ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         }
-        /// <summary>Physical output format for streams and byte encoding.</summary>
-        public PowerPointFileFormat Format { get; set; } = PowerPointFileFormat.Pptx;
+        private PowerPointFileFormat? _format;
+
+        /// <summary>
+        /// Physical output format for streams and byte encoding; a path selects it by extension. When not set, a macro-enabled
+        /// presentation is written as PPTM and any other as PPTX.
+        /// </summary>
+        public PowerPointFileFormat Format { get => _format ?? PowerPointFileFormat.Pptx; set => _format = value; }
+        internal PowerPointFileFormat? ExplicitFormat => _format;
 
         /// <summary>
         /// Gets or sets how saving handles digital signatures that rewriting the presentation would invalidate.

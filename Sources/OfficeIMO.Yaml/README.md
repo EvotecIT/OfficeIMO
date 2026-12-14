@@ -288,7 +288,7 @@ A type the built-in mapping does not fit gets a converter. `Read` receives the v
 
 ```csharp
 sealed class VersionConverter : YamlConverter<Version> {
-    public override Version Read(YamlNode node, YamlSerializerOptions options) => Version.Parse(((YamlScalar)node).Value);
+    public override Version Read(YamlNode node, YamlSerializerOptions options) => Version.Parse(node.AsString());
     public override void Write(YamlWriter writer, Version value, YamlSerializerOptions options) => writer.WriteScalar(value.ToString());
 }
 
@@ -429,4 +429,4 @@ try {
 }
 ```
 
-`YamlReaderOptions` and `YamlLoadOptions` bound nesting depth (`MaxDepth`, 256), scalar length (`MaxScalarLength`, 16 MiB of characters) and optionally the whole input (`MaxInputBytes`). `YamlLoadOptions` also bounds the nodes of each document (`MaxNodes`, 10,000,000; 200,000 in `UntrustedDefaults`) and the nodes each document's aliases stand for when resolved (`MaxAliasExpansion`, 100,000). The load measures expansion without expanding anything, so a "billion laughs" input fails quickly, and an alias inside its own anchor fails with `YamlErrorCodes.RecursiveAlias`. Exceeding a limit throws `YamlLimitExceededException` with the limit's name. A `CancellationToken` passed to the reader constructor or `LoadAsync` is checked at bounded intervals.
+`YamlReaderOptions` and `YamlLoadOptions` bound nesting depth (`MaxDepth`, 256), scalar length (`MaxScalarLength`, 16 MiB of characters) and optionally the whole input (`MaxInputBytes`). `YamlLoadOptions` also bounds the nodes of each document (`MaxNodes`, 10,000,000; 200,000 in `UntrustedDefaults`) and the nodes each document's aliases stand for when resolved (`MaxAliasExpansion`, 100,000). The load measures expansion without expanding anything, so a "billion laughs" input fails quickly, and an alias inside its own anchor fails with `YamlErrorCodes.RecursiveAlias`. Exceeding a limit throws `OfficeLimitExceededException` with the limit's name. A `CancellationToken` passed to the reader constructor or `LoadAsync` is checked at bounded intervals.

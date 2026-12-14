@@ -96,7 +96,7 @@ Narrative body text.
 Narrative body text.
 """;
 
-            using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions { ApplyDefaultTheme = true });
+            using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions { Theme = MarkdownVisualTheme.Default() });
 
             var heading = doc.Paragraphs.First(p => p.Text == "Heading");
             Assert.Contains(heading.GetRuns(), run => run.Color == OfficeColor.Parse("111827"));

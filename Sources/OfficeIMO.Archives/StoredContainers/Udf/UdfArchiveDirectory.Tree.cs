@@ -267,7 +267,7 @@ internal sealed partial class UdfArchiveDirectory {
                 case 3: parts.Add(".."); break;
                 case 4: parts.Add("."); break;
                 case 5:
-                    try { parts.Add(DecodeName(data, position + 4, length, 0)); } catch (ArchiveCorruptionException) { return false; }
+                    try { parts.Add(DecodeName(data, position + 4, length, 0)); } catch (OfficeInvalidFileException) { return false; }
                     break;
                 default: return false;
             }
@@ -293,7 +293,7 @@ internal sealed partial class UdfArchiveDirectory {
             return new DateTimeOffset(year, data[start + 4], data[start + 5], data[start + 6], data[start + 7], data[start + 8],
                 TimeSpan.FromMinutes(minutes)).AddTicks(centiseconds * 100_000L + hundreds * 1_000L + micro * 10L);
         } catch (ArgumentException error) {
-            throw new ArchiveCorruptionException(FormatName, offset + start, "a valid UDF timestamp", error);
+            throw ArchiveCorruption.Create(FormatName, offset + start, "a valid UDF timestamp", error);
         }
     }
 }

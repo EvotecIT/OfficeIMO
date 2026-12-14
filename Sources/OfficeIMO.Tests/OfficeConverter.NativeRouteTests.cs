@@ -33,7 +33,7 @@ public sealed class OfficeConverterNativeRouteTests {
             OfficeBatchPlan plan = await OfficeConverter.PlanAsync(settings);
             Assert.True(plan.CanRun);
             Assert.Equal(Path.Combine(output, "source" + extension), Assert.Single(plan.Items).OutputPath);
-            OfficeBatchReport report = await OfficeConverter.ConvertAsync([source], output, format, settings);
+            OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(settings);
             Assert.True(report.Succeeded, string.Join("; ", report.Items.Select(item => item.Summary)));
             string artifact = Assert.Single(report.Items).OutputPath!;
             Assert.Equal(Path.Combine(output, "source" + extension), artifact);
@@ -88,14 +88,14 @@ public sealed class OfficeConverterNativeRouteTests {
         Assert.Contains(word.Paragraphs, paragraph => paragraph.Text.Contains("Encrypted PDF input", StringComparison.Ordinal));
         using var rejectedTarget = new MemoryStream();
         Assert.Throws<InvalidDataException>(() => OfficeConverter.Convert(source, OfficeDocumentFormat.Pdf, rejectedTarget, OfficeDocumentFormat.Word,
-            new OfficeConversionOptions { SourcePassword = "synthetic-open", MaximumInputBytes = bytes.Length - 1 }));
+            new OfficeConversionOptions { SourcePassword = "synthetic-open", MaxInputBytes = bytes.Length - 1 }));
         Assert.Equal(0, rejectedTarget.Length);
         using var policyRejectedTarget = new MemoryStream();
         var loadOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = 32 } };
-        PdfReadLimitException policyError = Assert.Throws<PdfReadLimitException>(() => OfficeConverter.Convert(source,
+        OfficeLimitExceededException policyError = Assert.Throws<OfficeLimitExceededException>(() => OfficeConverter.Convert(source,
             OfficeDocumentFormat.Pdf, policyRejectedTarget, OfficeDocumentFormat.Word,
             new OfficeConversionOptions { SourcePassword = "synthetic-open", PdfLoad = loadOptions }));
-        Assert.Equal(PdfReadLimitKind.InputBytes, policyError.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), policyError.LimitName);
         Assert.Equal(32, policyError.Limit);
         Assert.Equal(bytes.LongLength, policyError.Actual);
         Assert.Equal(0, policyRejectedTarget.Length);

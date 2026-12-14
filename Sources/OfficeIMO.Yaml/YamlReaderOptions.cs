@@ -105,6 +105,9 @@ public sealed class YamlReaderOptions {
         }
     }
 
+    /// <summary>Returns an independent copy.</summary>
+    public YamlReaderOptions Clone() => (YamlReaderOptions)MemberwiseClone();
+
     private static int RequirePositive(int value, string name) {
         if (value <= 0) throw new ArgumentOutOfRangeException(name, value, "The limit must be positive.");
         return value;

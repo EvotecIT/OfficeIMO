@@ -91,9 +91,9 @@ namespace OfficeIMO.Tests {
                 var sheet = document.AddSheet("Template");
                 sheet.Cell(1, 1).Value("{{Name}}").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("FFF2CC"));
                 sheet.Cell(2, 1).Value("Footer");
-                var data = new ExcelChartData(
+                var data = new OfficeChartData(
                     new[] { "Q1", "Q2" },
-                    new[] { new ExcelChartSeries("Sales", new[] { 10d, 20d }) });
+                    new[] { new OfficeSeries("Sales", new[] { 10d, 20d }) });
                 sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(200), Title = "Template Chart" });
                 document.Save();
             }

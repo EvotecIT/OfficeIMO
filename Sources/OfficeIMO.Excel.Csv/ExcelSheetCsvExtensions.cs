@@ -68,11 +68,12 @@ public static class ExcelSheetCsvExtensions {
 
     /// <summary>Reads the worksheet's values (or <see cref="ExcelCsvOptions.Range"/>) into a CSV document.</summary>
     public static CsvDocument ToCsv(this ExcelSheet sheet, ExcelCsvOptions? options = null,
-        CancellationToken cancellationToken = default) => sheet.ToCsv(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options?.OnReport, (out OfficeConversionReport report) => sheet.ToCsv(options, out report, cancellationToken));
 
     /// <summary>Reads the worksheet's values into a CSV document and reports what CSV does not keep.</summary>
-    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvOptions.FailOnLoss"/> is set.</exception>
-    public static CsvDocument ToCsv(this ExcelSheet sheet, ExcelCsvOptions? options, out OfficeConversionReport report,
+    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>.</exception>
+    internal static CsvDocument ToCsv(this ExcelSheet sheet, ExcelCsvOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(sheet);
         ExcelCsvOptions resolved = ExcelDocumentCsvExtensions.Resolve(options);
@@ -102,29 +103,31 @@ public static class ExcelSheetCsvExtensions {
         OfficeConversionOutput.RunAsync(() => (sheet.ToCsv(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
 
     /// <summary>Streams the worksheet's values to a CSV file without building a CSV document.</summary>
-    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvOptions.FailOnLoss"/> is set.</exception>
+    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>.</exception>
     public static OfficeConversionReport SaveAsCsv(this ExcelSheet sheet, string path, ExcelCsvOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(sheet);
         ExcelCsvOptions resolved = ExcelDocumentCsvExtensions.Resolve(options);
         OfficeConversionReport report = ExportReport(sheet, resolved);
         using ExcelWorkbookDataReader reader = OpenSheet(sheet, resolved, cancellationToken);
-        OfficeConversionFailures.Run(report, () => CsvDocument.WriteDataReader(path, reader,
+        OfficeConversionReport written = report;
+        OfficeConversionFailures.Run(report, () => written = CsvDocument.WriteDataReader(path, reader,
             SaveOptions(resolved.CsvSave ?? CsvProfiles.CreateDefaultSaveOptions(path), resolved.HeaderRow), cancellationToken));
-        return OfficeConversionOutput.WithPath(report, Path.GetFullPath(path));
+        return OfficeConversionOutput.WithPath(report.WithAddedDiagnostics(written.Diagnostics), Path.GetFullPath(path));
     }
 
     /// <summary>Streams the worksheet's values as CSV to a stream, left open.</summary>
-    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvOptions.FailOnLoss"/> is set.</exception>
+    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>.</exception>
     public static OfficeConversionReport SaveAsCsv(this ExcelSheet sheet, Stream stream, ExcelCsvOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(sheet);
         ExcelCsvOptions resolved = ExcelDocumentCsvExtensions.Resolve(options);
         OfficeConversionReport report = ExportReport(sheet, resolved);
         using ExcelWorkbookDataReader reader = OpenSheet(sheet, resolved, cancellationToken);
-        OfficeConversionFailures.Run(report, () => CsvDocument.WriteDataReader(stream, reader,
+        OfficeConversionReport written = report;
+        OfficeConversionFailures.Run(report, () => written = CsvDocument.WriteDataReader(stream, reader,
             SaveOptions(resolved.CsvSave, resolved.HeaderRow), leaveOpen: true, cancellationToken: cancellationToken));
-        return report;
+        return report.WithAddedDiagnostics(written.Diagnostics);
     }
 
     /// <summary>Streams the worksheet's values to a CSV file on a worker thread.</summary>
@@ -143,7 +146,7 @@ public static class ExcelSheetCsvExtensions {
                 "CSV holds the selected cell values. Workbook formatting, formulas, drawings and other native features are not assessed for preservation.",
                 sheet.Name, "Excel.Csv", OfficeConversionLossKind.Unassessed)
         });
-        if (options.FailOnLoss) report.ThrowIfLoss();
+        if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
         return report;
     }
 

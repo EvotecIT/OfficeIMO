@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Core.Internal;
 
@@ -13,13 +13,13 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
             if (TryGetVbaProjectEntries(
                 compoundFile,
                 out IReadOnlyList<string> entries,
-                out IReadOnlyDictionary<string, LegacyXlsCompoundFeatureEntryRole> entryRoles,
+                out IReadOnlyDictionary<string, XlsCompoundFeatureEntryRole> entryRoles,
                 out IReadOnlyDictionary<string, long> entrySizes,
-                out IReadOnlyDictionary<string, LegacyXlsCompoundFeatureEntryObjectType> entryObjectTypes,
-                out IReadOnlyDictionary<string, LegacyXlsCompoundFeatureEntryContentKind> entryContentKinds,
+                out IReadOnlyDictionary<string, XlsCompoundFeatureEntryObjectType> entryObjectTypes,
+                out IReadOnlyDictionary<string, XlsCompoundFeatureEntryContentKind> entryContentKinds,
                 out string description)) {
-                workbook.MutableCompoundFeatureRecords.Add(new LegacyXlsCompoundFeatureRecord(
-                    LegacyXlsCompoundFeatureRecordKind.VbaProject,
+                workbook.MutableCompoundFeatureRecords.Add(new XlsCompoundFeatureRecord(
+                    XlsCompoundFeatureRecordKind.VbaProject,
                     entries,
                     entryRoles,
                     entrySizes,
@@ -35,8 +35,8 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
                 out entryObjectTypes,
                 out entryContentKinds,
                 out description)) {
-                workbook.MutableCompoundFeatureRecords.Add(new LegacyXlsCompoundFeatureRecord(
-                    LegacyXlsCompoundFeatureRecordKind.OleObject,
+                workbook.MutableCompoundFeatureRecords.Add(new XlsCompoundFeatureRecord(
+                    XlsCompoundFeatureRecordKind.OleObject,
                     entries,
                     entryRoles,
                     entrySizes,
@@ -52,15 +52,15 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
                 out entryObjectTypes,
                 out entryContentKinds,
                 out description)) {
-                workbook.MutableCompoundFeatureRecords.Add(new LegacyXlsCompoundFeatureRecord(
-                    LegacyXlsCompoundFeatureRecordKind.DigitalSignature,
+                workbook.MutableCompoundFeatureRecords.Add(new XlsCompoundFeatureRecord(
+                    XlsCompoundFeatureRecordKind.DigitalSignature,
                     entries,
                     entryRoles,
                     entrySizes,
                     entryObjectTypes,
                     entryContentKinds));
-                AddFeature(workbook, options, new LegacyXlsUnsupportedFeature(
-                    LegacyXlsUnsupportedFeatureKind.DigitalSignature,
+                AddFeature(workbook, options, new XlsUnsupportedFeature(
+                    XlsUnsupportedFeatureKind.DigitalSignature,
                     DigitalSignatureCode,
                     description,
                     detailCode: "Compound:DigitalSignature"));
@@ -70,11 +70,11 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
         private static void AddFeature(
             LegacyXlsWorkbook workbook,
             LegacyXlsImportOptions options,
-            LegacyXlsUnsupportedFeature feature) {
+            XlsUnsupportedFeature feature) {
             workbook.MutableUnsupportedFeatures.Add(feature);
             if (options.ReportUnsupportedContent) {
-                workbook.MutableDiagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Info,
+                workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Info,
                     feature.Code,
                     feature.Description,
                     detailCode: feature.DetailCode));
@@ -84,16 +84,16 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
         private static bool TryGetVbaProjectEntries(
             OfficeCompoundFile compoundFile,
             out IReadOnlyList<string> entries,
-            out IReadOnlyDictionary<string, LegacyXlsCompoundFeatureEntryRole> entryRoles,
+            out IReadOnlyDictionary<string, XlsCompoundFeatureEntryRole> entryRoles,
             out IReadOnlyDictionary<string, long> entrySizes,
-            out IReadOnlyDictionary<string, LegacyXlsCompoundFeatureEntryObjectType> entryObjectTypes,
-            out IReadOnlyDictionary<string, LegacyXlsCompoundFeatureEntryContentKind> entryContentKinds,
+            out IReadOnlyDictionary<string, XlsCompoundFeatureEntryObjectType> entryObjectTypes,
+            out IReadOnlyDictionary<string, XlsCompoundFeatureEntryContentKind> entryContentKinds,
             out string description) {
             OfficeCompoundFileEntry[] matchingCompoundEntries = compoundFile.Entries
                 .Where(IsVbaProjectEntry)
                 .ToArray();
-            Dictionary<string, LegacyXlsCompoundFeatureEntryRole> matchingEntries = matchingCompoundEntries
-                .Select(entry => new KeyValuePair<string, LegacyXlsCompoundFeatureEntryRole>(
+            Dictionary<string, XlsCompoundFeatureEntryRole> matchingEntries = matchingCompoundEntries
+                .Select(entry => new KeyValuePair<string, XlsCompoundFeatureEntryRole>(
                     GetEntryKey(entry),
                     ClassifyVbaProjectEntry(entry)))
                 .GroupBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
@@ -104,10 +104,10 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
                 .ToList();
             if (orderedEntries.Count == 0) {
                 entries = Array.Empty<string>();
-                entryRoles = new Dictionary<string, LegacyXlsCompoundFeatureEntryRole>(StringComparer.OrdinalIgnoreCase);
+                entryRoles = new Dictionary<string, XlsCompoundFeatureEntryRole>(StringComparer.OrdinalIgnoreCase);
                 entrySizes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-                entryObjectTypes = new Dictionary<string, LegacyXlsCompoundFeatureEntryObjectType>(StringComparer.OrdinalIgnoreCase);
-                entryContentKinds = new Dictionary<string, LegacyXlsCompoundFeatureEntryContentKind>(StringComparer.OrdinalIgnoreCase);
+                entryObjectTypes = new Dictionary<string, XlsCompoundFeatureEntryObjectType>(StringComparer.OrdinalIgnoreCase);
+                entryContentKinds = new Dictionary<string, XlsCompoundFeatureEntryContentKind>(StringComparer.OrdinalIgnoreCase);
                 description = string.Empty;
                 return false;
             }
@@ -126,16 +126,16 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
         private static bool TryGetOleObjectEntries(
             OfficeCompoundFile compoundFile,
             out IReadOnlyList<string> entries,
-            out IReadOnlyDictionary<string, LegacyXlsCompoundFeatureEntryRole> entryRoles,
+            out IReadOnlyDictionary<string, XlsCompoundFeatureEntryRole> entryRoles,
             out IReadOnlyDictionary<string, long> entrySizes,
-            out IReadOnlyDictionary<string, LegacyXlsCompoundFeatureEntryObjectType> entryObjectTypes,
-            out IReadOnlyDictionary<string, LegacyXlsCompoundFeatureEntryContentKind> entryContentKinds,
+            out IReadOnlyDictionary<string, XlsCompoundFeatureEntryObjectType> entryObjectTypes,
+            out IReadOnlyDictionary<string, XlsCompoundFeatureEntryContentKind> entryContentKinds,
             out string description) {
             OfficeCompoundFileEntry[] matchingCompoundEntries = compoundFile.Entries
                 .Where(IsOleObjectEntry)
                 .ToArray();
-            Dictionary<string, LegacyXlsCompoundFeatureEntryRole> matchingEntries = matchingCompoundEntries
-                .Select(entry => new KeyValuePair<string, LegacyXlsCompoundFeatureEntryRole>(
+            Dictionary<string, XlsCompoundFeatureEntryRole> matchingEntries = matchingCompoundEntries
+                .Select(entry => new KeyValuePair<string, XlsCompoundFeatureEntryRole>(
                     GetEntryKey(entry),
                     ClassifyOleObjectEntry(entry)))
                 .GroupBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
@@ -146,10 +146,10 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
                 .ToList();
             if (orderedEntries.Count == 0) {
                 entries = Array.Empty<string>();
-                entryRoles = new Dictionary<string, LegacyXlsCompoundFeatureEntryRole>(StringComparer.OrdinalIgnoreCase);
+                entryRoles = new Dictionary<string, XlsCompoundFeatureEntryRole>(StringComparer.OrdinalIgnoreCase);
                 entrySizes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-                entryObjectTypes = new Dictionary<string, LegacyXlsCompoundFeatureEntryObjectType>(StringComparer.OrdinalIgnoreCase);
-                entryContentKinds = new Dictionary<string, LegacyXlsCompoundFeatureEntryContentKind>(StringComparer.OrdinalIgnoreCase);
+                entryObjectTypes = new Dictionary<string, XlsCompoundFeatureEntryObjectType>(StringComparer.OrdinalIgnoreCase);
+                entryContentKinds = new Dictionary<string, XlsCompoundFeatureEntryContentKind>(StringComparer.OrdinalIgnoreCase);
                 description = string.Empty;
                 return false;
             }
@@ -168,16 +168,16 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
         private static bool TryGetDigitalSignatureEntries(
             OfficeCompoundFile compoundFile,
             out IReadOnlyList<string> entries,
-            out IReadOnlyDictionary<string, LegacyXlsCompoundFeatureEntryRole> entryRoles,
+            out IReadOnlyDictionary<string, XlsCompoundFeatureEntryRole> entryRoles,
             out IReadOnlyDictionary<string, long> entrySizes,
-            out IReadOnlyDictionary<string, LegacyXlsCompoundFeatureEntryObjectType> entryObjectTypes,
-            out IReadOnlyDictionary<string, LegacyXlsCompoundFeatureEntryContentKind> entryContentKinds,
+            out IReadOnlyDictionary<string, XlsCompoundFeatureEntryObjectType> entryObjectTypes,
+            out IReadOnlyDictionary<string, XlsCompoundFeatureEntryContentKind> entryContentKinds,
             out string description) {
             OfficeCompoundFileEntry[] matchingCompoundEntries = compoundFile.Entries
                 .Where(IsDigitalSignatureEntry)
                 .ToArray();
-            Dictionary<string, LegacyXlsCompoundFeatureEntryRole> matchingEntries = matchingCompoundEntries
-                .Select(entry => new KeyValuePair<string, LegacyXlsCompoundFeatureEntryRole>(
+            Dictionary<string, XlsCompoundFeatureEntryRole> matchingEntries = matchingCompoundEntries
+                .Select(entry => new KeyValuePair<string, XlsCompoundFeatureEntryRole>(
                     GetEntryKey(entry),
                     ClassifyDigitalSignatureEntry(entry)))
                 .GroupBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
@@ -188,10 +188,10 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
                 .ToList();
             if (orderedEntries.Count == 0) {
                 entries = Array.Empty<string>();
-                entryRoles = new Dictionary<string, LegacyXlsCompoundFeatureEntryRole>(StringComparer.OrdinalIgnoreCase);
+                entryRoles = new Dictionary<string, XlsCompoundFeatureEntryRole>(StringComparer.OrdinalIgnoreCase);
                 entrySizes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-                entryObjectTypes = new Dictionary<string, LegacyXlsCompoundFeatureEntryObjectType>(StringComparer.OrdinalIgnoreCase);
-                entryContentKinds = new Dictionary<string, LegacyXlsCompoundFeatureEntryContentKind>(StringComparer.OrdinalIgnoreCase);
+                entryObjectTypes = new Dictionary<string, XlsCompoundFeatureEntryObjectType>(StringComparer.OrdinalIgnoreCase);
+                entryContentKinds = new Dictionary<string, XlsCompoundFeatureEntryContentKind>(StringComparer.OrdinalIgnoreCase);
                 description = string.Empty;
                 return false;
             }
@@ -213,25 +213,25 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
                 .ToDictionary(group => group.Key, group => group.First().Size, StringComparer.OrdinalIgnoreCase);
         }
 
-        private static IReadOnlyDictionary<string, LegacyXlsCompoundFeatureEntryObjectType> BuildEntryObjectTypes(IEnumerable<OfficeCompoundFileEntry> entries) {
+        private static IReadOnlyDictionary<string, XlsCompoundFeatureEntryObjectType> BuildEntryObjectTypes(IEnumerable<OfficeCompoundFileEntry> entries) {
             return entries
                 .GroupBy(GetEntryKey, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => ToModelObjectType(group.First().ObjectType), StringComparer.OrdinalIgnoreCase);
         }
 
-        private static IReadOnlyDictionary<string, LegacyXlsCompoundFeatureEntryContentKind> BuildEntryContentKinds(
+        private static IReadOnlyDictionary<string, XlsCompoundFeatureEntryContentKind> BuildEntryContentKinds(
             OfficeCompoundFile compoundFile,
             IEnumerable<OfficeCompoundFileEntry> entries,
-            IReadOnlyDictionary<string, LegacyXlsCompoundFeatureEntryRole> entryRoles) {
+            IReadOnlyDictionary<string, XlsCompoundFeatureEntryRole> entryRoles) {
             return entries
                 .GroupBy(GetEntryKey, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(
                     group => group.Key,
                     group => {
                         OfficeCompoundFileEntry entry = group.First();
-                        LegacyXlsCompoundFeatureEntryRole role = entryRoles.TryGetValue(group.Key, out LegacyXlsCompoundFeatureEntryRole value)
+                        XlsCompoundFeatureEntryRole role = entryRoles.TryGetValue(group.Key, out XlsCompoundFeatureEntryRole value)
                             ? value
-                            : LegacyXlsCompoundFeatureEntryRole.Unknown;
+                            : XlsCompoundFeatureEntryRole.Unknown;
                         return ClassifyEntryContentKind(compoundFile, entry, role);
                     },
                     StringComparer.OrdinalIgnoreCase);
@@ -241,53 +241,53 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
             return string.IsNullOrWhiteSpace(entry.Path) ? entry.Name : entry.Path;
         }
 
-        private static LegacyXlsCompoundFeatureEntryObjectType ToModelObjectType(byte objectType) {
+        private static XlsCompoundFeatureEntryObjectType ToModelObjectType(byte objectType) {
             return objectType switch {
-                1 => LegacyXlsCompoundFeatureEntryObjectType.Storage,
-                2 => LegacyXlsCompoundFeatureEntryObjectType.Stream,
-                5 => LegacyXlsCompoundFeatureEntryObjectType.RootStorage,
-                _ => LegacyXlsCompoundFeatureEntryObjectType.Unknown
+                1 => XlsCompoundFeatureEntryObjectType.Storage,
+                2 => XlsCompoundFeatureEntryObjectType.Stream,
+                5 => XlsCompoundFeatureEntryObjectType.RootStorage,
+                _ => XlsCompoundFeatureEntryObjectType.Unknown
             };
         }
 
-        private static LegacyXlsCompoundFeatureEntryContentKind ClassifyEntryContentKind(
+        private static XlsCompoundFeatureEntryContentKind ClassifyEntryContentKind(
             OfficeCompoundFile compoundFile,
             OfficeCompoundFileEntry entry,
-            LegacyXlsCompoundFeatureEntryRole role) {
+            XlsCompoundFeatureEntryRole role) {
             if (entry.IsStorage) {
-                return LegacyXlsCompoundFeatureEntryContentKind.Storage;
+                return XlsCompoundFeatureEntryContentKind.Storage;
             }
 
-            if (role == LegacyXlsCompoundFeatureEntryRole.VbaProjectStream) {
-                return LegacyXlsCompoundFeatureEntryContentKind.VbaProjectMetadataStream;
+            if (role == XlsCompoundFeatureEntryRole.VbaProjectStream) {
+                return XlsCompoundFeatureEntryContentKind.VbaProjectMetadataStream;
             }
 
-            if (role == LegacyXlsCompoundFeatureEntryRole.OleNativeStream
-                || role == LegacyXlsCompoundFeatureEntryRole.OleStream) {
-                return LegacyXlsCompoundFeatureEntryContentKind.OlePayloadStream;
+            if (role == XlsCompoundFeatureEntryRole.OleNativeStream
+                || role == XlsCompoundFeatureEntryRole.OleStream) {
+                return XlsCompoundFeatureEntryContentKind.OlePayloadStream;
             }
 
-            if (role == LegacyXlsCompoundFeatureEntryRole.DigitalSignatureStream
-                || role == LegacyXlsCompoundFeatureEntryRole.XmlDigitalSignatureStream) {
-                return LegacyXlsCompoundFeatureEntryContentKind.DigitalSignatureStream;
+            if (role == XlsCompoundFeatureEntryRole.DigitalSignatureStream
+                || role == XlsCompoundFeatureEntryRole.XmlDigitalSignatureStream) {
+                return XlsCompoundFeatureEntryContentKind.DigitalSignatureStream;
             }
 
             if (!entry.IsStream || !TryGetStreamBytes(compoundFile, entry, out byte[] bytes)) {
-                return LegacyXlsCompoundFeatureEntryContentKind.Unknown;
+                return XlsCompoundFeatureEntryContentKind.Unknown;
             }
 
             if (bytes.Length == 0) {
-                return LegacyXlsCompoundFeatureEntryContentKind.EmptyStream;
+                return XlsCompoundFeatureEntryContentKind.EmptyStream;
             }
 
-            if (role == LegacyXlsCompoundFeatureEntryRole.VbaDirStream
-                || role == LegacyXlsCompoundFeatureEntryRole.VbaModuleStream) {
+            if (role == XlsCompoundFeatureEntryRole.VbaDirStream
+                || role == XlsCompoundFeatureEntryRole.VbaModuleStream) {
                 return bytes[0] == 0x01
-                    ? LegacyXlsCompoundFeatureEntryContentKind.VbaCompressedContainer
-                    : LegacyXlsCompoundFeatureEntryContentKind.BinaryStream;
+                    ? XlsCompoundFeatureEntryContentKind.VbaCompressedContainer
+                    : XlsCompoundFeatureEntryContentKind.BinaryStream;
             }
 
-            return LegacyXlsCompoundFeatureEntryContentKind.BinaryStream;
+            return XlsCompoundFeatureEntryContentKind.BinaryStream;
         }
 
         private static bool TryGetStreamBytes(OfficeCompoundFile compoundFile, OfficeCompoundFileEntry entry, out byte[] bytes) {
@@ -323,30 +323,30 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
                 || entry.Path.EndsWith("/VBA", StringComparison.OrdinalIgnoreCase);
         }
 
-        private static LegacyXlsCompoundFeatureEntryRole ClassifyVbaProjectEntry(OfficeCompoundFileEntry entry) {
+        private static XlsCompoundFeatureEntryRole ClassifyVbaProjectEntry(OfficeCompoundFileEntry entry) {
             if (entry.Name.Equals("_VBA_PROJECT_CUR", StringComparison.OrdinalIgnoreCase)) {
-                return LegacyXlsCompoundFeatureEntryRole.VbaProjectStorage;
+                return XlsCompoundFeatureEntryRole.VbaProjectStorage;
             }
 
             if (entry.Path.EndsWith("/VBA", StringComparison.OrdinalIgnoreCase)
                 || entry.Name.Equals("VBA", StringComparison.OrdinalIgnoreCase)) {
-                return LegacyXlsCompoundFeatureEntryRole.VbaStorage;
+                return XlsCompoundFeatureEntryRole.VbaStorage;
             }
 
             if (entry.Name.Equals("dir", StringComparison.OrdinalIgnoreCase)
                 && entry.Path.IndexOf("/VBA/", StringComparison.OrdinalIgnoreCase) >= 0) {
-                return LegacyXlsCompoundFeatureEntryRole.VbaDirStream;
+                return XlsCompoundFeatureEntryRole.VbaDirStream;
             }
 
             if (entry.Name.Equals("_VBA_PROJECT", StringComparison.OrdinalIgnoreCase)) {
-                return LegacyXlsCompoundFeatureEntryRole.VbaProjectStream;
+                return XlsCompoundFeatureEntryRole.VbaProjectStream;
             }
 
             if (entry.Path.IndexOf("/VBA/", StringComparison.OrdinalIgnoreCase) >= 0) {
-                return LegacyXlsCompoundFeatureEntryRole.VbaModuleStream;
+                return XlsCompoundFeatureEntryRole.VbaModuleStream;
             }
 
-            return LegacyXlsCompoundFeatureEntryRole.Unknown;
+            return XlsCompoundFeatureEntryRole.Unknown;
         }
 
         private static bool IsOleObjectEntry(OfficeCompoundFileEntry entry) {
@@ -359,27 +359,27 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
                 || entry.Path.IndexOf("/Ole10Native", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        private static LegacyXlsCompoundFeatureEntryRole ClassifyOleObjectEntry(OfficeCompoundFileEntry entry) {
+        private static XlsCompoundFeatureEntryRole ClassifyOleObjectEntry(OfficeCompoundFileEntry entry) {
             if (entry.Name.Equals("ObjectPool", StringComparison.OrdinalIgnoreCase)
                 || entry.Path.EndsWith("/ObjectPool", StringComparison.OrdinalIgnoreCase)) {
-                return LegacyXlsCompoundFeatureEntryRole.OleObjectPoolStorage;
+                return XlsCompoundFeatureEntryRole.OleObjectPoolStorage;
             }
 
             if (entry.Name.Equals("Ole10Native", StringComparison.OrdinalIgnoreCase)
                 || entry.Path.IndexOf("/Ole10Native", StringComparison.OrdinalIgnoreCase) >= 0) {
-                return LegacyXlsCompoundFeatureEntryRole.OleNativeStream;
+                return XlsCompoundFeatureEntryRole.OleNativeStream;
             }
 
             if (entry.Name.Equals("Ole", StringComparison.OrdinalIgnoreCase)
                 || entry.Name.Equals("\u0001Ole", StringComparison.OrdinalIgnoreCase)) {
-                return LegacyXlsCompoundFeatureEntryRole.OleStream;
+                return XlsCompoundFeatureEntryRole.OleStream;
             }
 
             if (entry.Path.IndexOf("/ObjectPool/", StringComparison.OrdinalIgnoreCase) >= 0) {
-                return LegacyXlsCompoundFeatureEntryRole.OleObjectStorage;
+                return XlsCompoundFeatureEntryRole.OleObjectStorage;
             }
 
-            return LegacyXlsCompoundFeatureEntryRole.Unknown;
+            return XlsCompoundFeatureEntryRole.Unknown;
         }
 
         private static bool IsDigitalSignatureEntry(OfficeCompoundFileEntry entry) {
@@ -389,23 +389,23 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
                 || entry.Path.EndsWith("/_xmlsignatures", StringComparison.OrdinalIgnoreCase);
         }
 
-        private static LegacyXlsCompoundFeatureEntryRole ClassifyDigitalSignatureEntry(OfficeCompoundFileEntry entry) {
+        private static XlsCompoundFeatureEntryRole ClassifyDigitalSignatureEntry(OfficeCompoundFileEntry entry) {
             if (entry.Name.Equals("_signatures", StringComparison.OrdinalIgnoreCase)) {
                 return entry.IsStorage
-                    ? LegacyXlsCompoundFeatureEntryRole.DigitalSignatureStorage
-                    : LegacyXlsCompoundFeatureEntryRole.DigitalSignatureStream;
+                    ? XlsCompoundFeatureEntryRole.DigitalSignatureStorage
+                    : XlsCompoundFeatureEntryRole.DigitalSignatureStream;
             }
 
             if (entry.Name.Equals("_xmlsignatures", StringComparison.OrdinalIgnoreCase)
                 || entry.Path.EndsWith("/_xmlsignatures", StringComparison.OrdinalIgnoreCase)) {
-                return LegacyXlsCompoundFeatureEntryRole.XmlDigitalSignatureStorage;
+                return XlsCompoundFeatureEntryRole.XmlDigitalSignatureStorage;
             }
 
             if (entry.Path.IndexOf("/_xmlsignatures/", StringComparison.OrdinalIgnoreCase) >= 0) {
-                return LegacyXlsCompoundFeatureEntryRole.XmlDigitalSignatureStream;
+                return XlsCompoundFeatureEntryRole.XmlDigitalSignatureStream;
             }
 
-            return LegacyXlsCompoundFeatureEntryRole.Unknown;
+            return XlsCompoundFeatureEntryRole.Unknown;
         }
     }
 }

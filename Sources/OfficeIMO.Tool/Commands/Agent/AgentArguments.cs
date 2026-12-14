@@ -33,7 +33,7 @@ internal sealed class AgentArguments {
     internal int ConversionCursor { get; private set; }
     internal int? MaxOutputCharacters { get; private set; }
     internal string? OutputPath { get; private set; }
-    internal string Format { get; private set; } = "markdown";
+    internal string? Format { get; private set; }
     internal string? Extension { get; private set; }
     internal string Operation { get; private set; } = "read";
     internal bool Force { get; private set; }
@@ -176,7 +176,7 @@ internal sealed class AgentArguments {
                 RequirePath();
                 if (OutputPath != null || SourceId != null || Id != null || Extension != null ||
                     Operation != "read" || Force || ConversionCursor != 0 ||
-                    !Format.Equals("markdown", StringComparison.OrdinalIgnoreCase)) {
+                    Format != null) {
                     throw new AgentUsageException("Search received an option that belongs to another command.");
                 }
                 break;
@@ -187,7 +187,7 @@ internal sealed class AgentArguments {
                 if (Query != null || Subject != null || Sender != null || FolderId != null ||
                     Since.HasValue || Before.HasValue || HasAttachments.HasValue || IsRead.HasValue ||
                     IncludeDescendants || OutputPath != null || Extension != null || Operation != "read" ||
-                    Force || ConversionCursor != 0 || !Format.Equals("markdown", StringComparison.OrdinalIgnoreCase)) {
+                    Force || ConversionCursor != 0 || Format != null) {
                     throw new AgentUsageException("Fetch received an option that belongs to another command.");
                 }
                 break;
@@ -208,7 +208,7 @@ internal sealed class AgentArguments {
                 if (Path != null || OutputPath != null || SourceId != null || Id != null || Query != null ||
                     Subject != null || Sender != null || FolderId != null || Since.HasValue || Before.HasValue ||
                     HasAttachments.HasValue || IsRead.HasValue || IncludeDescendants || Force ||
-                    Take != 10 || !Format.Equals("markdown", StringComparison.OrdinalIgnoreCase)) {
+                    Take != 10 || Format != null) {
                     throw new AgentUsageException("Capabilities received an option that belongs to another command.");
                 }
                 break;
@@ -227,7 +227,7 @@ internal sealed class AgentArguments {
             FolderId != null || Since.HasValue || Before.HasValue || HasAttachments.HasValue ||
             IsRead.HasValue || IncludeDescendants || OutputPath != null || Extension != null ||
             Operation != "read" || Force || Cursor != 0 || ConversionCursor != 0 || Take != 10 ||
-            !Format.Equals("markdown", StringComparison.OrdinalIgnoreCase)) {
+            Format != null) {
             throw new AgentUsageException("Inspect received an option that belongs to another command.");
         }
     }

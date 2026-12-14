@@ -59,10 +59,10 @@ public sealed class ReaderComicTests {
             .Build();
         var options = new ReaderOptions { DetectionMode = ReaderDetectionMode.PreferContent };
 
-        var missing = Assert.Throws<ArchivePasswordException>(() => reader.ReadDocument(path, options));
+        var missing = Assert.Throws<OfficePasswordException>(() => reader.ReadDocument(path, options));
         Assert.Equal(ReaderErrorCodes.PasswordRequired, reader.ClassifyReadError(missing, path));
         options.OpenPassword = "incorrect-fixture-password";
-        var invalid = Assert.Throws<ArchivePasswordException>(() => reader.ReadDocument(path, options));
+        var invalid = Assert.Throws<OfficePasswordException>(() => reader.ReadDocument(path, options));
         Assert.Equal(ReaderErrorCodes.InvalidPassword, reader.ClassifyReadError(invalid, path));
 
         options.OpenPassword = "officeimo-fixture-comic";
@@ -104,7 +104,7 @@ public sealed class ReaderComicTests {
         using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "EbookFixtures", "harbour-aes-content-marker.cb7"));
         var options = new ReaderOptions { DetectionMode = ReaderDetectionMode.PreferContent, OpenPassword = password };
 
-        var failure = Assert.Throws<ArchivePasswordException>(() => reader.ReadDocument(source, "book.cbr", options));
+        var failure = Assert.Throws<OfficePasswordException>(() => reader.ReadDocument(source, "book.cbr", options));
         Assert.Equal(expectedCode, reader.ClassifyReadError(failure, "book.cbr"));
     }
 
@@ -113,9 +113,9 @@ public sealed class ReaderComicTests {
         string path = Path.Combine(AppContext.BaseDirectory, "EbookFixtures", "harbour-rar5-encrypted.cbr");
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();
 
-        var missing = Assert.Throws<ArchivePasswordException>(() => reader.ReadDocument(path));
+        var missing = Assert.Throws<OfficePasswordException>(() => reader.ReadDocument(path));
         Assert.Equal(ReaderErrorCodes.PasswordRequired, reader.ClassifyReadError(missing, path));
-        var invalid = Assert.Throws<ArchivePasswordException>(() =>
+        var invalid = Assert.Throws<OfficePasswordException>(() =>
             reader.ReadDocument(path, new ReaderOptions { OpenPassword = "incorrect-fixture-password" }));
         Assert.Equal(ReaderErrorCodes.InvalidPassword, reader.ClassifyReadError(invalid, path));
 

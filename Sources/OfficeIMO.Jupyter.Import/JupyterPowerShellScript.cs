@@ -17,9 +17,15 @@ public static partial class JupyterPowerShellScript {
     private static readonly Encoding ScriptEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true, throwOnInvalidBytes: true);
 
     /// <summary>Returns the script text and any omissions or approximations.</summary>
-    public static OfficeConversionResult<string> Convert(JupyterDocument notebook, bool failOnLoss = false,
+    public static OfficeConversionResult<string> Convert(JupyterDocument notebook, JupyterPowerShellExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(notebook);
+        (OfficeConversionResult<string> converted, _) = ConvertCore(notebook, JupyterPowerShellExportOptions.CreateEffective(options), cancellationToken);
+        return converted;
+    }
+
+    private static (OfficeConversionResult<string> Converted, byte[] Script) ConvertCore(JupyterDocument notebook,
+        JupyterPowerShellExportOptions options, CancellationToken cancellationToken) {
         notebook.CheckDisposed();
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
@@ -75,55 +81,52 @@ public static partial class JupyterPowerShellScript {
         cancellationToken.ThrowIfCancellationRequested();
         var report = new OfficeConversionReport("Jupyter Notebook", TargetFormat, itemsWritten: cells.Count,
             elapsed: timer.Elapsed, diagnostics: diagnostics);
-        if (failOnLoss) report.ThrowIfLoss();
-        return new OfficeConversionResult<string>(content, report);
+        if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
+        byte[] encoded = Encode(content);
+        OfficeConversionFailures.Run(report, () => OfficeOutputBytes.Check(encoded, options));
+        return (new OfficeConversionResult<string>(content, report), encoded);
     }
 
     /// <summary>Writes a UTF-8 PowerShell script with a byte-order mark and publishes it atomically.</summary>
-    public static OfficeConversionReport Save(JupyterDocument notebook, string path, bool failOnLoss = false,
+    public static OfficeConversionReport Save(JupyterDocument notebook, string path, JupyterPowerShellExportOptions? options = null,
         CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(notebook);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        string fullPath = Path.GetFullPath(path);
-        OfficeConversionResult<string> converted = Convert(notebook, failOnLoss, cancellationToken);
-        byte[] script = Encode(converted.Value);
-        OfficeConversionFailures.Run(converted.Report,
-            () => OfficeFileCommit.WriteAtomically(fullPath, stream => stream.Write(script, 0, script.Length), cancellationToken));
-        return OfficeConversionOutput.WithPath(converted.Report, fullPath);
+        JupyterPowerShellExportOptions effective = JupyterPowerShellExportOptions.CreateEffective(options);
+        (OfficeConversionResult<string> converted, byte[] script) = ConvertCore(notebook, effective, cancellationToken);
+        return OfficeConversionOutput.Save(converted.Report, path, script, effective, cancellationToken);
     }
 
     /// <summary>Writes a UTF-8 PowerShell script with a byte-order mark and leaves the stream open.</summary>
     /// <remarks>A seekable destination is replaced and rewound.</remarks>
-    public static OfficeConversionReport Save(JupyterDocument notebook, Stream stream, bool failOnLoss = false,
+    public static OfficeConversionReport Save(JupyterDocument notebook, Stream stream, JupyterPowerShellExportOptions? options = null,
         CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(notebook);
         ArgumentNullException.ThrowIfNull(stream);
-        OfficeConversionResult<string> converted = Convert(notebook, failOnLoss, cancellationToken);
-        byte[] script = Encode(converted.Value);
-        cancellationToken.ThrowIfCancellationRequested();
-        return OfficeConversionOutput.Save(converted.Report, stream, script);
+        JupyterPowerShellExportOptions effective = JupyterPowerShellExportOptions.CreateEffective(options);
+        (OfficeConversionResult<string> converted, byte[] script) = ConvertCore(notebook, effective, cancellationToken);
+        return OfficeConversionOutput.Save(converted.Report, stream, script, effective, cancellationToken);
     }
 
     /// <summary>Asynchronously writes and publishes a UTF-8 PowerShell script with a byte-order mark.</summary>
-    public static async Task<OfficeConversionReport> SaveAsync(JupyterDocument notebook, string path, bool failOnLoss = false,
+    public static async Task<OfficeConversionReport> SaveAsync(JupyterDocument notebook, string path, JupyterPowerShellExportOptions? options = null,
         CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(notebook);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        string fullPath = Path.GetFullPath(path);
-        OfficeConversionResult<string> converted = Convert(notebook, failOnLoss, cancellationToken);
-        byte[] script = Encode(converted.Value);
-        await OfficeConversionFailures.RunAsync(converted.Report,
-            () => OfficeFileCommit.WriteAtomicallyAsync(fullPath,
-                (stream, token) => stream.WriteAsync(script, 0, script.Length, token), cancellationToken)).ConfigureAwait(false);
-        return OfficeConversionOutput.WithPath(converted.Report, fullPath);
+        JupyterPowerShellExportOptions effective = JupyterPowerShellExportOptions.CreateEffective(options);
+        (OfficeConversionResult<string> converted, byte[] script) = ConvertCore(notebook, effective, cancellationToken);
+        return await OfficeConversionOutput.SaveAsync(converted.Report, path, script, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes a UTF-8 PowerShell script with a byte-order mark and leaves the stream open.</summary>
     /// <remarks>A seekable destination is replaced and rewound.</remarks>
-    public static async Task<OfficeConversionReport> SaveAsync(JupyterDocument notebook, Stream stream, bool failOnLoss = false,
+    public static async Task<OfficeConversionReport> SaveAsync(JupyterDocument notebook, Stream stream, JupyterPowerShellExportOptions? options = null,
         CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(notebook);
         ArgumentNullException.ThrowIfNull(stream);
-        OfficeConversionResult<string> converted = Convert(notebook, failOnLoss, cancellationToken);
-        byte[] script = Encode(converted.Value);
-        cancellationToken.ThrowIfCancellationRequested();
-        return await OfficeConversionOutput.SaveAsync(converted.Report, stream, script, cancellationToken).ConfigureAwait(false);
+        JupyterPowerShellExportOptions effective = JupyterPowerShellExportOptions.CreateEffective(options);
+        (OfficeConversionResult<string> converted, byte[] script) = ConvertCore(notebook, effective, cancellationToken);
+        return await OfficeConversionOutput.SaveAsync(converted.Report, stream, script, effective, cancellationToken).ConfigureAwait(false);
     }
 
     private static byte[] Encode(string script) {

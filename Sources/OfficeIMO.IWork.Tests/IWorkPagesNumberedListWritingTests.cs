@@ -122,9 +122,9 @@ public sealed class IWorkPagesNumberedListWritingTests {
         Assert.NotEqual(grouped.ToBytes(), split.ToBytes());
         var restarted = IWorkPagesDocument.Create(); var restart = restarted.CreateNumberedList(); restart.AddItem("One"); restart.AddItem("Two", restartAt: 2);
         Assert.NotEqual(grouped.ToBytes(), restarted.ToBytes());
-        Assert.Throws<ArgumentOutOfRangeException>(() => first.CreateNumberedList(fontSizePoints: 11.25f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => first.CreateNumberedList(fontSize: OfficeLength.Points(11.25f)));
         Assert.Throws<ArgumentException>(() => first.CreateNumberedList(fontName: " "));
-        Assert.Throws<ArgumentOutOfRangeException>(() => first.CreateNumberedList(fontSizePoints: float.NaN));
+        Assert.Throws<ArgumentOutOfRangeException>(() => first.CreateNumberedList(fontSize: OfficeLength.Points(float.NaN)));
         Assert.Equal(2, first.NumberedLists.Count);
     }
 
@@ -132,13 +132,13 @@ public sealed class IWorkPagesNumberedListWritingTests {
         var document = IWorkPagesDocument.Create(); document.AddParagraph("Owned decimal lists 😀");
         var list = document.CreateNumberedList(); list.AddItem("Parent seven", restartAt: 7); list.AddItem("Parent eight");
         document.AddParagraph("Plain gap"); list.AddItem("Continued nine"); list.AddItem("Child one", 1); list.AddItem("Child two", 1);
-        document.AddTable(IWorkTableData.Create(1, 1).SetText(1, 1, "Between list items"), "Values", 180, 28);
+        document.AddTable(IWorkTableData.Create(1, 1).SetText(1, 1, "Between list items"), "Values", OfficeLength.Points(180), OfficeLength.Points(28));
         list.AddItem("Parent ten"); list.AddItem("Reset child one", 1); list.AddItem("Child restart five", 1, 5);
         var other = document.CreateNumberedList(); other.AddItem("Separate parent three", restartAt: 3);
         document.AddImage(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "native-exports",
-            "keynote-created-images-alpha.png")), 72, 48, "Between lists");
+            "keynote-created-images-alpha.png")), OfficeLength.Points(72), OfficeLength.Points(48), "Between lists");
         list.AddItem("Resumed child six", 1); list.AddItem("Resumed parent eleven"); list.AddItem("Reset child one again", 1);
-        list.AddItem("Parent restart four", restartAt: 4); list.AddItem("Parent five", layout: new(1.25f, 3, 6));
+        list.AddItem("Parent restart four", restartAt: 4); list.AddItem("Parent five", layout: new(1.25f, OfficeLength.Points(3), OfficeLength.Points(6)));
         return document;
     }
 }

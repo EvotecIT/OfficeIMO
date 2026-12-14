@@ -1,3 +1,4 @@
+using OfficeIMO.Legacy;
 using OfficeIMO.Word;
 
 namespace OfficeIMO.Word.Legacy;
@@ -10,8 +11,8 @@ internal sealed class LegacyWordModel {
     internal List<LegacyWordResource> Resources { get; } = new();
     internal Dictionary<string, string> Metadata { get; } = new(System.StringComparer.OrdinalIgnoreCase);
     internal List<OfficeCompatibilityFinding> Findings { get; } = new();
-    internal OfficeLegacyImportQuality Quality { get; set; } = OfficeLegacyImportQuality.Salvage;
-    internal OfficeLegacyInertContentKind InertContent { get; set; }
+    internal LegacyImportQuality Quality { get; set; } = LegacyImportQuality.Salvage;
+    internal LegacyInertContentKind InertContent { get; set; }
 }
 
 internal sealed class LegacyWordParagraph : LegacyWordBlock {
@@ -84,8 +85,8 @@ internal sealed class LegacyWordImage {
 }
 
 internal sealed class LegacyWordNote {
-    internal LegacyWordNote(LegacyWordNoteKind kind, string text) { Kind = kind; Text = text; }
-    internal LegacyWordNoteKind Kind { get; }
+    internal LegacyWordNote(WordProcessorNoteKind kind, string text) { Kind = kind; Text = text; }
+    internal WordProcessorNoteKind Kind { get; }
     internal string Text { get; }
     internal List<LegacyWordParagraph> Paragraphs { get; } = new();
     internal bool IsAnchored { get; set; }
@@ -98,9 +99,9 @@ internal sealed class LegacyWordResource {
 }
 
 internal interface ILegacyWordAdapter {
-    LegacyWordFormat Format { get; }
+    WordProcessorFormat Format { get; }
     string ProfileId { get; }
-    string GetProfileId(byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellationToken);
-    int Probe(byte[] data, string? sourceName, OfficeLegacyImportLimits limits, CancellationToken cancellationToken, out string reason);
-    LegacyWordModel Parse(byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellationToken);
+    string GetProfileId(byte[] data, LegacyImportLimits limits, CancellationToken cancellationToken);
+    int Probe(byte[] data, string? sourceName, LegacyImportLimits limits, CancellationToken cancellationToken, out string reason);
+    LegacyWordModel Parse(byte[] data, LegacyImportLimits limits, CancellationToken cancellationToken);
 }

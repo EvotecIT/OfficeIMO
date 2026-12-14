@@ -45,8 +45,8 @@ public sealed class PdfSaveOptions : OfficeOutputOptions {
 
     internal void EnsureWithinOutputLimit(long bytes) {
         if (bytes > MaxOutputBytes) {
-            throw new IOException("The PDF output is " + bytes.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                + " bytes, more than MaxOutputBytes (" + MaxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The PDF output is " + bytes.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + " bytes, more than MaxOutputBytes (" + MaxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.", MaxOutputBytes, bytes);
         }
     }
 }

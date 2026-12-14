@@ -194,7 +194,7 @@ public sealed class PublisherPictureEditingTests {
         PublisherDocument projectionBounded = PublisherPictureEditingFixture.Create(new PublisherLoadOptions { MaxTotalImageBytes = sourceBytes * 9 });
         var projectionPages = projectionBounded.Pages; var projectionImages = projectionBounded.Images;
         string projectionBefore = projectionBounded.ToSvg();
-        Assert.Throws<InvalidDataException>(() => projectionBounded.ReplacePictureImage(101, PublisherPictureEditingFixture.Image(OfficeColor.White)));
+        PublisherLimitAssert.Throws("MaxTotalImageBytes", () => projectionBounded.ReplacePictureImage(101, PublisherPictureEditingFixture.Image(OfficeColor.White)));
         Assert.Same(projectionPages, projectionBounded.Pages); Assert.Same(projectionImages, projectionBounded.Images);
         Assert.Equal(projectionBefore, projectionBounded.ToSvg());
     }

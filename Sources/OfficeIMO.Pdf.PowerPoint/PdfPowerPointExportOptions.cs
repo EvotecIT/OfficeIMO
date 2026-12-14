@@ -31,10 +31,10 @@ public enum PowerPointPdfImportMode {
 [PowerForge.Fluent.Fluent]
 public sealed class PdfPowerPointExportOptions : OfficeOutputOptions {
     /// <summary>Default for <see cref="MaxPages"/>: 100 pages.</summary>
-    public const int DefaultMaxPages = 100;
+    public static int DefaultMaxPages => 100;
 
     /// <summary>Default for <see cref="MaxEditableObjectsPerPage"/>: 5,000 objects.</summary>
-    public const int DefaultMaxEditableObjectsPerPage = 5_000;
+    public static int DefaultMaxEditableObjectsPerPage => 5_000;
 
     /// <summary>Default <see cref="OfficeImageExportOptions.Scale"/> of <see cref="PageImages"/>: 1.5, which renders at 144 DPI.</summary>
     public const double DefaultPageImageScale = 1.5D;
@@ -242,7 +242,7 @@ public sealed class PdfPowerPointExportOptions : OfficeOutputOptions {
         if (PageImages.PageSelector != null) {
             throw new ArgumentException("Select pages with ReadOptions.PageSelection instead of the page image selector.", nameof(PageImages));
         }
-        if (PageImages.MaxOutputs != OfficeImageExportOptions.DefaultMaxOutputs) {
+        if (PageImages.HasMaxOutputs) {
             throw new ArgumentException("Limit the rendered pages with MaxPages instead of the page image output limit.", nameof(PageImages));
         }
     }

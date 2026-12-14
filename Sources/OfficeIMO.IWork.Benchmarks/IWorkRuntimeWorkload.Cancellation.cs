@@ -17,7 +17,7 @@ public sealed partial class IWorkRuntimeWorkload {
         if (IsPhaseCancellation(operation)) PreparePhaseCancellation(operation);
         if (operation == "CancelDuringNativeCopy" && _kind == IWorkDocumentKind.Keynote && _nativeCopyDocument is null) {
             _nativeCopyDocument = IWorkKeynoteDocument.Create();
-            _nativeCopyDocument.AddSlide().AddText(new string('a', 150_000), 0, 0, 960, 540);
+            _nativeCopyDocument.AddSlide().AddText(new string('a', 150_000), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(960), OfficeLength.Points(540));
             byte[] bytes = _nativeCopyDocument.ToBytes();
             NativeCopyInputBytes = bytes.LongLength;
             NativeCopyInputSha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
@@ -40,13 +40,13 @@ public sealed partial class IWorkRuntimeWorkload {
         try {
             switch (operation) {
                 case "CancelDuringLoad":
-                    IWorkSourceDocument.Load(stream, _kind, null, cancellation.Token);
+                    IWorkSourceDocument.Load(stream, new() { ExpectedKind = _kind }, cancellation.Token);
                     break;
                 case "CancelDuringConvert":
                     using (IDisposable result = _kind switch {
-                        IWorkDocumentKind.Pages => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Pages, null, cancellation.Token).ToWord(cancellationToken: cancellation.Token),
-                        IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Numbers, null, cancellation.Token).ToExcel(cancellationToken: cancellation.Token),
-                        IWorkDocumentKind.Keynote => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Keynote, null, cancellation.Token).ToPowerPoint(cancellationToken: cancellation.Token),
+                        IWorkDocumentKind.Pages => IWorkSourceDocument.Load(stream, new() { ExpectedKind = IWorkDocumentKind.Pages }, cancellation.Token).ToWord(cancellationToken: cancellation.Token),
+                        IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(stream, new() { ExpectedKind = IWorkDocumentKind.Numbers }, cancellation.Token).ToExcel(cancellationToken: cancellation.Token),
+                        IWorkDocumentKind.Keynote => IWorkSourceDocument.Load(stream, new() { ExpectedKind = IWorkDocumentKind.Keynote }, cancellation.Token).ToPowerPoint(cancellationToken: cancellation.Token),
                         _ => throw new InvalidOperationException()
                     }) { }
                     break;
@@ -74,6 +74,8 @@ public sealed partial class IWorkRuntimeWorkload {
     }
 
     private sealed class CancellationIoStream : MemoryStream {
+        // A save to a stream that can seek always finishes once it starts, so the native copy writes to one that can't.
+        public override bool CanSeek => !CanWrite;
         private readonly CancellationTokenSource _cancellation;
         internal long RequestedAt { get; private set; }
         internal long RequestedProcessedBytes { get; private set; }

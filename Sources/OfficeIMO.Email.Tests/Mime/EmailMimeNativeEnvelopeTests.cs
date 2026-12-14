@@ -17,11 +17,11 @@ public sealed class EmailMimeNativeEnvelopeTests {
 
         Assert.Empty(blocked);
         Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
-        Assert.Equal(new[] { "recipients/0", "recipients/1" }, result.Diagnostics
+        Assert.Equal(new[] { "recipients/0", "recipients/1" }, result.NativeDiagnostics
             .Where(item => item.Code == EmailArtifactDiagnosticCodes.RecipientRoleNotRepresentedInEml)
             .Select(item => item.Location));
 
-        var permissive = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+        var permissive = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         byte[] regenerated = permissive.ToBytes(read.Document, EmailFileFormat.Eml, out EmailWriteResult accepted);
         Assert.Equal(EmailConversionLossDisposition.Accepted, accepted.LossDisposition);
         Assert.DoesNotContain("room@example.test", Encoding.UTF8.GetString(regenerated), StringComparison.OrdinalIgnoreCase);
@@ -34,7 +34,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
     public void EmlRequiresResolvedSmtpForNativeExchangeAddresses(string address, bool resolved) {
         var message = new EmailDocument { Subject = "Exchange message" };
         message.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress(address) { AddressType = "EX" }));
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(writer.ToBytes(message, EmailFileFormat.OutlookMsg));
         Assert.Equal("EX", Assert.Single(read.Document.Recipients).Address.AddressType);
 
@@ -48,7 +48,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
         } else {
             Assert.Empty(data);
             Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
-            Assert.Contains(result.Diagnostics, item => item.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml &&
+            Assert.Contains(result.NativeDiagnostics, item => item.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml &&
                 item.Severity == EmailDiagnosticSeverity.Error && item.Location == "recipients/0");
         }
     }
@@ -65,21 +65,21 @@ public sealed class EmailMimeNativeEnvelopeTests {
         };
         message.Headers.Add(new EmailHeader("From", retainedPortable ? "author@example.test" : "/o=Example/ou=Recipients/cn=Author"));
         message.Headers.Add(new EmailHeader("Sender", retainedPortable ? "sender@example.test" : "Broken <"));
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { RequirePortableMailboxAddresses = true });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { RequirePortableMailboxAddresses = true });
 
         byte[] data = writer.ToBytes(message, EmailFileFormat.Eml, out EmailWriteResult result);
 
         if (!projectedPortable && !retainedPortable) {
             Assert.Empty(data);
             Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
-            Assert.Equal(new[] { "headers/from", "headers/sender" }, result.Diagnostics
+            Assert.Equal(new[] { "headers/from", "headers/sender" }, result.NativeDiagnostics
                 .Where(diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml)
                 .Select(diagnostic => diagnostic.Location));
             return;
         }
 
         Assert.False(result.HasErrors);
-        Assert.DoesNotContain(result.Diagnostics, diagnostic =>
+        Assert.DoesNotContain(result.NativeDiagnostics, diagnostic =>
             diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml);
         using EmailReadResult reopened = new EmailDocumentReader().ReadDocument(data);
         Assert.Equal("author@example.test", reopened.Document.From?.Address);
@@ -95,7 +95,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
         message.Headers.Add(new EmailHeader("To", "AUTHOR@example.test, COPY@example.test, retained@example.test, RETAINED@example.test"));
         message.Headers.Add(new EmailHeader("Cc", "Author@example.test"));
         message.Headers.Add(new EmailHeader("Bcc", "blind@example.test"));
-        var writer = new EmailDocumentWriter(new EmailWriterOptions {
+        var writer = new EmailDocumentWriter(new EmailSaveOptions {
             IncludeBccHeader = true,
             RequirePortableMailboxAddresses = true
         });
@@ -123,13 +123,13 @@ public sealed class EmailMimeNativeEnvelopeTests {
     public void PortableEmlAcceptsEmptyGroupsAndReportsMalformedAddressLists(string value, bool valid) {
         var message = new EmailDocument { Subject = "Recipient group" };
         message.Headers.Add(new EmailHeader("To", value));
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { RequirePortableMailboxAddresses = true });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { RequirePortableMailboxAddresses = true });
 
         byte[] eml = writer.ToBytes(message, EmailFileFormat.Eml, out EmailWriteResult write);
 
         if (!valid) {
             Assert.Empty(eml);
-            Assert.Contains(write.Diagnostics, diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml &&
+            Assert.Contains(write.NativeDiagnostics, diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml &&
                 diagnostic.Location == "headers/to");
             return;
         }

@@ -11,10 +11,10 @@ public sealed class HtmlPreparedDocumentLimitTests {
         int rules = HtmlConversionLimits.UntrustedDefaults.MaxCssRules!.Value + 1;
         string source = "<style>" + string.Concat(Enumerable.Repeat(".used{color:red}", rules)) + "p{color:blue}</style><p class='used'>Text</p>";
         HtmlDocument owned = AngleSharpHtmlParser.Instance.ParseDocument(source, new HtmlParseOptions());
-        Assert.Equal("MaxCssRules", Assert.Throws<HtmlDomLimitException>(() => HtmlComputedStyleEngine.Compute(owned)).LimitSource);
-        Assert.Equal("MaxCssRules", Assert.Throws<HtmlDomLimitException>(() => HtmlComputedStyleEngine.Compute(owned,
-            new HtmlComputedStyleOptions())).LimitSource);
-        Assert.Equal("MaxCssRules", Assert.Throws<HtmlDomLimitException>(() => HtmlComputedStyleEngine.Compute(source)).LimitSource);
+        Assert.Equal("MaxCssRules", Assert.Throws<OfficeLimitExceededException>(() => HtmlComputedStyleEngine.Compute(owned)).LimitName);
+        Assert.Equal("MaxCssRules", Assert.Throws<OfficeLimitExceededException>(() => HtmlComputedStyleEngine.Compute(owned,
+            new HtmlComputedStyleOptions())).LimitName);
+        Assert.Equal("MaxCssRules", Assert.Throws<OfficeLimitExceededException>(() => HtmlComputedStyleEngine.Compute(source)).LimitName);
     }
 
     [Fact]
@@ -25,7 +25,7 @@ public sealed class HtmlPreparedDocumentLimitTests {
         };
         HtmlConversionDocument document = HtmlConversionDocument.Parse(source, options);
         Assert.Equal(nameof(HtmlConversionLimits.MaxCssRuleCandidates),
-            Assert.Throws<HtmlDomLimitException>(() => _ = document.StyleSummary).LimitSource);
+            Assert.Throws<OfficeLimitExceededException>(() => _ = document.StyleSummary).LimitName);
     }
 
     [Fact]
@@ -34,10 +34,10 @@ public sealed class HtmlPreparedDocumentLimitTests {
         var limited = HtmlConversionDocument.Parse(source, new HtmlConversionDocumentOptions {
             Limits = new HtmlConversionLimits { MaxCssRules = 1 }
         });
-        Assert.Equal("MaxCssRules", Assert.Throws<HtmlDomLimitException>(() => HtmlComputedStyleEngine.Compute(limited)).LimitSource);
+        Assert.Equal("MaxCssRules", Assert.Throws<OfficeLimitExceededException>(() => HtmlComputedStyleEngine.Compute(limited)).LimitName);
         var trusted = HtmlConversionDocument.FromDocument(limited.Document, HtmlConversionDocumentOptions.CreateTrustedProfile());
         Assert.Equal("bold", HtmlComputedStyleEngine.Compute(trusted)[trusted.Document.QuerySelector("p")!].GetValue("font-weight"));
-        Assert.Equal("MaxHtmlNodes", Assert.Throws<HtmlDomLimitException>(() => HtmlConversionDocument.FromDocument(limited.Document,
-            new HtmlConversionDocumentOptions { Limits = new HtmlConversionLimits { MaxHtmlNodes = 2 } })).LimitSource);
+        Assert.Equal("MaxHtmlNodes", Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.FromDocument(limited.Document,
+            new HtmlConversionDocumentOptions { Limits = new HtmlConversionLimits { MaxHtmlNodes = 2 } })).LimitName);
     }
 }

@@ -11,11 +11,11 @@ internal sealed class HtmlCssByteBudget {
         _limits = (limits ?? throw new ArgumentNullException(nameof(limits))).Clone();
     }
 
-    internal bool TryReserve(string css, out HtmlDomLimitException? exception) {
+    internal bool TryReserve(string css, out OfficeLimitExceededException? exception) {
         return TryReserve(Encoding.UTF8.GetByteCount(css ?? string.Empty), out exception);
     }
 
-    internal bool TryReserve(long bytes, out HtmlDomLimitException? exception) {
+    internal bool TryReserve(long bytes, out OfficeLimitExceededException? exception) {
         if (!_limits.MaxCssBytes.HasValue && !_limits.MaxTotalCssBytes.HasValue) {
             exception = null;
             return true;
@@ -46,9 +46,9 @@ internal sealed class HtmlCssByteBudget {
     }
 
     internal void ReserveOrThrow(string css) {
-        if (!TryReserve(css, out HtmlDomLimitException? exception)) throw exception!;
+        if (!TryReserve(css, out OfficeLimitExceededException? exception)) throw exception!;
     }
 
-    private static HtmlDomLimitException CreateException(string code, string source, long actual, long limit) =>
-        new HtmlDomLimitException(code, "CSS exceeded the configured conversion limit.", source, actual, limit);
+    private static OfficeLimitExceededException CreateException(string code, string source, long actual, long limit) =>
+        HtmlDomLimit.Exceeded(code, "CSS exceeded the configured conversion limit.", source, actual, limit);
 }

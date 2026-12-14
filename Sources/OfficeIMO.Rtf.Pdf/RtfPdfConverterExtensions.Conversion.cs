@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 
@@ -7,10 +8,10 @@ public static partial class RtfPdfConverterExtensions {
     /// <summary>Converts the source document to a PDF model.</summary>
     public static PdfDocument ToPdf(this RtfDocument document, RtfPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        document.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts the source document and returns its completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this RtfDocument document, RtfPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this RtfDocument document, RtfPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         RtfPdfExportOptions effective = RtfPdfExportOptions.CreateEffective(options);

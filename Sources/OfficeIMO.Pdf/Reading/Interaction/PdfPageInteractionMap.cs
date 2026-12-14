@@ -91,9 +91,9 @@ public sealed partial class PdfPageInteractionMap {
         IReadOnlyList<PdfImagePlacement> placements;
         try {
             placements = PdfImageEditor.Placements(document, pdf, pageNumber, discoveryLimit);
-        } catch (PdfReadLimitException exception) when (exception.Kind == PdfReadLimitKind.UnderstandingArtifacts &&
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf && exception.LimitName == nameof(PdfReadLimitKind.UnderstandingArtifacts) &&
             exception.Limit == discoveryLimit) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.InteractionRegions, discoveryLimit, exception.Actual);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.InteractionRegions, discoveryLimit, exception.Actual);
         }
         (double originX, double originY) = page.GetPageBoundaryOrigin();
         int emitted = 0;
@@ -109,7 +109,7 @@ public sealed partial class PdfPageInteractionMap {
                     out PdfSelectionQuad? quad,
                     out _)) continue;
             if (emitted >= options.MaxImageRegions) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.InteractionRegions, options.MaxImageRegions, emitted + 1L);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.InteractionRegions, options.MaxImageRegions, emitted + 1L);
             }
             regions.Add(new PdfPageInteractionRegion(
                 PdfInteractionKind.Image,
@@ -169,7 +169,7 @@ public sealed partial class PdfPageInteractionMap {
         int maximumSpans, int maximumCharacters, System.Threading.CancellationToken cancellationToken) {
         IReadOnlyList<PdfTextSpan> spans = page.GetInteractionTextSpans(maximumSpans, maximumCharacters, cancellationToken);
         if (spans.Count > maximumSpans)
-            throw PdfReadLimitException.Create(PdfReadLimitKind.OcrArtifacts, maximumSpans, spans.Count);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, maximumSpans, spans.Count);
         (double pageWidth, double pageHeight) = page.GetInteractionPageSize();
         var bounds = new List<PdfSelectionQuad>(spans.Count);
         var geometryBudget = new PdfReadPage.VisualGeometryBudget();
@@ -179,7 +179,7 @@ public sealed partial class PdfPageInteractionMap {
             PdfTextSpan span = spans[spanIndex];
             inspectedCharacters += span.Text.Length;
             if (inspectedCharacters > maximumCharacters)
-                throw PdfReadLimitException.Create(PdfReadLimitKind.OcrArtifacts, maximumCharacters, inspectedCharacters);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, maximumCharacters, inspectedCharacters);
             // Rendering mode 3 is the standard invisible searchable-text layer. Include it
             // for OCR deduplication without allowing other concealed/clipped text to mask pixels.
             if (string.IsNullOrEmpty(span.Text) || (!span.IsVisible && span.TextRenderingMode != 3)) continue;
@@ -330,7 +330,7 @@ public sealed partial class PdfPageInteractionMap {
                     continue;
                 }
                 if (textIndex >= options.MaxTextRegions) {
-                    throw PdfReadLimitException.Create(PdfReadLimitKind.InteractionRegions, options.MaxTextRegions, textIndex + 1L);
+                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.InteractionRegions, options.MaxTextRegions, textIndex + 1L);
                 }
                 regions.Add(new PdfPageInteractionRegion(
                     PdfInteractionKind.Text,

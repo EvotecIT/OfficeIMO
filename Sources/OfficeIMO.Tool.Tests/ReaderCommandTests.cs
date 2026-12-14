@@ -36,7 +36,7 @@ public sealed class ReaderCommandTests {
         string existing = command == "read" ? destination : Path.Combine(destination, "notes.md.md");
         Directory.CreateDirectory(Path.GetDirectoryName(existing)!);
         File.WriteAllText(existing, "keep");
-        string[] args = ["reader", command, command == "read" ? input : source, "--output", destination];
+        string[] args = ["reader", command, command == "read" ? input : source, command == "read" ? "--output" : "--output-directory", destination];
 
         int refused = await OfficeImoToolApp.RunAsync(args, Stream.Null, Stream.Null, TextWriter.Null);
         Assert.Equal((int)OfficeImoToolExitCode.OutputFailed, refused);
@@ -99,7 +99,7 @@ public sealed class ReaderCommandTests {
         int exitCode = await ReaderCommand.RunAsync(
             new[] {
                 "folder", inputRoot,
-                "--output", outputRoot,
+                "--output-directory", outputRoot,
                 "--format", "json",
                 "--concurrency", "2"
             },
@@ -121,7 +121,7 @@ public sealed class ReaderCommandTests {
         Directory.CreateDirectory(inputRoot);
         await File.WriteAllTextAsync(Path.Combine(inputRoot, "large.txt"), "0123456789abcdefg");
         ReaderToolArguments defaults = ReaderToolArguments.Parse(new[] {
-            "folder", inputRoot, "--output", outputRoot
+            "folder", inputRoot, "--output-directory", outputRoot
         });
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -129,7 +129,7 @@ public sealed class ReaderCommandTests {
         int exitCode = await ReaderCommand.RunAsync(
             new[] {
                 "folder", inputRoot,
-                "--output", outputRoot,
+                "--output-directory", outputRoot,
                 "--max-input-bytes", "16"
             },
             Stream.Null,
@@ -271,7 +271,7 @@ public sealed class ReaderCommandTests {
         using var error = new StringWriter();
 
         int exitCode = await ReaderCommand.RunAsync(
-            new[] { "folder", temporary.Path, "--output", outputPath },
+            new[] { "folder", temporary.Path, "--output-directory", outputPath },
             Stream.Null,
             output,
             error);
@@ -294,7 +294,7 @@ public sealed class ReaderCommandTests {
         using var error = new StringWriter();
 
         int exitCode = await ReaderCommand.RunAsync(
-            new[] { "folder", inputRoot, "--output", linkedOutput },
+            new[] { "folder", inputRoot, "--output-directory", linkedOutput },
             Stream.Null,
             output,
             error);
@@ -318,7 +318,7 @@ public sealed class ReaderCommandTests {
         using var error = new StringWriter();
 
         int exitCode = await ReaderCommand.RunAsync(
-            new[] { "folder", linkedInput, "--output", outputRoot },
+            new[] { "folder", linkedInput, "--output-directory", outputRoot },
             Stream.Null,
             output,
             error);

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
 
@@ -8,10 +9,11 @@ namespace OfficeIMO.Html.Pdf;
 public static partial class HtmlImageExportExtensions {
     /// <summary>Renders the selected page using the encoding in <see cref="OfficeImageExportOptions.Format"/>.</summary>
     public static OfficeImageExportResult ToImage(this HtmlConversionDocument document, HtmlRenderOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToImage(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToImage(options, out report, cancellationToken));
 
     /// <summary>Renders the selected page and returns its immutable fidelity report.</summary>
-    public static OfficeImageExportResult ToImage(this HtmlConversionDocument document, HtmlRenderOptions? options,
+    internal static OfficeImageExportResult ToImage(this HtmlConversionDocument document, HtmlRenderOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
@@ -22,15 +24,16 @@ public static partial class HtmlImageExportExtensions {
     }
 
     /// <summary>Renders the selected page with cancellation and returns the encoded image and its diagnostics.</summary>
-    public static async Task<OfficeImageExportResult> ToImageAsync(this HtmlConversionDocument document,
-        HtmlRenderOptions? options = null, CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
-        var timer = Stopwatch.StartNew();
-        HtmlRenderOptions resolved = SnapshotHtmlConversionDocumentImageOptions(options);
-        OfficeImageExportResult result = await CreateImageExportOperation(document, resolved)
-            .ExportAsync(cancellationToken).ConfigureAwait(false);
-        return result;
-    }
+    public static Task<OfficeImageExportResult> ToImageAsync(this HtmlConversionDocument document,
+        HtmlRenderOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.ImageAsync(options, "HTML", async () => {
+            cancellationToken.ThrowIfCancellationRequested();
+            var timer = Stopwatch.StartNew();
+            HtmlRenderOptions resolved = SnapshotHtmlConversionDocumentImageOptions(options);
+            OfficeImageExportResult result = await CreateImageExportOperation(document, resolved)
+                .ExportAsync(cancellationToken).ConfigureAwait(false);
+            return result;
+        });
 
     /// <summary>Writes the selected page to a file and returns its fidelity report.</summary>
     public static OfficeConversionReport SaveAsImage(this HtmlConversionDocument document, string path, HtmlRenderOptions? options = null,

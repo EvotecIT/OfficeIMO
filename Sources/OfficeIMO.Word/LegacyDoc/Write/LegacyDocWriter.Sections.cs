@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Word.LegacyDoc.Model;
 
 namespace OfficeIMO.Word.LegacyDoc.Write {
@@ -693,7 +694,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             }
 
             if (grpprl.Count > ushort.MaxValue) {
-                throw new NotSupportedException("Native DOC saving cannot write section page setup because the SEPX record is too large.");
+                throw OfficeBinaryWriteRefusal.Unwritable("Native DOC saving cannot write section page setup because the SEPX record is too large.");
             }
 
             var sepx = new byte[2 + grpprl.Count];

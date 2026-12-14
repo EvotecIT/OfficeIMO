@@ -55,20 +55,7 @@ internal static class OfficeImageExportPath {
         }
 
         string stagingPath = OfficeFileCommit.StageAllBytesWithCancellation(resolved, bytes, cancellationToken);
-        try {
-            for (int suffix = 1; suffix < int.MaxValue; suffix++) {
-                cancellationToken.ThrowIfCancellationRequested();
-                string candidate = suffix == 1 ? resolved : CreateSuffixedPath(resolved, suffix);
-                if (OfficeFileCommit.TryCommitTemporaryFileIfAbsent(stagingPath, candidate)) {
-                    stagingPath = string.Empty;
-                    return candidate;
-                }
-            }
-
-            throw new IOException("Could not allocate a unique export destination.");
-        } finally {
-            OfficeFileCommit.DeleteIfExists(stagingPath);
-        }
+        return CommitRenamed(resolved, stagingPath, cancellationToken);
     }
 
     /// <summary>Asynchronous form of <see cref="CommitAllBytes"/>.</summary>
@@ -91,6 +78,11 @@ internal static class OfficeImageExportPath {
             resolved,
             bytes,
             cancellationToken).ConfigureAwait(false);
+        return CommitRenamed(resolved, stagingPath, cancellationToken);
+    }
+
+    /// <summary>Publishes a staged file as <paramref name="resolved"/> or the first free numbered name, and removes the staged file on failure.</summary>
+    internal static string CommitRenamed(string resolved, string stagingPath, CancellationToken cancellationToken) {
         try {
             for (int suffix = 1; suffix < int.MaxValue; suffix++) {
                 cancellationToken.ThrowIfCancellationRequested();

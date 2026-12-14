@@ -142,16 +142,16 @@ Temporary files are created with private permissions and removed when enumeratio
 | `ReaderArchiveOptions.MaxEntryCount` | 10,000 physical entries | Top level: the read fails before metadata is loaded. Nested: that archive is skipped with a warning. |
 | `ArchiveTraversalOptions.MaxSelectedEntryCount` | 5,000 | Selection stops with a warning chunk; later members are not read |
 | `ArchiveTraversalOptions.MaxEntryBytes` | 128 MiB | That member is skipped with a warning chunk and the rest are read |
-| `ArchiveTraversalOptions.MaxExpandedBytes` | 512 MiB of selected members | Counts only the members that pass selection. ZIP: selection stops with a warning chunk and later members are not read. Other formats: a top-level archive ends the read with `ReaderResourceLimitException`, and a nested one is skipped with a warning. |
+| `ArchiveTraversalOptions.MaxExpandedBytes` | 512 MiB of selected members | Counts only the members that pass selection. ZIP: selection stops with a warning chunk and later members are not read. Other formats: a top-level archive ends the read with `OfficeLimitExceededException`, and a nested one is skipped with a warning. |
 | `ArchiveTraversalOptions.MaxCompressionRatio` | 300 | ZIP only: that member is skipped with a warning chunk and the rest are read. Other formats do not check it; the decompression work budget bounds them. |
 | `ArchiveTraversalOptions.MaxPathDepth` | 16 | That member is skipped with a warning chunk and the rest are read |
 | `ArchiveTraversalOptions.MaxWarnings` | 256 | Later warnings are summarized in one chunk |
 | `ReaderArchiveOptions.MaxNestedDepth` | 2 | Deeper archives are skipped with a warning chunk |
 | `ReaderArchiveOptions.MaxNestedArchiveBytes` | 64 MiB | That nested archive is skipped with a warning chunk |
 | `ReaderOptions.MaxInputBytes` | not set | Members larger than it are skipped with a warning chunk |
-| `ReaderArchiveOptions.OperationBudget` | a new budget per read: 1 GiB of archive input, 1 GiB of selected members, 2 GiB decoded, 4 GiB of decompression work, nesting depth 8 | The read ends with `ReaderResourceLimitException` |
+| `ReaderArchiveOptions.OperationBudget` | a new budget per read: 1 GiB of archive input, 1 GiB of selected members, 2 GiB decoded, 4 GiB of decompression work, nesting depth 8 | The read ends with `OfficeLimitExceededException` |
 
-7z, CAB and MSI decode whole folders, so they also check `MaxEntryBytes` when the archive is listed: a member over the limit ends the read with `ReaderResourceLimitException` instead of being skipped. Decompression work is charged per format; a ZIP member costs its compressed bytes plus twice its decoded bytes. A member larger than 2 GiB is always skipped with a warning, because members are decoded into memory. Set `MaxEntryBytes`, `MaxExpandedBytes` or `MaxCompressionRatio` to `null` to remove that limit, and raise limits only for archives you trust.
+7z, CAB and MSI decode whole folders, so they also check `MaxEntryBytes` when the archive is listed: a member over the limit ends the read with `OfficeLimitExceededException` instead of being skipped. Decompression work is charged per format; a ZIP member costs its compressed bytes plus twice its decoded bytes. A member larger than 2 GiB is always skipped with a warning, because members are decoded into memory. Set `MaxEntryBytes`, `MaxExpandedBytes` or `MaxCompressionRatio` to `null` to remove that limit, and raise limits only for archives you trust.
 
 To raise the operation budget, pass `new ArchiveOperationBudget(new ArchiveOperationLimits { ... })` as `OperationBudget`. A budget you pass is shared by every read through that reader and is never reset, so give each large read, or each batch, its own reader.
 
@@ -223,6 +223,6 @@ See the [complete OfficeIMO package map](../../README.md) for related formats an
 
 ## Verified payloads and cumulative archive limits
 
-Reader opens ZIP inventory through `OfficeIMO.Archives` and dispatches a member only after complete length, exact Deflate framing and CRC checks pass. Corrupt ordinary or nested members produce warnings instead of document content. Archive quota exhaustion is translated to the terminal `ReaderResourceLimitException` with its native exception preserved; it is not downgraded to a parse warning.
+Reader opens ZIP inventory through `OfficeIMO.Archives` and dispatches a member only after complete length, exact Deflate framing and CRC checks pass. Corrupt ordinary or nested members produce warnings instead of document content. Archive quota exhaustion is translated to the terminal `OfficeLimitExceededException` with its native exception preserved; it is not downgraded to a parse warning.
 
 When `ReaderArchiveOptions.OperationBudget` is null, each read creates a new cumulative archive budget shared with nested archives. A budget supplied when registering `AddArchiveHandler` is shared by every read through the built reader and is not reset between reads. Use that shared instance to apply explicit tree limits or coordinate related archive operations. The existing Reader document/chunk budgets continue to apply. Pass `ZipLegacyCodePage` only when the producer's encoding is known; strict ASCII/flagged-UTF-8 admission is the default, and UTF-8 declarations take precedence.

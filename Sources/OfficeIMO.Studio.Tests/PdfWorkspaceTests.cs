@@ -416,7 +416,7 @@ public sealed partial class PdfWorkspaceTests {
                 Assert.Equal(await File.ReadAllBytesAsync(source), workspace.CopyBytes());
             }
 
-            Assert.Throws<PdfPasswordRequiredException>(() => PdfDocument.Load(protectedCopy).Inspect());
+            Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(protectedCopy).Inspect()).Reason);
             PdfDocument protectedDocument = PdfDocument.Load(protectedCopy, new PdfLoadOptions { Password = "owner" });
             Assert.True(protectedDocument.Inspect().Security.HasEncryption);
             Assert.Equal(
@@ -930,7 +930,7 @@ PdfDocument.Load(new System.IO.MemoryStream(workspace.CopyBytes())).Pages.Select
         await File.WriteAllBytesAsync(source, PdfDocument.Load(new System.IO.MemoryStream(plain)).Security.Encrypt(encryption).Pdf);
 
         try {
-            PdfPasswordRequiredException exception = await Assert.ThrowsAsync<PdfPasswordRequiredException>(
+            OfficePasswordException exception = await Assert.ThrowsAsync<OfficePasswordException>(
                 () => PdfWorkspace.OpenAsync(source, CancellationToken.None));
 
             Assert.Contains("password", exception.Message, StringComparison.OrdinalIgnoreCase);

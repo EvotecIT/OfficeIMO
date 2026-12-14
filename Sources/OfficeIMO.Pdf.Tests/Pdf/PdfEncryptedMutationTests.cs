@@ -174,7 +174,7 @@ public class PdfEncryptedMutationTests {
         Assert.False(PdfReadDocument.Open(output.ToBytes(), options).Security.EncryptMetadata);
         Assert.Contains("Visible XMP", System.Text.Encoding.ASCII.GetString(output.ToBytes()));
         AssertProtected(source, output.ToBytes());
-        Assert.Throws<InvalidDataException>(() => PdfDocumentObjectGraphRewriter.Rewrite(source, options, null, maximumOutputBytes: 100));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => PdfDocumentObjectGraphRewriter.Rewrite(source, options, null, maximumOutputBytes: 100)).LimitName);
         using var cancellation = new System.Threading.CancellationTokenSource();
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => PdfDocumentObjectGraphRewriter.Rewrite(source, options, null, cancellationToken: cancellation.Token));
@@ -221,7 +221,7 @@ public class PdfEncryptedMutationTests {
         AssertProtected(source, output.ToBytes());
         Assert.Contains("Generated stamp", output.Reader.Text());
         Assert.Equal(count, options.Limits.MaxIndirectObjects);
-        Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(output.ToBytes(), options));
+        Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(output.ToBytes(), options));
     }
 
     [Theory]
@@ -267,7 +267,7 @@ public class PdfEncryptedMutationTests {
         PdfDocument output = PdfDocument.Load(source, options).Stamp.Text("A longer generated stamp with additional text");
         AssertProtected(source, output.ToBytes());
         Assert.Contains("A longer generated stamp", output.Reader.Text());
-        Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(output.ToBytes(), options));
+        Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(output.ToBytes(), options));
     }
 
     [Theory]
@@ -282,7 +282,7 @@ public class PdfEncryptedMutationTests {
         AssertProtected(source, output.ToBytes());
         Assert.Equal(3, output.Reader.Pages().Count);
         Assert.Contains("item0000", output.Reader.Text());
-        Assert.Throws<PdfReadLimitException>(() => PdfReadDocument.Open(output.ToBytes(), options));
+        Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(output.ToBytes(), options));
     }
 
     private static int LargestStoredStream(byte[] pdf, bool encrypted = true) =>
@@ -328,7 +328,7 @@ public class PdfEncryptedMutationTests {
         Assert.Equal(PdfSyntax.ReadPermanentTrailerIdentifier(before.TrailerRaw), PdfSyntax.ReadPermanentTrailerIdentifier(user.TrailerRaw));
         Assert.Equal(PdfPasswordAuthenticationRole.Owner,
             PdfReadDocument.Open(output, new PdfLoadOptions { Password = "owner" }).Security.PasswordAuthenticationRole);
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfReadDocument.Open(output));
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfReadDocument.Open(output, new PdfLoadOptions { Password = "wrong" }));
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(output)).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(output, new PdfLoadOptions { Password = "wrong" })).Reason);
     }
 }

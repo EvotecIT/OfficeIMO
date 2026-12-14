@@ -307,7 +307,7 @@ internal static partial class RtfPdfConverter {
                     if (!string.IsNullOrEmpty(run.Text)) {
                         if (run.FontId.HasValue) fontIds.Add(run.FontId.Value);
                         text.Add(run.Text!);
-                        runs.Add(new PdfCore.PdfTextRun(run.Text!, fontSize: run.FontSize.HasValue ? OfficeIMO.OfficeLength.Points(run.FontSize.Value) : null));
+                        runs.Add(new PdfCore.PdfTextRun(run.Text!, fontSize: run.FontSize));
                     }
                     if (run.Note != null) referencedNotes?.Add(run.Note);
                     break;
@@ -324,8 +324,7 @@ internal static partial class RtfPdfConverter {
                         if (!generatedRun.Hidden || options.Includes(RtfPdfContent.HiddenText)) {
                             if (generatedRun.FontId.HasValue) fontIds.Add(generatedRun.FontId.Value);
                             text.Add(generatedText);
-                            runs.Add(new PdfCore.PdfTextRun(generatedText, fontSize: generatedRun.FontSize.HasValue
-                                ? OfficeIMO.OfficeLength.Points(generatedRun.FontSize.Value) : null));
+                            runs.Add(new PdfCore.PdfTextRun(generatedText, fontSize: generatedRun.FontSize));
                         }
                     }
                     if (generated.Note != null) referencedNotes?.Add(generated.Note);

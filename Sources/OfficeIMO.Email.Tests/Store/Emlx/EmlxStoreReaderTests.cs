@@ -72,7 +72,7 @@ public sealed class EmlxStoreReaderTests {
         byte[] emlx = CreateEmlx(CreateMultipartMessageWithTwoAttachments(), "\n", null);
         var options = new EmailStoreReaderOptions(maxAttachmentsPerItem: 1);
 
-        EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => Read(emlx, "message.emlx", options));
 
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem), exception.LimitName);
@@ -129,7 +129,7 @@ public sealed class EmlxStoreReaderTests {
         };
 
         foreach (byte[] data in invalid) {
-            Assert.Throws<InvalidDataException>(() => Read(data, "invalid.emlx"));
+            Assert.Equal(OfficeLimitOwners.EmailStore, Assert.Throws<OfficeInvalidFileException>(() => Read(data, "invalid.emlx")).Owner);
         }
     }
 
@@ -141,15 +141,15 @@ public sealed class EmlxStoreReaderTests {
 
         var messageOptions = new EmailStoreReaderOptions(maxMessageBytes: message.Length - 1L);
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxMessageBytes),
-            Assert.Throws<EmailStoreLimitExceededException>(() => Read(emlx, "limits.emlx", messageOptions)).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => Read(emlx, "limits.emlx", messageOptions)).LimitName);
 
         var metadataOptions = new EmailStoreReaderOptions(maxDecodedPropertyBytesPerItem: 16);
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
-            Assert.Throws<EmailStoreLimitExceededException>(() => Read(emlx, "limits.emlx", metadataOptions)).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => Read(emlx, "limits.emlx", metadataOptions)).LimitName);
 
         var propertyOptions = new EmailStoreReaderOptions(maxPropertiesPerItem: 1);
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
-            Assert.Throws<EmailStoreLimitExceededException>(() => Read(emlx, "limits.emlx", propertyOptions)).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => Read(emlx, "limits.emlx", propertyOptions)).LimitName);
     }
 
     [Fact]

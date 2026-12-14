@@ -184,7 +184,8 @@ namespace OfficeIMO.Excel {
         /// <param name="toColumn">1-based ending column marker.</param>
         /// <param name="toOffsetX">Horizontal offset from the ending marker column.</param>
         /// <param name="toOffsetY">Vertical offset from the ending marker row.</param>
-        public ExcelImage SetTwoCellEndingMarker(int toRow, int toColumn, OfficeLength toOffsetX = default, OfficeLength toOffsetY = default) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelImage SetTwoCellEndingMarker(int toRow, int toColumn, OfficeLength toOffsetX = default, OfficeLength toOffsetY = default) {
             ArgumentOutOfRangeException.ThrowIfLessThan(toRow, 1);
             ArgumentOutOfRangeException.ThrowIfLessThan(toColumn, 1);
             if (toOffsetX.ToEmus() < 0) throw new ArgumentOutOfRangeException(nameof(toOffsetX));

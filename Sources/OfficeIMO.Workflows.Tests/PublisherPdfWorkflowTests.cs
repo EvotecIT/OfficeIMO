@@ -94,7 +94,7 @@ public sealed class PublisherPdfWorkflowTests {
                 InputPath = input,
                 OutputPath = output,
                 ConversionOptions = (new OfficeConversionOptions() {
-                    FailOnLoss = limit == "strict",
+                    LossPolicy = limit == "strict" ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report,
                     RouteOptions = new OfficeIMO.Workflows.OfficeWorkflowRouteOptions { PublisherRead = read }
                 }
 
@@ -140,7 +140,7 @@ public sealed class PublisherPdfWorkflowTests {
     [Fact]
     public void PublisherSettingsAreDetachedAndSelectedOnlyForTheirNativeRoute() {
         var options = new OfficeConversionOptions {
-            FailOnLoss = true,
+            LossPolicy = OfficeLossPolicy.Fail,
             RouteOptions = new OfficeWorkflowRouteOptions {
                 PublisherRead = new() { MaxPages = 3 },
                 PublisherPdf = new()
@@ -151,8 +151,8 @@ public sealed class PublisherPdfWorkflowTests {
         var copied = Assert.IsType<OfficeWorkflowRouteOptions>(copy.RouteOptions);
         native.PublisherRead!.MaxPages = 30; native.PublisherRead.Limits.MaxRecords = 32;
         Assert.Equal(3, copied.PublisherRead!.MaxPages); Assert.Equal(1_000_000, copied.PublisherRead.Limits.MaxRecords);
-        Assert.NotSame(native.PublisherPdf, copied.PublisherPdf); Assert.True(copy.FailOnLoss);
-        OfficeConversionOptions text = options.ForRoute("txt-pdf"); Assert.Null(text.RouteOptions); Assert.True(text.FailOnLoss);
+        Assert.NotSame(native.PublisherPdf, copied.PublisherPdf); Assert.True(copy.LossPolicy == OfficeLossPolicy.Fail);
+        OfficeConversionOptions text = options.ForRoute("txt-pdf"); Assert.Null(text.RouteOptions); Assert.True(text.LossPolicy == OfficeLossPolicy.Fail);
         Assert.Throws<ArgumentException>(() => OfficeWorkflowRenderingOptions.Capture(options).Snapshot(OfficeWorkflowCatalog.FindExecutable("txt-pdf")!));
     }
 

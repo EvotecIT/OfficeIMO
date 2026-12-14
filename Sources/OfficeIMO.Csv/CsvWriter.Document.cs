@@ -5,19 +5,19 @@ namespace OfficeIMO.Csv;
 
 internal static partial class CsvWriter
 {
-    public static void Write(TextWriter writer, CsvDocument document, CsvSaveOptions options)
+    /// <returns>The number of data rows written.</returns>
+    public static long Write(TextWriter writer, CsvDocument document, CsvSaveOptions options)
     {
         if (options.UsesCustomQuoting)
         {
             using TextWriter quoting = CsvQuotingTextWriter.Wrap(writer, options, leaveOpen: true);
-            WriteCore(quoting, document, options);
-            return;
+            return WriteCore(quoting, document, options);
         }
 
-        WriteCore(writer, document, options);
+        return WriteCore(writer, document, options);
     }
 
-    private static void WriteCore(TextWriter writer, CsvDocument document, CsvSaveOptions options)
+    private static long WriteCore(TextWriter writer, CsvDocument document, CsvSaveOptions options)
     {
         var delimiter = GetDelimiterChar(options);
         var delimiterText = GetDelimiterText(options);
@@ -29,15 +29,20 @@ internal static partial class CsvWriter
 
         WriteHeader(writer, document, options, delimiter, delimiterText, quoteFields);
 
+        long rows = 0;
         if (writer is StringWriter textWriter && UsesDefaultRecordText(options, delimiterText, quoteFields))
         {
             StringBuilder output = textWriter.GetStringBuilder();
             foreach (var row in document.AsEnumerable())
+            {
                 AppendRecordDefault(output, row.Values, delimiter, newLine, culture);
-            return;
+                rows++;
+            }
+            return rows;
         }
         foreach (var row in document.AsEnumerable())
         {
+            rows++;
             if (delimiterText.Length == 1)
             {
                 WriteRecord(writer, row.Values, delimiter, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Header, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
@@ -47,6 +52,7 @@ internal static partial class CsvWriter
                 WriteRecord(writer, row.Values, delimiterText, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Header, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
             }
         }
+        return rows;
     }
 
     private static void WriteHeader(TextWriter writer, CsvDocument document, CsvSaveOptions options, char delimiter, string delimiterText, HashSet<string>? quoteFields)

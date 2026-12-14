@@ -1,4 +1,4 @@
-using OfficeIMO.Word.LegacyDoc.Diagnostics;
+using OfficeIMO.Word.Legacy;
 using OfficeIMO.Word.LegacyDoc.Model;
 
 namespace OfficeIMO.Word.LegacyDoc {
@@ -47,22 +47,22 @@ namespace OfficeIMO.Word.LegacyDoc {
         /// <summary>
         /// Gets diagnostics produced while reading the legacy document.
         /// </summary>
-        public IReadOnlyList<LegacyDocImportDiagnostic> NativeDiagnostics => LegacyDocument.Diagnostics;
+        public IReadOnlyList<DocImportDiagnostic> NativeDiagnostics => LegacyDocument.Diagnostics;
 
         /// <summary>
         /// Gets unsupported or preserve-only features discovered while reading the legacy document.
         /// </summary>
-        public IReadOnlyList<LegacyDocUnsupportedFeature> UnsupportedFeatures => LegacyDocument.UnsupportedFeatures;
+        public IReadOnlyList<DocUnsupportedFeature> UnsupportedFeatures => LegacyDocument.UnsupportedFeatures;
 
         /// <summary>
         /// Gets preserve-only non-compound feature metadata discovered while importing the legacy document.
         /// </summary>
-        public IReadOnlyList<LegacyDocPreservedFeature> PreservedFeatures => LegacyDocument.PreservedFeatures;
+        public IReadOnlyList<DocPreservedFeature> PreservedFeatures => LegacyDocument.PreservedFeatures;
 
         /// <summary>
         /// Gets preserve-only compound storage discovered while importing the legacy document.
         /// </summary>
-        public IReadOnlyList<LegacyDocCompoundFeature> CompoundFeatures => LegacyDocument.CompoundFeatures;
+        public IReadOnlyList<DocCompoundFeature> CompoundFeatures => LegacyDocument.CompoundFeatures;
 
         /// <summary>
         /// Gets a compact import report for corpus baselines and preflight checks.
@@ -80,7 +80,7 @@ namespace OfficeIMO.Word.LegacyDoc {
         /// Gets whether the legacy DOC import produced error diagnostics.
         /// </summary>
         public bool HasImportErrors => ProjectionException != null ||
-            NativeDiagnostics.Any(diagnostic => diagnostic.Severity == LegacyDocDiagnosticSeverity.Error);
+            NativeDiagnostics.Any(diagnostic => diagnostic.Severity == DocDiagnosticSeverity.Error);
 
         /// <summary>
         /// Gets whether conversion to DOCX would omit unsupported, preserved-only, or compound legacy content.
@@ -108,7 +108,7 @@ namespace OfficeIMO.Word.LegacyDoc {
                     ProjectionException);
             }
             if (HasImportErrors) {
-                throw new InvalidOperationException("Legacy DOC import produced errors: " + string.Join("; ", NativeDiagnostics.Where(diagnostic => diagnostic.Severity == LegacyDocDiagnosticSeverity.Error).Take(8).Select(diagnostic => diagnostic.ToString())));
+                throw new InvalidOperationException("Legacy DOC import produced errors: " + string.Join("; ", NativeDiagnostics.Where(diagnostic => diagnostic.Severity == DocDiagnosticSeverity.Error).Take(8).Select(diagnostic => diagnostic.ToString())));
             }
 
             return this;
@@ -172,8 +172,8 @@ namespace OfficeIMO.Word.LegacyDoc {
             return Array.AsReadOnly(diagnostics.ToArray());
         }
 
-        internal static OfficeConversionLossKind ClassifyLoss(LegacyDocImportDiagnostic diagnostic) {
-            if (diagnostic.Severity == LegacyDocDiagnosticSeverity.Error) return OfficeConversionLossKind.Failure;
+        internal static OfficeConversionLossKind ClassifyLoss(DocImportDiagnostic diagnostic) {
+            if (diagnostic.Severity == DocDiagnosticSeverity.Error) return OfficeConversionLossKind.Failure;
             // These reader failures leave an entire source story or embedded item unprojected,
             // unlike format/style recovery warnings where the content is still represented.
             if (diagnostic.Code is "doc-footnote-plc-invalid" or "doc-endnote-plc-invalid"
@@ -181,7 +181,7 @@ namespace OfficeIMO.Word.LegacyDoc {
                 or "doc-picture-data-invalid" or "doc-plcfhdd-invalid"
                 or "doc-ole-properties-unreadable")
                 return OfficeConversionLossKind.Omission;
-            return diagnostic.Severity == LegacyDocDiagnosticSeverity.Warning
+            return diagnostic.Severity == DocDiagnosticSeverity.Warning
                 ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.None;
         }
     }

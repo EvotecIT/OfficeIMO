@@ -20,7 +20,7 @@ public sealed class ExcelImageOptionsTests {
 
         options.VisualOptions.MaxRenderedCells = 2;
         options.VisualOptions.MaxOutputBytes = 32;
-        Assert.Throws<OfficeImageExportBatchLimitException>(() => sheet.ToHtml(options));
+        Assert.Throws<OfficeLimitExceededException>(() => sheet.ToHtml(options));
 
         options.VisualOptions.MaxOutputBytes = 1_000_000;
         string html = sheet.ToHtml(options);

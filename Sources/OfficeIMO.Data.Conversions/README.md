@@ -30,7 +30,8 @@ CsvDocument.Load("people.csv").SaveAsJson("people.jsonl");     // JSON Lines fro
 
 TomlDocument cargo = TomlDocument.Load("Cargo.toml");
 cargo.SaveAsYaml("cargo.yaml");                                // comments travel with their keys
-TomlDocument config = JsonNode.Parse(File.ReadAllText("config.json"))!.ToToml(null, out OfficeConversionReport tomlReport);
+OfficeConversionReport tomlReport = null!;
+TomlDocument config = JsonNode.Parse(File.ReadAllText("config.json"))!.ToToml(new() { OnReport = r => tomlReport = r });
 TomlDocument.Load("Cargo.lock").SaveAsCsv("packages.tsv", new DataConversionOptions { Select = "package" });  // TSV from the extension
 
 JsonNode response = JsonNode.Parse(File.ReadAllText("response.json"))!;
@@ -59,7 +60,7 @@ var options = new DataConversionOptions { Sheet = "Q3", Formats = { ExcelDataFor
 DataConversion.Convert("sales.xlsb", "q3.csv", options);
 ```
 
-Every `To{Target}` method has an overload with `out OfficeConversionReport report`. Set `DataConversionOptions.FailOnLoss` to throw `OfficeConversionException` instead of writing output when anything is lost.
+Every `To{Target}` method passes its report to `DataConversionOptions.OnReport`. Set `LossPolicy = OfficeLossPolicy.Fail` in `DataConversionOptions` to throw `OfficeConversionException` instead of writing output when anything is lost.
 
 ## Read rows as a data reader
 

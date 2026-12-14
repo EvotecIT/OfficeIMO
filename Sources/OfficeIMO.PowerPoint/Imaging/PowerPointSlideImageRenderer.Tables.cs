@@ -41,7 +41,7 @@ namespace OfficeIMO.PowerPoint {
                 reason = null;
                 return true;
             } catch (Exception exception) when (exception is ArgumentException
-                                                or InvalidOperationException
+                                                or InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }
                                                 or OverflowException) {
                 drawing = null!;
                 reason = $"The table cannot be projected through the shared drawing renderer: {exception.Message}";

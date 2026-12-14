@@ -8,7 +8,8 @@ using OfficeIMO.PowerPoint.OpenDocument;
 using OfficeIMO.OpenDocument;
 
 using PowerPointDocument presentation = PowerPointDocument.Load("deck.pptx");
-using OdpPresentation converted = presentation.ToOpenDocument(null, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+using OdpPresentation converted = presentation.ToOpenDocument(new() { OnReport = r => report = r });
 converted.Save("deck.odp");
 
 foreach (var mapping in ((OdfConversionReport)report).Mappings) {

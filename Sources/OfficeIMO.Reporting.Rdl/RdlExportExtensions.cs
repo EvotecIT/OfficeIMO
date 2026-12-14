@@ -28,7 +28,7 @@ public static class RdlExportExtensions {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         var (bytes, conversion, effective) = Build(report, null, options, cancellationToken);
-        OfficeStreamWriter.WriteAllBytesWithCancellation(destination, bytes, cancellationToken);
+        OfficeStreamWriter.WriteAllBytes(destination, bytes, cancellationToken);
         return Complete(conversion, bytes, effective);
     }
 

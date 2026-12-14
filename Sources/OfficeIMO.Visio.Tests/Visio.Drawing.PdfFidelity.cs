@@ -11,7 +11,8 @@ public sealed class VisioDrawingPdfFidelityTests {
         string fixture = Path.Combine(OfficeIMO.Tests.RepositoryTestPaths.Find(), "Assets", "VisioTemplates", "DrawingWithJenkinsDiagram.vsdx");
         VisioDocument document = VisioDocument.Load(fixture);
 
-        PdfDocument conversion = document.ToPdf(DiagramOptions(), out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        PdfDocument conversion = document.ToPdf(DiagramOptions(r => report = r));
         PdfDocument pdf = PdfDocument.Load(new MemoryStream(conversion.ToBytes()));
         List<OfficeShape> shapes = Flatten(Assert.Single(pdf.Pages).ToDrawing()).ToList();
 
@@ -45,7 +46,8 @@ public sealed class VisioDrawingPdfFidelityTests {
         Assert.Contains(shapes, shape => shape.FillColor != null && shape.StrokeColor == null
             && shape.PathCommands.Count(command => command.Kind == OfficePathCommandKind.CubicBezierTo) == 4);
 
-        PdfDocument conversion = document.ToPdf(DiagramOptions(), out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        PdfDocument conversion = document.ToPdf(DiagramOptions(r => report = r));
         PdfDocument pdf = PdfDocument.Load(new MemoryStream(conversion.ToBytes()));
         IReadOnlyList<PdfLinkAnnotation> links = pdf.Pages[0].GetLinkAnnotations();
         Assert.Contains(links, link => link.Uri == "https://example.com/docs");
@@ -151,7 +153,7 @@ public sealed class VisioDrawingPdfFidelityTests {
             .Where(local => local.Elements.OfType<OfficeDrawingRichText>().Any(text => text.PlainText.Contains(label)))
             .SelectMany(local => local.Shapes.Select(item => item.Shape.FillColor).OfType<OfficeColor>());
 
-    private static VisioPdfExportOptions DiagramOptions() => new() { Mode = VisioPdfProjectionMode.DiagramPages };
+    private static VisioPdfExportOptions DiagramOptions(Action<OfficeConversionReport>? onReport = null) => new() { Mode = VisioPdfProjectionMode.DiagramPages, OnReport = onReport };
 
     private static IEnumerable<OfficeShape> Flatten(OfficeDrawing drawing) {
         foreach (OfficeDrawingElement element in drawing.Elements) {

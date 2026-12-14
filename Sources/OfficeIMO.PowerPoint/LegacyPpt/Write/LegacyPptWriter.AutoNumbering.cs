@@ -57,7 +57,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return false;
             }
             ushort? pictureReference = null;
-            if (!pictureBullet.IsNone) {
+            if (!pictureBullet.IsNone && !pictureBullets.IsOmitted(pictureBullet)) {
                 if (!pictureBullets.TryGetIndex(pictureBullet,
                         out ushort index)) {
                     reason = "A picture bullet is not present in the bounded PPT9 picture-bullet catalog.";

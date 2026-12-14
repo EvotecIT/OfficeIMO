@@ -17,7 +17,7 @@ public class Markdown_Renderer_UrlSchemePolicy_Tests {
     public void Reader_Can_Restrict_Unknown_Schemes_When_Enabled() {
         var opts = new MarkdownLoadOptions { RestrictUrlSchemes = true, AllowedUrlSchemes = new[] { "http", "https" } };
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("[x](mailto:user@example.com)", opts);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.DoesNotContain("mailto:", html, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(">x<", html, StringComparison.Ordinal);
     }
@@ -26,7 +26,7 @@ public class Markdown_Renderer_UrlSchemePolicy_Tests {
     public void Reader_Applies_Scheme_Restrictions_To_Windows_Drive_Paths() {
         var opts = new MarkdownLoadOptions { RestrictUrlSchemes = true, AllowedUrlSchemes = new[] { "https" } };
         var doc = OfficeIMO.Markdown.MarkdownDocument.Parse("[x](C:/secret/file.docx)", opts);
-        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+        var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.DoesNotContain("C:/secret/file.docx", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<a ", html, StringComparison.OrdinalIgnoreCase);

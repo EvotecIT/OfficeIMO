@@ -19,8 +19,8 @@ public class PdfSecurityRedactionInputLimitTests {
             using var input = new OversizedLengthStream(PdfLoadOptions.Default.Limits.MaxInputBytes + 4);
             input.Position = 3;
 
-            PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => route(input));
-            Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => route(input));
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
             Assert.Equal(3, input.Position);
             Assert.False(input.WasRead);
         }
@@ -48,8 +48,8 @@ public class PdfSecurityRedactionInputLimitTests {
                 () => PdfRedactionApplier.ApplyToBytes(inputPath, NoAreas)
             };
             foreach (Action route in resultRoutes) {
-                Assert.Equal(PdfReadLimitKind.InputBytes,
-                    Assert.Throws<PdfReadLimitException>(route).Kind);
+                Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                    Assert.Throws<OfficeLimitExceededException>(route).LimitName);
             }
 
             Action[] existingOutputRoutes = {
@@ -59,8 +59,8 @@ public class PdfSecurityRedactionInputLimitTests {
                 () => PdfRedactionApplier.Apply(inputPath, existingOutput, NoAreas)
             };
             foreach (Action route in existingOutputRoutes) {
-                Assert.Equal(PdfReadLimitKind.InputBytes,
-                    Assert.Throws<PdfReadLimitException>(route).Kind);
+                Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                    Assert.Throws<OfficeLimitExceededException>(route).LimitName);
                 Assert.Equal(sentinel, File.ReadAllBytes(existingOutput));
             }
 
@@ -70,8 +70,8 @@ public class PdfSecurityRedactionInputLimitTests {
                 () => PdfRedactionApplier.Apply(inputPath, Path.Combine(outputDirectory, "redacted.pdf"), NoAreas)
             };
             foreach (Action route in absentOutputRoutes) {
-                Assert.Equal(PdfReadLimitKind.InputBytes,
-                    Assert.Throws<PdfReadLimitException>(route).Kind);
+                Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                    Assert.Throws<OfficeLimitExceededException>(route).LimitName);
                 Assert.False(Directory.Exists(outputDirectory));
             }
         } finally {
@@ -86,10 +86,10 @@ public class PdfSecurityRedactionInputLimitTests {
             File.WriteAllBytes(path, new byte[5]);
             var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = 4 } };
 
-            Assert.Equal(PdfReadLimitKind.InputBytes,
-                Assert.Throws<PdfReadLimitException>(() => PdfRedactionPlanner.Plan(path, NoAreas, options: options)).Kind);
-            Assert.Equal(PdfReadLimitKind.InputBytes,
-                Assert.Throws<PdfReadLimitException>(() => PdfRedactionApplier.ApplyToBytes(path, NoAreas, readOptions: options)).Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                Assert.Throws<OfficeLimitExceededException>(() => PdfRedactionPlanner.Plan(path, NoAreas, options: options)).LimitName);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                Assert.Throws<OfficeLimitExceededException>(() => PdfRedactionApplier.ApplyToBytes(path, NoAreas, readOptions: options)).LimitName);
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
@@ -108,9 +108,9 @@ public class PdfSecurityRedactionInputLimitTests {
         Assert.False(cancelled.WasRead);
 
         using var oversized = new TrackingNonSeekableStream(new byte[5]);
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocumentSource.FromRemainingStream(oversized, options, CancellationToken.None));
-        Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
         Assert.True(oversized.WasRead);
     }
 

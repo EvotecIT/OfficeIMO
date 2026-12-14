@@ -49,7 +49,7 @@ public sealed class ZstandardDictionaryTrainingTests {
     public void FramesNamingTheDictionaryNeedItToBeRead() {
         ZstandardDictionary dictionary = ZstandardDictionary.Train(Records(200, seed: 5), maxSize: 2048);
         byte[] compressed = Compress(Records(1, seed: 6)[0], dictionary);
-        Assert.Throws<ArchiveCorruptionException>(() => Decompress(compressed, null));
+        Assert.Throws<OfficeInvalidFileException>(() => Decompress(compressed, null));
     }
 
     [Theory]

@@ -20,7 +20,8 @@ internal static partial class IWorkLegacyXmlReader {
         foreach (XElement workspace in workspaces) {
             source.CancellationToken.ThrowIfCancellationRequested();
             if (sheets.Count == source.Options.MaxProjectedSheets)
-                throw new InvalidDataException("The Numbers '09 sheet count exceeds the configured projection limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, nameof(IWorkLoadOptions.MaxProjectedSheets), source.Options.MaxProjectedSheets,
+                    message: "The Numbers '09 sheet count exceeds the configured projection limit.");
             string name = (string?)workspace.Attribute(Numbers + "workspace-name") ?? $"Sheet {sheets.Count + 1}";
             budget.AddTextCharacters(name.Length);
             var tables = new List<IWorkTable>();
@@ -61,7 +62,9 @@ internal static partial class IWorkLegacyXmlReader {
             || !TryLegacyCount(columns?.Attribute(Sf + "count"), out int columnCount)
             || rowCount == 0 || columnCount == 0) return null;
         if (rowCount > source.Options.MaxTableRows || columnCount > source.Options.MaxTableColumns)
-            throw new InvalidDataException("A Numbers '09 table exceeds the configured grid limits.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, rowCount > source.Options.MaxTableRows ? nameof(IWorkLoadOptions.MaxTableRows) : nameof(IWorkLoadOptions.MaxTableColumns),
+                rowCount > source.Options.MaxTableRows ? source.Options.MaxTableRows : source.Options.MaxTableColumns,
+                message: "A Numbers '09 table exceeds the configured grid limits.");
         if (columnCount > LegacyCompactColumnStride) return null;
         budget.AddTableDimensionEntries(rowCount);
         budget.AddTableDimensionEntries(columnCount);
@@ -120,7 +123,8 @@ internal static partial class IWorkLegacyXmlReader {
                 if (!formula) continue;
             }
             if (materializedCells == source.Options.MaxMaterializedCells)
-                throw new InvalidDataException("The Numbers '09 cell count exceeds the configured projection limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, nameof(IWorkLoadOptions.MaxMaterializedCells), source.Options.MaxMaterializedCells,
+                    message: "The Numbers '09 cell count exceeds the configured projection limit.");
             materializedCells++;
             if (value?.Value is string text && value?.RichText == null) budget.AddTextCharacters(text.Length);
             IWorkCellKind valueKind = value?.Kind ?? IWorkCellKind.Empty;

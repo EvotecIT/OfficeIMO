@@ -14,7 +14,7 @@ public sealed class PdfUnderstandingTableCandidateReconcilerTests {
         PdfLogicalPage page = CreatePage();
         var budget = new PdfUnderstandingWorkBudget(12, CancellationToken.None);
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfUnderstandingTableCandidateReconciler.Reconcile(
                 page,
                 new[] { CreateCandidate(0) },
@@ -22,7 +22,7 @@ public sealed class PdfUnderstandingTableCandidateReconcilerTests {
                 budget.Consume,
                 budget.ThrowIfCancellationRequested));
 
-        Assert.Equal(PdfReadLimitKind.UnderstandingWork, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), exception.LimitName);
         Assert.Equal(12, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }

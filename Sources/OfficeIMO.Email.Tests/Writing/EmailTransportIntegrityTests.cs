@@ -34,8 +34,8 @@ public sealed class EmailTransportIntegrityTests {
         Assert.True(result.HasErrors);
         Assert.Equal(new byte[] { 42 }, output.ToArray());
         Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
-        Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
-        Assert.Throws<InvalidDataException>(() => document.ToBytes());
+        Assert.Contains(result.NativeDiagnostics, item => item.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes());
     }
 
     [Theory]
@@ -47,7 +47,7 @@ public sealed class EmailTransportIntegrityTests {
         string[] payloadHeaders = { "Content-Length", "Content-MD5", "Content-Digest", "Repr-Digest", "Digest" };
         foreach (string name in payloadHeaders) document.Headers.Add(new EmailHeader(name, "original"));
         int originalCount = document.Headers.Count;
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { SignatureMutationPolicy = policy });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { SignatureMutationPolicy = policy });
         byte[] bytes = writer.ToBytes(document, EmailFileFormat.Eml, out EmailWriteResult result);
         using EmailReadResult parsed = new EmailDocumentReader().ReadDocument(bytes);
         Assert.False(result.HasErrors);
@@ -55,24 +55,24 @@ public sealed class EmailTransportIntegrityTests {
         Assert.Equal(keep, parsed.Document.Headers.Any(item => item.Name == "DKIM-Signature"));
         Assert.Equal(keep, parsed.Document.Headers.Any(item => item.Name == "ARC-Authentication-Results"));
         Assert.DoesNotContain(parsed.Document.Headers, item => payloadHeaders.Contains(item.Name, StringComparer.OrdinalIgnoreCase));
-        Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_PAYLOAD_METADATA_REMOVED");
-        Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
+        Assert.Contains(result.NativeDiagnostics, item => item.Code == "EMAIL_PAYLOAD_METADATA_REMOVED");
+        Assert.Contains(result.NativeDiagnostics, item => item.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
         Assert.Equal(originalCount, document.Headers.Count);
     }
 
     [Fact]
     public void UnchangedRawSourceKeepsTransportEvidenceExactlyAndMutationBlocksReuse() {
         byte[] source = Encoding.ASCII.GetBytes("Subject: Original\r\nDKIM-Signature: v=1; bh=AAAA; b=BBBB\r\nContent-Length: 4\r\nContent-Type: text/plain\r\n\r\nbody");
-        using EmailReadResult read = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true)).ReadDocument(source);
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { PreserveRawSource = true });
+        using EmailReadResult read = new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true)).ReadDocument(source);
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
         Assert.True(writer.AnalyzeConversion(read.Document).CanWrite);
         Assert.Equal(source, writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailWriteResult result));
         Assert.Equal(EmailArtifactSourceSelection.PreservedSource, result.SourceSelection);
-        Assert.Empty(result.Diagnostics);
+        Assert.Empty(result.NativeDiagnostics);
         read.Document.Subject = "Changed";
         Assert.Empty(writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailWriteResult blocked));
         Assert.True(blocked.HasErrors);
-        Assert.Contains(blocked.Diagnostics, item => item.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
+        Assert.Contains(blocked.NativeDiagnostics, item => item.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
     }
 
     [Fact]
@@ -82,12 +82,12 @@ public sealed class EmailTransportIntegrityTests {
         using var output = new MemoryStream();
         Assert.True((await new EmailDocumentWriter().WriteAsync(document, output)).HasErrors);
         Assert.Empty(output.ToArray());
-        var writer = new EmailDocumentWriter(new EmailWriterOptions {
+        var writer = new EmailDocumentWriter(new EmailSaveOptions {
             SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
         });
         EmailWriteResult result = await writer.WriteAsync(document, output);
         Assert.False(result.HasErrors);
-        Assert.Contains(result.Diagnostics, item => item.Location == "headers/attachment/0");
+        Assert.Contains(result.NativeDiagnostics, item => item.Location == "headers/attachment/0");
         Assert.DoesNotContain("DKIM-Signature:", Encoding.ASCII.GetString(output.ToArray()), StringComparison.OrdinalIgnoreCase);
         Assert.Single(document.Attachments[0].EmbeddedDocument!.Headers);
     }
@@ -107,7 +107,7 @@ public sealed class EmailTransportIntegrityTests {
         var document = Message("DKIM-Signature");
         document.Headers.Add(new EmailHeader("Content-MD5", "old-digest"));
         document.Headers.Add(new EmailHeader("Received", "from original.example.test"));
-        var writer = new EmailDocumentWriter(new EmailWriterOptions {
+        var writer = new EmailDocumentWriter(new EmailSaveOptions {
             SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
         });
         byte[] bytes = writer.ToBytes(document, format, out EmailWriteResult result);

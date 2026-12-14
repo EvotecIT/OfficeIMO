@@ -146,7 +146,7 @@ public static class MarkdownProvenance {
         byte[] preamble = includePreamble ? encoding.GetPreamble() : Array.Empty<byte>();
         int bodyLength = encoding.GetByteCount(text);
         if (bodyLength > maximumBytes - preamble.Length) {
-            throw OfficeProvenanceLimitException.CreateOutput(
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(
                 $"The rewritten Markdown document exceeds the configured output limit of {maximumBytes} bytes.");
         }
         byte[] body = encoding.GetBytes(text);

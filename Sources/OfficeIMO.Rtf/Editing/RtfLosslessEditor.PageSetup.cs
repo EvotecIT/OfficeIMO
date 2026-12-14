@@ -7,12 +7,12 @@ public sealed partial class RtfLosslessEditor {
     /// Adds, replaces, or removes root document paper size controls while preserving untouched RTF syntax.
     /// </summary>
     [PowerForge.Fluent.FluentMutator]
-    internal void SetPageSize(int? widthTwips, int? heightTwips) {
-        ValidatePositive(widthTwips, nameof(widthTwips), "Paper width must be greater than zero.");
-        ValidatePositive(heightTwips, nameof(heightTwips), "Paper height must be greater than zero.");
+    internal void SetPageSize(OfficeLength? width, OfficeLength? height) {
+        ValidatePositive(width, nameof(width), "Paper width must be greater than zero.");
+        ValidatePositive(height, nameof(height), "Paper height must be greater than zero.");
 
-        RtfGroup root = SetRootControl(_syntaxTree.Root, "paperw", widthTwips, SingleControlName("paperw"));
-        root = SetRootControl(root, "paperh", heightTwips, SingleControlName("paperh"));
+        RtfGroup root = SetRootControl(_syntaxTree.Root, "paperw", width, SingleControlName("paperw"));
+        root = SetRootControl(root, "paperh", height, SingleControlName("paperh"));
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
     }
 
@@ -35,16 +35,16 @@ public sealed partial class RtfLosslessEditor {
     /// Adds, replaces, or removes root document margin controls while preserving untouched RTF syntax.
     /// </summary>
     [PowerForge.Fluent.FluentMutator]
-    internal void SetMargins(int? leftTwips = null, int? rightTwips = null, int? topTwips = null, int? bottomTwips = null) {
-        ValidateNonNegative(leftTwips, nameof(leftTwips));
-        ValidateNonNegative(rightTwips, nameof(rightTwips));
-        ValidateNonNegative(topTwips, nameof(topTwips));
-        ValidateNonNegative(bottomTwips, nameof(bottomTwips));
+    internal void SetMargins(OfficeLength? left = null, OfficeLength? right = null, OfficeLength? top = null, OfficeLength? bottom = null) {
+        ValidateNonNegative(left, nameof(left));
+        ValidateNonNegative(right, nameof(right));
+        ValidateNonNegative(top, nameof(top));
+        ValidateNonNegative(bottom, nameof(bottom));
 
-        RtfGroup root = SetRootControl(_syntaxTree.Root, "margl", leftTwips, SingleControlName("margl"));
-        root = SetRootControl(root, "margr", rightTwips, SingleControlName("margr"));
-        root = SetRootControl(root, "margt", topTwips, SingleControlName("margt"));
-        root = SetRootControl(root, "margb", bottomTwips, SingleControlName("margb"));
+        RtfGroup root = SetRootControl(_syntaxTree.Root, "margl", left, SingleControlName("margl"));
+        root = SetRootControl(root, "margr", right, SingleControlName("margr"));
+        root = SetRootControl(root, "margt", top, SingleControlName("margt"));
+        root = SetRootControl(root, "margb", bottom, SingleControlName("margb"));
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
     }
 
@@ -52,10 +52,10 @@ public sealed partial class RtfLosslessEditor {
     /// Adds, replaces, or removes the root document gutter width while preserving untouched RTF syntax.
     /// </summary>
     [PowerForge.Fluent.FluentMutator]
-    internal void SetGutterWidth(int? gutterWidthTwips) {
-        ValidateNonNegative(gutterWidthTwips, nameof(gutterWidthTwips));
+    internal void SetGutterWidth(OfficeLength? gutterWidth) {
+        ValidateNonNegative(gutterWidth, nameof(gutterWidth));
 
-        RtfGroup root = SetRootControl(_syntaxTree.Root, "gutter", gutterWidthTwips, SingleControlName("gutter"));
+        RtfGroup root = SetRootControl(_syntaxTree.Root, "gutter", gutterWidth, SingleControlName("gutter"));
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
     }
 
@@ -63,12 +63,12 @@ public sealed partial class RtfLosslessEditor {
     /// Adds, replaces, or removes root header and footer distance controls while preserving untouched RTF syntax.
     /// </summary>
     [PowerForge.Fluent.FluentMutator]
-    internal void SetHeaderFooterDistance(int? headerDistanceTwips = null, int? footerDistanceTwips = null) {
-        ValidateNonNegative(headerDistanceTwips, nameof(headerDistanceTwips));
-        ValidateNonNegative(footerDistanceTwips, nameof(footerDistanceTwips));
+    internal void SetHeaderFooterDistance(OfficeLength? headerDistance = null, OfficeLength? footerDistance = null) {
+        ValidateNonNegative(headerDistance, nameof(headerDistance));
+        ValidateNonNegative(footerDistance, nameof(footerDistance));
 
-        RtfGroup root = SetRootControl(_syntaxTree.Root, "headery", headerDistanceTwips, SingleControlName("headery"));
-        root = SetRootControl(root, "footery", footerDistanceTwips, SingleControlName("footery"));
+        RtfGroup root = SetRootControl(_syntaxTree.Root, "headery", headerDistance, SingleControlName("headery"));
+        root = SetRootControl(root, "footery", footerDistance, SingleControlName("footery"));
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
     }
 
@@ -101,12 +101,18 @@ public sealed partial class RtfLosslessEditor {
 
     private static RtfGroup SetRootToggleControl(RtfGroup root, string controlName, bool enabled) {
         if (enabled) {
-            return SetRootControl(root, controlName, null, SingleControlName(controlName));
+            return SetRootControl(root, controlName, (int?)null, SingleControlName(controlName));
         }
 
         var children = new List<RtfNode>(root.Children);
         RemoveRootControls(children, SingleControlName(controlName));
         return new RtfGroup(root.Position, children);
+    }
+
+    private static void ValidatePositive(OfficeLength? value, string parameterName, string message) {
+        if (value.HasValue && (value.Value.ToTwips() <= 0 || value.Value.ToTwips() > int.MaxValue)) {
+            throw new ArgumentOutOfRangeException(parameterName, message);
+        }
     }
 
     private static void ValidatePositive(int? value, string parameterName, string message) {

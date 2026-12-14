@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 .TocHere(o => { o.MinLevel = 2; o.MaxLevel = 6; })
                 .H3("H3");
 
-            var html = md.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Clean, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = md.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Clean });
             var normalized = Regex.Replace(html, "\\s+", "");
 
             // Correct structure: nested <ul> appears before closing the parent <li>
@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 .H1("Intro")
                 .H6("Deep");
 
-            var html = md.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Clean, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = md.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Clean });
 
             Assert.Contains("<h6>Contents</h6>", html);
             Assert.DoesNotContain("<h9", html);
@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 })
                 .H6("Deep");
 
-            var html = md.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Clean, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = md.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Clean });
 
             Assert.Contains("href=\"#deep\">Deep</a>", html);
         }
@@ -72,9 +72,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             {
                 Style = MarkdownHtmlStyle.Clean,
                 IncludeAnchorLinks = false,
-                ShowAnchorIcons = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                ShowAnchorIcons = false
             });
 
             Assert.Contains("href=\"#extra\">Extra</a>", html);

@@ -15,7 +15,9 @@ public class RtfWordParagraphSpacingTests {
     [InlineData(-360, null, WordLineSpacingRule.Exact)]
     public void Rtf_To_Word_Persists_Signed_Line_Spacing_And_Units(int line, bool? multiple, WordLineSpacingRule rule) {
         RtfDocument source = RtfDocument.Create();
-        source.AddParagraph("Spacing").LineSpacing(line, multiple);
+        RtfParagraph spacing = source.AddParagraph("Spacing");
+        spacing.LineSpacingTwips = line;
+        spacing.LineSpacingMultiple = multiple;
 
         using WordDocument word = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
@@ -155,7 +157,9 @@ public class RtfWordParagraphSpacingTests {
     [Fact]
     public void Rtf_To_Word_Rejects_Unrepresentable_Exact_Spacing_Magnitude() {
         RtfDocument source = RtfDocument.Create();
-        source.AddParagraph("Spacing").LineSpacing(int.MinValue, false);
+        RtfParagraph spacing = source.AddParagraph("Spacing");
+        spacing.LineSpacingTwips = int.MinValue;
+        spacing.LineSpacingMultiple = false;
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ToWord());
 
@@ -165,16 +169,16 @@ public class RtfWordParagraphSpacingTests {
     [Fact]
     public void Word_Rtf_Signed_Spacing_Reaches_Tables_Running_Stories_And_Both_Note_Kinds() {
         RtfDocument source = RtfDocument.Create();
-        source.AddParagraph("Body").LineSpacing(360, false);
+        source.AddParagraph("Body").LineSpacing(RtfLineSpacing.AtLeast(OfficeLength.Points(18)));
         RtfTableCell cell = source.AddTable(1, 1).Rows[0].Cells[0];
-        cell.AddParagraph("Cell").LineSpacing(-360, false);
-        cell.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Nested").LineSpacing(480, true);
-        source.AddHeader().AddParagraph("Header").LineSpacing(360, false);
-        source.AddFooter().AddParagraph("Footer").LineSpacing(-360, false);
+        cell.AddParagraph("Cell").LineSpacing(RtfLineSpacing.Exact(OfficeLength.Points(18)));
+        cell.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Nested").LineSpacing(RtfLineSpacing.Multiple(2));
+        source.AddHeader().AddParagraph("Header").LineSpacing(RtfLineSpacing.AtLeast(OfficeLength.Points(18)));
+        source.AddFooter().AddParagraph("Footer").LineSpacing(RtfLineSpacing.Exact(OfficeLength.Points(18)));
         var footnote = new RtfNote(RtfNoteKind.Footnote);
-        footnote.AddParagraph("Footnote").LineSpacing(360, false);
+        footnote.AddParagraph("Footnote").LineSpacing(RtfLineSpacing.AtLeast(OfficeLength.Points(18)));
         var endnote = new RtfNote(RtfNoteKind.Endnote);
-        endnote.AddParagraph("Endnote").LineSpacing(-360, false);
+        endnote.AddParagraph("Endnote").LineSpacing(RtfLineSpacing.Exact(OfficeLength.Points(18)));
         source.AddParagraph("Footnote anchor").AddText(" F").Note(footnote);
         source.AddParagraph("Endnote anchor").AddText(" E").Note(endnote);
 

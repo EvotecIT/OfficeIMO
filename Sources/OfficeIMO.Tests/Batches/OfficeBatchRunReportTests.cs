@@ -22,7 +22,7 @@ public sealed class OfficeBatchRunReportTests {
             }
             return true;
         });
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync(scope.Job);
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(scope.Job);
         Assert.True(entered);
         Assert.Equal(OfficeBatchRunState.Completed, report.State);
         Assert.Null(report.RecordingError); Assert.NotNull(report.FinishedUtc);
@@ -109,14 +109,14 @@ public sealed class OfficeBatchRunReportTests {
         scope.Source("first.txt", "First retained source");
         string second = scope.Source("second.txt", new string('x', 256));
         scope.Job.MaximumInputBytes = 64; scope.SaveJob();
-        OfficeBatchReport first = await OfficeConverter.ConvertAsync(scope.Job);
+        OfficeBatchReport first = await OfficeConverter.ConvertBatchAsync(scope.Job);
         Assert.Equal(OfficeBatchRunState.Failed, first.State);
         Assert.Equal(1, first.Summary.Completed); Assert.Equal(1, first.Summary.Failed);
         byte[] firstReport = File.ReadAllBytes(scope.ReportPath);
         string firstOutput = Path.Combine(scope.Output, "first.pdf"); byte[] firstBytes = File.ReadAllBytes(firstOutput);
         File.WriteAllText(second, "Repaired second source"); scope.Job.RetryFailed = true;
         scope.Job.ReportPath = Path.Combine(scope.Root, "retry.json");
-        OfficeBatchReport retried = await OfficeConverter.ConvertAsync(scope.Job);
+        OfficeBatchReport retried = await OfficeConverter.ConvertBatchAsync(scope.Job);
         Assert.Equal(OfficeBatchRunState.Completed, retried.State); Assert.True(retried.RetryFailed);
         Assert.Equal(2, retried.Summary.Completed); Assert.Equal(1, retried.Summary.Reused); Assert.Equal(0, retried.Summary.Failed);
         Assert.NotEqual(first.RunId, retried.RunId); Assert.Equal(first.JobSha256, retried.JobSha256);
@@ -140,8 +140,8 @@ public sealed class OfficeBatchRunReportTests {
         byte[] jobBytes = File.ReadAllBytes(scope.JobPath); bool entered = false;
         scope.Job.ReportPath = destination;
         scope.Job.PublicationGuard = new CallbackGuard((path, directory) => { if (!directory && path.EndsWith(".pdf", StringComparison.Ordinal)) entered = true; return true; });
-        if (invalidCase == 0) await Assert.ThrowsAsync<IOException>(() => OfficeConverter.ConvertAsync(scope.Job));
-        else await Assert.ThrowsAsync<InvalidDataException>(() => OfficeConverter.ConvertAsync(scope.Job));
+        if (invalidCase == 0) await Assert.ThrowsAsync<IOException>(() => OfficeConverter.ConvertBatchAsync(scope.Job));
+        else await Assert.ThrowsAsync<InvalidDataException>(() => OfficeConverter.ConvertBatchAsync(scope.Job));
         Assert.False(entered); Assert.Equal(jobBytes, File.ReadAllBytes(scope.JobPath));
         Assert.False(Directory.Exists(scope.Output)); Assert.False(Directory.Exists(scope.Job.CheckpointDirectory));
         if (invalidCase == 0) Assert.Equal("Unrelated existing file", File.ReadAllText(destination));
@@ -155,7 +155,7 @@ public sealed class OfficeBatchRunReportTests {
         int reportChecks = 0;
         scope.Job.PublicationGuard = new CallbackGuard((path, _) => path != scope.ReportPath || replaceReport || ++reportChecks == 1);
         var progress = new BatchProgress(_ => { if (replaceReport) File.WriteAllText(scope.ReportPath, "External replacement must survive"); });
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync(scope.Job, progress);
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(scope.Job, progress);
         Assert.Equal(OfficeBatchRunState.Completed, report.State); Assert.True(report.Succeeded);
         Assert.Equal(1, report.Summary.Completed); Assert.NotEmpty(report.RecordingError!);
         if (replaceReport) Assert.Equal("External replacement must survive", File.ReadAllText(scope.ReportPath));
@@ -166,7 +166,7 @@ public sealed class OfficeBatchRunReportTests {
     public async Task UnexpectedExecutionFailureWritesFailedHistoryAndRethrowsOriginal() {
         using var scope = new RunDirectory(); var original = new InvalidOperationException("Original host failure");
         scope.Job.PublicationGuard = new CallbackGuard((path, directory) => directory && path == scope.Output ? throw original : true);
-        Exception caught = await Assert.ThrowsAsync<InvalidOperationException>(() => OfficeConverter.ConvertAsync(scope.Job));
+        Exception caught = await Assert.ThrowsAsync<InvalidOperationException>(() => OfficeConverter.ConvertBatchAsync(scope.Job));
         Assert.Same(original, caught);
         OfficeBatchReport report = OfficeBatchReport.Load(scope.ReportPath);
         Assert.Equal(OfficeBatchRunState.Failed, report.State); Assert.Contains("InvalidOperationException", report.FailureSummary);
@@ -182,11 +182,11 @@ public sealed class OfficeBatchRunReportTests {
         scope.Job.MaxParallelism = 1; scope.Job.MaximumFiles = callerCancelled ? 2 : 1; scope.SaveJob();
         using var cancellation = new CancellationTokenSource();
         var progress = new BatchProgress(item => { if (callerCancelled && item.Status == OfficeBatchItemStatus.Completed) cancellation.Cancel(); });
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync(scope.Job, progress, cancellation.Token);
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(scope.Job, progress, cancellation.Token);
         Assert.Equal(callerCancelled ? OfficeBatchRunState.Cancelled : OfficeBatchRunState.Failed, report.State);
-        Assert.Equal(callerCancelled, report.Summary.Cancelled); Assert.Equal(1, report.Summary.Completed); Assert.Equal(0, report.Summary.Failed);
+        Assert.Equal(callerCancelled, report.Summary.Cancelled); Assert.Equal(callerCancelled ? 1 : 0, report.Summary.Completed); Assert.Equal(0, report.Summary.Failed);
         if (!callerCancelled) Assert.Contains("file limit", report.Summary.FailureSummary);
-        Assert.Equal(report.State, OfficeBatchReport.Load(scope.ReportPath).State); Assert.Single(Directory.GetFiles(scope.Output, "*.pdf"));
+        Assert.Equal(report.State, OfficeBatchReport.Load(scope.ReportPath).State); Assert.Equal(callerCancelled, File.Exists(Path.Combine(scope.Output, "first.pdf")));
     }
 
     [Theory]
@@ -199,7 +199,7 @@ public sealed class OfficeBatchRunReportTests {
         scope.Job.RetainReport = () => retain;
         scope.Job.PublicationGuard = new CallbackGuard((path, _) => { if (path == scope.ReportPath && ++reportChecks == 2 && disabledPhase == 2) retain = false; return true; });
         var progress = new BatchProgress(_ => { Assert.Equal(disabledPhase != 0, File.Exists(scope.ReportPath)); if (disabledPhase == 1) retain = false; });
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync(scope.Job, progress);
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(scope.Job, progress);
         Assert.Equal(1, report.Summary.Completed); Assert.Null(report.RecordingError);
         Assert.False(File.Exists(scope.ReportPath)); Assert.False(File.Exists(scope.ReportPath + ".lease")); Assert.True(File.Exists(scope.JobPath));
     }
@@ -210,7 +210,7 @@ public sealed class OfficeBatchRunReportTests {
         const string replacement = "Another writer's replacement must survive privacy cleanup";
         scope.Job.RetainReport = () => retain;
         var progress = new BatchProgress(_ => { File.WriteAllText(scope.ReportPath, replacement); retain = false; });
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync(scope.Job, progress);
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(scope.Job, progress);
         Assert.Equal(OfficeBatchRunState.Completed, report.State); Assert.Equal(1, report.Summary.Completed);
         Assert.NotEmpty(report.RecordingError!); Assert.Equal(replacement, File.ReadAllText(scope.ReportPath));
         Assert.False(File.Exists(scope.ReportPath + ".lease"));
@@ -227,9 +227,9 @@ public sealed class OfficeBatchRunReportTests {
     [Fact]
     public async Task RecordedExecutionAdmitsOnlyObservationalAndRetryOverrides() {
         using var scope = new RunDirectory(); scope.Job.MaxParallelism = 3;
-        await Assert.ThrowsAsync<InvalidDataException>(() => OfficeConverter.ConvertAsync(scope.Job)); Assert.False(File.Exists(scope.ReportPath));
+        await Assert.ThrowsAsync<InvalidDataException>(() => OfficeConverter.ConvertBatchAsync(scope.Job)); Assert.False(File.Exists(scope.ReportPath));
         scope.Job.MaxParallelism = 2; scope.Job.RetryFailed = true; scope.Job.AllowEmpty = true;
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync(scope.Job);
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(scope.Job);
         Assert.True(report.RetryFailed); Assert.True(report.AllowEmpty); Assert.True(report.Succeeded);
         Assert.False(OfficeBatchOptions.Load(scope.JobPath).RetryFailed);
     }
@@ -239,7 +239,7 @@ public sealed class OfficeBatchRunReportTests {
     [InlineData(true)]
     public async Task EmptySelectionPolicyIsRecordedWithOutcome(bool allowEmpty) {
         using var scope = new RunDirectory(); scope.Job.AllowEmpty = allowEmpty;
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync(scope.Job);
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(scope.Job);
         Assert.Equal(allowEmpty, report.AllowEmpty); Assert.Equal(allowEmpty, report.Succeeded);
         Assert.Equal(allowEmpty ? OfficeBatchRunState.Completed : OfficeBatchRunState.Failed, report.State);
         Assert.Equal(0, report.Summary.Selected); Assert.Equal(0, report.Summary.Failed);

@@ -904,7 +904,11 @@ public sealed partial class PdfDocument {
     /// <remarks>
     /// The rewritten PDF is inspected again before it is returned, and the call throws when a selected item remains or when anything
     /// outside the selection changed. Content Credentials sign the whole file, so they are always removed and the finding says so.
-    /// Signed PDFs are refused, because the rewrite would invalidate their signatures.
+    /// Signed PDFs are refused, because the rewrite would invalidate their signatures. <see cref="OfficeHiddenDataKind.ActiveContent"/> removes
+    /// JavaScript, launch, form-submission, remote go-to and media actions, rich media, and links whose scheme is not http, https, mailto or tel;
+    /// ordinary web, mail and phone links stay. With <see cref="OfficeHiddenDataKind.Attachments"/> and
+    /// <see cref="OfficeHiddenDataOptions.QuarantineAttachments"/>, the removed embedded files come back in <see cref="OfficeHiddenDataResult.Quarantined"/>;
+    /// attached Content Credentials come back whenever quarantine is on, because they are always removed.
     /// </remarks>
     /// <param name="options">Categories to remove; defaults to <see cref="OfficeHiddenDataKind.Default"/>.</param>
     /// <param name="cancellationToken">Cancels the removal.</param>

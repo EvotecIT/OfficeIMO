@@ -1,7 +1,7 @@
 using OfficeIMO.Drawing.Binary;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
                         global::OfficeIMO.OfficeLength.Emus(952500), global::OfficeIMO.OfficeLength.Emus(317500), global::OfficeIMO.OfficeLength.Emus(635000), global::OfficeIMO.OfficeLength.Emus(476250));
                 }
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
                 slide.GroupShapes(new PowerPointShape[] { picture, frame },
                     "Picture group");
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -143,12 +143,12 @@ namespace OfficeIMO.Tests {
                 gifPresentation.AddSlide(PowerPointSlideLayoutType.Blank)
                     .AddImage(gif, OfficeIMO.Drawing.OfficeImageFormat.Gif);
             }
-            LegacyPptWritePreflightReport gifPreflight = gifPresentation
+            PptWritePreflightReport gifPreflight = gifPresentation
                 .AnalyzeLegacyPptWrite();
             Assert.False(gifPreflight.CanWrite);
             Assert.Contains(gifPreflight.Findings, finding =>
                 finding.Code == "ppt-write-picture"
-                && finding.Feature == LegacyPptFeature.RasterPictures);
+                && finding.Feature == PptFeature.RasterPictures);
 
             byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(
                 2, 2, OfficeColor.CornflowerBlue));
@@ -164,7 +164,7 @@ namespace OfficeIMO.Tests {
                 });
                 PowerPointPackageFixture.WriteShapeMarkup(picture, element);
             }
-            LegacyPptWritePreflightReport effectPreflight = effectPresentation
+            PptWritePreflightReport effectPreflight = effectPresentation
                 .AnalyzeLegacyPptWrite();
             Assert.False(effectPreflight.CanWrite);
             Assert.Contains(effectPreflight.Findings, finding =>
@@ -202,7 +202,7 @@ namespace OfficeIMO.Tests {
                 PowerPointImage sixth = AddImage(slide, image, 3500000);
                 sixth.RecolorColor = OfficeColor.Orange;
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -277,7 +277,7 @@ namespace OfficeIMO.Tests {
             projectedPictureModels[4].OutlineColor = OfficeColor.Parse("A5A5A5");
             projectedPictureModels[4].ClearShadow();
             projectedPictureModels[5].RecolorColor = OfficeColor.Red;
-            LegacyPptWritePreflightReport editPreflight = projected
+            PptWritePreflightReport editPreflight = projected
                 .AnalyzeLegacyPptWrite();
             Assert.True(editPreflight.CanWrite,
                 string.Join(Environment.NewLine, editPreflight.Findings));

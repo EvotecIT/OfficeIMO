@@ -108,11 +108,11 @@ public class PdfAcroFormReviewRegressionTests {
             Limits = new PdfReadLimits { MaxFormFieldDepth = 2 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(BuildSinglePagePdf("1.7"), readOptions).Forms.Edit(edit =>
                 edit.Create(new PdfFormFieldCreateOptions { Name = "grand.parent.child" })));
 
-        Assert.Equal(PdfReadLimitKind.FormFieldDepth, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.FormFieldDepth), exception.LimitName);
         Assert.Equal(2, exception.Limit);
         Assert.Equal(3, exception.Actual);
     }
@@ -410,7 +410,7 @@ public class PdfAcroFormReviewRegressionTests {
             Limits = new PdfReadLimits { MaxIndirectObjects = 7 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source, readOptions).Forms.Edit(edit => edit.Create(new PdfFormFieldCreateOptions {
                 Name = "choice",
                 Kind = PdfFormFieldCreationKind.RadioButtonGroup,
@@ -419,7 +419,7 @@ public class PdfAcroFormReviewRegressionTests {
                 Width = 120D
             })));
 
-        Assert.Equal(PdfReadLimitKind.IndirectObjects, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.IndirectObjects), exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
     }
 
@@ -485,13 +485,13 @@ public class PdfAcroFormReviewRegressionTests {
             }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(BuildSinglePagePdf("1.7"), readOptions).Forms.Edit(edit => edit
                 .Create(new PdfFormFieldCreateOptions { Name = "one", Kind = PdfFormFieldCreationKind.PushButton, JavaScript = script })
                 .Create(new PdfFormFieldCreateOptions { Name = "two", Kind = PdfFormFieldCreationKind.PushButton, JavaScript = script })
                 .Create(new PdfFormFieldCreateOptions { Name = "three", Kind = PdfFormFieldCreationKind.PushButton, JavaScript = script })));
 
-        Assert.Equal(PdfReadLimitKind.JavaScripts, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.JavaScripts), exception.LimitName);
         Assert.Equal(3, exception.Actual);
     }
 

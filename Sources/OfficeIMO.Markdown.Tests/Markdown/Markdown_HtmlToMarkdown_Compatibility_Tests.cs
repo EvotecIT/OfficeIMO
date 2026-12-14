@@ -69,7 +69,7 @@ public sealed class MarkdownHtmlToMarkdownCompatibilityTests {
         const string html = "<p><highlight>Important</highlight> and <custom-bold>bold</custom-bold></p>";
 
         var options = new HtmlMarkdownExportOptions {
-            PreserveUnsupportedInlineHtml = false
+            UnknownInlineHandling = MarkdownHtmlUnknownTagHandling.Bypass
         };
         options.TagAliases["highlight"] = "mark";
         options.TagAliases["custom-bold"] = "strong";
@@ -229,7 +229,6 @@ public sealed class MarkdownHtmlToMarkdownCompatibilityTests {
             UnknownBlockHandling = MarkdownHtmlUnknownTagHandling.Bypass
         }).ToMarkdown());
         string droppedInlineOnly = Normalize(OfficeIMO.Html.HtmlConversionDocument.Parse("<custom-widget><strong>Custom</strong> payload</custom-widget>").ToMarkdown(new HtmlMarkdownExportOptions {
-            PreserveUnsupportedBlocks = false,
             UnknownBlockHandling = MarkdownHtmlUnknownTagHandling.Drop
         }).ToMarkdown());
 
@@ -242,7 +241,6 @@ public sealed class MarkdownHtmlToMarkdownCompatibilityTests {
             UnknownBlockHandling = MarkdownHtmlUnknownTagHandling.Raise
         }));
         Assert.Throws<NotSupportedException>(() => OfficeIMO.Html.HtmlConversionDocument.Parse("<custom-widget>payload</custom-widget>").ToMarkdown(new HtmlMarkdownExportOptions {
-            PreserveUnsupportedBlocks = false,
             UnknownBlockHandling = MarkdownHtmlUnknownTagHandling.Raise
         }));
     }
@@ -282,13 +280,9 @@ public sealed class MarkdownHtmlToMarkdownCompatibilityTests {
         string dropped = Normalize(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown(new HtmlMarkdownExportOptions {
             UnknownBlockHandling = MarkdownHtmlUnknownTagHandling.Drop
         }).ToMarkdown());
-        string preservedInline = Normalize(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown(new HtmlMarkdownExportOptions {
-            PreserveUnsupportedBlocks = false
-        }).ToMarkdown());
 
         Assert.Equal("Hello world!", bypassed);
         Assert.Equal("Hello !", dropped);
-        Assert.Equal("Hello <x-chip>world</x-chip>!", preservedInline);
     }
 
     [Fact]

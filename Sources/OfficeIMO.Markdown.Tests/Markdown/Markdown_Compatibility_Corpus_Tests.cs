@@ -194,8 +194,8 @@ public class Markdown_Compatibility_Corpus_Tests {
     private static MarkdownHtmlExportOptions CreatePlainHtmlOptions() {
         return new MarkdownHtmlExportOptions {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         };
     }
 

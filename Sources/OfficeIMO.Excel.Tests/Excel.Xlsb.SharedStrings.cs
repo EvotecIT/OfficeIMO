@@ -59,8 +59,9 @@ public partial class Excel {
             Assert.Equal(expected, materialized);
         }
         Assert.Equal(expected, materialized);
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => { using var reader = ExcelDocument.OpenReader(package,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => { using var reader = ExcelDocument.OpenReader(package,
             new ExcelReaderOptions { MaxSharedStringCharacters = characters - 1 }); _ = reader.FieldCount; });
+        Assert.Equal("MaxSharedStringCharacters", error.LimitName);
         Assert.Contains("aggregate limit", error.Message);
     }
 
@@ -139,7 +140,8 @@ public partial class Excel {
         if (failure == "Truncated") {
             Assert.Throws<EndOfStreamException>(() => { using var reader = ExcelDocument.OpenReader(package, options); _ = reader.FieldCount; });
         } else {
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => { using var reader = ExcelDocument.OpenReader(package, options); _ = reader.FieldCount; });
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => { using var reader = ExcelDocument.OpenReader(package, options); _ = reader.FieldCount; });
+            Assert.Equal(failure == "ItemLimit" ? "MaxSharedStringItemCharacters" : "MaxSharedStringCharacters", error.LimitName);
             Assert.Contains(failure == "ItemLimit" ? "configured limit" : "aggregate limit", error.Message);
         }
     }

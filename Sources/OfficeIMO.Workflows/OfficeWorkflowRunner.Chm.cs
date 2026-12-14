@@ -19,27 +19,26 @@ public sealed partial class OfficeWorkflowRunner {
                 case "chm-pdf": {
                     var rendering = settings.Html?.Clone() ?? new OfficeIMO.Html.Pdf.HtmlPdfExportOptions();
                     if (!emitHtmlTaggedStructure) rendering.PdfOptions.TaggedStructureMode(OfficeIMO.Pdf.PdfTaggedStructureMode.None);
+                    OfficeConversionReport report = null!;
                     using OfficeIMO.Pdf.PdfDocument pdf = source.ToPdf(new ChmPdfExportOptions {
-                        ConversionOptions = conversion, HtmlPdfOptions = rendering, MaxOutputBytes = conversion.MaxOutputBytes
-                    }, out OfficeConversionReport report, token);
+                        ConversionOptions = conversion, HtmlPdfOptions = rendering, MaxOutputBytes = conversion.MaxOutputBytes,
+                        OnReport = r => report = r
+                    }, token);
                     return SerializeChmConversion(report, () => {
                         byte[] bytes = pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }, token);
                         if (bytes.LongLength > conversion.MaxOutputBytes)
-                            throw new InvalidDataException("CHM PDF output exceeds MaxOutputBytes.");
+                            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("CHM PDF output exceeds MaxOutputBytes.", conversion.MaxOutputBytes, bytes.LongLength);
                         return bytes;
                     }, token, facts);
                 }
                 case "chm-epub": {
-                    var profile = request.UnifiedConversionOptions?.EpubReaderProfile ?? OfficeIMO.Epub.EpubReaderProfile.Standard;
-                    OfficeIMO.Epub.EpubSaveOptions.ValidateReaderOutputPath(request.OutputStream?.Name ?? request.OutputPath ?? "output.epub", profile);
+                    OfficeIMO.Epub.EpubSaveOptions save = request.UnifiedConversionOptions?.EpubSave?.Clone() ?? new OfficeIMO.Epub.EpubSaveOptions();
+                    OfficeIMO.Epub.EpubSaveOptions.ValidateReaderOutputPath(request.OutputStream?.Name ?? request.OutputPath ?? "output.epub", save.ReaderProfile);
                     using var output = new MemoryStream();
                     OfficeConversionReport report = source.SaveAsEpub(output, new ChmEpubExportOptions {
                         ConversionOptions = conversion,
                         MaxOutputBytes = conversion.MaxOutputBytes,
-                        Output = new OfficeIMO.Epub.EpubSaveOptions {
-                            ReaderProfile = profile,
-                            GrayscaleImages = request.UnifiedConversionOptions?.EpubGrayscale == true
-                        }
+                        Output = save
                     }, token);
                     return SerializeChmConversion(report, output.ToArray, token, facts);
                 }

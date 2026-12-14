@@ -18,8 +18,8 @@ namespace OfficeIMO.Tests {
 
                 string markdown = File.ReadAllText(output);
                 Assert.DoesNotContain("data:image/", markdown, StringComparison.Ordinal);
-                Assert.Contains("](chart", markdown, StringComparison.Ordinal);
-                Assert.NotEmpty(Directory.GetFiles(directory, "chart*.png"));
+                Assert.Contains("](report-chart", markdown, StringComparison.Ordinal);
+                Assert.NotEmpty(Directory.GetFiles(directory, "report-chart*.png"));
                 // In-memory conversion has no folder to write to and keeps data URIs.
                 Assert.Contains("data:image/png;base64", word.ToMarkdown(new WordMarkdownExportOptions()).ToMarkdown(), StringComparison.Ordinal);
             } finally {

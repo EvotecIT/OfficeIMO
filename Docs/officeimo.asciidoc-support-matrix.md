@@ -29,7 +29,7 @@ This matrix describes the implemented contract. It is not a claim of complete As
 | Resource budgets | Semantic | Incremental decoded input, block count, inline-node count, nesting, table-cell count, columns/spans, processing output, resources, and expansion are bounded. Compound and rich-cell views are parsed lazily with their owner's limits. |
 | Structural authoring | Semantic | `Create`, fragment `Add`/`Insert`, paragraph/heading helpers, and metadata-aware `Remove`/`Move` operate on the native model. |
 | Parser implementation | Semantic | Stateful scanners; no regular-expression parser or external process. |
-| Named profiles | Semantic | `AsciiDocParseOptions.CreateProfile` and `AsciiDocProcessorOptions.CreateProfile` pin the lossless document contract. Parsing never enables includes or registered extensions; both require explicit processor configuration. |
+| Named profiles | Semantic | `AsciiDocLoadOptions.CreateProfile` and `AsciiDocProcessorOptions.CreateProfile` pin the lossless document contract. Parsing never enables includes or registered extensions; both require explicit processor configuration. |
 
 ## Blocks and metadata
 

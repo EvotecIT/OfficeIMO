@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.AddressBook;
@@ -47,7 +48,7 @@ public sealed partial class OfflineAddressBookSession : IDisposable {
     /// <summary>Opens one Full Details file or discovers every Full Details component below a directory.</summary>
     public static OfflineAddressBookSession Open(string path,
         OfflineAddressBookReaderOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OfflineAddressBook, () => {
         ArgumentNullException.ThrowIfNull(path);
         OfflineAddressBookReaderOptions effective = options ?? OfflineAddressBookReaderOptions.Default;
         bool isSingleFile = File.Exists(Path.GetFullPath(path));
@@ -78,7 +79,7 @@ public sealed partial class OfflineAddressBookSession : IDisposable {
         if (sources.Count == 0) throw new InvalidDataException("No readable OAB v4 Full Details component was found.");
         return new OfflineAddressBookSession(Path.GetFullPath(path), effective,
             discovery.Files, sources, diagnostics);
-    }
+    });
 
     /// <summary>
     /// Opens an uncompressed OAB v4 Full Details stream without taking ownership. The stream must be seekable.
@@ -86,12 +87,12 @@ public sealed partial class OfflineAddressBookSession : IDisposable {
     /// </summary>
     public static OfflineAddressBookSession Open(Stream stream, string sourceName,
         OfflineAddressBookReaderOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OfflineAddressBook, () => {
         cancellationToken.ThrowIfCancellationRequested();
         OfflineAddressBookReaderOptions effective = options ?? OfflineAddressBookReaderOptions.Default;
         OabSource source = OabSource.FromStream(stream, sourceName);
         if (source.Length > effective.MaxInputBytes) {
-            throw new OfflineAddressBookLimitExceededException(
+            throw OfflineAddressBookLimit.Exceeded(
                 nameof(effective.MaxInputBytes), source.Length, effective.MaxInputBytes, sourceName);
         }
         OfflineAddressBookFileInfo file = OabFileDiscovery.InspectStream(source);
@@ -106,7 +107,7 @@ public sealed partial class OfflineAddressBookSession : IDisposable {
             new List<OabAddressListSource> {
                 new OabAddressListSource(source, info)
             }, diagnostics);
-    }
+    });
 
     /// <summary>Lazily enumerates record references without decoding property values.</summary>
     public IEnumerable<OfflineAddressBookEntryReference> EnumerateEntryReferences(
@@ -221,7 +222,7 @@ public sealed partial class OfflineAddressBookSession : IDisposable {
                         _diagnostics.Add(new EmailDiagnostic(
                             "OAB_ENTRY_SKIPPED",
                             exception.Message,
-                            exception is OfflineAddressBookLimitExceededException
+                            exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.OfflineAddressBook }
                                 ? EmailDiagnosticSeverity.Warning
                                 : EmailDiagnosticSeverity.Error,
                             reference.Id));
@@ -262,7 +263,7 @@ public sealed partial class OfflineAddressBookSession : IDisposable {
         _diagnostics.Add(new EmailDiagnostic(
             "OAB_ENTRY_FRAMING_STOPPED",
             string.Concat(exception.Message, " Remaining records in this address list could not be located safely."),
-            exception is OfflineAddressBookLimitExceededException
+            exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.OfflineAddressBook }
                 ? EmailDiagnosticSeverity.Warning
                 : EmailDiagnosticSeverity.Error,
             location));
@@ -270,7 +271,7 @@ public sealed partial class OfflineAddressBookSession : IDisposable {
 
     private static bool IsRecoverableReadException(Exception exception) =>
         exception is InvalidDataException || exception is NotSupportedException ||
-        exception is OfflineAddressBookLimitExceededException;
+        exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.OfflineAddressBook };
 
     private static string BuildEntryLocation(OfflineAddressBookListInfo info, long entryIndex) =>
         string.Concat(info.Id, ":", entryIndex.ToString("D10", CultureInfo.InvariantCulture));

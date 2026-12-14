@@ -18,11 +18,11 @@ public sealed class EmailAsyncReaderProjectionTests {
         var parent = new EmailDocument { Subject = "Parent" };
         parent.Body.Text = "parent scope marker";
         parent.Attachments.Add(new EmailAttachment { EmbeddedDocument = child });
-        byte[] bytes = parent.ToBytes(kind == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Eml);
+        byte[] bytes = parent.ToBytes(new EmailSaveOptions { Format = kind == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Eml });
         if (kind == "mbox") bytes = Encoding.ASCII.GetBytes("From sender@example.test Wed Sep 30 12:00:00 2026\r\n").Concat(bytes).ToArray();
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandler(new ReaderEmailOptions {
-            MessageOptions = new EmailReaderOptions(includeEmbeddedMessages: kind == "mbox"),
-            MailboxOptions = new EmailMailboxReaderOptions(new EmailReaderOptions(includeEmbeddedMessages: false))
+            MessageOptions = new EmailLoadOptions(includeEmbeddedMessages: kind == "mbox"),
+            MailboxOptions = new EmailMailboxLoadOptions(new EmailLoadOptions(includeEmbeddedMessages: false))
         }).Build();
         using var source = new MemoryStream(bytes);
         var result = asynchronous ? await reader.ReadDocumentAsync(source, "parent." + kind)

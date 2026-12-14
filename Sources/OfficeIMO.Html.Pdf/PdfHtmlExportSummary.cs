@@ -6,7 +6,7 @@ namespace OfficeIMO.Html.Pdf;
 /// <summary>
 /// Observable summary for one PDF to HTML export.
 /// </summary>
-public sealed class PdfHtmlExportSummary {
+internal sealed class PdfHtmlExportSummary {
     internal PdfHtmlExportSummary(
         PdfHtmlProfile profile,
         string profileId,
@@ -52,8 +52,8 @@ public sealed class PdfHtmlExportSummary {
         int warningCount,
         bool emitsDocumentShell,
         bool usesSharedDocumentStyles,
-        OfficeVisualThemeKind theme,
-        PdfHtmlImageExportMode imageExportMode,
+        OfficeVisualThemeKind style,
+        OfficeImageExportMode imageExportMode,
         string fidelityContract,
         string unsupportedScope) {
         Profile = profile;
@@ -101,7 +101,7 @@ public sealed class PdfHtmlExportSummary {
         WarningCount = warningCount;
         EmitsDocumentShell = emitsDocumentShell;
         UsesSharedDocumentStyles = usesSharedDocumentStyles;
-        Theme = theme;
+        Style = style;
         ImageExportMode = imageExportMode;
         FidelityContract = fidelityContract;
         UnsupportedScope = unsupportedScope;
@@ -240,10 +240,10 @@ public sealed class PdfHtmlExportSummary {
     public bool UsesSharedDocumentStyles { get; }
 
     /// <summary>Shared OfficeIMO visual theme selected for complete HTML output.</summary>
-    public OfficeVisualThemeKind Theme { get; }
+    public OfficeVisualThemeKind Style { get; }
 
     /// <summary>Image export behavior used for the generated HTML.</summary>
-    public PdfHtmlImageExportMode ImageExportMode { get; }
+    public OfficeImageExportMode ImageExportMode { get; }
 
     /// <summary>Profile fidelity contract copied into the export summary.</summary>
     public string FidelityContract { get; }

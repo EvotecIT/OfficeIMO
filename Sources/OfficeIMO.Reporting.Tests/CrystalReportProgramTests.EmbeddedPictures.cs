@@ -2,6 +2,7 @@ using System.Data;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
@@ -19,7 +20,7 @@ public sealed partial class CrystalReportProgramTests {
         int width, int height) {
         byte[] bitmap = EmbeddedBitmap();
         using var compound = OpenPictureContainer(bitmap);
-        var resources = new CrystalPrintResources(compound, new OfficeLegacyImportLimits(), 0, default);
+        var resources = new CrystalPrintResources(compound, new LegacyImportLimits(), 0, default);
         var (definition, fields) = ReadPageHeaderObject(Picture(scaleX, scaleY, width, height, alternateReference),
             resources: resources);
         using var rows = new DataTable();
@@ -47,7 +48,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(650, 0, "size and scaling")]
     public void CrystalEmbeddedBitmapDiagnosesUnqualifiedCropOrMismatchedScale(int width, int crop, string diagnostic) {
         using var compound = OpenPictureContainer(EmbeddedBitmap());
-        var resources = new CrystalPrintResources(compound, new OfficeLegacyImportLimits(), 0, default);
+        var resources = new CrystalPrintResources(compound, new LegacyImportLimits(), 0, default);
         var error = Assert.Throws<ReportException>(() =>
             ReadPageHeaderObject(Picture(500, 800, width, 240, alternateReference: true, crop), resources: resources));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
@@ -60,24 +61,24 @@ public sealed partial class CrystalReportProgramTests {
         const int pixels = 80 * 20;
         using var compound = OpenPictureContainer(bitmap);
 
-        var narrow = new CrystalPrintResources(compound, new OfficeLegacyImportLimits { MaxImagePixels = pixels - 1 }, 0, default);
-        Assert.Equal(nameof(OfficeLegacyImportLimits.MaxImagePixels),
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => narrow.ReadPicture(1)).LimitName);
+        var narrow = new CrystalPrintResources(compound, new LegacyImportLimits { MaxImagePixels = pixels - 1 }, 0, default);
+        Assert.Equal(nameof(LegacyImportLimits.MaxImagePixels),
+            Assert.Throws<OfficeLimitExceededException>(() => narrow.ReadPicture(1)).LimitName);
 
-        var exact = new OfficeLegacyImportLimits { MaxImagePixels = pixels, MaxResourceBytes = bitmap.Length + pixels * 4 };
+        var exact = new LegacyImportLimits { MaxImagePixels = pixels, MaxResourceBytes = bitmap.Length + pixels * 4 };
         var parent = new CrystalPrintResources(compound, exact, 0, default);
         parent.ReadPicture(1);
         parent.ReadPicture(1);
         Assert.Equal(bitmap.Length + pixels * 4, parent.BytesRead);
-        var child = new CrystalPrintResources(compound, new OfficeLegacyImportLimits { MaxImagePixels = pixels }, 0, default,
+        var child = new CrystalPrintResources(compound, new LegacyImportLimits { MaxImagePixels = pixels }, 0, default,
             pixels: parent.Pixels);
-        Assert.Equal(nameof(OfficeLegacyImportLimits.MaxImagePixels),
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => child.ReadPicture(1)).LimitName);
+        Assert.Equal(nameof(LegacyImportLimits.MaxImagePixels),
+            Assert.Throws<OfficeLimitExceededException>(() => child.ReadPicture(1)).LimitName);
 
         var raster = new CrystalPrintResources(compound,
-            new OfficeLegacyImportLimits { MaxResourceBytes = bitmap.Length + pixels * 4 - 1 }, 0, default);
-        Assert.Equal(nameof(OfficeLegacyImportLimits.MaxResourceBytes),
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => raster.ReadPicture(1)).LimitName);
+            new LegacyImportLimits { MaxResourceBytes = bitmap.Length + pixels * 4 - 1 }, 0, default);
+        Assert.Equal(nameof(LegacyImportLimits.MaxResourceBytes),
+            Assert.Throws<OfficeLimitExceededException>(() => raster.ReadPicture(1)).LimitName);
     }
 
     private static OfficeCompoundFileReader.ReadSession OpenPictureContainer(byte[] bitmap) {

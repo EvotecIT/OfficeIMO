@@ -84,13 +84,13 @@ public partial class Excel {
             }
             File.Move(xlsxPath, xlsmPath);
 
-            OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
 { using var reader = ExcelDocument.OpenReader(
                     xlsmPath,
                     new ExcelReaderOptions { MaxWorksheets = 1 }); _ = reader.FieldCount; });
             Assert.Equal("excel", exception.Owner);
             Assert.Equal(nameof(ExcelReaderOptions.MaxWorksheets), exception.LimitName);
-            Assert.Equal(1, exception.Maximum);
+            Assert.Equal(1, exception.Limit);
             Assert.Contains("1 worksheet definitions", exception.InnerException!.Message, StringComparison.Ordinal);
         } finally {
             File.Delete(xlsxPath);
@@ -122,14 +122,14 @@ public partial class Excel {
                 Encoding.UTF8.GetBytes(contentTypes.ToString(SaveOptions.DisableFormatting)));
 
             var options = new ExcelReaderOptions { MaxMetadataPartBytes = 64 };
-            OfficeInspectionResourceLimitException exception = useBytes
-                ? Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            OfficeLimitExceededException exception = useBytes
+                ? Assert.Throws<OfficeLimitExceededException>(() =>
 { using var reader = ExcelDocument.OpenReader(File.ReadAllBytes(path), options); _ = reader.FieldCount; })
-                : Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+                : Assert.Throws<OfficeLimitExceededException>(() =>
 { using var reader = ExcelDocument.OpenReader(path, options); _ = reader.FieldCount; });
             Assert.Equal("excel", exception.Owner);
             Assert.Equal(nameof(ExcelReaderOptions.MaxMetadataPartBytes), exception.LimitName);
-            Assert.Equal(options.MaxMetadataPartBytes, exception.Maximum);
+            Assert.Equal(options.MaxMetadataPartBytes, exception.Limit);
             Assert.Contains("[Content_Types].xml", exception.InnerException!.Message, StringComparison.Ordinal);
             Assert.Contains("64 bytes", exception.InnerException!.Message, StringComparison.Ordinal);
         } finally {
@@ -200,12 +200,12 @@ public partial class Excel {
             PackageEntries.Replace(xlsmPath, entryName, oversizedMalformedXml);
 
             var options = new ExcelReaderOptions { MaxMetadataPartBytes = maxMetadataPartBytes };
-            OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
 { using var reader = ExcelDocument.OpenReader(xlsmPath, options); _ = reader.FieldCount; });
 
             Assert.Equal("excel", exception.Owner);
             Assert.Equal(nameof(ExcelReaderOptions.MaxMetadataPartBytes), exception.LimitName);
-            Assert.Equal(options.MaxMetadataPartBytes, exception.Maximum);
+            Assert.Equal(options.MaxMetadataPartBytes, exception.Limit);
             Assert.Contains("xl/workbook.xml", exception.InnerException!.Message, StringComparison.Ordinal);
             Assert.Contains($"{maxMetadataPartBytes} bytes", exception.InnerException!.Message, StringComparison.Ordinal);
         } finally {

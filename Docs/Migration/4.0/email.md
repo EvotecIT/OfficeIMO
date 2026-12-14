@@ -56,9 +56,9 @@ them with new ones.
 
 `EmailPdfExportOptions.Pdf` → `HtmlPdfOptions`; `ChmPdfExportOptions.PdfOptions` → `HtmlPdfOptions`. Email PDF export gains the standard `ToPdf` and `SaveAsPdf` overloads.
 
-## Email writer options use the shared output options
+## Email save options use the shared output options
 
-- `EmailWriterOptions`, `EmailMailboxWriterOptions`, `EmailStoreEmlxWriterOptions`, `ContentLineWriterOptions`, `EmailPortableContentExportOptions` and `OutlookRecurrenceIcsExportOptions` derive from `OfficeOutputOptions`. Set properties on a new instance instead of passing constructor arguments; `EmailWriterOptions.Default` is gone.
+- `EmailWriterOptions` → `EmailSaveOptions`, `EmailMailboxWriterOptions` → `EmailMailboxSaveOptions` and `ContentLineWriterOptions` (iCalendar and vCard) → `ContentLineSaveOptions`. They, `EmailStoreEmlxWriterOptions`, `EmailPortableContentExportOptions` and `OutlookRecurrenceIcsExportOptions` derive from `OfficeOutputOptions`. The output format is `EmailSaveOptions.Format` instead of a separate argument: `Save("message.bin", new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg })`. Set properties on a new instance instead of passing constructor arguments; `EmailWriterOptions.Default` is gone.
 - `EmailConversionLossPolicy.Block` → `OfficeLossPolicy.Fail`, still the default; `Warn` and `Allow` → `OfficeLossPolicy.Report`, which lists losses as warnings. A Thunderbird migration started with `Block` or `Warn` resumes with `Fail` or `Report`; one started with `Allow` has to start again.
 - `SaveWithConflictPolicy` → `Save` with `options.FileConflict`. `EmailMessage.Save` loses its `overwrite` argument and, like the other saves, replaces an existing file unless `FileConflict` is `Fail`.
 - `LossPolicy` on the mailbox and EMLX options wins over the one in `MessageOptions`. `MaxOutputBytes` there limits the whole file, and `MessageOptions.MaxOutputBytes` still limits each message. The default message limit is 1 GiB (was 512 MiB).
@@ -66,13 +66,17 @@ them with new ones.
 
 | Before | After | Notes |
 | --- | --- | --- |
+| `EmailWriterOptions` | `EmailSaveOptions` |  |
+| `EmailMailboxWriterOptions` | `EmailMailboxSaveOptions` |  |
+| `ContentLineWriterOptions` | `ContentLineSaveOptions` |  |
+| `EmailDocument.Save(path, format, options)` | `EmailDocument.Save(path, options)` | Set `options.Format`. |
 | `EmailConversionLossPolicy.Block` | `OfficeLossPolicy.Fail` |  |
 | `EmailConversionLossPolicy.Warn` | `OfficeLossPolicy.Report` |  |
 | `EmailConversionLossPolicy.Allow` | `OfficeLossPolicy.Report` |  |
 | `EmailFileConflictPolicy.FailIfExists` | `OfficeFileConflictPolicy.Fail` |  |
 | `EmailFileConflictPolicy.Replace` | `OfficeFileConflictPolicy.Replace` |  |
-| `EmailWriterOptions.ConversionLossPolicy` | `EmailWriterOptions.LossPolicy` |  |
-| `EmailWriterOptions.UsePreservedRawSource` | `EmailWriterOptions.PreserveRawSource` |  |
+| `EmailWriterOptions.ConversionLossPolicy` | `EmailSaveOptions.LossPolicy` |  |
+| `EmailWriterOptions.UsePreservedRawSource` | `EmailSaveOptions.PreserveRawSource` |  |
 | `EmailDocument.SaveWithConflictPolicy(...)` | `EmailDocument.Save(...)` | The policy is `options.FileConflict`. |
 
 ```csharp
@@ -81,7 +85,7 @@ document.SaveWithConflictPolicy("mail.eml", EmailFileConflictPolicy.FailIfExists
     new EmailWriterOptions(EmailConversionLossPolicy.Warn));
 
 // After
-document.Save("mail.eml", new EmailWriterOptions {
+document.Save("mail.eml", new EmailSaveOptions {
     FileConflict = OfficeFileConflictPolicy.Fail,
     LossPolicy = OfficeLossPolicy.Report
 });
@@ -93,6 +97,7 @@ document.Save("mail.eml", new EmailWriterOptions {
 - Every export now fails on loss by default: a message that would lose content is not written, and an mbox file or converted mailbox with a loss is not published. Set `LossPolicy` to `Report` for the earlier behaviour. `EmailStoreMboxExportFidelityPolicy` is gone.
 - Existing files are replaced by default. Set `FileConflict` to `Fail` to keep them, which was the default before.
 - `MaxOutputBytes` limits the whole export and `Progress` reports each message. There is no item limit by default (was 100,000).
+- `ToCalendar`, `ToCalendars`, `ToVCard` and `ToVCards` return their report as `Report`, and a blocked export throws `OfficeConversionException` instead of `InvalidOperationException`.
 
 | Before | After |
 | --- | --- |
@@ -143,3 +148,17 @@ source.ExportToPst("mail.pst", new EmailStorePstConversionOptions {
     IncludeOrphanedItems = true
 });
 ```
+
+## `WriteEntries` and `EmailHtmlContent.WriteTo` replace a stream's content
+
+Both methods now follow the rule of every other save: a stream that can seek holds only the new content afterwards and is rewound to the start. They used to write at the current position and leave anything behind it. Pass all entries in one `WriteEntries` call; a second call replaces the first mailbox. When `WriteEntries` stops early, such a stream keeps its old content, and a stream that cannot seek keeps the entries already written.
+
+## Email, mailbox, iCalendar and vCard load options
+
+Options passed to `Load` are named `…LoadOptions` in every package: `EmailReaderOptions` → `EmailLoadOptions`, `EmailMailboxReaderOptions` → `EmailMailboxLoadOptions` and `ContentLineReaderOptions` (iCalendar and vCard) → `ContentLineLoadOptions`. The members, defaults and limits are unchanged.
+
+| Before | After |
+| --- | --- |
+| `EmailReaderOptions` | `EmailLoadOptions` |
+| `EmailMailboxReaderOptions` | `EmailMailboxLoadOptions` |
+| `ContentLineReaderOptions` | `ContentLineLoadOptions` |

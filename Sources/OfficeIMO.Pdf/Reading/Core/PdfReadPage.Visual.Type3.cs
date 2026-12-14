@@ -61,7 +61,7 @@ public sealed partial class PdfReadPage {
                 string glyphContent;
                 try {
                     glyphContent = PdfEncoding.Latin1GetString(pageContentBudget.Decode(glyphStream));
-                } catch (IOException exception) when (exception is not PdfReadLimitException) {
+                } catch (IOException exception) when (exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
                     return false;
                 }
 
@@ -269,7 +269,7 @@ public sealed partial class PdfReadPage {
                             PdfExtractedImage? image;
                             try {
                                 image = GetImageForPlacement(type3.Resources, placement, colorizeImageMasks: true, pageContentBudget);
-                            } catch (IOException exception) when (exception is not PdfReadLimitException) {
+                            } catch (IOException exception) when (exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
                                 return false;
                             } catch (NotSupportedException) {
                                 return false;
@@ -1104,7 +1104,7 @@ public sealed partial class PdfReadPage {
     }
 
     private static bool IsRecoverableType3ProjectionFailure(Exception exception) =>
-        exception is not PdfReadLimitException &&
+        exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } &&
         (exception is IOException || exception is InvalidDataException || exception is NotSupportedException);
 
     private static (int ObjectNumber, int DirectStreamIdentity, string ResourceName, OfficeColor MaskColor, PdfDictionary? ResourceContext, OfficeIccRenderingIntent RenderingIntent) GetType3ImageCacheKey(PdfImagePlacement placement) =>
@@ -1198,7 +1198,7 @@ public sealed partial class PdfReadPage {
         try {
             return ResolveXObjectPaintChannelsCore(resources, name, invocationState, pageWidth, pageHeight, cache, activeStreams,
                 pageContentBudget, type3GlyphBudget, depth);
-        } catch (PdfReadLimitException exception) when (exception.IsCallStackExhaustion) {
+        } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsCallStackExhaustion(exception)) {
             // Assume the form may paint both channels, as for other forms that cannot be analysed.
             pageContentBudget.RecordRenderDegradation(PdfRenderCapabilities.FormNestingStackId, name);
             return PdfType3PaintChannels.Both;

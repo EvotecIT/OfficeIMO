@@ -56,7 +56,7 @@ internal static class EmlxPlistReader {
         CancellationToken cancellationToken, ref int propertyCount, int depth) {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth > options.MaxBTreeDepth) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxBTreeDepth),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxBTreeDepth),
                 depth, options.MaxBTreeDepth);
         }
         string name = element.Name.LocalName;
@@ -124,7 +124,7 @@ internal static class EmlxPlistReader {
 
     private static void EnforcePropertyCount(int propertyCount, EmailStoreReaderOptions options) {
         if (propertyCount > options.MaxPropertiesPerItem) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
                 propertyCount, options.MaxPropertiesPerItem);
         }
     }

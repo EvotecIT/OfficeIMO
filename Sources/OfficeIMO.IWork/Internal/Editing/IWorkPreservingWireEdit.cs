@@ -28,7 +28,7 @@ internal static class IWorkPreservingWireEdit {
             int offset = start, count = 0, matches = 0, selectedOffset = -1, selectedLength = 0, selectedWire = -1;
             while (offset < end) {
                 token.ThrowIfCancellationRequested();
-                if (++count > limits.MaxProtobufFieldCount) throw IWorkProtobuf.LimitException("Edit field count exceeds the configured limit.");
+                if (++count > limits.MaxProtobufFieldCount) throw IWorkProtobuf.LimitException(nameof(IWorkLoadOptions.MaxProtobufFieldCount), limits.MaxProtobufFieldCount, "Edit field count exceeds the configured limit.");
                 ulong key = IWorkProtobuf.ReadVarint(payload, ref offset);
                 if (offset > end || key >> 3 is 0 or > 536_870_911) throw new InvalidDataException("Invalid edit field key.");
                 int field = (int)(key >> 3), wire = (int)(key & 7), dataOffset = offset, length;

@@ -1,4 +1,5 @@
 using System.Data;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Reporting.Crystal;
 
@@ -39,7 +40,7 @@ public static partial class CrystalReport {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
-        var limits = options?.Limits?.Clone() ?? new OfficeLegacyImportLimits();
+        var limits = options?.Limits?.Clone() ?? new LegacyImportLimits();
         return ReadNative(() => CrystalReportProgram.ReadFormulas(
             ReadDefinitionPayload(source, options?.FormatKey, limits, cancellationToken), limits, cancellationToken));
     }
@@ -59,7 +60,7 @@ public static partial class CrystalReport {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
-        var limits = options?.Limits?.Clone() ?? new OfficeLegacyImportLimits();
+        var limits = options?.Limits?.Clone() ?? new LegacyImportLimits();
         return ReadNative(() => CrystalParameterReader.ReadRootDeclarations(
             ReadDefinitionPayload(source, options?.FormatKey, limits, cancellationToken), limits, cancellationToken));
     }
@@ -98,7 +99,7 @@ public static partial class CrystalReport {
 }
 
 internal sealed partial class CrystalReportProgram {
-    internal static IReadOnlyList<CrystalFormula> ReadFormulas(byte[] data, OfficeLegacyImportLimits limits, CancellationToken token) {
+    internal static IReadOnlyList<CrystalFormula> ReadFormulas(byte[] data, LegacyImportLimits limits, CancellationToken token) {
         var reader = new CrystalReportProgram([], null, limits, null);
         var records = new CrystalRecordReader(data);
         var result = new List<CrystalFormula>();
@@ -110,7 +111,7 @@ internal sealed partial class CrystalReportProgram {
             if (schema != Schema) throw Unsupported("Formula record schema");
             var header = reader.ReadFormulaHeader(wrapper);
             if (remaining <= header.Dependencies.Length)
-                throw new OfficeInspectionResourceLimitException("crystal-formulas", nameof(limits.MaxItems), limits.MaxItems);
+                throw OfficeInspectionLimit.Exceeded("crystal-formulas", nameof(limits.MaxItems), limits.MaxItems);
             remaining -= 1 + header.Dependencies.Length;
             // Every report has system slots that stay empty until they are used.
             if (header.Source.Length == 0) continue;

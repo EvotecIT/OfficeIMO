@@ -273,11 +273,11 @@ namespace OfficeIMO.Tests
             document.DefaultChartStylePreset = ExcelChartStylePreset.Default;
             ExcelSheet sheet = document.AddSheet("Summary");
 
-            var data = new ExcelChartData(
+            var data = new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3", "Q4" },
                 new[] {
-                    new ExcelChartSeries("Sales", new[] { 10d, 20d, 25d, 30d }, OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary),
-                    new ExcelChartSeries("Trend", new[] { 12d, 18d, 28d, 35d }, OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+                    new OfficeSeries("Sales", new[] { 10d, 20d, 25d, 30d }).WithRenderKind(OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary),
+                    new OfficeSeries("Trend", new[] { 12d, 18d, 28d, 35d }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
                 });
 
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = "Sales vs Trend" });

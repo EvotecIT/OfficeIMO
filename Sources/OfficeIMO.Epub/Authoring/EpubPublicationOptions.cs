@@ -25,10 +25,9 @@ public sealed class EpubPublicationLoadOptions {
 
 /// <summary>Bounds serialized output and controls explicit signature invalidation.</summary>
 /// <remarks>
-/// The omissions an EPUB write reports are the caller's own edits (removed entries, a replaced cover image, an invalidated
-/// signature removed under <see cref="RemoveInvalidatedSignatures"/>) and the report comes back with the output, so
-/// <see cref="OfficeOutputOptions.LossPolicy"/> keeps the <see cref="OfficeLossPolicy.Report"/> default;
-/// <see cref="OfficeLossPolicy.Fail"/> throws when the report records any omission.
+/// The report lists the caller's own edits (removed entries, a replaced cover image, an invalidated signature removed under
+/// <see cref="RemoveInvalidatedSignatures"/>) as information. <see cref="OfficeOutputOptions.LossPolicy"/> keeps the
+/// <see cref="OfficeLossPolicy.Report"/> default; <see cref="OfficeLossPolicy.Fail"/> throws when content is left out without being asked for.
 /// <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves. <see cref="OfficeOutputOptions.MaxOutputBytes"/> bounds the
 /// compressed package and defaults to 128 MiB here. EPUB packages are not culture-formatted and saves report no progress, so
 /// <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
@@ -36,7 +35,7 @@ public sealed class EpubPublicationLoadOptions {
 [PowerForge.Fluent.Fluent]
 public sealed class EpubSaveOptions : OfficeOutputOptions {
     /// <summary>Default compressed output limit for EPUB packages.</summary>
-    public const long DefaultEpubMaxOutputBytes = 128L * 1024 * 1024;
+    public static long DefaultEpubMaxOutputBytes => 128L * 1024 * 1024;
 
     /// <summary>Creates options with the EPUB output bounds.</summary>
     public EpubSaveOptions() {
@@ -107,9 +106,10 @@ public sealed class EpubSaveOptions : OfficeOutputOptions {
 
 /// <summary>Preservation and omission evidence for one writer operation; this is not a conformance certificate.</summary>
 public sealed class EpubWriteReport : OfficeConversionReport {
-    internal EpubWriteReport(bool usedOriginal, IEnumerable<string> preserved, IEnumerable<string> regenerated, IEnumerable<string> removed,
+    internal EpubWriteReport(bool usedOriginal, IReadOnlyCollection<string> preserved, IReadOnlyCollection<string> regenerated, IEnumerable<string> removed,
         IEnumerable<OfficeDiagnostic> diagnostics, IReadOnlyDictionary<string, string>? renamed = null, IReadOnlyDictionary<string, string>? merged = null,
-        EpubReaderProfile readerProfile = EpubReaderProfile.Standard, EpubPreflightReport? readerPreflight = null) {
+        EpubReaderProfile readerProfile = EpubReaderProfile.Standard, EpubPreflightReport? readerPreflight = null)
+        : base("EPUB", "EPUB", preserved.Count + regenerated.Count, TimeSpan.Zero) {
         ReaderProfile = readerProfile;
         ReaderPreflight = readerPreflight;
         UsedOriginalPackage = usedOriginal;

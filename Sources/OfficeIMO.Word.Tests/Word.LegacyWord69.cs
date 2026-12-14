@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
             using WordDocument imported = WordDocument.Load(input);
             Assert.Contains(imported.LegacyDocUnsupportedFeatures, feature => feature.Code == "doc-word69-running-stories");
             using var output = new MemoryStream();
-            Assert.Throws<NotSupportedException>(() => imported.Save(output));
+            Assert.Throws<OfficeConversionException>(() => imported.Save(output));
             Assert.Equal(0, output.Length);
         }
 
@@ -72,7 +72,8 @@ namespace OfficeIMO.Tests {
         [InlineData(0x0100, "doc-encrypted")]
         public void LegacyWord69_UnsupportedTextProfile_FailsBeforeProjection(int flags, string code) {
             using var input = new MemoryStream(CreateWord69Fixture(104, flags: (ushort)flags));
-            var error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(input));
+            var error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(input));
+            Assert.Equal(OfficeLimitOwners.Word, error.Owner);
             Assert.Contains(code, error.Message);
         }
 
@@ -103,7 +104,7 @@ namespace OfficeIMO.Tests {
             using WordDocument imported = WordDocument.Load(input);
             Assert.Contains(imported.LegacyDocUnsupportedFeatures, item => item.Code == "doc-word69-text-codepage-unsupported");
             using var output = new MemoryStream();
-            Assert.Throws<NotSupportedException>(() => imported.Save(output));
+            Assert.Throws<OfficeConversionException>(() => imported.Save(output));
             Assert.Equal(0, output.Length);
         }
 
@@ -131,7 +132,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(900, imported.Settings.DefaultTabStop);
 
             using var protectedSource = new MemoryStream(CreateWord69Fixture(104, tabStop: 900, editProtection: true));
-            var error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(protectedSource));
+            var error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(protectedSource));
+            Assert.Equal(OfficeLimitOwners.Word, error.Owner);
             Assert.Contains("edit protection", error.Message);
         }
         [Theory]

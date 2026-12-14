@@ -76,10 +76,11 @@ internal static class RouteConvertCommand {
             if (findings.Any(finding => finding.Code == OfficeDiagnosticCodes.ConversionRequestInvalid)) return (int)OfficeImoToolExitCode.Usage;
             if (findings.Any(finding => finding.Code == OfficeDiagnosticCodes.ConversionOutputFailed)) return (int)OfficeImoToolExitCode.OutputFailed;
             return (int)OfficeImoToolExitCode.OperationFailed;
-        } catch (InvalidDataException exception) {
+        } catch (Exception exception) when (exception is InvalidDataException || OfficeIMO.Core.Internal.OfficeInputFailure.Is(exception)
+            || exception is OfficeLimitExceededException && !OfficeIMO.Core.Internal.OfficeContentLimit.Is(exception)) {
             await standardError.WriteLineAsync(exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.UnsupportedInput;
-        } catch (IOException exception) {
+        } catch (IOException exception) when (!OfficeIMO.Core.Internal.OfficeContentLimit.Is(exception)) {
             await standardError.WriteLineAsync("I/O failed: " + exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.UnsupportedInput;
         } catch (UnauthorizedAccessException exception) {
@@ -98,18 +99,19 @@ internal static class RouteConvertCommand {
         var openSettings = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = arguments.MaxCharactersInPart };
         return new OfficeConversionOptions {
             RouteId = arguments.RouteId,
-            EpubReaderProfile = arguments.EpubProfile ?? EpubReaderProfile.Standard,
-            EpubGrayscale = arguments.EpubGrayscale,
+            EpubSave = arguments.EpubProfile.HasValue || arguments.EpubGrayscale
+                ? new EpubSaveOptions { ReaderProfile = arguments.EpubProfile ?? EpubReaderProfile.Standard, GrayscaleImages = arguments.EpubGrayscale } : null,
             OutputProfile = arguments.TextOnly ? OfficeConversionProfile.TextOnly : OfficeConversionProfile.Faithful,
             FileConflict = arguments.Force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
-            FailOnLoss = arguments.FailOnLoss,
-            MaximumInputBytes = arguments.MaxInputBytes,
-            MaximumOutputBytes = arguments.MaxOutputBytes,
-            MaximumXmlCharactersInPart = arguments.MaxCharactersInPart,
+            LossPolicy = arguments.FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report,
+            MaxInputBytes = arguments.MaxInputBytes,
+            MaxOutputBytes = arguments.MaxOutputBytes,
+            MaxXmlCharactersInPart = arguments.MaxCharactersInPart,
             WordLoad = new WordLoadOptions {
                 AccessMode = DocumentAccessMode.ReadOnly, MaxInputBytes = arguments.MaxInputBytes,
                 PackageSecurity = packageSecurity, PackageOptions = openSettings,
-                FailOnLoss = Path.GetExtension(arguments.InputPath!).Equals(".doc", StringComparison.OrdinalIgnoreCase) && !arguments.AllowLegacyLoss
+                LossPolicy = Path.GetExtension(arguments.InputPath!).Equals(".doc", StringComparison.OrdinalIgnoreCase) && !arguments.AllowLegacyLoss
+                    ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
             },
             ExcelLoad = new ExcelLoadOptions {
                 AccessMode = DocumentAccessMode.ReadOnly, MaxInputBytes = arguments.MaxInputBytes,

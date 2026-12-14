@@ -76,11 +76,11 @@
           ],
           "summary": "Extract verified files into an absent or empty directory.",
           "usage": [
-            "officeimo archive extract <path> --output <directory> [--volume <path>]... [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--entry <path>]..."
+            "officeimo archive extract <path> --output-directory <directory> [--volume <path>]... [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--entry <path>]..."
           ],
           "options": [
             {
-              "name": "--output",
+              "name": "--output-directory",
               "value": "<directory>"
             },
             {
@@ -2929,11 +2929,11 @@
           ],
           "summary": "Extract every supported document under a folder into an output folder.",
           "usage": [
-            "officeimo reader folder <path> --output <directory> [--format markdown|json] [--assets <directory>] [--concurrency <1-64>] [--max-files <count>] [--max-total-bytes <bytes>] [--max-input-bytes <bytes>] [--no-recursive] [--continue-on-error] [--force]"
+            "officeimo reader folder <path> --output-directory <directory> [--format markdown|json] [--assets <directory>] [--concurrency <1-64>] [--max-files <count>] [--max-total-bytes <bytes>] [--max-input-bytes <bytes>] [--no-recursive] [--continue-on-error] [--force]"
           ],
           "options": [
             {
-              "name": "--output",
+              "name": "--output-directory",
               "value": "<directory>"
             },
             {
@@ -3556,7 +3556,7 @@
           ],
           "summary": "Report column names and inferred types for a worksheet, CSV or data file.",
           "usage": [
-            "officeimo tabular schema <workbook|csv|data> [--sheet <name>|--sheet-index <index>] [--delimiter <character|\\t>] [--no-header]"
+            "officeimo tabular schema <workbook|csv|data> [--sheet <name>|--sheet-index <number>] [--delimiter <character|\\t>] [--no-header]"
           ],
           "options": [
             {
@@ -3565,7 +3565,7 @@
             },
             {
               "name": "--sheet-index",
-              "value": "<index>"
+              "value": "<number>"
             },
             {
               "name": "--delimiter",
@@ -3584,7 +3584,7 @@
           ],
           "summary": "Convert between workbook, CSV, TSV and data formats.",
           "usage": [
-            "officeimo tabular convert <input> <output> [--sheet <name>|--sheet-index <index>] [--delimiter <character|\\t>] [--output-delimiter <character|\\t>] [--no-header] [--force]"
+            "officeimo tabular convert <input> <output> [--sheet <name>|--sheet-index <number>] [--delimiter <character|\\t>] [--output-delimiter <character|\\t>] [--no-header] [--force]"
           ],
           "options": [
             {
@@ -3593,7 +3593,7 @@
             },
             {
               "name": "--sheet-index",
-              "value": "<index>"
+              "value": "<number>"
             },
             {
               "name": "--delimiter",
@@ -3622,8 +3622,8 @@
         },
         {
           "name": "--sheet-index",
-          "value": "<index>",
-          "description": "Worksheet to read by position."
+          "value": "<number>",
+          "description": "Worksheet to read by position, starting at 1."
         },
         {
           "name": "--delimiter",
@@ -3807,7 +3807,7 @@
           ],
           "summary": "Extract one attachment column to a new directory.",
           "usage": [
-            "officeimo access export-attachments <input> --table <name> --column <name> --output <directory> [--max-rows <count>] [--max-attachment-bytes <bytes>] [--max-input-bytes <bytes>]"
+            "officeimo access export-attachments <input> --table <name> --column <name> --output-directory <directory> [--max-rows <count>] [--max-attachment-bytes <bytes>] [--max-input-bytes <bytes>]"
           ],
           "options": [
             {
@@ -3819,7 +3819,7 @@
               "value": "<name>"
             },
             {
-              "name": "--output",
+              "name": "--output-directory",
               "value": "<directory>"
             },
             {
@@ -3906,6 +3906,11 @@
           "name": "--max-input-bytes",
           "value": "<bytes>",
           "description": "Limit bytes per input database."
+        },
+        {
+          "name": "--output-directory",
+          "value": "<directory>",
+          "description": "Create the attachment directory."
         }
       ],
       "inputFormats": [
@@ -3940,11 +3945,11 @@
           ],
           "summary": "Write attachments, and optionally pictures and recordings, to a folder and list each one.",
           "usage": [
-            "officeimo onenote extract-files <input> --output <folder> [--include <kind>[,<kind>...]] [--max-file-bytes <bytes>] [--format json|text]"
+            "officeimo onenote extract-files <input> --output-directory <folder> [--include <kind>[,<kind>...]] [--max-file-bytes <bytes>] [--format json|text]"
           ],
           "options": [
             {
-              "name": "--output",
+              "name": "--output-directory",
               "value": "<folder>"
             },
             {
@@ -3965,7 +3970,7 @@
       "keyOptions": [
         {
           "name": "--output",
-          "value": "<folder>",
+          "value": null,
           "description": "Folder for the extracted files; existing files with the same name are kept."
         },
         {
@@ -4207,11 +4212,11 @@
           ],
           "summary": "Render PDF pages to PNG, JPEG, WebP, TIFF or SVG images.",
           "usage": [
-            "officeimo workflow export-pages <input.pdf> --output <folder> [--pages <selection>] [--image-format png|jpeg|webp|tiff|svg] [--dpi <36-600>] [--max-dimension <pixels>] [--force] [--format json|text]"
+            "officeimo workflow export-pages <input.pdf> --output-directory <folder> [--pages <selection>] [--image-format png|jpeg|webp|tiff|svg] [--dpi <36-600>] [--max-dimension <pixels>] [--force] [--format json|text]"
           ],
           "options": [
             {
-              "name": "--output",
+              "name": "--output-directory",
               "value": "<folder>"
             },
             {
@@ -4351,11 +4356,11 @@
           ],
           "summary": "Convert many files with per-file results, retries and optional checkpoints.",
           "usage": [
-            "officeimo workflow batch [<source>...] --output <folder> [--input-directory <folder>] [--target pdf|docx|xlsx|pptx|html|json|jsonl|yaml|toml|xml|csv|tsv] [--checkpoint <folder>] [--route <id>] [--source-extension <extension>] [--no-recursive] [--concurrency 1..32] [--conflict fail|rename|replace] [--retry-failed] [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss] [--pages <selection>] [--profile faithful|lightweight|printready|textonly] [--maximum-files <count>] [--maximum-input-bytes <bytes>] [--maximum-output-bytes <bytes>] [--maximum-xml-characters-in-part <characters>] [--diagram-layers screen|print] [--diagram-max-pages <count>] [--require-no-loss] [--source-password-env <name>] [--pdf-password-env <name>] [--allow-empty] [--verbose] [--format json|ndjson] [--save-job <new-job.json>]"
+            "officeimo workflow batch [<source>...] --output-directory <folder> [--input-directory <folder>] [--target pdf|docx|xlsx|pptx|html|json|jsonl|yaml|toml|xml|csv|tsv] [--checkpoint <folder>] [--route <id>] [--source-extension <extension>] [--no-recursive] [--concurrency 1..32] [--conflict fail|rename|replace] [--retry-failed] [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss] [--pages <selection>] [--profile faithful|lightweight|printready|textonly] [--maximum-files <count>] [--maximum-input-bytes <bytes>] [--maximum-output-bytes <bytes>] [--maximum-xml-characters-in-part <characters>] [--diagram-layers screen|print] [--diagram-max-pages <count>] [--require-no-loss] [--source-password-env <name>] [--pdf-password-env <name>] [--allow-empty] [--verbose] [--format json|ndjson] [--save-job <new-job.json>]"
           ],
           "options": [
             {
-              "name": "--output",
+              "name": "--output-directory",
               "value": "<folder>"
             },
             {
@@ -5015,11 +5020,11 @@
           ],
           "summary": "Export embedded images, fonts, ICC profiles, page SVGs and asset reports to a new folder.",
           "usage": [
-            "officeimo pdf extract-assets <input.pdf> [<input.pdf> ...] --output <new-folder> [--preserve-image-format] [--password-env <name>] [--maximum-pages <count>] [--maximum-input-bytes <bytes>] [--maximum-output-bytes <bytes>]"
+            "officeimo pdf extract-assets <input.pdf> [<input.pdf> ...] --output-directory <new-folder> [--preserve-image-format] [--password-env <name>] [--maximum-pages <count>] [--maximum-input-bytes <bytes>] [--maximum-output-bytes <bytes>]"
           ],
           "options": [
             {
-              "name": "--output",
+              "name": "--output-directory",
               "value": "<new-folder>"
             },
             {
@@ -5075,11 +5080,11 @@
           ],
           "summary": "Split a PDF into parts of a fixed page count.",
           "usage": [
-            "officeimo pdf split <input.pdf> --output <new-folder> [--pages-per-document <count>] [--force]"
+            "officeimo pdf split <input.pdf> --output-directory <new-folder> [--pages-per-document <count>] [--force]"
           ],
           "options": [
             {
-              "name": "--output",
+              "name": "--output-directory",
               "value": "<new-folder>"
             },
             {
@@ -6590,7 +6595,7 @@
           ],
           "summary": "Convert a document to Markdown, JSON or an Office or PDF file.",
           "usage": [
-            "officeimo agent convert <path> --output <file> [--format markdown|json|docx|xlsx|pptx|pdf|xml|mpp|eml|msg] [--force]"
+            "officeimo agent convert <path> --output <file> [--format <markdown|json|reader-json|extension>] [--force]"
           ],
           "options": [
             {
@@ -6599,7 +6604,7 @@
             },
             {
               "name": "--format",
-              "value": "markdown|json|docx|xlsx|pptx|pdf|xml|mpp|eml|msg"
+              "value": "<markdown|json|reader-json|extension>"
             },
             {
               "name": "--force",

@@ -11,17 +11,17 @@ Tests whether YAML files or text load, without changing them.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Test-OfficeYaml [-Path] <string[]> [-Options <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-JsonSchemaPath <string>] [-Detailed] [<CommonParameters>]
+Test-OfficeYaml [-Path] <string[]> [-LoadOptions <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-JsonSchemaPath <string>] [-Detailed] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Test-OfficeYaml -LiteralPath <string[]> [-Options <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-JsonSchemaPath <string>] [-Detailed] [<CommonParameters>]
+Test-OfficeYaml -LiteralPath <string[]> [-LoadOptions <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-JsonSchemaPath <string>] [-Detailed] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Test-OfficeYaml -Text <string> [-Options <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-JsonSchemaPath <string>] [-Detailed] [<CommonParameters>]
+Test-OfficeYaml -Text <string> [-LoadOptions <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-JsonSchemaPath <string>] [-Detailed] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -104,7 +104,7 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -Options
+### -LoadOptions
 Native load options or a hashtable of their properties.
 
 ```yaml

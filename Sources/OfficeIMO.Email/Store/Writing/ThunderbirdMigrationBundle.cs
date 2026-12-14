@@ -311,7 +311,7 @@ internal sealed class ThunderbirdMigrationBundle {
             _cancellationToken = cancellationToken;
             _raw = File.OpenRead(path);
             if (verifyMessages) {
-                var reader = new EmailMailboxReader(new EmailMailboxReaderOptions(Math.Max(1L, _raw.Length),
+                var reader = new EmailMailboxReader(new EmailMailboxLoadOptions(Math.Max(1L, _raw.Length),
                     variant: MboxVariant.Mboxrd, maxMessageCount: int.MaxValue));
                 _messages = reader.ReadEntries(path, cancellationToken).GetEnumerator();
             }

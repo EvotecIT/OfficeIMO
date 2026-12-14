@@ -43,10 +43,10 @@ public sealed class HtmlBlockFloatTests {
         string pair = "<div style='float:left;width:100%;height:1px;background:red'></div><div></div>";
         var options = new HtmlRenderOptions { MaxLayoutOperations = 20_000 };
 
-        var error = Assert.Throws<HtmlDomLimitException>(() =>
+        var error = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render(string.Concat(Enumerable.Repeat(pair, 120)), options));
 
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitName);
         Assert.Contains("inline float placement scans", error.Message);
     }
 

@@ -61,7 +61,7 @@ internal sealed partial class Rar29Decoder {
         return (tables, nextHasTable);
     }
 
-    private static ArchiveCorruptionException Invalid(string message) => new(message);
+    private static OfficeInvalidFileException Invalid(string message) => ArchiveCorruption.Create(message);
 
     internal sealed class UnsupportedProfileException : NotSupportedException {
         internal UnsupportedProfileException(string message) : base(message) { }

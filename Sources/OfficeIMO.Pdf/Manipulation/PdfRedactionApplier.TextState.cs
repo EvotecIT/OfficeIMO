@@ -21,7 +21,7 @@ internal static partial class PdfRedactionApplier {
                     case "q":
                         // The stack carries over between content segments, so bound it here as well as per stream.
                         if (stack.Count >= limits.MaxGraphicsStateDepth) {
-                            throw PdfReadLimitException.Create(PdfReadLimitKind.GraphicsStateDepth, limits.MaxGraphicsStateDepth, stack.Count + 1L);
+                            throw PdfReadLimit.Exceeded(PdfReadLimitKind.GraphicsStateDepth, limits.MaxGraphicsStateDepth, stack.Count + 1L);
                         }
                         stack.Push(new TextScrubStateSnapshot(current, textState));
                         break;

@@ -238,12 +238,11 @@ public sealed class PublicApiNamingContracts {
     [Fact]
     public void RouteBackedConversionResultsUseTheSharedValueReportAndLossContract() {
         Type[] resultTypes = {
-            typeof(PdfDocumentConversionResult),
+            typeof(OfficeConversionResult<OfficeIMO.Pdf.PdfDocument>),
             typeof(OfficeIMO.Rtf.RtfConversionResult<OfficeIMO.Rtf.RtfDocument>),
             typeof(OfficeIMO.OpenDocument.OdfConversionResult<OfficeIMO.OpenDocument.OdtDocument>),
             typeof(HtmlTextConversionResult),
-            typeof(OfficeIMO.Markup.OfficeMarkupConversionResult<WordDocument>),
-            typeof(OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConversionResult)
+            typeof(OfficeIMO.Markup.OfficeMarkupConversionResult<WordDocument>)
         };
 
         Assert.All(resultTypes, static resultType => {
@@ -284,9 +283,6 @@ public sealed class PublicApiNamingContracts {
         Type[] sharedTypes = {
             typeof(OfficeConversionLossPolicy),
             typeof(OfficeFileConflictPolicy),
-            typeof(OfficeConversionDiagnosticCategory),
-            typeof(OfficeConversionDiagnosticSeverity),
-            typeof(OfficeConversionFailureReason),
             typeof(OfficeConversionLossKind),
             typeof(OfficeFeatureSupportLevel),
             typeof(OfficeOpenXmlCompatibilityLevel),

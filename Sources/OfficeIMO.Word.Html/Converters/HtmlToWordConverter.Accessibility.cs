@@ -27,7 +27,7 @@ namespace OfficeIMO.Word.Html {
         }
 
         private void ReportAccessibilityDiagnostics(IElement element) {
-            if (!_options.EnableAccessibilityDiagnostics) {
+            if (!_options.IncludeAccessibilityDiagnostics) {
                 return;
             }
 

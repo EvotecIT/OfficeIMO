@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Markdown;
@@ -109,8 +110,8 @@ public sealed class ReaderDocumentReaderTests {
             typeof(ExcelDocument)
                 .GetField("_legacyXlsPreservedFeatures", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
                 .SetValue(document, new[] {
-                    new LegacyXlsPreservedFeatureRecord(
-                        LegacyXlsUnsupportedFeatureKind.Comment,
+                    new XlsPreservedFeatureRecord(
+                        XlsUnsupportedFeatureKind.Comment,
                         "XLS-BIFF-FEATURE-COMMENT-UNSUPPORTED",
                         "Comment metadata was not projected.",
                         "Data",
@@ -332,12 +333,12 @@ public sealed class ReaderDocumentReaderTests {
                 OpenPassword = "reader-wrong-pass"
             };
 
-            CryptographicException pathException = Assert.Throws<
-                CryptographicException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All
+            OfficePasswordException pathException = Assert.Throws<
+                OfficePasswordException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All
                 .Enumerate(path, options).ToArray());
             using var stream = File.OpenRead(path);
-            CryptographicException streamException = Assert.Throws<
-                CryptographicException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All
+            OfficePasswordException streamException = Assert.Throws<
+                OfficePasswordException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All
                 .Enumerate(stream, "encrypted.pptx", options).ToArray());
 
             Assert.Contains("password is incorrect", pathException.Message,
@@ -389,9 +390,11 @@ public sealed class ReaderDocumentReaderTests {
                 StringComparer.Ordinal),
             string.Join(" | ", detection.Evidence));
         stream.Position = 0;
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(
             () => OfficeIMO.Reader.Tests.ReaderTestReaders.All.Enumerate(stream,
                 "encrypted.pptx", options).ToArray());
+
+        Assert.Equal(OfficeLimitOwners.PowerPoint, exception.Owner);
 
         Assert.Contains("Compound stream bytes exceed", exception.Message,
             StringComparison.OrdinalIgnoreCase);

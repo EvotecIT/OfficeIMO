@@ -78,7 +78,7 @@ internal static class RtfBenchmarkCorpus {
         RtfImage image = document.AddImage(RtfImageFormat.Png, png);
         image.SourceWidth = 1;
         image.SourceHeight = 1;
-        image.DesiredWidthTwips = 240;
-        image.DesiredHeightTwips = 240;
+        image.DesiredWidth = OfficeLength.Points(12);
+        image.DesiredHeight = OfficeLength.Points(12);
     }
 }

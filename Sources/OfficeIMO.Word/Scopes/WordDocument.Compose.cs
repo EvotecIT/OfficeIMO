@@ -4,7 +4,7 @@ public partial class WordDocument {
     /// <summary>
     /// Creates a document associated with <paramref name="filePath"/> and composes its content with the scoped DSL.
     /// </summary>
-    /// <param name="filePath">Destination associated with the document, written on <see cref="Save()"/>.</param>
+    /// <param name="filePath">Destination associated with the document, written on <see cref="Save(WordSaveOptions?, CancellationToken)"/>.</param>
     /// <param name="compose">Builds the content through the document's scope: sections, headers, paragraphs, tables and lists.</param>
     /// <param name="options">Creation and persistence options.</param>
     /// <returns>The composed document. Saving it stays a separate call, as with every other way of building a document.</returns>

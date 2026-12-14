@@ -19,7 +19,7 @@ public class RtfHtmlLineSpacingRegressionTests {
         RtfParagraph paragraph = Assert.Single(document.Paragraphs);
         Assert.Null(paragraph.LineSpacingTwips);
 
-        string html = document.ToHtml();
+        string html = document.ToHtml(RtfHtmlTestOptions.CreateFragment());
 
         Assert.Contains("Natural", html, StringComparison.Ordinal);
         Assert.Contains("<br>", html, StringComparison.Ordinal);
@@ -38,7 +38,7 @@ public class RtfHtmlLineSpacingRegressionTests {
         source.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Cell text");
         RtfDocument document = RtfDocument.Parse(source.ToRtf().Value).Document;
 
-        string html = document.ToHtml();
+        string html = document.ToHtml(RtfHtmlTestOptions.CreateFragment());
 
         Assert.Contains("<li", html, StringComparison.Ordinal);
         Assert.Contains("List item", html, StringComparison.Ordinal);
@@ -70,8 +70,7 @@ public class RtfHtmlLineSpacingRegressionTests {
     public void AuthoredRtf_ToHtml_InheritsStyleLineSpacing_WithoutAddingDirectFormatting() {
         RtfDocument document = RtfDocument.Create();
         RtfStyle style = document.AddStyle(7, "Spaced");
-        style.LineSpacingTwips = 360;
-        style.LineSpacingMultiple = true;
+        style.LineSpacing = RtfLineSpacing.Multiple(1.5);
         RtfParagraph paragraph = document.AddParagraph("Styled text").Style(style.Id);
 
         string html = document.ToHtml();

@@ -138,7 +138,7 @@ public partial class HtmlOfficeAdapters {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NativeTableShellStylingRequiresAnExplicitProfile(bool powerPoint) {
+    public void NativeTablesAreStyledUnlessDefaultStylesAreLeftOut(bool powerPoint) {
         string plain;
         string styled;
         if (powerPoint) {
@@ -147,15 +147,15 @@ public partial class HtmlOfficeAdapters {
                 OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(200), OfficeLength.Points(80));
             table.Rows[0].Cells[0].Text = "Qty";
             table.Rows[1].Cells[0].Text = "12";
-            plain = document.ToHtml();
-            styled = document.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile());
+            plain = document.ToHtml(new PowerPointHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
+            styled = document.ToHtml();
         } else {
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value("Qty");
             sheet.Cell(2, 1).Value(12);
-            plain = document.ToHtml();
-            styled = document.ToHtml(ExcelHtmlExportOptions.CreateSemanticTablesProfile());
+            plain = document.ToHtml(new ExcelHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
+            styled = document.ToHtml();
         }
 
         var parser = new HtmlParser();

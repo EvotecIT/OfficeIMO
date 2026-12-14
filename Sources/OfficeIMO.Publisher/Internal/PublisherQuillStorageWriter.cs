@@ -64,7 +64,7 @@ internal static class PublisherQuillStorageWriter {
 
         bool KnownPages(PublisherQuillChunk[] pages) => pages.All(page => data.U32(layout.DescriptorOffsets[page] + 8) == 1
             && data.Tag(layout.DescriptorOffsets[page] + 12) == page.Tag);
-        void CheckSize(long bytes) { if (bytes > maximumBytes || bytes > int.MaxValue) throw new InvalidDataException("Publisher native output byte limit exceeded."); }
+        void CheckSize(long bytes) { if (bytes > maximumBytes || bytes > int.MaxValue) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Publisher native output byte limit exceeded.", maximumBytes); }
         int Append(int bytes, bool align) {
             long start = align ? checked((cursor + 511) / 512 * 512) : cursor;
             cursor = checked(start + bytes); CheckSize(cursor); return (int)start;

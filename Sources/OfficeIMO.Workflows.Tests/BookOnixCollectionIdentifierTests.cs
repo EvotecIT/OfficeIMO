@@ -67,7 +67,7 @@ public sealed class BookOnixCollectionIdentifierTests {
         Assert.Throws<ArgumentException>(() => project.ExportOnix(Options(identifier, identifier with { Level = BookOnixCollectionLevel.Collection }), BookOnixTests.TestSchema()));
     }
 
-    private static BookOnixExportOptions Options(params BookOnixCollectionIdentifier[] identifiers) => BookOnixTests.Options() with {
+    private static BookOnixProductMetadata Options(params BookOnixCollectionIdentifier[] identifiers) => BookOnixTests.Options() with {
         Collections = [new() { Type = BookOnixCollectionType.Publisher, Title = "Series", Identifiers = identifiers }]
     };
 }

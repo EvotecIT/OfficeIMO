@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Reporting.Crystal;
 
@@ -9,7 +10,7 @@ internal static class CrystalDefinitionPayload {
     internal const int BlockLength = 16;
     internal const string FormatKeyRequiredCode = "CRYSTAL_FORMAT_KEY_REQUIRED";
 
-    internal static byte[] Read(Stream source, OfficeLegacyImportLimits limits, byte[]? formatKey,
+    internal static byte[] Read(Stream source, LegacyImportLimits limits, byte[]? formatKey,
         CancellationToken cancellationToken, ref int inspectedRecords, ushort schema = 0x0700, int? remainingBytes = null,
         string location = "Contents") {
         cancellationToken.ThrowIfCancellationRequested();
@@ -54,7 +55,7 @@ internal static class CrystalDefinitionPayload {
         while (offset < logical.Length) {
             cancellationToken.ThrowIfCancellationRequested();
             if (records == maximumRecords) {
-                throw new OfficeInspectionResourceLimitException("crystal-report-definition", nameof(OfficeLegacyImportLimits.MaxRecords), maximumRecords);
+                throw OfficeInspectionLimit.Exceeded("crystal-report-definition", nameof(LegacyImportLimits.MaxRecords), maximumRecords);
             }
             if (!CrystalRecordFrame.TryRead(logical, offset, logical.Length - offset, 0, out var frame)) {
                 throw new InvalidDataException("The Crystal definition contains a truncated or malformed record.");

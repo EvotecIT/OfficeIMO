@@ -1,6 +1,6 @@
 using System.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb;
 
@@ -16,7 +16,7 @@ public partial class ExcelDocument {
     /// <see cref="ValidateDocument"/>, which parses every worksheet and reports structural errors
     /// such as an empty cell style attribute.
     /// </remarks>
-    public static ExcelDocument Load(string path, ExcelLoadOptions? options, out OfficeConversionReport report) {
+    internal static ExcelDocument Load(string path, ExcelLoadOptions? options, out OfficeConversionReport report) {
         var timer = Stopwatch.StartNew();
         ExcelDocument value = Load(path, options);
         report = value.CreateLoadReport(path, timer.Elapsed);
@@ -29,7 +29,7 @@ public partial class ExcelDocument {
     /// <see cref="ValidateDocument"/>, which parses every worksheet and reports structural errors
     /// such as an empty cell style attribute.
     /// </remarks>
-    public static ExcelDocument Load(Stream stream, ExcelLoadOptions? options, out OfficeConversionReport report) {
+    internal static ExcelDocument Load(Stream stream, ExcelLoadOptions? options, out OfficeConversionReport report) {
         var timer = Stopwatch.StartNew();
         ExcelDocument value = Load(stream, options);
         report = value.CreateLoadReport("Excel stream", timer.Elapsed);
@@ -88,8 +88,8 @@ public partial class ExcelDocument {
         var findings = new LegacyXlsLoadResult(this, workbook).Diagnostics;
         _sourceLoadDiagnostics = findings.Select(d => new OfficeDiagnostic(d.Code,
             workbook.Diagnostics.FirstOrDefault(item => item.Code == d.Code)?.Severity switch {
-                LegacyXlsDiagnosticSeverity.Info => OfficeDiagnosticSeverity.Information,
-                LegacyXlsDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                XlsDiagnosticSeverity.Info => OfficeDiagnosticSeverity.Information,
+                XlsDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
                 _ => OfficeDiagnosticSeverity.Warning
             }, d.Message, d.Location, d.Format, d.LossKind)).ToArray();
     }
@@ -102,7 +102,7 @@ public partial class ExcelDocument {
             }, d.Message, d.PartName, "Excel",
             d.Severity == XlsbImportDiagnosticSeverity.Information ? OfficeConversionLossKind.None :
                 d.Severity == XlsbImportDiagnosticSeverity.Error ? OfficeConversionLossKind.Failure : OfficeConversionLossKind.Approximation)).ToList();
-        foreach (var record in workbook.PreservedRecords)
+        foreach (var record in workbook.PreservedRecords.Where(static record => record.CarriesContent))
             findings.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.XlsbUnprojectedRecord, OfficeDiagnosticSeverity.Warning,
                 "A preserved binary record is not projected into the editable workbook: " + record.RecordType,
                 format: "Excel", lossKind: OfficeConversionLossKind.Omission));

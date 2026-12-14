@@ -289,7 +289,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                         new List<PdfUnderstandingTableCandidate>();
                     additions.Add(occurrence == 0 ? candidate : candidate.CopyForOccurrence(workBudget.Consume, workBudget.ThrowIfCancellationRequested));
                     if (additions.Count > maximumArtifactsPerPage) {
-                        throw PdfReadLimitException.Create(
+                        throw PdfReadLimit.Exceeded(
                             PdfReadLimitKind.UnderstandingArtifacts,
                             maximumArtifactsPerPage,
                             additions.Count);
@@ -333,7 +333,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     workBudget.Consume,
                     workBudget.ThrowIfCancellationRequested);
             if (reconciled.Count > maximumArtifactsPerPage) {
-                throw PdfReadLimitException.Create(
+                throw PdfReadLimit.Exceeded(
                     PdfReadLimitKind.UnderstandingArtifacts,
                     maximumArtifactsPerPage,
                     reconciled.Count);

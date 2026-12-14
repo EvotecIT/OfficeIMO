@@ -114,16 +114,16 @@ public sealed class ProjectNativeTests {
     [Fact]
     public void NativeInputAndOutputBudgetsAndCancellationAreEnforced() {
         var path = Fixture("delivery.mpp");
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxInputBytes = 128 }));
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTasks = 2 }));
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxEntities = 4 }));
+        Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxInputBytes = 128 })).LimitName);
+        Assert.Equal(nameof(ProjectLoadOptions.MaxTasks), Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTasks = 2 })).LimitName);
+        Assert.Equal(nameof(ProjectLoadOptions.MaxEntities), Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxEntities = 4 })).LimitName);
         Assert.Throws<OperationCanceledException>(() => ProjectDocument.Load(path, cancellationToken: new CancellationToken(true)));
         using var document = ProjectDocument.Load(path, new ProjectLoadOptions { MaxDiagnostics = 1 });
         Assert.True(document.ReadDiagnostics.Count <= 2);
         Assert.Contains(document.ReadDiagnostics, d => d.Code == "PROJECT_DIAGNOSTICS_TRUNCATED");
         using var destination = new MemoryStream();
-        Assert.Throws<InvalidDataException>(() => document.Save(destination, new ProjectSaveOptions { MaxOutputBytes = 128 }));
-        Assert.Throws<InvalidDataException>(() => document.Clone(new ProjectSaveOptions { MaxOutputBytes = 128 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(destination, new ProjectSaveOptions { MaxOutputBytes = 128 })).LimitName);
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Clone(new ProjectSaveOptions { MaxOutputBytes = 128 })).LimitName);
         Assert.Equal(0, destination.Length);
     }
     [Theory]
@@ -238,7 +238,7 @@ public sealed class ProjectNativeTests {
     [InlineData("   114/Props", 12, int.MaxValue)]
     public void MalformedProducerTablesFailBeforeReturningAPartialDocument(string stream, int offset, int value) {
         var bytes = Rewrite(stream, data => Buffer.BlockCopy(BitConverter.GetBytes(value), 0, data, offset, 4));
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(new MemoryStream(bytes)));
+        Assert.Equal(OfficeLimitOwners.Project, Assert.Throws<OfficeInvalidFileException>(() => ProjectDocument.Load(new MemoryStream(bytes))).Owner);
     }
     [Fact]
     public void MetadataUsesUnsignedUtf8CodePagesAndUnpaddedDictionaryNames() {
@@ -366,7 +366,7 @@ public sealed class ProjectNativeTests {
         Assert.Equal("MPP14", info.Generation);
         Assert.False(info.IsTemplate);
         Assert.Contains(info.Streams, s => s.Presentation == ProjectPresentationKind.View && s.Length > 0);
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(stream, options));
+        Assert.Equal(nameof(ProjectLoadOptions.MaxTasks), Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(stream, options)).LimitName);
         using var complete = ProjectDocument.Load(stream);
         Assert.Equal(complete.NativeInfo!.ProducerVersion, info.ProducerVersion);
         Assert.Equal(new[] { (1, "Gantt &with Timeline"), (2, "&Gantt Chart"), (3, "Time&line") },
@@ -376,7 +376,7 @@ public sealed class ProjectNativeTests {
             info.PresentationRecords.Select(item => (item.Kind, item.Id, item.Name)));
         Assert.Equal(complete.NativeInfo.Streams.Select(s => (s.Path, s.Length)), info.Streams.Select(s => (s.Path, s.Length)));
         options.MaxInputBytes = stream.Length - 1;
-        Assert.Throws<InvalidDataException>(() => ProjectNativeInfo.Read(stream, options));
+        Assert.Equal(nameof(ProjectLoadOptions.MaxInputBytes), Assert.Throws<OfficeLimitExceededException>(() => ProjectNativeInfo.Read(stream, options)).LimitName);
         Assert.Throws<OperationCanceledException>(() => ProjectNativeInfo.Read(stream, cancellationToken: new CancellationToken(true)));
         Assert.True(stream.CanRead);
     }

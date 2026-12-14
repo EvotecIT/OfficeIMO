@@ -89,9 +89,9 @@ namespace OfficeIMO.Tests
         public void Test_ModernChart_ValidatesPlotAreaBeforeWritingBackingData() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
+            ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
                     new[] { "A" },
-                    new[] { new ExcelChartSeries("Value", new[] { 1d }) }));
+                    new[] { new OfficeSeries("Value", new[] { 1d }) }));
             ExcelChartDataRange range = chart.DataRange!;
             ExcelSheet backingSheet = document[range.SheetName];
             double originalValue = backingSheet
@@ -101,9 +101,9 @@ namespace OfficeIMO.Tests
                 .PartsOfKind(ExcelPartKind.ExtendedChart)).Root;
             Assert.Single(ElementsByLocalName(chartSpace, "plotArea")).Remove();
 
-            Assert.Throws<InvalidOperationException>(() => chart.UpdateData(new ExcelChartData(
+            Assert.Throws<InvalidOperationException>(() => chart.UpdateData(new OfficeChartData(
                 new[] { "A" },
-                new[] { new ExcelChartSeries("Value", new[] { 9d }) })));
+                new[] { new OfficeSeries("Value", new[] { 9d }) })));
 
             Assert.Equal(originalValue, backingSheet
                 .Cell(range.SeriesStartRow, range.SeriesStartColumn)

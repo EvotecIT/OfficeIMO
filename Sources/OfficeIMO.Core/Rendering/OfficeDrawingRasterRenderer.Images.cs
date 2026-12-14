@@ -222,7 +222,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             double scale = Math.Max(scaleX, scaleY);
             double vectorPixels = Math.Ceiling(vector.Width * scaleX) * Math.Ceiling(vector.Height * scaleY);
             if (vectorPixels > long.MaxValue) {
-                throw new OfficeImageExportLimitException(scale, long.MaxValue, maximumRasterPixels,
+                throw OfficeImageRasterLimit.Exceeded(scale, long.MaxValue, maximumRasterPixels,
                     OfficeRasterImageEncoder.GetMaximumDimension(OfficeImageExportFormat.Png));
             }
             transformedTextBudget.ChargeIntermediateSurfacePixels((long)vectorPixels, maximumRasterPixels);

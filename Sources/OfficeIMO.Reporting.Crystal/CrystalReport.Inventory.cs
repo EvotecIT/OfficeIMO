@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Reporting.Crystal;
 
@@ -17,7 +18,7 @@ public static partial class CrystalReport {
     }
 
     internal static ReportFormat CreateFormat(byte[]? formatKey, int defaultPrintMarginTwips = 200,
-        bool usePortablePrinterFonts = false, OfficeLegacyImportLimits? limits = null,
+        bool usePortablePrinterFonts = false, LegacyImportLimits? limits = null,
         (int Width, int Height)? defaultPaperTwips = null) {
         byte[]? key = formatKey is null ? null : (byte[])formatKey.Clone();
         return new ReportFormat("Crystal Reports", [".rpt"], (source, token) => {

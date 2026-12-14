@@ -47,7 +47,7 @@ namespace OfficeIMO.Access {
             }
             if (chunks.Count == 0) return;
             int size = checked(chunks.Values.Sum(x => x.Length));
-            if (size > MaxMetadataBytes) throw new InvalidDataException("Native Jet application storage exceeds MaxMetadataBytes.");
+            if (size > MaxMetadataBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", null, message: "Native Jet application storage exceeds MaxMetadataBytes.");
             byte[] bytes = new byte[size]; int offset = 0;
             foreach (byte[] chunk in chunks.Values) { chunk.CopyTo(bytes, offset); offset += chunk.Length; }
             OfficeCompoundReadOptions limits = new OfficeCompoundReadOptions(MaxCatalogObjects, MaxCatalogObjects, MaxValueBytes, MaxMetadataBytes);
@@ -66,7 +66,7 @@ namespace OfficeIMO.Access {
             streams.Add(path, new AccessStorageStream(path, bytes, nativeId));
         }
         private void AddApplicationDiagnostic(string code, string message) => _document.Diagnostics = Array.AsReadOnly(
-            _document.Diagnostics.Concat(new[] { new AccessDiagnostic(code, message) }).ToArray());
+            _document.Diagnostics.Concat(new[] { AccessDiagnostics.Create(code, message) }).ToArray());
         private sealed class StorageRecord {
             internal StorageRecord(int id, string name, int parentId, int type, byte[]? bytes) { Id = id; Name = name; ParentId = parentId; Type = type; Bytes = bytes; }
             internal int Id, ParentId, Type; internal string Name; internal byte[]? Bytes;

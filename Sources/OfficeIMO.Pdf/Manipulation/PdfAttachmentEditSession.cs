@@ -44,7 +44,7 @@ public sealed class PdfAttachmentEditSession {
     public IReadOnlyList<PdfEmbeddedFile> Attachments => _attachments.Select(static file => file.Clone()).ToArray();
 
     /// <summary>Adds a uniquely named attachment after admitting its payload against the target collection budget.</summary>
-    /// <exception cref="PdfReadLimitException">The target collection exceeds its aggregate attachment-byte limit.</exception>
+    /// <exception cref="OfficeLimitExceededException">The target collection exceeds its aggregate attachment-byte limit.</exception>
     public PdfAttachmentEditSession Add(PdfEmbeddedFile attachment) {
         Guard.NotNull(attachment, nameof(attachment));
         EnsureMissing(attachment.FileName);
@@ -56,7 +56,7 @@ public sealed class PdfAttachmentEditSession {
     }
 
     /// <summary>Replaces the attachment identified by file name, admitting the net payload before changing the collection.</summary>
-    /// <exception cref="PdfReadLimitException">The target collection exceeds its aggregate attachment-byte limit.</exception>
+    /// <exception cref="OfficeLimitExceededException">The target collection exceeds its aggregate attachment-byte limit.</exception>
     public PdfAttachmentEditSession Replace(string fileName, PdfEmbeddedFile replacement) {
         Guard.NotNullOrWhiteSpace(fileName, nameof(fileName)); Guard.NotNull(replacement, nameof(replacement));
         int index = RequireIndex(fileName);
@@ -136,7 +136,7 @@ public sealed class PdfAttachmentEditSession {
             Guard.NotNull(attachment, nameof(target));
             if (!names.Add(attachment.FileName)) throw new ArgumentException("A PDF attachment with this file name already exists: " + attachment.FileName, nameof(target));
             if (attachment.ByteLength > _maximumAttachmentBytes - totalBytes)
-                throw PdfReadLimitException.Create(PdfReadLimitKind.AttachmentBytes, _maximumAttachmentBytes, totalBytes + attachment.ByteLength);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.AttachmentBytes, _maximumAttachmentBytes, totalBytes + attachment.ByteLength);
             totalBytes += attachment.ByteLength;
             attachments.Add(attachment.Clone());
             if (existingIndex is int index) {
@@ -169,7 +169,7 @@ public sealed class PdfAttachmentEditSession {
         long retainedBytes = _totalAttachmentBytes - removedBytes;
         if (addedBytes > _maximumAttachmentBytes - retainedBytes) {
             long actual = retainedBytes > long.MaxValue - addedBytes ? long.MaxValue : retainedBytes + addedBytes;
-            throw PdfReadLimitException.Create(PdfReadLimitKind.AttachmentBytes, _maximumAttachmentBytes, actual);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.AttachmentBytes, _maximumAttachmentBytes, actual);
         }
         return retainedBytes + addedBytes;
     }

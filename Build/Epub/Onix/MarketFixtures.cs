@@ -4,7 +4,7 @@ using System.Xml.Linq;
 using System.Xml.Schema;
 
 internal static class MarketFixtures {
-    internal static void Write(BookProject project, BookOnixExportOptions options, XmlSchemaSet schemas, string output, DateTimeOffset timestamp) {
+    internal static void Write(BookProject project, BookOnixProductMetadata options, XmlSchemaSet schemas, string output, DateTimeOffset timestamp) {
         var supplies = options.Commercial!.Supplies.Select((supply, index) => supply with { MarketReference = "market-" + index }).ToArray();
         var source = project.ExportOnix(options with { Commercial = options.Commercial with { Supplies = supplies } }, schemas,
             new EpubSaveOptions { ModifiedAt = timestamp });

@@ -25,7 +25,7 @@ internal sealed class EmailBoundedMemoryStream : MemoryStream {
 
     private void EnsureWithinLimit(long length) {
         if (length > _maxLength) {
-            throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes), length, _maxLength);
+            throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), length, _maxLength);
         }
     }
 }

@@ -4074,9 +4074,9 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                var chartData = new ExcelChartData(
+                var chartData = new OfficeChartData(
                     rows.Select(row => row.Name),
-                    new[] { new ExcelChartSeries("Score", rows.Select(row => (double)row.Score)) });
+                    new[] { new OfficeSeries("Score", rows.Select(row => (double)row.Score)) });
 
                 sheet.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.Excel.ExcelChartOptions { Row = 6, Column = 5, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(280), Title = "Scores" });
 
@@ -4146,7 +4146,7 @@ namespace OfficeIMO.Tests
             {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                var chartData = new ExcelChartData(rows.Select(row => row.Name), new[] { new ExcelChartSeries("Score", rows.Select(row => (double)row.Score)) });
+                var chartData = new OfficeChartData(rows.Select(row => row.Name), new[] { new OfficeSeries("Score", rows.Select(row => (double)row.Score)) });
                 sheet.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(280), Title = "Scores" });
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
                 document.Save(memory);
@@ -4178,7 +4178,7 @@ namespace OfficeIMO.Tests
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
-                var chartData = new ExcelChartData(rows.Select(row => row.Name), new[] { new ExcelChartSeries("Score", rows.Select(row => (double)row.Score)) });
+                var chartData = new OfficeChartData(rows.Select(row => row.Name), new[] { new OfficeSeries("Score", rows.Select(row => (double)row.Score)) });
                 sheet.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(280), Title = "Scores" });
                 sheet.Cell(rows.Length + 4, 1).Value("Manual note after report features");
                 document.Save(memory);
@@ -4211,9 +4211,9 @@ namespace OfficeIMO.Tests
 
                 AddRawExternalHyperlink(sheet, "D7", new Uri("https://example.org/deferred"));
 
-                var chartData = new ExcelChartData(
+                var chartData = new OfficeChartData(
                     rows.Select(row => row.Name),
-                    new[] { new ExcelChartSeries("Score", rows.Select(row => (double)row.Score)) });
+                    new[] { new OfficeSeries("Score", rows.Select(row => (double)row.Score)) });
                 sheet.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(280), Title = "Scores" });
 
                 document.Save(memory);
@@ -4412,9 +4412,9 @@ namespace OfficeIMO.Tests
                 var sourceCells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
                 sourceCells["D2"].StyleIndex = styleIndex;
 
-                var chartData = new ExcelChartData(
+                var chartData = new OfficeChartData(
                     rows.Select(row => row.Name),
-                    new[] { new ExcelChartSeries("Score", rows.Select(row => (double)row.Score)) });
+                    new[] { new OfficeSeries("Score", rows.Select(row => (double)row.Score)) });
                 sheet.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(280), Title = "Scores" });
 
                 document.Save(memory);
@@ -4806,9 +4806,9 @@ namespace OfficeIMO.Tests
                 document.DefaultChartStylePreset = ExcelChartStylePreset.Default;
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                var chartData = new ExcelChartData(
+                var chartData = new OfficeChartData(
                     rows.Select(row => row.Name),
-                    new[] { new ExcelChartSeries("Score", rows.Select(row => (double)row.Score)) });
+                    new[] { new OfficeSeries("Score", rows.Select(row => (double)row.Score)) });
 
                 sheet.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(240), Title = "Styled" });
 
@@ -5092,9 +5092,9 @@ namespace OfficeIMO.Tests
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
-                var chartData = new ExcelChartData(
+                var chartData = new OfficeChartData(
                     rows.Select(row => row.Name),
-                    new[] { new ExcelChartSeries("Score", rows.Select(row => (double)row.Score)) });
+                    new[] { new OfficeSeries("Score", rows.Select(row => (double)row.Score)) });
                 sheet.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(280), Title = "Scores" });
                 sheet.ColumnStyleByHeader("Score").NumberFormat("#,##0.000");
 

@@ -380,7 +380,7 @@ internal sealed partial class PdfAccessibilityInspector {
     // ---- Object helpers ----------------------------------------------------------------------
 
     private static bool IsReadFailure(Exception exception) =>
-        exception is PdfReadLimitException or PdfParseException or InvalidDataException or FormatException or NotSupportedException or IOException;
+        exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } or OfficeInvalidFileException or InvalidDataException or FormatException or NotSupportedException or IOException;
 
     private PdfObject? Resolve(PdfObject? value) => PdfObjectLookup.ResolveChainCancellable(_objects, value, _cancellationToken);
 

@@ -10,16 +10,16 @@ public sealed class EmailDataOpenOptions {
 
     /// <summary>Creates a discovery policy without replacing any underlying owner's limits.</summary>
     public EmailDataOpenOptions(
-        EmailReaderOptions? email = null,
-        ContentLineReaderOptions? contentLines = null,
+        EmailLoadOptions? email = null,
+        ContentLineLoadOptions? contentLines = null,
         EmailStoreReaderOptions? store = null,
         OfflineAddressBookReaderOptions? addressBook = null,
         EmailDataArtifactKind? expectedKind = null,
         bool useStreamingEmailReader = false) {
         if (expectedKind == EmailDataArtifactKind.Unknown)
             throw new ArgumentOutOfRangeException(nameof(expectedKind));
-        Email = email ?? EmailReaderOptions.Default;
-        ContentLines = contentLines ?? ContentLineReaderOptions.Default;
+        Email = email ?? EmailLoadOptions.Default;
+        ContentLines = contentLines ?? ContentLineLoadOptions.Default;
         Store = store ?? EmailStoreReaderOptions.Default;
         AddressBook = addressBook ?? OfflineAddressBookReaderOptions.Default;
         ExpectedKind = expectedKind;
@@ -27,9 +27,9 @@ public sealed class EmailDataOpenOptions {
     }
 
     /// <summary>Policy used by the individual email artifact reader.</summary>
-    public EmailReaderOptions Email { get; }
+    public EmailLoadOptions Email { get; }
     /// <summary>Policy used by iCalendar and vCard readers.</summary>
-    public ContentLineReaderOptions ContentLines { get; }
+    public ContentLineLoadOptions ContentLines { get; }
     /// <summary>Policy used by mailbox-store sessions.</summary>
     public EmailStoreReaderOptions Store { get; }
     /// <summary>Policy used by OAB inspection and sessions.</summary>

@@ -81,16 +81,11 @@ internal sealed partial class HtmlToMarkdownConverter {
     private static bool ShouldTreatAsNonIntrinsicBlockElement(IElement element, ConversionContext context) {
         if (!IsInlineElement(element, context)) {
             if (IsVisualContractElement(element)
-                || (context.Options.PreserveUnsupportedBlocks
-                    && context.Options.UnknownBlockHandling == MarkdownHtmlUnknownTagHandling.Preserve)) {
+                || context.Options.PreservesUnknownBlocks) {
                 return true;
             }
 
-            if (HasVisibleInlineSibling(element, context)) {
-                return false;
-            }
-
-            return context.Options.UnknownBlockHandling != MarkdownHtmlUnknownTagHandling.Preserve;
+            return !HasVisibleInlineSibling(element, context);
         }
 
         return false;
@@ -326,7 +321,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                     return anchorMediaBlocks;
                 }
 
-                if (context.Options.PreserveUnsupportedBlocks) {
+                if (context.Options.PreservesUnknownBlocks) {
                     return new IMarkdownBlock[] { new HtmlRawBlock(NormalizeRawElement(element, context)) };
                 }
 

@@ -104,11 +104,11 @@ public sealed partial class HtmlRenderingTests {
         html.Append("<span>BoundedLeaf</span>");
         for (int index = 0; index < 12; index++) html.Append("</div>");
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render(html.ToString(), new HtmlRenderOptions { MaxLayoutOperations = 20 }));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), exception.LimitName);
     }
 
     [Fact]

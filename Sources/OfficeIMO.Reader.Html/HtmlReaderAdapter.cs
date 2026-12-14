@@ -89,7 +89,7 @@ internal static partial class HtmlReaderAdapter {
             effectiveHtmlOptions,
             effectiveHtmlOptions.HtmlToMarkdownOptions?.BaseUri,
             cancellationToken);
-        string markdown = conversionDocument.ToMarkdown(effectiveHtmlOptions.HtmlToMarkdownOptions, cancellationToken).ToMarkdown(effectiveHtmlOptions.HtmlToMarkdownOptions?.MarkdownWriteOptions);
+        string markdown = conversionDocument.ToMarkdown(effectiveHtmlOptions.HtmlToMarkdownOptions, cancellationToken).ToMarkdown(effectiveHtmlOptions.HtmlToMarkdownOptions?.Output);
 
         return ChunkMarkdown(markdown, source, effective, effectiveHtmlOptions, cancellationToken);
     }
@@ -157,7 +157,7 @@ internal static partial class HtmlReaderAdapter {
     private static HtmlConversionDocument ParseConversionDocument(string html, ReaderHtmlOptions options, Uri? projectionBaseUri, CancellationToken cancellationToken) {
         try {
             return HtmlConversionDocument.Parse(html, CreateConversionOptions(options, projectionBaseUri), cancellationToken);
-        } catch (HtmlDomLimitException exception) when (
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html &&
             exception.Code == HtmlRenderDiagnosticCodes.InputCharacterLimitExceeded
             && options.HtmlToMarkdownOptions?.MaxInputCharacters.HasValue == true) {
             // Preserve the established Reader/Markdown public exception contract while enforcing

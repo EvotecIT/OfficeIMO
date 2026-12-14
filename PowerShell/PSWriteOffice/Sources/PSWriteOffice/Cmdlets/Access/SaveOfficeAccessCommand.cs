@@ -1,7 +1,7 @@
 using System.Management.Automation;
 using OfficeIMO;
 using OfficeIMO.Access;
-using PSWriteOffice.Services;
+using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Access;
 
@@ -11,8 +11,8 @@ namespace PSWriteOffice.Cmdlets.Access;
 ///   <code>$database | Save-OfficeAccess -Path ./contacts.accdb</code>
 /// </example>
 [Cmdlet(VerbsData.Save, "OfficeAccess", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
-[OutputType(typeof(AccessDocument), typeof(OfficeConversionReport), typeof(AccessOperationReport))]
-public sealed class SaveOfficeAccessCommand : PSCmdlet {
+[OutputType(typeof(FileInfo), typeof(AccessOperationReport))]
+public sealed class SaveOfficeAccessCommand : OfficeSaveCmdlet {
     /// <summary>Live database document.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
     public AccessDocument Document { get; set; } = null!;
@@ -32,34 +32,25 @@ public sealed class SaveOfficeAccessCommand : PSCmdlet {
     [Parameter]
     public SwitchParameter Assess { get; set; }
 
-    /// <summary>Return the completed save report, including any permitted loss.</summary>
-    [Parameter]
-    public SwitchParameter AsReport { get; set; }
-
-    /// <summary>Return the open source document.</summary>
-    [Parameter]
-    public SwitchParameter PassThru { get; set; }
-
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var path = Path == null ? null : OfficeFileCommandUtilities.ResolvePath(this, Path);
-        if ((Assess && (AsReport || PassThru)) || (AsReport && PassThru))
-            throw new PSArgumentException("Choose only one of Assess, AsReport and PassThru.");
+        if (Assess && (PassThru || ReportVariable != null))
+            throw new PSArgumentException("Assess returns the assessment without saving, so it can't be combined with PassThru or ReportVariable.");
         var options = new AccessSaveOptions {
-            AllowLoss = AllowLoss,
+            LossPolicy = AllowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
             FileConflict = Force.IsPresent ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
         };
-        if (Assess) {
-            WriteObject(path == null ? Document.AssessSave(options) : Document.AssessSave(path, options));
+        string? destination = Path ?? Document.FilePath;
+        if (string.IsNullOrWhiteSpace(destination)) {
+            if (Assess) WriteObject(Document.AssessSave(options));
+            else InvalidArgument(new PSArgumentException("Supply Path when the database has no associated destination."), Document);
             return;
         }
-        if (!ShouldProcess(path ?? "Associated Access destination", "Save native Access database")) return;
-        var report = path == null ? Document.Save(options) : Document.Save(path, options);
-        if (AsReport) WriteObject(report);
-        else if (report.HasLoss) {
-            foreach (var diagnostic in report.Diagnostics.Where(d => d.LossKind != OfficeConversionLossKind.None))
-                WriteWarning(diagnostic.Message);
-        }
-        if (PassThru.IsPresent) WriteObject(Document);
+        destination = ResolveOutputPath(destination!);
+        if (Assess) WriteObject(Document.AssessSave(destination, options));
+        else SaveDocument(destination, "Save native Access database", () => Document.Save(destination, options));
     }
+
+    /// <inheritdoc />
+    protected override void SaveFailed(Exception error, string destination) => Rethrow(error);
 }

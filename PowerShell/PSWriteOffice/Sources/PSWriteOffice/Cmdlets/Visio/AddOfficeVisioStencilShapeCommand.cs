@@ -11,8 +11,8 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <example>
 ///   <summary>Add built-in flowchart stencil shapes.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>OfficeVisio -Path .\StencilFlow.vsdx -UseMastersByDefault {
-///     VisioStencilImport -BuiltIn Flowchart -Name Flow -Default
+///   <code>New-OfficeVisio -Path .\StencilFlow.vsdx -UseMastersByDefault {
+///     Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default
 ///     VisioStencil -Catalog Flow -Stencil process -Key intake -Text 'Intake' -X 1.5 -Y 4
 /// }</code>
 ///   <para>Registers a built-in catalog and places a stencil shape on the active page.</para>

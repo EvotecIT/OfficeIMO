@@ -229,7 +229,7 @@ public sealed class HtmlEditableLayoutWordTests {
             return Task.FromResult(response);
         }));
         var options = new HtmlWordExportOptions {
-            AllowDocumentStylesheetLinks = true,
+            IncludeDocumentStylesheetLinks = true,
             HttpClient = httpClient
         };
         options.AllowedStylesheetHosts.Add("styles.example.test");

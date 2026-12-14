@@ -30,12 +30,10 @@ namespace OfficeIMO.Tests {
             const string remoteUrl = "https://images.example.test/logo.png";
             string md = $"![Local]({imagePath}){{width=40 height=30}}\n" +
                         $"![Remote]({remoteUrl}){{width=50 height=20}}";
-            var warnings = new List<string>();
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
-                AllowLocalImages = true,
-                RemoteImageResolver = uri => uri.AbsoluteUri == remoteUrl ? File.ReadAllBytes(imagePath) : null,
-                OnWarning = warnings.Add
-            });
+                ImageSources = { IncludeRemoteImages = true, IncludeLocalFiles = true, Resolver = uri => uri.AbsoluteUri == remoteUrl ? File.ReadAllBytes(imagePath) : null }
+            }, out OfficeConversionReport report);
+            string[] warnings = report.Diagnostics.Select(diagnostic => diagnostic.Message).ToArray();
 
             Assert.Equal(2, doc.Images.Count);
             Assert.Empty(warnings);
@@ -56,9 +54,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(OfficeIMO.OfficeLength.Inches(1), image.Width);
                     Assert.Equal(OfficeIMO.OfficeLength.Inches(0.5), image.Height);
                     Assert.Contains("{width=96 height=48}", sized.ToMarkdown(), StringComparison.Ordinal);
-                    string html = sized.ToHtml(new OfficeIMO.Markdown.MarkdownHtmlExportOptions {
-                        Kind = OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
-                    });
+                    string html = sized.ToHtml(new OfficeIMO.Markdown.MarkdownHtmlExportOptions());
                     Assert.Contains("width=\"96\"", html, StringComparison.Ordinal);
                     Assert.Contains("height=\"48\"", html, StringComparison.Ordinal);
                     var native = OfficeIMO.Markdown.MarkdownNativeDocument.Parse(sized.ToMarkdown());
@@ -89,7 +85,6 @@ namespace OfficeIMO.Tests {
                 OfficeIMO.Markdown.MarkdownRawHtmlHandling.Strip
             }) {
                 string fractionalHtml = fractional.ToHtml(new OfficeIMO.Markdown.MarkdownHtmlExportOptions {
-                    Kind = OfficeIMO.Markdown.MarkdownHtmlKind.Fragment,
                     RawHtmlHandling = rawHtmlHandling
                 });
                 Assert.Contains("style=\"", fractionalHtml, StringComparison.Ordinal);
@@ -105,16 +100,14 @@ namespace OfficeIMO.Tests {
             global::OfficeIMO.Markdown.MarkdownDocument markdown = global::OfficeIMO.Markdown.MarkdownDocument.Parse(
                 "![Remote](https://images.example.test/logo.png)");
 
-            MarkdownToWordResult result = markdown.ConvertToWordWithEvidence();
-            using WordDocument document = result.Value;
+            using WordDocument document = markdown.ToWord(null, out OfficeConversionReport report);
 
-            Assert.True(result.Succeeded);
-            Assert.True(result.HasLoss);
+            Assert.True(report.HasLoss);
             Assert.Single(document.HyperLinks);
-            Assert.Contains(result.Report.Diagnostics, diagnostic =>
+            Assert.Contains(report.Diagnostics, diagnostic =>
                 diagnostic.Code == "markdown-to-word-warning" &&
-                diagnostic.Message.Contains("RemoteImageResolver", StringComparison.Ordinal));
-            Assert.Throws<WordMarkdownConversionException>(() => result.ThrowIfLoss());
+                diagnostic.Message.Contains("IncludeRemoteImages", StringComparison.Ordinal));
+            Assert.Throws<OfficeConversionException>(() => markdown.ToWord(new MarkdownWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
         }
 
         [Fact]
@@ -122,7 +115,7 @@ namespace OfficeIMO.Tests {
             string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             string md = $"![Local]({imagePath})";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
-                AllowLocalImages = true
+                ImageSources = { IncludeLocalFiles = true }
             });
 
             var image = OfficeIMO.Drawing.OfficeImageReader.Identify(imagePath);
@@ -152,13 +145,12 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownToWord_Rejects_Oversized_DataUri_Before_Decoding() {
-            var warnings = new List<string>();
             const string markdown = "![Too large](data:image/png;base64,AAAA)";
 
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToWord(new MarkdownWordExportOptions {
-                MaxDataUriImageBytes = 1,
-                OnWarning = warnings.Add
-            });
+                ImageSources = { MaxDataUriBytes = 1 }
+            }, out OfficeConversionReport report);
+            string[] warnings = report.Diagnostics.Select(diagnostic => diagnostic.Message).ToArray();
 
             Assert.Empty(doc.Images);
             Assert.Contains(warnings, warning => warning.Contains("exceeding the configured limit", StringComparison.OrdinalIgnoreCase));
@@ -166,12 +158,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownToWord_Invalid_DataUri_Image_Falls_Back_With_Warning() {
-            var warnings = new List<string>();
             const string markdown = "![Bad image](data:image/png;base64,AAAA)";
 
-            using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToWord(new MarkdownWordExportOptions {
-                OnWarning = warnings.Add
-            });
+            using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToWord(null, out OfficeConversionReport report);
+            string[] warnings = report.Diagnostics.Select(diagnostic => diagnostic.Message).ToArray();
 
             Assert.Empty(doc.Images);
             Assert.Contains(doc.Paragraphs, paragraph => paragraph.Text.Contains("Bad image", StringComparison.Ordinal));
@@ -184,7 +174,7 @@ namespace OfficeIMO.Tests {
             string md = $"Before ![Logo]({imagePath}) after";
 
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
-                AllowLocalImages = true
+                ImageSources = { IncludeLocalFiles = true }
             });
 
             string roundTrip = ((doc.ToMarkdown(new WordMarkdownExportOptions()).ToMarkdown()));
@@ -200,11 +190,8 @@ namespace OfficeIMO.Tests {
             string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             string md = $"![Local]({imagePath}){{width=1200 height=300}}";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
-                AllowLocalImages = true,
-                FitImagesToPageContentWidth = true,
-                ImageLayout = {
-                    AllowUpscale = true
-                },
+                ImageSources = { IncludeLocalFiles = true },
+                ImageLayout = { FitMode = WordMarkdownImageFitMode.PageContentWidth, AllowUpscale = true },
                 DefaultPageSize = WordPageSize.Letter
             });
 
@@ -218,11 +205,8 @@ namespace OfficeIMO.Tests {
             string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             string md = $"- ![Local]({imagePath}){{width=1200 height=300}}";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
-                AllowLocalImages = true,
-                FitImagesToContextWidth = true,
-                ImageLayout = {
-                    AllowUpscale = true
-                },
+                ImageSources = { IncludeLocalFiles = true },
+                ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth, AllowUpscale = true },
                 DefaultPageSize = WordPageSize.Letter
             });
 
@@ -235,8 +219,8 @@ namespace OfficeIMO.Tests {
             string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             string md = $"![Local]({imagePath}){{width=1200 height=300}}";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
-                AllowLocalImages = true,
-                MaxImageWidth = global::OfficeIMO.OfficeLength.Inches(5)
+                ImageSources = { IncludeLocalFiles = true },
+                ImageLayout = { MaxWidth = global::OfficeIMO.OfficeLength.Inches(5) }
             });
 
             Assert.Single(doc.Images);
@@ -249,12 +233,9 @@ namespace OfficeIMO.Tests {
             string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             string md = $"![Local]({imagePath}){{width=1200 height=300}}";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
-                AllowLocalImages = true,
+                ImageSources = { IncludeLocalFiles = true },
                 DefaultPageSize = WordPageSize.Letter,
-                MaxImageWidthPercentOfContent = 50,
-                ImageLayout = {
-                    AllowUpscale = true
-                }
+                ImageLayout = { MaxWidthPercentOfContent = 50, AllowUpscale = true }
             });
 
             Assert.Single(doc.Images);
@@ -267,8 +248,8 @@ namespace OfficeIMO.Tests {
             string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             string md = $"![Local]({imagePath}){{width=1200 height=300}}";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
-                AllowLocalImages = true,
-                MaxImageHeight = global::OfficeIMO.OfficeLength.Points(75)
+                ImageSources = { IncludeLocalFiles = true },
+                ImageLayout = { MaxHeight = global::OfficeIMO.OfficeLength.Points(75) }
             });
 
             Assert.Single(doc.Images);
@@ -283,8 +264,8 @@ namespace OfficeIMO.Tests {
             var diagnostics = new List<WordMarkdownImageLayoutDiagnostic>();
 
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
-                AllowLocalImages = true,
-                MaxImageWidth = global::OfficeIMO.OfficeLength.Inches(5),
+                ImageSources = { IncludeLocalFiles = true },
+                ImageLayout = { MaxWidth = global::OfficeIMO.OfficeLength.Inches(5) },
                 OnImageLayoutDiagnostic = diagnostics.Add
             });
 
@@ -308,18 +289,6 @@ namespace OfficeIMO.Tests {
             var savedImage = Assert.Single(reopened.Images);
             Assert.Equal(360D, savedImage.Width!.Value.ToPoints(), 4);
             Assert.Equal(90D, savedImage.Height!.Value.ToPoints(), 4);
-        }
-
-        [Fact]
-        public void MarkdownToWord_FitImagesToPageContentWidth_ForcesPageMode() {
-            var options = new MarkdownWordExportOptions();
-            options.FitImagesToContextWidth = true;
-
-            options.FitImagesToPageContentWidth = true;
-
-            Assert.True(options.FitImagesToPageContentWidth);
-            Assert.False(options.FitImagesToContextWidth);
-            Assert.Equal(WordMarkdownImageFitMode.PageContentWidth, options.ImageLayout.FitMode);
         }
 
         [Fact]

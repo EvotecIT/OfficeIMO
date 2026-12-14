@@ -13,7 +13,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         body.Append(" style=\"")
             .Append(OfficeHtmlText.EscapeAttribute(OfficeHtmlDocumentShell.GetThemeProperties(theme)))
             .Append("background-color:var(--officeimo-page-background);color:var(--officeimo-text);");
-        if (!options.IncludeDefaultStyles) {
+        if (options.DocumentOutput.DefaultStyles == OfficeHtmlStyleDelivery.None) {
             string? family = PptCore.PowerPointEffectiveRunStyleResolver.ResolveLatinThemeFontName(slide.PartRef);
             if (!string.IsNullOrWhiteSpace(family))
                 body.Append("font-family:").Append(OfficeHtmlText.EscapeAttribute(OfficeHtmlText.CssFontFamily(family!))).Append(';');

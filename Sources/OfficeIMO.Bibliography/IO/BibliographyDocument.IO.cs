@@ -3,20 +3,19 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Bibliography;
 
 public sealed partial class BibliographyDocument {
-    private const int SynchronousWriteChunkSize = 81920;
     /// <summary>Loads bibliography data from a path, detecting format by extension and content when needed.</summary>
-    public static BibliographyReadResult Load(string path, BibliographyFormat? format = null, BibliographyReadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
+    public static BibliographyReadResult Load(string path, BibliographyFormat? format = null, BibliographyLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (format.HasValue) return Load(stream, format.Value, options, encoding, cancellationToken);
-        if (BibliographyFormatDetector.TryDetectPath(path, out BibliographyFormat detected)) return Load(stream, detected, options, encoding, cancellationToken);
-        return LoadDetected(stream, options, encoding, cancellationToken);
+        if (format.HasValue) return At(path, Load(stream, format.Value, options, encoding, cancellationToken));
+        if (BibliographyFormatDetector.TryDetectPath(path, out BibliographyFormat detected)) return At(path, Load(stream, detected, options, encoding, cancellationToken));
+        return At(path, LoadDetected(stream, options, encoding, cancellationToken));
     }
 
     /// <summary>Loads bibliography data from a stream.</summary>
-    public static BibliographyReadResult Load(Stream stream, BibliographyFormat format, BibliographyReadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
+    public static BibliographyReadResult Load(Stream stream, BibliographyFormat format, BibliographyLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        options ??= new BibliographyReadOptions();
+        options ??= new BibliographyLoadOptions();
         options.Validate();
         byte[] bytes = ReadAllBytes(stream, options.MaxInputBytes, cancellationToken);
         Encoding actualEncoding = encoding ?? BibliographyEncoding.Detect(bytes, cancellationToken);
@@ -25,18 +24,18 @@ public sealed partial class BibliographyDocument {
     }
 
     /// <summary>Loads bibliography data from a path asynchronously.</summary>
-    public static async Task<BibliographyReadResult> LoadAsync(string path, BibliographyFormat? format = null, BibliographyReadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
+    public static async Task<BibliographyReadResult> LoadAsync(string path, BibliographyFormat? format = null, BibliographyLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
-        if (format.HasValue) return await LoadAsync(stream, format.Value, options, encoding, cancellationToken).ConfigureAwait(false);
-        if (BibliographyFormatDetector.TryDetectPath(path, out BibliographyFormat detected)) return await LoadAsync(stream, detected, options, encoding, cancellationToken).ConfigureAwait(false);
-        return await LoadDetectedAsync(stream, options, encoding, cancellationToken).ConfigureAwait(false);
+        if (format.HasValue) return At(path, await LoadAsync(stream, format.Value, options, encoding, cancellationToken).ConfigureAwait(false));
+        if (BibliographyFormatDetector.TryDetectPath(path, out BibliographyFormat detected)) return At(path, await LoadAsync(stream, detected, options, encoding, cancellationToken).ConfigureAwait(false));
+        return At(path, await LoadDetectedAsync(stream, options, encoding, cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>Loads bibliography data from a stream asynchronously.</summary>
-    public static async Task<BibliographyReadResult> LoadAsync(Stream stream, BibliographyFormat format, BibliographyReadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
+    public static async Task<BibliographyReadResult> LoadAsync(Stream stream, BibliographyFormat format, BibliographyLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        options ??= new BibliographyReadOptions();
+        options ??= new BibliographyLoadOptions();
         options.Validate();
         byte[] bytes = await ReadAllBytesAsync(stream, options.MaxInputBytes, cancellationToken).ConfigureAwait(false);
         Encoding actualEncoding = encoding ?? BibliographyEncoding.Detect(bytes, cancellationToken);
@@ -44,83 +43,95 @@ public sealed partial class BibliographyDocument {
         return BibliographyReader.Parse(text, format, options, bytes, cancellationToken);
     }
 
-    /// <summary>Atomically saves or converts to a path, preserving an existing file when writing fails or is cancelled before commit.</summary>
-    public BibliographyWriteResult Save(string path, BibliographyWriteOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Gets the file this bibliography was loaded from or last saved to, or null.</summary>
+    public string? FilePath { get; private set; }
+
+    /// <summary>Saves the bibliography back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>Values that were approximated or omitted.</returns>
+    public BibliographyConversionReport Save(BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(FilePath ?? throw new InvalidOperationException("The bibliography has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Saves the bibliography to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>Values that were approximated or omitted.</returns>
+    public BibliographyConversionReport Save(string path, BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "bibliography", new[] { ".bib", ".ris", ".nbib", ".medline", ".json", ".xml", ".txt" }, FilePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        options = BibliographyWriteOptions.Snapshot(options);
-        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict));
-        BibliographyWriteResult result = Write(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeFileCommit.WriteAtomically(path, stream => WriteAllBytes(stream, result.Bytes, cancellationToken), cancellationToken, conflict);
-        return result;
+        options = BibliographySaveOptions.Snapshot(options);
+        BibliographyWriteResult written = Write(options, cancellationToken);
+        byte[] bytes = written.Bytes;
+        BibliographyConversionReport report = written.Report;
+        OfficeOutputBytes.ToPath(path, bytes, options, cancellationToken, requireAtomicReplacement: true);
+        FilePath = Path.GetFullPath(path);
+        return (BibliographyConversionReport)report.WithOutputPath(FilePath);
     }
 
-    /// <summary>Saves or converts to a stream without closing it.</summary>
-    public BibliographyWriteResult Save(Stream stream, BibliographyWriteOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Saves the bibliography to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>Values that were approximated or omitted.</returns>
+    public BibliographyConversionReport Save(Stream stream, BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        BibliographyWriteResult result = Write(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        PrepareOutputStream(stream, cancellationToken);
-        WriteAllBytes(stream, result.Bytes, cancellationToken);
-        RewindOutputStream(stream);
-        return result;
+        options = BibliographySaveOptions.Snapshot(options);
+        BibliographyWriteResult written = Write(options, cancellationToken);
+        byte[] bytes = written.Bytes;
+        BibliographyConversionReport report = written.Report;
+        OfficeOutputBytes.ToStream(stream, bytes, options, cancellationToken);
+        return report;
     }
 
-    /// <summary>Atomically saves or converts to a path asynchronously, preserving an existing file when writing fails or is cancelled before commit.</summary>
-    public async Task<BibliographyWriteResult> SaveAsync(string path, BibliographyWriteOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Asynchronously saves the bibliography back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>Values that were approximated or omitted.</returns>
+    public Task<BibliographyConversionReport> SaveAsync(BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(FilePath ?? throw new InvalidOperationException("The bibliography has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Asynchronously saves the bibliography to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>Values that were approximated or omitted.</returns>
+    public async Task<BibliographyConversionReport> SaveAsync(string path, BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "bibliography", new[] { ".bib", ".ris", ".nbib", ".medline", ".json", ".xml", ".txt" }, FilePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        options = BibliographyWriteOptions.Snapshot(options);
-        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict));
-        BibliographyWriteResult result = Write(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        await OfficeFileCommit.WriteAtomicallyAsync(path,
-            (stream, token) => WriteAllBytesAsync(stream, result.Bytes, token),
-            cancellationToken, conflict).ConfigureAwait(false);
-        return result;
+        options = BibliographySaveOptions.Snapshot(options);
+        BibliographyWriteResult written = Write(options, cancellationToken);
+        byte[] bytes = written.Bytes;
+        BibliographyConversionReport report = written.Report;
+        await OfficeOutputBytes.ToPathAsync(path, bytes, options, cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
+        FilePath = Path.GetFullPath(path);
+        return (BibliographyConversionReport)report.WithOutputPath(FilePath);
     }
 
-    /// <summary>Saves or converts to a stream asynchronously without closing it.</summary>
-    public async Task<BibliographyWriteResult> SaveAsync(Stream stream, BibliographyWriteOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Asynchronously saves the bibliography to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>Values that were approximated or omitted.</returns>
+    public async Task<BibliographyConversionReport> SaveAsync(Stream stream, BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        BibliographyWriteResult result = Write(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        PrepareOutputStream(stream, cancellationToken);
-        await WriteAllBytesAsync(stream, result.Bytes, cancellationToken).ConfigureAwait(false);
-        RewindOutputStream(stream);
+        options = BibliographySaveOptions.Snapshot(options);
+        BibliographyWriteResult written = Write(options, cancellationToken);
+        byte[] bytes = written.Bytes;
+        BibliographyConversionReport report = written.Report;
+        cancellationToken.ThrowIfCancellationRequested();
+        await OfficeOutputBytes.ToStreamAsync(stream, bytes, options, cancellationToken).ConfigureAwait(false);
+        return report;
+    }
+
+    private static BibliographyReadResult At(string path, BibliographyReadResult result) {
+        result.Document.FilePath = Path.GetFullPath(path);
         return result;
-    }
-
-    private static void PrepareOutputStream(Stream stream, CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (!stream.CanSeek) return;
-        cancellationToken.ThrowIfCancellationRequested();
-        stream.Position = 0;
-        cancellationToken.ThrowIfCancellationRequested();
-        stream.SetLength(0);
-    }
-
-    private static void RewindOutputStream(Stream stream) {
-        if (stream.CanSeek) stream.Position = 0;
-    }
-
-    private static void WriteAllBytes(Stream stream, byte[] bytes, CancellationToken cancellationToken) {
-        for (int offset = 0; offset < bytes.Length;) {
-            cancellationToken.ThrowIfCancellationRequested();
-            int count = Math.Min(SynchronousWriteChunkSize, bytes.Length - offset);
-            stream.Write(bytes, offset, count);
-            offset += count;
-        }
-        cancellationToken.ThrowIfCancellationRequested();
-    }
-
-    private static async Task WriteAllBytesAsync(Stream stream, byte[] bytes, CancellationToken cancellationToken) {
-        for (int offset = 0; offset < bytes.Length;) {
-            cancellationToken.ThrowIfCancellationRequested();
-            int count = Math.Min(SynchronousWriteChunkSize, bytes.Length - offset);
-            await stream.WriteAsync(bytes, offset, count, cancellationToken).ConfigureAwait(false);
-            offset += count;
-        }
-        cancellationToken.ThrowIfCancellationRequested();
     }
 
     private static byte[] ReadAllBytes(Stream stream, long maximum, CancellationToken cancellationToken) {
@@ -132,15 +143,15 @@ public sealed partial class BibliographyDocument {
         }
     }
 
-    private static BibliographyReadResult LoadDetected(Stream stream, BibliographyReadOptions? options, Encoding? encoding, CancellationToken cancellationToken) {
-        options ??= new BibliographyReadOptions(); options.Validate();
+    private static BibliographyReadResult LoadDetected(Stream stream, BibliographyLoadOptions? options, Encoding? encoding, CancellationToken cancellationToken) {
+        options ??= new BibliographyLoadOptions(); options.Validate();
         byte[] bytes = ReadAllBytes(stream, options.MaxInputBytes, cancellationToken); Encoding actualEncoding = encoding ?? BibliographyEncoding.Detect(bytes, cancellationToken);
         string text = BibliographyEncoding.DecodeBounded(bytes, actualEncoding, options.MaxInputCharacters, cancellationToken);
         return BibliographyReader.Parse(text, BibliographyFormatDetector.Detect(text, options, cancellationToken), options, bytes, cancellationToken);
     }
 
-    private static async Task<BibliographyReadResult> LoadDetectedAsync(Stream stream, BibliographyReadOptions? options, Encoding? encoding, CancellationToken cancellationToken) {
-        options ??= new BibliographyReadOptions(); options.Validate();
+    private static async Task<BibliographyReadResult> LoadDetectedAsync(Stream stream, BibliographyLoadOptions? options, Encoding? encoding, CancellationToken cancellationToken) {
+        options ??= new BibliographyLoadOptions(); options.Validate();
         byte[] bytes = await ReadAllBytesAsync(stream, options.MaxInputBytes, cancellationToken).ConfigureAwait(false); Encoding actualEncoding = encoding ?? BibliographyEncoding.Detect(bytes, cancellationToken);
         string text = BibliographyEncoding.DecodeBounded(bytes, actualEncoding, options.MaxInputCharacters, cancellationToken);
         return BibliographyReader.Parse(text, BibliographyFormatDetector.Detect(text, options, cancellationToken), options, bytes, cancellationToken);

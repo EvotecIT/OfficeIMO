@@ -67,7 +67,7 @@ public sealed partial class OfficeDocumentReader {
             return new ReaderDocumentReadOutcome(index, path, document, error: null);
         } catch (OperationCanceledException) {
             throw;
-        } catch (Exception exception) when (exception is not ReaderResourceLimitException and not ReaderAdmissionLimitException) {
+        } catch (Exception exception) when (exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Reader or OfficeLimitOwners.ReaderAdmission }) {
             return new ReaderDocumentReadOutcome(index, path, document: null, exception, ClassifyReadError(exception, path, options));
         }
     }

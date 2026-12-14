@@ -131,7 +131,7 @@ public static class ArchiveEditor {
                 int localIndex = Array.BinarySearch(localOffsets, record.LocalHeaderOffset);
                 if ((localIndex > 0 && localOffsets[localIndex - 1] == record.LocalHeaderOffset)
                     || (localIndex + 1 < localOffsets.Length && localOffsets[localIndex + 1] == record.LocalHeaderOffset))
-                    throw new ArchiveCorruptionException("Several ZIP records reference the same local header.");
+                    throw ArchiveCorruption.Create("Several ZIP records reference the same local header.");
                 long upperBound = localIndex + 1 < localOffsets.Length ? localOffsets[localIndex + 1] : record.PayloadUpperBound;
                 writer.CopyRawMember(source, record, names[ordinal], edit.NewName, upperBound, limits.ZipLegacyCodePage, cancellationToken);
             }

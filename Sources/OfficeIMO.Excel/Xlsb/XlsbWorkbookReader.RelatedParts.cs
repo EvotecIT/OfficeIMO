@@ -99,8 +99,8 @@ internal static partial class XlsbWorkbookReader {
     private static void ReadRelatedGraph(XlsbPackagePartReader parts, string partName,
         XlsbImportOptions options, XlsbWorkbook workbook, int depth) {
         if (workbook.RelatedParts.ContainsKey(partName)) return;
-        if (depth > options.MaxRelationshipDepth) throw new InvalidDataException("The XLSB related-part graph exceeds MaxRelationshipDepth.");
-        if (workbook.RelatedParts.Count >= options.MaxRelatedParts) throw new InvalidDataException("The XLSB related-part graph exceeds MaxRelatedParts.");
+        if (depth > options.MaxRelationshipDepth) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxRelationshipDepth", options.MaxRelationshipDepth, message: "The XLSB related-part graph exceeds MaxRelationshipDepth.");
+        if (workbook.RelatedParts.Count >= options.MaxRelatedParts) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxRelatedParts", options.MaxRelatedParts, message: "The XLSB related-part graph exceeds MaxRelatedParts.");
         options.CancellationToken.ThrowIfCancellationRequested();
         var relationships = parts.ReadRelationships(partName, options.CancellationToken);
         workbook.RelatedParts.Add(partName, new(parts.GetContentType(partName), parts.ReadPart(partName, options.CancellationToken), relationships));

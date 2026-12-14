@@ -28,7 +28,7 @@ internal static partial class ArchiveExtractor {
                 ArchiveFormatKind.Rar5 => ExtractRar5Volumes(volumePaths, destinationDirectory, options, cancellationToken),
                 var format => ExtractSlicePaths(volumePaths, format, destinationDirectory, options, cancellationToken)
             };
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Verifies and extracts one ordered volume set from caller-owned streams. ZIP, 7z, CAB, legacy RAR and RAR5
@@ -54,7 +54,7 @@ internal static partial class ArchiveExtractor {
                 using Stream joined = ArchiveVolumeStream.Open(ordered, cancellationToken);
                 return ExtractSlices(joined, null, format, destinationDirectory, options, cancellationToken);
             } finally { ArchiveVolumes.Restore(volumes, positions); }
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Verifies and extracts a RAR5 set from caller-owned streams, read from their beginning when seekable.</summary>

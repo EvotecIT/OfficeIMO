@@ -16,17 +16,17 @@ Get-OfficeMarkdownTable [-Document <MarkdownDocument>] [-AsObject] [<CommonParam
 
 ### Path
 ```powershell
-Get-OfficeMarkdownTable [-Path] <string> [-Options <Object[]>] [-AsObject] [<CommonParameters>]
+Get-OfficeMarkdownTable [-Path] <string> [-LoadOptions <Object[]>] [-AsObject] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeMarkdownTable -LiteralPath <string> [-Options <Object[]>] [-AsObject] [<CommonParameters>]
+Get-OfficeMarkdownTable -LiteralPath <string> [-LoadOptions <Object[]>] [-AsObject] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Get-OfficeMarkdownTable -Text <string> [-Options <Object[]>] [-AsObject] [<CommonParameters>]
+Get-OfficeMarkdownTable -Text <string> [-LoadOptions <Object[]>] [-AsObject] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -91,7 +91,7 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -Options
+### -LoadOptions
 Native reader options and optional native-property hashtable overrides.
 
 ```yaml

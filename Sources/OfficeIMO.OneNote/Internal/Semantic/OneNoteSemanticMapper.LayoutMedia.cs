@@ -41,13 +41,13 @@ internal static partial class OneNoteSemanticMapper {
 
     private static OneNoteLayout ReadLayout(OneNoteRevisionStoreObject item) {
         return new OneNoteLayout {
-            X = ReadFloat(item, OffsetFromParentHorizontal),
-            Y = ReadFloat(item, OffsetFromParentVertical),
-            Width = ReadFloat(item, LayoutMaxWidth),
-            Height = ReadFloat(item, LayoutMaxHeight),
+            XHalfInches = ReadFloat(item, OffsetFromParentHorizontal),
+            YHalfInches = ReadFloat(item, OffsetFromParentVertical),
+            WidthHalfInches = ReadFloat(item, LayoutMaxWidth),
+            HeightHalfInches = ReadFloat(item, LayoutMaxHeight),
             Tight = ReadBoolean(item, LayoutTightLayout),
             RightToLeft = ReadBoolean(item, OutlineElementRtl),
-            MinimumWidth = ReadFloat(item, OneNoteSchema.LayoutMinimumOutlineWidth),
+            MinimumWidthHalfInches = ReadFloat(item, OneNoteSchema.LayoutMinimumOutlineWidth),
             AlignmentInParent = ReadUInt32(item, OneNoteSchema.LayoutAlignmentInParent),
             AlignmentSelf = ReadUInt32(item, OneNoteSchema.LayoutAlignmentSelf),
             CollisionPriority = ReadUInt32(item, OneNoteSchema.LayoutCollisionPriority),

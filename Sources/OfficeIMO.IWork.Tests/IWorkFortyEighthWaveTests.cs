@@ -15,9 +15,10 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePackage(
             ("Index/Document.iwa", FrameIwa(stream)));
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
                 new IWorkLoadOptions { MaxRecordCount = 1 }));
+        Assert.Equal("MaxRecordCount", exception.LimitName);
 
         Assert.Contains("record count", exception.Message,
             StringComparison.OrdinalIgnoreCase);

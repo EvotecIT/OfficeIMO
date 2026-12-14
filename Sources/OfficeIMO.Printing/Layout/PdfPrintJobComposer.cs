@@ -125,7 +125,8 @@ internal static class PdfPrintJobComposer {
                 });
             }
         }
-        byte[] output = PdfStamper.StampPages(sheets, source, overlays, maximumBytes, token);
+        byte[] output = OfficeIMO.Core.Internal.OfficeOutputLimit.ForContent("The print job exceeds its content byte limit.",
+            () => PdfStamper.StampPages(sheets, source, overlays, maximumBytes, token));
         if (output.LongLength > maximumBytes) throw new InvalidOperationException("The print job exceeds its content byte limit.");
         return output;
     }
@@ -168,7 +169,7 @@ internal static class PdfPrintJobComposer {
             byte[] encoded = renderPng(sheet);
             if (retained + encoded.LongLength > maximumBytes) throw new InvalidOperationException("The print job exceeds its content byte limit.");
             byte[] page = PdfDocument.CreateFromImages([new PdfImageDocumentSource(encoded)],
-                new PdfImageImportOptions { FixedPageSize = sheet.PaperSize, Margin = OfficeLength.Zero, Fit = OfficeImageFit.Stretch }, token).ToBytes(save, token);
+                new ImagePdfExportOptions { FixedPageSize = sheet.PaperSize, Margin = OfficeLength.Zero, Fit = OfficeImageFit.Stretch }, token).ToBytes(save, token);
             retained = checked(retained + page.LongLength);
             if (retained > maximumBytes) throw new InvalidOperationException("The print job exceeds its content byte limit.");
             pages.Add(page);

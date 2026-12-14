@@ -11,7 +11,7 @@ Creates native Word-to-HTML options for Convert-OfficeDocument.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeWordHtmlOptions [-Font <string>] [-IncludeFontStyles] [-IncludeListStyles] [-IncludeParagraphClasses] [-IncludeRunClasses] [-IncludeDefaultCss] [-UseImagePaths] [-ExcludeFootnotes] [<CommonParameters>]
+New-OfficeWordHtmlOptions [-Font <string>] [-NoFontStyles] [-NoListStyles] [-IncludeParagraphClasses] [-IncludeRunClasses] [-Style <OfficeVisualThemeKind>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-ImageExportMode <OfficeImageExportMode>] [-ImageDirectory <string>] [-ExcludeFootnotes] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -27,6 +27,22 @@ Convert-OfficeDocument -Path ./Guide.docx -To Html -OutputPath ./Guide.html -Opt
 
 
 ## PARAMETERS
+
+### -DefaultStyles
+How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.
+
+```yaml
+Type: OfficeHtmlStyleDelivery
+Parameter Sets: Default
+Aliases: None
+Possible values: Inline, None, Link, ExternalFile
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -ExcludeFootnotes
 Omit footnotes from the exported HTML.
@@ -60,11 +76,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -IncludeDefaultCss
-Include the native default stylesheet. Omission preserves the engine default.
+### -ImageDirectory
+Filesystem folder for images written as files; the default is a folder beside the saved HTML file.
 
 ```yaml
-Type: SwitchParameter
+Type: String
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -76,30 +92,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -IncludeFontStyles
-Include run font information as inline styles.
+### -ImageExportMode
+How images are written: Embedded data URIs, Files that the page links, or Auto, the default, which embeds them.
 
 ```yaml
-Type: SwitchParameter
+Type: OfficeImageExportMode
 Parameter Sets: Default
 Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -IncludeListStyles
-Include list style information.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
+Possible values: Auto, Embedded, Files, Placeholder, None
 
 Required: False
 Position: named
@@ -109,7 +109,7 @@ Accept wildcard characters: False
 ```
 
 ### -IncludeParagraphClasses
-Emit paragraph styles as CSS classes.
+Write paragraph styles as CSS classes.
 
 ```yaml
 Type: SwitchParameter
@@ -125,7 +125,7 @@ Accept wildcard characters: False
 ```
 
 ### -IncludeRunClasses
-Emit run character styles as CSS classes.
+Write character styles as CSS classes.
 
 ```yaml
 Type: SwitchParameter
@@ -140,11 +140,75 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -UseImagePaths
-Reference image file paths instead of embedding image data.
+### -NoFontStyles
+Leave out run font information.
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoListStyles
+Leave out list style information.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Shell
+A complete HTML document, the default, or a fragment to place in another page.
+
+```yaml
+Type: OfficeHtmlShell
+Parameter Sets: Default
+Aliases: None
+Possible values: Document, Fragment
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Style
+Layout style of the built-in stylesheet; WordLike is the default.
+
+```yaml
+Type: OfficeVisualThemeKind
+Parameter Sets: Default
+Aliases: None
+Possible values: Plain, WordLike, TechnicalDocument, GitHubLike, Compact, Report
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StylesheetHref
+Address of your own stylesheet, used with -DefaultStyles Link.
+
+```yaml
+Type: String
 Parameter Sets: Default
 Aliases: None
 Possible values:

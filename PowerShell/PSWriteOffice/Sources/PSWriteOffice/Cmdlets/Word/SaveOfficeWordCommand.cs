@@ -17,7 +17,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// $document | Close-OfficeWord</code></example>
 [Cmdlet(VerbsData.Save, "OfficeWord", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
 [OutputType(typeof(FileInfo))]
-public sealed class SaveOfficeWordCommand : OfficeCmdlet {
+public sealed class SaveOfficeWordCommand : OfficeSaveCmdlet {
     /// <summary>Live Word document to save.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, Position = 0, ParameterSetName = "Document")]
     [ValidateNotNull]
@@ -41,10 +41,6 @@ public sealed class SaveOfficeWordCommand : OfficeCmdlet {
     [Parameter]
     public SwitchParameter Show { get; set; }
 
-    /// <summary>Return the saved FileInfo.</summary>
-    [Parameter]
-    public SwitchParameter PassThru { get; set; }
-
     /// <inheritdoc />
     protected override void ProcessRecord() {
         WordDocumentService.EnsureExplicitPersistence(Document);
@@ -54,15 +50,12 @@ public sealed class SaveOfficeWordCommand : OfficeCmdlet {
             return;
         }
         destination = ResolveOutputPath(destination!);
-        if (!ShouldProcess(destination, "Save Word document")) return;
-        try {
-            bool passwordBound = MyInvocation.BoundParameters.ContainsKey(nameof(Password));
-            Document.Save(destination, WordDocumentService.NativeSaveOptions(AllowLoss.IsPresent, Password, passwordBound));
-            bool encrypted = passwordBound ? Password != null : WordDocumentService.IsEncryptedSource(Document);
-            WordDocumentService.UpdateSaveAssociation(Document, destination, encrypted);
-            if (Show) OfficeShow.Open(destination);
-            if (PassThru) WriteObject(new FileInfo(destination));
-        } catch (PipelineStoppedException) { throw; }
-        catch (System.Exception error) { ItemError(error, "native-save-failed", destination); }
+        bool passwordBound = MyInvocation.BoundParameters.ContainsKey(nameof(Password));
+        SaveDocument(destination, "Save Word document", () => Document.Save(destination, WordDocumentService.NativeSaveOptions(AllowLoss.IsPresent, Password, passwordBound)),
+            () => { 
+                bool encrypted = passwordBound ? Password != null : WordDocumentService.IsEncryptedSource(Document);
+                WordDocumentService.UpdateSaveAssociation(Document, destination, encrypted);
+                if (Show) OfficeShow.Open(destination);
+            });
     }
 }

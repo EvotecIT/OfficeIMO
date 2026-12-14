@@ -3,20 +3,13 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Excel;
 
 public partial class ExcelDocument {
-    /// <summary>Loads a workbook with cancellation during native XLSB record projection.</summary>
-    public static ExcelDocument Load(string path, ExcelLoadOptions? options, CancellationToken cancellationToken) {
+    // The readers take the token from the options, so the call works on a copy that carries it.
+    private static ExcelLoadOptions? ForLoad(ExcelLoadOptions? options, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!cancellationToken.CanBeCanceled) return options;
         ExcelLoadOptions settings = (options ?? new ExcelLoadOptions()).Snapshot();
         settings.LoadCancellationToken = cancellationToken;
-        cancellationToken.ThrowIfCancellationRequested();
-        return CompleteCancellableLoad(Load(path, settings), cancellationToken);
-    }
-
-    /// <summary>Loads a caller-owned stream with cancellation during native XLSB record projection.</summary>
-    public static ExcelDocument Load(Stream stream, ExcelLoadOptions? options, CancellationToken cancellationToken) {
-        ExcelLoadOptions settings = (options ?? new ExcelLoadOptions()).Snapshot();
-        settings.LoadCancellationToken = cancellationToken;
-        cancellationToken.ThrowIfCancellationRequested();
-        return CompleteCancellableLoad(Load(stream, settings), cancellationToken);
+        return settings;
     }
 
     // Only take ownership of a complete, stable ZIP snapshot. Other formats and size failures use
@@ -36,14 +29,15 @@ public partial class ExcelDocument {
 
     private static ExcelDocument CompleteCancellableLoad(ExcelDocument document, CancellationToken cancellationToken) {
         try { cancellationToken.ThrowIfCancellationRequested(); return document; }
-        catch {
-            // Cancelling a load must not save a partially loaded workbook during disposal.
-            document._persistenceMode = DocumentPersistenceMode.Explicit;
-            document._copyPackageToSourceOnDispose = false;
-            document._copyPackageToFilePathOnDispose = false;
-            document.Dispose();
-            throw;
-        }
+        catch { DiscardLoaded(document); throw; }
+    }
+
+    // A load the caller doesn't receive must not save the workbook during disposal.
+    private static void DiscardLoaded(ExcelDocument document) {
+        document._persistenceMode = DocumentPersistenceMode.Explicit;
+        document._copyPackageToSourceOnDispose = false;
+        document._copyPackageToFilePathOnDispose = false;
+        document.Dispose();
     }
 
     private string? _loadedPassword;
@@ -117,13 +111,6 @@ public partial class ExcelDocument {
     private string? ResolveSavePassword(ExcelSaveOptions? options) =>
         options == null ? _loadedPassword : options.ResolvePassword(_loadedPassword);
 
-    /// <summary>Encodes the workbook using one native-output options bag.</summary>
-    public byte[] ToBytes(ExcelSaveOptions? options = null) {
-        using var stream = new MemoryStream();
-        Save(stream, options);
-        return stream.ToArray();
-    }
-
     private static ExcelFileFormat ResolvePathFormat(string path) =>
         ExcelDocumentLoadRouting.HasLegacyXlsExtension(path) ? ExcelFileFormat.Xls
         : ExcelDocumentLoadRouting.HasXlsbExtension(path) ? ExcelFileFormat.Xlsb : ExcelFileFormat.Xlsx;
@@ -135,7 +122,7 @@ public partial class ExcelDocument {
         ExcelFileFormat format = ResolvePathFormat(path);
         if (format == ExcelFileFormat.Xlsx) AlignSpreadsheetDocumentTypeWithFilePath(path);
         using var stage = new MemoryStream();
-        SaveEncrypted(stage, password, format, options);
+        SaveEncrypted(stage, password, format, options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         await CommitPreparedPackageToFileAsync(path, stage.ToArray(), options, cancellationToken).ConfigureAwait(false);
         FilePath = path;

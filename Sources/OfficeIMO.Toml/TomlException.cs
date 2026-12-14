@@ -6,7 +6,7 @@ namespace OfficeIMO.Toml;
 /// Raised when TOML input is malformed, breaks a table or key rule, or cannot be decoded. <see cref="Code"/> is stable
 /// across releases and identifies the rule that failed; the message is for people and may change.
 /// </summary>
-public class TomlException : Exception {
+public sealed class TomlException : Exception {
     private readonly string _reason;
 
     internal TomlException(string code, string message, OfficeTextPosition position, Exception? innerException = null)
@@ -49,24 +49,6 @@ public class TomlException : Exception {
             : message;
 }
 
-/// <summary>
-/// Raised when input exceeds one of the limits in <see cref="TomlReaderOptions"/> or <see cref="TomlLoadOptions"/>. The
-/// input may be valid TOML; the limit protects the caller from resource exhaustion.
-/// </summary>
-public sealed class TomlLimitExceededException : TomlException {
-    internal TomlLimitExceededException(string limitName, long limit, OfficeTextPosition position)
-        : base(TomlErrorCodes.LimitExceeded, "The TOML input exceeds " + limitName + " (" + limit.ToString(CultureInfo.InvariantCulture) + ").", position) {
-        LimitName = limitName;
-        Limit = limit;
-    }
-
-    /// <summary>Gets the name of the exceeded option, such as <c>MaxDepth</c>.</summary>
-    public string LimitName { get; }
-
-    /// <summary>Gets the configured value of the exceeded limit.</summary>
-    public long Limit { get; }
-}
-
 /// <summary>Stable codes carried by <see cref="TomlException.Code"/>. Codes are never reused for a different rule.</summary>
 public static class TomlErrorCodes {
     /// <summary>A character that TOML does not allow at this point, including control characters and a carriage return outside <c>\r\n</c>.</summary>
@@ -99,7 +81,7 @@ public static class TomlErrorCodes {
     public const string InvalidTable = "Toml.Load.InvalidTable";
     /// <summary>An array of tables mixed with a static array or a table of the same name.</summary>
     public const string InvalidArrayOfTables = "Toml.Load.InvalidArrayOfTables";
-    /// <summary>A limit from <see cref="TomlReaderOptions"/> or <see cref="TomlLoadOptions"/> was exceeded; see <see cref="TomlLimitExceededException"/>.</summary>
+    /// <summary>A limit from <see cref="TomlReaderOptions"/> or <see cref="TomlLoadOptions"/> was exceeded; see <see cref="OfficeLimitExceededException"/>.</summary>
     public const string LimitExceeded = "Toml.Limit.Exceeded";
     /// <summary>A value <see cref="TomlSerializer"/> cannot read as the target type, such as a string for an integer property.</summary>
     public const string TypeMismatch = "Toml.Serialization.TypeMismatch";

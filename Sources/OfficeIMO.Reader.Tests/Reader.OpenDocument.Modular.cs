@@ -36,8 +36,8 @@ public class ReaderOpenDocumentModularTests {
         byte[] bytes = OdfDocument.LoadFlatXml(stream).ToBytes();
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler(
             new ReaderOpenDocumentOptions { MaxExtractedCharacters = 1000 }).Build();
-        ReaderResourceLimitException error = Assert.Throws<ReaderResourceLimitException>(() => reader.Enumerate(bytes, "repeated." + kind).ToArray());
-        Assert.Equal("OpenDocument.MaxExtractedCharacters", error.LimitName); Assert.Equal(1000, error.Maximum);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => reader.Enumerate(bytes, "repeated." + kind).ToArray());
+        Assert.Equal("OpenDocument.MaxExtractedCharacters", error.LimitName); Assert.Equal(1000, error.Limit);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public class ReaderOpenDocumentModularTests {
         ReaderChunk chunk = Assert.Single(CreateReader().Enumerate(bytes, "encrypted.odt",
             new ReaderOptions { OpenPassword = "reader-test-password" }));
         Assert.Equal("Encrypted reader content", chunk.Text);
-        Assert.Throws<OdfEncryptedPackageException>(() => CreateReader().Enumerate(bytes, "encrypted.odt",
+        Assert.Throws<OfficePasswordException>(() => CreateReader().Enumerate(bytes, "encrypted.odt",
             new ReaderOptions { OpenPassword = "wrong" }).ToArray());
     }
 

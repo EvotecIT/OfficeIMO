@@ -78,8 +78,8 @@ public sealed class PdfSemanticTextEncodingTests {
         byte[] bytes = PdfPageExtractor.SerializeObject(value, context);
 
         PdfPageExtractor.EnsureSerializedObjectWithinLimit(value, context, bytes.LongLength);
-        Assert.Throws<InvalidDataException>(() =>
-            PdfPageExtractor.EnsureSerializedObjectWithinLimit(value, context, bytes.LongLength - 1));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+            PdfPageExtractor.EnsureSerializedObjectWithinLimit(value, context, bytes.LongLength - 1)).LimitName);
     }
 
     private static IEnumerable<string> GetActualText(IEnumerable<UglyToad.PdfPig.Content.MarkedContentElement> elements) {

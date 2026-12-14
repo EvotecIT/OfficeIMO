@@ -6,7 +6,7 @@ public static class OfficeDocumentReaderBuilderJupyterExtensions {
     public const string HandlerId = "officeimo.reader.notebook";
 
     /// <summary>Default bounded notebook size used when <see cref="ReaderOptions.MaxInputBytes"/> is not set.</summary>
-    public const long DefaultMaxInputBytes = 64L * 1024L * 1024L;
+    public static long DefaultMaxInputBytes => 64L * 1024L * 1024L;
 
     /// <summary>Adds bounded `.ipynb` ingestion to an isolated reader builder.</summary>
     public static OfficeDocumentReaderBuilder AddJupyterHandler(

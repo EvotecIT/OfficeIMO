@@ -28,12 +28,13 @@ public sealed class EmailHtmlContent {
     /// <summary>Body and unresolved resource diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 
-    /// <summary>Writes <see cref="Html"/> to a caller-owned stream as UTF-8 without a byte order mark.</summary>
+    /// <summary>Writes <see cref="Html"/> to a caller-owned stream as UTF-8 without a byte order mark. A stream that can seek holds only this HTML afterwards and is rewound.</summary>
     public void WriteTo(Stream destination) {
         ArgumentNullException.ThrowIfNull(destination);
-        if (!destination.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(destination));
-        using var writer = new StreamWriter(destination, new UTF8Encoding(false), 4096, leaveOpen: true);
-        writer.Write(Html);
+        OfficeStreamWriter.Write(destination, output => {
+            using var writer = new StreamWriter(output, new UTF8Encoding(false), 4096, leaveOpen: true);
+            writer.Write(Html);
+        });
     }
 }
 

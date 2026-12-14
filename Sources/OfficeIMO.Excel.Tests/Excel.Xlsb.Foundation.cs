@@ -189,9 +189,10 @@ namespace OfficeIMO.Tests {
                 package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             }
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 XlsbWorkbookReader.Load(package,
                     new XlsbImportOptions { MaxRowDefinitions = 1 }));
+            Assert.Equal("MaxRowDefinitions", exception.LimitName);
 
             Assert.Contains("row definitions", exception.Message,
                 StringComparison.OrdinalIgnoreCase);
@@ -266,8 +267,9 @@ namespace OfficeIMO.Tests {
                 MaxPackageBytes = 64 * 1_024
             };
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 XlsbWorkbookReader.Load(package, options));
+            Assert.Equal("MaxPartBytes", exception.LimitName);
 
             Assert.Contains("unreferenced.bin", exception.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("configured limit", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -828,8 +830,9 @@ namespace OfficeIMO.Tests {
             tampered[21] = 0;
             byte[] malformed = ReplaceWorksheetRecords(package, records, hyperlink, tampered);
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
                 ExcelDocument.Load(new MemoryStream(malformed, writable: false)));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("missing or invalid hyperlink relationship", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
@@ -847,8 +850,9 @@ namespace OfficeIMO.Tests {
                 hyperlink,
                 RewriteXlsbHyperlinkStrings(hyperlink.Data, location: new string('L', 2_084)));
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
                 ExcelDocument.Load(new MemoryStream(malformed, writable: false)));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("limit of 2083 characters", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
@@ -866,8 +870,9 @@ namespace OfficeIMO.Tests {
                 hyperlink,
                 RewriteXlsbHyperlinkStrings(hyperlink.Data, tooltip: new string('T', 256)));
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
                 ExcelDocument.Load(new MemoryStream(malformed, writable: false)));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("limit of 255 characters", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
@@ -878,8 +883,9 @@ namespace OfficeIMO.Tests {
                 MaxHyperlinks = 1
             };
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 ExcelDocument.Load(GetHyperlinkExcelGeneratedXlsbFixturePath(), options));
+            Assert.Equal("MaxHyperlinks", exception.LimitName);
 
             Assert.Contains("limit of 1 worksheet hyperlinks", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
@@ -961,8 +967,9 @@ namespace OfficeIMO.Tests {
             WriteXlsbTestUInt32(tamperedRow, 21, 3U);
             byte[] malformed = ReplaceWorksheetRecords(package, records, row, tamperedRow);
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
                 ExcelDocument.Load(new MemoryStream(malformed, writable: false)));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("not covered", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
@@ -988,8 +995,9 @@ namespace OfficeIMO.Tests {
                 rowCells[1].Record,
                 duplicateColumn);
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
                 ExcelDocument.Load(new MemoryStream(malformed, writable: false)));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("duplicated", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
@@ -1008,8 +1016,9 @@ namespace OfficeIMO.Tests {
                 MaxMergedRanges = 1
             };
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 ExcelDocument.Load(new MemoryStream(malformed, writable: false), options));
+            Assert.Equal("MaxMergedRanges", exception.LimitName);
 
             Assert.Contains("configured limit of 1", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
@@ -1033,8 +1042,9 @@ namespace OfficeIMO.Tests {
             }
             byte[] malformed = PackageEntries.Replace(package, "xl/worksheets/sheet1.bin", output.ToArray(), ignoreCase: true);
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
                 ExcelDocument.Load(new MemoryStream(malformed, writable: false)));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("missing cell format 255", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
@@ -1194,8 +1204,9 @@ namespace OfficeIMO.Tests {
                 MaxCells = 4
             };
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 ExcelDocument.Load(GetExcelGeneratedXlsbFixturePath(), options));
+            Assert.Equal("MaxCells", exception.LimitName);
 
             Assert.Contains("limit of 4 populated cells", exception.Message, StringComparison.OrdinalIgnoreCase);
         }

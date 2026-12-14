@@ -132,8 +132,12 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Updates data for an OfficeIMO-authored chart while preserving unrelated ChartEx siblings and formatting.</summary>
-        public ExcelModernChart UpdateData(ExcelChartData data) {
+        public ExcelModernChart UpdateData(OfficeChartData data) {
             ArgumentNullException.ThrowIfNull(data);
+            return UpdateData(_sheet.ToExcelChartData(data, OfficeChartType.ColumnClustered, keepChartType: true));
+        }
+
+        private ExcelModernChart UpdateData(ExcelChartData data) {
             return Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
                 ExcelChartDataRange currentRange = DataRange
                     ?? throw new InvalidOperationException("Imported ChartEx data cannot be replaced without an explicit authored data range.");
@@ -203,7 +207,8 @@ namespace OfficeIMO.Excel {
             new[] { 0, 1, 2, 2, 2, 2, 2, 2, 3 });
 
         /// <summary>Moves and resizes the one-cell chart anchor.</summary>
-        public ExcelModernChart SetPlacement(int row, int column, OfficeLength width, OfficeLength height) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelModernChart SetPlacement(int row, int column, OfficeLength width, OfficeLength height) {
             ExcelSheet.ValidateModernChartPlacement(row, column, width, height);
             return Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
                 EnsureAttached();
@@ -222,6 +227,25 @@ namespace OfficeIMO.Excel {
                 if (transform.Exists) {
                     transform.SetOrdered(transform.New(A, "ext").Attr("cx", widthEmu).Attr("cy", heightEmu), TransformOrder);
                 }
+                SaveDrawing();
+                return this;
+            });
+        }
+
+        /// <summary>Moves the chart so its top-left corner is at a cell, keeping its size.</summary>
+        /// <param name="cell">A1 reference of the cell, for example <c>G2</c>.</param>
+        /// <param name="offsetX">Horizontal offset from the cell edge.</param>
+        /// <param name="offsetY">Vertical offset from the cell edge.</param>
+        /// <returns>The same chart.</returns>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelModernChart SetAt(string cell, OfficeLength offsetX = default, OfficeLength offsetY = default) {
+            (int row, int column) = ExcelDrawingAnchorGeometry.ParseTargetCell(cell);
+            return Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
+                EnsureAttached();
+                OfficeXmlNode anchor = _frame.Ancestor(Xdr, "oneCellAnchor");
+                if (anchor.IsNone) anchor = _frame.Ancestor(Xdr, "twoCellAnchor");
+                if (anchor.IsNone) anchor = _frame.Ancestor(Xdr, "absoluteAnchor");
+                ExcelDrawingAnchorGeometry.MoveTo(anchor, _frame.Child(Xdr, "xfrm"), _drawingsPart, row, column, offsetX, offsetY);
                 SaveDrawing();
                 return this;
             });

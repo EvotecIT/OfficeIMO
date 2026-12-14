@@ -13,7 +13,7 @@ public enum OfficeImageExportQuality {
 /// <summary>Consistent density presets for all document image-export options.</summary>
 public static class OfficeImageExportQualityExtensions {
     /// <summary>Sets <see cref="OfficeImageExportOptions.Scale"/> for the preset density without changing fonts, format, layout, or safety limits.</summary>
-    public static T UseQuality<T>(this T options, OfficeImageExportQuality quality) where T : OfficeImageExportOptions {
+    public static T Quality<T>(this T options, OfficeImageExportQuality quality) where T : OfficeImageExportOptions {
         ArgumentNullException.ThrowIfNull(options);
         options.Scale = quality switch {
             OfficeImageExportQuality.Preview => 1D,

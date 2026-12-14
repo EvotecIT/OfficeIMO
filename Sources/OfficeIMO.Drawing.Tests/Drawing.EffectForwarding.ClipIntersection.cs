@@ -28,7 +28,7 @@ public partial class DrawingEffectForwardingContractTests {
             Assert.Equal(OfficeColor.Red, actual.GetPixel(0, 0));
             Assert.Equal(OfficeColor.FromRgba(255, 0, 0, 128), actual.GetPixel(1, 0));
         } else {
-            Assert.Throws<OfficeImageExportLimitException>(() => OfficeDrawingRasterRenderer.Render(drawing, options));
+            Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing, options));
         }
     }
 

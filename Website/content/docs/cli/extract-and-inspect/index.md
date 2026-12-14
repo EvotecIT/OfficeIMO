@@ -27,8 +27,8 @@ cat report.docx | officeimo read - --name report.docx --format markdown
 ## Extract a folder
 
 ```shell
-officeimo reader folder ./contracts --output ./contracts-md --format markdown
-officeimo reader folder ./archive --output ./archive-json --format json --concurrency 4 --max-files 5000
+officeimo reader folder ./contracts --output-directory ./contracts-md --format markdown
+officeimo reader folder ./archive --output-directory ./archive-json --format json --concurrency 4 --max-files 5000
 ```
 
 Each source becomes `<file name>.md` or `<file name>.reader.json` in the output folder, for example `report.docx.md`. Existing files in the output folder are refused unless you add `--force`. Use `--no-recursive`, `--max-files`, `--max-total-bytes` and `--max-input-bytes` to bound the run. Apple `.pages`, `.numbers` and `.key` directory packages are read as single documents.
@@ -40,14 +40,14 @@ Each source becomes `<file name>.md` or `<file name>.reader.json` in the output 
 ```shell
 officeimo archive list documents.tar.bz2
 officeimo archive verify documents.7z --ordinal 0
-officeimo archive extract documents.zip --output ./unpacked --entry reports/summary.pdf
+officeimo archive extract documents.zip --output-directory ./unpacked --entry reports/summary.pdf
 ```
 
 For an ordered set, give the first volume as the input path and add each later volume with `--volume`. The format is detected from the volumes: ZIP, 7z, CAB, legacy RAR or RAR5.
 
 ```shell
 officeimo archive verify backup.z01 --volume backup.z02 --volume backup.zip --ordinal 0
-officeimo archive extract bundle.7z.001 --volume bundle.7z.002 --output ./unpacked
+officeimo archive extract bundle.7z.001 --volume bundle.7z.002 --output-directory ./unpacked
 officeimo archive list wrapped.zip --max-zip-prefix-bytes 262144
 ```
 
@@ -57,7 +57,7 @@ For supported encrypted ZIP, 7z and RAR5 archives, set the password in an enviro
 
 ```shell
 officeimo archive verify private.7z --password-env OFFICEIMO_ARCHIVE_PASSWORD
-officeimo archive extract backup.part1.rar --volume backup.part2.rar --password-env OFFICEIMO_ARCHIVE_PASSWORD --output ./unpacked
+officeimo archive extract backup.part1.rar --volume backup.part2.rar --password-env OFFICEIMO_ARCHIVE_PASSWORD --output-directory ./unpacked
 ```
 
 ## See which formats are supported
@@ -158,7 +158,7 @@ officeimo access inspect inventory.accdb
 officeimo access convert inventory.accdb --output inventory.mdb --dry-run
 officeimo access edit inventory.accdb --changes edits.json --output revised.accdb --dry-run
 officeimo access export-table inventory.accdb --table Items --output items.csv
-officeimo access export-attachments inventory.accdb --table Assets --column Files --output attachments
+officeimo access export-attachments inventory.accdb --table Assets --column Files --output-directory attachments
 officeimo access compare original.accdb edited.accdb --table Items
 ```
 
@@ -181,8 +181,8 @@ Use a new destination for an export. CSV escapes formula-like fields, and XLSX s
 `officeimo onenote extract-files` writes the files attached to OneNote pages to a folder. It reads a section (`.one`), a notebook (`.onetoc2` with the sections beside it) or a notebook package (`.onepkg`) and never changes it.
 
 ```shell
-officeimo onenote extract-files Notes.one --output attachments
-officeimo onenote extract-files Notebook.onepkg --output files --include all
+officeimo onenote extract-files Notes.one --output-directory attachments
+officeimo onenote extract-files Notebook.onepkg --output-directory files --include all
 ```
 
 Each file is named by its SHA-256 and keeps its extension, so a file attached on several pages is written once. `--include` takes `attachments` (the default), `images`, `media` or `all`. The JSON result lists each file's recorded name, original path, size, hash, section and page, and gives a reason for any file that was skipped.

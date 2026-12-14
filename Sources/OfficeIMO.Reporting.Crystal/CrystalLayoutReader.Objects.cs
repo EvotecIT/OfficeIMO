@@ -692,7 +692,7 @@ internal sealed partial class CrystalLayoutReader {
 
     private CrystalStaticExpression BindReportMetadataText(string value, string location) {
         if (value.Length > _remainingCharacters) {
-            throw new OfficeInspectionResourceLimitException(location, nameof(_limits.MaxTextCharacters), _limits.MaxTextCharacters);
+            throw OfficeInspectionLimit.Exceeded(location, nameof(_limits.MaxTextCharacters), _limits.MaxTextCharacters);
         }
         _remainingCharacters -= value.Length;
         return new CrystalStaticExpression(value);

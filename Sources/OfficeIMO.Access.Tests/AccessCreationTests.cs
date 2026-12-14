@@ -91,7 +91,7 @@ namespace OfficeIMO.Access.Tests {
             string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Native", "catalog-scaffold.mdb");
             using var source = AccessDocument.Load(path, new AccessLoadOptions { TableNames = new[] { "Groups" } });
             using var output = new MemoryStream(new byte[] { 42 });
-            var options = new AccessSaveOptions { Format = AccessFileFormat.Accdb, AllowLoss = true };
+            var options = new AccessSaveOptions { Format = AccessFileFormat.Accdb, LossPolicy = OfficeLossPolicy.Report };
             Assert.Throws<AccessOperationNotSupportedException>(() => source.Save(output, options));
             Assert.Equal(new byte[] { 42 }, output.ToArray());
         }
@@ -311,7 +311,7 @@ namespace OfficeIMO.Access.Tests {
                     table.Columns.Add("Text", AccessDataType.ShortText); table.Indexes.AddUnique("UniqueText", "Text");
                     table.AppendRow(new AccessRowValues { ["Id"] = 1, ["Text"] = "a b " }); table.AppendRow(new AccessRowValues { ["Id"] = 2, ["Text"] = "A B" }); break;
             }
-            AccessSaveOptions options = new AccessSaveOptions { AllowLoss = true };
+            AccessSaveOptions options = new AccessSaveOptions { LossPolicy = OfficeLossPolicy.Report };
             Assert.Equal(AccessOperationStatus.Unsupported, document.AssessSave(options).Status);
             using MemoryStream destination = new MemoryStream(new byte[] { 1, 2, 3 }, true); destination.Position = 1;
             Assert.Throws<AccessOperationNotSupportedException>(() => document.Save(destination, options)); Assert.Equal(1, destination.Position); Assert.Equal(new byte[] { 1, 2, 3 }, destination.ToArray());

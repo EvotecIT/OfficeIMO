@@ -21,9 +21,9 @@ BibliographyItem item = read.Document.Items[0];
 item.Title = "A corrected title";
 item.SetIdentifier("DOI", "10.1000/example");
 
-BibliographyWriteResult saved = read.Document.Save(
+BibliographyConversionReport saved = read.Document.Save(
     "library-edited.bib",
-    new BibliographyWriteOptions {
+    new BibliographySaveOptions {
         Format = BibliographyFormat.BibLatex,
         Mode = BibliographyWriterMode.Canonical
     });
@@ -48,7 +48,7 @@ BibliographyWriteResult exact = read.Document.Write();
 bool reusedOriginalBytes = exact.UsedOriginalSource;
 
 BibliographyWriteResult normalized = read.Document.Write(
-    new BibliographyWriteOptions {
+    new BibliographySaveOptions {
         Mode = BibliographyWriterMode.Canonical,
         NewLine = "\n"
     });
@@ -59,8 +59,10 @@ BibliographyWriteResult normalized = read.Document.Write(
 Every write returns a `BibliographyConversionReport`. Native fields that cannot be represented by another format are reported as `Approximated` or `Omitted`; they are never silently discarded.
 
 ```csharp
+using OfficeIMO;
+
 BibliographyWriteResult csl = read.Document.Write(
-    new BibliographyWriteOptions {
+    new BibliographySaveOptions {
         Format = BibliographyFormat.CslJson,
         Mode = BibliographyWriterMode.Canonical,
         LossPolicy = OfficeLossPolicy.Fail
@@ -78,7 +80,7 @@ BibliographyWriteResult csl = read.Document.Write(
 - `Write` to text and bytes
 - `Save` and `SaveAsync` to paths and caller-owned streams
 
-Path loading recognizes `.bib`, `.json`, `.ris`, `.nbib`, `.medline`, and `.xml`. Unknown extensions use bounded content detection. Parsing observes item, value, input-size, nesting, and cancellation limits through `BibliographyReadOptions`.
+Path loading recognizes `.bib`, `.json`, `.ris`, `.nbib`, `.medline`, and `.xml`. Unknown extensions use bounded content detection. Parsing observes item, value, input-size, nesting, and cancellation limits through `BibliographyLoadOptions`.
 
 Path saves stage output beside the destination and atomically publish it only after writing completes and cancellation is checked. If the filesystem cannot atomically replace an existing file, the save fails and preserves that file. A failed or cancelled save removes its staging file where filesystem permissions allow. Writes to caller-owned streams can be partial when cancelled.
 

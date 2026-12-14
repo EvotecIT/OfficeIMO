@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
 
@@ -6,10 +7,11 @@ namespace OfficeIMO.OneNote;
 public static partial class OneNoteImageExportExtensions {
     /// <summary>Renders the page in the format set by <see cref="OfficeImageExportOptions.Format"/>.</summary>
     public static OfficeImageExportResult ToImage(this OneNotePage page, OneNotePageRenderingOptions? options = null,
-        CancellationToken cancellationToken = default) => page.ToImage(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => page.ToImage(options, out report, cancellationToken));
 
     /// <summary>Renders the page and returns its immutable fidelity report.</summary>
-    public static OfficeImageExportResult ToImage(this OneNotePage page, OneNotePageRenderingOptions? options,
+    internal static OfficeImageExportResult ToImage(this OneNotePage page, OneNotePageRenderingOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
@@ -21,10 +23,11 @@ public static partial class OneNoteImageExportExtensions {
 
     /// <summary>Renders the page with cancellation and returns the encoded image and its diagnostics.</summary>
     public static Task<OfficeImageExportResult> ToImageAsync(this OneNotePage page,
-        OneNotePageRenderingOptions? options = null, CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
-        return CreateImageExportOperation(page, SnapshotOneNotePageImageOptions(options)).ExportAsync(cancellationToken);
-    }
+        OneNotePageRenderingOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.ImageAsync(options, "OneNote", () => {
+            cancellationToken.ThrowIfCancellationRequested();
+            return CreateImageExportOperation(page, SnapshotOneNotePageImageOptions(options)).ExportAsync(cancellationToken);
+        });
 
     /// <summary>Writes the page to a file and returns its fidelity report.</summary>
     public static OfficeConversionReport SaveAsImage(this OneNotePage page, string path, OneNotePageRenderingOptions? options = null,

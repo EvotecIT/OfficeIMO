@@ -9,36 +9,6 @@ using Color = OfficeIMO.OfficeColor;
 namespace OfficeIMO.Visio {
     // Save core implementation for VisioDocument.
     public partial class VisioDocument {
-        /// <summary>
-        /// Core save routine that writes the VSdx structure.
-        /// </summary>
-        /// <param name="filePath">Target path.</param>
-        private void SaveInternalCore(string filePath) {
-            OfficeFileCommit.WriteAllBytes(filePath, CreatePackageBytes());
-        }
-
-        /// <summary>
-        /// Core save routine that writes the VSDX structure to a stream.
-        /// </summary>
-        /// <param name="destination">Target stream.</param>
-        private void SaveInternalCore(Stream destination) {
-            using MemoryStream packageStream = CreatePackageStream();
-            OfficeStreamWriter.Write(destination, output => packageStream.CopyTo(output));
-        }
-
-        private byte[] CreatePackageBytes() {
-            using MemoryStream packageStream = CreatePackageStream();
-            return packageStream.ToArray();
-        }
-
-        private MemoryStream CreatePackageStream() {
-            using VisioPackage package = CreatePackage();
-            var packageStream = new MemoryStream();
-            package.Save(packageStream);
-            packageStream.Position = 0;
-            return packageStream;
-        }
-
         private VisioPackage CreatePackage() {
             ApplySignatureMutationPolicy();
             bool includeTheme = PackageTheme != null;
@@ -91,7 +61,7 @@ namespace OfficeIMO.Visio {
 
                 // An empty property is left out, as a package without it reads back the same.
                 package.WriteCoreProperties(string.IsNullOrEmpty(Properties.Title) ? null : Properties.Title,
-                    string.IsNullOrEmpty(Properties.Author) ? null : Properties.Author);
+                    string.IsNullOrEmpty(Properties.Author) ? null : Properties.Author, _loadedCoreProperties);
 
                 VisioPackagePart appPart = package.CreatePart("/docProps/app.xml", OfficeOpcContentTypes.ExtendedProperties);
                 package.CreateRelationship(null, OfficeOpcRelationshipTypes.ExtendedProperties, appPart.Name, "rId3");
@@ -106,11 +76,7 @@ namespace OfficeIMO.Visio {
                 documentPart.CreateRelationship(WindowsRelationshipType, "windows.xml", "rId2");
 
                 int nextDocumentRelationshipId = 3;
-                if (_vbaProjectBytes != null && _vbaProjectBytes.Length > 0) {
-                    if (!VisioPackageFormat.IsMacroEnabled(_packageType)) {
-                        throw new InvalidOperationException(
-                            "A preserved VBA project requires a macro-enabled Visio package type.");
-                    }
+                if (HasVbaProject && IsMacroEnabled) {
                     WriteVbaSubtree(package);
                     documentPart.CreateRelationship(VbaProjectRelationshipType,
                         OfficeOpcPartNames.GetRelativeTarget(documentPart.Name, _vbaProjectPartName),
@@ -120,6 +86,13 @@ namespace OfficeIMO.Visio {
                 if (includeTheme) {
                     themePart = package.CreatePart("/visio/theme/theme1.xml", ThemeContentType);
                     documentPart.CreateRelationship(ThemeRelationshipType, "theme/theme1.xml", $"rId{nextDocumentRelationshipId++}");
+                } else {
+                    for (int i = 0; i < _loadedThemes.Count; i++) {
+                        using (Stream output = package.CreatePart($"/visio/theme/theme{i + 1}.xml", OfficeOpcContentTypes.Theme).OpenWrite()) {
+                            _loadedThemes[i].Save(output, SaveOptions.DisableFormatting);
+                        }
+                        documentPart.CreateRelationship(OfficeOpcRelationshipTypes.Theme, $"theme/theme{i + 1}.xml", $"rId{nextDocumentRelationshipId++}");
+                    }
                 }
 
                 VisioPackagePart? commentsPart = null;
@@ -182,7 +155,7 @@ namespace OfficeIMO.Visio {
                     PreservedGeneratedStyleSheets,
                     PreservedAdditionalStyleSheets);
 
-                WritePackageMetadata(appPart, customPart, windowsPart, pagesToSave);
+                WritePackageMetadata(appPart, customPart, windowsPart, pagesToSave, _loadedExtendedProperties, _loadedCustomProperties);
 
                 Dictionary<VisioPage, Dictionary<string, VisioMaster>> effectivePageMasters = new();
                 List<VisioMaster> masterCandidates = new();

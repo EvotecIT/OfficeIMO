@@ -33,7 +33,7 @@ public static partial class HtmlComputedStyleEngine {
             try {
                 HtmlCssMathParseResult parsed = HtmlCssMathParser.ParseLengthPercentage(value);
                 valid = parsed.IsParsed && (shouldPreserve == null || shouldPreserve(parsed.Expression!));
-            } catch (HtmlCssMathLimitException) { valid = false; }
+            } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssMath) { valid = false; }
             if (!valid) continue;
             string replacement;
             if (smallDeclaration) {

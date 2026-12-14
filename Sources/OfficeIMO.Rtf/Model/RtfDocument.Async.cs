@@ -23,19 +23,4 @@ public sealed partial class RtfDocument {
         string rtf = DecodeInput(bytes, encoding);
         return Parse(rtf, readOptions, cancellationToken).AttachOwnedOriginalBytes(bytes);
     }
-
-    /// <summary>Saves the document to an RTF file.</summary>
-    public async Task SaveAsync(string path, RtfSaveOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        byte[] bytes = ToFileBytes(options, encoding);
-        string fullPath = Path.GetFullPath(path);
-        await OfficeFileCommit.WriteAllBytesAsync(fullPath, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
-        FilePath = fullPath;
-    }
-
-    /// <summary>Saves the document to an RTF stream without closing the stream.</summary>
-    public async Task SaveAsync(Stream stream, RtfSaveOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        byte[] bytes = ToBytes(options, encoding);
-        await OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
-    }
 }

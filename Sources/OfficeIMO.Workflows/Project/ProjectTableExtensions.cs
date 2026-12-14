@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Globalization;
 using OfficeIMO.Csv;
 using OfficeIMO.Excel;
@@ -33,10 +34,10 @@ public static class ProjectTableExtensions {
 
     /// <summary>Creates a workbook with one sheet per table and a sheet listing what the tables leave out. Cells hold text, so long numbers keep every digit. Dispose it when finished.</summary>
     public static ExcelDocument ToExcel(this ProjectDataExportResult export, ProjectExcelExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        ExcelOutput(export, options).Create(out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ExcelOutput(export, options).Create(out report, cancellationToken));
 
     /// <summary>Creates a workbook with one sheet per table and a sheet listing what the tables leave out. Cells hold text, so long numbers keep every digit. Also returns the conversion report.</summary>
-    public static ExcelDocument ToExcel(this ProjectDataExportResult export, ProjectExcelExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+    internal static ExcelDocument ToExcel(this ProjectDataExportResult export, ProjectExcelExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
         ExcelOutput(export, options).Create(out report, cancellationToken);
 
     /// <summary>Creates a workbook with one sheet per table and a sheet listing what the tables leave out. Cells hold text, so long numbers keep every digit. The work runs on the thread pool and returns the result with its report.</summary>

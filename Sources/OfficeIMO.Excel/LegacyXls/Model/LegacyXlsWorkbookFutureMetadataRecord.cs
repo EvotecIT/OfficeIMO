@@ -1,3 +1,5 @@
+using OfficeIMO.Excel.Legacy;
+
 namespace OfficeIMO.Excel.LegacyXls.Model {
     /// <summary>
     /// Describes a preserve-only extended workbook metadata BIFF record.
@@ -7,7 +9,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// Creates workbook future metadata record provenance.
         /// </summary>
         public LegacyXlsWorkbookFutureMetadataRecord(
-            LegacyXlsWorkbookMetadataKind kind,
+            XlsWorkbookMetadataKind kind,
             int recordOffset,
             ushort recordType,
             int payloadLength,
@@ -24,7 +26,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         }
 
         /// <summary>Gets the decoded workbook metadata kind.</summary>
-        public LegacyXlsWorkbookMetadataKind Kind { get; }
+        public XlsWorkbookMetadataKind Kind { get; }
 
         /// <summary>Gets the byte offset of the source BIFF record.</summary>
         public int RecordOffset { get; }

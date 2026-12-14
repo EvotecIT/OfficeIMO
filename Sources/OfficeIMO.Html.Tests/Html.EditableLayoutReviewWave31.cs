@@ -35,7 +35,7 @@ public sealed class HtmlEditableLayoutReviewWave31Tests {
         string image = "data:image/png;base64," + Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));
         string html = "<div style='position:absolute;width:180px;height:70px'>"
             + "<img src='" + image + "' style='width:20px;height:20px'></div>";
-        var options = new HtmlWordExportOptions { EnableAccessibilityDiagnostics = true };
+        var options = new HtmlWordExportOptions { IncludeAccessibilityDiagnostics = true };
 
         HtmlToWordResult result = HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence(options);
         using WordDocument document = result.Value;

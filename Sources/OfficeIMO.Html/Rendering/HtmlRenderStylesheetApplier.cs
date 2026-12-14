@@ -214,14 +214,14 @@ internal static class HtmlRenderStylesheetApplier {
         long encodedByteCount,
         string source,
         HtmlDiagnosticReport diagnostics) {
-        if (budget.TryReserve(encodedByteCount, out HtmlDomLimitException? exception)) return true;
+        if (budget.TryReserve(encodedByteCount, out OfficeLimitExceededException? exception)) return true;
         diagnostics.Add(
             ComponentName,
-            exception!.Code,
+            exception!.Code!,
             "A resolved stylesheet was omitted because it exceeded the shared CSS byte budget.",
             HtmlDiagnosticSeverity.Error,
             source,
-            exception.LimitSource + ": " + exception.Detail,
+            exception.LimitName + ": " + exception.Detail,
             OfficeConversionLossKind.Omission);
         return false;
     }

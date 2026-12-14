@@ -61,7 +61,7 @@ public partial class Word {
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Assert.Equal(64, restored.Paragraphs.Single(p => p.Text == "TABS").TabStops.Count);
         paragraph.AddTabStop(OfficeLength.Points(650), WordTabAlignment.Left);
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
         Assert.Contains("64 added or cleared tab stops", error.Message);
         using WordDocument docx = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Docx })));
         Assert.Equal(65, docx.Paragraphs.Single(p => p.Text == "TABS").TabStops.Count);

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Pdf;
@@ -69,11 +70,11 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void IndependentNativeChildCatalogSharesTheParentDefinitionByteBudget() {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: true, out int definitionBytes);
-        var limits = new OfficeLegacyImportLimits { MaxResourceBytes = definitionBytes + 1 };
-        var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var limits = new LegacyImportLimits { MaxResourceBytes = definitionBytes + 1 };
+        var failure = Assert.Throws<OfficeLimitExceededException>(() =>
             CrystalReport.LoadIndependentChildReport(source, new byte[16], 1, true, 240, limits));
         Assert.Equal("crystal-subreport-definition", failure.Owner);
-        Assert.Equal(nameof(OfficeLegacyImportLimits.MaxResourceBytes), failure.LimitName);
+        Assert.Equal(nameof(LegacyImportLimits.MaxResourceBytes), failure.LimitName);
     }
 
     [Fact]
@@ -183,11 +184,11 @@ public sealed partial class CrystalReportProgramTests {
         using (var compound = new OfficeCompoundFileReader.ReadSession(source, OfficeCompoundReadOptions.Default, true, default))
         using (var catalog = compound.OpenStream("DataSourceManager 1l")) {
             int inspected = 0;
-            rootCatalogBytes = CrystalDefinitionPayload.Read(catalog, new OfficeLegacyImportLimits(), key, default, ref inspected, schema: 0x0701).Length;
+            rootCatalogBytes = CrystalDefinitionPayload.Read(catalog, new LegacyImportLimits(), key, default, ref inspected, schema: 0x0701).Length;
         }
         source.Position = 0;
         const int rootBatchBytes = 28; // 22-byte header and two 3-byte records.
-        var limits = new OfficeLegacyImportLimits { MaxResourceBytes = definitionBytes + rootCatalogBytes + (useSavedData ? rootBatchBytes : 0) + 1 };
+        var limits = new LegacyImportLimits { MaxResourceBytes = definitionBytes + rootCatalogBytes + (useSavedData ? rootBatchBytes : 0) + 1 };
         var (definition, saved) = CrystalReport.LoadReport(source, key, useSavedData, 240, limits);
         using var rows = saved ?? new DataTable();
         if (!useSavedData) {

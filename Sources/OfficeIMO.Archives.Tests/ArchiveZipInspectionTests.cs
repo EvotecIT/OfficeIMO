@@ -9,7 +9,7 @@ namespace OfficeIMO.Archives.Tests {
             using var inspection = ArchiveReader.Open(new MemoryStream(bytes));
 
             Assert.Equal("inside", Encoding.UTF8.GetString(Assert.Single(inspection.ReadFiles(entry => entry.Path == "same.txt")).Data.ToArray()));
-            Assert.Throws<ArchiveCorruptionException>(() => inspection.ReadFiles());
+            Assert.Throws<OfficeInvalidFileException>(() => inspection.ReadFiles());
         }
 
         [Fact]
@@ -50,9 +50,9 @@ namespace OfficeIMO.Archives.Tests {
             bytes[31] = bytes[central + 47] = 0x28;
             var options = new ArchiveReaderOptions { ZipLegacyCodePage = codePage };
             using var source = new MemoryStream(bytes);
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(source, options));
+            Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(source, options));
             using var fixture = new ArchiveFixtures();
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(fixture.Package(bytes), options));
+            Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(fixture.Package(bytes), options));
         }
 
         [Fact]
@@ -79,7 +79,7 @@ namespace OfficeIMO.Archives.Tests {
                 other.ReadMembers(new[] { 0, 0 }, 12);
             });
             using var fixture = new ArchiveFixtures();
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(bytes), fixture.Destination));
+            Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(fixture.Package(bytes), fixture.Destination));
         }
 
         [Fact]
@@ -95,7 +95,7 @@ namespace OfficeIMO.Archives.Tests {
             Assert.Equal(new[] { ArchiveVerificationStatus.Invalid, ArchiveVerificationStatus.Unsupported }, result.Members.Select(m => m.Status));
             Assert.Equal("ARCHIVE_INTEGRITY", result.Members[0].Code);
             Assert.Equal("ZIP_COMPRESSION", result.Members[1].Code);
-            Assert.Throws<ArchiveCorruptionException>(() => inspection.ReadMembers(new[] { 0 }, 5));
+            Assert.Throws<OfficeInvalidFileException>(() => inspection.ReadMembers(new[] { 0 }, 5));
             Assert.True(result.ResourceUsage.DecompressionWorkBytes > 0);
         }
 

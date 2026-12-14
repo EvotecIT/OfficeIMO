@@ -131,7 +131,7 @@ public sealed class ScanCleanupTests {
             Assert.Equal(allowed, owner.Security.AllowedStandardPermissions);
             Assert.Equal(2, owner.PageCount);
             if (userPassword.Length > 0) {
-                Assert.Throws<PdfPasswordRequiredException>(() => PdfDocument.Load(cleaned).Inspect());
+                Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(cleaned).Inspect()).Reason);
                 var userOptions = new PdfLoadOptions { Password = userPassword, PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions };
                 Assert.Equal(OfficeIMO.Pdf.PdfPasswordAuthenticationRole.User, PdfDocument.Load(cleaned, userOptions).Inspect(userOptions).Security.PasswordAuthenticationRole);
             }

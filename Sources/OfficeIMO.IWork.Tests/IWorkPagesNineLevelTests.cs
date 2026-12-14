@@ -56,10 +56,10 @@ public sealed class IWorkPagesNineLevelWritingTests {
         list.AddItem("Deepest last", 8, int.MaxValue); byte[] before = model.ToBytes();
         Assert.Throws<InvalidOperationException>(() => list.AddItem("Overflow", 8));
         Assert.Throws<ArgumentOutOfRangeException>(() => list.AddItem("Outside native vector", 9));
-        Assert.Throws<ArgumentOutOfRangeException>(() => list.AddRichItem(new[] { new IWorkTextRunData("Outside", "Arial", 12) }, 9));
+        Assert.Throws<ArgumentOutOfRangeException>(() => list.AddRichItem(new[] { new IWorkTextRunData("Outside", "Arial", OfficeLength.Points(12)) }, 9));
         Assert.Equal(before, model.ToBytes());
         Assert.Equal(2, list.AddItem("Advance immediate parent", 7).ListNumber);
-        Assert.Equal(1, list.AddRichItem(new[] { new IWorkTextRunData("Reset deepest", "Arial", 12) }, 8).ListNumber);
+        Assert.Equal(1, list.AddRichItem(new[] { new IWorkTextRunData("Reset deepest", "Arial", OfficeLength.Points(12)) }, 8).ListNumber);
     }
 
     [Fact]

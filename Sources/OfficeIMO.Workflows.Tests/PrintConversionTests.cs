@@ -63,9 +63,23 @@ public sealed class PrintConversionTests {
     [Fact]
     public async Task ForwardOnlyConversionStopsAtTheFirstByteOverTheLimit() {
         using var source = new ForwardOnly(new byte[4096]);
-        PrintRequest request = PrintRequest.FromStream(source).WithConversion(OfficeDocumentFormat.Text, new OfficeConversionOptions { MaximumInputBytes = 32 });
+        PrintRequest request = PrintRequest.FromStream(source).WithConversion(OfficeDocumentFormat.Text, new OfficeConversionOptions { MaxInputBytes = 32 });
         Assert.Equal(PrinterFailureReason.UnsupportedDocument, (await Assert.ThrowsAsync<PrinterException>(() => new RecordingPrinters().PrepareAsync(request))).Reason);
         Assert.Equal(33, source.Position);
+    }
+
+    [Fact]
+    public async Task DetectedStreamsUseTheLimitOfTheirOwnKind() {
+        var options = new OfficeConversionOptions { SourceFormat = OfficeDocumentFormat.Text, MaxInputBytes = 32 };
+        using var text = new ForwardOnly(new byte[1 << 20]);
+        Assert.Equal(PrinterFailureReason.UnsupportedDocument, (await Assert.ThrowsAsync<PrinterException>(() =>
+            new RecordingPrinters().PrepareAsync(PrintRequest.FromStream(text).WithConversion(options)))).Reason);
+        Assert.InRange(text.Position, 33, 1024);
+
+        using var pdf = new ForwardOnly(PdfDocument.Create(builder => builder.Page(page => page.Size(PdfPageSizes.A4))).ToBytes());
+        PreparedPrint prepared = await new RecordingPrinters().PrepareAsync(PrintRequest.FromStream(pdf).WithConversion(options));
+        Assert.Null(prepared.Conversion);
+        Assert.Single(prepared.Job.Plan.Sheets);
     }
 
     [Fact]

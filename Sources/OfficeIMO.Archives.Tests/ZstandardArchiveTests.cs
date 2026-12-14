@@ -50,7 +50,7 @@ public sealed class ZstandardArchiveTests {
 
     [Fact]
     public void DeclaredWindowsAboveTheLimitAreRefusedBeforeDecoding() {
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.Decompress(Open("text-window128m.zst"), new MemoryStream()));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), error.LimitName);
 
@@ -61,7 +61,7 @@ public sealed class ZstandardArchiveTests {
 
     [Fact]
     public void OutputBeyondTheEntryLimitIsRefused() {
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.Decompress(Open("mixed-blocks.zst"), new MemoryStream(), new ArchiveDecompressionOptions { MaxEntryBytes = 64 * 1024 }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxEntryBytes), error.LimitName);
     }
@@ -76,9 +76,9 @@ public sealed class ZstandardArchiveTests {
         ZstandardArchive.DecompressWithDictionary(Open("message-trained-dict.zst"), output, dictionary);
         Assert.Equal(ReadInput("message.json"), output.ToArray());
 
-        ArchiveCorruptionException missing = Assert.Throws<ArchiveCorruptionException>(() =>
+        OfficeInvalidFileException missing = Assert.Throws<OfficeInvalidFileException>(() =>
             ZstandardArchive.Decompress(Open("message-trained-dict.zst"), new MemoryStream()));
-        Assert.Contains("4242", missing.Expected);
+        Assert.Contains("4242", missing.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -95,14 +95,14 @@ public sealed class ZstandardArchiveTests {
     [Fact]
     public void RawDictionariesDoNotSatisfyFramesThatNameADictionary() {
         ZstandardDictionary raw = ZstandardDictionary.Load(ReadFixture("raw-content.dict"));
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() =>
             ZstandardArchive.DecompressWithDictionary(Open("message-trained-dict.zst"), new MemoryStream(), raw));
-        Assert.Contains("4242", error.Expected);
+        Assert.Contains("4242", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void ADictionaryMagicWithoutAnIdIsRejected() {
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() =>
             ZstandardDictionary.Load(new byte[] { 0x37, 0xA4, 0x30, 0xEC, 0x01 }));
         Assert.Equal(4, error.Offset);
     }
@@ -122,7 +122,7 @@ public sealed class ZstandardArchiveTests {
         // Twenty empty single-segment frames; each starts from a fresh copy of the 1 MiB dictionary.
         byte[] frame = { 0x28, 0xB5, 0x2F, 0xFD, 0x20, 0x00, 0x01, 0x00, 0x00 };
         byte[] source = Enumerable.Repeat(frame, 20).SelectMany(bytes => bytes).ToArray();
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.DecompressWithDictionary(new MemoryStream(source), new MemoryStream(), dictionary,
                 new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 8L * 1024 * 1024 }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);
@@ -162,8 +162,7 @@ public sealed class ZstandardArchiveTests {
                 Assert.Equal(ReadInput("text.txt"), output.ToArray());
                 continue;
             }
-            ArchiveCorruptionException corruption = Assert.IsType<ArchiveCorruptionException>(error);
-            Assert.Equal("Zstandard", corruption.Format);
+            OfficeInvalidFileException corruption = Assert.IsType<OfficeInvalidFileException>(error);
             Assert.InRange(corruption.Offset ?? -1, 0, length);
         }
     }
@@ -199,9 +198,9 @@ public sealed class ZstandardArchiveTests {
                 if (checksummed) Assert.Equal(expected, output.ToArray());
                 continue;
             }
-            Assert.True(error is ArchiveCorruptionException or OfficeInspectionResourceLimitException,
+            Assert.True(error is OfficeInvalidFileException or OfficeLimitExceededException,
                 $"Flipping a bit at byte {position} raised {error.GetType().Name}: {error.Message}");
-            if (error is ArchiveCorruptionException corruption) Assert.InRange(corruption.Offset ?? -1, 0, damaged.Length);
+            if (error is OfficeInvalidFileException corruption) Assert.InRange(corruption.Offset ?? -1, 0, damaged.Length);
         }
     }
 
@@ -252,7 +251,7 @@ public sealed class ZstandardArchiveTests {
     public void TrailingBytesAfterTheLastFrameAreReportedAtTheirOffset() {
         byte[] frame = ReadFixture("text-level1.zst");
         byte[] source = frame.Concat(new byte[] { 1, 2, 3, 4 }).ToArray();
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() =>
             ZstandardArchive.Decompress(new MemoryStream(source), new MemoryStream()));
         Assert.Equal(frame.Length, error.Offset);
     }
@@ -273,7 +272,7 @@ public sealed class ZstandardArchiveTests {
     public void ASourcePositionedPastItsEndIsEmptyInput() {
         var source = new MemoryStream(ReadFixture("text-level1.zst"));
         source.Position = source.Length + 1;
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() =>
             ZstandardArchive.Decompress(source, new MemoryStream()));
         Assert.Equal(0, error.Offset);
     }
@@ -313,7 +312,7 @@ public sealed class ZstandardArchiveTests {
     public void FourHuffmanStreamsNeedAtLeastSixLiterals() {
         // A 1 KiB window and one compressed block whose literals header declares four streams but only four literals.
         byte[] source = { 0x28, 0xB5, 0x2F, 0xFD, 0x00, 0x00, 0x25, 0x00, 0x00, 0x46, 0x40, 0x00, 0x00 };
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() =>
             ZstandardArchive.Decompress(new MemoryStream(source), new MemoryStream()));
         Assert.Equal(9, error.Offset);
     }
@@ -340,7 +339,7 @@ public sealed class ZstandardArchiveTests {
     [Fact]
     public void SingleSegmentFramesAreHeldToTheWindowLimit() {
         // zstd writes a known-size input smaller than its window as one segment, so the content size is the window.
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.Decompress(Open("text-level1.zst"), new MemoryStream(), new ArchiveDecompressionOptions { MaxWindowBytes = 64 * 1024 }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), error.LimitName);
     }
@@ -349,7 +348,7 @@ public sealed class ZstandardArchiveTests {
     public void DictionariesLargerThanTheWindowLimitAreRefusedBeforeDecoding() {
         ZstandardDictionary dictionary = ZstandardDictionary.Load(ReadFixture("raw-content.dict"));
         var budget = new ArchiveOperationBudget();
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.DecompressWithDictionary(Open("message-raw-dict.zst"), new MemoryStream(), dictionary,
                 new ArchiveDecompressionOptions { MaxWindowBytes = 64, OperationBudget = budget }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), error.LimitName);
@@ -426,17 +425,17 @@ public sealed class ZstandardArchiveTests {
     [Fact]
     public void DictionaryContentIsHeldToTheWindowLimitWhenLoaded() {
         var options = new ArchiveDecompressionOptions { MaxWindowBytes = 64 };
-        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardDictionary.Load(ReadFixture("raw-content.dict"), options)).LimitName);
-        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardDictionary.LoadRaw(ReadFixture("raw-content.dict"), options)).LimitName);
-        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardDictionary.Load(ReadFixture("trained.dict"), options)).LimitName);
     }
 
     [Fact]
     public void RawDictionariesShorterThanEightBytesAreRejected() {
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() =>
             ZstandardDictionary.Load(new byte[] { 1, 2, 3, 4, 5, 6, 7 }));
         Assert.Equal(7, error.Offset);
     }
@@ -445,7 +444,7 @@ public sealed class ZstandardArchiveTests {
     public void SkippableFramesCountAsDecodeWork() {
         byte[] empty = { 0x50, 0x2A, 0x4D, 0x18, 0x00, 0x00, 0x00, 0x00 };
         byte[] source = empty.Concat(empty).ToArray();
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.Decompress(new MemoryStream(source), new MemoryStream(),
                 new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 4096 }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);
@@ -460,7 +459,7 @@ public sealed class ZstandardArchiveTests {
         source.Position = 0;
         var output = new TruncatingStream(source, frame.Length);
 
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() =>
             ZstandardArchive.Decompress(source, output));
 
         Assert.Equal(frame.Length, error.Offset);
@@ -475,7 +474,7 @@ public sealed class ZstandardArchiveTests {
         source.Write(skippable, 0, skippable.Length);
         source.Position = 0;
 
-        Assert.Throws<ArchiveCorruptionException>(() =>
+        Assert.Throws<OfficeInvalidFileException>(() =>
             ZstandardArchive.Decompress(source, new TruncatingStream(source, frame.Length + 10)));
     }
 
@@ -483,7 +482,7 @@ public sealed class ZstandardArchiveTests {
     public void ContentSizesBeyondInt64AreRefusedAsOutput() {
         // Single segment with an 8-byte content size of 2^63.
         byte[] source = { 0x28, 0xB5, 0x2F, 0xFD, 0xE0, 0, 0, 0, 0, 0, 0, 0, 0x80 };
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.Decompress(new MemoryStream(source), new MemoryStream()));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxEntryBytes), error.LimitName);
     }
@@ -498,7 +497,7 @@ public sealed class ZstandardArchiveTests {
             0x0A, 0x00, 0x00, 0x42,
             0x03, 0x00, 0x10, 0x43,
         };
-        Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.Decompress(new MemoryStream(source), new MemoryStream(),
                 new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 528385 }));
         var output = new MemoryStream();
@@ -511,11 +510,11 @@ public sealed class ZstandardArchiveTests {
         // A 1 KiB window and a last compressed block of four invalid bytes: charging comes first, so the work limit is
         // reported rather than the corruption decoding would find.
         byte[] source = { 0x28, 0xB5, 0x2F, 0xFD, 0x00, 0x00, 0x25, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF };
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.Decompress(new MemoryStream(source), new MemoryStream(),
                 new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 4095 }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);
-        Assert.Throws<ArchiveCorruptionException>(() =>
+        Assert.Throws<OfficeInvalidFileException>(() =>
             ZstandardArchive.Decompress(new MemoryStream(source), new MemoryStream()));
     }
 
@@ -523,7 +522,7 @@ public sealed class ZstandardArchiveTests {
     public void ReservedBlockTypeIsRejectedAtTheBlockHeader() {
         // Frame header: magic, descriptor with single segment and a 1-byte content size of 1, then a last block of type 3.
         byte[] source = { 0x28, 0xB5, 0x2F, 0xFD, 0x20, 0x01, 0x07, 0x00, 0x00 };
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() =>
             ZstandardArchive.Decompress(new MemoryStream(source), new MemoryStream()));
         Assert.Equal(6, error.Offset);
     }

@@ -10,7 +10,7 @@ public sealed partial class ArchiveReader {
             cancellationToken.ThrowIfCancellationRequested();
             using var source = new FileStream(packagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
             return ReadMsiMetadata(source, options, includeSummary, includeCustomActions, cancellationToken);
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Reads inert metadata without decoding CAB payloads. Seekable inputs are read from their beginning
@@ -41,6 +41,6 @@ public sealed partial class ArchiveReader {
                 using var database = new MsiPackageReader(input, limits, cancellationToken, directoryRecords);
                 return database.ReadMetadata(includeSummary, includeCustomActions);
             }
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 }

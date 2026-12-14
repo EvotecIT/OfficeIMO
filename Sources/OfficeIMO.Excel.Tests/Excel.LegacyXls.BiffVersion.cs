@@ -1,5 +1,5 @@
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
 using Xunit;
 
@@ -20,10 +20,10 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Code == "xls-biff-version-unsupported");
             Assert.False(report.HasImportErrors);
             Assert.False(report.HasUnsupportedFeatures);
-            Assert.False(report.UnsupportedFeaturesByKind.ContainsKey(LegacyXlsUnsupportedFeatureKind.UnsupportedBiffVersion));
+            Assert.False(report.UnsupportedFeaturesByKind.ContainsKey(XlsUnsupportedFeatureKind.UnsupportedBiffVersion));
             Assert.Empty(report.UnsupportedFeaturesByDetail);
             Assert.Equal(0, report.PreservedFeatureRecordCount);
-            Assert.False(report.PreservedFeatureRecordsByKind.ContainsKey(LegacyXlsUnsupportedFeatureKind.UnsupportedBiffVersion));
+            Assert.False(report.PreservedFeatureRecordsByKind.ContainsKey(XlsUnsupportedFeatureKind.UnsupportedBiffVersion));
             Assert.Equal(0, report.UnsupportedProjectionGapCount);
             Assert.Empty(report.UnsupportedProjectionGapsByKind);
             Assert.Equal(1, report.FileFormatStates["WorkbookFormat:SupportedBiff8"]);
@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Code == "xls-biff-version-unsupported");
             LegacyXlsImportReport report = workbook.CreateImportReport();
             Assert.Equal(0, report.PreservedFeatureRecordCount);
-            Assert.False(report.PreservedFeatureRecordsByKind.ContainsKey(LegacyXlsUnsupportedFeatureKind.UnsupportedBiffVersion));
+            Assert.False(report.PreservedFeatureRecordsByKind.ContainsKey(XlsUnsupportedFeatureKind.UnsupportedBiffVersion));
             Assert.Equal(0, report.UnsupportedProjectionGapCount);
             Assert.Empty(report.UnsupportedProjectionGapsByKind);
             Assert.Empty(report.FileFormatBlockers);
@@ -155,7 +155,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(workbook.Worksheets);
                 Assert.Contains(workbook.Diagnostics, diagnostic =>
                     diagnostic.Code == "xls-biff-codepage-invalid"
-                    && diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+                    && diagnostic.Severity == XlsDiagnosticSeverity.Error);
             } finally {
                 File.Delete(path);
             }
@@ -195,10 +195,11 @@ namespace OfficeIMO.Tests {
             try {
                 File.WriteAllBytes(path, compound);
 
-                InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+                OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                     OfficeIMO.Excel.ExcelDocument.GetSheetNames(
                         path,
                         new OfficeIMO.Excel.ExcelReaderOptions { MaxWorksheets = 1 }));
+                Assert.Equal("MaxWorksheets", exception.LimitName);
                 Assert.Contains("more than the configured 1 worksheet definitions", exception.Message);
             } finally {
                 File.Delete(path);
@@ -240,15 +241,15 @@ namespace OfficeIMO.Tests {
 
             string expectedDetail = $"BiffVersion:{expectedVersionName}:WorkbookGlobals";
             Assert.Empty(workbook.Worksheets);
-            LegacyXlsUnsupportedFeature feature = Assert.Single(workbook.UnsupportedFeatures);
-            Assert.Equal(LegacyXlsUnsupportedFeatureKind.UnsupportedBiffVersion, feature.Kind);
+            XlsUnsupportedFeature feature = Assert.Single(workbook.UnsupportedFeatures);
+            Assert.Equal(XlsUnsupportedFeatureKind.UnsupportedBiffVersion, feature.Kind);
             Assert.Equal(expectedDetail, feature.DetailCode);
             Assert.Contains(workbook.Diagnostics, diagnostic =>
-                diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error
+                diagnostic.Severity == XlsDiagnosticSeverity.Error
                 && diagnostic.Code == "xls-biff-version-unsupported"
                 && diagnostic.DetailCode == expectedDetail);
             Assert.Equal(1, report.PreservedFeatureRecordCount);
-            Assert.Equal(1, report.PreservedFeatureRecordsByKind[LegacyXlsUnsupportedFeatureKind.UnsupportedBiffVersion]);
+            Assert.Equal(1, report.PreservedFeatureRecordsByKind[XlsUnsupportedFeatureKind.UnsupportedBiffVersion]);
             Assert.Equal(0, report.UnsupportedProjectionGapCount);
             Assert.Equal(1, report.FileFormatBlockersByRecordType["UnsupportedBiffVersion|0x0809"]);
             Assert.Equal(1, report.FileFormatBlockersByRecordName["UnsupportedBiffVersion|Record0x0809"]);
@@ -270,7 +271,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Empty(workbook.Worksheets);
             Assert.Contains(workbook.Diagnostics, diagnostic =>
-                diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error
+                diagnostic.Severity == XlsDiagnosticSeverity.Error
                 && diagnostic.Code == "xls-biff-bof-missing");
             Assert.Equal(1, report.FileFormatStates["WorkbookFormat:MalformedBof"]);
             Assert.Equal(1, report.FileFormatStates["MalformedBof:Present"]);

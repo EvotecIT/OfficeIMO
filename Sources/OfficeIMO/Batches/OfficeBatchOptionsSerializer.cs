@@ -14,7 +14,7 @@ namespace OfficeIMO;
 
 internal static class OfficeBatchOptionsSerializer {
     internal const int MaximumJobBytes = 1024 * 1024;
-    private const string Schema = "officeimo.conversion.job.v2";
+    private const string Schema = "officeimo.conversion.job.v3";
     private static readonly OfficeBatchDefinitionJsonContext Context = new(new JsonSerializerOptions {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
@@ -26,6 +26,7 @@ internal static class OfficeBatchOptionsSerializer {
             new JsonStringEnumConverter<OfficeDocumentFormat>(allowIntegerValues: false),
             new JsonStringEnumConverter<OfficeConversionProfile>(allowIntegerValues: false),
             new JsonStringEnumConverter<OfficeFileConflictPolicy>(allowIntegerValues: false),
+            new JsonStringEnumConverter<OfficeLossPolicy>(allowIntegerValues: false),
             new JsonStringEnumConverter<WordPdfImportMode>(allowIntegerValues: false),
             new JsonStringEnumConverter<PowerPointPdfImportMode>(allowIntegerValues: false),
             new JsonStringEnumConverter<ExcelPdfWorksheetLayoutMode>(allowIntegerValues: false),

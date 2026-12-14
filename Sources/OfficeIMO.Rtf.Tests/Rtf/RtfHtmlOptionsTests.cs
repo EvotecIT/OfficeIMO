@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests.Rtf;
 public class RtfHtmlOptionsTests {
     [Fact]
     public void HtmlToRtfOptions_Profiles_Expose_Bounded_Untrusted_Profile() {
-        HtmlRtfExportOptions defaultProfile = HtmlRtfExportOptions.CreateOfficeIMOProfile();
+        HtmlRtfExportOptions defaultProfile = new HtmlRtfExportOptions();
         HtmlRtfExportOptions untrustedProfile = HtmlRtfExportOptions.UntrustedDefaults;
 
         Assert.Null(defaultProfile.MaxHtmlNodes);
@@ -46,36 +46,33 @@ public class RtfHtmlOptionsTests {
     [Fact]
     public void RtfToHtmlOptions_Clone_Copies_Configuration() {
         var options = new RtfHtmlExportOptions {
-            Profile = OfficeHtmlConversionProfile.RtfPrintReview,
-            Theme = OfficeVisualThemeKind.Report,
-            IncludeDefaultStyles = true,
-            FragmentOnly = false,
+            ExportProfile = RtfHtmlExportProfile.PrintReview,
+            Style = OfficeVisualThemeKind.Report,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.Inline, Shell = OfficeHtmlShell.Document, Title = "Clinical note", NewLine = "\n" },
             IncludeMetadata = false,
-            Title = "Clinical note",
             UrlPolicy = HtmlUrlPolicy.CreateHyperlinkProfile(),
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = false,
+            ImageExportMode = OfficeImageExportMode.None,
             MaxEmbeddedImageBytes = 123,
-            ImageSourceResolver = _ => "https://example.test/image.png",
-            NewLine = "\n"
+            ImageSourceResolver = _ => "https://example.test/image.png"
         };
 
         RtfHtmlExportOptions clone = options.Clone();
 
         Assert.NotSame(options, clone);
-        Assert.Equal(options.Profile, clone.Profile);
-        Assert.Equal(options.Theme, clone.Theme);
-        Assert.Equal(options.IncludeDefaultStyles, clone.IncludeDefaultStyles);
-        Assert.Equal(options.FragmentOnly, clone.FragmentOnly);
+        Assert.Equal(options.ExportProfile, clone.ExportProfile);
+        Assert.Equal(options.Style, clone.Style);
+        Assert.Equal(options.DocumentOutput.DefaultStyles, clone.DocumentOutput.DefaultStyles);
+        Assert.Equal(options.DocumentOutput.Shell, clone.DocumentOutput.Shell);
         Assert.Equal(options.IncludeMetadata, clone.IncludeMetadata);
-        Assert.Equal(options.Title, clone.Title);
+        Assert.Equal(options.DocumentOutput.Title, clone.DocumentOutput.Title);
         Assert.NotSame(options.UrlPolicy, clone.UrlPolicy);
         Assert.True(clone.UrlPolicy.DisallowFileUrls);
         Assert.Equal(options.IncludeRoundTripMetadata, clone.IncludeRoundTripMetadata);
-        Assert.Equal(options.EmbedImagesAsDataUri, clone.EmbedImagesAsDataUri);
+        Assert.Equal(options.ImageExportMode, clone.ImageExportMode);
         Assert.Equal(options.MaxEmbeddedImageBytes, clone.MaxEmbeddedImageBytes);
         Assert.Same(options.ImageSourceResolver, clone.ImageSourceResolver);
-        Assert.Equal(options.NewLine, clone.NewLine);
+        Assert.Equal(options.DocumentOutput.NewLine, clone.DocumentOutput.NewLine);
     }
 
     [Fact]
@@ -83,11 +80,9 @@ public class RtfHtmlOptionsTests {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Premium RTF review");
 
-        RtfHtmlExportOptions options = RtfHtmlExportOptions.CreatePrintReviewProfile(OfficeVisualThemeKind.GitHubLike);
+        RtfHtmlExportOptions options = new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview, Style = OfficeVisualThemeKind.GitHubLike };
         string html = document.ToHtml(options);
 
-        Assert.Equal(OfficeHtmlConversionProfile.RtfPrintReview, options.Profile);
-        Assert.False(options.FragmentOnly);
         Assert.Contains("class=\"officeimo-html officeimo-rtf-html\"", html, StringComparison.Ordinal);
         Assert.Contains("data-officeimo-profile=\"RtfPrintReview\"", html, StringComparison.Ordinal);
         Assert.Contains("--officeimo-accent:#0969DA", html, StringComparison.Ordinal);
@@ -98,9 +93,9 @@ public class RtfHtmlOptionsTests {
     [Fact]
     public void RtfPrintReviewProfile_RoundTripsStructuredHtmlThroughNativeRtf() {
         const string sourceHtml = "<h1>Review</h1><ul><li>Ready</li><li>Verified</li></ul><table><thead><tr><th>State</th><th>Count</th></tr></thead><tbody><tr><td>Open</td><td>2</td></tr></tbody></table>";
-        HtmlToRtfResult import = HtmlConversionDocument.Parse(sourceHtml).ConvertToRtfWithEvidence(HtmlRtfExportOptions.CreateOfficeIMOProfile());
+        HtmlToRtfResult import = HtmlConversionDocument.Parse(sourceHtml).ConvertToRtfWithEvidence(new HtmlRtfExportOptions());
 
-        RtfToHtmlResult export = import.Value.ConvertToHtmlWithEvidence(RtfHtmlExportOptions.CreatePrintReviewProfile(OfficeVisualThemeKind.Report));
+        RtfToHtmlResult export = import.Value.ConvertToHtmlWithEvidence(new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview, Style = OfficeVisualThemeKind.Report });
         string html = export.RequireValue();
 
         Assert.Contains("<h1", html, StringComparison.Ordinal);
@@ -117,22 +112,16 @@ public class RtfHtmlOptionsTests {
     }
 
     [Fact]
-    public void RtfToHtmlOptions_RejectsNonRtfProfile() {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new RtfHtmlExportOptions().Profile = OfficeHtmlConversionProfile.WordSemanticDocument);
-    }
-
-    [Fact]
     public void Html_ToRtfDocument_MaxHtmlNodes_Stops_With_Diagnostic() {
         var options = new HtmlRtfExportOptions {
             MaxHtmlNodes = 1
         };
 
-        HtmlRtfConversionLimitException exception = Assert.Throws<HtmlRtfConversionLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse("<p>One</p><p>Two</p>").ToRtf(options));
 
         Assert.Equal("HtmlNodeLimitExceeded", exception.Code);
-        Assert.Equal("MaxHtmlNodes", exception.LimitSource);
+        Assert.Equal("MaxHtmlNodes", exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
         Assert.Equal(1, exception.Limit);
     }
@@ -143,11 +132,11 @@ public class RtfHtmlOptionsTests {
             MaxHtmlDepth = 2
         };
 
-        HtmlRtfConversionLimitException exception = Assert.Throws<HtmlRtfConversionLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse("<div><section><p>Too deep</p></section></div>").ToRtf(options));
 
         Assert.Equal("HtmlDepthLimitExceeded", exception.Code);
-        Assert.Equal("MaxHtmlDepth", exception.LimitSource);
+        Assert.Equal("MaxHtmlDepth", exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
         Assert.Equal(2, exception.Limit);
     }

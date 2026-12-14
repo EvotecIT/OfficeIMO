@@ -17,7 +17,7 @@ public sealed class RtfWordDefaultFontTests {
     public void SelectedDefaultFontSurvivesWordSaveReloadWithoutDirectFontIds(bool parsed,
         string family, string paintedFont, int expectedFontId) {
         RtfDocument authored = CreateSource(out int selectedFont, family);
-        authored.AddParagraph().AddText("DEFAULTFONT").FontSize(12);
+        authored.AddParagraph().AddText("DEFAULTFONT").FontSize(OfficeLength.Points(12));
         RtfDocument source = parsed ? RtfDocument.Parse(authored.ToRtf().Value).Document : authored;
         Assert.Equal(expectedFontId, selectedFont);
         Assert.Equal(selectedFont, source.Settings.DefaultFontId);
@@ -38,10 +38,10 @@ public sealed class RtfWordDefaultFontTests {
     [Fact]
     public void DocumentDefaultFontReachesUnformattedBodyCellAndNoteRuns() {
         RtfDocument source = CreateSource(out _);
-        source.AddParagraph().AddText("BODYFONT").FontSize(12);
-        source.AddTable(1, 1).Rows[0].Cells[0].AddParagraph().AddText("CELLFONT").FontSize(12);
+        source.AddParagraph().AddText("BODYFONT").FontSize(OfficeLength.Points(12));
+        source.AddTable(1, 1).Rows[0].Cells[0].AddParagraph().AddText("CELLFONT").FontSize(OfficeLength.Points(12));
         RtfNote note = source.AddNote(RtfNoteKind.Footnote);
-        note.AddParagraph().AddText("NOTEFONT").FontSize(12);
+        note.AddParagraph().AddText("NOTEFONT").FontSize(OfficeLength.Points(12));
         source.AddParagraph("Anchor").AddNoteReference(note);
         string original = source.ToRtf().Value;
 
@@ -65,8 +65,8 @@ public sealed class RtfWordDefaultFontTests {
         int styleFont = source.AddFont("Times New Roman");
         int directFont = source.AddFont("Arial");
         source.AddStyle(7, "Explicit serif").FontId = styleFont;
-        source.AddParagraph().Style(7).AddText("STYLEFONT").FontSize(12);
-        RtfRun run = source.AddParagraph().Style(7).AddText("DIRECTFONT").FontSize(12);
+        source.AddParagraph().Style(7).AddText("STYLEFONT").FontSize(OfficeLength.Points(12));
+        RtfRun run = source.AddParagraph().Style(7).AddText("DIRECTFONT").FontSize(OfficeLength.Points(12));
         run.FontId = directFont;
         string original = source.ToRtf().Value;
 

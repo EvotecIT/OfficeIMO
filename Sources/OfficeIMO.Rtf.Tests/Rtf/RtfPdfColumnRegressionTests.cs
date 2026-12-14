@@ -39,8 +39,8 @@ public class RtfPdfColumnRegressionTests {
     [Fact]
     public void EqualSectionColumnsHonorInlineColumnAndPageBreaks() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.PaperSize(12240, 15840);
-        document.PageSetup.Margins(1440, 1440, 1440, 1440);
+        document.PageSetup.PaperSize(OfficeLength.Points(612), OfficeLength.Points(792));
+        document.PageSetup.Margins(OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(72));
         RtfSection section = document.AddSection();
         section.ColumnCount = 2;
         section.ColumnSpaceTwips = 480;
@@ -75,7 +75,7 @@ public class RtfPdfColumnRegressionTests {
     [Fact]
     public void ContinuousColumnsFlowOnTheCurrentPageAndReturnToSingleColumn() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.Margins(1440, 1440, 1440, 1440);
+        document.PageSetup.Margins(OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(72));
         document.AddSection().AddParagraph("Full width before");
         RtfSection columns = document.AddSection(RtfSectionBreakKind.Continuous);
         columns.ColumnCount = 2;
@@ -111,8 +111,8 @@ public class RtfPdfColumnRegressionTests {
         RtfDocument document = RtfDocument.Create();
         RtfSection section = document.AddSection();
         section.ColumnCount = 2;
-        section.AddColumn(3000, 480);
-        section.AddColumn(5880, 0);
+        section.AddColumn(OfficeLength.Points(150), OfficeLength.Points(24));
+        section.AddColumn(OfficeLength.Points(294), OfficeLength.Points(0));
         section.AddParagraph("Unequal body marker");
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(PortableOptions());
         var warning = Assert.Single(result.Warnings, item => item.Code == "SectionColumnsFlattened");
@@ -123,7 +123,7 @@ public class RtfPdfColumnRegressionTests {
     [Fact]
     public void ContinuousPageGeometryAndStoriesReportTheSettingsThatAreNotApplied() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.PaperSize(12240, 15840);
+        document.PageSetup.PaperSize(OfficeLength.Points(612), OfficeLength.Points(792));
         document.AddSection().AddParagraph("Before body");
         RtfSection section = document.AddSection(RtfSectionBreakKind.Continuous);
         section.PageSetup.Landscape();

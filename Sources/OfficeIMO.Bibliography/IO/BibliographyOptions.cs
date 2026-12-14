@@ -1,7 +1,7 @@
 namespace OfficeIMO.Bibliography;
 
 /// <summary>Bounded bibliography parsing options.</summary>
-public sealed class BibliographyReadOptions {
+public sealed class BibliographyLoadOptions {
     /// <summary>Maximum encoded input bytes. Defaults to 64 MiB.</summary>
     public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum decoded UTF-16 characters. Defaults to 64 MiB.</summary>
@@ -44,7 +44,7 @@ public enum BibliographyWriterMode {
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the encoded output. Bibliography output is not culture-formatted and
 /// reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
-public sealed class BibliographyWriteOptions : OfficeOutputOptions {
+public sealed class BibliographySaveOptions : OfficeOutputOptions {
     /// <summary>Destination format. Null means the document source format.</summary>
     public BibliographyFormat? Format { get; set; }
     /// <summary>Preserve or canonical mode.</summary>
@@ -55,11 +55,11 @@ public sealed class BibliographyWriteOptions : OfficeOutputOptions {
     public Encoding Encoding { get; set; } = new UTF8Encoding(false);
 
     /// <summary>Creates an independent copy.</summary>
-    public BibliographyWriteOptions Clone() => (BibliographyWriteOptions)CloneCore();
+    public BibliographySaveOptions Clone() => (BibliographySaveOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new BibliographyWriteOptions { Format = Format, Mode = Mode, NewLine = NewLine, Encoding = Encoding is { IsReadOnly: false } ? (Encoding)Encoding.Clone() : Encoding };
+        var copy = new BibliographySaveOptions { Format = Format, Mode = Mode, NewLine = NewLine, Encoding = Encoding is { IsReadOnly: false } ? (Encoding)Encoding.Clone() : Encoding };
         CopyOutputOptionsTo(copy);
         return copy;
     }
@@ -75,8 +75,8 @@ public sealed class BibliographyWriteOptions : OfficeOutputOptions {
     }
 
     /// <summary>The validated copy one write works on.</summary>
-    internal static BibliographyWriteOptions Snapshot(BibliographyWriteOptions? options) {
-        BibliographyWriteOptions copy = options?.Clone() ?? new BibliographyWriteOptions();
+    internal static BibliographySaveOptions Snapshot(BibliographySaveOptions? options) {
+        BibliographySaveOptions copy = options?.Clone() ?? new BibliographySaveOptions();
         copy.Validate();
         return copy;
     }

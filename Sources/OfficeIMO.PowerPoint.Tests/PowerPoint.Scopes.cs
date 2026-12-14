@@ -36,6 +36,66 @@ public partial class PowerPoint {
         AssertSamePresentation(plain, scoped);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Scope_SubtitleAndBullets_StackBelowTheTitleInAnyOrder(bool titleLast) {
+        using PowerPointDocument deck = PowerPointDocument.Create(ScopeTempPath(), p => p.Slide(s => {
+            if (!titleLast) s.Title("Weekly service status");
+            s.Bullets("North leads", "West is recovering").Subtitle("Three regions");
+            if (titleLast) s.Title("Weekly service status");
+        }));
+
+        PowerPointSlide slide = deck.Slides[0];
+        PowerPointTextBox title = slide.TextBoxes.Single(box => box.Text == "Weekly service status");
+        PowerPointTextBox subtitle = slide.TextBoxes.Single(box => box.Text == "Three regions");
+        PowerPointTextBox bullets = slide.TextBoxes.Single(box => box.Paragraphs.Count == 2);
+        Assert.Equal(new[] { "North leads", "West is recovering" }, bullets.Paragraphs.Select(paragraph => paragraph.Text));
+        Assert.All(bullets.Paragraphs, paragraph => Assert.Equal("\u2022", paragraph.BulletCharacter));
+        Assert.True(subtitle.Top >= title.Top + title.Height);
+        Assert.True(bullets.Top >= subtitle.Top + subtitle.Height);
+        Assert.Throws<InvalidOperationException>(() => slide.AddSubtitle("Second"));
+    }
+
+    [Theory]
+    [InlineData(false, 120D)]
+    [InlineData(true, 120D)]
+    [InlineData(true, 400D)]
+    public void AddSubtitle_InATemplatePlaceholder_KeepsItsFrameAndTheBulletsClear(bool bulletsFirst, double top) {
+        using PowerPointDocument created = PowerPointDocument.Create();
+        int layout = created.GetLayoutIndex(PowerPointSlideLayoutType.Text);
+        created.SetLayoutPlaceholderBounds(0, layout, PowerPointPlaceholderType.SubTitle,
+            new PowerPointLayoutBox(OfficeLength.Points(60), OfficeLength.Points(top), OfficeLength.Points(600), OfficeLength.Points(90)), createIfMissing: true);
+        created.AddSlide(0, layout);
+        using PowerPointDocument template = PowerPointDocument.Load(new MemoryStream(created.ToBytes()));
+        PowerPointSlide slide = template.AddSlide(0, layout);
+
+        slide.AddTitle("Weekly service status");
+        if (bulletsFirst) slide.AddBullets(new[] { "North leads", "West is recovering" });
+        PowerPointTextBox subtitle = slide.AddSubtitle("Three regions");
+        if (!bulletsFirst) slide.AddBullets(new[] { "North leads", "West is recovering" });
+
+        PowerPointTextBox bullets = slide.TextBoxes.Single(box => box.Paragraphs.Count == 2);
+        Assert.Equal(top, subtitle.Top.ToPoints(), 1);
+        Assert.Equal(90D, subtitle.Height.ToPoints(), 1);
+        Assert.True(bullets.Height > OfficeLength.Zero);
+        Assert.True(bullets.Top >= subtitle.Top + subtitle.Height || bullets.Top + bullets.Height <= subtitle.Top,
+            $"Bullets {bullets.Top.ToPoints()}+{bullets.Height.ToPoints()} overlap the subtitle.");
+    }
+
+    [Fact]
+    public void AddSubtitle_AfterALongTitleWasSplit_KeepsBothTexts() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointSlide slide = deck.AddSlide();
+        string tail = "the migration finished early in every region, the remaining work is documentation, and the support team takes over the service on the first of March";
+        slide.AddTitle("Weekly service status for the European regions: " + tail);
+        slide.AddSubtitle("Three regions");
+
+        Assert.Equal(2, slide.TextBoxes.Count());
+        string text = slide.TextBoxes.Single(box => box.Text.Contains("Three regions")).Text;
+        Assert.Contains("migration finished early", text);
+    }
+
     [Fact]
     public void Scope_TableBuilder_MatchesTableFilledByHand() {
         using PowerPointDocument plain = PowerPointDocument.Create(ScopeTempPath());

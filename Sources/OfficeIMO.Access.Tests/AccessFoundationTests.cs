@@ -105,9 +105,9 @@ namespace OfficeIMO.Access.Tests {
             document.Queries.Add("Names", "SELECT Name FROM Contacts;");
             string root = Path.Combine(Path.GetTempPath(), "OfficeIMO-Access-" + Guid.NewGuid().ToString("N"));
             string path = Path.Combine(root, "out.mdb");
-            AccessSaveOptions options = new AccessSaveOptions { AllowLoss = true, FileConflict = OfficeFileConflictPolicy.Replace };
+            AccessSaveOptions options = new AccessSaveOptions { LossPolicy = OfficeLossPolicy.Report, FileConflict = OfficeFileConflictPolicy.Replace };
             AccessOperationNotSupportedException failure = Assert.Throws<AccessOperationNotSupportedException>(() => document.Save(path, options));
-            Assert.Contains(failure.Report.Diagnostics, d => d.Code == "access.conversion.blocked.query" && d.ObjectId == document.Queries["Names"].Id);
+            Assert.Contains(failure.Report.Diagnostics, d => d.Code == "access.conversion.blocked.query" && d.Location == document.Queries["Names"].Id.ToString());
             Assert.False(Directory.Exists(root));
             using MemoryStream stream = new MemoryStream(); stream.WriteByte(42); stream.Position = 0;
             Assert.Throws<AccessOperationNotSupportedException>(() => document.Save(stream, options));
@@ -115,6 +115,30 @@ namespace OfficeIMO.Access.Tests {
             await Assert.ThrowsAsync<AccessOperationNotSupportedException>(() => document.SaveAsync(path, options));
             Assert.Throws<ArgumentException>(() => document.AssessSave(path, new AccessSaveOptions { Format = AccessFileFormat.Accdb }));
             Assert.False(Directory.Exists(root));
+        }
+
+        [Theory]
+        [InlineData("new")]
+        [InlineData("converted")]
+        [InlineData("unchanged")]
+        [InlineData("edited")]
+        public async Task AnOversizedDatabaseIsABlockingFindingThatSavesRefuse(string state) {
+            AccessDocument Create() { AccessDocument created = AccessDocument.Create(); AddTable(created).AppendRow(new AccessRowValues { ["Name"] = "Ada" }); return created; }
+            AccessDocument Load() { using AccessDocument created = Create(); using var saved = new MemoryStream(); created.Save(saved); saved.Position = 0; return AccessDocument.Load(saved); }
+            using AccessDocument document = state is "new" or "converted" ? Create() : Load();
+            if (state == "edited") document.Macros.Add("StopHere", AccessMacroAction.Beep);
+            var options = new AccessSaveOptions { MaxOutputBytes = 4096, Format = state == "converted" ? AccessFileFormat.Mdb : AccessFileFormat.Accdb };
+
+            AccessOperationReport report = document.AssessSave(options);
+
+            Assert.NotEqual(AccessOperationStatus.Supported, report.Status);
+            Assert.Equal("access.save.output-limit", Assert.Single(report.Diagnostics).Code);
+            using var stream = new MemoryStream(); stream.WriteByte(42);
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(stream, options)).LimitName);
+            Assert.Equal("MaxOutputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() => document.SaveAsync(stream, options))).LimitName);
+            Assert.Equal(new byte[] { 42 }, stream.ToArray());
+            options.MaxOutputBytes = 64L * 1024 * 1024;
+            Assert.Equal(AccessOperationStatus.Supported, document.AssessSave(options).Status);
         }
 
         [Fact]
@@ -135,7 +159,7 @@ namespace OfficeIMO.Access.Tests {
             byte[] fixture = File.ReadAllBytes(Fixture("ace12.accdb"));
             using MemoryStream stream = new MemoryStream(fixture); stream.Position = 7;
             Assert.Throws<InvalidDataException>(() => AccessDocument.Inspect(stream, new AccessLoadOptions { MaxInputBytes = fixture.Length - 1 })); Assert.Equal(7, stream.Position);
-            Assert.Throws<InvalidDataException>(() => AccessDocument.Inspect(stream, new AccessLoadOptions { MaxPages = 1 })); Assert.Equal(7, stream.Position);
+            Assert.Equal("MaxPages", Assert.Throws<OfficeLimitExceededException>(() => AccessDocument.Inspect(stream, new AccessLoadOptions { MaxPages = 1 })).LimitName); Assert.Equal(7, stream.Position);
             foreach (int length in new[] { 0, 20, 21, 4095, fixture.Length - 1 }) {
                 using MemoryStream truncated = new MemoryStream(fixture.Take(length).ToArray()); Assert.Throws<InvalidDataException>(() => AccessDocument.Inspect(truncated)); Assert.True(truncated.CanRead);
             }
@@ -148,7 +172,7 @@ namespace OfficeIMO.Access.Tests {
             using ForwardStream stream = new ForwardStream(File.ReadAllBytes(Fixture("jet4.mdb")));
             using AccessDocument document = AccessDocument.Load(stream); Assert.Equal(AccessFormatProfile.Jet4, document.Profile); Assert.True(stream.CanRead);
             using ForwardStream limited = new ForwardStream(File.ReadAllBytes(Fixture("jet4.mdb")));
-            Assert.Throws<InvalidDataException>(() => AccessDocument.Load(limited, new AccessLoadOptions { MaxInputBytes = 100 })); Assert.True(limited.CanRead);
+            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => AccessDocument.Load(limited, new AccessLoadOptions { MaxInputBytes = 100 })).LimitName); Assert.True(limited.CanRead);
         }
 
         [Fact]

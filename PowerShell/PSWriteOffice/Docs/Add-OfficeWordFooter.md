@@ -21,7 +21,7 @@ Creates or reuses the requested footer part (default/first/even) and runs the DS
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordSection { Add-OfficeWordFooter { Add-OfficeWordPageNumber -IncludeTotalPages } }
+PS> Add-OfficeWordSection { Add-OfficeWordFooter { Add-OfficeWordPageNumber -IncludeTotal } }
 ```
 
 Inserts a footer displaying “Page X of Y”.

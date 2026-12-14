@@ -383,9 +383,12 @@
       "old": [
         "New-OfficeEmailWriterOptions -UsePreservedRawSource",
         "Convert-OfficeEmailStore -LossPolicy Block",
-        "officeimo mailbox --loss-policy block"
+        "officeimo mailbox --loss-policy block",
+        "New-OfficeEmailMailboxWriterOptions"
       ],
       "new": [
+        "New-OfficeEmailSaveOptions",
+        "New-OfficeEmailMailboxSaveOptions",
         "-PreserveRawSource",
         "-FileConflict",
         "-LossPolicy Fail",
@@ -393,11 +396,33 @@
         "--loss-policy fail",
         "--loss-policy report"
       ],
-      "replacement": "- `New-OfficeEmailWriterOptions -UsePreservedRawSource` → `-PreserveRawSource`; new `-FileConflict Replace|Fail`. `-MaxOutputBytes` defaults to 1 GiB (was 512 MiB).\n- `Get-OfficeEmailMigrationPlan` and `Convert-OfficeEmailStore`: `-LossPolicy Block` → `Fail`, still the default; `Warn` and `Allow` → `Report`.\n- `officeimo mailbox plan` and `migrate`: `--loss-policy block|warn|allow` → `fail|report`.",
+      "replacement": "- `New-OfficeEmailWriterOptions` → `New-OfficeEmailSaveOptions` and `New-OfficeEmailMailboxWriterOptions` → `New-OfficeEmailMailboxSaveOptions`; `-UsePreservedRawSource` → `-PreserveRawSource`; new `-FileConflict Replace|Fail`. `-MaxOutputBytes` defaults to 1 GiB (was 512 MiB).\n- `Get-OfficeEmailMigrationPlan` and `Convert-OfficeEmailStore`: `-LossPolicy Block` → `Fail`, still the default; `Warn` and `Allow` → `Report`.\n- `officeimo mailbox plan` and `migrate`: `--loss-policy block|warn|allow` → `fail|report`.",
       "example": {
         "language": "powershell",
         "before": "Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPolicy Warn",
         "after": "Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPolicy Report"
+      }
+    },
+    {
+      "id": "access-cmdlets",
+      "title": "Access commands",
+      "action": "change",
+      "replacement": "`Open-OfficeAccess` opens a database for editing by default. Add `-ReadOnly` to prevent changes. It also takes a block that saves and closes the database, like `Open-OfficeProject`. Names of tables use `-TableName`, and `-Table` takes a table object.",
+      "renames": [
+        {
+          "old": "Open-OfficeAccess -Table",
+          "new": "Open-OfficeAccess -ReadOnly -TableName"
+        },
+        {
+          "old": "Get-OfficeAccessRow -Table",
+          "new": "Get-OfficeAccessRow -TableName",
+          "note": "`-Table` accepts a table from `Get-OfficeAccessTable`."
+        }
+      ],
+      "example": {
+        "language": "powershell",
+        "before": "$db = Open-OfficeAccess -Path .\\contacts.accdb -Table Contacts\n$db | Get-OfficeAccessRow -Table Contacts",
+        "after": "$db = Open-OfficeAccess -Path .\\contacts.accdb -ReadOnly -TableName Contacts\n$db | Get-OfficeAccessRow -TableName Contacts"
       }
     },
     {
@@ -437,6 +462,447 @@
           "new": "-MaxColumns"
         }
       ]
+    },
+    {
+      "id": "word-markdown-option-cmdlets",
+      "title": "Word and Markdown option cmdlets",
+      "action": "change",
+      "old": [
+        "New-OfficeWordMarkdownOptions -EnableUnderline",
+        "New-OfficeWordMarkdownOptions -EnableHighlight",
+        "New-OfficeWordMarkdownOptions -ImageExportMode Base64",
+        "New-OfficeWordMarkdownOptions -ImageExportMode File",
+        "New-OfficeMarkdownWordOptions -FitImagesToPageContentWidth",
+        "New-OfficeMarkdownWordOptions -FitImagesToContextWidth"
+      ],
+      "new": [
+        "-IncludeUnderline",
+        "-IncludeHighlight",
+        "-ImageExportMode Auto",
+        "-ImageExportMode Embedded",
+        "-ImageExportMode Files",
+        "-ImageFit"
+      ],
+      "replacement": "- `New-OfficeWordMarkdownOptions`: `-EnableUnderline` and `-EnableHighlight` → `-IncludeUnderline` and `-IncludeHighlight`; `-ImageExportMode Base64|File` → `Embedded|Files`, with `Auto` as the new default.\n- `New-OfficeMarkdownWordOptions`: `-FitImagesToPageContentWidth` and `-FitImagesToContextWidth` → `-ImageFit PageContentWidth` and `-ImageFit ContextContentWidth`.",
+      "example": {
+        "language": "powershell",
+        "before": "New-OfficeWordMarkdownOptions -EnableUnderline -ImageExportMode File",
+        "after": "New-OfficeWordMarkdownOptions -IncludeUnderline -ImageExportMode Files"
+      }
+    },
+    {
+      "id": "html-option-cmdlets",
+      "title": "HTML option cmdlets",
+      "action": "change",
+      "old": [
+        "New-OfficeExcelHtmlOptions -NoDefaultStyles",
+        "New-OfficePowerPointHtmlOptions -NoDefaultStyles",
+        "New-OfficePowerPointHtmlOptions -NoHeading",
+        "New-OfficePowerPointHtmlOptions -NoSlideHeadings",
+        "New-OfficePdfHtmlOptions -Fragment",
+        "New-OfficePdfHtmlOptions -DocumentTitleFallback",
+        "New-OfficePdfHtmlOptions -MaxEmbeddedImageSize",
+        "New-OfficePdfHtmlOptions -NoImagePlaceholders",
+        "New-OfficeWordHtmlOptions -IncludeFontStyles",
+        "New-OfficeWordHtmlOptions -IncludeListStyles",
+        "New-OfficeWordHtmlOptions -IncludeDefaultCss",
+        "New-OfficeWordHtmlOptions -UseImagePaths",
+        "New-OfficeRtfHtmlOptions -IncludeDefaultCss",
+        "New-OfficeRtfHtmlOptions -UseImagePaths",
+        "New-OfficeHtmlWordOptions -RenderPreAsTable"
+      ],
+      "new": [
+        "-Heading",
+        "-SheetHeadings",
+        "-SlideHeadings",
+        "-Style",
+        "-Shell",
+        "-DefaultStyles",
+        "-StylesheetHref",
+        "-ImageExportMode",
+        "-ImageDirectory",
+        "-NoFontStyles",
+        "-NoListStyles",
+        "-PreformattedTextAsTable"
+      ],
+      "replacement": "The cmdlets follow the new HTML options, and HTML from Excel, PowerPoint, Word and RTF is styled by default.\n\n- `-Style` picks the built-in look, `-Shell Fragment` writes a fragment, and `-DefaultStyles None|Inline|Link|ExternalFile` with `-StylesheetHref` chooses how styles reach the page.\n- `New-OfficePowerPointHtmlOptions`: `-Heading Omit` and `-SlideHeadings Omit` replace the `-No…` switches. `New-OfficeExcelHtmlOptions` has `-Heading` and `-SheetHeadings`.\n- `New-OfficeWordHtmlOptions` and `New-OfficeRtfHtmlOptions`: fonts and list styles are on by default; `-NoFontStyles` and `-NoListStyles` turn them off. `-ImageExportMode Files` writes the image files that `-UseImagePaths` only named.\n- `New-OfficePdfHtmlOptions -TitleFallback` applies only when the PDF has no title; `-Title` replaces the PDF's title.",
+      "renames": [
+        {
+          "old": "-NoDefaultStyles",
+          "new": "-DefaultStyles None"
+        },
+        {
+          "old": "-NoHeading",
+          "new": "-Heading Omit"
+        },
+        {
+          "old": "-NoSlideHeadings",
+          "new": "-SlideHeadings Omit"
+        },
+        {
+          "old": "-Fragment",
+          "new": "-Shell Fragment"
+        },
+        {
+          "old": "-DocumentTitleFallback",
+          "new": "-TitleFallback"
+        },
+        {
+          "old": "-MaxEmbeddedImageSize",
+          "new": "-MaxEmbeddedImageBytes"
+        },
+        {
+          "old": "-NoImagePlaceholders",
+          "new": "-ImageExportMode None"
+        },
+        {
+          "old": "-IncludeDefaultCss",
+          "new": "-DefaultStyles Inline"
+        },
+        {
+          "old": "-UseImagePaths",
+          "new": "-ImageExportMode Files"
+        },
+        {
+          "old": "-RenderPreAsTable",
+          "new": "-PreformattedTextAsTable"
+        }
+      ],
+      "example": {
+        "language": "powershell",
+        "before": "New-OfficeWordHtmlOptions -IncludeFontStyles -IncludeDefaultCss -UseImagePaths",
+        "after": "New-OfficeWordHtmlOptions -ImageExportMode Files"
+      }
+    },
+    {
+      "id": "markdown-html-option-cmdlets",
+      "title": "Markdown and HTML option cmdlets",
+      "action": "change",
+      "old": [
+        "New-OfficeHtmlMarkdownOptions -Base64ImageHandling",
+        "New-OfficeHtmlMarkdownOptions -Base64ImageOutputDirectory",
+        "New-OfficeHtmlMarkdownOptions -DropUnsupportedBlocks",
+        "New-OfficeHtmlMarkdownOptions -DropUnsupportedInlineHtml",
+        "New-OfficeMarkdownHtmlOptions -CssDelivery",
+        "New-OfficeMarkdownHtmlOptions -DocumentMode"
+      ],
+      "new": [],
+      "replacement": "- `New-OfficeMarkdownHtmlOptions`: `-Shell Document` replaces `-DocumentMode`, and `-DefaultStyles Inline|ExternalFile|Link|None` with `-StylesheetHref` replaces `-CssDelivery`. A fragment with a `-Style` or `-Theme` now carries its styles; use `-DefaultStyles None` when the host page has them.\n- `New-OfficeHtmlMarkdownOptions`: `-ImageExportMode Embedded|Files|None` and `-ImageDirectory` replace the `-Base64Image…` parameters. `-UnknownBlockHandling` and `-UnknownInlineHandling` take `Preserve`, `Bypass`, `Drop` or `Raise`; `Bypass` is what the `-DropUnsupported…` switches did.",
+      "renames": [
+        {
+          "old": "New-OfficeMarkdownHtmlOptions -DocumentMode",
+          "new": "New-OfficeMarkdownHtmlOptions -Shell Document"
+        },
+        {
+          "old": "New-OfficeMarkdownHtmlOptions -CssDelivery",
+          "new": "New-OfficeMarkdownHtmlOptions -DefaultStyles"
+        },
+        {
+          "old": "New-OfficeHtmlMarkdownOptions -DropUnsupportedBlocks",
+          "new": "New-OfficeHtmlMarkdownOptions -UnknownBlockHandling Bypass"
+        },
+        {
+          "old": "New-OfficeHtmlMarkdownOptions -DropUnsupportedInlineHtml",
+          "new": "New-OfficeHtmlMarkdownOptions -UnknownInlineHandling Bypass"
+        },
+        {
+          "old": "New-OfficeHtmlMarkdownOptions -Base64ImageHandling",
+          "new": "New-OfficeHtmlMarkdownOptions -ImageExportMode"
+        },
+        {
+          "old": "New-OfficeHtmlMarkdownOptions -Base64ImageOutputDirectory",
+          "new": "New-OfficeHtmlMarkdownOptions -ImageDirectory"
+        }
+      ],
+      "example": {
+        "language": "powershell",
+        "before": "New-OfficeMarkdownHtmlOptions -DocumentMode -Title 'Runbook'",
+        "after": "New-OfficeMarkdownHtmlOptions -Shell Document -Title 'Runbook'"
+      }
+    },
+    {
+      "id": "save-commands-output",
+      "title": "`Save-Office…` commands share one output rule",
+      "action": "change",
+      "old": [
+        "Save-OfficeAccess -AsReport",
+        "Save-OfficeOpenDocument -FailOnLoss"
+      ],
+      "new": [
+        "-PassThru",
+        "-ReportVariable",
+        "-AllowLoss"
+      ],
+      "replacement": "Every `Save-Office…` command writes nothing by default, returns the saved file as a `FileInfo` with `-PassThru`, and stores the save report in the variable named by `-ReportVariable`.\n\n- `-PassThru` returned the document for Access, AsciiDoc, LaTeX, Project and Visio, and a report for Email, EmailMailbox, Epub and OpenDocument. Use the document variable you already have, or `-ReportVariable`.\n- `-ReportVariable report` sets `$report` in the calling scope. It holds one report for one document and an array, in pipeline order, for several. A save refused because it would lose content stores its report too. `-WhatIf` leaves the variable alone.\n- `Save-OfficeAccess -AsReport` is gone. `-Assess` still checks without saving.\n- A save that would lose content is refused, and the error names what would be lost. `-AllowLoss` saves anyway and writes a warning. It is new on the AsciiDoc, LaTeX, Email, EmailMailbox, OpenDocument, Visio and YAML commands, and `Save-OfficeOpenDocument -FailOnLoss` is gone because refusing is the default.\n- `Save-OfficeRtf` and `Save-OfficeToml` have no `-AllowLoss`. `Save-OfficeRtf` is the one command that saves even when content is left out, and names it in a warning, because RTF from other programs often holds parts OfficeIMO does not model.\n- `Save-Office…` commands take `Replace` and `Fail` for `FileConflict` and refuse `Rename`.\n- `New-Office…` and `Open-Office…` with a content block follow `FileConflict` in `-SaveOptions` or `-WriteOptions`, `Rename` included, and warn about content left out with `-AllowLoss`.\n- `Convert-OfficeDocument` follows `FileConflict` of an `OfficeConversionOptions` object passed to `-Options`, whose default is `Fail`. `-NoClobber` and `-AutoRename` still override it, and without such an object an existing file is replaced.",
+      "renames": [
+        {
+          "old": "Save-OfficeAccess -AsReport",
+          "new": "Save-OfficeAccess -ReportVariable report"
+        },
+        {
+          "old": "$report = $book | Save-OfficeEpub -PassThru",
+          "new": "$book | Save-OfficeEpub -ReportVariable report"
+        }
+      ],
+      "example": {
+        "language": "powershell",
+        "before": "$report = $message | Save-OfficeEmail -Path ./message.eml -PassThru",
+        "after": "$message | Save-OfficeEmail -Path ./message.eml -ReportVariable report"
+      }
+    },
+    {
+      "id": "excel-save-options-fast-writer",
+      "title": "`New-OfficeExcelSaveOptions -NoFastPackageWriter`",
+      "action": "remove",
+      "old": [
+        "New-OfficeExcelSaveOptions -NoFastPackageWriter"
+      ],
+      "replacement": "Remove the switch, and the `NoFastPackageWriter` key from save option hashtables. Excel picks the fast package writer by itself when the workbook allows it."
+    },
+    {
+      "id": "powershell-positions-from-one",
+      "title": "Positions in commands count from 1",
+      "action": "behavior",
+      "old": [
+        "Set-OfficeOpenDocumentCell -Row 0 -Column 0",
+        "Move-OfficePowerPointSection -Index 0",
+        "Add-OfficeMarkdownTaskList -Completed 0",
+        "Move-OfficeNotebookCell -Index 2 -DestinationIndex 0"
+      ],
+      "new": [
+        "Set-OfficeOpenDocumentCell -Row 1 -Column 1",
+        "Move-OfficePowerPointSection -Position 1",
+        "Add-OfficeMarkdownTaskList -Completed 1",
+        "Move-OfficeNotebookCell -Index 3 -DestinationIndex 1"
+      ],
+      "replacement": "Rows, columns, list items, notebook cells, sections and list levels count from 1 in every command. Add one to the numbers you pass; 0 is refused. C# collections keep their usual zero-based indexes.",
+      "renames": [
+        {
+          "old": "Set-OfficeOpenDocumentCell -Row 0 -Column 0",
+          "new": "Set-OfficeOpenDocumentCell -Row 1 -Column 1"
+        },
+        {
+          "old": "Move-OfficePowerPointSection -Index",
+          "new": "Move-OfficePowerPointSection -Position",
+          "note": "Counts from 1."
+        },
+        {
+          "old": "Set-OfficePowerPointLayoutPlaceholder -Level 0",
+          "new": "Set-OfficePowerPointLayoutPlaceholder -Level 1",
+          "note": "Levels run from 1 to 9."
+        },
+        {
+          "old": "Add-OfficeMarkdownTaskList -Completed 0",
+          "new": "Add-OfficeMarkdownTaskList -Completed 1"
+        },
+        {
+          "old": "Get-OfficeNotebookCell -Index 0",
+          "new": "Get-OfficeNotebookCell -Index 1",
+          "note": "The same for `Remove-` and `Move-OfficeNotebookCell`, `Get-OfficeNotebookOutput -Index` and `Invoke-OfficeNotebook -CellIndex`. Execution results carry `CellNumber`, the number these parameters take."
+        }
+      ]
+    },
+    {
+      "id": "word-image-opacity",
+      "title": "`Set-OfficeWordImage -Opacity`",
+      "action": "behavior",
+      "old": [
+        "Set-OfficeWordImage -Opacity 80"
+      ],
+      "new": [
+        "Set-OfficeWordImage -Opacity 0.8"
+      ],
+      "replacement": "Opacity is a number from 0 (transparent) to 1 (opaque), as in every other command. Divide the percentage by 100; other values are refused."
+    },
+    {
+      "id": "powershell-load-and-save-options",
+      "title": "Load and save options in PowerShell",
+      "action": "rename",
+      "old": [
+        "New-OfficePdfReadOptions",
+        "New-OfficeMarkdownReaderOptions",
+        "New-OfficeEmailReaderOptions",
+        "New-OfficeEmailMailboxReaderOptions",
+        "New-OfficeOneNoteReadOptions",
+        "New-OfficeAsciiDocReadOptions",
+        "New-OfficeLatexReadOptions",
+        "New-OfficeIWorkReadOptions",
+        "-WriteOptions",
+        "-ReaderOptions"
+      ],
+      "new": [
+        "New-OfficePdfLoadOptions",
+        "New-OfficeMarkdownLoadOptions",
+        "New-OfficeEmailLoadOptions",
+        "New-OfficeEmailMailboxLoadOptions",
+        "New-OfficeOneNoteLoadOptions",
+        "New-OfficeAsciiDocLoadOptions",
+        "New-OfficeLatexLoadOptions",
+        "New-OfficeIWorkLoadOptions",
+        "-LoadOptions",
+        "-SaveOptions"
+      ],
+      "replacement": "Commands that create options are named like the C# type: `…LoadOptions` for opening a file and `…SaveOptions` for writing one. `Open-`, `Get-OfficeMarkdown…` and `Test-OfficeYaml` commands take them as `-LoadOptions` instead of `-Options`, and `Save-OfficeEmail`, `Save-OfficeEmailMailbox` and `Save-OfficeOpenDocument` as `-SaveOptions`. The Markdown and YAML `-WriteOptions` is now `-SaveOptions`, and `-ReaderOptions` on the Markdown conversion options is `-LoadOptions`. `New-OfficePdfLoadOptions` returns a `PdfLoadOptions` object itself, so `$options.LoadOptions.Profile` becomes `$options.Profile`; OCR settings go to `New-OfficeOcrOptions -RecognitionOptions` instead of `-OcrMergeOptions`. Commands that read, convert or inspect many formats keep `-Options`.",
+      "renames": [
+        {
+          "old": "New-OfficePdfReadOptions",
+          "new": "New-OfficePdfLoadOptions"
+        },
+        {
+          "old": "New-OfficeMarkdownReaderOptions",
+          "new": "New-OfficeMarkdownLoadOptions"
+        },
+        {
+          "old": "New-OfficeEmailReaderOptions",
+          "new": "New-OfficeEmailLoadOptions"
+        },
+        {
+          "old": "New-OfficeEmailMailboxReaderOptions",
+          "new": "New-OfficeEmailMailboxLoadOptions"
+        },
+        {
+          "old": "New-OfficeOneNoteReadOptions",
+          "new": "New-OfficeOneNoteLoadOptions"
+        },
+        {
+          "old": "New-OfficeAsciiDocReadOptions",
+          "new": "New-OfficeAsciiDocLoadOptions"
+        },
+        {
+          "old": "New-OfficeLatexReadOptions",
+          "new": "New-OfficeLatexLoadOptions"
+        },
+        {
+          "old": "New-OfficeIWorkReadOptions",
+          "new": "New-OfficeIWorkLoadOptions"
+        },
+        {
+          "old": "-WriteOptions",
+          "new": "-SaveOptions",
+          "note": "Markdown and YAML commands"
+        },
+        {
+          "old": "-ReaderOptions",
+          "new": "-LoadOptions",
+          "note": "Markdown conversion options"
+        }
+      ],
+      "example": {
+        "language": "powershell",
+        "before": "$options = New-OfficeMarkdownReaderOptions -MaxInputCharacters 500000\n$document = Open-OfficeMarkdown -Path .\\Report.md -Options $options",
+        "after": "$options = New-OfficeMarkdownLoadOptions -MaxInputCharacters 500000\n$document = Open-OfficeMarkdown -Path .\\Report.md -LoadOptions $options"
+      }
+    },
+    {
+      "id": "archive-output-path",
+      "title": "Archive and compression output paths",
+      "action": "rename",
+      "old": [
+        "Compress-OfficeArchive -DestinationPath",
+        "ConvertTo-OfficeCompressedData -DestinationPath",
+        "ConvertFrom-OfficeCompressedData -DestinationPath",
+        "Repair-OfficeArchive -DestinationPath",
+        "New-OfficeZstandardDictionary -DestinationPath"
+      ],
+      "new": [
+        "-OutputPath"
+      ],
+      "replacement": "The archive and compression commands name the file they write `-OutputPath`, like every other command that writes a file.",
+      "renames": [
+        {
+          "old": "-DestinationPath",
+          "new": "-OutputPath",
+          "note": "Compress-OfficeArchive, ConvertTo-OfficeCompressedData, ConvertFrom-OfficeCompressedData, Repair-OfficeArchive and New-OfficeZstandardDictionary"
+        }
+      ],
+      "example": {
+        "language": "powershell",
+        "before": "Compress-OfficeArchive -Path ./reports -DestinationPath ./reports.zip",
+        "after": "Compress-OfficeArchive -Path ./reports -OutputPath ./reports.zip"
+      }
+    },
+    {
+      "id": "powerpoint-shape-lengths",
+      "title": "PowerPoint shape position and size",
+      "action": "rename",
+      "old": [
+        "LeftPoints",
+        "TopPoints",
+        "WidthPoints",
+        "HeightPoints"
+      ],
+      "new": [
+        "Left",
+        "Top",
+        "Width",
+        "Height"
+      ],
+      "replacement": "`Get-OfficePowerPointShape` returns `Left`, `Top`, `Width` and `Height` as `OfficeLength` values, as the PowerPoint shape does. Call `.ToPoints()` for a number in points.",
+      "renames": [
+        {
+          "old": "LeftPoints",
+          "new": "Left"
+        },
+        {
+          "old": "TopPoints",
+          "new": "Top"
+        },
+        {
+          "old": "WidthPoints",
+          "new": "Width"
+        },
+        {
+          "old": "HeightPoints",
+          "new": "Height"
+        }
+      ],
+      "example": {
+        "language": "powershell",
+        "before": "Get-OfficePowerPointShape -Slide $slide | Where-Object { $_.LeftPoints -gt 100 }",
+        "after": "Get-OfficePowerPointShape -Slide $slide | Where-Object { $_.Left.ToPoints() -gt 100 }"
+      }
+    },
+    {
+      "id": "excel-output-duplicate-properties",
+      "title": "Duplicate properties on Excel page break and sheet view results",
+      "action": "remove",
+      "old": [
+        "ExcelPageBreakInfo.Kind",
+        "ExcelPageBreakInfo.Index",
+        "ExcelPageBreakInfo.SheetName",
+        "ExcelPageBreakInfo.InputPath",
+        "ExcelSheetViewInfo.SheetName"
+      ],
+      "new": [
+        "Type",
+        "Position",
+        "Sheet",
+        "Path"
+      ],
+      "replacement": "Page break results from `Get-`, `Add-` and `Remove-OfficeExcelPageBreak` keep one name for each value: `Type`, `Position`, `Sheet` and `Path`. `Get-OfficeExcelSheetView` results name the worksheet `Sheet`.",
+      "renames": [
+        {
+          "old": "Kind",
+          "new": "Type"
+        },
+        {
+          "old": "Index",
+          "new": "Position"
+        },
+        {
+          "old": "SheetName",
+          "new": "Sheet"
+        },
+        {
+          "old": "InputPath",
+          "new": "Path"
+        }
+      ],
+      "example": {
+        "language": "powershell",
+        "before": "Get-OfficeExcelPageBreak -Path ./Report.xlsx | Select-Object SheetName, Kind, Index",
+        "after": "Get-OfficeExcelPageBreak -Path ./Report.xlsx | Select-Object Sheet, Type, Position"
+      }
     }
   ]
 }

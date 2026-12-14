@@ -11,7 +11,7 @@ Creates native workbook save settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeExcelSaveOptions [-Preflight] [-RepairDefinedNames] [-ValidateOpenXml] [-NoFastPackageWriter] [-EvaluateFormulas] [-ClearCachedFormulaResults] [-MarkFormulasDirty] [-FullCalculationOnOpen] [-Strict] [<CommonParameters>]
+New-OfficeExcelSaveOptions [-Preflight] [-RepairDefinedNames] [-ValidateOpenXml] [-EvaluateFormulas] [-ClearCachedFormulaResults] [-MarkFormulasDirty] [-FullCalculationOnOpen] [-Strict] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -105,22 +105,6 @@ Accept wildcard characters: False
 
 ### -MarkFormulasDirty
 Mark formulas dirty for the next application open.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoFastPackageWriter
-Use the standard package finalization path.
 
 ```yaml
 Type: SwitchParameter

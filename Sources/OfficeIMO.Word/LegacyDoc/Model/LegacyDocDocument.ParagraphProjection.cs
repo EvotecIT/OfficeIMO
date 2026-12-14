@@ -1,5 +1,5 @@
 using OfficeIMO.Core.Internal;
-using OfficeIMO.Word.LegacyDoc.Diagnostics;
+using OfficeIMO.Word.Legacy;
 
 namespace OfficeIMO.Word.LegacyDoc.Model {
     internal sealed partial class LegacyDocDocument {
@@ -302,8 +302,8 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 }
 
                 reportedUnprojectedSectionBoundary = true;
-                AddUnsupportedFeature(new LegacyDocUnsupportedFeature(
-                    LegacyDocUnsupportedFeatureKind.Section,
+                AddUnsupportedFeature(new DocUnsupportedFeature(
+                    DocUnsupportedFeatureKind.Section,
                     "doc-multiple-sections-present",
                     $"The legacy DOC contains a section boundary at character position {characterPosition} that does not align with a supported body-block boundary. That section is preserved in the source file but is not projected into the OfficeIMO document.",
                     detailCode: "Fib:PlcfSed"),

@@ -45,9 +45,10 @@ public sealed partial class IWorkBoundaryTests {
     public void Enforces_the_projected_sheet_budget_before_owner_materialization() {
         using MemoryStream package = CreateNumbersPackage(Array.Empty<TableSpec>(),
             sheetReferenceCount: 2);
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
                 new IWorkLoadOptions { MaxProjectedSheets = 1 }));
+        Assert.Equal("MaxProjectedSheets", exception.LimitName);
 
         Assert.Contains("sheet count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -61,7 +62,8 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxProjectedTables = 1 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadNumbers());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+        Assert.Equal("MaxProjectedTables", exception.LimitName);
 
         Assert.Contains("table count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -73,7 +75,8 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProjectedTextItems = 1 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadPages());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
+        Assert.Equal("MaxProjectedTextItems", exception.LimitName);
 
         Assert.Contains("text item count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -109,7 +112,8 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote,
             new IWorkLoadOptions { MaxProjectedSlides = 1 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadKeynote());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadKeynote());
+        Assert.Equal("MaxProjectedSlides", exception.LimitName);
 
         Assert.Contains("slide count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }

@@ -1,6 +1,5 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel.LegacyXls.Biff;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 
 namespace OfficeIMO.Excel.LegacyXls.Write;
 
@@ -94,11 +93,11 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
                         ushort relative = checked((ushort)(location.Offset + 4)); payload[offset + 4] = (byte)relative; payload[offset + 5] = (byte)(relative >> 8);
                     }
                 } else {
-                    if (payload.Length < 2 || (payload.Length - 2) % 8 != 0) throw new NotSupportedException("Invalid native ExtSST record.");
+                    if (payload.Length < 2 || (payload.Length - 2) % 8 != 0) throw OfficeBinaryWriteRefusal.Unwritable("Invalid native ExtSST record.");
                     for (int offset = 2; offset < payload.Length; offset += 8) WriteUInt32(payload, offset, Relocate(BiffRecordReader.ReadUInt32(payload, offset)));
                 }
             }
-            if (payload.Length > ushort.MaxValue) throw new NotSupportedException("Native record payload exceeds the BIFF record limit.");
+            if (payload.Length > ushort.MaxValue) throw OfficeBinaryWriteRefusal.Unwritable("Native record payload exceeds the BIFF record limit.");
             stream.WriteByte((byte)record.Type); stream.WriteByte((byte)(record.Type >> 8));
             stream.WriteByte((byte)payload.Length); stream.WriteByte((byte)(payload.Length >> 8)); stream.Write(payload, 0, payload.Length);
         }

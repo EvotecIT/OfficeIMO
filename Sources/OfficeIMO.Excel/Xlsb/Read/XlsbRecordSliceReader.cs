@@ -428,11 +428,10 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             return BitConverter.Int64BitsToDouble(unchecked((long)bits));
         }
 
-        internal string ReadWideString(int maxCharacters) {
+        internal string ReadWideString(int maxCharacters, string? limitName = null) {
             uint count = ReadUInt32();
             if (count > maxCharacters) {
-                throw new InvalidDataException(
-                    $"The BIFF12 string declares {count} characters, exceeding the configured limit of {maxCharacters} characters.");
+                throw XlsbBinaryCursor.StringLimit(count, maxCharacters, limitName);
             }
 
             int byteCount = checked((int)count * 2);
@@ -448,11 +447,10 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         /// replacing each unpaired surrogate with one U+FFFD. An unexpected decoder policy
         /// retains the counting decode used by canonical delivery.
         /// </summary>
-        internal int ValidateWideString(int maxCharacters) {
+        internal int ValidateWideString(int maxCharacters, string? limitName = null) {
             uint count = ReadUInt32();
             if (count > maxCharacters) {
-                throw new InvalidDataException(
-                    $"The BIFF12 string declares {count} characters, exceeding the configured limit of {maxCharacters} characters.");
+                throw XlsbBinaryCursor.StringLimit(count, maxCharacters, limitName);
             }
 
             int byteCount = checked((int)count * 2);

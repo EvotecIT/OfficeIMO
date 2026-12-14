@@ -527,7 +527,7 @@ Paragraph body.
 <p>Why it matters:missing evidence</p>
 """).ToMarkdown(options);
 
-        var html = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+        var html = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<strong>Deleted object remnants</strong> (SID left in ACL path)", html, StringComparison.Ordinal);
         Assert.Contains("Why it matters: missing evidence", html, StringComparison.Ordinal);
     }
@@ -543,7 +543,7 @@ Paragraph body.
 <p><strong> LDAP/Kerberos health on all DCs </strong> next</p>
 """).ToMarkdown(options);
 
-        var html = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+        var html = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
         Assert.Contains("<strong>LDAP/Kerberos health on all DCs</strong> next", html, StringComparison.Ordinal);
     }
 
@@ -572,7 +572,7 @@ Impact: none
 """, options);
 
         var markdown = NormalizeMarkdown(document.ToMarkdown());
-        var html = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+        var html = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Equal(NormalizeMarkdown("""
 Status: healthy
@@ -628,7 +628,7 @@ Impact: none
 """).ToMarkdown(options);
 
         var markdown = NormalizeMarkdown(document.ToMarkdown());
-        var html = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+        var html = document.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
         Assert.Equal(NormalizeMarkdown("""
 Status: healthy

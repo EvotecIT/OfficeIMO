@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
+using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
 using Xunit;
@@ -69,7 +70,7 @@ namespace OfficeIMO.Tests {
                 Row(Cell("A") + Cell("B"), "<w:gridAfter w:val=\"1\"/><w:wAfter w:w=\"15\" w:type=\"dxa\"/>") +
                 Row(Cell("C") + Cell("D", span: 2)));
 
-            string html = document.ToHtml(WordHtmlExportOptions.CreateSemanticDocumentProfile());
+            string html = document.ToHtml(new WordHtmlExportOptions { Style = OfficeVisualThemeKind.Report });
 
             Assert.Contains("padding: 9px 11px", html, StringComparison.Ordinal);
             IElement blank = ExportTableRows(html)[0].Children.Last();
@@ -112,13 +113,13 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_WordToHtml_TableWhoseColumnsAllHaveCellsOfTheirOwnHasNoColumnGroupByDefault() {
+        public void Test_WordToHtml_TableWhoseColumnsAllHaveCellsOfTheirOwnHasNoColumnGroupWhenGroupsAreOff() {
             using WordDocument document = LoadTableDocument(
                 Grid(2000, 1000, 2000) +
                 Row(Cell("A", span: 2) + Cell("B")) +
                 Row(Cell("C") + Cell("D") + Cell("E")));
 
-            Assert.Empty(ExportColumnStyles(document.ToHtml()));
+            Assert.Empty(ExportColumnStyles(document.ToHtml(new WordHtmlExportOptions { IncludeTableColumnGroups = false })));
         }
 
         // A first row of one cell across the table says nothing about the columns' widths.
@@ -173,7 +174,7 @@ namespace OfficeIMO.Tests {
                 Row(Cell("A", span: 2) + Cell("B")) +
                 Row(Cell("C") + Cell("D", span: 2)));
 
-            string html = document.ToHtml();
+            string html = document.ToHtml(new WordHtmlExportOptions { IncludeTableColumnGroups = false });
 
             Assert.Empty(ExportColumnStyles(html));
             Assert.Contains("D", html, StringComparison.Ordinal);

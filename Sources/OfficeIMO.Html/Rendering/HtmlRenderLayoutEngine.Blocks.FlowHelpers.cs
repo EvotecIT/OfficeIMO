@@ -283,7 +283,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private void EnsureDepth(int depth, IElement element) {
         if (depth <= _options.MaxLayoutDepth) return;
-        throw new HtmlDomLimitException(
+        throw HtmlDomLimit.Exceeded(
             HtmlRenderDiagnosticCodes.DepthLimitExceeded,
             "HTML layout exceeded the configured maximum depth at " + HtmlRenderStyleResolver.DescribeSource(element) + ".",
             nameof(HtmlRenderOptions.MaxLayoutDepth),

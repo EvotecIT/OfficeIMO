@@ -1,13 +1,15 @@
+using OfficeIMO.Legacy;
+
 namespace OfficeIMO.Excel.Legacy;
 
 internal sealed class LegacySpreadsheetModel {
     internal List<LegacySpreadsheetSheet> Sheets { get; } = new();
     internal Dictionary<string, string> Metadata { get; } = new(StringComparer.OrdinalIgnoreCase);
-    internal List<LegacySpreadsheetChartMetadata> Charts { get; } = new();
+    internal List<SpreadsheetChartMetadata> Charts { get; } = new();
     internal List<LegacySpreadsheetName> Names { get; } = new();
     internal List<OfficeCompatibilityFinding> Findings { get; } = new();
-    internal OfficeLegacyImportQuality Quality { get; set; } = OfficeLegacyImportQuality.Salvage;
-    internal OfficeLegacyInertContentKind InertContent { get; set; }
+    internal LegacyImportQuality Quality { get; set; } = LegacyImportQuality.Salvage;
+    internal LegacyInertContentKind InertContent { get; set; }
     internal int RecoveredCellCount { get; set; }
     internal bool PreserveSheetNames { get; set; }
     internal ExcelDateSystem? DateSystem { get; set; }
@@ -67,9 +69,9 @@ internal sealed class LegacySpreadsheetName {
 }
 
 internal interface ILegacySpreadsheetAdapter {
-    LegacySpreadsheetFormat Format { get; }
+    SpreadsheetFormat Format { get; }
     string ProfileId { get; }
-    string GetProfileId(byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellationToken);
-    int Probe(byte[] data, string? sourceName, LegacySpreadsheetImportOptions options, CancellationToken cancellationToken, out string reason);
-    LegacySpreadsheetModel Parse(byte[] data, LegacySpreadsheetImportOptions options, CancellationToken cancellationToken);
+    string GetProfileId(byte[] data, LegacyImportLimits limits, CancellationToken cancellationToken);
+    int Probe(byte[] data, string? sourceName, SpreadsheetImportOptions options, CancellationToken cancellationToken, out string reason);
+    LegacySpreadsheetModel Parse(byte[] data, SpreadsheetImportOptions options, CancellationToken cancellationToken);
 }

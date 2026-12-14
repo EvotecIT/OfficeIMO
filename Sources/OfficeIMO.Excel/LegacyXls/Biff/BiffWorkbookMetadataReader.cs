@@ -1,9 +1,9 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
     internal static class BiffWorkbookMetadataReader {
-        internal static bool TryRead(BiffRecord record, LegacyXlsWorkbook workbook, List<LegacyXlsImportDiagnostic> diagnostics) {
+        internal static bool TryRead(BiffRecord record, LegacyXlsWorkbook workbook, List<XlsImportDiagnostic> diagnostics) {
             if (BiffFutureMetadataReader.TryCreateWorkbookRecord(record, out LegacyXlsWorkbookFutureMetadataRecord? futureMetadataRecord)) {
                 workbook.AddFutureMetadataRecord(futureMetadataRecord!);
                 return true;
@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.SetSaveBackup(saveBackup);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.Backup, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.Backup, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.BookBool:
@@ -23,11 +23,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.SetBookOptions(bookFlags);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.BookOptions, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.BookOptions, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.BookExt:
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.BookExtension, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.BookExtension, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.BuiltInFnGroupCount:
@@ -35,7 +35,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.SetBuiltInFunctionGroupCount(builtInFunctionGroupCount);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.BuiltInFunctionGroupCount, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.BuiltInFunctionGroupCount, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.CodePage:
@@ -43,7 +43,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.SetCodePage(codePage);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.CodePage, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.CodePage, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.CodeName:
@@ -51,7 +51,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.SetCodeName(workbookCodeName);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.CodeName, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.CodeName, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.Country:
@@ -59,12 +59,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.SetCountry(country!.DefaultCountryCode, country.SystemCountryCode);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.Country, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.Country, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.Dsf:
                     ValidateReservedZero(record, diagnostics);
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.ReservedDsf, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.ReservedDsf, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.HideObj:
@@ -72,7 +72,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.SetHiddenObjectsMode(hiddenObjectsMode);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.HiddenObjects, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.HiddenObjects, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.FileSharing:
@@ -80,12 +80,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.SetWriteReservation(readOnlyRecommended, passwordHash, reservationUserName);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.FileSharing, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.FileSharing, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.InterfaceHdr:
                     if (record.Payload.Length == 0) {
-                        workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.InterfaceCodePage, record.Offset, record.Type);
+                        workbook.AddMetadataRecord(XlsWorkbookMetadataKind.InterfaceCodePage, record.Offset, record.Type);
                         return true;
                     }
 
@@ -93,16 +93,16 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.SetUserInterfaceCodePage(interfaceCodePage);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.InterfaceCodePage, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.InterfaceCodePage, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.InterfaceEnd:
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.InterfaceEnd, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.InterfaceEnd, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.Pls:
                     BiffPrinterSettingsReader.Validate(record, sheetName: null, diagnostics);
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.PrinterSettings, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.PrinterSettings, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.PrintSize:
@@ -110,7 +110,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.SetPrintSize(printSize);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.PrintSize, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.PrintSize, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.RefreshAll:
@@ -118,7 +118,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         || (TryReadBoolean(record, diagnostics, out bool refreshAll) && refreshAll)) {
                         workbook.SetHasRefreshAllMarker();
                     }
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.RefreshAll, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.RefreshAll, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.Prot4Rev:
@@ -126,7 +126,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.SetRevisionTrackingLocked(revisionTrackingLocked);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.RevisionProtection, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.RevisionProtection, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.Prot4RevPass:
@@ -134,7 +134,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.SetRevisionTrackingPasswordHash(revisionTrackingPasswordHash);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.RevisionProtectionPassword, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.RevisionProtectionPassword, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.TabId:
@@ -142,7 +142,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.SetSheetTabIds(sheetTabIds!);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.SheetTabIds, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.SheetTabIds, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.UsesElfs:
@@ -150,17 +150,17 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.SetUsesNaturalLanguageFormulas(usesNaturalLanguageFormulas);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.NaturalLanguageFormulas, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.NaturalLanguageFormulas, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.ObProj:
                     workbook.SetHasVbaProjectMarker();
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.VbaProjectMarker, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.VbaProjectMarker, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.ObNoMacros:
                     workbook.SetHasVbaProjectWithoutMacros();
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.VbaProjectNoMacrosMarker, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.VbaProjectNoMacrosMarker, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.Window1:
@@ -168,7 +168,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.AddWindow(window!);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.Window, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.Window, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.WinProtect:
@@ -176,7 +176,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.SetWindowsLocked(windowsLocked);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.WindowProtection, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.WindowProtection, record.Offset, record.Type);
                     return true;
 
                 case BiffRecordType.WriteAccess:
@@ -184,7 +184,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         workbook.SetLastWriteUserName(userName);
                     }
 
-                    workbook.AddMetadataRecord(LegacyXlsWorkbookMetadataKind.WriteAccess, record.Offset, record.Type);
+                    workbook.AddMetadataRecord(XlsWorkbookMetadataKind.WriteAccess, record.Offset, record.Type);
                     return true;
 
                 default:
@@ -192,15 +192,15 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
         }
 
-        private static bool TryReadBoolean(BiffRecord record, List<LegacyXlsImportDiagnostic> diagnostics, out bool value) {
+        private static bool TryReadBoolean(BiffRecord record, List<XlsImportDiagnostic> diagnostics, out bool value) {
             if (!TryReadUInt16(record, diagnostics, out ushort rawValue)) {
                 value = false;
                 return false;
             }
 
             if (rawValue != 0 && rawValue != 1) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-workbook-metadata-value-unexpected",
                     $"Workbook metadata record 0x{record.Type:X4} contains unexpected Boolean value {rawValue}.",
                     recordOffset: record.Offset,
@@ -211,14 +211,14 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return true;
         }
 
-        private static void ValidateReservedZero(BiffRecord record, List<LegacyXlsImportDiagnostic> diagnostics) {
+        private static void ValidateReservedZero(BiffRecord record, List<XlsImportDiagnostic> diagnostics) {
             if (!TryReadUInt16(record, diagnostics, out ushort rawValue)) {
                 return;
             }
 
             if (rawValue != 0) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-workbook-metadata-reserved-value-unexpected",
                     $"Reserved workbook metadata record 0x{record.Type:X4} contains unexpected value {rawValue}.",
                     recordOffset: record.Offset,
@@ -226,10 +226,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
         }
 
-        private static bool TryReadUInt16(BiffRecord record, List<LegacyXlsImportDiagnostic> diagnostics, out ushort value) {
+        private static bool TryReadUInt16(BiffRecord record, List<XlsImportDiagnostic> diagnostics, out ushort value) {
             if (record.Payload.Length < 2) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-workbook-metadata-short",
                     $"Workbook metadata record 0x{record.Type:X4} is shorter than expected.",
                     recordOffset: record.Offset,
@@ -244,12 +244,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static bool TryReadSheetTabIds(
             BiffRecord record,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             out LegacyXlsSheetTabIdCollection? sheetTabIds) {
             sheetTabIds = null;
             if ((record.Payload.Length % 2) != 0) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-tabid-length-invalid",
                     "The TabId record contains a partial sheet tab identifier.",
                     recordOffset: record.Offset,
@@ -266,14 +266,14 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return true;
         }
 
-        private static bool TryReadBuiltInFunctionGroupCount(BiffRecord record, List<LegacyXlsImportDiagnostic> diagnostics, out ushort value) {
+        private static bool TryReadBuiltInFunctionGroupCount(BiffRecord record, List<XlsImportDiagnostic> diagnostics, out ushort value) {
             if (!TryReadUInt16(record, diagnostics, out value)) {
                 return false;
             }
 
             if (value != 0x000e && value != 0x0010 && value != 0x0011) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-builtin-fngroupcount-unexpected",
                     $"The BuiltInFnGroupCount workbook metadata record contains unexpected value {value}.",
                     recordOffset: record.Offset,
@@ -283,10 +283,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return true;
         }
 
-        private static bool TryReadCountry(BiffRecord record, List<LegacyXlsImportDiagnostic> diagnostics, out LegacyXlsCountryInfo? country) {
+        private static bool TryReadCountry(BiffRecord record, List<XlsImportDiagnostic> diagnostics, out LegacyXlsCountryInfo? country) {
             if (record.Payload.Length < 4) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-workbook-metadata-short",
                     "The Country workbook metadata record is shorter than expected.",
                     recordOffset: record.Offset,
@@ -301,10 +301,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return true;
         }
 
-        private static bool TryReadWindow(BiffRecord record, List<LegacyXlsImportDiagnostic> diagnostics, out LegacyXlsWorkbookWindow? window) {
+        private static bool TryReadWindow(BiffRecord record, List<XlsImportDiagnostic> diagnostics, out LegacyXlsWorkbookWindow? window) {
             if (record.Payload.Length < 18) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-workbook-metadata-short",
                     "The Window1 workbook metadata record is shorter than expected.",
                     recordOffset: record.Offset,
@@ -333,15 +333,15 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return true;
         }
 
-        private static bool TryReadWriteAccess(BiffRecord record, List<LegacyXlsImportDiagnostic> diagnostics, out string? userName) {
+        private static bool TryReadWriteAccess(BiffRecord record, List<XlsImportDiagnostic> diagnostics, out string? userName) {
             try {
                 int offset = 0;
                 string value = ReadUnicodeOrShortByteString(record.Payload, ref offset).TrimEnd('\0', ' ');
                 userName = string.IsNullOrWhiteSpace(value) ? null : value;
                 return true;
             } catch (InvalidDataException ex) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-writeaccess-invalid",
                     $"The WriteAccess workbook metadata record could not be read. {ex.Message}",
                     recordOffset: record.Offset,
@@ -363,7 +363,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static bool TryReadFileSharing(
             BiffRecord record,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             out bool readOnlyRecommended,
             out ushort? passwordHash,
             out string? userName) {
@@ -371,8 +371,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             passwordHash = null;
             userName = null;
             if (record.Payload.Length < 6) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-filesharing-short",
                     "The FileSharing workbook metadata record was too short to parse.",
                     recordOffset: record.Offset,
@@ -393,8 +393,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 userName = string.IsNullOrWhiteSpace(value) ? null : value;
                 return true;
             } catch (InvalidDataException ex) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-filesharing-username-invalid",
                     $"The FileSharing write-reservation user name could not be read. {ex.Message}",
                     recordOffset: record.Offset,

@@ -159,7 +159,9 @@ public sealed partial class IWorkBoundaryTests {
         var options = new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 };
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind, options);
         options.MaxSourceDeclarationIssues = 10;
-        Assert.Contains("declaration issues", Assert.Throws<InvalidDataException>(() => ReadSelectedRichTable(source, kind)).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => ReadSelectedRichTable(source, kind));
+        Assert.Equal("MaxSourceDeclarationIssues", error.LimitName);
+        Assert.Contains("declaration issues", error.Message);
     }
 
     [Theory]
@@ -175,7 +177,7 @@ public sealed partial class IWorkBoundaryTests {
             tilePayload: nested ? BytesField(5, fields) : fields);
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind,
             new IWorkLoadOptions { MaxProtobufFieldCount = 8 });
-        Assert.Contains("field limit", Assert.Throws<InvalidDataException>(() => ReadSelectedRichTable(source, kind)).Message);
+        Assert.Contains("field limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => ReadSelectedRichTable(source, kind)).Message);
     }
 
     [Fact]

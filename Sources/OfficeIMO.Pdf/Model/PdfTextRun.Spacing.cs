@@ -41,6 +41,7 @@ public sealed partial class PdfTextRun {
         FormField = source.FormField;
         FootnoteReference = source.FootnoteReference;
         LayoutAnchor = source.LayoutAnchor;
+        SourceText = source.SourceText;
         PlannedFontFallback = source.PlannedFontFallback;
         return this;
     }

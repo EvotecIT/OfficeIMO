@@ -16,7 +16,7 @@ using var notebook = JupyterDocument.Load("analysis.ipynb");
 await notebook.SaveAsHtmlAsync("analysis.html");
 ```
 
-Set `ProjectionOptions` to control visibility and add a title or author. To inspect fidelity findings without writing a file, use `ToHtml(options, out report)` or `ToHtmlAsync`. Set `FailOnLoss` to require successful conversion without reported fidelity loss.
+Set `ProjectionOptions` to control visibility and add a title or author. `HtmlOptions` holds the page settings: set `HtmlOptions.DocumentOutput.Shell = OfficeHtmlShell.Fragment` for an embeddable fragment, or change its `Style`. To inspect fidelity findings without writing a file, set `OnReport` for `ToHtml` or use `ToHtmlAsync`. Set `LossPolicy = OfficeLossPolicy.Fail` to require successful conversion without reported fidelity loss.
 
 Set `IncludeInteractiveWidgets` to enable supported controls from saved Jupyter
 widget state. The exported document works offline with native form controls and

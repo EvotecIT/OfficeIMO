@@ -302,6 +302,11 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
           ]
         }
@@ -4773,7 +4778,7 @@
             },
             {
               "name": "Opacity",
-              "type": "int",
+              "type": "double",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -8528,7 +8533,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates Word-to-HTML settings for Convert-OfficeDocument -To Html.",
-      "outputType": "WordHtmlExportOptions",
+      "outputType": "OfficeIMO.Word.Html.WordHtmlExportOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -8537,18 +8542,6 @@
             {
               "name": "Font",
               "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IncludeFontStyles",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IncludeListStyles",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -8565,20 +8558,56 @@
               "pipeline": "none"
             },
             {
-              "name": "IncludeDefaultCss",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseImagePaths",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "ExcludeFootnotes",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoFontStyles",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoListStyles",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Style",
+              "type": "OfficeVisualThemeKind",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Shell",
+              "type": "OfficeHtmlShell",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DefaultStyles",
+              "type": "OfficeHtmlStyleDelivery",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StylesheetHref",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ImageExportMode",
+              "type": "OfficeImageExportMode",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ImageDirectory",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -8595,7 +8624,7 @@
         {
           "title": "Publish guides to the intranet",
           "description": "Converts each guide to HTML with style classes for the site stylesheet and image files instead of embedded data.",
-          "code": "$options = New-OfficeWordHtmlOptions -IncludeParagraphClasses -IncludeRunClasses -UseImagePaths\nGet-ChildItem -Path .\\Guides -Filter *.docx |\n    Convert-OfficeDocument -To Html -OutputDirectory .\\Site\\Guides -Options $options"
+          "code": "$options = New-OfficeWordHtmlOptions -IncludeParagraphClasses -IncludeRunClasses -ImageExportMode Files\nGet-ChildItem -Path .\\Guides -Filter *.docx |\n    Convert-OfficeDocument -To Html -OutputDirectory .\\Site\\Guides -Options $options"
         }
       ]
     },
@@ -8617,20 +8646,20 @@
               "pipeline": "none"
             },
             {
-              "name": "EnableUnderline",
+              "name": "IncludeUnderline",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "EnableHighlight",
+              "name": "IncludeHighlight",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
               "name": "ImageExportMode",
-              "type": "WordMarkdownImageExportMode",
+              "type": "OfficeImageExportMode",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -8648,12 +8677,12 @@
         {
           "title": "Convert to Markdown",
           "description": "Converts a runbook to Markdown, keeping underline formatting.",
-          "code": "$options = New-OfficeWordMarkdownOptions -EnableUnderline\nConvert-OfficeDocument -Path .\\Runbooks\\SQL-Failover.docx -To Markdown -OutputPath .\\docs\\sql-failover.md -Options $options"
+          "code": "$options = New-OfficeWordMarkdownOptions -IncludeUnderline\nConvert-OfficeDocument -Path .\\Runbooks\\SQL-Failover.docx -To Markdown -OutputPath .\\docs\\sql-failover.md -Options $options"
         },
         {
           "title": "Move runbooks into a Git repository",
           "description": "Converts each runbook to Markdown and writes its images as files next to the pages.",
-          "code": "$options = New-OfficeWordMarkdownOptions -ImageExportMode File -ImageDirectory .\\docs\\images\nGet-ChildItem -Path .\\Runbooks -Filter *.docx |\n    Convert-OfficeDocument -To Markdown -OutputDirectory .\\docs -Options $options"
+          "code": "$options = New-OfficeWordMarkdownOptions -ImageExportMode Files -ImageDirectory .\\docs\\images\nGet-ChildItem -Path .\\Runbooks -Filter *.docx |\n    Convert-OfficeDocument -To Markdown -OutputDirectory .\\docs -Options $options"
         }
       ]
     },
@@ -8662,7 +8691,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates HTML-to-Word settings for Convert-OfficeDocument -To Word.",
-      "outputType": "HtmlWordExportOptions",
+      "outputType": "OfficeIMO.Word.Html.HtmlWordExportOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -8711,12 +8740,6 @@
               "pipeline": "none"
             },
             {
-              "name": "RenderPreAsTable",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "TableCaptionPosition",
               "type": "WordHtmlTableCaptionPosition",
               "mandatory": false,
@@ -8745,6 +8768,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "PreformattedTextAsTable",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -8768,7 +8797,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates Markdown-to-Word settings (template insertion, images, profile) for Convert-OfficeDocument -To Word.",
-      "outputType": "MarkdownToWordOptions",
+      "outputType": "MarkdownWordExportOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -8841,7 +8870,7 @@
               "pipeline": "none"
             },
             {
-              "name": "ReaderOptions",
+              "name": "LoadOptions",
               "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
               "mandatory": false,
               "pipeline": "none"
@@ -8883,14 +8912,8 @@
               "pipeline": "none"
             },
             {
-              "name": "FitImagesToPageContentWidth",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "FitImagesToContextWidth",
-              "type": "switch",
+              "name": "ImageFit",
+              "type": "WordMarkdownImageFitMode",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -8937,7 +8960,7 @@
         {
           "title": "Insert Markdown into a branded template",
           "description": "Places the converted runbook at the Body bookmark of the company template and only reads images from the docs folder.",
-          "code": "$options = New-OfficeMarkdownWordOptions -Template .\\Templates\\Runbook.dotx -BookmarkName Body -AllowLocalImages -AllowedImageDirectory .\\docs\\images -FitImagesToPageContentWidth\nConvert-OfficeDocument -Path .\\docs\\sql-failover.md -To Word -OutputPath .\\Runbooks\\SQL-Failover.docx -Options $options"
+          "code": "$options = New-OfficeMarkdownWordOptions -Template .\\Templates\\Runbook.dotx -BookmarkName Body -AllowLocalImages -AllowedImageDirectory .\\docs\\images -ImageFit PageContentWidth\nConvert-OfficeDocument -Path .\\docs\\sql-failover.md -To Word -OutputPath .\\Runbooks\\SQL-Failover.docx -Options $options"
         }
       ]
     },
@@ -9480,7 +9503,7 @@
         "IncludeListStyles": "New-OfficeHtmlWordOptions -IncludeListStyles",
         "ContinueNumbering": "New-OfficeHtmlWordOptions -ContinueNumbering",
         "SupportsHeadingNumbering": "New-OfficeHtmlWordOptions -SupportsHeadingNumbering",
-        "RenderPreAsTable": "New-OfficeHtmlWordOptions -RenderPreAsTable",
+        "RenderPreAsTable": "New-OfficeHtmlWordOptions -PreformattedTextAsTable",
         "TableCaptionPosition": "New-OfficeHtmlWordOptions -TableCaptionPosition",
         "SectionTagHandling": "New-OfficeHtmlWordOptions -SectionTagHandling"
       },
@@ -9505,14 +9528,14 @@
         "AllowLocalImages": "New-OfficeMarkdownWordOptions -AllowLocalImages",
         "AllowedImageDirectory": "New-OfficeMarkdownWordOptions -AllowedImageDirectory",
         "AllowRemoteImages": "New-OfficeMarkdownWordOptions -AllowRemoteImages",
-        "ReaderOptions": "New-OfficeMarkdownWordOptions -ReaderOptions",
+        "ReaderOptions": "New-OfficeMarkdownWordOptions -LoadOptions",
         "Profile": "New-OfficeMarkdownWordOptions -Profile",
         "Theme": "New-OfficeMarkdownWordOptions -Theme",
         "AllowDataUriImages": "New-OfficeMarkdownWordOptions -NoDataUriImages",
         "MaxDataUriImageBytes": "New-OfficeMarkdownWordOptions -MaxDataUriImageBytes",
         "PreferNarrativeSingleLineDefinitions": "New-OfficeMarkdownWordOptions -PreferNarrativeSingleLineDefinitions",
-        "FitImagesToPageContentWidth": "New-OfficeMarkdownWordOptions -FitImagesToPageContentWidth",
-        "FitImagesToContextWidth": "New-OfficeMarkdownWordOptions -FitImagesToContextWidth",
+        "FitImagesToPageContentWidth": "New-OfficeMarkdownWordOptions -ImageFit PageContentWidth",
+        "FitImagesToContextWidth": "New-OfficeMarkdownWordOptions -ImageFit ContextContentWidth",
         "MaxImageWidthPercentOfContent": "New-OfficeMarkdownWordOptions -MaxImageWidthPercentOfContent",
         "NormalizeInput": "New-OfficeMarkdownWordOptions -NoNormalizeInput",
         "MaxImageWidthPixels": "New-OfficeMarkdownWordOptions -MaxImageWidth",
@@ -9545,12 +9568,12 @@
       "parameterSet": "PathFile | Document",
       "parameters": {
         "FontFamily": "New-OfficeWordHtmlOptions -Font",
-        "IncludeFontStyles": "New-OfficeWordHtmlOptions -IncludeFontStyles",
-        "IncludeListStyles": "New-OfficeWordHtmlOptions -IncludeListStyles",
+        "IncludeFontStyles": "New-OfficeWordHtmlOptions -NoFontStyles:$false",
+        "IncludeListStyles": "New-OfficeWordHtmlOptions -NoListStyles:$false",
         "IncludeParagraphClasses": "New-OfficeWordHtmlOptions -IncludeParagraphClasses",
         "IncludeRunClasses": "New-OfficeWordHtmlOptions -IncludeRunClasses",
-        "IncludeDefaultCss": "New-OfficeWordHtmlOptions -IncludeDefaultCss",
-        "UseImagePaths": "New-OfficeWordHtmlOptions -UseImagePaths",
+        "IncludeDefaultCss": "New-OfficeWordHtmlOptions -DefaultStyles Inline",
+        "UseImagePaths": "New-OfficeWordHtmlOptions -ImageExportMode Files",
         "ExcludeFootnotes": "New-OfficeWordHtmlOptions -ExcludeFootnotes"
       },
       "hint": "Convert-OfficeDocument -Path .\\report.docx -To Html -OutputPath .\\report.html",
@@ -9564,8 +9587,8 @@
       "parameterSet": "PathFile | Document",
       "parameters": {
         "FontFamily": "New-OfficeWordMarkdownOptions -Font",
-        "EnableUnderline": "New-OfficeWordMarkdownOptions -EnableUnderline",
-        "EnableHighlight": "New-OfficeWordMarkdownOptions -EnableHighlight",
+        "EnableUnderline": "New-OfficeWordMarkdownOptions -IncludeUnderline",
+        "EnableHighlight": "New-OfficeWordMarkdownOptions -IncludeHighlight",
         "ImageExportMode": "New-OfficeWordMarkdownOptions -ImageExportMode",
         "ImageDirectory": "New-OfficeWordMarkdownOptions -ImageDirectory"
       },

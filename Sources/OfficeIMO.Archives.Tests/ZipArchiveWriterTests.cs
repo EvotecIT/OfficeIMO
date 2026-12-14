@@ -136,7 +136,7 @@ public sealed class ZipArchiveWriterTests {
         Assert.Throws<IOException>(() => writer.AddFile("bad.txt", new FailingStream()));
         Assert.Throws<InvalidOperationException>(() => writer.AddFile("later.txt", new byte[] { 2 }));
         writer.Dispose();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(output.ToArray()));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadZip(output.ToArray()));
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class ZipArchiveWriterTests {
         Assert.Throws<IOException>(() => writer.AddFile("lost.txt", Text));
         Assert.Throws<InvalidOperationException>(() => writer.AddFile("later.txt", new byte[] { 2 }));
         writer.Dispose();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(output.ToArray()));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadZip(output.ToArray()));
     }
 
     [Fact]

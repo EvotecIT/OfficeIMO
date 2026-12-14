@@ -306,10 +306,10 @@ public sealed partial class OfficeWorkflowRunnerTests {
         });
 
         Assert.True(result.Succeeded, result.Summary);
-        Assert.Throws<PdfPasswordRequiredException>(() => {
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => {
             using PdfDocument locked = PdfDocument.Load(output);
             _ = locked.Inspect();
-        });
+        }).Reason);
         var readOptions = new PdfLoadOptions { Password = "reader" };
         using PdfDocument reopened = PdfDocument.Load(output, readOptions);
         Assert.True(reopened.Inspect(readOptions).PageCount > 0);
@@ -418,7 +418,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             <FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><body>
             """ + string.Concat(Enumerable.Repeat("<p>word</p>", 1_000)) + "</body></FictionBook>");
         var options = new OfficeConversionOptions {
-            RouteId = "ebook-fb2-markdown", MaximumOutputBytes = 8 * 1024,
+            RouteId = "ebook-fb2-markdown", MaxOutputBytes = 8 * 1024,
             FileConflict = OfficeFileConflictPolicy.Replace
         };
 
@@ -426,8 +426,8 @@ public sealed partial class OfficeWorkflowRunnerTests {
 
         string markdown = await File.ReadAllTextAsync(output);
         Assert.Equal(1_000, Regex.Matches(markdown, "word").Count);
-        options.MaximumOutputBytes = 64;
-        await Assert.ThrowsAsync<InvalidDataException>(() => OfficeConverter.ConvertAsync(input, output, options));
+        options.MaxOutputBytes = 64;
+        Assert.Equal("MaxOutputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() => OfficeConverter.ConvertAsync(input, output, options))).LimitName);
         Assert.Equal(markdown, await File.ReadAllTextAsync(output));
     }
 
@@ -692,7 +692,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
-        Assert.Equal(OfficeWorkflowFailureKind.OperationFailed, result.FailureKind);
+        Assert.Equal(OfficeWorkflowFailureKind.OutputFailed, result.FailureKind);
         Assert.Contains("being rendered", result.Summary, StringComparison.Ordinal);
         Assert.False(File.Exists(output));
     }

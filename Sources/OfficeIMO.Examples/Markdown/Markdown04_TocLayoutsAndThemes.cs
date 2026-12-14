@@ -26,7 +26,7 @@ namespace OfficeIMO.Examples.Markdown {
             var md = BaseDoc();
             md.Toc(o => { o.MinLevel = 1; o.MaxLevel = 3; o.Layout = MarkdownTocLayout.Panel; o.IncludeTitle = true; o.Title = "On this page"; }, placeAtTop: true);
             File.WriteAllText(mdPath, md.ToMarkdown(), Encoding.UTF8);
-            var html = md.ToHtml(new MarkdownHtmlExportOptions { Title = "TOC Panel", Style = MarkdownHtmlStyle.Word, Kind = MarkdownHtmlKind.Document, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true });
+            var html = md.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "TOC Panel" }, Style = MarkdownHtmlStyle.Word, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true });
             File.WriteAllText(htmlPath, html, Encoding.UTF8);
             Console.WriteLine($"✓ HTML: {htmlPath}");
         }
@@ -47,7 +47,7 @@ namespace OfficeIMO.Examples.Markdown {
             }, placeAtTop: true);
             foreach (var b in BaseDoc().Blocks) md.Add(b);
             File.WriteAllText(mdPath, md.ToMarkdown(), Encoding.UTF8);
-            var html = md.ToHtml(new MarkdownHtmlExportOptions { Title = "TOC Left", Style = MarkdownHtmlStyle.Word, Kind = MarkdownHtmlKind.Document, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true });
+            var html = md.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "TOC Left" }, Style = MarkdownHtmlStyle.Word, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true });
             File.WriteAllText(htmlPath, html, Encoding.UTF8);
             Console.WriteLine($"✓ HTML: {htmlPath}");
         }
@@ -60,7 +60,7 @@ namespace OfficeIMO.Examples.Markdown {
             md.Toc(o => { o.MinLevel = 2; o.MaxLevel = 3; o.Layout = MarkdownTocLayout.SidebarRight; o.Sticky = true; o.ScrollSpy = true; o.IncludeTitle = true; o.Title = "On this page"; }, placeAtTop: true);
             foreach (var b in baseDoc.Blocks) md.Add(b);
             File.WriteAllText(mdPath, md.ToMarkdown(), Encoding.UTF8);
-            var html = md.ToHtml(new MarkdownHtmlExportOptions { Title = "TOC Right + ScrollSpy", Style = MarkdownHtmlStyle.Word, Kind = MarkdownHtmlKind.Document, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true });
+            var html = md.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "TOC Right + ScrollSpy" }, Style = MarkdownHtmlStyle.Word, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true });
             File.WriteAllText(htmlPath, html, Encoding.UTF8);
             Console.WriteLine($"✓ HTML: {htmlPath}");
         }
@@ -80,7 +80,7 @@ namespace OfficeIMO.Examples.Markdown {
             }
             File.WriteAllText(mdPath, md.ToMarkdown(), Encoding.UTF8);
             var indigo = MarkdownVisualTheme.WordLike().WithColorScheme(MarkdownColorSchemeKind.Indigo);
-            var html = md.ToHtml(new MarkdownHtmlExportOptions { Title = "ScrollSpy Indigo", Kind = MarkdownHtmlKind.Document, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true, Theme = indigo });
+            var html = md.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "ScrollSpy Indigo" }, ThemeToggle = true, IncludeAnchorLinks = true, BackToTopLinks = true, Theme = indigo });
             File.WriteAllText(htmlPath, html, Encoding.UTF8);
             Console.WriteLine($"✓ HTML: {htmlPath}");
         }

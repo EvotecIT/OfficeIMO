@@ -46,19 +46,3 @@ public sealed class ThunderbirdSummaryReaderOptions {
     /// <summary>Maximum number of diagnostics kept.</summary>
     public int MaxDiagnostics { get; }
 }
-
-/// <summary>Raised when a Thunderbird summary file is not valid Mork data.</summary>
-public sealed class ThunderbirdSummaryFormatException : FormatException {
-    internal ThunderbirdSummaryFormatException(string message, long offset, int line)
-        : base(string.Concat(message, " (byte ", offset.ToString(CultureInfo.InvariantCulture),
-            ", line ", line.ToString(CultureInfo.InvariantCulture), ")")) {
-        Offset = offset;
-        Line = line;
-    }
-
-    /// <summary>Byte offset where parsing stopped.</summary>
-    public long Offset { get; }
-
-    /// <summary>One-based line where parsing stopped.</summary>
-    public int Line { get; }
-}

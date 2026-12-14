@@ -34,10 +34,10 @@ public sealed class RtfPdfParagraphContextTests {
     public void EachCellParagraphUsesItsOwnResolvedTabStops() {
         RtfDocument document = RtfDocument.Create();
         RtfStyle inherited = document.AddStyle(1, "Right tab");
-        inherited.AddTabStop(2160, RtfTabAlignment.Right);
+        inherited.AddTabStop(OfficeLength.Points(108), RtfTabAlignment.Right);
         RtfTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
         cell.AddParagraph("L\tR").Style(1);
-        cell.AddParagraph("U\tV").AddTabStop(1440);
+        cell.AddParagraph("U\tV").AddTabStop(OfficeLength.Points(72));
 
         using PdfPigDocument pdf = PdfPigDocument.Open((document.ToPdf(PortableOptions())).ToBytes());
         Assert.Equal(1, pdf.NumberOfPages);
@@ -152,10 +152,10 @@ public sealed class RtfPdfParagraphContextTests {
         RtfDocument document = RtfDocument.Create();
         AddExactStyle(document);
         RtfTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
-        RtfParagraph first = cell.AddParagraph().Style(2).Indentation(leftTwips: 360, firstLineTwips: 120);
+        RtfParagraph first = cell.AddParagraph().Style(2).Indentation(left: OfficeLength.Points(18), firstLine: OfficeLength.Points(6));
         AddMixedFontLines(first);
         cell.AddParagraph("C").Alignment(RtfTextAlignment.Right)
-            .Indentation(rightTwips: 360).ParagraphSpacing(beforeTwips: secondSpacingBefore);
+            .Indentation(right: OfficeLength.Points(18)).ParagraphSpacing(before: RtfNativeUnits.FromTwips(secondSpacingBefore));
         return document;
     }
 
@@ -163,12 +163,12 @@ public sealed class RtfPdfParagraphContextTests {
         RtfDocument document = RtfDocument.Create();
         AddExactStyle(document);
         var note = new RtfNote(kind) { Author = "Alice" };
-        RtfParagraph first = note.AddParagraph().Style(2).Indentation(leftTwips: 360);
-        first.AddText("X").FontSize(12);
+        RtfParagraph first = note.AddParagraph().Style(2).Indentation(left: OfficeLength.Points(18));
+        first.AddText("X").FontSize(OfficeLength.Points(12));
         first.AddLineBreak();
-        first.AddText("Y").FontSize(24);
+        first.AddText("Y").FontSize(OfficeLength.Points(24));
         note.AddParagraph("Z").Alignment(RtfTextAlignment.Right)
-            .Indentation(rightTwips: 360).ParagraphSpacing(beforeTwips: secondSpacingBefore);
+            .Indentation(right: OfficeLength.Points(18)).ParagraphSpacing(before: RtfNativeUnits.FromTwips(secondSpacingBefore));
         document.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("body").AddNoteReference(note, "7");
         return document;
     }
@@ -181,9 +181,9 @@ public sealed class RtfPdfParagraphContextTests {
     }
 
     private static void AddMixedFontLines(RtfParagraph paragraph) {
-        paragraph.AddText("A").FontSize(12);
+        paragraph.AddText("A").FontSize(OfficeLength.Points(12));
         paragraph.AddLineBreak();
-        paragraph.AddText("B").FontSize(24);
+        paragraph.AddText("B").FontSize(OfficeLength.Points(24));
     }
 
     private static int CountOccurrences(string text, string value) {

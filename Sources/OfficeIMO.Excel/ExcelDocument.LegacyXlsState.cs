@@ -1,8 +1,8 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.LegacyXls;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.LegacyXls.Write;
 using OfficeIMO.Excel.Xlsb;
@@ -11,12 +11,12 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
-        private LegacyXlsImportDiagnostic[] _legacyXlsImportDiagnostics = Array.Empty<LegacyXlsImportDiagnostic>();
-        private LegacyXlsUnsupportedFeature[] _legacyXlsUnsupportedFeatures = Array.Empty<LegacyXlsUnsupportedFeature>();
-        private LegacyXlsPreservedFeatureRecord[] _legacyXlsPreservedFeatures = Array.Empty<LegacyXlsPreservedFeatureRecord>();
-        private LegacyXlsUnsupportedSheet[] _legacyXlsUnsupportedSheets = Array.Empty<LegacyXlsUnsupportedSheet>();
-        private LegacyXlsChartSheet[] _legacyXlsChartSheets = Array.Empty<LegacyXlsChartSheet>();
-        private LegacyXlsCompoundFeatureRecord[] _legacyXlsCompoundFeatures = Array.Empty<LegacyXlsCompoundFeatureRecord>();
+        private XlsImportDiagnostic[] _legacyXlsImportDiagnostics = Array.Empty<XlsImportDiagnostic>();
+        private XlsUnsupportedFeature[] _legacyXlsUnsupportedFeatures = Array.Empty<XlsUnsupportedFeature>();
+        private XlsPreservedFeatureRecord[] _legacyXlsPreservedFeatures = Array.Empty<XlsPreservedFeatureRecord>();
+        private XlsUnsupportedSheet[] _legacyXlsUnsupportedSheets = Array.Empty<XlsUnsupportedSheet>();
+        private XlsChartSheet[] _legacyXlsChartSheets = Array.Empty<XlsChartSheet>();
+        private XlsCompoundFeatureRecord[] _legacyXlsCompoundFeatures = Array.Empty<XlsCompoundFeatureRecord>();
         private OfficeCompoundFile? _legacyXlsSourceCompoundFile;
         private string? _legacyXlsSourcePath;
         private string? _xlsbSourcePath;
@@ -54,30 +54,30 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets diagnostics produced while importing a legacy binary XLS source through normal loading.
         /// </summary>
-        public IReadOnlyList<LegacyXlsImportDiagnostic> LegacyXlsImportDiagnostics => _legacyXlsImportDiagnostics;
+        public IReadOnlyList<XlsImportDiagnostic> LegacyXlsImportDiagnostics => _legacyXlsImportDiagnostics;
 
         /// <summary>
         /// Gets unsupported or preserve-only legacy XLS features discovered during normal loading.
         /// </summary>
-        public IReadOnlyList<LegacyXlsUnsupportedFeature> LegacyXlsUnsupportedFeatures => _legacyXlsUnsupportedFeatures;
+        public IReadOnlyList<XlsUnsupportedFeature> LegacyXlsUnsupportedFeatures => _legacyXlsUnsupportedFeatures;
 
         /// <summary>Gets preserve-only BIFF feature records that were not projected into the normal workbook model.</summary>
-        public IReadOnlyList<LegacyXlsPreservedFeatureRecord> LegacyXlsPreservedFeatures => _legacyXlsPreservedFeatures;
+        public IReadOnlyList<XlsPreservedFeatureRecord> LegacyXlsPreservedFeatures => _legacyXlsPreservedFeatures;
 
         /// <summary>
         /// Gets legacy XLS sheet entries that were discovered but not projected as normal worksheets.
         /// </summary>
-        public IReadOnlyList<LegacyXlsUnsupportedSheet> LegacyXlsUnsupportedSheets => _legacyXlsUnsupportedSheets;
+        public IReadOnlyList<XlsUnsupportedSheet> LegacyXlsUnsupportedSheets => _legacyXlsUnsupportedSheets;
 
         /// <summary>
         /// Gets legacy XLS chart sheets decoded during import and projected as chart-sheet package parts.
         /// </summary>
-        public IReadOnlyList<LegacyXlsChartSheet> LegacyXlsChartSheets => _legacyXlsChartSheets;
+        public IReadOnlyList<XlsChartSheet> LegacyXlsChartSheets => _legacyXlsChartSheets;
 
         /// <summary>
         /// Gets legacy XLS compound-container features decoded during import but not projected into the normal workbook package.
         /// </summary>
-        public IReadOnlyList<LegacyXlsCompoundFeatureRecord> LegacyXlsCompoundFeatures => _legacyXlsCompoundFeatures;
+        public IReadOnlyList<XlsCompoundFeatureRecord> LegacyXlsCompoundFeatures => _legacyXlsCompoundFeatures;
 
         /// <summary>Tries to read an original source retained by a compatibility conversion.</summary>
         public bool TryGetCompatibilitySourcePayload(
@@ -181,6 +181,18 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        private static void ThrowIfPasswordFailed(LegacyXlsWorkbook workbook, string? password) {
+            if (!workbook.WasEncryptedSource) return;
+            if (string.IsNullOrEmpty(password)) {
+                throw new OfficePasswordException(OfficeLimitOwners.Excel, OfficePasswordFailureReason.Required,
+                    "The XLS workbook is encrypted. Set ExcelLoadOptions.Password to open it.");
+            }
+            if (workbook.Diagnostics.Any(static diagnostic => diagnostic.Code == OfficeDiagnosticCodes.XlsBiffFilepassPasswordInvalid)) {
+                throw new OfficePasswordException(OfficeLimitOwners.Excel, OfficePasswordFailureReason.Incorrect,
+                    "The password does not open the encrypted XLS workbook.");
+            }
+        }
+
         internal static ExcelDocument ProjectLoadedLegacyXlsWorkbook(
             LegacyXlsWorkbook workbook,
             string? sourcePath,
@@ -190,9 +202,6 @@ namespace OfficeIMO.Excel {
             cancellationToken.ThrowIfCancellationRequested();
 
             if (workbook.Worksheets.Count == 0 && workbook.ChartSheets.Count == 0) {
-                if (workbook.Diagnostics.Any(diagnostic => diagnostic.Code == OfficeDiagnosticCodes.XlsBiffFilepassPasswordInvalid)) {
-                    throw OfficePasswordRejection.Mark(new InvalidDataException("Legacy XLS import failed: the password did not open the encrypted workbook."));
-                }
                 throw new InvalidDataException("Legacy XLS import failed: no supported worksheets or chart sheets were projected. Unsupported legacy sheet content cannot be saved as a normal .xlsx workbook.");
             }
 
@@ -262,14 +271,14 @@ namespace OfficeIMO.Excel {
         }
 
         private bool IsLossyLegacyXlsCompoundFeature(
-            LegacyXlsCompoundFeatureRecord feature,
+            XlsCompoundFeatureRecord feature,
             bool preserveLinkedVbaProject) {
-            if (feature.Kind == LegacyXlsCompoundFeatureRecordKind.VbaProject) {
+            if (feature.Kind == XlsCompoundFeatureRecordKind.VbaProject) {
                 return !preserveLinkedVbaProject || _legacyXlsSourceCompoundFile == null;
             }
 
-            return feature.Kind == LegacyXlsCompoundFeatureRecordKind.OleObject
-                || feature.Kind == LegacyXlsCompoundFeatureRecordKind.DigitalSignature;
+            return feature.Kind == XlsCompoundFeatureRecordKind.OleObject
+                || feature.Kind == XlsCompoundFeatureRecordKind.DigitalSignature;
         }
 
         private void EnsureLegacyXlsSaveDoesNotDropImportedContent(
@@ -277,13 +286,20 @@ namespace OfficeIMO.Excel {
             bool includeProjectedChartSheets = false,
             bool preserveLinkedVbaProject = false,
             bool preserveNativeRecords = false) {
-            if (EarlyBiffImportReport?.HasLoss == true && options?.ConversionLossPolicy != OfficeConversionLossPolicy.Allow) {
-                throw new NotSupportedException("Saving the early BIFF projection would omit source features. Review the load report and set ExcelSaveOptions.LossPolicy to Report to accept that loss.");
+            if (EarlyBiffImportReport?.HasLoss == true) {
+                if (options?.ConversionLossPolicy == OfficeConversionLossPolicy.Allow) {
+                    ReportSourceLoss();
+                    return;
+                }
+                throw RefuseSourceLoss("Saving the early BIFF projection would omit source features. Review the load report and set ExcelSaveOptions.LossPolicy to Report to accept that loss.");
             }
             if (SourceFormat != ExcelFileFormat.Xls
                 || !HasLossyLegacyXlsImportState(includeProjectedChartSheets, preserveLinkedVbaProject)
-                || options?.ConversionLossPolicy == OfficeConversionLossPolicy.Allow
                 || preserveNativeRecords && CanPreserveNativeLegacyXls(options)) {
+                return;
+            }
+            if (options?.ConversionLossPolicy == OfficeConversionLossPolicy.Allow) {
+                ReportSourceLoss(preserveLinkedVbaProject);
                 return;
             }
 
@@ -301,7 +317,7 @@ namespace OfficeIMO.Excel {
                 .Distinct(StringComparer.Ordinal)
                 .Take(8));
             string details = string.IsNullOrWhiteSpace(codes) ? string.Empty : $" Findings: {codes}.";
-            throw new NotSupportedException($"Saving is blocked because this workbook was loaded from {source} with unsupported, preserve-only, or non-projected legacy content.{details} Review LegacyXlsUnsupportedFeatures, LegacyXlsPreservedFeatures, LegacyXlsUnsupportedSheets, and LegacyXlsCompoundFeatures, or set ExcelSaveOptions.LossPolicy to Report when that loss is intentional.");
+            throw RefuseSourceLoss($"Saving is blocked because this workbook was loaded from {source} with unsupported, preserve-only, or non-projected legacy content.{details} Review LegacyXlsUnsupportedFeatures, LegacyXlsPreservedFeatures, LegacyXlsUnsupportedSheets, and LegacyXlsCompoundFeatures, or set ExcelSaveOptions.LossPolicy to Report when that loss is intentional.", preserveLinkedVbaProject);
         }
 
         private static void EnsureNativeLegacyXlsCommitAllowed(string path, byte[] xlsBytes, ExcelSaveOptions? options) {
@@ -309,7 +325,7 @@ namespace OfficeIMO.Excel {
             SaveConflictPolicy(options, path);
         }
 
-        private bool TrySaveNativeLegacyXlsToFile(string path, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {
+        private bool TrySaveNativeLegacyXlsToFile(string path, ExcelSaveOptions? options, CancellationToken cancellationToken) {
             if (!ExcelDocumentLoadRouting.HasLegacyXlsExtension(path)) {
                 return false;
             }
@@ -329,7 +345,7 @@ namespace OfficeIMO.Excel {
             }
 
             try {
-                CommitPreparedPackageToFile(path, xlsBytes, options);
+                CommitPreparedPackageToFile(path, xlsBytes, options, cancellationToken);
             } catch {
                 RestorePackageAfterFailedNativeLegacyXlsFileCommit(workingPackageBytes);
                 throw;
@@ -393,7 +409,7 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private bool TrySaveNativeLegacyXlsToStream(Stream destination, ExcelFileFormat format, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {
+        private bool TrySaveNativeLegacyXlsToStream(Stream destination, ExcelFileFormat format, ExcelSaveOptions? options, CancellationToken cancellationToken) {
             if (format != ExcelFileFormat.Xls) {
                 return false;
             }
@@ -413,11 +429,10 @@ namespace OfficeIMO.Excel {
             var adoptedWorkbook = PrepareNativeLegacyXlsAdoption(xlsBytes, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (!directWrite || directDestination == null) {
-                EnsureWithinOutputLimit(xlsBytes.LongLength, options);
-                PrepareDestinationStreamForWrite(destination);
-                destination.Write(xlsBytes, 0, xlsBytes.Length);
+                WriteFinishedPackage(destination, new ArraySegment<byte>(xlsBytes), options, cancellationToken);
+            } else {
+                try { destination.Flush(); } catch (NotSupportedException) { }
             }
-            try { destination.Flush(); } catch (NotSupportedException) { }
             MarkPackageClean(null);
             DisablePackageCopyBackAfterNativeLegacyXlsSave(destination);
             AdoptNativeLegacyXlsAfterWrite(adoptedWorkbook, CancellationToken.None);
@@ -440,10 +455,7 @@ namespace OfficeIMO.Excel {
             byte[] xlsBytes = BuildNativeLegacyXls(options, cancellationToken, out bool directWrite, out bool preservedWrite);
             var adoptedWorkbook = PrepareNativeLegacyXlsAdoption(xlsBytes, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            EnsureWithinOutputLimit(xlsBytes.LongLength, options);
-            PrepareDestinationStreamForWrite(destination);
-            await destination.WriteAsync(xlsBytes, 0, xlsBytes.Length, cancellationToken).ConfigureAwait(false);
-            try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }
+            await WriteFinishedPackageAsync(destination, xlsBytes, 0, xlsBytes.Length, options, cancellationToken).ConfigureAwait(false);
             MarkPackageClean(null);
             DisablePackageCopyBackAfterNativeLegacyXlsSave(destination);
             AdoptNativeLegacyXlsAfterWrite(adoptedWorkbook, CancellationToken.None);

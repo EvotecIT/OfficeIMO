@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.IWork;
@@ -23,7 +24,7 @@ foreach (var (name, kind, sha256) in fixtures) {
     Require(Convert.ToHexString(SHA256.HashData(bytes)) == sha256, name + " fixture bytes changed.");
     using IWorkSourceDocument fromPath = IWorkSourceDocument.Load(path);
     using var sourceStream = new MemoryStream(bytes, writable: false);
-    using IWorkSourceDocument fromStream = IWorkSourceDocument.Load(sourceStream, kind);
+    using IWorkSourceDocument fromStream = IWorkSourceDocument.Load(sourceStream, new() { ExpectedKind = kind });
     Require(sourceStream.CanRead && fromPath.Kind == kind && fromStream.Kind == kind,
         name + " source kind or caller-owned stream contract failed.");
     Require(fromPath.Records.Count > 0 && fromPath.Records.Count == fromStream.Records.Count
@@ -64,7 +65,7 @@ foreach (var (name, kind, sha256) in fixtures) {
 
     Reject<OperationCanceledException>(() => IWorkSourceDocument.Load(path, options: null,
         new CancellationToken(canceled: true)), name + " pre-cancellation");
-    Reject<InvalidDataException>(() => IWorkSourceDocument.Load(path,
+    Reject<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(path,
         new IWorkLoadOptions { MaxPackageBytes = 1 }), name + " package byte limit");
     Reject<OperationCanceledException>(() => reader.ReadDocument(path,
         cancellationToken: new CancellationToken(canceled: true)), name + " Reader pre-cancellation");

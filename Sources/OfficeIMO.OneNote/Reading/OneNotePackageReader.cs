@@ -1,9 +1,11 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.OneNote;
 
 /// <summary>Reads a complete offline OneNote notebook from a Cabinet-based <c>.onepkg</c> archive.</summary>
 public static class OneNotePackageReader {
     /// <summary>Reads a <c>.onepkg</c> archive from a file path.</summary>
-    public static OneNoteNotebook Read(string packagePath, OneNoteNotebookReaderOptions? options = null) {
+    public static OneNoteNotebook Read(string packagePath, OneNoteNotebookReaderOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OneNote, () => {
         ArgumentNullException.ThrowIfNull(packagePath);
         string fullPath = Path.GetFullPath(packagePath);
         if (!File.Exists(fullPath)) throw new FileNotFoundException("OneNote package does not exist.", fullPath);
@@ -12,19 +14,19 @@ public static class OneNotePackageReader {
         using (var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) {
             return ReadCore(stream, Path.GetFileNameWithoutExtension(fullPath), fullPath, effective);
         }
-    }
+    });
 
     /// <summary>Reads a <c>.onepkg</c> archive from a caller-owned seekable stream.</summary>
     public static OneNoteNotebook Read(
         Stream packageStream,
         string sourceName = "notebook.onepkg",
-        OneNoteNotebookReaderOptions? options = null) {
+        OneNoteNotebookReaderOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OneNote, () => {
         ArgumentNullException.ThrowIfNull(packageStream);
         if (!packageStream.CanRead || !packageStream.CanSeek) throw new ArgumentException("The OneNote package stream must be readable and seekable.", nameof(packageStream));
         var effective = options ?? new OneNoteNotebookReaderOptions();
         ValidateOptions(effective);
         return ReadCore(packageStream, Path.GetFileNameWithoutExtension(sourceName), sourceName, effective);
-    }
+    });
 
     private static OneNoteNotebook ReadCore(
         Stream stream,
@@ -41,17 +43,17 @@ public static class OneNotePackageReader {
         foreach (OneNoteCabinetEntry entry in rawEntries) {
             string name = NormalizeEntryName(entry.Name);
             if (entries.ContainsKey(name)) {
-                throw new OneNoteFormatException("ONENOTE_PACKAGE_DUPLICATE_ENTRY", "The .onepkg archive contains duplicate entry paths.");
+                throw OneNoteInput.Invalid("ONENOTE_PACKAGE_DUPLICATE_ENTRY", "The .onepkg archive contains duplicate entry paths.");
             }
             entries.Add(name, entry);
         }
         string? rootToc = FindToc(entries, string.Empty, out bool ambiguousToc);
         if (ambiguousToc) {
-            throw new OneNoteFormatException("ONENOTE_ROOT_TOC_AMBIGUOUS",
+            throw OneNoteInput.Invalid("ONENOTE_ROOT_TOC_AMBIGUOUS",
                 "The .onepkg archive contains multiple possible root tables of contents.");
         }
         if (rootToc == null) {
-            throw new OneNoteFormatException("ONENOTE_PACKAGE_TOC", "The .onepkg archive contains no top-level .onetoc2 file.");
+            throw OneNoteInput.Invalid("ONENOTE_PACKAGE_TOC", "The .onepkg archive contains no top-level .onetoc2 file.");
         }
 
         var notebook = new OneNoteNotebook {
@@ -74,13 +76,13 @@ public static class OneNotePackageReader {
             AddDiagnostic(notebook, "ONENOTE_TOC_CYCLE", "A packaged section-group TOC was already visited.", state.SourcePath + "::" + tocPath);
             return;
         }
-        if (depth > state.Options.MaxSectionGroupDepth) throw new OneNoteFormatException("ONENOTE_TOC_DEPTH", "The notebook section-group depth limit was exceeded.");
+        if (depth > state.Options.MaxSectionGroupDepth) throw OneNoteInput.Limit("ONENOTE_TOC_DEPTH", nameof(OneNoteNotebookReaderOptions.MaxSectionGroupDepth), state.Options.MaxSectionGroupDepth, "The notebook section-group depth limit was exceeded.");
         OneNoteCabinetEntry tocEntry = state.Entries[tocPath];
         using (var stream = new MemoryStream(tocEntry.Data, false)) {
             OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(stream, state.Options.OneNoteOptions);
-            if (store.Header.FileKind != OneNoteFileKind.TableOfContents) throw new OneNoteFormatException("ONENOTE_TOC_KIND", "A packaged notebook index is not a .onetoc2 revision store.");
+            if (store.Header.FileKind != OneNoteFileKind.TableOfContents) throw OneNoteInput.Invalid("ONENOTE_TOC_KIND", "A packaged notebook index is not a .onetoc2 revision store.");
             OneNoteTocData toc = OneNoteTocMapper.Map(store);
-            OneNoteNotebookReader.CheckTocEntryLimit(toc, state.Options.MaxNotebookEntries - state.EntryCount);
+            OneNoteNotebookReader.CheckTocEntryLimit(toc, state.Options, state.EntryCount);
             state.EntryCount += toc.ReferencedEntryCount;
             OneNoteNotebookReader.ApplyTocMetadata(notebook, group, store, toc, state.SourcePath + "::" + tocPath);
             MapEntries(toc, tocPath, notebook, group, state, depth);
@@ -150,7 +152,7 @@ public static class OneNotePackageReader {
             } catch (Exception exception) when (state.Options.ContinueOnSectionError && IsRecoverableSectionError(exception)) {
                 AddDiagnostic(
                     notebook,
-                    exception is OneNoteFormatException format ? format.Code : "ONENOTE_PACKAGE_SECTION_READ",
+                    (exception as OfficeInvalidFileException)?.Code ?? (exception as OfficeLimitExceededException)?.Code ?? "ONENOTE_PACKAGE_SECTION_READ",
                     "A packaged section could not be read: " + exception.Message,
                     state.SourcePath + "::" + path,
                     global::OfficeIMO.OfficeConversionLossKind.Omission);
@@ -168,25 +170,25 @@ public static class OneNotePackageReader {
     }
 
     private static bool IsRecoverableSectionError(Exception exception) {
-        return exception is OneNoteFormatException || exception is EndOfStreamException || exception is InvalidDataException;
+        return exception is OfficeInvalidFileException or OfficeLimitExceededException or EndOfStreamException or InvalidDataException;
     }
 
     internal static string NormalizeEntryName(string name) {
-        if (string.IsNullOrWhiteSpace(name)) throw new OneNoteFormatException("ONENOTE_PACKAGE_ENTRY_NAME", "The .onepkg archive contains an empty entry name.");
+        if (string.IsNullOrWhiteSpace(name)) throw OneNoteInput.Invalid("ONENOTE_PACKAGE_ENTRY_NAME", "The .onepkg archive contains an empty entry name.");
         string normalized = name.Replace('\\', '/');
         if (normalized.StartsWith("/", StringComparison.Ordinal)) {
-            throw new OneNoteFormatException("ONENOTE_PACKAGE_ENTRY_PATH", "The .onepkg archive contains an unsafe entry path.");
+            throw OneNoteInput.Invalid("ONENOTE_PACKAGE_ENTRY_PATH", "The .onepkg archive contains an unsafe entry path.");
         }
         string[] parts = normalized.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0 || parts.Any(part => part == "." || part == ".." || part.IndexOf(':') >= 0)) {
-            throw new OneNoteFormatException("ONENOTE_PACKAGE_ENTRY_PATH", "The .onepkg archive contains an unsafe entry path.");
+            throw OneNoteInput.Invalid("ONENOTE_PACKAGE_ENTRY_PATH", "The .onepkg archive contains an unsafe entry path.");
         }
         return string.Join("/", parts);
     }
 
     private static string CombineEntryPath(string directory, string childName) {
         string child = NormalizeEntryName(childName);
-        if (child.IndexOf('/') >= 0) throw new OneNoteFormatException("ONENOTE_PACKAGE_TOC_PATH", "A packaged TOC child name contains a directory separator.");
+        if (child.IndexOf('/') >= 0) throw OneNoteInput.Invalid("ONENOTE_PACKAGE_TOC_PATH", "A packaged TOC child name contains a directory separator.");
         return string.IsNullOrEmpty(directory) ? child : directory + "/" + child;
     }
 

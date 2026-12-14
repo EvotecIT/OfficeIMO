@@ -272,7 +272,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
                 diagnostic.Code == "EMAIL_MIME_BOUNDARY_INVALID");
         }
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
     }
 
     [Fact]
@@ -291,7 +291,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
             "--inner--\r\n" +
             "--outer--\r\n");
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
     }
 
     [Theory]
@@ -309,7 +309,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
             "<body><p class='concealed'>CSP-visible content.</p></body></html>\r\n" +
             "--outer--\r\n");
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
     }
 
     [Fact]
@@ -329,7 +329,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
             Assert.Contains(document.MimeDiagnostics, diagnostic =>
                 diagnostic.Code == "EMAIL_MIME_SINGLETON_HEADER_DUPLICATE");
         }
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
     }
 
     [Fact]
@@ -349,7 +349,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
             Assert.Contains(document.MimeDiagnostics, diagnostic =>
                 diagnostic.Code == "MHTML_RESOURCE_CONTENT_LOCATION_INVALID" && diagnostic.Location == "root");
         }
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
     }
 
     [Fact]
@@ -392,7 +392,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
             Assert.Contains(result.Diagnostics, diagnostic =>
                 diagnostic.Code == "EMAIL_MIME_CONTENT_ID_INVALID");
         }
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(input, writable: false)));
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(input, writable: false))).Owner);
     }
 
     [Fact]

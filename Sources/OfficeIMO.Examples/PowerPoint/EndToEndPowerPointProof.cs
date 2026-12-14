@@ -26,7 +26,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
             PowerPointDesignBrief brief = PowerPointDesignBrief
                 .FromBrand("#0B7FAB", "e2e-proof", "executive delivery review")
-                .WithIdentity("Delivery Review", eyebrow: "OFFICEIMO", footerLeft: "DELIVERY",
+                .Identity("Delivery Review", eyebrow: "OFFICEIMO", footerLeft: "DELIVERY",
                     footerRight: "Generated proof");
             string brandImagePath = Path.Combine(AppContext.BaseDirectory, "Assets", "OfficeIMO.png");
             var brandImage = new PowerPointImageAsset(brandImagePath,
@@ -141,9 +141,11 @@ namespace OfficeIMO.Examples.PowerPoint {
                 Content = PowerPointPdfContent.Default
             });
             var htmlOptions = new PowerPointHtmlExportOptions {
-                Profile = OfficeHtmlConversionProfile.PowerPointVisualReview
+                ExportProfile = PowerPointHtmlExportProfile.VisualReview
             };
-            string htmlResult = presentation.ToHtml(htmlOptions, out OfficeConversionReport htmlResultReport);
+            OfficeConversionReport htmlResultReport = null!;
+            htmlOptions.OnReport = r => htmlResultReport = r;
+            string htmlResult = presentation.ToHtml(htmlOptions);
             File.WriteAllText(htmlPath, htmlResult, Encoding.UTF8);
 
             PowerPointVisualProofReport visualProof = presentation.InspectVisuals()

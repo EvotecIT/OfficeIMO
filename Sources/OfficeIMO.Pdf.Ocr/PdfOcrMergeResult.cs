@@ -77,7 +77,7 @@ public sealed class PdfOcrPageMergeResult {
     internal PdfOcrPageMergeResult WithCanonicalText(string text, int maximumCharacters) {
         Guard.NotNull(text, nameof(text));
         if (text.Length > maximumCharacters) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.OcrArtifacts, maximumCharacters, text.Length);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, maximumCharacters, text.Length);
         }
         return new PdfOcrPageMergeResult(
             PageNumber,

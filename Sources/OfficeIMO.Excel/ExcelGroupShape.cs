@@ -98,7 +98,7 @@ namespace OfficeIMO.Excel {
         /// <param name="height">The new height.</param>
         /// <returns>The same group.</returns>
         /// <exception cref="InvalidOperationException">The group is nested in another group.</exception>
-        public ExcelGroupShape SetSize(OfficeLength width, OfficeLength height) {
+        public ExcelGroupShape Size(OfficeLength width, OfficeLength height) {
             if (width <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width));
             if (height <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(height));
             Write(() => {

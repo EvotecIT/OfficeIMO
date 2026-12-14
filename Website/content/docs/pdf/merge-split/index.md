@@ -85,10 +85,12 @@ Get-ChildItem .\Scans -Filter *.pdf | Split-OfficeDocument -OutputDirectory .\Re
 Split-OfficeDocument -LiteralPath '.\Manual [final].pdf' -OutputDirectory .\Chapters -ByBookmark
 ```
 
+Two files with the same name from different folders would produce the same part names. The command refuses them before it writes anything; add `-AutoRename` to number each set, as in `report (1)-1.pdf`.
+
 ### CLI
 
 ```sh
-officeimo pdf split scans.pdf --pages-per-document 2 --output records
+officeimo pdf split scans.pdf --pages-per-document 2 --output-directory records
 ```
 
 ## Extract, delete, reorder, and rotate pages

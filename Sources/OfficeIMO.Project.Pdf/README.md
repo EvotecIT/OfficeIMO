@@ -36,7 +36,7 @@ var report = view.SaveAsPdf("Usage.pdf");
 | Method | Result |
 | --- | --- |
 | `view.SaveAsPdf(path or stream, options)` | Writes the PDF and returns the conversion report. Streams stay open. |
-| `view.ToPdf(options)` and `view.ToPdf(options, out report)` | Returns an editable `PdfDocument`, for example to add a cover page. |
+| `view.ToPdf(options)` | Returns an editable `PdfDocument`, for example to add a cover page. |
 | `SaveAsPdfAsync`, `ToPdfAsync` | The same work without blocking the caller. |
 
 `ProjectPdfExportOptions` adds `PdfOptions` (metadata, PDF/A, encryption) and `Typography` (fonts) to the shared output options: `LossPolicy`, `FileConflict` and `MaxOutputBytes`. Page size, margins and columns belong to the view: set them on `ProjectViewOptions`.

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Text;
 using OfficeIMO.Excel;
 using OfficeIMO.PowerPoint;
@@ -10,10 +11,10 @@ namespace OfficeIMO.Workflows;
 public static partial class ProjectReportExtensions {
     /// <summary>Creates a Word document with chart pages and editable tables. Dispose it when finished.</summary>
     public static WordDocument ToWord(this ProjectView view, ProjectOfficeExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        WordOutput(view, options).Create(out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => WordOutput(view, options).Create(out report, cancellationToken));
 
     /// <summary>Creates a Word document with chart pages and editable tables. Also returns the conversion report.</summary>
-    public static WordDocument ToWord(this ProjectView view, ProjectOfficeExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+    internal static WordDocument ToWord(this ProjectView view, ProjectOfficeExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
         WordOutput(view, options).Create(out report, cancellationToken);
 
     /// <summary>Creates a Word document with chart pages and editable tables. The work runs on the thread pool and returns the result with its report.</summary>
@@ -38,10 +39,10 @@ public static partial class ProjectReportExtensions {
 
     /// <summary>Creates a presentation with chart slides and editable table slides. Dispose it when finished.</summary>
     public static PowerPointDocument ToPowerPoint(this ProjectView view, ProjectOfficeExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        PowerPointOutput(view, options).Create(out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => PowerPointOutput(view, options).Create(out report, cancellationToken));
 
     /// <summary>Creates a presentation with chart slides and editable table slides. Also returns the conversion report.</summary>
-    public static PowerPointDocument ToPowerPoint(this ProjectView view, ProjectOfficeExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+    internal static PowerPointDocument ToPowerPoint(this ProjectView view, ProjectOfficeExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
         PowerPointOutput(view, options).Create(out report, cancellationToken);
 
     /// <summary>Creates a presentation with chart slides and editable table slides. The work runs on the thread pool and returns the result with its report.</summary>
@@ -66,10 +67,10 @@ public static partial class ProjectReportExtensions {
 
     /// <summary>Creates a workbook with the report values in typed cells. Dispose it when finished.</summary>
     public static ExcelDocument ToExcel(this ProjectView view, ProjectExcelExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        ExcelOutput(view, options).Create(out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ExcelOutput(view, options).Create(out report, cancellationToken));
 
     /// <summary>Creates a workbook with the report values in typed cells. Also returns the conversion report.</summary>
-    public static ExcelDocument ToExcel(this ProjectView view, ProjectExcelExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+    internal static ExcelDocument ToExcel(this ProjectView view, ProjectExcelExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
         ExcelOutput(view, options).Create(out report, cancellationToken);
 
     /// <summary>Creates a workbook with the report values in typed cells. The work runs on the thread pool and returns the result with its report.</summary>
@@ -94,10 +95,10 @@ public static partial class ProjectReportExtensions {
 
     /// <summary>Creates a self-contained, responsive HTML page with printable charts and accessible data tables.</summary>
     public static string ToHtml(this ProjectView view, ProjectHtmlExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        HtmlOutput(view, options).Create(out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => HtmlOutput(view, options).Create(out report, cancellationToken));
 
     /// <summary>Creates a self-contained, responsive HTML page with printable charts and accessible data tables. Also returns the conversion report.</summary>
-    public static string ToHtml(this ProjectView view, ProjectHtmlExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+    internal static string ToHtml(this ProjectView view, ProjectHtmlExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
         HtmlOutput(view, options).Create(out report, cancellationToken);
 
     /// <summary>Creates a self-contained, responsive HTML page with printable charts and accessible data tables. The work runs on the thread pool and returns the result with its report.</summary>

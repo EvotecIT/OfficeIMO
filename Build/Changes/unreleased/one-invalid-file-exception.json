@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "*"
+  ],
+  "description": "A damaged file or a file of another format throws `OfficeInvalidFileException` from the load methods of every binary and package format, with the format in `Owner`. Until now the type depended on the format. `ExcelDocument.Load` also refuses a Word or PowerPoint file instead of returning an empty workbook that failed on save.",
+  "breaking": [
+    "general/one-exception-for-invalid-files"
+  ]
+}

@@ -43,9 +43,9 @@ using OfficeIMO.Email;
 EmailDocument message = EmailDocument.Load("message.msg");
 Console.WriteLine(message.Subject);
 Console.WriteLine(message.Body.Text);
-var options = new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report };
+var options = new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report };
 EmailWriteResult converted = message.Save("message.eml", options);
-foreach (EmailDiagnostic diagnostic in converted.Diagnostics) {
+foreach (EmailDiagnostic diagnostic in converted.NativeDiagnostics) {
     Console.WriteLine(diagnostic.Message);
 }
 ```
@@ -53,10 +53,10 @@ foreach (EmailDiagnostic diagnostic in converted.Diagnostics) {
 ### PowerShell
 
 ```powershell
-$options = New-OfficeEmailWriterOptions -AllowLoss
-$converted = Open-OfficeEmail -Path .\message.msg |
-    Save-OfficeEmail -Path .\message.eml -Options $options -PassThru
-$converted.Diagnostics
+$options = New-OfficeEmailSaveOptions -AllowLoss
+Open-OfficeEmail -Path .\message.msg |
+    Save-OfficeEmail -Path .\message.eml -SaveOptions $options -ReportVariable report
+$report.Diagnostics
 ```
 
 Use the C# and PowerShell loss options after reviewing what EML cannot carry.

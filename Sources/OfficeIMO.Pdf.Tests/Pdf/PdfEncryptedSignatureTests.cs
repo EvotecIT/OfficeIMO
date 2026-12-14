@@ -13,8 +13,8 @@ public class PdfEncryptedSignatureTests {
             new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("open") { OwnerPassword = "owner" })).ToBytes();
         PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions { Password = "owner" });
         var signer = new UnexpectedSigner();
-        Assert.Throws<InvalidDataException>(() => document.Security.SignExternal(signer,
-            new PdfExternalSignatureOptions { MaxPreparedOutputBytes = source.LongLength }));
+        Assert.Equal("MaxPreparedOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Security.SignExternal(signer,
+            new PdfExternalSignatureOptions { MaxPreparedOutputBytes = source.LongLength })).LimitName);
         using var cancellation = new System.Threading.CancellationTokenSource();
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => document.Security.SignExternal(signer,
@@ -61,8 +61,8 @@ public class PdfEncryptedSignatureTests {
             PdfReadDocument user = PdfReadDocument.Open(signed, new PdfLoadOptions { Password = "open" });
             Assert.True(user.Security.HasEncryption);
             Assert.Equal(PdfStandardPermissions.Print, user.Security.AllowedStandardPermissions);
-            Assert.Throws<PdfPasswordRequiredException>(() => PdfReadDocument.Open(signed));
-            Assert.Throws<PdfInvalidPasswordException>(() => PdfReadDocument.Open(signed, new PdfLoadOptions { Password = "wrong" }));
+            Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(signed)).Reason);
+            Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(signed, new PdfLoadOptions { Password = "wrong" })).Reason);
             string raw = System.Text.Encoding.ASCII.GetString(signed);
             Assert.DoesNotContain("Protected signing content", raw);
             Assert.DoesNotContain("Protected reason", raw);

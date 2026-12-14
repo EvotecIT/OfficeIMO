@@ -7,7 +7,7 @@ public sealed class NavigationLimitTests {
     public void CompiledIndexTargetsUseOneAggregateReferenceBudget() {
         var entries = TopicTable(); entries["/$WWKeywordLinks/BTree"] = KeywordIndex(3, 8);
         byte[] archive = ChmFixture.Archive(entries);
-        Assert.Equal("CHM_NAVIGATION_LIMIT", Assert.Throws<ChmReadException>(() => ChmDocument.Load(archive,
+        Assert.Equal("CHM_NAVIGATION_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => ChmDocument.Load(archive,
             new ChmLoadOptions { MaxNavigationItems = 3, MaxNavigationReferences = 23 })).Code);
         ChmDocument book = ChmDocument.Load(archive, new ChmLoadOptions { MaxNavigationItems = 3, MaxNavigationReferences = 24 });
         Assert.Equal(24, book.Index.Sum(item => item.Links.Count));
@@ -16,7 +16,7 @@ public sealed class NavigationLimitTests {
     [Fact]
     public void ReusedCompiledTopicOffsetsCannotAmplifyNavigationText() {
         var entries = TopicTable(8, new string('T', 64));
-        Assert.Equal("CHM_NAVIGATION_LIMIT", Assert.Throws<ChmReadException>(() => ChmDocument.Load(ChmFixture.Archive(entries),
+        Assert.Equal("CHM_NAVIGATION_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => ChmDocument.Load(ChmFixture.Archive(entries),
             new ChmLoadOptions { MaxNavigationItems = 8, MaxNavigationCharacters = 100 })).Code);
     }
 
@@ -31,7 +31,7 @@ public sealed class NavigationLimitTests {
             ["/contents.hhc"] = ChmFixture.Html("<ul><li>" + objectMarkup + "</ul>"),
             ["/index.hhk"] = ChmFixture.Html("<ul><li>" + objectMarkup + "</ul>")
         };
-        Assert.Equal("CHM_NAVIGATION_LIMIT", Assert.Throws<ChmReadException>(() => ChmDocument.Load(ChmFixture.Archive(entries),
+        Assert.Equal("CHM_NAVIGATION_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => ChmDocument.Load(ChmFixture.Archive(entries),
             new ChmLoadOptions { MaxNavigationReferences = 1 })).Code);
     }
 
@@ -49,7 +49,7 @@ public sealed class NavigationLimitTests {
             entries["/#TOCIDX"] = contents;
         } else if (format == "index") entries["/$WWKeywordLinks/BTree"] = KeywordIndex(1, 0, heading);
         else entries["/contents.hhc"] = ChmFixture.Html("<object type='text/sitemap'><param name='Name' value='" + heading + "'></object>");
-        Assert.Equal("CHM_NAVIGATION_LIMIT", Assert.Throws<ChmReadException>(() => ChmDocument.Load(ChmFixture.Archive(entries),
+        Assert.Equal("CHM_NAVIGATION_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => ChmDocument.Load(ChmFixture.Archive(entries),
             new ChmLoadOptions { MaxNavigationCharacters = 80 })).Code);
     }
 

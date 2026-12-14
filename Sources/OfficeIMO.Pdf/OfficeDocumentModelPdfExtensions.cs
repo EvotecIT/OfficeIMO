@@ -17,12 +17,11 @@ internal static partial class OfficeDocumentModelPdfExtensions {
         PdfProjectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(source);
-        options ??= new PdfProjectionOptions();
-        options.Validate();
+        options = PdfProjectionOptions.CreateEffective(options);
 
         var report = new PdfConversionReport();
         AddSourceDiagnostics(source, report, cancellationToken);
-        PdfCreateOptions pdfOptions = options.PdfOptions?.Clone() ?? new PdfCreateOptions();
+        PdfCreateOptions pdfOptions = options.CreatePdfSnapshot();
         pdfOptions.UseContentStreamCompressionByDefault();
         pdfOptions.ReportDiagnosticsTo(report, ConverterName);
         PdfDocument document = PdfDocument.CreateForImportedLayout(pdfOptions)
@@ -95,7 +94,7 @@ internal static partial class OfficeDocumentModelPdfExtensions {
             "Unlocated aggregate table content occurs in several page scopes. Correspondence is not inferred and all supplied entries are retained.",
             PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Unassessed));
         AddSourceSpecificPolicyEvidence(source, options, assetSummary, report);
-        return new PdfDocumentConversionResult(document, report);
+        return new PdfDocumentConversionResult(document.CoverConvertedText(cancellationToken), report);
     }
 
     private static AssetProjectionSummary ComposeContent(

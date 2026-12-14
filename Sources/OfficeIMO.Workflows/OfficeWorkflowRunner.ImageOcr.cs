@@ -72,7 +72,7 @@ public sealed partial class OfficeWorkflowRunner {
             }
             cancellationToken.ThrowIfCancellationRequested();
             var encoding = new UTF8Encoding(false, true);
-            if (encoding.GetByteCount(text) > limits.MaximumOutputBytes) throw new InvalidDataException("Reviewed text exceeds the output byte limit.");
+            if (encoding.GetByteCount(text) > limits.MaximumOutputBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Reviewed text exceeds the output byte limit.");
             byte[] bytes = encoding.GetBytes(text);
             characters = text.Length;
             string directory = outputStream is null ? Path.GetDirectoryName(output)!

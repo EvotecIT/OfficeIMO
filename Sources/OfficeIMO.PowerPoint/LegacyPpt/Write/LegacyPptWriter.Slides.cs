@@ -1,4 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 
@@ -32,13 +33,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 : ReadColorScheme(overrideColors);
             if (!TryReadBackground(view, presentation, slide, out LegacyPptWriterBackground? background,
                     out string? backgroundReason)) {
-                throw new NotSupportedException(backgroundReason);
+                OmitOrRefuse(PptFeature.Backgrounds, "ppt-write-background", backgroundReason);
+                background = null;
             }
+            // A background picture the catalog left out was reported there.
+            if (background?.RequiresPictureCatalog == true && !pictureCatalog.Contains(background)) background = null;
             bool hasSlideShowInfo = false;
             if (!TryReadTransition(slide, interactionCatalog.Sounds,
                     out LegacyPptWriterTransition? transition,
                     out string? transitionReason)) {
-                throw new NotSupportedException(transitionReason);
+                OmitOrRefuse(PptFeature.Transitions, "ppt-write-transition", transitionReason);
+                transition = null;
             }
             bool needsSlideShowInfo = slide.Hidden || transition != null;
             bool hasHeaderFooter = prototype.Children.Any(child =>

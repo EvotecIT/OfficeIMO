@@ -1,12 +1,14 @@
+using OfficeIMO.Legacy;
+
 namespace OfficeIMO.Word.Legacy;
 
 internal sealed class WordStarAdapter : LegacyWordAdapterBase {
-    public override LegacyWordFormat Format => LegacyWordFormat.WordStar;
+    public override WordProcessorFormat Format => WordProcessorFormat.WordStar;
     public override string ProfileId => "wordstar-3-7-character-stream";
-    public override string GetProfileId(byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellationToken) =>
+    public override string GetProfileId(byte[] data, LegacyImportLimits limits, CancellationToken cancellationToken) =>
         HasCoherentGrammar(data, out _, cancellationToken) ? ProfileId : "wordstar-family-salvage";
 
-    public override int Probe(byte[] data, string? sourceName, OfficeLegacyImportLimits limits, CancellationToken cancellationToken, out string reason) {
+    public override int Probe(byte[] data, string? sourceName, LegacyImportLimits limits, CancellationToken cancellationToken, out string reason) {
         if (HasCoherentGrammar(data, out bool malformed, cancellationToken)) {
             reason = "Coherent WordStar character-stream controls, paragraph terminator, and EOF grammar.";
             return 85;
@@ -23,7 +25,7 @@ internal sealed class WordStarAdapter : LegacyWordAdapterBase {
         return 0;
     }
 
-    public override LegacyWordModel Parse(byte[] data, OfficeLegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) {
+    public override LegacyWordModel Parse(byte[] data, LegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) {
         if (HasCoherentGrammar(data, out bool malformed, cancellationToken)) return new WordStarStructuredParser(data, limits, cancellationToken).Parse();
         if (malformed) throw new System.IO.InvalidDataException("Malformed WordStar symmetrical-sequence grammar.");
         return Salvage(data, limits, 0, stripHighBit: true, "wordstar-family-salvage",

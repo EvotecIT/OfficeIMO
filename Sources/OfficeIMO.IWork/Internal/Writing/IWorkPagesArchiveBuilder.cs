@@ -49,7 +49,7 @@ internal sealed partial class IWorkPagesArchiveBuilder : IWorkNativeCreationGrap
         var list = P().Message(1, Style(ListId, "None")).UInt(10, 3);
         for (int index = 0; index < 9; index++) list.UInt(11, 0).Float(12, 0).Float(13, 0);
         Add(ListId, 2023, list);
-        var headerCharacter = Character(new IWorkTextRunData(string.Empty, fontSizePoints: 12));
+        var headerCharacter = Character(new IWorkTextRunData(string.Empty, fontSize: OfficeLength.Points(12)));
         Add(HeaderCharacterId, 2021, P().Message(1, Style(HeaderCharacterId, "OfficeIMO Header Text"))
             .Message(11, headerCharacter).UInt(10, 8));
         Add(HeaderParagraphId, 2022, P().Message(1, Style(HeaderParagraphId, "OfficeIMO Header Paragraph"))
@@ -58,7 +58,7 @@ internal sealed partial class IWorkPagesArchiveBuilder : IWorkNativeCreationGrap
 
         bool customLayout = _customParagraphLayout;
         if (customLayout) Add(DefaultBodyParagraphId, 2022, P().Message(1, PagesStyle(DefaultBodyParagraphId, "OfficeIMO Body", "paragraph-style-default"))
-            .Message(11, Character(new IWorkTextRunData(string.Empty, fontSizePoints: 12)))
+            .Message(11, Character(new IWorkTextRunData(string.Empty, fontSize: OfficeLength.Points(12))))
             .Message(12, ParagraphProperties(IWorkPagesParagraphLayout.Default)).UInt(10, 19));
         var paragraphStyles = P(); var characterStyles = P(); var paragraphData = P();
         var listStyles = P(); var listStarts = P();
@@ -73,7 +73,7 @@ internal sealed partial class IWorkPagesArchiveBuilder : IWorkNativeCreationGrap
                 ulong attachmentId = Allocate();
                 Add(attachmentId, 2003, P().Reference(1, infoId).UInt(2, 0).Float(3, 0).UInt(4, 0).Float(5, 0));
                 attachments.Message(1, P().UInt(1, (uint)offset).Reference(2, attachmentId));
-                paragraph = new IWorkPagesParagraphData(new[] { new IWorkTextRunData("\ufffc", fontSizePoints: 12) });
+                paragraph = new IWorkPagesParagraphData(new[] { new IWorkTextRunData("\ufffc", fontSize: OfficeLength.Points(12)) });
             } else paragraph = (IWorkPagesParagraphData)block;
             ulong selectedList = paragraph.NumberedList is { } numberedList ? AddNumberedListStyle(numberedList) : ListId;
             int listStart = paragraph.NumberedList != null ? EncodeListStart(paragraph) : 0;
@@ -93,7 +93,7 @@ internal sealed partial class IWorkPagesArchiveBuilder : IWorkNativeCreationGrap
             // Numbered markers inherit paragraph character defaults. Keep those defaults
             // independent of first-run emphasis; explicit character ranges carry item styling.
             IWorkTextRunData paragraphDefaults = paragraph.NumberedList is { } owner
-                ? new IWorkTextRunData(string.Empty, owner.FontName, owner.FontSizePoints)
+                ? new IWorkTextRunData(string.Empty, owner.FontName, owner.FontSize)
                 : paragraph.Runs[0];
             Add(paragraphId, 2022, P().Message(1, paragraphStyle).Message(11, Character(paragraphDefaults))
                 .Message(12, ParagraphProperties(paragraph.Layout, selectedList)).UInt(10, customLayout ? 19u : 10u));

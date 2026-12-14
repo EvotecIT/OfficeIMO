@@ -99,8 +99,8 @@ public sealed class MsiCorruptionOffsetTests {
         Assert.Equal(entry, Open(msi).Offset);
     }
 
-    private static ArchiveCorruptionException Open(byte[] msi) =>
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(new MemoryStream(msi)).Dispose());
+    private static OfficeInvalidFileException Open(byte[] msi) =>
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(new MemoryStream(msi)).Dispose());
 
     /// <summary>The byte offset of the FAT entry for <paramref name="sector"/>; the fixtures need only the header's
     /// 109 FAT sector slots.</summary>

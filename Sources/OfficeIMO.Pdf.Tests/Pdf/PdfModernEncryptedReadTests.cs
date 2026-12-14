@@ -32,7 +32,7 @@ public class PdfModernEncryptedReadTests {
         Assert.Equal(PdfStandardPermissions.All, userInfo.Security.AllowedStandardPermissions);
         Assert.Equal(title, userInfo.Metadata.Title);
         Assert.Equal(title, ownerInfo.Metadata.Title);
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfInspector.Inspect(pdf, new PdfLoadOptions { Password = "wrong" }));
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfInspector.Inspect(pdf, new PdfLoadOptions { Password = "wrong" })).Reason);
     }
 
     [Fact]

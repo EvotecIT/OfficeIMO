@@ -125,7 +125,7 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
             } finally {
                 if (_openSource != null) source.Dispose();
             }
-        } catch (EmailLimitExceededException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             throw ConvertLimit(exception);
         }
         AddDiagnostics(entry.Diagnostics, item.Id);
@@ -185,7 +185,7 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
                 offset = checked(offset + result.BytesRead);
                 index++;
             }
-        } catch (EmailLimitExceededException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             throw ConvertLimit(exception);
         } catch (InvalidDataException exception) when (
             exception.Message.StartsWith("EMAIL_MBOX_ENVELOPE_MISSING", StringComparison.Ordinal)) {
@@ -200,9 +200,9 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
         }
     }
 
-    private EmailMailboxReaderOptions CreateMailboxOptions(
-        EmailReaderOptions messageOptions, int maximumMessages) =>
-        new EmailMailboxReaderOptions(
+    private EmailMailboxLoadOptions CreateMailboxOptions(
+        EmailLoadOptions messageOptions, int maximumMessages) =>
+        new EmailMailboxLoadOptions(
             _options.MaxInputBytes, messageOptions, MboxVariant.Auto, maximumMessages);
 
     private MboxItem GetItem(EmailStoreItemReference reference) {
@@ -251,21 +251,21 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
         }
     }
 
-    private static EmailStoreLimitExceededException ConvertLimit(EmailLimitExceededException exception) {
-        string name = exception.LimitName == nameof(EmailMailboxReaderOptions.MaxMailboxBytes)
+    private static OfficeLimitExceededException ConvertLimit(OfficeLimitExceededException exception) {
+        string name = exception.LimitName == nameof(EmailMailboxLoadOptions.MaxMailboxBytes)
             ? nameof(EmailStoreReaderOptions.MaxInputBytes)
-            : exception.LimitName == nameof(EmailMailboxReaderOptions.MaxMessageCount)
+            : exception.LimitName == nameof(EmailMailboxLoadOptions.MaxMessageCount)
                 ? nameof(EmailStoreReaderOptions.MaxItemCount)
-                : exception.LimitName == nameof(EmailReaderOptions.MaxInputBytes)
+                : exception.LimitName == nameof(EmailLoadOptions.MaxInputBytes)
                     ? nameof(EmailStoreReaderOptions.MaxMessageBytes)
-                    : exception.LimitName == nameof(EmailReaderOptions.MaxAttachmentBytes)
+                    : exception.LimitName == nameof(EmailLoadOptions.MaxAttachmentBytes)
                         ? nameof(EmailStoreReaderOptions.MaxAttachmentBytes)
-                        : exception.LimitName == nameof(EmailReaderOptions.MaxTotalAttachmentBytes)
+                        : exception.LimitName == nameof(EmailLoadOptions.MaxTotalAttachmentBytes)
                             ? nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes)
-                            : exception.LimitName == nameof(EmailReaderOptions.MaxDecodedPropertyBytes)
+                            : exception.LimitName == nameof(EmailLoadOptions.MaxDecodedPropertyBytes)
                                 ? nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)
                             : exception.LimitName;
-        return new EmailStoreLimitExceededException(name, exception.ActualValue, exception.MaximumValue);
+        return EmailStoreLimit.Exceeded(name, exception.Actual, exception.Limit);
     }
 
     private sealed class MboxItem {

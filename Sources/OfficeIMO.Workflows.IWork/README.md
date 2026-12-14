@@ -78,12 +78,12 @@ fonts.Add("Noto JP Common", File.ReadAllBytes("fonts/NotoSansJP-OfficeIMO-Common
 fonts.AddFallbackFamily("Carlito");
 var profile = new OfficeRenderingProfile("portable-iwork", fonts);
 var portablePdfSettings = new IWorkWorkflowOptions();
-portablePdfSettings.PagesPdfOptions.RenderingProfile(profile);
-portablePdfSettings.NumbersPdfOptions.RenderingProfile(profile);
-portablePdfSettings.KeynotePdfOptions.RenderingProfile(profile);
-portablePdfSettings.PagesPdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
-portablePdfSettings.NumbersPdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
-portablePdfSettings.KeynotePdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
+portablePdfSettings.PagesPdfOptions.PdfOptions.RenderingProfile(profile);
+portablePdfSettings.NumbersPdfOptions.PdfOptions.RenderingProfile(profile);
+portablePdfSettings.KeynotePdfOptions.PdfOptions.RenderingProfile(profile);
+portablePdfSettings.PagesPdfOptions.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
+portablePdfSettings.NumbersPdfOptions.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
+portablePdfSettings.KeynotePdfOptions.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
 ```
 
 Pass `portablePdfSettings` as `RouteOptions`. Choose licensed faces covering the characters and styles in the source; the profile does not bundle fonts in OfficeIMO. The [native-content PDF reference](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/iwork-composed-pdf-portable.json) pins these font inputs and licenses, text/value checks and every rendered page at its recorded source revision. Pages produces two pages and Keynote three. The recorded four-page Numbers output predates native inset handling. The current worksheet canvas uses effective Numbers cell insets when source row heights and column widths are enabled. Font substitutions, monochrome emoji, text metrics and numeric display remain approximations. Fitting, nonoverlapping, unrotated Numbers grids preserve their relative positions and physical row and column sizes on one page. Outside that profile, Numbers PDF follows the XLSX adapter’s table-per-worksheet layout and can split column ranges across pages. Native table titles and print scaling remain separate from grid placement.

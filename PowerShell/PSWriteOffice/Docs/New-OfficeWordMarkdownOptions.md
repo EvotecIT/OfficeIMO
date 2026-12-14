@@ -11,7 +11,7 @@ Creates native Word-to-Markdown options for Convert-OfficeDocument.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeWordMarkdownOptions [-Font <string>] [-EnableUnderline] [-EnableHighlight] [-ImageExportMode <WordMarkdownImageExportMode>] [-ImageDirectory <string>] [<CommonParameters>]
+New-OfficeWordMarkdownOptions [-Font <string>] [-IncludeUnderline] [-IncludeHighlight] [-ImageExportMode <OfficeImageExportMode>] [-ImageDirectory <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,44 +21,12 @@ Creates native Word-to-Markdown options for Convert-OfficeDocument.
 
 ### EXAMPLE 1
 ```powershell
-$options = New-OfficeWordMarkdownOptions -EnableUnderline -EnableHighlight
+$options = New-OfficeWordMarkdownOptions -IncludeUnderline -IncludeHighlight
 Convert-OfficeDocument -Path ./Runbook.docx -To Markdown -OutputPath ./Runbook.md -Options $options
 ```
 
 
 ## PARAMETERS
-
-### -EnableHighlight
-Wrap highlighted text in double equals signs.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -EnableUnderline
-Wrap underlined text in HTML underline tags.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -Font
 Font family whose runs become inline code; omission uses the native monospace resolver.
@@ -77,7 +45,7 @@ Accept wildcard characters: False
 ```
 
 ### -ImageDirectory
-Filesystem folder for images when File mode is selected; this command does not create it.
+Filesystem folder for images written as files; this command does not create it.
 
 ```yaml
 Type: String
@@ -93,13 +61,45 @@ Accept wildcard characters: False
 ```
 
 ### -ImageExportMode
-Embed images as Base64 or save them as File references.
+How images are written: Embedded data URIs, Files that the Markdown links, or Auto, the default, which writes files beside a saved Markdown file.
 
 ```yaml
-Type: WordMarkdownImageExportMode
+Type: OfficeImageExportMode
 Parameter Sets: Default
 Aliases: None
-Possible values: Base64, File
+Possible values: Auto, Embedded, Files, Placeholder, None
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -IncludeHighlight
+Wrap highlighted text in double equals signs.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -IncludeUnderline
+Wrap underlined text in HTML underline tags.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
 
 Required: False
 Position: named

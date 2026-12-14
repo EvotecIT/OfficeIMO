@@ -31,12 +31,13 @@ public partial class Excel {
             PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(malformed));
 
             if (rejectsPackage) {
-                IOException exception = Assert.Throws<IOException>(() => {
+                OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => {
                     using var reader = ExcelDocument.OpenReader(path);
                     while (reader.Read()) {
                         _ = reader.GetInt32(0);
                     }
                 });
+                Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
                 Assert.IsType<InvalidDataException>(exception.InnerException);
             } else {
                 AssertCompactNumericRows(path);
@@ -66,7 +67,8 @@ public partial class Excel {
                 PackageEntries.Replace(path, partName, Encoding.UTF8.GetBytes(workbook.Insert(declarationEnd, markup)));
             }
 
-            var error = Assert.Throws<IOException>(() => ExcelDocumentReader.Open(path).Dispose());
+            var error = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocumentReader.Open(path).Dispose());
+            Assert.Equal(OfficeLimitOwners.Excel, error.Owner);
             Assert.IsType<System.Xml.XmlException>(error.InnerException);
         } finally {
             File.Delete(path);
@@ -121,7 +123,7 @@ public partial class Excel {
             }
             ReplaceZipXml(path, entryName, relationships);
 
-            Assert.Throws<IOException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
+            Assert.Equal(OfficeLimitOwners.Excel, Assert.Throws<OfficeInvalidFileException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; }).Owner);
         } finally {
             File.Delete(path);
         }
@@ -178,7 +180,7 @@ public partial class Excel {
             contentTypes.Root!.Add(new XElement(contentTypes.Root.Name.Namespace + entry, new XAttribute(attribute, value)));
             ReplaceZipXml(path, entryName, contentTypes);
 
-            Assert.Throws<IOException>(() => ExcelDocumentReader.Open(path).Dispose());
+            Assert.Equal(OfficeLimitOwners.Excel, Assert.Throws<OfficeInvalidFileException>(() => ExcelDocumentReader.Open(path).Dispose()).Owner);
         } finally {
             File.Delete(path);
         }
@@ -433,7 +435,8 @@ public partial class Excel {
             worksheetRelationship.SetAttributeValue("TargetMode", "Bogus");
             ReplaceZipXml(path, entryName, relationships);
 
-            IOException exception = Assert.Throws<IOException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
             var xmlException = Assert.IsType<System.Xml.XmlException>(exception.InnerException);
             Assert.IsType<ArgumentException>(xmlException.InnerException);
         } finally {
@@ -484,7 +487,8 @@ public partial class Excel {
             if (contentType == null) {
                 Assert.Throws<InvalidOperationException>(() => AssertCompactNumericRows(path));
             } else if (contentType == "application/xml") {
-                var error = Assert.Throws<IOException>(() => AssertCompactNumericRows(path));
+                var error = Assert.Throws<OfficeInvalidFileException>(() => AssertCompactNumericRows(path));
+                Assert.Equal(OfficeLimitOwners.Excel, error.Owner);
                 Assert.IsType<InvalidDataException>(error.InnerException);
             } else {
                 AssertCompactNumericRows(path);

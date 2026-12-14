@@ -5,10 +5,10 @@ internal static class LatexParser {
     /// <summary>Parses tokens, nested syntax, and the bounded OfficeIMO profile.</summary>
     public static LatexParseResult Parse(
         string source,
-        LatexParseOptions? options = null,
+        LatexLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
-        options = (options ?? new LatexParseOptions()).Clone();
+        options = (options ?? new LatexLoadOptions()).Clone();
         cancellationToken.ThrowIfCancellationRequested();
         LatexTokenizer.Validate(source, options);
         var sourceText = new LatexSourceText(source, cancellationToken);

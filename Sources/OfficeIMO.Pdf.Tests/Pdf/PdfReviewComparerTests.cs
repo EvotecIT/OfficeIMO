@@ -246,7 +246,7 @@ public sealed class PdfReviewComparerTests {
     public void EnforcesChangedPairBudgetBeforeDetailedComparison() {
         PdfDocument expected = Pages("First", "Second");
         PdfDocument actual = Pages("Changed first", "Changed second");
-        Assert.Throws<PdfReadLimitException>(() => expected.Proof.CompareReview(actual,
+        Assert.Throws<OfficeLimitExceededException>(() => expected.Proof.CompareReview(actual,
             new PdfReviewComparisonOptions { MaxChangedPagePairs = 1 }));
     }
 
@@ -396,7 +396,7 @@ public sealed class PdfReviewComparerTests {
         var block = new PdfLogicalTextBlock(1, PdfLogicalElementKind.TextBlock,
             new string('A', 2_000), 10D, 40D, 20D, 12D, spans);
 
-        Assert.Throws<PdfReadLimitException>(() => PdfReviewSemanticComparer.ReconstructSemanticText(block));
+        Assert.Throws<OfficeLimitExceededException>(() => PdfReviewSemanticComparer.ReconstructSemanticText(block));
     }
 
     [Fact]
@@ -523,7 +523,7 @@ public sealed class PdfReviewComparerTests {
         PdfDocument actual = PdfDocument.Merge(new PdfMergeOptions(),
             PdfDocument.Load(InvisibleTextPdf("Revised one")), PdfDocument.Load(InvisibleTextPdf("Revised two")));
 
-        Assert.Throws<PdfReadLimitException>(() => expected.Proof.CompareReview(actual,
+        Assert.Throws<OfficeLimitExceededException>(() => expected.Proof.CompareReview(actual,
             new PdfReviewComparisonOptions { MaxChangedPagePairs = 1 }));
     }
 
@@ -562,9 +562,9 @@ public sealed class PdfReviewComparerTests {
             options.Visual.IgnoredRegions.Add(new PdfPixelRegion(0, 0, 600, 400));
         }
 
-        PdfReadLimitException failure = Assert.Throws<PdfReadLimitException>(() => page.Proof.CompareReview(page, options));
+        OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() => page.Proof.CompareReview(page, options));
 
-        Assert.Equal(PdfReadLimitKind.UnderstandingArtifacts, failure.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), failure.LimitName);
     }
 
     [Fact]
@@ -589,11 +589,11 @@ public sealed class PdfReviewComparerTests {
         PdfDocument actual = Pages("Changed first", "Changed second");
         var pairLimit = new PdfReviewComparisonOptions();
         pairLimit.Visual.MaxPages = 1;
-        Assert.Throws<PdfReadLimitException>(() => expected.Proof.CompareReview(actual, pairLimit));
+        Assert.Throws<OfficeLimitExceededException>(() => expected.Proof.CompareReview(actual, pairLimit));
 
         var outputLimit = new PdfReviewComparisonOptions();
         outputLimit.Visual.MaxTotalOutputBytes = 1;
-        Assert.Throws<PdfReadLimitException>(() => expected.Proof.CompareReview(actual, outputLimit));
+        Assert.Throws<OfficeLimitExceededException>(() => expected.Proof.CompareReview(actual, outputLimit));
     }
 
     [Fact]
@@ -778,7 +778,7 @@ public sealed class PdfReviewComparerTests {
                 canvas.Image(blue, global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D));
             }).ToBytes());
 
-        Assert.Throws<PdfReadLimitException>(() => expected.Proof.CompareReview(actual,
+        Assert.Throws<OfficeLimitExceededException>(() => expected.Proof.CompareReview(actual,
             new PdfReviewComparisonOptions { MaxImagePlacementsPerPage = 1 }));
     }
 

@@ -101,7 +101,8 @@ public sealed class EarlyBiffBufferingTests {
             Assert.Equal(OfficePackageSecurityRule.PackageSize, package.Rule);
             Assert.Equal(24D, package.Limit);
         } else {
-            InvalidDataException format = Assert.IsType<InvalidDataException>(failure);
+            OfficeLimitExceededException format = Assert.IsType<OfficeLimitExceededException>(failure);
+            Assert.Equal("MaxLegacyInputBytes", format.LimitName);
             Assert.Contains("24 bytes", format.Message);
         }
         Assert.Equal(seekable ? packageLimit <= legacyLimit ? 0 : 10 : 25, source.BytesRead);

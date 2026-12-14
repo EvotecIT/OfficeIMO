@@ -15,7 +15,7 @@ internal static partial class RtfHtmlComparisonValidation {
     }
 
     internal static RtfHtmlComparisonReport Validate(string scale, string rtf) {
-        string officeHtml = RtfDocument.Parse(rtf).Document.ToHtml();
+        string officeHtml = RtfDocument.Parse(rtf).Document.ToHtml(new RtfHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } });
         string rtfPipeHtml = global::RtfPipe.Rtf.ToHtml(rtf);
         RtfHtmlOutputEvidence office = Inspect("OfficeIMO", scale, officeHtml);
         RtfHtmlOutputEvidence rtfPipe = Inspect("RtfPipe", scale, rtfPipeHtml);
@@ -58,7 +58,7 @@ internal static partial class RtfHtmlComparisonValidation {
             throw new InvalidOperationException($"{implementation} produced empty HTML for '{scale}'.");
         }
 
-        HtmlDocument document = HtmlConversionDocument.Parse(html).CreateDocumentForConversion();
+        HtmlDocument document = HtmlConversionDocument.Parse(html).Document;
         string text = ExtractSemanticText(document);
         if (text.Length == 0) {
             throw new InvalidOperationException($"{implementation} produced HTML without visible text for '{scale}'.");

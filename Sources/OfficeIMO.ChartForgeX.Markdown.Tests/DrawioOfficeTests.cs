@@ -112,7 +112,7 @@ public sealed class DrawioOfficeTests {
 
         var reader = MarkdownLoadOptions.CreateOfficeIMOProfile();
         reader.DocumentTransforms.Add(DrawioMarkdownAdapter.CreateTransform(DrawioMarkdownImageFormat.Png));
-        using var word = MarkdownDocument.Parse(selected, reader).ToWord(new MarkdownWordExportOptions { FitImagesToContextWidth = true });
+        using var word = MarkdownDocument.Parse(selected, reader).ToWord(new MarkdownWordExportOptions { ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth } });
         var png = Assert.Single(word.Images);
         Assert.Equal("image/png", png.ContentType);
         Assert.Contains("Review steps", Assert.IsType<string>(png.AltText));

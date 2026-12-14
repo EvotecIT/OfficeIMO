@@ -92,7 +92,7 @@ public static partial class OfficeSvgDrawingReader {
                 (bounds.Left - region.Left, bounds.Top - region.Top, bounds.Right - region.Left, bounds.Bottom - region.Top);
             result = filtered;
             return true;
-        } catch (InvalidOperationException) {
+        } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
             // Existing managed renderer/encoder limits or unsupported source paint.
             // The importer reports the unapplied filter and retains its source drawing.
             return false;

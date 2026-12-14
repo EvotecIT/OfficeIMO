@@ -27,7 +27,7 @@ public class AsciiDocDelimitedBlock : AsciiDocBlock {
     private string _content;
     private bool _contentWasAssigned;
     private AsciiDocDocument? _body;
-    private AsciiDocParseOptions _bodyOptions = new AsciiDocParseOptions();
+    private AsciiDocLoadOptions _bodyOptions = new AsciiDocLoadOptions();
 
     internal AsciiDocDelimitedBlock(
         AsciiDocSyntaxNode syntax,
@@ -88,7 +88,7 @@ public class AsciiDocDelimitedBlock : AsciiDocBlock {
     /// <inheritdoc />
     public override bool IsModified => base.IsModified || _body?.IsModified == true;
 
-    internal virtual void SetBodyOptions(AsciiDocParseOptions options) => _bodyOptions = options.Copy();
+    internal virtual void SetBodyOptions(AsciiDocLoadOptions options) => _bodyOptions = options.Copy();
 
     /// <summary>True when <see cref="Content"/> was replaced directly.</summary>
     protected bool IsContentAssigned => _contentWasAssigned;

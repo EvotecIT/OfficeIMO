@@ -80,7 +80,7 @@ public sealed partial class OfficeWorkflowRunner {
             var stream = OpenForIdentity(path);
             try {
                 if (stream.Length > maximumBytes) {
-                    throw OfficeProvenanceLimitException.CreateOutput(
+                    throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(
                         $"The {artifactDescription} exceeds the configured output limit of {maximumBytes} bytes.");
                 }
                 byte[] sha256 = ComputeHash(stream, cancellationToken);

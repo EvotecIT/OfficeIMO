@@ -102,6 +102,18 @@
       ]
     },
     {
+      "id": "csv-column-default",
+      "title": "`CsvColumnBuilder.WithDefault`",
+      "action": "rename",
+      "old": [
+        "CsvColumnBuilder.WithDefault"
+      ],
+      "new": [
+        "CsvColumnBuilder.Default"
+      ],
+      "replacement": "`schema.Column(\"Qty\").WithDefault(0)` is `schema.Column(\"Qty\").Default(0)`."
+    },
+    {
       "id": "csv-data-reader-interfaces",
       "title": "CSV data reader interfaces",
       "action": "readonly",
@@ -174,6 +186,10 @@
         {
           "old": "HeadersInFirstRow",
           "new": "HeaderRow"
+        },
+        {
+          "old": "FailOnLoss = true",
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
         }
       ]
     },
@@ -243,7 +259,7 @@
         "CsvSaveOptions.ConvertToUtc",
         "CsvSaveOptions.Clone"
       ],
-      "replacement": "`CsvSaveOptions` derives from `OfficeOutputOptions`. `Delimiter` is a `char?` and `Culture` (now the shared `CultureInfo?`) and `Encoding` are nullable: when a `CsvDocument` is saved, an unset value keeps the dialect it was loaded with instead of falling back to a comma, the invariant culture and UTF-8. Writes without a document still use a comma, the invariant culture and UTF-8; a `.tsv` or `.tab` path written without options uses a tab, while options you pass keep the comma unless `Delimiter` is set. `NoClobber = true` becomes `FileConflict = OfficeFileConflictPolicy.Fail`; `Append` stays and, like `FileConflict`, applies only to path writes. `MaxOutputBytes` (1 GiB by default) limits the bytes written, except to a `TextWriter` you supply, which you bound yourself, and `Progress` is rejected. A character `Encoding` cannot represent throws; set `LossPolicy` to `Report` to write the replacement character as before, unless `Encoding` itself has an exception fallback. `QuoteFields` is an `IList<string>` that is never null.",
+      "replacement": "`CsvSaveOptions` derives from `OfficeOutputOptions`. `Delimiter` is a `char?` and `Culture` (now the shared `CultureInfo?`) and `Encoding` are nullable: when a `CsvDocument` is saved, an unset value keeps the dialect it was loaded with instead of falling back to a comma, the invariant culture and UTF-8. Writes without a document still use a comma, the invariant culture and UTF-8; a `.tsv` or `.tab` path written without options uses a tab, while options you pass keep the comma unless `Delimiter` is set. `NoClobber = true` becomes `FileConflict = OfficeFileConflictPolicy.Fail`; `Append` stays and, like `FileConflict`, applies only to path writes. `MaxOutputBytes` (1 GiB by default) limits the bytes written, and `Progress` is rejected. A `TextWriter` you supply has no file or byte count, so writes to it reject `Append`, `FileConflict` and `MaxOutputBytes`. `WriteDataReader`, `WriteDataReaderParallel`, `WriteDataTable`, `WriteObjects` and `SaveObjects` return an `OfficeConversionReport` with the rows written and the characters `Encoding` replaced; they returned nothing. A character `Encoding` cannot represent throws; set `LossPolicy` to `Report` to write the replacement character as before, unless `Encoding` itself has an exception fallback. `QuoteFields` is an `IList<string>` that is never null.",
       "renames": [
         {
           "old": "UseUtc",
@@ -263,6 +279,57 @@
         "before": "CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { NoClobber = true, UseUtc = true });",
         "after": "CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail, ConvertToUtc = true });"
       }
+    },
+    {
+      "id": "yaml-single-document-xml-root",
+      "title": "XML from a YAML file with one document",
+      "action": "behavior",
+      "new": [
+        "DataConversion.Convert",
+        "OfficeConverter.Convert"
+      ],
+      "replacement": "Converting a YAML file or stream that holds one document to XML no longer wraps the data in `<root><item>`. A mapping with one key whose value is not a list becomes the root element, as JSON to XML and a loaded `YamlDocument` already did; a mapping with several keys sits directly in `DataConversionOptions.RootName` (`root` by default), and each entry of a list is `/root/item` instead of `/root/item/item`. Code that reads `/root/item` for the document must read the document's own root instead. Files with several documents still write one `<item>` per document inside the root element."
+    },
+    {
+      "id": "data-conversion-options-base",
+      "title": "`DataConversionOptions`",
+      "action": "change",
+      "old": [
+        "DataConversionOptions.FailOnLoss",
+        "DataConversionOptions.Culture"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes",
+        "OfficeOutputOptions.Culture"
+      ],
+      "replacement": "`DataConversionOptions` derives from `OfficeOutputOptions`. `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `FileConflict` applies to conversions with an output path, and `MaxOutputBytes` (1 GiB by default) stops the output while it is written. `SampleRows`, `MaxColumns`, `RootName`, `ArraySeparator` and `Formats` are checked when a conversion starts, not when they are set. The loss policy, output limit and culture of these options also apply to `CsvSave`. CSV written without `CsvSave` from JSON, YAML, TOML or XML now ends its lines with CRLF, as every other CSV output does; set `CsvSave = new CsvSaveOptions { NewLine = \"\\n\" }` for LF. A conversion to a stream that can seek replaces its content, rewinds it and keeps the old content when the conversion fails; it used to write at the current position.",
+      "renames": [
+        {
+          "old": "FailOnLoss = true",
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "DataConversion.Convert(\"orders.json\", \"orders.csv\", new DataConversionOptions { FailOnLoss = true });",
+        "after": "DataConversion.Convert(\"orders.json\", \"orders.csv\", new DataConversionOptions {\n    LossPolicy = OfficeLossPolicy.Fail,\n    FileConflict = OfficeFileConflictPolicy.Fail\n});"
+      }
+    },
+    {
+      "id": "csv-data-writers-replace-stream-content",
+      "title": "CSV data writers replace a stream's content",
+      "action": "behavior",
+      "old": [
+        "CsvDocument.WriteDataReader",
+        "CsvDocument.WriteDataReaderParallel",
+        "CsvDocument.WriteDataTable"
+      ],
+      "new": [
+        "CsvRowWriter.CreateStream"
+      ],
+      "replacement": "The stream overloads of `WriteDataReader`, `WriteDataReaderParallel` and `WriteDataTable` now follow the rule of every other save: a stream that can seek holds only the new CSV afterwards and is rewound to the start, and it keeps its old content when the write fails or is canceled. They used to write at the current position and leave anything behind it. To add rows to a stream, use `CsvRowWriter.CreateStream`, which still writes at the current position."
     }
   ]
 }

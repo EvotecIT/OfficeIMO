@@ -80,7 +80,7 @@ public sealed class PdfProductionSplitPart {
 }
 
 /// <summary>Generated production split artifacts and bounded-probe evidence.</summary>
-public sealed class PdfProductionSplitResult : IOfficeResult<IReadOnlyList<PdfProductionSplitPart>> {
+internal sealed class PdfProductionSplitResult : IOfficeResult<IReadOnlyList<PdfProductionSplitPart>> {
     internal PdfProductionSplitResult(int sourcePageCount, IReadOnlyList<PdfProductionSplitPart> parts, int artifactProbeCount, long cumulativeArtifactBytes) {
         SourcePageCount = sourcePageCount;
         Parts = parts;
@@ -268,7 +268,7 @@ internal static class PdfProductionSplitter {
         byte[] artifact;
         try {
             artifact = PdfPageExtractor.ExtractPages(source, pages, readOptions, remainingArtifactBytes, cancellationToken: options.CancellationToken);
-        } catch (InvalidDataException exception) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
             throw new InvalidOperationException("Production splitting exceeded the configured cumulative artifact-byte budget.", exception);
         }
         cumulativeArtifactBytes = checked(cumulativeArtifactBytes + artifact.LongLength);

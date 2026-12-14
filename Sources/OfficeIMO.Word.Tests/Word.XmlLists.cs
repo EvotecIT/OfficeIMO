@@ -59,7 +59,7 @@ public sealed class WordMlListMigrationTests {
             "<w:p><w:pPr><w:pStyle w:val=\"ListStyle\"/></w:pPr><w:r><w:t>Styled seven</w:t></w:r></w:p>" +
             Paragraph("Eight", 12) + Paragraph("Cancelled", 0);
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(Wrap(styles + lists, body)));
-        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport report);
+        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }, out OfficeConversionReport report);
         Assert.False(report.HasLoss);
         Assert.Equal(new[] { "First|0|1.", "Continued|0|2.", "Styled seven|0|(7)", "Eight|0|(8)" }, Markers(document));
         using var bytes = new MemoryStream(document.ToBytes());
@@ -83,7 +83,7 @@ public sealed class WordMlListMigrationTests {
             diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.Equal("Picture list text", document.Paragraphs.Single().Text);
         Assert.Empty(WordPartXml.Numbering(document)!.Descendants<LevelPictureBulletId>());
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -100,7 +100,7 @@ public sealed class WordMlListMigrationTests {
         Assert.Empty(Markers(document));
         Assert.Equal("Retained list text", document.Paragraphs.Single().Text);
         Assert.Null(WordPartXml.Body(document).GetFirstChild<Paragraph>()!.ParagraphProperties?.NumberingProperties);
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true, ReportUnsupportedContent = false }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail, ReportUnsupportedContent = false }));
     }
 
     [Theory]
@@ -123,7 +123,8 @@ public sealed class WordMlListMigrationTests {
         if (boundary == "mismatched-override") instance = "<w:list w:ilfo=\"11\"><w:ilst w:val=\"4\"/>" +
             "<w:lvlOverride w:ilvl=\"0\"><w:lvl w:ilvl=\"1\"><w:lvlText w:val=\"%2.\"/></w:lvl></w:lvlOverride></w:list>";
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(Wrap("<w:lists>" + definition + instance + "</w:lists>", Paragraph("Retained", 11))));
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(input));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(input));
+        Assert.Equal(OfficeLimitOwners.Word, error.Owner);
         Assert.Contains("list", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -136,11 +137,12 @@ public sealed class WordMlListMigrationTests {
         if (parts) policy.MaxPartCount = 4;
         else policy.MaxRelationships = 1;
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(xml));
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(input, new WordLoadOptions { PackageSecurity = policy }));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => WordDocument.Load(input, new WordLoadOptions { PackageSecurity = policy }));
+        Assert.Equal(parts ? nameof(OfficePackageSecurityOptions.MaxPartCount) : nameof(OfficePackageSecurityOptions.MaxRelationships), error.LimitName);
         Assert.Contains("relationship or part limit", error.Message);
         if (parts) policy.MaxPartCount++;
         else policy.MaxRelationships++;
-        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { PackageSecurity = policy, FailOnLoss = true });
+        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { PackageSecurity = policy, LossPolicy = OfficeLossPolicy.Fail });
         Assert.Equal(new[] { "Budget|0|1." }, Markers(document));
     }
 

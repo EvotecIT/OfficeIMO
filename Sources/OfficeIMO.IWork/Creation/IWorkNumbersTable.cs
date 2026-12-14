@@ -15,12 +15,13 @@ public sealed class IWorkNumbersTable {
     public int ColumnCount => Data.ColumnCount;
     /// <summary>Gets set cells in row-major order; unset positions remain empty.</summary>
     public IReadOnlyList<IWorkTableCell> Cells => Data.Cells;
-    /// <summary>Gets the unrotated table frame in points.</summary>
+    /// <summary>Gets the unrotated table frame.</summary>
     public IWorkGeometry Geometry => Data.Geometry;
     /// <summary>Gets the font shared by all cells.</summary>
     public string FontName => Data.FontName;
+    internal float FontSizePoints => Data.FontSizePoints;
     /// <summary>Gets the font size shared by all cells.</summary>
-    public float FontSizePoints => Data.FontSizePoints;
+    public OfficeLength FontSize => IWorkUnits.FromPoints(FontSizePoints);
     /// <summary>Gets the opaque sRGB text color shared by all cells.</summary>
     public IWorkColor Color => Data.Color;
 }

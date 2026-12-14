@@ -523,7 +523,7 @@ internal sealed class MorkParser {
             EmailStoreDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
     }
 
-    private ThunderbirdSummaryFormatException Error(string message) {
+    private OfficeInvalidFileException Error(string message) {
         int offset = Math.Min(_position, _data.Length);
         int line = 1;
         for (int index = 0; index < offset; index++) {
@@ -531,11 +531,13 @@ internal sealed class MorkParser {
             if (current == (byte)'\n' ||
                 current == (byte)'\r' && (index + 1 >= _data.Length || _data[index + 1] != (byte)'\n')) line++;
         }
-        return new ThunderbirdSummaryFormatException(message, offset, line);
+        return new OfficeInvalidFileException(OfficeLimitOwners.Email,
+            string.Concat(message, " (byte ", offset.ToString(CultureInfo.InvariantCulture), ", line ", line.ToString(CultureInfo.InvariantCulture), ")"),
+            offset: offset);
     }
 
-    private static EmailStoreLimitExceededException Limit(string name, long actual, long maximum) =>
-        new EmailStoreLimitExceededException(name, actual, maximum);
+    private static OfficeLimitExceededException Limit(string name, long actual, long maximum) =>
+        EmailStoreLimit.Exceeded(name, actual, maximum);
 
     private static string DecodeUtf8(List<byte> bytes) {
         if (bytes.Count == 0) return string.Empty;

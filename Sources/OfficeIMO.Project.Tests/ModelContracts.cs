@@ -13,7 +13,7 @@ public class ModelContracts {
         using var document = ProjectDocument.Create();
         var task = document.Tasks.Add("Root");
         for (int i = 1; i < 130; i++) task = task.Children.Add("Level " + i);
-        Assert.Throws<InvalidDataException>(() => document.Clone());
+        Assert.Equal("MaxOutlineDepth", Assert.Throws<OfficeLimitExceededException>(() => document.Clone()).LimitName);
         var limits = new ProjectLoadOptions { MaxOutlineDepth = 130 };
         Assert.Throws<OperationCanceledException>(() => document.Clone(null, limits, new CancellationToken(true)));
         using var clone = document.Clone(loadOptions: limits);

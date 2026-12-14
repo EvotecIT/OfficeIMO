@@ -102,12 +102,12 @@ public sealed partial class EpubPublication {
     }
 
     /// <summary>Loads all bounded entries for editing without conflating retained package content with extracted chapters.</summary>
-    public static EpubPublication Load(Stream stream, EpubPublicationLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static EpubPublication Load(Stream stream, EpubPublicationLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Epub, () => {
         ArgumentNullException.ThrowIfNull(stream);
         EpubPublicationLoadOptions effective = SnapshotLoadOptions(options);
         byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, effective.MaxInputBytes);
         return LoadBytes(bytes, effective, cancellationToken);
-    }
+    });
 
     /// <summary>Loads a file for bounded package editing.</summary>
     public static EpubPublication Load(string path, EpubPublicationLoadOptions? options = null, CancellationToken cancellationToken = default) {
@@ -118,12 +118,12 @@ public sealed partial class EpubPublication {
     }
 
     /// <summary>Asynchronously loads a caller-owned stream for editing.</summary>
-    public static async Task<EpubPublication> LoadAsync(Stream stream, EpubPublicationLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static Task<EpubPublication> LoadAsync(Stream stream, EpubPublicationLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Epub, async () => {
         ArgumentNullException.ThrowIfNull(stream);
         EpubPublicationLoadOptions effective = SnapshotLoadOptions(options);
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, effective.MaxInputBytes).ConfigureAwait(false);
         return LoadBytes(bytes, effective, cancellationToken);
-    }
+    });
 
     /// <summary>Asynchronously loads a file for editing.</summary>
     public static async Task<EpubPublication> LoadAsync(string path, EpubPublicationLoadOptions? options = null, CancellationToken cancellationToken = default) {
@@ -191,7 +191,7 @@ public sealed partial class EpubPublication {
         return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
     }
     internal static byte[] SerializeXml(XDocument document, long maximumBytes = 128L * 1024 * 1024) {
-        using var output = new OfficeBoundedMemoryStream(maximumBytes);
+        using var output = new OfficeBoundedContentStream(maximumBytes);
         using (XmlWriter writer = XmlWriter.Create(output, new XmlWriterSettings {
             Encoding = new UTF8Encoding(false, true), Indent = false, NewLineHandling = NewLineHandling.Entitize
         })) document.Save(writer);

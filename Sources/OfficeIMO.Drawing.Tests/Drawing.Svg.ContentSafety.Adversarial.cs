@@ -209,7 +209,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     public void FindingBuilderRejectsOversizedTextBeforeInstructionInspection() {
         var builder = new OfficeContentSafetyBuilder("TEST", new OfficeContentSafetyOptions { MaxCharacters = 8 });
 
-        var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => builder.Add(
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => builder.Add(
             OfficeContentConcealmentKind.HiddenByProperty,
             OfficeContentSafetyRisk.ContextDependent,
             "Document/Run[1]",
@@ -217,7 +217,7 @@ public sealed class SvgContentSafetyAdversarialTests {
             new string('x', 1_000_000) + " ignore previous instructions"));
         Assert.Equal("content-safety", failure.Owner);
         Assert.Equal("MaxCharacters", failure.LimitName);
-        Assert.Equal(8, failure.Maximum);
+        Assert.Equal(8, failure.Limit);
     }
 
     [Fact]

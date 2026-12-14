@@ -14,7 +14,7 @@ public sealed partial class NativeAppleExportTests {
             diagnostic.Code == "EMAIL_ICALENDAR_TIMEZONE_PROJECTION_UNSUPPORTED");
         // Vendor fields are retained in the MIME source but not all fit Outlook;
         // explicitly choose Warn for this typed conversion.
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using EmailReadResult msg = new EmailDocumentReader().ReadDocument(writer.ToBytes(source.Document, EmailFileFormat.OutlookMsg));
         AssertCalendarOccurrences(msg.Document);
         using EmailReadResult eml = new EmailDocumentReader().ReadDocument(writer.ToBytes(msg.Document, EmailFileFormat.Eml));
@@ -51,7 +51,7 @@ public sealed partial class NativeAppleExportTests {
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_ICALENDAR_TIMEZONE_PROJECTION_UNSUPPORTED");
         using var output = new MemoryStream();
         EmailWriteResult conversion = new EmailDocumentWriter().Write(read.Document, output, EmailFileFormat.OutlookMsg);
-        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE" &&
+        Assert.Contains(conversion.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE" &&
             diagnostic.Severity == EmailDiagnosticSeverity.Error);
         Assert.Equal(0, output.Length);
     }
@@ -92,7 +92,7 @@ public sealed partial class NativeAppleExportTests {
             Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_ICALENDAR_DATE_INVALID" ||
                 diagnostic.Code == "EMAIL_ICALENDAR_TIMEZONE_UNRESOLVED");
             Assert.Equal(expected.UtcDateTime, ProjectedDate(read.Document).UtcDateTime);
-            var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+            var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             using EmailReadResult msg = new EmailDocumentReader().ReadDocument(writer.ToBytes(read.Document, EmailFileFormat.OutlookMsg));
             Assert.Equal(expected.UtcDateTime, ProjectedDate(msg.Document).UtcDateTime);
             using EmailReadResult eml = new EmailDocumentReader().ReadDocument(writer.ToBytes(msg.Document, EmailFileFormat.Eml));

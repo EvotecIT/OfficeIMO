@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Rtf;
 
 public sealed partial class RtfDocument : IDisposable {
@@ -12,18 +14,76 @@ public sealed partial class RtfDocument : IDisposable {
         return document;
     }
 
-    /// <summary>Saves to the associated path. In-memory documents must first supply a file destination.</summary>
-    public void Save(RtfSaveOptions? options = null, Encoding? encoding = null) {
-        Save(GetAssociatedPath(), options, encoding);
-    }
-
-    /// <summary>Asynchronously saves to the associated path without changing caller-owned streams.</summary>
-    public Task SaveAsync(RtfSaveOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        return SaveAsync(GetAssociatedPath(), options, encoding, cancellationToken);
-    }
-
     /// <summary>Releases the document without saving. The in-memory model owns no external resources.</summary>
     public void Dispose() {
+    }
+
+    /// <summary>Saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(RtfSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(GetAssociatedPath(), options, cancellationToken);
+
+    /// <summary>Saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(string path, RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = RtfSaveOptions.CreateEffective(options);
+        OfficeConversionReport report = OfficeOutputBytes.SaveToPath("RTF", path, options, Blocks.Count, saved => EncodeFile(options, saved, cancellationToken), cancellationToken);
+        FilePath = report.OutputPath;
+        return report;
+    }
+
+    /// <summary>Saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(Stream stream, RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = RtfSaveOptions.CreateEffective(options);
+        return OfficeOutputBytes.SaveToStream("RTF", stream, options, Blocks.Count, saved => Encode(options, saved, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Asynchronously saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(RtfSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(GetAssociatedPath(), options, cancellationToken);
+
+    /// <summary>Asynchronously saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = RtfSaveOptions.CreateEffective(options);
+        OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("RTF", path, options, Blocks.Count, saved => EncodeFile(options, saved, cancellationToken), cancellationToken).ConfigureAwait(false);
+        FilePath = report.OutputPath;
+        return report;
+    }
+
+    /// <summary>Asynchronously saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(Stream stream, RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = RtfSaveOptions.CreateEffective(options);
+        return OfficeOutputBytes.SaveToStreamAsync("RTF", stream, options, Blocks.Count, saved => Encode(options, saved, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Returns the document as encoded bytes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
+        cancellationToken.ThrowIfCancellationRequested();
+        options = RtfSaveOptions.CreateEffective(options);
+        return OfficeOutputBytes.Check(Encode(options, new OfficeSaveReport("RTF"), cancellationToken), options);
     }
 
     private string GetAssociatedPath() => FilePath ?? throw new InvalidOperationException("The document has no associated path. Supply a destination to Save.");

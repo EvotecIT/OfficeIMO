@@ -10,7 +10,7 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <example>
 ///   <summary>Connect two keyed shapes.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>OfficeVisio -Path .\Flow.vsdx {
+///   <code>New-OfficeVisio -Path .\Flow.vsdx {
 ///     VisioRectangle -Key source -Text 'Source' -X 1 -Y 4
 ///     VisioRectangle -Key target -Text 'Target' -X 4 -Y 4
 ///     VisioConnector -From source -To target -Kind RightAngle -EndArrow Triangle -Label 'sync'

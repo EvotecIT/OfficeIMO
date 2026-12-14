@@ -1,9 +1,13 @@
 namespace OfficeIMO.Core.Internal {
     /// <summary>
     /// Writes complete Office artifacts to caller-owned streams using one consistent overwrite contract.
+    /// Canceling before a seekable stream changes leaves its old content untouched. From then on the write always finishes, because the
+    /// old content can't be brought back. A stream that can't seek, such as a network response, stops after the current write instead.
     /// </summary>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     internal static class OfficeStreamWriter {
+        private const int BoundedCopySize = 81920;
+
         /// <summary>
         /// Returns whether a stream can safely act as a document's associated destination. Associated destinations
         /// must support replacing the complete artifact on every parameterless save, not merely appending bytes at
@@ -11,6 +15,10 @@ namespace OfficeIMO.Core.Internal {
         /// </summary>
         public static bool CanReplaceContents(Stream destination) =>
             destination != null && destination.CanWrite && destination.CanSeek;
+
+        /// <summary>Returns the token to use while finished content is written: none for a seekable stream, whose old content is already gone.</summary>
+        internal static CancellationToken WhileWriting(Stream destination, CancellationToken cancellationToken) =>
+            destination.CanSeek ? CancellationToken.None : cancellationToken;
 
         /// <summary>
         /// Copies an existing buffer to the destination's current position without seeking, truncating, flushing,
@@ -22,95 +30,108 @@ namespace OfficeIMO.Core.Internal {
             ArgumentNullException.ThrowIfNull(bytes);
             EnsureWritable(destination);
             cancellationToken.ThrowIfCancellationRequested();
+            CopyBytes(destination, new ArraySegment<byte>(bytes), cancellationToken);
+        }
+
+        internal static void CopyBytes(Stream destination, ArraySegment<byte> bytes, CancellationToken cancellationToken) {
             if (!cancellationToken.CanBeCanceled) {
-                destination.Write(bytes, 0, bytes.Length);
+                destination.Write(bytes.Array!, bytes.Offset, bytes.Count);
                 return;
             }
 
-            const int chunkSize = 81920;
-            for (int offset = 0; offset < bytes.Length;) {
+            for (int written = 0; written < bytes.Count;) {
                 cancellationToken.ThrowIfCancellationRequested();
-                int count = Math.Min(chunkSize, bytes.Length - offset);
-                destination.Write(bytes, offset, count);
+                int count = Math.Min(BoundedCopySize, bytes.Count - written);
+                destination.Write(bytes.Array!, bytes.Offset + written, count);
                 cancellationToken.ThrowIfCancellationRequested();
-                offset += count;
+                written += count;
             }
         }
 
         /// <summary>
-        /// Writes a complete artifact without closing the destination. Seekable streams are truncated before
-        /// writing and rewound after a successful write; non-seekable streams are written at their current position.
+        /// Writes a complete artifact without closing the destination, by the rule of this class. Seekable streams are truncated before
+        /// byte emission, so a destination that rejects resizing fails before its existing bytes are overwritten, and rewound after success;
+        /// non-seekable streams are written at their current position.
         /// </summary>
-        public static void WriteAllBytes(Stream destination, byte[] bytes) {
-            ArgumentNullException.ThrowIfNull(destination);
+        public static void WriteAllBytes(Stream destination, byte[] bytes, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(bytes);
-            WriteBuffer(destination, bytes, 0, bytes.Length);
+            WriteAllBytes(destination, new ArraySegment<byte>(bytes), cancellationToken);
         }
 
-        /// <summary>Copies a complete artifact with cancellation. Cancellation after writes begin can leave a partial destination.</summary>
-        internal static void WriteAllBytesWithCancellation(Stream destination, byte[] bytes, CancellationToken cancellationToken) {
-            if (!cancellationToken.CanBeCanceled) {
-                WriteAllBytes(destination, bytes);
-                return;
-            }
-            ArgumentNullException.ThrowIfNull(destination);
-            ArgumentNullException.ThrowIfNull(bytes);
-            EnsureWritable(destination);
-            cancellationToken.ThrowIfCancellationRequested();
-            PrepareDestination(destination);
-            CopyBytes(destination, bytes, cancellationToken);
-            destination.Flush();
-            cancellationToken.ThrowIfCancellationRequested();
-            RewindDestination(destination);
-        }
-
-        /// <summary>
-        /// Writes a complete artifact from an existing buffer segment without copying it or closing the destination.
-        /// Seekable streams are truncated before byte emission and rewound after success, so a destination that
-        /// rejects resizing fails before its existing bytes are overwritten.
-        /// </summary>
-        public static void WriteAllBytes(Stream destination, ArraySegment<byte> bytes) {
+        /// <summary>Writes a complete artifact from an existing buffer segment without copying it.</summary>
+        public static void WriteAllBytes(Stream destination, ArraySegment<byte> bytes, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(destination);
             byte[]? buffer = bytes.Array;
             if (buffer == null) throw new ArgumentException("The buffer segment must contain an array.", nameof(bytes));
-            WriteBuffer(destination, buffer, bytes.Offset, bytes.Count);
+            EnsureWritable(destination);
+            cancellationToken.ThrowIfCancellationRequested();
+            CancellationToken writing = WhileWriting(destination, cancellationToken);
+            PrepareDestination(destination, bytes.Count);
+            CopyBytes(destination, bytes, writing);
+            destination.Flush();
+            writing.ThrowIfCancellationRequested();
+            RewindDestination(destination);
         }
 
-        private static void WriteBuffer(Stream destination, byte[] buffer, int offset, int count) {
+        /// <summary>Writes a finished artifact from its current source position and leaves both streams open.
+        /// A seekable destination must accept truncation before the first byte is written.</summary>
+        internal static void WriteAll(Stream destination, Stream source, CancellationToken cancellationToken = default) {
+            ArgumentNullException.ThrowIfNull(destination);
             EnsureWritable(destination);
-            PrepareDestination(destination);
-            destination.Write(buffer, offset, count);
+            cancellationToken.ThrowIfCancellationRequested();
+            CancellationToken writing = WhileWriting(destination, cancellationToken);
+            PrepareDestination(destination, RemainingLength(source));
+            var buffer = new byte[BoundedCopySize];
+            for (int read; (read = source.Read(buffer, 0, buffer.Length)) > 0;) {
+                destination.Write(buffer, 0, read);
+                writing.ThrowIfCancellationRequested();
+            }
             destination.Flush();
             RewindDestination(destination);
         }
 
-        /// <summary>Writes a verified artifact from its current source position and leaves both streams open.
-        /// A seekable destination must accept truncation before the first byte is written.</summary>
-        internal static void WriteAll(Stream destination, Stream source) {
+        /// <inheritdoc cref="WriteAll(Stream, Stream, CancellationToken)"/>
+        internal static async Task WriteAllAsync(Stream destination, Stream source, CancellationToken cancellationToken) {
+            ArgumentNullException.ThrowIfNull(destination);
             EnsureWritable(destination);
-            PrepareDestination(destination);
-            source.CopyTo(destination);
-            destination.Flush();
+            cancellationToken.ThrowIfCancellationRequested();
+            CancellationToken writing = WhileWriting(destination, cancellationToken);
+            PrepareDestination(destination, RemainingLength(source));
+            await source.CopyToAsync(destination, BoundedCopySize, writing).ConfigureAwait(false);
+            await destination.FlushAsync(writing).ConfigureAwait(false);
             RewindDestination(destination);
         }
 
         /// <summary>
-        /// Writes a complete artifact directly without closing the destination. Seekable streams are positioned
-        /// at the beginning before production, then truncated to the completed artifact and rewound only after the
-        /// producer succeeds. This preserves existing contents when validation fails before output begins.
+        /// Writes a complete artifact without closing the destination. A seekable stream holds only the new artifact and is
+        /// rewound afterwards. When the producer fails or is canceled, such a stream keeps its old content, or is empty again.
         /// </summary>
-        public static void Write(Stream destination, Action<Stream> writer) {
+        public static void Write(Stream destination, Action<Stream> writer, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(destination);
             ArgumentNullException.ThrowIfNull(writer);
             EnsureWritable(destination);
-            long originalPosition = PositionForDirectWrite(destination);
+            cancellationToken.ThrowIfCancellationRequested();
+            using (Stream? staged = Stage(destination)) {
+                if (staged != null) {
+                    writer(staged);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    CompleteStage(staged);
+                    WriteAll(destination, staged, CancellationToken.None);
+                    return;
+                }
+            }
+            if (destination.CanSeek) destination.Position = 0;
             try {
-                writer(destination);
+                if (destination.CanSeek || !cancellationToken.CanBeCanceled) writer(destination);
+                else {
+                    using var stoppable = new OfficeLimitedWriteStream(destination, long.MaxValue, leaveOpen: true, cancellationToken: cancellationToken);
+                    writer(stoppable);
+                }
                 CompleteDirectWrite(destination);
                 destination.Flush();
                 RewindDestination(destination);
             } catch {
-                RestorePositionAfterFailedDirectWrite(destination, originalPosition);
+                EmptyAfterFailedDirectWrite(destination);
                 throw;
             }
         }
@@ -134,22 +155,29 @@ namespace OfficeIMO.Core.Internal {
             ArgumentNullException.ThrowIfNull(destination);
             ArgumentNullException.ThrowIfNull(bytes);
             EnsureWritable(destination);
+            CancellationToken writing = WhileWriting(destination, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             beforeWrite?.Invoke();
-            PrepareDestination(destination);
+            PrepareDestination(destination, bytes.Length);
+            // Bounded writes let a destination that ignores the token still stop between them.
+            int chunkSize = writing.CanBeCanceled ? BoundedCopySize : Math.Max(1, bytes.Length);
+            for (int offset = 0; offset < bytes.Length; offset += chunkSize) {
+                writing.ThrowIfCancellationRequested();
+                int count = Math.Min(chunkSize, bytes.Length - offset);
 #if NET6_0_OR_GREATER
-            await destination.WriteAsync(bytes.AsMemory(), cancellationToken).ConfigureAwait(false);
+                await destination.WriteAsync(bytes.AsMemory(offset, count), writing).ConfigureAwait(false);
 #else
-            await destination.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
+                await destination.WriteAsync(bytes, offset, count, writing).ConfigureAwait(false);
 #endif
-            await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
+            }
+            writing.ThrowIfCancellationRequested();
+            await destination.FlushAsync(writing).ConfigureAwait(false);
             RewindDestination(destination);
         }
 
         /// <summary>
-        /// Writes a complete artifact directly and asynchronously flushes it without closing the destination.
-        /// The producer runs synchronously so format writers can preserve ordered offset accounting. Seekable
-        /// streams are truncated only after the producer succeeds.
+        /// Writes a complete artifact and asynchronously flushes it without closing the destination, by the rule of
+        /// <see cref="Write"/>. The producer runs synchronously so format writers can preserve ordered offset accounting.
         /// </summary>
         public static async Task WriteAsync(
             Stream destination,
@@ -160,9 +188,22 @@ namespace OfficeIMO.Core.Internal {
             ArgumentNullException.ThrowIfNull(writer);
             EnsureWritable(destination);
             cancellationToken.ThrowIfCancellationRequested();
-            long originalPosition = PositionForDirectWrite(destination);
+            using (Stream? staged = Stage(destination)) {
+                if (staged != null) {
+                    writer(staged);
+                    if (!commitIsNonCancellable) cancellationToken.ThrowIfCancellationRequested();
+                    CompleteStage(staged);
+                    await WriteAllAsync(destination, staged, CancellationToken.None).ConfigureAwait(false);
+                    return;
+                }
+            }
+            if (destination.CanSeek) destination.Position = 0;
             try {
-                writer(destination);
+                if (destination.CanSeek || commitIsNonCancellable || !cancellationToken.CanBeCanceled) writer(destination);
+                else {
+                    using var stoppable = new OfficeLimitedWriteStream(destination, long.MaxValue, leaveOpen: true, cancellationToken: cancellationToken);
+                    writer(stoppable);
+                }
                 if (commitIsNonCancellable) {
                     CompleteDirectWrite(destination);
                     destination.Flush();
@@ -174,14 +215,13 @@ namespace OfficeIMO.Core.Internal {
                 await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
                 RewindDestination(destination);
             } catch {
-                RestorePositionAfterFailedDirectWrite(destination, originalPosition);
+                EmptyAfterFailedDirectWrite(destination);
                 throw;
             }
         }
 
         /// <summary>
-        /// Produces a complete artifact with asynchronous I/O without closing the destination. Seekable streams are
-        /// truncated to the completed artifact and rewound after the producer succeeds.
+        /// Produces a complete artifact with asynchronous I/O without closing the destination, by the rule of <see cref="Write"/>.
         /// </summary>
         public static async Task WriteAsync(
             Stream destination,
@@ -191,7 +231,16 @@ namespace OfficeIMO.Core.Internal {
             ArgumentNullException.ThrowIfNull(writer);
             EnsureWritable(destination);
             cancellationToken.ThrowIfCancellationRequested();
-            long originalPosition = PositionForDirectWrite(destination);
+            using (Stream? staged = Stage(destination)) {
+                if (staged != null) {
+                    await writer(staged, cancellationToken).ConfigureAwait(false);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    CompleteStage(staged);
+                    await WriteAllAsync(destination, staged, CancellationToken.None).ConfigureAwait(false);
+                    return;
+                }
+            }
+            if (destination.CanSeek) destination.Position = 0;
             try {
                 await writer(destination, cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
@@ -199,9 +248,24 @@ namespace OfficeIMO.Core.Internal {
                 await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
                 RewindDestination(destination);
             } catch {
-                RestorePositionAfterFailedDirectWrite(destination, originalPosition);
+                EmptyAfterFailedDirectWrite(destination);
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Opens the place where output for a seekable stream with old content is built, so a canceled or failed producer leaves that
+        /// content alone; null when the stream can be written directly.
+        /// </summary>
+        private static Stream? Stage(Stream destination) {
+            if (!destination.CanSeek || destination.Length == 0) return null;
+            // Content for a memory stream fits in memory anyway, so it never needs a disk.
+            return destination is MemoryStream ? new MemoryStream() : OfficeTemporaryFile.Create("officeimo-save-", ".tmp", FileOptions.SequentialScan, out _);
+        }
+
+        private static void CompleteStage(Stream staged) {
+            staged.SetLength(staged.Position);
+            staged.Position = 0;
         }
 
         private static void EnsureWritable(Stream destination) {
@@ -210,28 +274,24 @@ namespace OfficeIMO.Core.Internal {
             }
         }
 
-        private static void PrepareDestination(Stream destination) {
+        // Sizing the stream to the new length first means a stream that can't hold it, such as a MemoryStream over a
+        // fixed array, refuses before any old byte is lost. The new bytes then overwrite the whole content.
+        private static void PrepareDestination(Stream destination, long? length = null) {
             if (!destination.CanSeek) return;
+            destination.SetLength(length ?? 0);
             destination.Position = 0;
-            destination.SetLength(0);
         }
 
-        private static long PositionForDirectWrite(Stream destination) {
-            if (!destination.CanSeek) return 0L;
-            long originalPosition = destination.Position;
-            destination.Position = 0;
-            return originalPosition;
-        }
+        private static long? RemainingLength(Stream source) =>
+            source.CanSeek ? Math.Max(0, source.Length - source.Position) : null;
 
         private static void CompleteDirectWrite(Stream destination) {
             if (!destination.CanSeek) return;
             destination.SetLength(destination.Position);
         }
 
-        private static void RestorePositionAfterFailedDirectWrite(Stream destination, long originalPosition) {
-            if (!destination.CanSeek) return;
-            destination.Position = Math.Min(originalPosition, destination.Length);
-        }
+        // A seekable stream is written directly only when it was empty, so emptying it undoes the write.
+        private static void EmptyAfterFailedDirectWrite(Stream destination) => PrepareDestination(destination);
 
         private static void RewindDestination(Stream destination) {
             if (destination.CanSeek) destination.Position = 0;

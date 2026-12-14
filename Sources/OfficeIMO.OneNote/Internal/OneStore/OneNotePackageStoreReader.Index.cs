@@ -21,13 +21,13 @@ internal static partial class OneNotePackageStoreReader {
                 cursor.EnsureEnd("storage-index revision mapping");
                 PackageGuidKey key = new PackageGuidKey(revisionId);
                 if (index.RevisionMappings.ContainsKey(key)) {
-                    throw new OneNoteFormatException("ONENOTE_PACKAGE_REVISION_MAPPING", "The storage index contains a duplicated revision mapping.", child.DataOffset);
+                    throw OneNoteInput.Invalid("ONENOTE_PACKAGE_REVISION_MAPPING", "The storage index contains a duplicated revision mapping.", child.DataOffset);
                 }
                 index.RevisionMappings.Add(key, manifestId);
             }
         }
         if (index.CellMappings.Count == 0 || index.RevisionMappings.Count == 0) {
-            throw new OneNoteFormatException("ONENOTE_PACKAGE_STORAGE_INDEX", "The storage index does not contain the required cell and revision mappings.", element.Node.HeaderOffset);
+            throw OneNoteInput.Invalid("ONENOTE_PACKAGE_STORAGE_INDEX", "The storage index does not contain the required cell and revision mappings.", element.Node.HeaderOffset);
         }
         return index;
     }

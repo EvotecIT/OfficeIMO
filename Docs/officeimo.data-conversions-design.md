@@ -10,7 +10,7 @@ OfficeIMO converts structured data between JSON, YAML, TOML, XML, CSV/TSV and Ex
 | 2 | Packages | One hub, **`OfficeIMO.Data.Conversions`**, for JSON, YAML, TOML, XML and CSV/TSV, plus **`OfficeIMO.Data.Conversions.Excel`** for worksheets. Format packages stay free of each other and of `System.Text.Json`. The routes are built into the `OfficeIMO` front door. |
 | 3 | Tree ⇄ table | Rows come from an array (the root or a `Select` path). Nested objects flatten into path headers (`address.city`, `tags[0]`) in the YAML path grammar and unflatten on the way back. Untyped sources (CSV/TSV) are type-inferred per column with round-trip-safe rules. |
 | 4 | XML | The Newtonsoft-style convention: `@attr`, `#text`, kept root, repeated siblings become arrays, namespace prefixes and `xmlns` declarations kept. Two deliberate differences: `xsi:nil` for null and no `#comment`/`?pi` properties. Order the shape can't carry is reported. |
-| 5 | Loss | Every lossy mapping has a defined behavior and a catalog code. Findings are aggregated per code (count plus the first locations), so a million-row file produces a short report. `FailOnLoss` throws before anything is published. |
+| 5 | Loss | Every lossy mapping has a defined behavior and a catalog code. Findings are aggregated per code (count plus the first locations), so a million-row file produces a short report. `LossPolicy = OfficeLossPolicy.Fail` throws before anything is published. |
 | 6 | API | `To{Target}`/`SaveAs{Target}` extension methods on each source model, `OfficeConverter.Convert` for files and batches, one `DataConversionOptions` type, and `Convert-OfficeDocument` in PowerShell. Excel's existing `ToJson`/`TableToJson`/`FromJson` move out of `OfficeIMO.Excel`. |
 | 7 | Proof | Opt-in benchmark lanes against YamlDotNet + System.Text.Json, Tomlyn, Newtonsoft's XML conversion and CsvHelper. Correctness from the yaml-test-suite `in.json`, toml-test JSON fixtures, JSONTestSuite and independent readers of every output. |
 | 8 | Order | YAML→JSON and CSV/Excel→JSON first (they need only shipped readers), then JSON→YAML when `YamlWriter` lands, then XML, TOML and TSV as their engines and profiles land. |
@@ -211,7 +211,7 @@ Each case has one behavior. Codes are added to `Sources/OfficeIMO.Core/Diagnosti
 | Empty arrays and objects inside table rows | Empty cells | `empty-collection-dropped` | O |
 | Nulls in text columns into CSV | Empty fields | `null-as-empty` | A |
 
-`FailOnLoss` (in `DataConversionOptions` and `OfficeConversionOptions`) throws `OfficeConversionException` carrying the report before the output is published. Conversion is streaming, so this means `SaveAs*` writes to a temporary target and publishes only on success, as `OfficeConverter` already does. An `Information` finding never trips it.
+`LossPolicy = OfficeLossPolicy.Fail` (in `DataConversionOptions` and `OfficeConversionOptions`) throws `OfficeConversionException` carrying the report before the output is published. Conversion is streaming, so this means `SaveAs*` writes to a temporary target and publishes only on success, as `OfficeConverter` already does. An `Information` finding never trips it.
 
 ## Public API
 
@@ -239,10 +239,11 @@ JsonNode.Parse(apiResponse)!.SaveAsCsv("items.csv", new DataConversionOptions { 
 values.SaveAsExcel("values.xlsx");                       // OfficeIMO.Data.Conversions.Excel
 using var book = ExcelDocument.Load("Sales.xlsx");
 book["Q3"].SaveAsYaml("q3.yaml");
-YamlDocument q3 = book["Q3"].ToYaml(out OfficeConversionReport loss);
+OfficeConversionReport loss = null!;
+YamlDocument q3 = book["Q3"].ToYaml(new() { OnReport = r => loss = r });
 ```
 
-- Every `To{Target}` has the `out OfficeConversionReport` overload. Async forms are not in the first release: the pipeline is synchronous and CPU-bound, and an async wrapper would only move it to another thread.
+- Every `To{Target}` passes its report to `OnReport` on the options. Async forms are not in the first release: the pipeline is synchronous and CPU-bound, and an async wrapper would only move it to another thread.
 - `StructuredDataReader` is public: the rows of JSON, JSON Lines, YAML or XML as a `DbDataReader`, for `SqlBulkCopy`, `OfficeIMO.Data.Arrow`, `DataTable.Load` or `ExcelSheet.InsertDataReader`.
 
 ```csharp
@@ -258,11 +259,11 @@ Files and batches:
 ```csharp
 OfficeConverter.Convert("a.yaml", "a.json");
 OfficeConverter.Convert("export.json", "export.xlsx", new OfficeConversionOptions {
-    FailOnLoss = true,
+    LossPolicy = OfficeLossPolicy.Fail,
     Data = new DataConversionOptions { Select = "data.items" }
 });
 
-OfficeBatchReport batch = await OfficeConverter.ConvertAsync(
+OfficeBatchReport batch = await OfficeConverter.ConvertBatchAsync(
     Directory.EnumerateFiles("manifests", "*.yaml"), outputDirectory: "json",
     target: OfficeDocumentFormat.Json, new OfficeBatchOptions { MaxParallelism = 8 });
 ```
@@ -278,7 +279,7 @@ One type, because the routes share one mapping. Each property exists for a named
 
 | Property | Scenario |
 |---|---|
-| `FailOnLoss` | Pipelines that must not lose data |
+| `LossPolicy` | Pipelines that must not lose data |
 | `Select` | API responses and nested documents whose rows sit below the root |
 | `Sheet` | One worksheet out of a workbook |
 | `Columns` | A fixed column order or subset |

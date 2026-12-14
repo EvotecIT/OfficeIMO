@@ -265,7 +265,7 @@ public sealed class EmailBodyProjectionTests {
         EmailBodyProjectionResult result = EmailBodyProjection.Create(document,
             new EmailBodyProjectionOptions { MaxResourceBytes = 3 });
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             Assert.IsType<EmailBodyResource>(result.ResolveResource("cid:large")).ReadAllBytes());
 
         Assert.Equal("EmailBodyProjectionOptions.MaxResourceBytes", exception.LimitName);
@@ -277,12 +277,12 @@ public sealed class EmailBodyProjectionTests {
             new byte[] { 1 },
             new byte[] { 2 });
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             EmailBodyProjection.Create(document,
                 new EmailBodyProjectionOptions { MaxResourceCount = 1 }));
 
         Assert.Equal("EmailBodyProjectionOptions.MaxResourceCount", exception.LimitName);
-        Assert.Equal(2, exception.ActualValue);
+        Assert.Equal(2, exception.Actual);
     }
 
     [Fact]
@@ -291,12 +291,12 @@ public sealed class EmailBodyProjectionTests {
             new byte[] { 1, 2, 3 },
             new byte[] { 4, 5, 6 });
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             EmailBodyProjection.Create(document,
                 new EmailBodyProjectionOptions { MaxTotalResourceBytes = 5 }));
 
         Assert.Equal("EmailBodyProjectionOptions.MaxTotalResourceBytes", exception.LimitName);
-        Assert.Equal(6, exception.ActualValue);
+        Assert.Equal(6, exception.Actual);
     }
 
     [Fact]
@@ -308,11 +308,11 @@ public sealed class EmailBodyProjectionTests {
 
         using Stream source = resource.OpenReadStream();
         using var output = new MemoryStream();
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             source.CopyTo(output));
 
         Assert.Equal("EmailBodyProjectionOptions.MaxResourceBytes", exception.LimitName);
-        Assert.Equal(4, exception.ActualValue);
+        Assert.Equal(4, exception.Actual);
     }
 
     [Fact]
@@ -330,11 +330,11 @@ public sealed class EmailBodyProjectionTests {
             Assert.Equal(new byte[] { 1, 2, 3 }, first.ToArray());
         }
         using var second = new MemoryStream();
-        EmailLimitExceededException exception = await Assert.ThrowsAsync<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             projection.Resources[1].CopyToAsync(second));
 
         Assert.Equal("EmailBodyProjectionOptions.MaxTotalResourceBytes", exception.LimitName);
-        Assert.Equal(6, exception.ActualValue);
+        Assert.Equal(6, exception.Actual);
     }
 
     [Fact]
@@ -363,13 +363,13 @@ public sealed class EmailBodyProjectionTests {
         using Stream source = resource.OpenReadStream();
         Assert.Equal(3, source.Read(buffer, 0, buffer.Length));
         Assert.Equal(new byte[] { 1, 2, 3, 9 }, buffer);
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             source.Read(buffer, 0, buffer.Length));
         int readsAfterFailure = content.ReadCount;
 
         Assert.Equal("EmailBodyProjectionOptions.MaxResourceBytes", exception.LimitName);
-        Assert.Throws<EmailLimitExceededException>(() => source.Read(buffer, 0, buffer.Length));
-        Assert.Throws<EmailLimitExceededException>(() => resource.OpenReadStream());
+        Assert.Throws<OfficeLimitExceededException>(() => source.Read(buffer, 0, buffer.Length));
+        Assert.Throws<OfficeLimitExceededException>(() => resource.OpenReadStream());
         Assert.Equal(readsAfterFailure, content.ReadCount);
         source.Dispose();
         Assert.Equal(1, content.DisposeCount);
@@ -390,13 +390,13 @@ public sealed class EmailBodyProjectionTests {
             new EmailBodyProjectionOptions { MaxTotalResourceBytes = 3 });
 
         Assert.Equal(new byte[] { 1, 2, 3 }, projection.Resources[0].ReadAllBytes());
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             projection.Resources[1].ReadAllBytes());
         int opensAfterFailure = secondContent.OpenCount;
         int readsAfterFailure = secondContent.ReadCount;
 
         Assert.Equal("EmailBodyProjectionOptions.MaxTotalResourceBytes", exception.LimitName);
-        Assert.Throws<EmailLimitExceededException>(() => projection.Resources[1].OpenReadStream());
+        Assert.Throws<OfficeLimitExceededException>(() => projection.Resources[1].OpenReadStream());
         Assert.Equal(opensAfterFailure, secondContent.OpenCount);
         Assert.Equal(readsAfterFailure, secondContent.ReadCount);
     }

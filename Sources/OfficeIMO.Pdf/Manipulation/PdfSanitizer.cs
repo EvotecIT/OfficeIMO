@@ -77,10 +77,10 @@ internal static partial class PdfSanitizer {
                 },
                 maximumOutputBytes: policy.MaximumOutputBytes,
                 cancellationToken: cancellationToken);
-        } catch (InvalidDataException exception) when (PdfDocumentObjectGraphRewriter.IsOutputLimitExceeded(exception)) {
-            throw new InvalidOperationException(
+        } catch (OfficeLimitExceededException exception) when (OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(
                 $"The sanitized PDF exceeded the configured {policy.MaximumOutputBytes:N0}-byte output limit while it was being serialized.",
-                exception);
+                policy.MaximumOutputBytes, innerException: exception);
         }
         cancellationToken.ThrowIfCancellationRequested();
         PdfLoadOptions rewrittenReadOptions = PdfLoadOptions.WithMinimumInputBytes(readOptions, sanitized.LongLength);

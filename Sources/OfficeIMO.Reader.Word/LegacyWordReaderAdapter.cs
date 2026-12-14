@@ -1,3 +1,4 @@
+using OfficeIMO.Legacy;
 using OfficeIMO.Reader.FormatInternals;
 using OfficeIMO.Word.Legacy;
 
@@ -6,10 +7,10 @@ namespace OfficeIMO.Reader.Word;
 internal static class LegacyWordReaderAdapter {
     internal const int WordForDosHeaderLength = 97;
 
-    internal static LegacyWordImportOptions? Clone(LegacyWordImportOptions? source) {
+    internal static WordProcessorImportOptions? Clone(WordProcessorImportOptions? source) {
         if (source == null) return null;
-        return new LegacyWordImportOptions {
-            Limits = (source.Limits ?? new OfficeLegacyImportLimits()).Clone(),
+        return new WordProcessorImportOptions {
+            Limits = (source.Limits ?? new LegacyImportLimits()).Clone(),
             FormatHint = source.FormatHint,
             SourceName = source.SourceName,
             RequireStructured = source.RequireStructured
@@ -17,26 +18,26 @@ internal static class LegacyWordReaderAdapter {
     }
 
     internal static OfficeDocumentReadResult ReadDocument(string path, ReaderOptions readerOptions, ReaderWordOptions options,
-        LegacyWordImportOptions? importOptions, CancellationToken cancellationToken) {
+        WordProcessorImportOptions? importOptions, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        using LegacyWordImportResult imported = NativeReaderAdmission.Load(() => LegacyWordImporter.Import(path, Prepare(importOptions, path, readerOptions), cancellationToken));
+        using WordProcessorImportResult imported = NativeReaderAdmission.Load(() => WordProcessorImporter.Import(path, Prepare(importOptions, path, readerOptions), cancellationToken));
         return WordReaderAdapter.Project(imported.Value, path, readerOptions, options, cancellationToken, BuildWarnings(imported), OfficeDocumentReaderBuilderWordExtensions.LegacyHandlerId);
     }
 
     internal static OfficeDocumentReadResult ReadDocument(Stream stream, string? sourceName, ReaderOptions readerOptions, ReaderWordOptions options,
-        LegacyWordImportOptions? importOptions, CancellationToken cancellationToken) {
+        WordProcessorImportOptions? importOptions, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "legacy-document" : sourceName!;
-        using LegacyWordImportResult imported = NativeReaderAdmission.Load(() => LegacyWordImporter.Import(stream, Prepare(importOptions, sourceName, readerOptions), cancellationToken));
+        using WordProcessorImportResult imported = NativeReaderAdmission.Load(() => WordProcessorImporter.Import(stream, Prepare(importOptions, sourceName, readerOptions), cancellationToken));
         return WordReaderAdapter.Project(imported.Value, logicalName, readerOptions, options, cancellationToken, BuildWarnings(imported), OfficeDocumentReaderBuilderWordExtensions.LegacyHandlerId);
     }
 
     internal static bool Probe(Stream stream, string? sourceName, ReaderOptions readerOptions,
-        LegacyWordImportOptions? importOptions, CancellationToken cancellationToken) {
+        WordProcessorImportOptions? importOptions, CancellationToken cancellationToken) {
         if (!stream.CanSeek) return false;
         long position = stream.Position;
         try {
-            LegacyWordImportOptions configured = Prepare(importOptions, sourceName, readerOptions);
+            WordProcessorImportOptions configured = Prepare(importOptions, sourceName, readerOptions);
             long remaining = stream.Length - position;
             if (remaining < 0 || remaining > configured.Limits.MaxInputBytes || remaining > int.MaxValue) return false;
             var data = new byte[(int)remaining];
@@ -48,13 +49,13 @@ internal static class LegacyWordReaderAdapter {
                 total += read;
             }
             if (total != data.Length) return false;
-            LegacyWordImporter.Detect(data, configured, cancellationToken);
+            WordProcessorImporter.Detect(data, configured, cancellationToken);
             return true;
         } catch (OperationCanceledException) {
             throw;
         } catch (InvalidDataException) {
             return false;
-        } catch (OfficeInspectionResourceLimitException exception) {
+        } catch (OfficeLimitExceededException exception) {
             throw NativeReaderAdmission.TranslateLimit(exception);
         } catch (IOException) {
             return false;
@@ -97,28 +98,28 @@ internal static class LegacyWordReaderAdapter {
     }
 
     internal static OfficeDocumentReadResult ReadWordForDosDocument(string path, ReaderOptions readerOptions, ReaderWordOptions options,
-        LegacyWordImportOptions? importOptions, CancellationToken cancellationToken) {
-        LegacyWordImportOptions configured = Prepare(importOptions, path, readerOptions);
-        configured.FormatHint = LegacyWordFormat.WordForDos;
-        using LegacyWordImportResult imported = NativeReaderAdmission.Load(() => LegacyWordImporter.Import(path, configured, cancellationToken));
+        WordProcessorImportOptions? importOptions, CancellationToken cancellationToken) {
+        WordProcessorImportOptions configured = Prepare(importOptions, path, readerOptions);
+        configured.FormatHint = WordProcessorFormat.WordForDos;
+        using WordProcessorImportResult imported = NativeReaderAdmission.Load(() => WordProcessorImporter.Import(path, configured, cancellationToken));
         return WordReaderAdapter.Project(imported.Value, path, readerOptions, options, cancellationToken, BuildWarnings(imported), OfficeDocumentReaderBuilderWordExtensions.LegacyHandlerId);
     }
 
     internal static OfficeDocumentReadResult ReadWordForDosDocument(Stream stream, string? sourceName, ReaderOptions readerOptions, ReaderWordOptions options,
-        LegacyWordImportOptions? importOptions, CancellationToken cancellationToken) {
+        WordProcessorImportOptions? importOptions, CancellationToken cancellationToken) {
         string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "legacy-document.doc" : sourceName!;
-        LegacyWordImportOptions configured = Prepare(importOptions, sourceName, readerOptions);
-        configured.FormatHint = LegacyWordFormat.WordForDos;
-        using LegacyWordImportResult imported = NativeReaderAdmission.Load(() => LegacyWordImporter.Import(stream, configured, cancellationToken));
+        WordProcessorImportOptions configured = Prepare(importOptions, sourceName, readerOptions);
+        configured.FormatHint = WordProcessorFormat.WordForDos;
+        using WordProcessorImportResult imported = NativeReaderAdmission.Load(() => WordProcessorImporter.Import(stream, configured, cancellationToken));
         return WordReaderAdapter.Project(imported.Value, logicalName, readerOptions, options, cancellationToken, BuildWarnings(imported), OfficeDocumentReaderBuilderWordExtensions.LegacyHandlerId);
     }
 
-    private static LegacyWordImportOptions Prepare(LegacyWordImportOptions? source, string? sourceName, ReaderOptions readerOptions) {
-        OfficeLegacyImportLimits limits = (source?.Limits ?? new OfficeLegacyImportLimits()).Clone();
+    private static WordProcessorImportOptions Prepare(WordProcessorImportOptions? source, string? sourceName, ReaderOptions readerOptions) {
+        LegacyImportLimits limits = (source?.Limits ?? new LegacyImportLimits()).Clone();
         if (readerOptions.MaxInputBytes.HasValue) {
             limits.MaxInputBytes = (int)Math.Min(limits.MaxInputBytes, Math.Min(int.MaxValue, readerOptions.MaxInputBytes.Value));
         }
-        return new LegacyWordImportOptions {
+        return new WordProcessorImportOptions {
             Limits = limits,
             FormatHint = source?.FormatHint,
             SourceName = string.IsNullOrWhiteSpace(source?.SourceName) ? sourceName : source!.SourceName,
@@ -126,7 +127,7 @@ internal static class LegacyWordReaderAdapter {
         };
     }
 
-    private static IReadOnlyList<string> BuildWarnings(LegacyWordImportResult imported) {
+    private static IReadOnlyList<string> BuildWarnings(WordProcessorImportResult imported) {
         var warnings = new List<string> { $"Legacy import quality: {imported.Report.Quality}; profile: {imported.Detection.ProfileId}." };
         warnings.AddRange(imported.Report.Findings.Select(static finding => finding.Code + ": " + finding.Message));
         return warnings;

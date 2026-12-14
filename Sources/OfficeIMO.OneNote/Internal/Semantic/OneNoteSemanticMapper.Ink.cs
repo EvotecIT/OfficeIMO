@@ -65,8 +65,8 @@ internal static partial class OneNoteSemanticMapper {
                 if (childObject == null || childObject.Jcid.Value != OneNoteSchema.JcidInkContainer) continue;
                 ink.PreservedChildContainerIds.Add(childId);
                 OneNoteInk child = BuildInk(space, childObject, options, depth + 1, path);
-                double offsetX = child.Layout?.X ?? 0D;
-                double offsetY = child.Layout?.Y ?? 0D;
+                double offsetX = child.Layout?.XHalfInches ?? 0D;
+                double offsetY = child.Layout?.YHalfInches ?? 0D;
                 foreach (OfficeInkStroke childStroke in child.Strokes) {
                     OfficeInkStroke clone = childStroke.Clone();
                     OfficeTransform translation = OfficeTransform.Translate(offsetX, offsetY);

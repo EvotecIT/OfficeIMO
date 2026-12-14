@@ -150,7 +150,7 @@ internal static class PdfImageExportEngine {
             execution.Token.ThrowIfCancellationRequested();
             int[] pages = ResolvePages(document, effective);
             if (pages.Length > effective.MaxOutputs) {
-                throw new OfficeImageExportBatchLimitException(nameof(OfficeImageExportOptions.MaxOutputs), pages.Length, effective.MaxOutputs);
+                throw OfficeImageBatchLimit.Exceeded(nameof(OfficeImageExportOptions.MaxOutputs), pages.Length, effective.MaxOutputs);
             }
             DemandTarget(document, effective);
             var encodingBudget = new OfficeImageExportEncodingBudget(effective.MaxOutputBytes);
@@ -416,8 +416,8 @@ internal static class PdfImageExportEngine {
                             maximumUtf8Bytes: maximumBytes,
                             cancellationToken: cancellationToken, maximumRasterPixels: options.MaxRasterPixels,
                             diagnosticSink: diagnostics, diagnosticSource: source);
-                    } catch (OfficeImageExportBatchLimitException exception) when (maximumBytes < remaining) {
-                        throw PdfReadLimitException.Create(PdfReadLimitKind.RenderBytes, options.MaxOutputBytesPerPage, exception.Actual);
+                    } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.ImageExportBatch && maximumBytes < remaining) {
+                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderBytes, options.MaxOutputBytesPerPage, exception.Actual);
                     }
                 },
                 cancellationToken);
@@ -449,7 +449,7 @@ internal static class PdfImageExportEngine {
         }
         if (bytes.LongLength > options.MaxOutputBytesPerPage) {
             encodingBudget.Release(bytes.Length);
-            throw PdfReadLimitException.Create(PdfReadLimitKind.RenderBytes, options.MaxOutputBytesPerPage, bytes.LongLength);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderBytes, options.MaxOutputBytesPerPage, bytes.LongLength);
         }
         cancellationToken.ThrowIfCancellationRequested();
 

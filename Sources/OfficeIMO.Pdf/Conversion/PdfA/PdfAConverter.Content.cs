@@ -287,7 +287,7 @@ internal sealed partial class PdfAConverter {
                 inlineImageComponentCount: name => GetComponentCount(ResolveColorSpaceName(name, resources)),
                 inlineImageArrayComponentCount: array => GetComponentCount(array),
                 maxGraphicsStateDepth: limits.MaxGraphicsStateDepth);
-        } catch (PdfReadLimitException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf) {
             AddViolation(PdfAConversionRefusalReason.ContentNotCompliant, location, "The content stream exceeds a reading limit: " + exception.Message, owner);
         }
     }

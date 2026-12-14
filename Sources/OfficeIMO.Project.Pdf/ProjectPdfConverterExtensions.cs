@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
@@ -11,10 +12,10 @@ public static class ProjectPdfConverterExtensions {
     /// <summary>Creates a PDF with one vector page per report page.</summary>
     public static PdfDocument ToPdf(this ProjectView view, ProjectPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        view.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => view.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Creates a PDF and returns the conversion report.</summary>
-    public static PdfDocument ToPdf(this ProjectView view, ProjectPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this ProjectView view, ProjectPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         ProjectPdfExportOptions effective = ProjectPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
@@ -87,6 +88,12 @@ public static class ProjectPdfConverterExtensions {
         var findings = new PdfConversionReport();
         PdfCreateOptions pdfOptions = options.CreateWriterOptions();
         pdfOptions.ReportDiagnosticsTo(findings, "OfficeIMO.Project.Pdf");
+        // The built-in fonts cover Western text. Other names need installed fonts, which the PDF then embeds.
+        OfficeDrawing[] drawings = pages.Select(page => page.Drawing).ToArray();
+        if (options.Typography == null && pdfOptions.ResourcePolicy.AllowSystemFontEmbedding
+            && pdfOptions.HasUncoveredDrawingText(drawings, cancellationToken)) {
+            pdfOptions.UseDrawingTextFonts(drawings, cancellationToken);
+        }
         PdfDocument document = PdfDocument.Create(pdfOptions);
         document.Compose(builder => {
             if (options.Typography != null) builder.Typography(options.Typography);

@@ -11,7 +11,7 @@ public static partial class OfficeConverter {
             "email-tnef-msg" => (EmailFileFormat.Tnef, EmailFileFormat.OutlookMsg),
             _ => throw new ArgumentOutOfRangeException(nameof(routeId))
         };
-        var reader = new EmailDocumentReader(new EmailReaderOptions(maxInputBytes: settings.MaximumInputBytes));
+        var reader = new EmailDocumentReader(new EmailLoadOptions(maxInputBytes: settings.MaxInputBytes));
         using EmailReadResult read = await reader.ReadDocumentAsync(input, settings.SourceName, token).ConfigureAwait(false);
         var diagnostics = read.Diagnostics.Select(ToOfficeEmailDiagnostic).ToList();
         if (read.Document.Format != expectedSource || read.HasErrors) {
@@ -28,31 +28,31 @@ public static partial class OfficeConverter {
         readReport.ThrowIfLoss();
 
         bool intoEml = target == EmailFileFormat.Eml;
-        var writer = new EmailDocumentWriter(new EmailWriterOptions {
+        var writer = new EmailDocumentWriter(new EmailSaveOptions {
             IncludeBccHeader = intoEml,
-            MaxOutputBytes = settings.MaximumOutputBytes
+            MaxOutputBytes = settings.MaxOutputBytes
         });
         bool acceptsSourceMetadataLoss = false;
         EmailWriteResult write;
         try {
             // EML preserves portable message content. Outlook-specific metadata remains in the source MSG.
-            if (intoEml && !settings.FailOnLoss && HasOnlySourceMetadataLoss(
+            if (intoEml && settings.LossPolicy != OfficeLossPolicy.Fail && HasOnlySourceMetadataLoss(
                 writer.AnalyzeConversion(read.Document, target).NativeDiagnostics)) {
                 acceptsSourceMetadataLoss = true;
-                writer = new EmailDocumentWriter(new EmailWriterOptions {
+                writer = new EmailDocumentWriter(new EmailSaveOptions {
                     LossPolicy = OfficeLossPolicy.Report,
                     IncludeBccHeader = true,
-                    MaxOutputBytes = settings.MaximumOutputBytes
+                    MaxOutputBytes = settings.MaxOutputBytes
                 });
             }
             write = await writer.WriteAsync(read.Document, output, target, token).ConfigureAwait(false);
-        } catch (EmailLimitExceededException error) {
+        } catch (OfficeLimitExceededException error) when (error.Owner == OfficeLimitOwners.Email) {
             throw OfficeConversionFailures.Output(readReport, error);
         }
-        diagnostics.AddRange(write.Diagnostics.Select(ToOfficeEmailDiagnostic));
-        bool hasLoss = write.LossDisposition != EmailConversionLossDisposition.None || write.Diagnostics.Any(IsEmailLoss);
+        diagnostics.AddRange(write.NativeDiagnostics.Select(ToOfficeEmailDiagnostic));
+        bool hasLoss = write.LossDisposition != EmailConversionLossDisposition.None || write.NativeDiagnostics.Any(IsEmailLoss);
         bool completed = write.SourceSelection != EmailArtifactSourceSelection.None && !write.HasErrors &&
-            (!hasLoss || acceptsSourceMetadataLoss && HasOnlySourceMetadataLoss(write.Diagnostics));
+            (!hasLoss || acceptsSourceMetadataLoss && HasOnlySourceMetadataLoss(write.NativeDiagnostics));
         var report = new OfficeConversionReport(settings.SourceName!, target.ToString(),
             itemsWritten: completed ? 1 : 0, diagnostics: diagnostics);
         if (!completed)

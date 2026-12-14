@@ -67,7 +67,7 @@ public sealed class NewOfficeVisioCommand : OfficeNewLifecycleCmdlet<VisioDocume
             document.AddPage(PageName, Width, Height, scaleUnit: DisplayUnit);
             return document;
         },
-        (document, path, allowLoss) => { document.Save(path); return null; });
+        (document, path, allowLoss) => document.Save(path, new VisioSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }));
 
     /// <inheritdoc />
     protected override void InvokeContent(VisioDocument document) {

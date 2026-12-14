@@ -151,7 +151,7 @@ public class RtfEffectiveNumberingRegressionTests {
         document.AddParagraph("Second").List(3, 0);
         document.AddListOverride(4, 100).AddLevelOverride().OverrideStartAt = true;
         document.AddParagraph("Other").List(4, 0);
-        string html = document.ToHtml(new RtfHtmlExportOptions { FragmentOnly = false, IncludeRoundTripMetadata = true });
+        string html = document.ToHtml(new RtfHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, IncludeRoundTripMetadata = true });
         AngleSharp.Html.Dom.IHtmlDocument dom = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
         Assert.Single(dom.QuerySelectorAll("ol > li > ol > li"));
         Assert.Equal(2, dom.QuerySelectorAll("body > ol").Length);

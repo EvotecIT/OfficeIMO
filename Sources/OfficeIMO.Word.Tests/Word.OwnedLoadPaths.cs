@@ -80,11 +80,11 @@ public sealed partial class WordOwnedLoadPaths {
     [Fact]
     public void LoadsThatReportLossStayOwned() {
         byte[] saved;
-        using (WordDocument document = LoadOwned(Create("Plain"), new WordLoadOptions { FailOnLoss = true })) {
+        using (WordDocument document = LoadOwned(Create("Plain"), new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail })) {
             document.AddParagraph("Added");
             saved = document.ToBytes();
         }
-        using WordDocument reloaded = LoadOwned(saved, new WordLoadOptions { FailOnLoss = true });
+        using WordDocument reloaded = LoadOwned(saved, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail });
         Assert.Equal(new[] { "Plain", "Added" }, reloaded.Paragraphs.Select(paragraph => paragraph.Text));
     }
 
@@ -209,7 +209,7 @@ public sealed partial class WordOwnedLoadPaths {
 
         // The main part, its settings, headers and footers are read as the document loads.
         byte[] header = PackageEntries.RewriteAll(source, (name, xml) => name.StartsWith("word/header", StringComparison.Ordinal) ? Pad(xml) : null);
-        Assert.Throws<XmlException>(() => WordDocument.Load(new MemoryStream(header), limited));
+        Assert.Equal("MaxCharactersInPart", Assert.Throws<OfficeLimitExceededException>(() => WordDocument.Load(new MemoryStream(header), limited)).LimitName);
 
         // Styles are read in pieces, so an oversized style part loads and saves as before.
         byte[] styles = PackageEntries.RewriteAll(source, (name, xml) => name == "word/styles.xml" ? Pad(xml) : null);

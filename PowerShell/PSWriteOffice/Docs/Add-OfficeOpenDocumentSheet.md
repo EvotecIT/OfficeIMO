@@ -22,7 +22,7 @@ Adds a worksheet to an OpenDocument spreadsheet and optionally runs nested cell 
 ### EXAMPLE 1
 ```powershell
 PS> Add-OfficeOpenDocumentSheet -Name 'Data' -Content {
-    Set-OfficeOpenDocumentCell -Row 0 -Column 0 -Value 'Status'
+    Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Status'
 }
 ```
 

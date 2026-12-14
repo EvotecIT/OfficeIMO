@@ -9,10 +9,10 @@ public class RtfHtmlParagraphFrameTests {
     public void RtfDocument_ToHtml_RoundTrips_Paragraph_Frame_Metadata() {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Framed").Frame(frame => {
-            frame.Size(widthTwips: 3600, heightTwips: 0)
+            frame.Size(width: OfficeLength.Points(180), height: OfficeLength.Points(0))
                 .Anchors(RtfParagraphFrameHorizontalAnchor.Margin, RtfParagraphFrameVerticalAnchor.Paragraph)
-                .Position(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, horizontalTwips: -180, RtfParagraphFrameVerticalPosition.Absolute, verticalTwips: 720)
-                .Wrapping(noWrap: true, allDirectionsTwips: 120, horizontalTwips: 240, verticalTwips: 360, overlayText: true, noOverlap: true)
+                .Position(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, horizontalOffset: OfficeLength.Points(-9), RtfParagraphFrameVerticalPosition.Absolute, verticalOffset: OfficeLength.Points(36))
+                .Wrapping(noWrap: true, allDirections: OfficeLength.Points(6), horizontal: OfficeLength.Points(12), vertical: OfficeLength.Points(18), overlayText: true, noOverlap: true)
                 .DropCap(2, RtfDropCapKind.InText);
             frame.AnchorLocked = true;
         });
@@ -20,7 +20,7 @@ public class RtfHtmlParagraphFrameTests {
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true, NewLine = "\n" });
+            ImageExportMode = OfficeImageExportMode.Embedded, DocumentOutput = { NewLine = "\n" } });
 
         Assert.Contains("data-officeimo-rtf-paragraph-frame=\"", html, StringComparison.Ordinal);
 
@@ -29,14 +29,14 @@ public class RtfHtmlParagraphFrameTests {
         RtfParagraph framed = roundTrip.Paragraphs[0];
         AssertFrame(
             framed.Frame,
-            widthTwips: 3600,
-            heightTwips: 0,
+            width: OfficeLength.Points(180),
+            height: OfficeLength.Points(0),
             horizontalAnchor: RtfParagraphFrameHorizontalAnchor.Margin,
             verticalAnchor: RtfParagraphFrameVerticalAnchor.Paragraph,
             horizontalPosition: RtfParagraphFrameHorizontalPosition.NegativeAbsolute,
-            horizontalTwips: -180,
+            horizontal: OfficeLength.Points(-9),
             verticalPosition: RtfParagraphFrameVerticalPosition.Absolute,
-            verticalTwips: 720,
+            vertical: OfficeLength.Points(36),
             anchorLocked: true,
             noOverlap: true,
             noWrap: true,
@@ -57,10 +57,10 @@ public class RtfHtmlParagraphFrameTests {
         RtfDocument document = RtfDocument.Create();
         RtfStyle style = document.AddStyle(12, "Framed Block");
         style.Frame(frame => {
-            frame.Size(widthTwips: 5040, heightTwips: -720)
+            frame.Size(width: OfficeLength.Points(252), height: OfficeLength.Points(-36))
                 .Anchors(RtfParagraphFrameHorizontalAnchor.Page, RtfParagraphFrameVerticalAnchor.Page)
                 .Position(RtfParagraphFrameHorizontalPosition.Center, null, RtfParagraphFrameVerticalPosition.Top, null)
-                .Wrapping(noWrap: true, allDirectionsTwips: 173, horizontalTwips: 240, verticalTwips: 360, overlayText: true, noOverlap: false)
+                .Wrapping(noWrap: true, allDirections: OfficeLength.Points(8.65), horizontal: OfficeLength.Points(12), vertical: OfficeLength.Points(18), overlayText: true, noOverlap: false)
                 .DropCap(3, RtfDropCapKind.Margin);
             frame.AnchorLocked = true;
         });
@@ -68,7 +68,7 @@ public class RtfHtmlParagraphFrameTests {
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true, FragmentOnly = false, NewLine = "\n" });
+            ImageExportMode = OfficeImageExportMode.Embedded, DocumentOutput = { Shell = OfficeHtmlShell.Document, NewLine = "\n" } });
 
         Assert.Contains("<meta name=\"officeimo-rtf-styles\" content=\"", html, StringComparison.Ordinal);
 
@@ -77,14 +77,14 @@ public class RtfHtmlParagraphFrameTests {
         Assert.Equal(style.Id, roundTripStyle.Id);
         AssertFrame(
             roundTripStyle.Frame,
-            widthTwips: 5040,
-            heightTwips: -720,
+            width: OfficeLength.Points(252),
+            height: OfficeLength.Points(-36),
             horizontalAnchor: RtfParagraphFrameHorizontalAnchor.Page,
             verticalAnchor: RtfParagraphFrameVerticalAnchor.Page,
             horizontalPosition: RtfParagraphFrameHorizontalPosition.Center,
-            horizontalTwips: null,
+            horizontal: null,
             verticalPosition: RtfParagraphFrameVerticalPosition.Top,
-            verticalTwips: null,
+            vertical: null,
             anchorLocked: true,
             noOverlap: false,
             noWrap: true,
@@ -101,14 +101,14 @@ public class RtfHtmlParagraphFrameTests {
 
     private static void AssertFrame(
         RtfParagraphFrame frame,
-        int widthTwips,
-        int heightTwips,
+        OfficeLength width,
+        OfficeLength height,
         RtfParagraphFrameHorizontalAnchor horizontalAnchor,
         RtfParagraphFrameVerticalAnchor verticalAnchor,
         RtfParagraphFrameHorizontalPosition horizontalPosition,
-        int? horizontalTwips,
+        OfficeLength? horizontal,
         RtfParagraphFrameVerticalPosition verticalPosition,
-        int? verticalTwips,
+        OfficeLength? vertical,
         bool anchorLocked,
         bool? noOverlap,
         bool noWrap,
@@ -119,14 +119,14 @@ public class RtfHtmlParagraphFrameTests {
         int dropCapLines,
         RtfDropCapKind dropCapKind) {
         Assert.True(frame.HasAnyValue);
-        Assert.Equal(widthTwips, frame.WidthTwips);
-        Assert.Equal(heightTwips, frame.HeightTwips);
+        Assert.Equal(width, frame.Width);
+        Assert.Equal(height, frame.Height);
         Assert.Equal(horizontalAnchor, frame.HorizontalAnchor);
         Assert.Equal(verticalAnchor, frame.VerticalAnchor);
         Assert.Equal(horizontalPosition, frame.HorizontalPosition);
-        Assert.Equal(horizontalTwips, frame.HorizontalPositionTwips);
+        Assert.Equal(horizontal, frame.HorizontalOffset);
         Assert.Equal(verticalPosition, frame.VerticalPosition);
-        Assert.Equal(verticalTwips, frame.VerticalPositionTwips);
+        Assert.Equal(vertical, frame.VerticalOffset);
         Assert.Equal(anchorLocked, frame.AnchorLocked);
         Assert.Equal(noOverlap, frame.NoOverlap);
         Assert.Equal(noWrap, frame.NoWrap);

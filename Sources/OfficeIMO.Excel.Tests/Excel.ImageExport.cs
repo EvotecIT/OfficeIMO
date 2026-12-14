@@ -182,8 +182,8 @@ namespace OfficeIMO.Tests {
             var options = new ExcelImageExportOptions {
                 MaxOutputs = 1
             };
-            OfficeImageExportBatchLimitException exception =
-                Assert.Throws<OfficeImageExportBatchLimitException>(() => document.ToImages(options));
+            OfficeLimitExceededException exception =
+                Assert.Throws<OfficeLimitExceededException>(() => document.ToImages(options));
 
             Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputs), exception.LimitName);
         }
@@ -3219,8 +3219,8 @@ namespace OfficeIMO.Tests {
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
-            Assert.Equal("22C55E", visualChart.Snapshot.Data.Series[0].SeriesColorArgb);
-            Assert.Equal("F97316", visualChart.Snapshot.Data.Series[1].SeriesColorArgb);
+            Assert.Equal("22C55E", visualChart.Snapshot.Data.Series[0].Color?.ToRgbHex());
+            Assert.Equal("F97316", visualChart.Snapshot.Data.Series[1].Color?.ToRgbHex());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
             Assert.Contains("#22C55E", svg, StringComparison.OrdinalIgnoreCase);
@@ -3273,8 +3273,8 @@ namespace OfficeIMO.Tests {
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
-            Assert.NotNull(visualChart.Snapshot.Data.Series[0].PointColorArgb);
-            Assert.Equal("A855F7", visualChart.Snapshot.Data.Series[0].PointColorArgb![1]);
+            Assert.NotNull(visualChart.Snapshot.Data.Series[0].PointColors);
+            Assert.Equal("A855F7", visualChart.Snapshot.Data.Series[0].PointColors![1]?.ToRgbHex());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
             Assert.Contains("#A855F7", svg, StringComparison.OrdinalIgnoreCase);
@@ -3317,8 +3317,8 @@ namespace OfficeIMO.Tests {
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.True(visualChart.Snapshot.Data.Series[0].ShowMarkers);
-            Assert.NotNull(visualChart.Snapshot.Data.Series[0].PointColorArgb);
-            Assert.All(visualChart.Snapshot.Data.Series[0].PointColorArgb!, color => Assert.Equal("F97316", color));
+            Assert.NotNull(visualChart.Snapshot.Data.Series[0].PointColors);
+            Assert.All(visualChart.Snapshot.Data.Series[0].PointColors!, color => Assert.Equal("F97316", color?.ToRgbHex()));
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
             Assert.Contains("#F97316", svg, StringComparison.OrdinalIgnoreCase);
@@ -3406,7 +3406,7 @@ namespace OfficeIMO.Tests {
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:H9").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
 
-            Assert.Equal("2563EB", visualChart.Snapshot.Data.Series[0].SeriesColorArgb);
+            Assert.Equal("2563EB", visualChart.Snapshot.Data.Series[0].Color?.ToRgbHex());
         }
 
         [Fact]
@@ -3649,7 +3649,7 @@ namespace OfficeIMO.Tests {
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal(OfficeChartMarkerShape.X, visualChart.Snapshot.Data.Series[0].MarkerShape);
-            Assert.Equal("7C3AED", visualChart.Snapshot.Data.Series[0].MarkerOutlineColorArgb);
+            Assert.Equal("7C3AED", visualChart.Snapshot.Data.Series[0].MarkerOutlineColor?.ToRgbHex());
             Assert.Equal(2D, visualChart.Snapshot.Data.Series[0].MarkerOutlineWidth?.ToPoints());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
@@ -3708,9 +3708,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeChartMarkerShape.Dash, visualChart.Snapshot.Data.Series[0].MarkerShape);
             Assert.Equal(OfficeChartMarkerShape.Dot, visualChart.Snapshot.Data.Series[1].MarkerShape);
             Assert.Equal(OfficeChartMarkerShape.Star, visualChart.Snapshot.Data.Series[2].MarkerShape);
-            Assert.Equal("DC2626", visualChart.Snapshot.Data.Series[0].MarkerOutlineColorArgb);
-            Assert.Equal("059669", visualChart.Snapshot.Data.Series[1].PointColorArgb![0]);
-            Assert.Equal("F59E0B", visualChart.Snapshot.Data.Series[2].PointColorArgb![0]);
+            Assert.Equal("DC2626", visualChart.Snapshot.Data.Series[0].MarkerOutlineColor?.ToRgbHex());
+            Assert.Equal("059669", visualChart.Snapshot.Data.Series[1].PointColors![0]?.ToRgbHex());
+            Assert.Equal("F59E0B", visualChart.Snapshot.Data.Series[2].PointColors![0]?.ToRgbHex());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
             Assert.Contains("<line", svg, StringComparison.OrdinalIgnoreCase);
@@ -3777,7 +3777,7 @@ namespace OfficeIMO.Tests {
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
-            Assert.Equal("7C2D12", visualChart.Snapshot.Data.Series[0].MarkerOutlineColorArgb);
+            Assert.Equal("7C2D12", visualChart.Snapshot.Data.Series[0].MarkerOutlineColor?.ToRgbHex());
             Assert.Equal(3D, visualChart.Snapshot.Data.Series[0].MarkerOutlineWidth?.ToPoints());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
@@ -3820,8 +3820,8 @@ namespace OfficeIMO.Tests {
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
-            Assert.Equal("2563EB", visualChart.Snapshot.Data.Series[0].SeriesColorArgb);
-            Assert.Equal(4D, visualChart.Snapshot.Data.Series[0].SeriesLineWidth?.ToPoints());
+            Assert.Equal("2563EB", visualChart.Snapshot.Data.Series[0].Color?.ToRgbHex());
+            Assert.Equal(4D, visualChart.Snapshot.Data.Series[0].StrokeWidth?.ToPoints());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
             Assert.Contains("stroke=\"#2563EB\"", svg, StringComparison.OrdinalIgnoreCase);
@@ -3864,9 +3864,9 @@ namespace OfficeIMO.Tests {
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
-            Assert.Equal("2563EB", visualChart.Snapshot.Data.Series[0].SeriesColorArgb);
-            Assert.Equal(4D, visualChart.Snapshot.Data.Series[0].SeriesLineWidth?.ToPoints());
-            Assert.Equal(OfficeStrokeDashStyle.Dash, visualChart.Snapshot.Data.Series[0].SeriesLineDashStyle);
+            Assert.Equal("2563EB", visualChart.Snapshot.Data.Series[0].Color?.ToRgbHex());
+            Assert.Equal(4D, visualChart.Snapshot.Data.Series[0].StrokeWidth?.ToPoints());
+            Assert.Equal(OfficeStrokeDashStyle.Dash, visualChart.Snapshot.Data.Series[0].StrokeDashStyle);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
             Assert.Contains("stroke=\"#2563EB\"", svg, StringComparison.OrdinalIgnoreCase);

@@ -28,7 +28,7 @@ public static partial class IWorkWorkflow {
                 gridsBySheet.Add(mapping.SourceSheetIndex, grids);
             }
             grids.Add(new WorksheetCanvasGrid(mapping.DestinationName, geometry.LeftPoints, geometry.TopPoints,
-                table.RowCount, table.ColumnCount, table.GetRowHeight, table.GetColumnWidth));
+                table.RowCount, table.ColumnCount, table.GetRowHeightPoints, table.GetColumnWidthPoints));
         }
         if (paddedTables.Count > 0) {
             if (options.WorksheetLayout != ExcelPdfWorksheetLayoutMode.WorksheetCanvas

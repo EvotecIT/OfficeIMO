@@ -12,7 +12,7 @@ internal static class OneNoteCabinetArchiveReader {
             return Adapt(OfficeCabinetArchiveReader.Read(stream, maxInputBytes, maxExpandedBytes, maxEntryBytes, maxEntries, cancellationToken,
                 unflaggedUtf8Names: true));
         } catch (OfficeCabinetException exception) {
-            throw Adapt(exception);
+            throw Adapt(exception, maxInputBytes, maxExpandedBytes, maxEntryBytes, maxEntries);
         }
     }
 
@@ -22,15 +22,27 @@ internal static class OneNoteCabinetArchiveReader {
             return Adapt(OfficeCabinetArchiveReader.Read(data, maxExpandedBytes, maxEntryBytes, maxEntries, cancellationToken,
                 unflaggedUtf8Names: true));
         } catch (OfficeCabinetException exception) {
-            throw Adapt(exception);
+            throw Adapt(exception, null, maxExpandedBytes, maxEntryBytes, maxEntries);
         }
     }
 
     private static IReadOnlyList<OneNoteCabinetEntry> Adapt(IReadOnlyList<OfficeCabinetEntry> entries) =>
         entries.Select(entry => new OneNoteCabinetEntry(entry.Name, entry.Data)).ToList().AsReadOnly();
 
-    private static OneNoteFormatException Adapt(OfficeCabinetException exception) =>
-        new OneNoteFormatException("ONENOTE_" + exception.Code, exception.Message, exception.Offset, exception);
+    private static IOException Adapt(OfficeCabinetException exception, long? maxInputBytes, long maxExpandedBytes,
+        long maxEntryBytes, int maxEntries) {
+        (string Name, long? Value)? limit = exception.Code switch {
+            "CAB_INPUT_LIMIT" => (nameof(OneNoteLoadOptions.MaxInputBytes), maxInputBytes),
+            "CAB_ENTRY_LIMIT" => (nameof(OneNoteNotebookReaderOptions.MaxPackageEntryBytes), maxEntryBytes),
+            "CAB_ENTRY_COUNT_LIMIT" => (nameof(OneNoteNotebookReaderOptions.MaxPackageEntries), maxEntries),
+            "CAB_EXPANDED_LIMIT" or "CAB_FOLDER_BUFFER_LIMIT" => (nameof(OneNoteNotebookReaderOptions.MaxPackageExpandedBytes), maxExpandedBytes),
+            _ => null
+        };
+        string code = "ONENOTE_" + exception.Code;
+        return limit is { } reached
+            ? OneNoteInput.Limit(code, reached.Name, reached.Value, exception.Message, exception)
+            : OneNoteInput.Invalid(code, exception.Message, exception.Offset, exception);
+    }
 }
 
 internal sealed class OneNoteCabinetEntry {

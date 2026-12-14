@@ -68,7 +68,7 @@ public sealed class ZstandardSeekableTests {
         content.Position = 4L * FrameSize + 100;
         Assert.Equal(input.Skip(4 * FrameSize + 100).Take(1000).ToArray(), ReadUpTo(content, 1000));
         content.Position = 2L * FrameSize;
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ReadUpTo(content, 10));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ReadUpTo(content, 10));
         Assert.InRange(error.Offset!.Value, frames[2].Start, frames[3].Start - 1);
     }
 
@@ -85,7 +85,7 @@ public sealed class ZstandardSeekableTests {
         content.Position = FrameSize;
         Assert.Equal(input.Skip(FrameSize).Take(100).ToArray(), ReadUpTo(content, 100));
         content.Position = 3L * FrameSize;
-        Assert.Throws<ArchiveCorruptionException>(() => ReadUpTo(content, 100));
+        Assert.Throws<OfficeInvalidFileException>(() => ReadUpTo(content, 100));
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class ZstandardSeekableTests {
             new ArchiveReaderOptions { MaxDecompressionWorkBytes = opened + full + full / 2 });
         using (Stream first = limited.OpenRead(0)) Assert.Equal(input, ReadUpTo(first, input.Length + 1));
         using Stream second = limited.OpenRead(0);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ReadUpTo(second, input.Length + 1));
+        Assert.Throws<OfficeLimitExceededException>(() => ReadUpTo(second, input.Length + 1));
         Assert.InRange(limited.DecompressionWorkBytes, opened + full, opened + full + full / 2);
     }
 
@@ -119,7 +119,7 @@ public sealed class ZstandardSeekableTests {
         using var reader = ArchiveReader.Open(new MemoryStream(output));
         Assert.Equal(ArchiveVerificationStatus.Invalid, Assert.Single(reader.Verify().Members).Status);
         using Stream content = reader.OpenRead(0);
-        Assert.Throws<ArchiveCorruptionException>(() => ReadUpTo(content, (int)content.Length + 1));
+        Assert.Throws<OfficeInvalidFileException>(() => ReadUpTo(content, (int)content.Length + 1));
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public sealed class ZstandardSeekableTests {
 
         // The first frame is decoded to tell a TAR from a single file, then the whole stream is decoded again.
         Assert.True(seekable >= plain + FrameSize, $"{seekable} < {plain} + {FrameSize}");
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(new MemoryStream(output),
+        Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(new MemoryStream(output),
             new ArchiveReaderOptions { MaxDecompressionWorkBytes = plain + FrameSize / 2 }));
     }
 
@@ -183,7 +183,7 @@ public sealed class ZstandardSeekableTests {
             try { stream.ReadByte(); } catch (Exception error) { errors[index] = error; }
         });
 
-        Assert.Single(errors, error => error is OfficeInspectionResourceLimitException);
+        Assert.Single(errors, error => error is OfficeLimitExceededException);
         Assert.True(shared.Total <= measured.Total * 3 / 2, $"{shared.Total} > {measured.Total * 3 / 2}");
     }
 
@@ -213,14 +213,14 @@ public sealed class ZstandardSeekableTests {
     [Fact]
     public void SingleSeekableFileIsHeldToMaxExpandedBytes() {
         byte[] output = Compress(Input(), threads: 1);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(new MemoryStream(output),
+        Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(new MemoryStream(output),
             new ArchiveReaderOptions { MaxEntryBytes = 1L << 30, MaxExpandedBytes = FrameSize }));
     }
 
     [Fact]
     public void FrameDecodedToClassifyASeekableFileCountsAsExpandedBytes() {
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = 0 });
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(
+        Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(
             new MemoryStream(Compress(Input(), threads: 1)), new ArchiveReaderOptions { OperationBudget = budget }));
     }
 
@@ -322,7 +322,7 @@ public sealed class ZstandardSeekableTests {
         using var reader = ArchiveReader.Open(new MemoryStream(output));
         using Stream content = reader.OpenRead(0);
         content.Position = FrameSize + 10;
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ReadUpTo(content, 10));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ReadUpTo(content, 10));
         Assert.Equal(frames[1].Start, error.Offset);
     }
 

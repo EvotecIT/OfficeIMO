@@ -24,7 +24,7 @@ public static partial class HtmlPowerPointConverterExtensions {
             }
         }
 
-        if (options.ImportPictures) {
+        if (options.IncludeImages) {
             foreach (IElement item in section.QuerySelectorAll("section.officeimo-images li")) {
                 items.Add(CreateSemanticImportItem(item, PowerPointSemanticImportKind.Picture, fallbackOrder++));
             }

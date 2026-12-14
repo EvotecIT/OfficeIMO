@@ -22,8 +22,8 @@ internal sealed class OpenDocumentRichBlocks {
     }
     private void Count(string text) {
         _token.ThrowIfCancellationRequested();
-        if (_blocks.Count >= _options.MaxRichBlocks) throw new ReaderResourceLimitException("OpenDocument.MaxRichBlocks", _options.MaxRichBlocks);
-        if (text.Length > _options.MaxExtractedCharacters - _characters) throw new ReaderResourceLimitException("OpenDocument.MaxExtractedCharacters", _options.MaxExtractedCharacters);
+        if (_blocks.Count >= _options.MaxRichBlocks) throw ReaderLimit.Exceeded("OpenDocument.MaxRichBlocks", _options.MaxRichBlocks);
+        if (text.Length > _options.MaxExtractedCharacters - _characters) throw ReaderLimit.Exceeded("OpenDocument.MaxExtractedCharacters", _options.MaxExtractedCharacters);
         _characters += text.Length;
     }
 }

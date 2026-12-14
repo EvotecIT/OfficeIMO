@@ -166,7 +166,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         AttachToList(document.PageSetup.Header.AddParagraph("Header list item"), list.NumberId);
         document.AddParagraph("Body");
 
-        string html = document.ToHtml(new WordHtmlExportOptions { ExportHeadersAndFooters = true });
+        string html = document.ToHtml(new WordHtmlExportOptions { IncludeHeadersAndFooters = true });
         Assert.Contains("<header", html, StringComparison.Ordinal);
         Assert.Contains("<ul", html, StringComparison.Ordinal);
         Assert.Contains("<li>Header list item</li>", html, StringComparison.Ordinal);
@@ -174,7 +174,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         using var image = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Images", "Kulek.jpg"));
         WordList pictureList = document.AddPictureBulletList(image, "Kulek.jpg");
         AttachToList(document.PageSetup.Header.AddParagraph("Header picture marker"), pictureList.NumberId);
-        var bodyOnly = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportHeadersAndFooters = false });
+        var bodyOnly = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeHeadersAndFooters = false });
         Assert.DoesNotContain(bodyOnly.Report.Diagnostics, diagnostic => diagnostic.Code == "picture-bullet-text-fallback");
     }
 

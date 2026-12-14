@@ -22,7 +22,7 @@ public sealed class EmbeddedSemanticLossTests {
             : new[] { EmailFileFormat.Eml, EmailFileFormat.Emlx };
         foreach (EmailFileFormat format in formats) {
             if (kind == "Incomplete" && (format == EmailFileFormat.Eml || format == EmailFileFormat.Emlx)) continue;
-            var options = new EmailWriterOptions { LossPolicy = policy };
+            var options = new EmailSaveOptions { LossPolicy = policy };
             bool blocked = policy == OfficeLossPolicy.Fail;
             string code = Code(kind);
             foreach (bool asynchronous in new[] { false, true }) {
@@ -38,7 +38,7 @@ public sealed class EmbeddedSemanticLossTests {
                     result = asynchronous ? await writer.WriteAsync(root, output, format) : writer.Write(root, output, format);
                 }
                 Assert.Equal(blocked ? EmailConversionLossDisposition.Blocked : EmailConversionLossDisposition.Accepted, result.LossDisposition);
-                Assert.Contains(result.Diagnostics, item => item.Code == code && item.Location?.StartsWith("attachment/0/attachment/0/", StringComparison.Ordinal) == true);
+                Assert.Contains(result.NativeDiagnostics, item => item.Code == code && item.Location?.StartsWith("attachment/0/attachment/0/", StringComparison.Ordinal) == true);
                 if (blocked) Assert.Equal(new byte[] { 123 }, output.ToArray());
                 else Assert.True(output.Length > 1);
             }
@@ -48,9 +48,9 @@ public sealed class EmbeddedSemanticLossTests {
     [Fact]
     public void ExactRootSourceReuseAlignsAnalysisAndWritingDespiteIncompleteProjection() {
         byte[] source = IncompleteCalendar();
-        EmailDocument document = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true)).ReadDocument(source).Document;
+        EmailDocument document = new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true)).ReadDocument(source).Document;
         Assert.True(document.MimeSemanticProjectionIsIncomplete);
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { PreserveRawSource = true });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
         Assert.True(writer.AnalyzeConversion(document, EmailFileFormat.Eml).CanWrite);
         Assert.False(writer.AnalyzeConversion(document, EmailFileFormat.Eml).HasPotentialDataLoss);
         byte[] bytes = writer.ToBytes(document, EmailFileFormat.Eml, out EmailWriteResult result);
@@ -59,7 +59,7 @@ public sealed class EmbeddedSemanticLossTests {
     }
 
     private static EmailDocument Child(string kind) {
-        if (kind == "Protected") return new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true)).ReadDocument(Encoding.ASCII.GetBytes(
+        if (kind == "Protected") return new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true)).ReadDocument(Encoding.ASCII.GetBytes(
             "Subject: Signed\r\nMIME-Version: 1.0\r\nContent-Type: multipart/signed; protocol=\"application/pkcs7-signature\"; boundary=\"s\"\r\n\r\n" +
             "--s\r\nContent-Type: text/plain\r\n\r\nbody\r\n--s\r\nContent-Type: application/pkcs7-signature\r\n\r\nsignature\r\n--s--\r\n")).Document;
         if (kind == "Incomplete") {

@@ -44,7 +44,7 @@ public static class EmailDkim {
 
     /// <summary>
     /// Verifies DKIM signatures over the source bytes retained by the reader. Read the message with
-    /// <see cref="EmailReaderOptions.PreserveRawSource"/> enabled; a regenerated or modified model cannot be verified.
+    /// <see cref="EmailLoadOptions.PreserveRawSource"/> enabled; a regenerated or modified model cannot be verified.
     /// </summary>
     public static Task<EmailDkimVerificationResult> VerifyAsync(
         EmailDocument document,

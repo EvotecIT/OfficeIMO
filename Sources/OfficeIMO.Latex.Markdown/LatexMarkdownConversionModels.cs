@@ -104,7 +104,7 @@ public sealed class LatexMarkdownExportOptions : OfficeOutputOptions {
 /// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 public sealed class MarkdownLatexExportOptions : OfficeOutputOptions {
-    private LatexWriterOptions _output = new LatexWriterOptions();
+    private LatexSaveOptions _output = new LatexSaveOptions();
 
     /// <summary>Document class emitted in the preamble.</summary>
     public string DocumentClass { get; set; } = "article";
@@ -117,10 +117,10 @@ public sealed class MarkdownLatexExportOptions : OfficeOutputOptions {
 
     /// <summary>
     /// LaTeX writer settings, including the encoding and line break, used when the conversion saves. A null
-    /// <see cref="LatexWriterOptions.NewLine"/> writes LF. The shared settings of
+    /// <see cref="LatexSaveOptions.NewLine"/> writes LF. The shared settings of
     /// this object (loss policy, file conflict, output byte limit) replace the ones on this nested object for the call.
     /// </summary>
-    public LatexWriterOptions Output {
+    public LatexSaveOptions Output {
         get => _output;
         set => _output = value ?? throw new ArgumentNullException(nameof(value));
     }

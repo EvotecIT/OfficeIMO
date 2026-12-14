@@ -45,22 +45,31 @@ internal sealed class Compact {
     internal Compact Put(int id, byte[] value) => Add(id, CompactType.Binary, value);
     internal Compact PutList(int id, CompactType type, params object[] values) => Add(id, CompactType.List, (type, values));
 
-    internal static Compact Read(Stream stream, int byteLimit, int itemLimit) =>
-        new Decoder(stream, byteLimit, itemLimit).Structure(0);
+    // itemLimitName names the option that sets itemLimit, or is null for a bound the format fixes.
+    internal static Compact Read(Stream stream, int byteLimit, int itemLimit, string? itemLimitName = null) =>
+        new Decoder(stream, byteLimit, itemLimit, itemLimitName).Structure(0);
 
     private sealed class Decoder {
         private readonly Stream _stream;
         private readonly int _byteLimit;
+        private readonly int _itemLimit;
+        private readonly string? _itemLimitName;
         private int _remaining;
 
-        internal Decoder(Stream stream, int byteLimit, int itemLimit) {
+        internal Decoder(Stream stream, int byteLimit, int itemLimit, string? itemLimitName) {
             _stream = stream;
             _byteLimit = byteLimit;
+            _itemLimit = itemLimit;
+            _itemLimitName = itemLimitName;
             _remaining = itemLimit;
         }
 
         private void Reserve(int count) {
-            if (count > _remaining) throw Wire.Invalid("Compact Protocol item limit exceeded.");
+            if (count > _remaining) {
+                const string message = "Invalid Parquet data. Compact Protocol item limit exceeded.";
+                if (_itemLimitName != null) throw new OfficeLimitExceededException(OfficeLimitOwners.Parquet, _itemLimitName, _itemLimit, message: message);
+                throw Wire.Invalid("Compact Protocol item limit exceeded.");
+            }
             _remaining -= count;
         }
 

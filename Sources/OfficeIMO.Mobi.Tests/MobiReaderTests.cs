@@ -144,8 +144,9 @@ public sealed class MobiReaderTests {
         bytes[offset] = 0x80;
         bytes[offset + 1] = 0x08;
         using var source = new MemoryStream(bytes, writable: false);
-        var error = Assert.Throws<InvalidDataException>(() => MobiReader.Import(source, "harbour.pdb"));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => MobiReader.Import(source, "harbour.pdb"));
         Assert.Contains("back-reference", error.Message, StringComparison.Ordinal);
+        Assert.Equal(OfficeLimitOwners.Mobi, error.Owner);
     }
 
     [Fact]
@@ -154,8 +155,9 @@ public sealed class MobiReaderTests {
         bytes[RecordOffset(bytes, 1) + 15] = 0xff;
         using var source = new MemoryStream(bytes, writable: false);
 
-        var error = Assert.Throws<InvalidDataException>(() => MobiReader.Import(source, "invalid-body.mobi"));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => MobiReader.Import(source, "invalid-body.mobi"));
         Assert.Contains("body text", error.Message, StringComparison.Ordinal);
+        Assert.Equal(OfficeLimitOwners.Mobi, error.Owner);
     }
 
     [Fact]
@@ -170,8 +172,9 @@ public sealed class MobiReaderTests {
         bytes[row + 1] = 0xff;
         using var source = new MemoryStream(bytes, writable: false);
 
-        var error = Assert.Throws<InvalidDataException>(() => MobiReader.Import(source, "harbour.azw3"));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => MobiReader.Import(source, "harbour.azw3"));
         Assert.Contains("index entry name", error.Message, StringComparison.Ordinal);
+        Assert.Equal(OfficeLimitOwners.Mobi, error.Owner);
     }
 
     [Theory]
@@ -200,8 +203,9 @@ public sealed class MobiReaderTests {
             EpubDocument book = ReadPublication(source, "padded-flow.azw3");
             Assert.Contains(book.Chapters, chapter => chapter.Text.Contains("Signal received."));
         } else {
-            var error = Assert.Throws<InvalidDataException>(() => MobiReader.Import(source, "invalid-flow.azw3"));
+            var error = Assert.Throws<OfficeInvalidFileException>(() => MobiReader.Import(source, "invalid-flow.azw3"));
             Assert.Contains("FDST", error.Message, StringComparison.Ordinal);
+            Assert.Equal(OfficeLimitOwners.Mobi, error.Owner);
         }
     }
 
@@ -271,8 +275,9 @@ public sealed class MobiReaderTests {
         "BOUNDARY"u8.CopyTo(bytes.AsSpan(RecordOffset(bytes, legacyText)));
         using var source = new MemoryStream(bytes, writable: false);
 
-        var error = Assert.Throws<InvalidDataException>(() => MobiReader.Import(source, "harbour-combo.mobi"));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => MobiReader.Import(source, "harbour-combo.mobi"));
         Assert.Contains("valid KF8 boundary", error.Message, StringComparison.Ordinal);
+        Assert.Equal(OfficeLimitOwners.Mobi, error.Owner);
     }
 
     [Fact]
@@ -448,7 +453,9 @@ public sealed class MobiReaderTests {
         "TEXtREAd"u8.CopyTo(bytes.AsSpan(60));
         using var source = new MemoryStream(bytes, writable: false);
 
-        var error = Assert.Throws<InvalidDataException>(() => MobiReader.Import(source, "escaped.pdb"));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => MobiReader.Import(source, "escaped.pdb"));
+        Assert.Equal(OfficeLimitOwners.Mobi, error.Owner);
+        Assert.Equal("MaxEntryBytes", error.LimitName);
         Assert.Contains("escaped XHTML chapter limit", error.Message, StringComparison.Ordinal);
     }
 
@@ -728,7 +735,8 @@ public sealed class MobiReaderTests {
     public void RejectsHtmlThatExceedsTheParserElementBudget() {
         string html = "<html><body>" + string.Concat(Enumerable.Repeat("<br>", 155_000)) + "</body></html>";
         using var stream = new MemoryStream(BuildLegacyMobi(html), writable: false);
-        var error = Assert.Throws<InvalidDataException>(() => MobiReader.Import(stream));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => MobiReader.Import(stream));
+        Assert.Equal(OfficeLimitOwners.Mobi, error.Owner);
         Assert.Contains("aggregate token or element limit", error.Message, StringComparison.Ordinal);
     }
 

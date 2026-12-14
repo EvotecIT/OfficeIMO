@@ -13,10 +13,8 @@ public sealed class MarkdownAllSeverityBatch15SecurityTests {
         string html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         });
 
         Assert.DoesNotContain("javascript", html, StringComparison.OrdinalIgnoreCase);
@@ -116,7 +114,7 @@ public sealed class MarkdownAllSeverityBatch15SecurityTests {
         {
             ColorOverrides = new MarkdownHtmlColorOverrides { AccentLight = payload },
 
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document
+            DocumentOutput = { Shell = OfficeHtmlShell.Document }
         });
 
         Assert.DoesNotContain(payload, html, StringComparison.Ordinal);
@@ -142,14 +140,13 @@ public sealed class MarkdownAllSeverityBatch15SecurityTests {
             {
                 CssScopeSelector = ".tenant-" + index,
 
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document
+                DocumentOutput = { Shell = OfficeHtmlShell.Document }
             });
             MarkdownDocument.Create().H1("safe").ToHtml(new MarkdownHtmlExportOptions
             {
-                Style = (MarkdownHtmlStyle)(10_000 + index),
                 Theme = new MarkdownVisualTheme { HtmlStyle = (MarkdownHtmlStyle)(20_000 + index) },
 
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document
+                DocumentOutput = { Shell = OfficeHtmlShell.Document }
             });
         }
 

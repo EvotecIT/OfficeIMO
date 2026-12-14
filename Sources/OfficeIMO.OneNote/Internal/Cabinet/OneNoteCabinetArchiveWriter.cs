@@ -9,18 +9,18 @@ internal static class OneNoteCabinetArchiveWriter {
 
     internal static byte[] Write(IReadOnlyList<OneNoteCabinetEntry> entries, long maxOutputBytes, OneNotePackageCompression compression = OneNotePackageCompression.None) {
         ArgumentNullException.ThrowIfNull(entries);
-        if (entries.Count == 0 || entries.Count > ushort.MaxValue) throw new OneNoteFormatException("ONENOTE_CAB_ENTRY_COUNT", "A OneNote package must contain between 1 and 65535 entries.");
+        if (entries.Count == 0 || entries.Count > ushort.MaxValue) throw new ArgumentException("A OneNote package must contain between 1 and 65535 entries.", nameof(entries));
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         using (var folderData = new MemoryStream())
         using (var fileTable = new MemoryStream()) {
             foreach (OneNoteCabinetEntry entry in entries) {
                 string name = OneNotePackageReader.NormalizeEntryName(entry.Name);
-                if (!names.Add(name)) throw new OneNoteFormatException("ONENOTE_PACKAGE_DUPLICATE_ENTRY", "The .onepkg archive contains duplicate entry paths.");
+                if (!names.Add(name)) throw new ArgumentException("The .onepkg archive contains duplicate entry paths.", nameof(entries));
                 if (entry.Data.LongLength > uint.MaxValue || folderData.Length > uint.MaxValue - entry.Data.LongLength) {
                     throw new IOException("The uncompressed OneNote package exceeds the Cabinet folder limit.");
                 }
                 if (Encoding.UTF8.GetByteCount(name) > 256) {
-                    throw new OneNoteFormatException("ONENOTE_CAB_ENTRY_NAME", "A CAB member name exceeds 256 encoded UTF-8 bytes.");
+                    throw new ArgumentException("A CAB member name exceeds 256 encoded UTF-8 bytes.", nameof(entries));
                 }
                 byte[] encodedName = Encoding.UTF8.GetBytes(name.Replace('/', '\\'));
                 WriteUInt32(fileTable, (uint)entry.Data.Length);
@@ -45,7 +45,7 @@ internal static class OneNoteCabinetArchiveWriter {
                 int count = Math.Min(BlockSize, data.Length - offset);
                 ArraySegment<byte> block = msZip ? new ArraySegment<byte>(CompressMsZipBlock(data, offset, count)) : new ArraySegment<byte>(data, offset, count);
                 blockBytes = checked(blockBytes + block.Count);
-                if (blockBytes > maxOutputBytes) throw new IOException("OneNote package output exceeds MaxOutputBytes.");
+                if (blockBytes > maxOutputBytes) throw new OfficeIMO.OfficeLimitExceededException(OfficeIMO.OfficeLimitOwners.Output, "MaxOutputBytes", maxOutputBytes, blockBytes, "OneNote package output exceeds MaxOutputBytes.");
                 blocks.Add(block);
             }
             const uint fileTableOffset = 44;
@@ -110,7 +110,7 @@ internal static class OneNoteCabinetArchiveWriter {
     /// <summary>Validates the CAB size fields against both the caller limit and managed buffer capacity.</summary>
     internal static int GetOutputCapacity(long cabinetSize, long maxOutputBytes) {
         if (cabinetSize > uint.MaxValue || cabinetSize > maxOutputBytes) {
-            throw new IOException("OneNote package output exceeds MaxOutputBytes.");
+            throw new OfficeIMO.OfficeLimitExceededException(OfficeIMO.OfficeLimitOwners.Output, "MaxOutputBytes", maxOutputBytes, cabinetSize, "OneNote package output exceeds MaxOutputBytes.");
         }
         if (cabinetSize > int.MaxValue) {
             throw new IOException("OneNote package output exceeds the supported in-memory size.");

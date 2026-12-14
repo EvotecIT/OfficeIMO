@@ -57,7 +57,7 @@ namespace OfficeIMO.Tests {
             cell.Borders.TopStyle = style;
             cell.Borders.TopSize = OfficeLength.Points(linePoints);
 
-            using var roundTrip = HtmlConversionDocument.Parse(document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = false })).ToWord(new HtmlWordExportOptions());
+            using var roundTrip = HtmlConversionDocument.Parse(document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } })).ToWord(new HtmlWordExportOptions());
 
             var roundTripParagraph = roundTrip.Paragraphs.Single(_ => _.Text == "Bordered");
             Assert.Equal(style, roundTripParagraph.Borders.LeftStyle);

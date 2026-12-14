@@ -205,10 +205,8 @@ _Chart caption_
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null,
-
-            Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         });
 
         Assert.Contains("<pre id=\"chart\" class=\"wide\" data-panel=\"main\" pinned=\"true\"><code class=\"language-ix-chart\">", html, StringComparison.Ordinal);
@@ -266,8 +264,7 @@ hello
         var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options);
         var html = document.ToHtml(new MarkdownHtmlExportOptions
         {
-            Kind = MarkdownHtmlKind.Fragment,
-            Title = "custom-title"
+            DocumentOutput = { Title = "custom-title" }
         });
 
         Assert.Contains("data-title=\"custom-title\"", html, StringComparison.Ordinal);
@@ -282,7 +279,6 @@ hello
         doc.Add(block);
         var html = doc.ToHtml(new MarkdownHtmlExportOptions
         {
-            Kind = MarkdownHtmlKind.Fragment,
             SemanticFencedBlockHtmlRenderer = static (semanticBlock, _) =>
                 $"<div class=\"semantic-block\" data-kind=\"{semanticBlock.SemanticKind}\" data-language=\"{semanticBlock.Language}\"></div>"
         });
@@ -301,7 +297,6 @@ hello
         doc.Add(block);
         var html = doc.ToHtml(new MarkdownHtmlExportOptions
         {
-            Kind = MarkdownHtmlKind.Fragment,
             CodeBlockHtmlRenderer = static (codeBlock, _) =>
                 $"<aside class=\"code-fallback {string.Join(" ", codeBlock.Attributes.Classes)}\" id=\"{codeBlock.Attributes.ElementId}\" data-pinned=\"{codeBlock.Attributes.GetAttribute("pinned")}\" data-language=\"{codeBlock.Language}\">{System.Net.WebUtility.HtmlEncode(codeBlock.Content)}</aside>"
         });
@@ -332,7 +327,7 @@ hello
             $"<pre><code class=\"language-{System.Net.WebUtility.HtmlEncode(Language)}\">{System.Net.WebUtility.HtmlEncode(Content)}</code></pre>";
 
         string IContextualHtmlMarkdownBlock.RenderHtml(MarkdownBodyRenderContext context) =>
-            $"<div data-custom-block=\"true\" data-title=\"{System.Net.WebUtility.HtmlEncode(context.Options.Title)}\" data-block-count=\"{context.Blocks.Count}\">{System.Net.WebUtility.HtmlEncode(Content)}</div>";
+            $"<div data-custom-block=\"true\" data-title=\"{System.Net.WebUtility.HtmlEncode(context.Options.DocumentOutput.Title)}\" data-block-count=\"{context.Blocks.Count}\">{System.Net.WebUtility.HtmlEncode(Content)}</div>";
 
         MarkdownSyntaxNode ISyntaxMarkdownBlockWithContext.BuildSyntaxNode(MarkdownBlockSyntaxBuilderContext context, MarkdownSourceSpan? span) {
             var contentInlines = new InlineSequence().Text(Content);

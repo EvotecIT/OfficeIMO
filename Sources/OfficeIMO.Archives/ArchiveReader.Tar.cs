@@ -80,7 +80,7 @@ public sealed partial class ArchiveReader {
         using var input = OpenTarPayload(entry, token);
         Copy(input, destination, token);
         RecordSeekableRead(input);
-        if (input.Position != entry.Length) throw new ArchiveCorruptionException("Archive member ended before its declared size.");
+        if (input.Position != entry.Length) throw ArchiveCorruption.Create("Archive member ended before its declared size.");
     }
 
     private void RecordSeekableRead(Stream payload) {

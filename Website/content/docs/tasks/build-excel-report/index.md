@@ -39,8 +39,8 @@ search_terms:
 | Create the workbook | [`New-OfficeExcel`](/api/powershell/new-officeexcel/) | [`ExcelDocument.Create`](/api/excel/officeimo-excel-exceldocument/#method-create-officeimo-excel-excelcreateoptions) |
 | Add a worksheet | [`Add-OfficeExcelSheet`](/api/powershell/add-officeexcelsheet/) | [`ExcelDocument.AddSheet`](/api/excel/officeimo-excel-exceldocument/#method-addsheet-string) |
 | Write rows as a table | [`Add-OfficeExcelTable`](/api/powershell/add-officeexceltable/) | [`ExcelSheet.AddTable`](/api/excel/officeimo-excel-excelsheet/#method-addtable-data-datatable-officeimo-officetableoptions-int32-int32) |
-| Chart the table | [`Add-OfficeExcelChart`](/api/powershell/add-officeexcelchart/) | [`ExcelSheet.AddChart`](/api/excel/officeimo-excel-excelsheet/#method-addchart-officeimo-excel-excelmoderncharttype-officeimo-excel-excelchartdata-officeimo-officechartoptions) |
-| Save | [`Save-OfficeExcel`](/api/powershell/save-officeexcel/) | [`ExcelDocument.Save`](/api/excel/officeimo-excel-exceldocument/#method-save) |
+| Chart the table | [`Add-OfficeExcelChart`](/api/powershell/add-officeexcelchart/) | [`ExcelSheet.AddChart`](/api/excel/officeimo-excel-excelsheet/#method-addchart-officeimo-excel-excelmoderncharttype-officeimo-drawing-officechartdata-officeimo-officechartoptions) |
+| Save | [`Save-OfficeExcel`](/api/powershell/save-officeexcel/) | [`ExcelDocument.Save`](/api/excel/officeimo-excel-exceldocument/#method-save-officeimo-excel-excelsaveoptions-threading-cancellationtoken) |
 
 ## Example
 
@@ -66,6 +66,7 @@ Source: [PowerShell/PSWriteOffice/Examples/Tasks/Build-ExcelReport.ps1](https://
 ### C#
 
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Excel;
 
@@ -80,8 +81,8 @@ using var book = ExcelDocument.Create("Orders.xlsx", new ExcelCreateOptions { Th
 ExcelSheet sheet = book.AddSheet("Orders");
 
 ExcelTable table = sheet.AddTable(orders, new OfficeTableOptions { Name = "Orders" });
-sheet.AddChart(OfficeChartType.Column, orders, nameof(Order.Customer),
-    new ExcelChartOptions { Title = "Revenue by customer", Row = 2, Column = 7 }, nameof(Order.Total));
+sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(orders, nameof(Order.Customer), nameof(Order.Total)),
+    new ExcelChartOptions { Title = "Revenue by customer", Row = 2, Column = 7 });
 
 book.Save();
 

@@ -31,7 +31,8 @@ internal sealed class VisioPackage : IDisposable {
             var result = new VisioPackage(package);
             // Assembly looks up content types, which parses the catalog, so its size is checked first.
             result.EnsureMetadataLength(OfficeOpcEditablePackage.ContentTypesPartName);
-            package.AssembleInterleavedParts(CancellationToken.None, VisioDocument.MaxPackageXmlPartBytes);
+            result.EnsureMetadataPieceLengths();
+            package.AssembleInterleavedParts(CancellationToken.None);
             result._exactContentTypes = VisioPackageMetadata.ReadContentTypes(package.ContentTypes);
             return result;
         } catch {
@@ -119,15 +120,16 @@ internal sealed class VisioPackage : IDisposable {
     internal static string GetTargetName(OfficeOpcRelationship relationship) => relationship.TargetPartName
         ?? throw new InvalidDataException("The relationship '" + relationship.Id + "' does not target a package part.");
 
-    /// <summary>The title and creator stored in the core-properties part; null for a property the package does not have.</summary>
-    internal (string? Title, string? Creator) ReadCoreProperties(CancellationToken cancellationToken = default) {
+    /// <summary>The title and creator stored in the core-properties part, null for one the package does not have, and its other properties.</summary>
+    internal (string? Title, string? Creator, IReadOnlyList<XElement> Others) ReadCoreProperties(CancellationToken cancellationToken = default) {
         OfficeOpcRelationship[] relationships = GetRelationships(null, OfficeOpcRelationshipTypes.CoreProperties).ToArray();
-        if (relationships.Length == 0) return (null, null);
+        if (relationships.Length == 0) return (null, null, Array.Empty<XElement>());
         if (relationships.Length > 1) throw new InvalidDataException("A Visio package may have only one core-properties part.");
         XElement? root = VisioDocument.LoadPackageXml(GetTargetPart(relationships[0]), "Visio core properties", cancellationToken,
             preserveWhitespace: true).Root;
         if (root?.Name != CoreNamespace + "coreProperties") throw new InvalidDataException("The Visio core-properties part has an unexpected root element.");
-        return (Read("title"), Read("creator"));
+        return (Read("title"), Read("creator"), root.Elements()
+            .Where(element => element.Name != DublinCoreNamespace + "title" && element.Name != DublinCoreNamespace + "creator").ToArray());
 
         string? Read(string name) {
             XElement[] elements = root.Elements(DublinCoreNamespace + name).ToArray();
@@ -137,8 +139,8 @@ internal sealed class VisioPackage : IDisposable {
         }
     }
 
-    /// <summary>Writes the title and creator to the core-properties part, adding the part when the package has none.</summary>
-    internal void WriteCoreProperties(string? title, string? creator) {
+    /// <summary>Writes the title, the creator and the other properties to the core-properties part, adding the part when the package has none.</summary>
+    internal void WriteCoreProperties(string? title, string? creator, IReadOnlyList<XElement> others) {
         if (!PartExists(CorePropertiesPartName)) {
             CreatePart(CorePropertiesPartName, OfficeOpcContentTypes.CoreProperties);
             CreateRelationship(null, OfficeOpcRelationshipTypes.CoreProperties, CorePropertiesPartName);
@@ -154,6 +156,7 @@ internal sealed class VisioPackage : IDisposable {
         writer.WriteAttributeString("xmlns", "xsi", null, "http://www.w3.org/2001/XMLSchema-instance");
         if (title != null) writer.WriteElementString("title", DublinCoreNamespace.NamespaceName, title);
         if (creator != null) writer.WriteElementString("creator", DublinCoreNamespace.NamespaceName, creator);
+        foreach (XElement other in others) other.WriteTo(writer);
         writer.WriteEndElement();
         writer.WriteEndDocument();
     }
@@ -170,8 +173,26 @@ internal sealed class VisioPackage : IDisposable {
     // Those stored as interleaved pieces are checked while they are assembled.
     private void EnsureMetadataLength(string name) {
         if (_package.TryGetStoredLength(name, out long length) && length > VisioDocument.MaxPackageXmlPartBytes)
-            throw new InvalidDataException($"The Visio package part '{name}' exceeds {VisioDocument.MaxPackageXmlPartBytes} bytes.");
+            throw MetadataLimit($"The Visio package part '{name}' exceeds {VisioDocument.MaxPackageXmlPartBytes} bytes.", length);
     }
+
+    // The catalog and relationship parts stored as interleaved pieces share the same cap across all their pieces.
+    private void EnsureMetadataPieceLengths() {
+        var lengths = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        foreach (string piece in _package.PartNames.Where(OfficeIMO.Core.Internal.OfficeOpcPieceAssembler.HasPieceSuffix).ToArray()) {
+            string name = OfficeOpcPackage.GetPartIdentity(piece.Substring(0, piece.LastIndexOf('/')));
+            if (!name.Equals(OfficeOpcEditablePackage.ContentTypesPartName, StringComparison.OrdinalIgnoreCase)
+                && OfficeOpcPartNames.GetRelationshipSourceDirectory(name) == null) continue;
+            lengths.TryGetValue(name, out long total);
+            if (!_package.TryGetStoredLength(piece, out long length)) throw new InvalidDataException($"The Visio package part '{name}' has no stored length.");
+            if (length > VisioDocument.MaxPackageXmlPartBytes - total)
+                throw MetadataLimit($"The package part '{name}' exceeds {VisioDocument.MaxPackageXmlPartBytes} bytes.", total + length);
+            lengths[name] = total + length;
+        }
+    }
+
+    private static OfficeLimitExceededException MetadataLimit(string message, long actual) =>
+        new(OfficeLimitOwners.Visio, nameof(VisioDocument.MaxPackageXmlPartBytes), VisioDocument.MaxPackageXmlPartBytes, actual, message);
 
     // A page or master index resolves one relationship per entry, so the list is read and checked once. The index holds
     // only while the relationships part has the content it was read from.

@@ -188,7 +188,7 @@ public sealed class HtmlPdfTests {
     [Fact]
     public async Task Pdf_SaveAsHtmlAsync_ObservesMethodCancellationAndKeepsOptionsReusable() {
         using var cancellation = new System.Threading.CancellationTokenSource();
-        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        var options = new PdfHtmlExportOptions();
         PdfCore.PdfDocument pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(PdfCore.PdfDocument.Create().Paragraph(p => p.AddText("Reusable options")).ToBytes()));
         cancellation.Cancel();
         using var stream = new MemoryStream();
@@ -204,9 +204,9 @@ public sealed class HtmlPdfTests {
         PdfHtmlExportOptions options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
         options.MaxOutputCharacters = 128;
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfCore.PdfDocumentReadResult.Load(CreateLogicalSamplePdf()).ToHtmlResult(options));
-
+        Assert.Equal("MaxOutputCharacters", exception.LimitName);
         Assert.Contains("128-character output limit", exception.Message, StringComparison.Ordinal);
         Assert.Contains("being rendered", exception.Message, StringComparison.Ordinal);
     }
@@ -220,12 +220,12 @@ public sealed class HtmlPdfTests {
             })
             .Paragraph(paragraph => paragraph.AddText(new string('&', 100_000)))
             .ToBytes();
-        PdfHtmlExportOptions options = PdfHtmlExportOptions.CreateSemanticProfile();
+        PdfHtmlExportOptions options = new PdfHtmlExportOptions();
         options.MaxOutputCharacters = 250_000;
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfCore.PdfDocumentReadResult.Load(pdf).ToHtmlResult(options));
-
+        Assert.Equal("MaxOutputCharacters", exception.LimitName);
         Assert.Contains("character output limit", exception.Message, StringComparison.Ordinal);
         Assert.Contains("being rendered", exception.Message, StringComparison.Ordinal);
     }
@@ -233,7 +233,7 @@ public sealed class HtmlPdfTests {
     [Fact]
     public void Pdf_ToHtmlResult_OmitsRegisteredImagesThatExceedTheEscapedSourceBudget() {
         PdfCore.PdfDocumentReadResult document = PdfCore.PdfDocumentReadResult.Load(CreateImageSamplePdf());
-        var options = new PdfHtmlExportOptions { DocumentOutput = { IncludeDefaultStyles = false, NewLine = "\n" } };
+        var options = new PdfHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None, NewLine = "\n" } };
         const string prefix = "https://assets.example/image?";
         options.RegisterImageAsset = (_, _) => prefix + "width=1&height=1";
         string encoded = document.ToHtmlResult(options).Value;
@@ -253,7 +253,7 @@ public sealed class HtmlPdfTests {
 
     [Fact]
     public void Pdf_ToHtmlResult_DoesNotTranslateInvalidProfileAsAnOutputLimitFailure() {
-        PdfHtmlExportOptions options = PdfHtmlExportOptions.CreateSemanticProfile();
+        PdfHtmlExportOptions options = new PdfHtmlExportOptions();
         options.Profile = (PdfHtmlProfile)int.MaxValue;
         options.MaxOutputCharacters = 128;
 
@@ -267,16 +267,17 @@ public sealed class HtmlPdfTests {
     [Fact]
     public void Pdf_ToHtmlResult_EnforcesTheLimitAfterRequestedNewlineNormalization() {
         PdfCore.PdfDocumentReadResult document = PdfCore.PdfDocumentReadResult.Load(CreateLogicalSamplePdf());
-        PdfHtmlExportOptions unbounded = PdfHtmlExportOptions.CreateSemanticProfile();
+        PdfHtmlExportOptions unbounded = new PdfHtmlExportOptions();
         unbounded.DocumentOutput.NewLine = "\r\n";
         string expected = document.ToHtmlResult(unbounded).Value;
-        PdfHtmlExportOptions bounded = PdfHtmlExportOptions.CreateSemanticProfile();
+        PdfHtmlExportOptions bounded = new PdfHtmlExportOptions();
         bounded.DocumentOutput.NewLine = "\r\n";
         bounded.MaxOutputCharacters = expected.Length - 1;
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToHtmlResult(bounded));
 
+        Assert.Equal("MaxOutputCharacters", exception.LimitName);
         Assert.Contains("output limit", exception.Message, StringComparison.Ordinal);
         Assert.Contains("being rendered", exception.Message, StringComparison.Ordinal);
     }
@@ -284,10 +285,10 @@ public sealed class HtmlPdfTests {
     [Fact]
     public void Pdf_ToHtmlResult_AllowsOutputExactlyAtThePostNormalizationLimit() {
         PdfCore.PdfDocumentReadResult document = PdfCore.PdfDocumentReadResult.Load(CreateLogicalSamplePdf());
-        PdfHtmlExportOptions unbounded = PdfHtmlExportOptions.CreateSemanticProfile();
+        PdfHtmlExportOptions unbounded = new PdfHtmlExportOptions();
         unbounded.DocumentOutput.NewLine = "\n";
         string expected = document.ToHtmlResult(unbounded).Value;
-        PdfHtmlExportOptions bounded = PdfHtmlExportOptions.CreateSemanticProfile();
+        PdfHtmlExportOptions bounded = new PdfHtmlExportOptions();
         bounded.DocumentOutput.NewLine = "\n";
         bounded.MaxOutputCharacters = expected.Length;
 
@@ -335,7 +336,7 @@ public sealed class HtmlPdfTests {
 
     [Fact]
     public void PdfToHtml_ResultAndBodyClassAreImmutableComposedContracts() {
-        PdfHtmlExportOptions options = PdfHtmlExportOptions.CreateSemanticProfile();
+        PdfHtmlExportOptions options = new PdfHtmlExportOptions();
         options.DocumentOutput.BodyClass = "customer-shell officeimo-html customer-shell";
 
         PdfHtmlConversionResult result = PdfCore.PdfDocumentReadResult.Load(CreateLogicalSamplePdf()).ToHtmlResult(options);
@@ -1372,18 +1373,18 @@ public sealed class HtmlPdfTests {
 
     [Fact]
     public void PdfHtml_NamedProfiles_ApplyCoherentReviewDefaults() {
-        PdfHtmlExportOptions semantic = PdfHtmlExportOptions.CreateSemanticProfile(OfficeVisualThemeKind.TechnicalDocument);
+        PdfHtmlExportOptions semantic = new PdfHtmlExportOptions { Style = OfficeVisualThemeKind.TechnicalDocument };
         PdfHtmlExportOptions positioned = PdfHtmlExportOptions.CreatePositionedReviewProfile(OfficeVisualThemeKind.Report);
 
         Assert.Equal(PdfHtmlProfile.Semantic, semantic.Profile);
-        Assert.Equal(OfficeVisualThemeKind.TechnicalDocument, semantic.DocumentOutput.Theme);
-        Assert.True(semantic.DocumentOutput.IncludeDefaultStyles);
+        Assert.Equal(OfficeVisualThemeKind.TechnicalDocument, semantic.Style);
+        Assert.Equal(OfficeHtmlStyleDelivery.Inline, semantic.DocumentOutput.DefaultStyles);
         Assert.False(semantic.IncludeLinkAnnotations);
         Assert.False(semantic.IncludeFormWidgets);
 
         Assert.Equal(PdfHtmlProfile.PositionedReview, positioned.Profile);
-        Assert.Equal(OfficeVisualThemeKind.Report, positioned.DocumentOutput.Theme);
-        Assert.True(positioned.DocumentOutput.IncludeDefaultStyles);
+        Assert.Equal(OfficeVisualThemeKind.Report, positioned.Style);
+        Assert.Equal(OfficeHtmlStyleDelivery.Inline, positioned.DocumentOutput.DefaultStyles);
         Assert.True(positioned.IncludeLinkAnnotations);
         Assert.True(positioned.IncludeFormWidgets);
     }
@@ -1394,7 +1395,7 @@ public sealed class HtmlPdfTests {
         var layoutOptions = new PdfCore.PdfTextLayoutOptions {
             ForceSingleColumn = true
         };
-        PdfHtmlExportOptions options = PdfHtmlExportOptions.CreateSemanticProfile(OfficeVisualThemeKind.TechnicalDocument);
+        PdfHtmlExportOptions options = new PdfHtmlExportOptions { Style = OfficeVisualThemeKind.TechnicalDocument };
 
         string html = PdfCore.PdfDocumentReadResult.Load(pdf, layoutOptions).ToHtml(options);
 
@@ -1563,8 +1564,8 @@ public sealed class HtmlPdfTests {
         Assert.Equal(result.Report.Warnings.Count, result.Summary.WarningCount);
         Assert.True(result.Summary.EmitsDocumentShell);
         Assert.True(result.Summary.UsesSharedDocumentStyles);
-        Assert.Equal(OfficeVisualThemeKind.Report, result.Summary.Theme);
-        Assert.Equal(PdfHtmlImageExportMode.EmbeddedDataUri, result.Summary.ImageExportMode);
+        Assert.Equal(OfficeVisualThemeKind.Report, result.Summary.Style);
+        Assert.Equal(OfficeImageExportMode.Auto, result.Summary.ImageExportMode);
         Assert.Contains("positioned", result.Summary.FidelityContract, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("not a full PDF renderer", result.Summary.UnsupportedScope, StringComparison.Ordinal);
     }
@@ -1738,7 +1739,7 @@ public sealed class HtmlPdfTests {
         byte[] pdf = CreateLogicalSamplePdf();
         var options = new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.PositionedReview,
-            DocumentOutput = { EmitDocumentShell = false }
+            DocumentOutput = { Shell = OfficeHtmlShell.Fragment }
         };
 
         string html = PdfCore.PdfDocumentReadResult.Load(pdf).ToHtml(options);
@@ -1751,10 +1752,10 @@ public sealed class HtmlPdfTests {
     }
 
     [Fact]
-    public void Pdf_ToHtml_RejectsInvalidNamedThemeWhenSharedStylesAreEnabled() {
+    public void Pdf_ToHtml_RejectsInvalidStyle() {
         byte[] pdf = CreateLogicalSamplePdf();
         var options = new PdfHtmlExportOptions {
-            DocumentOutput = { Theme = (OfficeVisualThemeKind)999, IncludeDefaultStyles = true }
+            Style = (OfficeVisualThemeKind)999
         };
 
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfCore.PdfDocumentReadResult.Load(pdf).ToHtml(options));
@@ -1764,7 +1765,7 @@ public sealed class HtmlPdfTests {
     public void Pdf_ToHtml_PositionedReviewWithoutDefaultStyles_RetainsOnlyStructuralCss() {
         byte[] pdf = CreateLogicalSamplePdf();
         PdfHtmlExportOptions options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
-        options.DocumentOutput.IncludeDefaultStyles = false;
+        options.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.None;
 
         PdfHtmlConversionResult result = PdfCore.PdfDocumentReadResult.Load(pdf).ToHtmlResult(options);
 
@@ -1804,7 +1805,7 @@ public sealed class HtmlPdfTests {
         byte[] pdf = CreateImageSamplePdf();
         var options = new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.PositionedReview,
-            ImageExportMode = PdfHtmlImageExportMode.PlaceholderOnly
+            ImageExportMode = OfficeImageExportMode.Placeholder
         };
 
         string html = PdfCore.PdfDocumentReadResult.Load(pdf).ToHtml(options);
@@ -1993,7 +1994,7 @@ public sealed class HtmlPdfTests {
             paragraph.AddLink("Details", uri).Bold();
             paragraph.AddText(" and Details after.");
         }).ToBytes();
-        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        var options = new PdfHtmlExportOptions();
         options.IncludeLinkAnnotations = true;
         options.IncludeInlineEmphasis = includeEmphasis;
 
@@ -2016,7 +2017,7 @@ public sealed class HtmlPdfTests {
             paragraph.AddLink("here", uri, contents: description);
             paragraph.AddText(" today.");
         }).ToBytes();
-        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        var options = new PdfHtmlExportOptions();
         options.IncludeLinkAnnotations = true;
 
         string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
@@ -2034,7 +2035,7 @@ public sealed class HtmlPdfTests {
         // The annotation rectangle covers the line; its two quads cover Open and Close.
         const string quads = "20 98 49.352 98 49.352 110 20 110 116 98 146 98 146 110 116 110";
         byte[] bytes = CreateTextWithLinkPdf(content, "20 98 146 110", uri, quads);
-        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        var options = new PdfHtmlExportOptions();
         options.IncludeLinkAnnotations = true;
 
         string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
@@ -2048,7 +2049,7 @@ public sealed class HtmlPdfTests {
     [Fact]
     public void Pdf_ToSemanticHtml_KeepsStandaloneLinkWhenNoTextIsCovered() {
         const string uri = "https://example.com/unplaced";
-        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        var options = new PdfHtmlExportOptions();
         options.IncludeLinkAnnotations = true;
 
         string html = PdfCore.PdfDocumentReadResult.Load(CreateLinkAnnotationPdf(uri)).ToHtml(options);
@@ -2073,7 +2074,7 @@ public sealed class HtmlPdfTests {
                 paragraph.AddText("AI");
             });
         }
-        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        var options = new PdfHtmlExportOptions();
         options.IncludeLinkAnnotations = true;
 
         string html = PdfCore.PdfDocumentReadResult.Load(source.ToBytes()).ToHtml(options);
@@ -2089,7 +2090,7 @@ public sealed class HtmlPdfTests {
         const string uri = "https://example.com/wide-glyph";
         // At six points Helvetica's W advances 5.664 points and i advances 1.332 points.
         byte[] bytes = CreateTextWithLinkPdf("BT /F1 6 Tf 20 100 Td (Wi) Tj ET", "20 98 25.664 106", uri);
-        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        var options = new PdfHtmlExportOptions();
         options.IncludeLinkAnnotations = true;
 
         string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
@@ -2106,7 +2107,7 @@ public sealed class HtmlPdfTests {
         // The two characters in ActualText replace one painted glyph, which has no interior boundary.
         const string content = "BT /F1 20 Tf 20 100 Td /Span << /ActualText <FEFF00570069> >> BDC (W) Tj EMC ET";
         byte[] bytes = CreateTextWithLinkPdf(content, "20 98 30 117", uri);
-        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        var options = new PdfHtmlExportOptions();
         options.IncludeLinkAnnotations = true;
 
         string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
@@ -2124,7 +2125,7 @@ public sealed class HtmlPdfTests {
         string rectangle, string? quadPoints, string linkedText) {
         const string uri = "https://example.com/rectangle";
         byte[] bytes = CreateTextWithLinkPdf("BT /F1 6 Tf 20 100 Td (Wi) Tj ET", rectangle, uri, quadPoints);
-        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        var options = new PdfHtmlExportOptions();
         options.IncludeLinkAnnotations = true;
 
         string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
@@ -2140,7 +2141,7 @@ public sealed class HtmlPdfTests {
     public void Pdf_ToSemanticHtml_KeepsLinkSeparateWithoutReliableInlineGeometry(string rectangle, string? quadPoints) {
         const string uri = "https://example.com/separate";
         byte[] bytes = CreateTextWithLinkPdf("BT /F1 6 Tf 20 100 Td (Wi) Tj ET", rectangle, uri, quadPoints);
-        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        var options = new PdfHtmlExportOptions();
         options.IncludeLinkAnnotations = true;
 
         string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
@@ -2154,7 +2155,7 @@ public sealed class HtmlPdfTests {
         const string uri = "https://example.com/symbol";
         const string content = "BT /F1 20 Tf 20 100 Td /Span << /ActualText <FEFFD83DDE00> >> BDC (W) Tj EMC ( end) Tj ET";
         byte[] bytes = CreateTextWithLinkPdf(content, "20 98 30 117", uri);
-        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        var options = new PdfHtmlExportOptions();
         options.IncludeLinkAnnotations = true;
 
         string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
@@ -2173,7 +2174,7 @@ public sealed class HtmlPdfTests {
         string content = FormattableString.Invariant(
             $"BT /F1 20 Tf {wordSpacing} Tw 20 100 Td /Span << /ActualText <FEFF0047> >> BDC (Gx) Tj EMC ( end) Tj ET");
         byte[] bytes = CreateTextWithLinkPdf(content, "20 98 45 117", uri);
-        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        var options = new PdfHtmlExportOptions();
         options.IncludeLinkAnnotations = true;
 
         string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
@@ -2192,7 +2193,7 @@ public sealed class HtmlPdfTests {
         // The annotation covers its painted center regardless of the next glyph's displacement.
         string content = FormattableString.Invariant($"BT /F1 12 Tf {spacing} Tc 20 100 Td (Wi) Tj ET");
         byte[] pdf = CreateTextWithLinkPdf(content, "24 98 30 111", uri);
-        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        var options = new PdfHtmlExportOptions();
         options.IncludeLinkAnnotations = true;
 
         using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(
@@ -2207,7 +2208,7 @@ public sealed class HtmlPdfTests {
         const string uri = "https://example.com/normalized-glyph";
         const string content = "BT /F1 12 Tf 20 Tc 20 100 Td (W  i) Tj ET";
         byte[] pdf = CreateTextWithLinkPdf(content, "98 98 101 111", uri);
-        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        var options = new PdfHtmlExportOptions();
         options.IncludeLinkAnnotations = true;
 
         using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(
@@ -2227,7 +2228,7 @@ public sealed class HtmlPdfTests {
         const string content = "BT /F1 12 Tf 20 100 Td (Wi) Tj ET";
         string quads = "20 98 31.328 98 31.328 111 20 111 " + secondQuad;
         byte[] pdf = CreateTextWithLinkPdf(content, "20 98 80 130", uri, quads);
-        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        var options = new PdfHtmlExportOptions();
         options.IncludeLinkAnnotations = true;
 
         using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(

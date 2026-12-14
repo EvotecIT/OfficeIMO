@@ -18,8 +18,8 @@ public sealed class ExcelOdsChartAuthoringTests {
     public void ExcelChartConvertsToReopenableOdsAndBack(OfficeChartType type, string chartClass, bool? vertical) {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Summary");
-        var data = new ExcelChartData(new[] { "Jan", "Feb" },
-            new[] { new ExcelChartSeries("Sales", new[] { 10d, 20d }) });
+        var data = new OfficeChartData(new[] { "Jan", "Feb" },
+            new[] { new OfficeSeries("Sales", new[] { 10d, 20d }) });
         sheet.AddChart(type, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(300), Title = "Sales" });
 
         OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
@@ -48,7 +48,7 @@ public sealed class ExcelOdsChartAuthoringTests {
         using ExcelDocument roundTrip = back.Value;
         ExcelChart converted = Assert.Single(roundTrip["Summary"].Charts);
         Assert.Equal(type, converted.ChartType);
-        Assert.True(converted.TryGetData(out ExcelChartData actual));
+        Assert.True(converted.TryGetData(out OfficeChartData actual));
         Assert.Equal(new[] { "Jan", "Feb" }, actual.Categories);
         Assert.Equal(new[] { 10d, 20d }, Assert.Single(actual.Series).Values);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
@@ -62,8 +62,8 @@ public sealed class ExcelOdsChartAuthoringTests {
         try {
             using (ExcelDocument source = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = source.AddSheet("Summary");
-                sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "Jan", "Feb" },
-                    new[] { new ExcelChartSeries("Sales", new[] { 10d, 20d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
+                sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Jan", "Feb" },
+                    new[] { new OfficeSeries("Sales", new[] { 10d, 20d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
                 source.Save();
             }
             using (SpreadsheetDocument package = SpreadsheetDocument.Open(path, true)) {
@@ -95,8 +95,8 @@ public sealed class ExcelOdsChartAuthoringTests {
             Guid.NewGuid().ToString("N") + ".xlsx");
         try {
             using (ExcelDocument source = ExcelDocument.Create(path)) {
-                source.AddSheet("Summary").AddChart(OfficeIMO.OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "Jan" },
-                    new[] { new ExcelChartSeries("Sales", new[] { 10d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
+                source.AddSheet("Summary").AddChart(OfficeIMO.OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Jan" },
+                    new[] { new OfficeSeries("Sales", new[] { 10d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
                 source.Save();
             }
             using (SpreadsheetDocument package = SpreadsheetDocument.Open(path, true)) {
@@ -122,8 +122,8 @@ public sealed class ExcelOdsChartAuthoringTests {
             Guid.NewGuid().ToString("N") + ".xlsx");
         try {
             using (ExcelDocument source = ExcelDocument.Create(path)) {
-                source.AddSheet("Summary").AddChart(OfficeIMO.OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "Jan", "Feb" },
-                    new[] { new ExcelChartSeries("Sales", new[] { 10d, 20d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
+                source.AddSheet("Summary").AddChart(OfficeIMO.OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Jan", "Feb" },
+                    new[] { new OfficeSeries("Sales", new[] { 10d, 20d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
                 source.Save();
             }
             using (SpreadsheetDocument package = SpreadsheetDocument.Open(path, true)) {
@@ -155,8 +155,8 @@ public sealed class ExcelOdsChartAuthoringTests {
         try {
             using (ExcelDocument source = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = source.AddSheet("Summary");
-                var data = new ExcelChartData(new[] { "Jan" },
-                    new[] { new ExcelChartSeries("Sales", new[] { 10d }) });
+                var data = new OfficeChartData(new[] { "Jan" },
+                    new[] { new OfficeSeries("Sales", new[] { 10d }) });
                 ExcelChartDataRange range = sheet.WriteChartData(data, orientation: ExcelChartDataOrientation.Horizontal);
                 sheet.AddChart(OfficeChartType.ColumnClustered, range, new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
                 source.Save();
@@ -175,10 +175,9 @@ public sealed class ExcelOdsChartAuthoringTests {
     public void MixedSeriesAndSecondaryAxisRemainExplicitLoss() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Summary");
-        sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "Jan", "Feb" }, new[] {
-            new ExcelChartSeries("Sales", new[] { 10d, 20d }, OfficeChartType.ColumnClustered),
-            new ExcelChartSeries("Trend", new[] { 12d, 22d }, OfficeChartType.Line,
-                OfficeChartAxisGroup.Secondary)
+        sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Jan", "Feb" }, new[] {
+            new OfficeSeries("Sales", new[] { 10d, 20d }).WithRenderKind(OfficeChartType.ColumnClustered),
+            new OfficeSeries("Trend", new[] { 12d, 22d }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
         }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
 
         OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
@@ -191,8 +190,8 @@ public sealed class ExcelOdsChartAuthoringTests {
     public void NonnumericWorksheetValueRemainsExplicitChartLoss() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Summary");
-        ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "Jan", "Feb" },
-            new[] { new ExcelChartSeries("Sales", new[] { 10d, 20d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
+        ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Jan", "Feb" },
+            new[] { new OfficeSeries("Sales", new[] { 10d, 20d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
         ExcelChartDataRange range = chart.DataRange!;
         source[range.SheetName].Cell(range.SeriesStartRow, range.SeriesStartColumn).Value("not numeric");
 
@@ -211,9 +210,9 @@ public sealed class ExcelOdsChartAuthoringTests {
         try {
             using (ExcelDocument source = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = source.AddSheet("Summary");
-                ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "Jan", "Feb" }, new[] {
-                    new ExcelChartSeries("Sales", new[] { 10d, 20d }),
-                    new ExcelChartSeries("Trend", new[] { 12d, 22d })
+                ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Jan", "Feb" }, new[] {
+                    new OfficeSeries("Sales", new[] { 10d, 20d }),
+                    new OfficeSeries("Trend", new[] { 12d, 22d })
                 }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
                 dataSheet = chart.DataRange!.SheetName;
                 source.Save();
@@ -248,8 +247,8 @@ public sealed class ExcelOdsChartAuthoringTests {
         try {
             using (ExcelDocument source = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = source.AddSheet("Summary");
-                ExcelChart sourceChart = sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "Jan", "Feb" },
-                    new[] { new ExcelChartSeries("Sales", new[] { 10d, 20d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
+                ExcelChart sourceChart = sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Jan", "Feb" },
+                    new[] { new OfficeSeries("Sales", new[] { 10d, 20d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
                 dataSheet = sourceChart.DataRange!.SheetName;
                 source.Save();
             }

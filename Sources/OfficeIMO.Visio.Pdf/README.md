@@ -7,6 +7,7 @@ projection, and `OfficeIMO.Pdf` owns PDF composition. Reader packages are not
 part of this conversion boundary.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Pdf;
 
@@ -18,8 +19,8 @@ byte[] bytes = pdf.ToBytes();
 ```
 
 `ToPdf`, `ToPdfAsync`, `SaveAsPdf` and `SaveAsPdfAsync` follow the shared
-conversion contract: saving returns `OfficeConversionReport`, `ToPdf(options,
-out report)` returns the model with its report, and `ToPdfAsync` returns both
+conversion contract: saving returns `OfficeConversionReport`, `ToPdf` returns the
+model and passes its report to `OnReport`, and `ToPdfAsync` returns both
 as `OfficeConversionResult<PdfDocument>`. The async forms run the CPU-bound
 conversion on the thread pool and write the output asynchronously.
 
@@ -42,6 +43,7 @@ Artwork crossing a page edge keeps its original placement; the PDF page bounds
 clip the visible result.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Pdf;
 
@@ -85,7 +87,7 @@ them with `DiagramPages`, or supplying diagram settings in semantic mode,
 throws instead of ignoring settings.
 
 The report carries the page-qualified diagnostics of the
-`VisioDrawingConversionReport` and of PDF composition. `FailOnLoss` on the
+`VisioDrawingConversionReport` and of PDF composition. `LossPolicy` on the
 drawing options rejects reported loss before PDF composition; `LossPolicy =
 OfficeLossPolicy.Fail` on the conversion options rejects it before the destination is written. A strict
 failure throws `OfficeConversionException`, whose `Report` keeps the source

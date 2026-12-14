@@ -69,7 +69,7 @@ public sealed class ProjectNativeContourTests {
         var path = Fixture("mpp", "Flat12");
         using var source = ProjectDocument.Load(path);
         using var xml = ProjectDocument.Load(Fixture("xml", "Flat12"));
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 1 }));
+        Assert.Equal("MaxTimephasedValues", Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 1 })).LimitName);
         using var project = ProjectDocument.Create();
         project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
         project.Calendar = project.Calendars.AddStandardWorkingWeek();
@@ -158,7 +158,7 @@ public sealed class ProjectNativeContourTests {
         var three = native.Assignments.Single(a => a.Task!.Name == "Split 3").TimephasedData;
         Assert.Equal(new DateTime(2026, 10, 9, 10, 0, 0), three[2].Finish);
         Assert.Equal(new DateTime(2026, 10, 12, 10, 0, 0), three[3].Start);
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 11 }));
+        Assert.Equal("MaxTimephasedValues", Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 11 })).LimitName);
     }
 
     [Theory]
@@ -309,7 +309,7 @@ public sealed class ProjectNativeContourTests {
 
     [Fact]
     public void ContoursCountTowardTheSharedTimephasedLimit() {
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(Fixture("mpp"), new ProjectLoadOptions { MaxTimephasedValues = 46 }));
+        Assert.Equal("MaxTimephasedValues", Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(Fixture("mpp"), new ProjectLoadOptions { MaxTimephasedValues = 46 })).LimitName);
         using var project = ProjectDocument.Load(Fixture("mpp"), new ProjectLoadOptions { MaxTimephasedValues = 47 });
         Assert.Equal(47, project.Assignments.Sum(a => a.TimephasedData.Count));
     }

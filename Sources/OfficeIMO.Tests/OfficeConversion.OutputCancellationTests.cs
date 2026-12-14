@@ -30,7 +30,39 @@ public sealed class OfficeConversionOutputCancellationTests {
         Assert.True(destination.CanWrite);
     }
 
+    [Fact]
+    public async Task ConverterFinishesAStreamThatCanSeekOnceItStarted() {
+        string text = string.Concat(Enumerable.Repeat("A line of text for the conversion.\n", 10_000));
+        using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text));
+        using var expected = new MemoryStream();
+        await OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Text, expected, OfficeDocumentFormat.Markdown);
+        using var cancellation = new CancellationTokenSource();
+        using var destination = new SeekableStream(cancellation);
+        destination.SetLength(expected.Length + 1000);
+
+        await OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Text, destination, OfficeDocumentFormat.Markdown,
+            cancellationToken: cancellation.Token);
+
+        Assert.True(cancellation.IsCancellationRequested);
+        Assert.Equal(expected.ToArray(), destination.ToArray());
+    }
+
+    private sealed class SeekableStream(CancellationTokenSource cancellation) : MemoryStream {
+        public override void Write(byte[] buffer, int offset, int count) {
+            base.Write(buffer, offset, count);
+            cancellation.Cancel();
+        }
+
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) {
+            cancellationToken.ThrowIfCancellationRequested();
+            Write(buffer, offset, count);
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed class CancellingStream(CancellationTokenSource cancellation) : MemoryStream {
+        // Saves to a stream that can seek finish once they start.
+        public override bool CanSeek => false;
         internal bool OutputBegan { get; private set; }
         public override void Write(byte[] buffer, int offset, int count) {
             base.Write(buffer, offset, count);

@@ -9,8 +9,8 @@ PDF commands that write files use a separate destination. Asset extraction requi
 ## Extract PDF assets
 
 ```shell
-officeimo pdf extract-assets brochure.pdf --output brochure-assets
-officeimo pdf extract-assets front.pdf back.pdf --output print-assets
+officeimo pdf extract-assets brochure.pdf --output-directory brochure-assets
+officeimo pdf extract-assets front.pdf back.pdf --output-directory print-assets
 ```
 
 The command runs offline and writes images, embedded font programs, ICC profiles, one SVG per page, and `report.html` and `report.json`. The reports include page boxes in millimetres, spot inks, effective DPI for page image placements, and font embedding and subset status. Supported image soft masks are combined with the image as RGBA PNG by default. Pass `--preserve-image-format` to keep the standard image export instead.
@@ -21,7 +21,7 @@ For multiple inputs, each PDF gets a numbered subfolder such as `001` or `002` i
 
 ```shell
 officeimo pdf extract report.pdf --pages last,1-3 --output selected.pdf
-officeimo pdf split report.pdf --pages-per-document 10 --output report-parts
+officeimo pdf split report.pdf --pages-per-document 10 --output-directory report-parts
 officeimo pdf optimize report.pdf --output optimized.pdf
 officeimo pdf sanitize report.pdf --output sanitized.pdf
 officeimo pdf flatten report.pdf --output raster.pdf --acknowledge-raster-output --dpi 150
@@ -82,8 +82,8 @@ OCR adds a text layer to the source pages. Configure the provider with repeated 
 ## Page images
 
 ```shell
-officeimo workflow export-pages report.pdf --output report-pages --pages 1-3,last --image-format png
-officeimo workflow export-pages report.pdf --output thumbnails --image-format webp --max-dimension 400
+officeimo workflow export-pages report.pdf --output-directory report-pages --pages 1-3,last --image-format png
+officeimo workflow export-pages report.pdf --output-directory thumbnails --image-format webp --max-dimension 400
 ```
 
 Image formats are `png`, `jpeg`, `webp`, `tiff` and `svg`, with `--dpi 36..600`. Every image is decoded and checked before the folder is published.
@@ -91,7 +91,7 @@ Image formats are `png`, `jpeg`, `webp`, `tiff` and `svg`, with `--dpi 36..600`.
 `export-pages`, like the other `workflow` commands except `batch`, writes one JSON result to standard output, so a script can read the published files without listing the folder:
 
 ```shell
-officeimo workflow export-pages report.pdf --output report-pages | jq -r '.files[].path'
+officeimo workflow export-pages report.pdf --output-directory report-pages | jq -r '.files[].path'
 ```
 
 The result carries a `schema` such as `officeimo.workflow.export-pages.v1`, the `status`, and the `diagnostics`. Add `--format text` for a short readable summary.

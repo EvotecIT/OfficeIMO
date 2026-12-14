@@ -14,7 +14,7 @@ internal static class AdfPinnedSchema {
         int maximumJsonDepth = options.MaxDepth * 3 + 8;
         string json;
         try { json = AdfJsonSerializer.Serialize(document, false, options); }
-        catch (InvalidDataException exception) { return new AdfValidationResult(new[] { new AdfValidationIssue("ADF_OUTPUT_LIMIT_EXCEEDED", "$", exception.Message, AdfValidationSeverity.Error) }); }
+        catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) { return new AdfValidationResult(new[] { new AdfValidationIssue("ADF_OUTPUT_LIMIT_EXCEEDED", "$", exception.Message, AdfValidationSeverity.Error) }); }
         using JsonDocument value = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = maximumJsonDepth });
         cancellationToken.ThrowIfCancellationRequested();
         var issues = new List<AdfValidationIssue>();

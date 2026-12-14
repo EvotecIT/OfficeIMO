@@ -6,7 +6,7 @@ namespace OfficeIMO.Html;
 /// Provider-neutral front door for inert HTML document and contextual-fragment parsing.
 /// Returned trees are owned by OfficeIMO and do not expose provider nodes.
 /// </summary>
-public sealed class HtmlDocumentEngine {
+internal sealed class HtmlDocumentEngine {
     /// <summary>The default engine shipped by OfficeIMO.Html.</summary>
     public static HtmlDocumentEngine Default { get; } =
         new HtmlDocumentEngine(Providers.AngleSharpHtmlParser.Instance);
@@ -27,8 +27,12 @@ public sealed class HtmlDocumentEngine {
         ArgumentNullException.ThrowIfNull(source);
         HtmlParseOptions resolved = options?.Clone() ?? new HtmlParseOptions();
         resolved.Validate();
-        return ParserProvider.ParseDocument(source, resolved, cancellationToken)
-            ?? throw new InvalidOperationException("The HTML parser provider returned no document.");
+        try {
+            return ParserProvider.ParseDocument(source, resolved, cancellationToken)
+                ?? throw new InvalidOperationException("The HTML parser provider returned no document.");
+        } catch (HtmlLimitExceededException exception) {
+            throw HtmlLimitConversion.ToShared(exception);
+        }
     }
 
     /// <summary>
@@ -45,7 +49,11 @@ public sealed class HtmlDocumentEngine {
         ArgumentNullException.ThrowIfNull(contextElement);
         HtmlParseOptions resolved = options?.Clone() ?? new HtmlParseOptions();
         resolved.Validate();
-        return ParserProvider.ParseFragment(source, contextElement, resolved, cancellationToken)
-            ?? throw new InvalidOperationException("The HTML parser provider returned no fragment.");
+        try {
+            return ParserProvider.ParseFragment(source, contextElement, resolved, cancellationToken)
+                ?? throw new InvalidOperationException("The HTML parser provider returned no fragment.");
+        } catch (HtmlLimitExceededException exception) {
+            throw HtmlLimitConversion.ToShared(exception);
+        }
     }
 }

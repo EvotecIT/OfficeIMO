@@ -189,7 +189,7 @@ Accept wildcard characters: False
 ```
 
 ### -Level
-Gets or sets the zero-based paragraph indentation level.
+Gets or sets the paragraph list level, 1 to 9; 1 is the top level.
 
 ```yaml
 Type: Int32

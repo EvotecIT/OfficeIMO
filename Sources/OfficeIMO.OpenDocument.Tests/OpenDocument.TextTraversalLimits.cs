@@ -100,8 +100,8 @@ public sealed class OpenDocumentTextTraversalLimitsTests {
             new OdfLoadOptions { MaxXmlDepth = listLevels * 2 + 20 });
         var reopened = read.Pages[0].Shapes[0];
 
-        Assert.Equal("MaximumContainerDepth", Assert.Throws<OfficeInspectionResourceLimitException>(() => _ = reopened.Paragraphs).LimitName);
-        Assert.Equal("MaximumContainerDepth", Assert.Throws<OfficeInspectionResourceLimitException>(() => _ = reopened.Text).LimitName);
+        Assert.Equal("MaximumContainerDepth", Assert.Throws<OfficeLimitExceededException>(() => _ = reopened.Paragraphs).LimitName);
+        Assert.Equal("MaximumContainerDepth", Assert.Throws<OfficeLimitExceededException>(() => _ = reopened.Text).LimitName);
         var result = read.Pages[0].ToDrawing();
         Assert.Empty(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Contains(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Skipped &&
@@ -120,13 +120,13 @@ public sealed class OpenDocumentTextTraversalLimitsTests {
             new OdfLoadOptions { MaxXmlDepth = spanLevels + 20 });
         var paragraph = Assert.Single(read.Pages[0].Shapes[0].Paragraphs);
 
-        Assert.Equal("MaximumContainerDepth", Assert.Throws<OfficeInspectionResourceLimitException>(() => _ = paragraph.Runs).LimitName);
-        Assert.Equal("MaximumContainerDepth", Assert.Throws<OfficeInspectionResourceLimitException>(() => _ = paragraph.Hyperlinks).LimitName);
-        Assert.Equal("MaximumContainerDepth", Assert.Throws<OfficeInspectionResourceLimitException>(() => _ = paragraph.Fields).LimitName);
-        Assert.Equal("MaximumContainerDepth", Assert.Throws<OfficeInspectionResourceLimitException>(() => _ = paragraph.Text).LimitName);
-        Assert.Equal("MaximumContainerDepth", Assert.Throws<OfficeInspectionResourceLimitException>(() => _ = read.Pages[0].Shapes[0].Text).LimitName);
+        Assert.Equal("MaximumContainerDepth", Assert.Throws<OfficeLimitExceededException>(() => _ = paragraph.Runs).LimitName);
+        Assert.Equal("MaximumContainerDepth", Assert.Throws<OfficeLimitExceededException>(() => _ = paragraph.Hyperlinks).LimitName);
+        Assert.Equal("MaximumContainerDepth", Assert.Throws<OfficeLimitExceededException>(() => _ = paragraph.Fields).LimitName);
+        Assert.Equal("MaximumContainerDepth", Assert.Throws<OfficeLimitExceededException>(() => _ = paragraph.Text).LimitName);
+        Assert.Equal("MaximumContainerDepth", Assert.Throws<OfficeLimitExceededException>(() => _ = read.Pages[0].Shapes[0].Text).LimitName);
         string before = read.GetXml("content.xml").ToString();
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => paragraph.TransformTextCase(OfficeTextCase.Uppercase));
+        Assert.Throws<OfficeLimitExceededException>(() => paragraph.TransformTextCase(OfficeTextCase.Uppercase));
         Assert.Equal(before, read.GetXml("content.xml").ToString());
         var result = read.Pages[0].ToDrawing();
         Assert.Empty(result.Value.Elements.OfType<OfficeDrawingRichText>());
@@ -145,14 +145,14 @@ public sealed class OpenDocumentTextTraversalLimitsTests {
         XName name = OdfNamespaces.Text + (inline ? "span" : "p");
         for (int index = 0; index <= 100_000; index++) root.Add(new XElement(name));
 
-        OfficeInspectionResourceLimitException exception = inline
-            ? Assert.Throws<OfficeInspectionResourceLimitException>(() => _ = paragraph!.Runs)
-            : Assert.Throws<OfficeInspectionResourceLimitException>(() => _ = shape.Paragraphs);
+        OfficeLimitExceededException exception = inline
+            ? Assert.Throws<OfficeLimitExceededException>(() => _ = paragraph!.Runs)
+            : Assert.Throws<OfficeLimitExceededException>(() => _ = shape.Paragraphs);
         Assert.Equal("MaximumVisitedElements", exception.LimitName);
         if (paragraph != null) {
-            Assert.Equal("MaximumVisitedElements", Assert.Throws<OfficeInspectionResourceLimitException>(() => _ = paragraph.Text).LimitName);
+            Assert.Equal("MaximumVisitedElements", Assert.Throws<OfficeLimitExceededException>(() => _ = paragraph.Text).LimitName);
             string before = paragraph.ToXml().ToString();
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => paragraph.TransformTextCase(OfficeTextCase.Uppercase));
+            Assert.Throws<OfficeLimitExceededException>(() => paragraph.TransformTextCase(OfficeTextCase.Uppercase));
             Assert.Equal(before, paragraph.ToXml().ToString());
         }
     }

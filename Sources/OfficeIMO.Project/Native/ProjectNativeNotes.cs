@@ -59,7 +59,7 @@ internal sealed class ProjectNativeNotes {
             using var document = native == null ? RtfDocument.Create() : native.ReadDocument(token);
             if (!EditParagraphs(document, text.Split('\n'), token)) return false;
             return Encode(document, text, token, out bytes, out saved);
-        } catch (Exception ex) when (ex is InvalidDataException or RtfReadLimitException or NotSupportedException) {
+        } catch (Exception ex) when (ex is InvalidDataException or OfficeLimitExceededException { Owner: OfficeLimitOwners.RtfRead } or NotSupportedException) {
             return false;
         }
     }
@@ -91,7 +91,7 @@ internal sealed class ProjectNativeNotes {
         out byte[]? bytes, out ProjectNativeNotes? saved) {
         bytes = null;
         saved = null;
-        byte[] encoded = document.ToBytes(new RtfSaveOptions { MaximumCharacters = MaxNoteBytes }, null, token);
+        byte[] encoded = document.ToBytes(new RtfSaveOptions { MaxCharacters = MaxNoteBytes }, token);
         if (encoded.Length >= MaxNoteBytes) return false;
         Array.Resize(ref encoded, encoded.Length + 1);
         var source = new ProjectNativeValue(encoded, 0, encoded.Length);
@@ -138,7 +138,7 @@ internal sealed class ProjectNativeNotes {
             token.ThrowIfCancellationRequested();
             var added = document.InsertParagraph(i).AddText(lines[i]);
             added.FontId = 0;
-            added.FontSize = 10;
+            added.FontSize = OfficeLength.Points(10);
         }
         return true;
     }
@@ -178,8 +178,8 @@ internal sealed class ProjectNativeNotes {
         b.HighlightColorIndex == a.HighlightColorIndex && b.CharacterBackgroundColorIndex == a.CharacterBackgroundColorIndex &&
         b.CharacterShadingForegroundColorIndex == a.CharacterShadingForegroundColorIndex &&
         b.CharacterShadingPatternPercent == a.CharacterShadingPatternPercent && b.CharacterShadingPattern == a.CharacterShadingPattern &&
-        b.CharacterSpacingTwips == a.CharacterSpacingTwips && b.CharacterScalePercent == a.CharacterScalePercent &&
-        b.KerningHalfPoints == a.KerningHalfPoints && b.CharacterOffsetHalfPoints == a.CharacterOffsetHalfPoints &&
+        b.CharacterSpacing == a.CharacterSpacing && b.CharacterScalePercent == a.CharacterScalePercent &&
+        b.Kerning == a.Kerning && b.CharacterOffset == a.CharacterOffset &&
         b.Direction == a.Direction && b.LanguageId == a.LanguageId &&
         b.CharacterBorder.Style == a.CharacterBorder.Style && b.CharacterBorder.Width == a.CharacterBorder.Width &&
         b.CharacterBorder.ColorIndex == a.CharacterBorder.ColorIndex;
@@ -201,7 +201,7 @@ internal sealed class ProjectNativeNotes {
             bool rich = HasRichFeatures(result);
             owner.Notes = text;
             owner.Note.Native = new ProjectNativeNotes(source, text, rich);
-        } catch (Exception exception) when (exception is InvalidDataException or RtfReadLimitException or NotSupportedException) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException { Owner: OfficeLimitOwners.RtfRead } or NotSupportedException) {
             owner.Note.Unreadable = true;
             document.AddReadDiagnostic(ProjectDiagnostics.Create(UnreadableCode, OfficeDiagnosticSeverity.Warning,
                 "The note is retained in the native source because its RTF could not be decoded.", Location(owner)));
@@ -225,9 +225,9 @@ internal sealed class ProjectNativeNotes {
         bool hasStyles = document.Styles.Count != 0;
         RtfParagraph effective = hasStyles ? document.ResolveParagraphFormatting(paragraph) : paragraph;
         if (effective.Alignment != RtfTextAlignment.Left || effective.ListId is > 0 || effective.ListText != null
-            || effective.TabStops.Count > 0 || effective.LeftIndentTwips.GetValueOrDefault() != 0
-            || effective.RightIndentTwips.GetValueOrDefault() != 0 || effective.FirstLineIndentTwips.GetValueOrDefault() != 0
-            || effective.SpaceBeforeTwips.GetValueOrDefault() != 0 || effective.SpaceAfterTwips.GetValueOrDefault() != 0
+            || effective.TabStops.Count > 0 || effective.LeftIndent.GetValueOrDefault() != OfficeLength.Zero
+            || effective.RightIndent.GetValueOrDefault() != OfficeLength.Zero || effective.FirstLineIndent.GetValueOrDefault() != OfficeLength.Zero
+            || effective.SpaceBefore.GetValueOrDefault() != OfficeLength.Zero || effective.SpaceAfter.GetValueOrDefault() != OfficeLength.Zero
             || effective.BackgroundColorIndex is > 0 || effective.StyleId is > 0) return true;
 
         int? defaultFont = document.Settings.DefaultFontId ?? document.Fonts.FirstOrDefault()?.Id;
@@ -237,11 +237,11 @@ internal sealed class ProjectNativeNotes {
             if (format.Bold || format.Italic || format.Underline || format.Strikethrough || format.DoubleStrikethrough
                 || format.Hidden || format.Outline || format.Shadow || format.Emboss || format.Imprint
                 || format.VerticalPosition != RtfVerticalPosition.Baseline || format.CapsStyle != RtfCapsStyle.None
-                || format.FontSize is > 0 and not 12 || (format.FontId.HasValue && format.FontId != defaultFont)
+                || format.FontSize is { } fontSize && fontSize > OfficeLength.Zero && fontSize != OfficeLength.Points(12) || (format.FontId.HasValue && format.FontId != defaultFont)
                 || format.ForegroundColorIndex is > 0 || format.HighlightColorIndex is > 0
-                || format.CharacterScalePercent is not (null or 100) || format.CharacterOffsetHalfPoints.GetValueOrDefault() != 0
-                || format.KerningHalfPoints.GetValueOrDefault() != 0 || format.CharacterBorder.Style != RtfParagraphBorderStyle.None
-                || format.CharacterSpacingTwips.GetValueOrDefault() != 0 || format.CharacterBackgroundColorIndex is > 0 || format.StyleId is > 0 || format.Hyperlink != null) return true;
+                || format.CharacterScalePercent is not (null or 100) || format.CharacterOffset.GetValueOrDefault() != OfficeLength.Zero
+                || format.Kerning.GetValueOrDefault() != OfficeLength.Zero || format.CharacterBorder.Style != RtfParagraphBorderStyle.None
+                || format.CharacterSpacing.GetValueOrDefault() != OfficeLength.Zero || format.CharacterBackgroundColorIndex is > 0 || format.StyleId is > 0 || format.Hyperlink != null) return true;
         }
         return false;
     }

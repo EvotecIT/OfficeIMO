@@ -7,7 +7,7 @@ public sealed class EmailStorePstCompactionOptions {
     /// <summary>Creates compaction options.</summary>
     public EmailStorePstCompactionOptions(
         bool overwriteExisting = false,
-        bool failOnLoss = true,
+        OfficeLossPolicy lossPolicy = OfficeLossPolicy.Fail,
         bool continueOnItemError = false,
         bool includeAssociatedItems = true,
         bool includeOrphanedItems = true,
@@ -27,7 +27,7 @@ public sealed class EmailStorePstCompactionOptions {
         ArgumentOutOfRangeException.ThrowIfNegative(fixedPstOverheadBytes);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxVerificationIssues);
         OverwriteExisting = overwriteExisting;
-        FailOnLoss = failOnLoss;
+        LossPolicy = lossPolicy;
         ContinueOnItemError = continueOnItemError;
         IncludeAssociatedItems = includeAssociatedItems;
         IncludeOrphanedItems = includeOrphanedItems;
@@ -44,8 +44,8 @@ public sealed class EmailStorePstCompactionOptions {
 
     /// <summary>Whether an existing distinct destination may be atomically replaced after verification.</summary>
     public bool OverwriteExisting { get; }
-    /// <summary>Whether any fidelity warning/error blocks destination commit.</summary>
-    public bool FailOnLoss { get; }
+    /// <summary>What a fidelity warning or error does. <see cref="OfficeLossPolicy.Fail"/>, the default, leaves the destination untouched.</summary>
+    public OfficeLossPolicy LossPolicy { get; }
     /// <summary>Whether an unreadable item is reported and skipped.</summary>
     public bool ContinueOnItemError { get; }
     /// <summary>Whether folder-associated information items are retained.</summary>

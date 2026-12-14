@@ -5,6 +5,21 @@ public sealed partial class PdfTextRun {
     internal bool PreservesPaintedGlyphs { get; private set; }
 
     /// <summary>
+    /// What the document says where this run paints a replacement, for copying, search and screen readers.
+    /// The run holds one text element, so wrapping never divides it. Null when the painted text is the source text.
+    /// </summary>
+    internal string? SourceText {
+        get => _rare?.SourceText;
+        private set { if (_rare != null || value != null) EditRare().SourceText = value; }
+    }
+
+    internal PdfTextRun WithReplacedText(string paintedElement, string sourceText) {
+        PdfTextRun copy = WithText(paintedElement);
+        copy.SourceText = sourceText;
+        return copy;
+    }
+
+    /// <summary>
     /// Preserves an upstream layout owner's contextual glyph forms and visual order.
     /// Logical source text remains the upstream owner's separate semantic contract.
     /// </summary>

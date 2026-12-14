@@ -18,11 +18,11 @@ public sealed class HtmlAllSeverityFinalHighSecurityTests {
         string html = "<table><tr><td>" + descendants + "</td></tr></table>";
         Assert.Single(HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { MaxLayoutOperations = 4096 }).Pages);
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { MaxLayoutOperations = 8 }));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
     }
 
@@ -40,7 +40,7 @@ public sealed class HtmlAllSeverityFinalHighSecurityTests {
         }
         html.Append("</td></tr></table>");
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render(
                 html.ToString(),
                 new HtmlRenderOptions {
@@ -49,6 +49,6 @@ public sealed class HtmlAllSeverityFinalHighSecurityTests {
                 }));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), exception.LimitName);
     }
 }

@@ -20,7 +20,7 @@ using OfficeIMO.PowerPoint.GoogleSlides;
 
 using PowerPointDocument deck = PowerPointDocument.Create();
 PowerPointSlide slide = deck.AddSlide();
-slide.AddTextBoxPoints("Quarterly review", 30, 40, 500, 80);
+slide.AddTextBox("Quarterly review", OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(500), OfficeLength.Points(80));
 slide.Notes.Text = "Mention the year-over-year comparison.";
 
 var receipts = new List<GoogleWorkspaceOperationReceipt>();
@@ -62,9 +62,9 @@ Read or import the Google presentation first and pass the observed revision when
 ```csharp
 GoogleSlidesImportResult imported = await session.ImportGoogleSlidesAsync(
     "presentation-id",
-    new GoogleSlidesImportOptions { Mode = GoogleSlidesImportMode.Native });
+    new GoogleSlidesImportOptions { Mode = GoogleWorkspaceImportMode.Native });
 
-using (imported.Presentation) {
+using (imported.Document) {
     var replace = new GoogleSlidesSaveOptions {
         Location = new GoogleDriveFileLocation { ExistingFileId = imported.Source.FileId },
         Replace = new GoogleSlidesReplaceOptions {

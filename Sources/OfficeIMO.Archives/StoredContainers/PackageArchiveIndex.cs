@@ -166,7 +166,7 @@ internal sealed class PackageArchiveIndex {
             ArchiveLimits.Check(name.Length, _limits.PathLength, nameof(ArchiveReaderOptions.MaxPathLength));
             return name;
         } catch (DecoderFallbackException error) {
-            throw new ArchiveCorruptionException(FormatName, offset, "a UTF-8 name", error);
+            throw ArchiveCorruption.Create(FormatName, offset, "a UTF-8 name", error);
         }
     }
 
@@ -191,6 +191,6 @@ internal sealed class PackageArchiveIndex {
         return result;
     }
 
-    internal ArchiveCorruptionException Corrupt(long offset, string expected) => new(FormatName, offset, expected);
+    internal OfficeInvalidFileException Corrupt(long offset, string expected) => ArchiveCorruption.Create(FormatName, offset, expected);
     private string FormatName => _format switch { ArchiveFormatKind.Ar => "ar", ArchiveFormatKind.Cpio => "cpio", _ => "ISO 9660" };
 }

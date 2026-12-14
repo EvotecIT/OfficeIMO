@@ -12,8 +12,8 @@ internal static partial class RtfDocumentWriter {
             RtfObjectKind.IconEmbedded => @"\objicemb",
             _ => string.Empty
         });
-        AppendOptionalTwips(builder, @"\objw", rtfObject.Width);
-        AppendOptionalTwips(builder, @"\objh", rtfObject.Height);
+        AppendOptionalTwips(builder, @"\objw", rtfObject.WidthTwips);
+        AppendOptionalTwips(builder, @"\objh", rtfObject.HeightTwips);
         AppendOptionalTwips(builder, @"\objscalex", rtfObject.ScaleX);
         AppendOptionalTwips(builder, @"\objscaley", rtfObject.ScaleY);
         WriteObjectTextDestination(builder, "objclass", rtfObject.ClassName, context.UnicodeSkipCount);

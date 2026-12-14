@@ -48,7 +48,7 @@ internal static partial class RtfHtmlReader {
             // Version 1 predates nullable hidden formatting; retain its CSS-derived visibility.
             if (version == "2") source.DirectHidden = ReadBool(values, "DirectHidden");
             source.DirectUnderlineStyle = ReadEnum<RtfUnderlineStyle>(values, "DirectUnderlineStyle");
-            source.FontSize = ReadDouble(values, "FontSize");
+            source.FontSizePoints = ReadDouble(values, "FontSize");
             source.FontId = ReadInt(values, "FontId");
             source.ForegroundColorIndex = ReadInt(values, "ForegroundColorIndex");
             source.HighlightColorIndex = ReadInt(values, "HighlightColorIndex");

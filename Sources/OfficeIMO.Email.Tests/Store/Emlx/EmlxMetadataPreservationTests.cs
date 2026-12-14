@@ -20,12 +20,12 @@ public sealed class EmlxMetadataPreservationTests {
         original.MessageMetadata.IsRead = false;
         original.Subject = "Edited subject";
         using var portable = new MemoryStream();
-        EmailWriteResult portableResult = new EmailDocumentWriter(new EmailWriterOptions {
+        EmailWriteResult portableResult = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).Write(original, portable);
         Assert.Equal(EmailConversionLossDisposition.Accepted, portableResult.LossDisposition);
-        Assert.Contains(portableResult.Diagnostics, item => item.Code == "EMAIL_EMLX_METADATA_NOT_REPRESENTED");
-        Assert.Throws<InvalidDataException>(() => portableResult.ThrowIfLoss());
+        Assert.Contains(portableResult.NativeDiagnostics, item => item.Code == "EMAIL_EMLX_METADATA_NOT_REPRESENTED");
+        Assert.Throws<OfficeConversionException>(() => portableResult.ThrowIfLoss());
         using var output = new MemoryStream();
         EmailWriteResult result = new EmailStoreEmlxWriter().Write(original, output);
         result.ThrowIfLoss();
@@ -79,8 +79,8 @@ public sealed class EmlxMetadataPreservationTests {
         output.WriteByte(123);
         EmailWriteResult result = writer.Write(document, output);
 
-        Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_EMLX_METADATA_OPAQUE");
-        Assert.Throws<InvalidDataException>(() => result.ThrowIfLoss());
+        Assert.Contains(result.NativeDiagnostics, item => item.Code == "EMAIL_EMLX_METADATA_OPAQUE");
+        Assert.Throws<OfficeConversionException>(() => result.ThrowIfLoss());
         if (policy == OfficeLossPolicy.Fail) {
             Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
             Assert.Equal(new byte[] { 123 }, output.ToArray());
@@ -115,7 +115,7 @@ public sealed class EmlxMetadataPreservationTests {
     public void BinaryMetadataObjectAndPropertyLimitsStopBeforeProjection() {
         byte[] metadata = Convert.FromBase64String(BinaryFixture);
         using var input = Envelope(metadata);
-        EmailStoreLimitExceededException error = Assert.Throws<EmailStoreLimitExceededException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             new EmailStoreReader(new EmailStoreReaderOptions(maxPropertiesPerItem: 2)).Read(input, "bounded.emlx"));
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem), error.LimitName);
     }

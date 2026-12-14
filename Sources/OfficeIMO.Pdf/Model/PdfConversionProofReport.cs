@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable proof snapshot for a source-document to PDF conversion result.
 /// </summary>
-public sealed class PdfConversionProofReport : OfficeConversionReport {
+internal sealed class PdfConversionProofReport : OfficeConversionReport {
     internal PdfConversionProofReport(
         PdfDocumentInfo? documentInfo,
         PdfDocumentReadResult? logicalDocument,

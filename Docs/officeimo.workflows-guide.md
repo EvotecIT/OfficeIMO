@@ -38,7 +38,7 @@ job.Save("monthly.officeimojob.json");
 var saved = OfficeBatchOptions.Load("monthly.officeimojob.json");
 var plan = await OfficeConverter.PlanAsync(saved);
 if (plan.CanRun) {
-    var result = await OfficeConverter.ConvertAsync(saved);
+    var result = await OfficeConverter.ConvertBatchAsync(saved);
     Console.WriteLine($"Completed {result.Summary.Completed}; failed {result.Summary.Failed}; skipped {result.Summary.Skipped}");
     if (result.Summary.FailureSummary is { } failure) Console.WriteLine($"Incomplete: {failure}"); // completed files remain
     else if (result.Summary.Cancelled) Console.WriteLine("Cancelled before every input finished.");
@@ -57,7 +57,7 @@ A terminal discovery or file-budget error returns retained per-file counts and
 run can retain a completed PDF without having an individually failed conversion.
 Hosts report the terminal failure while keeping the completed artifacts available.
 
-The `officeimo.conversion.job.v2` contract covers source selection, output and
+The `officeimo.conversion.job.v3` contract covers source selection, output and
 checkpoint folders, route, profile, conflicts, budgets and portable conversion
 choices: page ranges, PDF import modes, raster density, worksheet/HTML layout,
 PDF compression, legacy import loss, supported strict-loss checks, and literal
@@ -88,7 +88,7 @@ must exist, and reports stay outside source, output and checkpoint trees.
 string jobPath = Path.GetFullPath("monthly.officeimojob.json");
 var saved = OfficeBatchOptions.Load(jobPath);
 Directory.CreateDirectory("runs");
-var recorded = await OfficeConverter.ConvertAsync(saved with {
+var recorded = await OfficeConverter.ConvertBatchAsync(saved with {
     ReportPath = Path.GetFullPath("runs/first.json")
 });
 Console.WriteLine(recorded.Summary.Completed);
@@ -133,21 +133,21 @@ var options = new OfficeConversionOptions {
 };
 OfficeConversionReport single = await OfficeConverter.ConvertAsync(
     "report.txt", "report.pdf", options, cancellationToken);
-OfficeBatchReport batch = await OfficeConverter.ConvertAsync(new OfficeBatchOptions {
+OfficeBatchReport batch = await OfficeConverter.ConvertBatchAsync(new OfficeBatchOptions {
     InputDirectory = "Documents", OutputDirectory = "PDF", MaxParallelism = 2,
     ConversionOptions = options
 }, cancellationToken: cancellationToken);
 
-var html = await OfficeConverter.ConvertAsync(
-    new[] { "report.pdf", "appendix.pdf" }, "HTML", OfficeDocumentFormat.Html,
+var html = await OfficeConverter.ConvertBatchAsync(
+    OfficeBatchOptions.ForFiles(new[] { "report.pdf", "appendix.pdf" }, "HTML", OfficeDocumentFormat.Html),
     cancellationToken: cancellationToken);
 ```
 
 `Word`, `Excel`, `PowerPoint`, `Html`, `Markdown` and `PlainText` accept their owning adapter's typed options. `OfficeWorkflowRouteOptions` supplies RTF, Draw, Visio, XPS and other Tier 2 settings. A mixed batch selects the settings applicable to each route. Explicit renderer options take precedence over the cross-format `OutputProfile`. For ambiguous source extensions, use `RouteId = "html-pdf"` on single conversion options or `ConversionRouteId` on the batch; TXT otherwise remains literal text. Encrypted Office inputs use `ConversionOptions.SourcePassword`; PDF inputs use `PdfLoad.Password`. Passwords remain runtime inputs and are not stored in checkpoints. Receipts record only a slow derivation of the rendering settings, keyed by a random salt in the checkpoint manifest, so a checkpoint offers no cheap password check.
 
-Draw conversion uses original page sizes and print-visible layers, including blank pages. `OfficeWorkflowRouteOptions.Draw` accepts the [owning converter settings](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.OpenDocument.Odg.Pdf/README.md). Its `ConversionEvidence` contains page-qualified source projection losses and PDF save-time diagnostics; successful publication does not mean lossless drawing fidelity. Set `OfficeConversionOptions.FailOnLoss` to reject source and PDF-stage losses before publication. Rejections retain both stages' diagnostics and preserve existing destinations.
+Draw conversion uses original page sizes and print-visible layers, including blank pages. `OfficeWorkflowRouteOptions.Draw` accepts the [owning converter settings](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.OpenDocument.Odg.Pdf/README.md). Its `ConversionEvidence` contains page-qualified source projection losses and PDF save-time diagnostics; successful publication does not mean lossless drawing fidelity. Set `OfficeConversionOptions.LossPolicy` to `Fail` to reject source and PDF-stage losses before publication. Rejections retain both stages' diagnostics and preserve existing destinations.
 
-VSDX, VDX and VTX inputs select `visio-pdf` and produce one physical PDF page per source page, including blank pages. The route uses cached diagram geometry and printable layers by default. `OfficeWorkflowRouteOptions.Visio` accepts [VisioPdfExportOptions](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Visio.Pdf/README.md) with `Mode = VisioPdfProjectionMode.DiagramPages`; the direct adapter also offers a semantic report, which is outside the workflow's diagram-page contract. Legacy XML import, drawing projection and PDF serialization losses remain in `ConversionEvidence`. `FailOnLoss` rejects losses across all three stages before replacing a destination. Cached formula results and successful publication do not establish native Visio appearance or formula recalculation.
+VSDX, VDX and VTX inputs select `visio-pdf` and produce one physical PDF page per source page, including blank pages. The route uses cached diagram geometry and printable layers by default. `OfficeWorkflowRouteOptions.Visio` accepts [VisioPdfExportOptions](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Visio.Pdf/README.md) with `Mode = VisioPdfProjectionMode.DiagramPages`; the direct adapter also offers a semantic report, which is outside the workflow's diagram-page contract. Legacy XML import, drawing projection and PDF serialization losses remain in `ConversionEvidence`. `LossPolicy = OfficeLossPolicy.Fail` rejects losses across all three stages before replacing a destination. Cached formula results and successful publication do not establish native Visio appearance or formula recalculation.
 
 ```csharp
 using OfficeIMO;
@@ -176,6 +176,7 @@ the explicit opt-out below and assemble the resulting PDFs.
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Pdf;
 using OfficeIMO.Xps;
 using OfficeIMO.Workflows;
 
@@ -395,7 +396,7 @@ var imported = await BookManuscriptImporter.ImportFileAsync("manuscript.md",
 BookProject project = BookProject.FromImport(imported);
 imported.Report.ThrowIfLoss();
 project.RenameChapter(0, "Opening chapter");
-project.SetStylesheet(EpubTypography.CreateStylesheet(EpubTypographyProfile.Prose));
+project.Stylesheet(EpubTypography.CreateStylesheet(EpubTypographyProfile.Prose));
 await File.WriteAllBytesAsync("book.oibook", project.ToProjectBytes());
 BookProject reopened = BookProject.LoadProject(await File.ReadAllBytesAsync("book.oibook"));
 await File.WriteAllBytesAsync("book.epub", reopened.Export().Bytes);
@@ -472,7 +473,7 @@ byte limits and checkpoint recovery as other conversions.
 
 ```csharp
 OfficeWorkflow.RegisterConversions();
-OfficeBatchReport published = await OfficeConverter.ConvertAsync(new OfficeBatchOptions {
+OfficeBatchReport published = await OfficeConverter.ConvertBatchAsync(new OfficeBatchOptions {
     InputDirectory = "BookProjects", OutputDirectory = "PublishedBooks", TargetExtension = ".epub",
     Extensions = [".oibook"], Recursive = true,
     MaximumInputBytes = BookProject.MaximumProjectBytes, MaximumOutputBytes = 128L * 1024 * 1024,
@@ -607,7 +608,7 @@ language, publisher and credits explicitly:
 
 ```csharp
 // schemas is a compiled XmlSchemaSet loaded from vetted ONIX 3.1 reference XSD files.
-var options = new BookOnixExportOptions {
+var options = new BookOnixProductMetadata {
     SenderName = "Example Press", RecordReference = "digital-edition-42",
     SentAt = new DateTimeOffset(2026, 10, 5, 12, 0, 0, TimeSpan.Zero),
     Notification = BookOnixNotification.Confirmed,
@@ -902,7 +903,7 @@ translation history or territorial applicability. The supplied schema validates
 codes, while retailer acceptance requires recipient-specific qualification.
 
 `TitleSorting` distinguishes an unknown prefix from a publisher's explicit sorting
-instruction. It is available on `BookOnixExportOptions`, a simple `BookOnixCollection`,
+instruction. It is available on `BookOnixProductMetadata`, a simple `BookOnixCollection`,
 `BookOnixAlternativeTitle`, and each `BookOnixCollectionTitleElement`:
 
 ```csharp
@@ -923,7 +924,7 @@ title exactly. Empty, whitespace-only, mismatched and exhaustive prefixes are
 rejected. OfficeIMO does not infer sorting rules from language or strip articles
 automatically.
 
-`BookOnixExportOptions.TitleSorting` applies to the selected title from the exported
+`BookOnixProductMetadata.TitleSorting` applies to the selected title from the exported
 EPUB. Alternative titles use their own declared text and language. For collections,
 the declared title language applies to both prefix and remainder.
 Sorting cannot be attached to a part-only element. With `TitleElements`, place
@@ -1053,7 +1054,7 @@ OfficeIMO does not fetch reviews, calculate aggregates or validate a reviewer's 
 
 #### Supporting resources
 
-Set `SupportingResources` on `BookOnixExportOptions` to describe publisher-supplied
+Set `SupportingResources` on `BookOnixProductMetadata` to describe publisher-supplied
 cover images, contributor recordings, trailers, samples and promotional files.
 Resources may accompany collateral text or appear on their own:
 
@@ -1843,7 +1844,7 @@ Checkpoint reuse verifies a **recorded artifact**; it does not rerender it or pr
 
 HTML and enabled local Markdown resources are conservatively fingerprinted within the source root, with at most 256 regular files and an aggregate input-byte budget. Every filename is included because Markdown identifies image formats from their bytes. Resource trees cannot contain links; checkpointed Markdown also requires `RestrictLocalImagesToBaseDirectory`. A changed CSS, image or font invalidates reuse. Checkpoints exclude remote resources and runtime resource, text-shaping or cryptography callbacks because their output cannot be identified from captured settings; use an ordinary batch or the native adapter for those cases. Workflow HTML resource resolution remains scoped to the source; custom HTML resolvers belong to the native adapter.
 
-Per-document defaults are 64 MiB input and 256 MiB output; concurrency accepts 1–32. `MaximumFiles` bounds discovered files, including skipped files, and defaults to one million. Discovery beyond this bound stops the run while preserving completed output. These are configurable resource bounds, not throughput guarantees. TXT defaults to strict BOM-aware decoding, literal markup, tab expansion and bounded wrapping; `PlainText` carries its encoding and layout limits. Legacy DOC import loss blocks output unless `WordLoad = new WordLoadOptions { FailOnLoss = false }` accepts reported reductions.
+Per-document defaults are 64 MiB input and 256 MiB output; concurrency accepts 1–32. `MaximumFiles` bounds discovered files, including skipped files, and defaults to one million. The whole selection is read before the first conversion: a run that exceeds this bound, or in which two inputs would write the same file, stops before anything is written. `FileConflict = OfficeFileConflictPolicy.Rename` numbers shared names instead. These are configurable resource bounds, not throughput guarantees. TXT defaults to strict BOM-aware decoding, literal markup, tab expansion and bounded wrapping; `PlainText` carries its encoding and layout limits. Legacy DOC import loss blocks output unless `WordLoad = new WordLoadOptions { FailOnLoss = false }` accepts reported reductions.
 
 `IProgress<OfficeBatchItemReport>` callbacks can arrive concurrently; consume or stream them without retaining a whole inventory. The result contains bounded counts. Checkpoints retain up to 32 non-information diagnostics, including source, loss kind and location, and report truncation. Changing the XML-part budget invalidates reuse for routes governed by that budget; existing artifacts remain protected. A host can supply `PublicationGuard` to protect output and checkpoint destinations. Conversion completion retains each adapter's fidelity limits and does not prove exact Microsoft Office pagination.
 
@@ -2024,7 +2025,7 @@ using OfficeIMO.Workflows;
 using OfficeIMO.Drawing;
 
 var imageOptions = new ProjectImageExportOptions { Format = OfficeImageExportFormat.Png }
-    .UseQuality(OfficeImageExportQuality.Screen);
+    .Quality(OfficeImageExportQuality.Screen);
 var images = view.ToImages(imageOptions);
 OfficeConversionReport saved = view.SaveAsImages("project-pages", imageOptions);
 ```
@@ -2149,6 +2150,7 @@ Set `ExpectedSourceSha256` to the SHA-256 hex digest of a reviewed snapshot to r
 
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 using OfficeIMO.Workflows;
@@ -2181,6 +2183,7 @@ validation; they are not prerequisites for running these conversions.
 
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Workflows;
 
 var runner = new OfficeWorkflowRunner();
@@ -2587,6 +2590,7 @@ The provenance workflow keeps format logic in its owning package. `OfficeIMO.Wor
 The workflow requires a registered extension and matching structural format. It does not infer ownership for unknown extensions or generic containers. Applications that already own such a format context can call the lower-level `OfficeProvenanceInspector` API directly for signature-based inspection.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Workflows;
 
 var runner = new OfficeWorkflowRunner();

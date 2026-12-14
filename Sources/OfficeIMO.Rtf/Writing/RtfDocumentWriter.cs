@@ -6,13 +6,13 @@ internal static partial class RtfDocumentWriter {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
         options ??= new RtfSaveOptions();
-        int maximumCharacters = options.MaximumCharacters ?? int.MaxValue;
+        int maximumCharacters = options.MaxCharacters ?? int.MaxValue;
         try {
             return Write(document, options, report, semanticBaseline, maximumCharacters, cancellationToken);
         } catch (ArgumentOutOfRangeException ex) when (maximumCharacters != int.MaxValue
             && ex.ParamName is "requiredLength" or "capacity" or "valueCount" or "repeatCount") {
             // The bounded builder refuses to grow past the limit before CheckOutput sees the length.
-            throw new RtfWriteLimitException(maximumCharacters, ex);
+            throw RtfLimit.WriteExceeded(maximumCharacters, ex);
         }
     }
 
@@ -461,7 +461,7 @@ internal static partial class RtfDocumentWriter {
             RtfParagraphBorderStyle.None => @"\brdrnil",
             _ => @"\brdrs"
         });
-        AppendOptionalTwips(builder, @"\brdrw", border.Width);
+        AppendOptionalTwips(builder, @"\brdrw", border.WidthTwips);
         AppendOptionalTwips(builder, @"\brdrcf", border.ColorIndex);
     }
 

@@ -8,9 +8,9 @@ public sealed partial class HtmlRenderingTests {
     public void TextDecorationSubtreeScanEnforcesThePublicWorkBudget() {
         string html = DecorationScanInput(64, 65536);
         var options = new HtmlRenderOptions { MaxLayoutDepth = 160, MaxLayoutOperations = 100 };
-        HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() => HtmlRenderTestDriver.Render(html, options));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => HtmlRenderTestDriver.Render(html, options));
         Assert.Equal(HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded, error.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitName);
         Assert.Contains("text decoration", error.Message);
     }
 

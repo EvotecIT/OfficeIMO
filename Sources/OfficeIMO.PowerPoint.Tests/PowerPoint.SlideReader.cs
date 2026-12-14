@@ -146,8 +146,8 @@ namespace OfficeIMO.Tests {
         public void OpenRejectsInputOutsideTheConfiguredLimits() {
             byte[] package = CreateCraftedDeck();
             using (var stream = new MemoryStream(package, writable: false)) {
-                Assert.Throws<InvalidDataException>(() => PowerPointSlideReader.Open(stream,
-                    new PowerPointLoadOptions { MaxInputBytes = package.Length - 1 }, CancellationToken.None));
+                Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => PowerPointSlideReader.Open(stream,
+                    new PowerPointLoadOptions { MaxInputBytes = package.Length - 1 }, CancellationToken.None)).LimitName);
             }
             using (var stream = new MemoryStream(package, writable: false)) {
                 Assert.Throws<OfficePackageSecurityException>(() => PowerPointSlideReader.Open(stream,
@@ -167,9 +167,9 @@ namespace OfficeIMO.Tests {
                     new DocumentFormat.OpenXml.Wordprocessing.Body());
             }
             word.Position = 0;
-            Assert.Throws<InvalidDataException>(() => PowerPointDocument.Load(word));
+            Assert.Equal(OfficeLimitOwners.PowerPoint, Assert.Throws<OfficeInvalidFileException>(() => PowerPointDocument.Load(word)).Owner);
             word.Position = 0;
-            Assert.Throws<InvalidDataException>(() => PowerPointSlideReader.Open(word));
+            Assert.Equal(OfficeLimitOwners.PowerPoint, Assert.Throws<OfficeInvalidFileException>(() => PowerPointSlideReader.Open(word)).Owner);
 
             using var empty = new MemoryStream();
             using (PowerPointDocument presentation = PowerPointDocument.Create(empty)) presentation.Save();

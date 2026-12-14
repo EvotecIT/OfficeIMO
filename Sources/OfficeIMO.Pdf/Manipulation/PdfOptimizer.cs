@@ -81,7 +81,7 @@ internal static partial class PdfOptimizer {
                 pdf,
                 BuildSafeTrailerIdEntry(pdf),
                 effectiveOptions);
-        } catch (InvalidDataException exception) when (PdfOutputLimitErrors.IsOutputLimitExceeded(exception)) {
+        } catch (OfficeLimitExceededException exception) when (OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
             if (CanReturnOriginalAfterCandidateOutputLimit(pdf, effectiveOptions)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 skippedActions.Add(new PdfOptimizationSkippedAction(
@@ -482,7 +482,7 @@ internal static partial class PdfOptimizer {
     private static long AddWithinOptimizationOutputLimit(long current, long added, long? maximumOutputBytes) {
         long total = checked(current + added);
         if (maximumOutputBytes.HasValue && total > maximumOutputBytes.Value) {
-            throw PdfOutputLimitErrors.Create("The optimized PDF exceeded the configured output limit while it was being serialized.");
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The optimized PDF exceeded the configured output limit while it was being serialized.");
         }
         return total;
     }

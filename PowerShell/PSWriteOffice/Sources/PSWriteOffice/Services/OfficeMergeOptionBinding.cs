@@ -26,9 +26,9 @@ internal static class OfficeMergeOptionBinding {
         foreach (object item in values ?? Array.Empty<object>()) {
             object? value = Unwrap(item);
             if (value is IDictionary) continue;
-            if (family == OfficeMergeFamily.Pdf && (value is PdfLoadOptions || value is Models.Pdf.PdfReadOptions)) {
+            if (family == OfficeMergeFamily.Pdf && value is PdfLoadOptions policy) {
                 if (readOptions != null) throw new PSArgumentException("Provide at most one PDF read options object.");
-                readOptions = value is PdfLoadOptions policy ? policy.Clone() : ((Models.Pdf.PdfReadOptions)value).Snapshot().LoadOptions;
+                readOptions = policy.Clone();
                 continue;
             }
             if (family == OfficeMergeFamily.Excel && value is ExcelMergeOptions selection) {

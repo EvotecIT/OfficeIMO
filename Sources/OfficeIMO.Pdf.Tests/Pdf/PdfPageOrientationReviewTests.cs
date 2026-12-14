@@ -82,8 +82,8 @@ public sealed class PdfPageOrientationReviewTests {
         Assert.Equal(0, calls); Assert.All(review.Pages, page => Assert.False(page.CanApply));
         await Assert.ThrowsAsync<ArgumentException>(() => source.PrepareOrientationReviewAsync(engine,
             new() { Regions = new[] { new PdfOcrPageRegion(1, 0, 0, 1, 1) } }));
-        await Assert.ThrowsAsync<PdfReadLimitException>(() => source.PrepareOrientationReviewAsync(engine, new() { MaxPages = 1 }));
-        await Assert.ThrowsAsync<OfficeImageExportLimitException>(() => source.PrepareOrientationReviewAsync(Engine(90, 1), new() { MaxPixelsPerPage = 1 }));
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => source.PrepareOrientationReviewAsync(engine, new() { MaxPages = 1 }));
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => source.PrepareOrientationReviewAsync(Engine(90, 1), new() { MaxPixelsPerPage = 1 }));
         Assert.Equal(0, calls);
     }
 

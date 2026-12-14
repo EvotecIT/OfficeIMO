@@ -10,7 +10,7 @@ public sealed class BookOnixTaxTests {
         RatePercent = 5.00m, TaxableAmount = 10.000m, Amount = 0.5000m, PricePartDescription = "Digital text & illustrations" };
     private static BookOnixPrice Price() => new() { Kind = BookOnixPriceKind.RecommendedIncludingTax, Amount = 10.50m,
         CurrencyCode = "PLN", Taxes = [Tax()] };
-    private static BookOnixExportOptions Options(BookOnixPrice price) {
+    private static BookOnixProductMetadata Options(BookOnixPrice price) {
         var territory = new BookOnixTerritory { Countries = ["PL"] };
         return BookOnixTests.Options() with { Commercial = new() {
             SalesRights = [new(BookOnixSalesRightsKind.Exclusive, territory)], Supplies = [new() {

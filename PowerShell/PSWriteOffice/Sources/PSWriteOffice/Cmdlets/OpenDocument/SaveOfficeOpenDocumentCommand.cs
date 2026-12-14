@@ -1,5 +1,6 @@
 using System.Management.Automation;
 using OfficeIMO.OpenDocument;
+using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.OpenDocument;
 
@@ -8,8 +9,8 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 /// <code>$document = New-OfficeOpenDocument -Path ./Proposal.odt
 /// Save-OfficeOpenDocument -Document $document</code></example>
 [Cmdlet(VerbsData.Save, "OfficeOpenDocument", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
-[OutputType(typeof(OdfSaveResult))]
-public sealed class SaveOfficeOpenDocumentCommand : PSCmdlet {
+[OutputType(typeof(FileInfo))]
+public sealed class SaveOfficeOpenDocumentCommand : OfficeSaveCmdlet {
     /// <summary>OpenDocument model to save.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
     public OdfDocument Document { get; set; } = null!;
@@ -20,29 +21,26 @@ public sealed class SaveOfficeOpenDocumentCommand : PSCmdlet {
 
     /// <summary>Optional package save and preservation settings.</summary>
     [Parameter]
-    public OdfSaveOptions? Options { get; set; }
+    public OdfSaveOptions? SaveOptions { get; set; }
 
-    /// <summary>Throw when source entries cannot be preserved losslessly.</summary>
+    /// <summary>Accept the content loss the save reports. Without it, a save that would lose content is refused.</summary>
     [Parameter]
-    public SwitchParameter FailOnLoss { get; set; }
-
-    /// <summary>Emit the save result, including preservation diagnostics.</summary>
-    [Parameter]
-    public SwitchParameter PassThru { get; set; }
+    public SwitchParameter AllowLoss { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        string destination = Path ?? Document.FilePath ?? throw new PSArgumentException("Supply Path when the document has no associated save path.", nameof(Path));
-        var output = SessionState.Path.GetUnresolvedProviderPathFromPSPath(destination);
-        OpenDocumentCommandUtilities.ValidateOpenDocumentExtension(output, Document.Kind, nameof(Path));
-        if (!ShouldProcess(output, "Save OpenDocument package")) return;
-        if (FailOnLoss.IsPresent) {
-            Document.Serialize(Options).ThrowIfLoss();
+        string? destination = Path ?? Document.FilePath;
+        if (string.IsNullOrWhiteSpace(destination)) {
+            InvalidArgument(new PSArgumentException("Supply Path when the document has no associated destination."), Document);
+            return;
         }
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(output) ?? SessionState.Path.CurrentFileSystemLocation.Path);
-        var result = Document.Save(output, Options);
-        if (PassThru.IsPresent) {
-            WriteObject(result);
-        }
+        destination = ResolveOutputPath(destination!);
+        OpenDocumentCommandUtilities.ValidateOpenDocumentExtension(destination, Document.Kind, nameof(Path));
+        OdfSaveOptions options = SaveOptions?.Clone() ?? new OdfSaveOptions();
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        SaveDocument(destination, "Save OpenDocument package", () => Document.Save(destination, options));
     }
+
+    /// <inheritdoc />
+    protected override void SaveFailed(Exception error, string destination) => Rethrow(error);
 }

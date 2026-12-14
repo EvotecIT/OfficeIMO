@@ -10,9 +10,9 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\ReleaseChecklist.md {
 ///     Add-OfficeMarkdownHeading -Level 1 -Text 'Release checklist'
-///     Add-OfficeMarkdownTaskList -Items 'Generate examples', 'Refresh docs', 'Validate artifacts', 'Publish release' -Completed 0, 1
+///     Add-OfficeMarkdownTaskList -Items 'Generate examples', 'Refresh docs', 'Validate artifacts', 'Publish release' -Completed 1, 2
 /// }</code>
-///   <para>Appends an unordered task list and marks selected zero-based items as completed.</para>
+///   <para>Appends an unordered task list and marks the first two items as completed.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownTaskList", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(MarkdownDocument))]
@@ -30,7 +30,7 @@ public sealed class AddOfficeMarkdownTaskListCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 0)]
     public string[] Items { get; set; } = Array.Empty<string>();
 
-    /// <summary>Zero-based item indexes that should be marked complete.</summary>
+    /// <summary>Numbers of the items that should be marked complete, starting at 1.</summary>
     [Parameter]
     public int[] Completed { get; set; } = Array.Empty<int>();
 
@@ -77,12 +77,12 @@ public sealed class AddOfficeMarkdownTaskListCommand : PSCmdlet
         var completed = new HashSet<int>();
         foreach (var index in Completed ?? Array.Empty<int>())
         {
-            if (index < 0 || index >= itemCount)
+            if (index < 1 || index > itemCount)
             {
-                throw new PSArgumentOutOfRangeException(nameof(Completed), index, "Completed item indexes must match the provided Items collection.");
+                throw new PSArgumentOutOfRangeException(nameof(Completed), index, "Completed item numbers start at 1 and end at the number of items.");
             }
 
-            completed.Add(index);
+            completed.Add(index - 1);
         }
 
         return completed;

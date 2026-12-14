@@ -1,6 +1,6 @@
 namespace OfficeIMO.Word.Html {
     internal static class WordHtmlResources {
-        // Base document typography; table appearance comes from the source unless a shared shell is selected.
+        // Base document typography; table appearance comes from the Word document.
         private const string DefaultRules = "body{background-color:var(--office-bg);color:var(--office-text);margin:0;padding:18pt;font-family:var(--office-font-body);font-size:var(--office-size-body);line-height:1.4}"
             + "h1,h2,h3,h4,h5,h6{font-family:var(--office-font-heading);color:var(--office-text);font-weight:700;line-height:1.25;margin:1.2em 0 .4em}"
             + "h1{font-size:var(--office-size-h1)}h2{font-size:var(--office-size-h2)}h3{font-size:var(--office-size-h3)}h4{font-size:var(--office-size-h4)}h5{font-size:var(--office-size-h5)}h6{font-size:var(--office-size-h6)}"
@@ -21,14 +21,8 @@ namespace OfficeIMO.Word.Html {
                     token.Key.StartsWith("--office-accent-", StringComparison.Ordinal))
                 .Select(token => token.Key), StringComparer.Ordinal);
 
-        private static readonly string DefaultCss =
+        internal static readonly string DocumentCss =
             global::OfficeIMO.Internal.OfficeThemeCssTokens.Build(OfficeTheme.Default, ":root", DefaultTokenNames).Trim()
             + global::OfficeIMO.Internal.OfficeThemeCssTokens.ResolveReferences(DefaultRules, OfficeTheme.Default);
-
-        internal static string GetDefaultCss(OfficeIMO.Drawing.OfficeVisualThemeKind theme, bool useSharedDocumentShell) =>
-            (useSharedDocumentShell
-                ? OfficeIMO.Html.OfficeHtmlDocumentShell.GetThemeCss(theme)
-                : DefaultCss)
-            + "li p{margin:0}";
     }
 }

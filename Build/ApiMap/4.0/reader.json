@@ -41,6 +41,20 @@
       "replacement": "`OfficeIMO.Reader.Csv.CsvReadOptions` is `ReaderCsvOptions` and `OfficeIMO.Reader.Json.JsonReadOptions` is `ReaderJsonOptions`, so the adapters no longer share a name with the format libraries. Members are unchanged."
     },
     {
+      "id": "reader-to-markdown",
+      "title": "`OfficeDocumentReader.ConvertToMarkdown`",
+      "action": "rename",
+      "old": [
+        "OfficeDocumentReader.ConvertToMarkdown",
+        "OfficeDocumentReader.ConvertToMarkdownAsync"
+      ],
+      "new": [
+        "OfficeDocumentReader.ToMarkdown",
+        "OfficeDocumentReader.ToMarkdownAsync"
+      ],
+      "replacement": "`reader.ConvertToMarkdown(...)` is `reader.ToMarkdown(...)`, and `ConvertToMarkdownAsync` is `ToMarkdownAsync`, with the same arguments."
+    },
+    {
       "id": "reader-transport-for-access",
       "title": "Reader transport for Access",
       "action": "behavior",

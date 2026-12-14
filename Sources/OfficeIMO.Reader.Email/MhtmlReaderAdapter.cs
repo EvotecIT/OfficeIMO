@@ -113,8 +113,8 @@ internal static class MhtmlReaderAdapter {
         return result;
     }
 
-    private static EmailReaderOptions CreateMhtmlReaderOptions(ReaderOptions options) {
-        return new EmailReaderOptions(maxInputBytes: GetMaxInputBytes(options));
+    private static EmailLoadOptions CreateMhtmlReaderOptions(ReaderOptions options) {
+        return new EmailLoadOptions(maxInputBytes: GetMaxInputBytes(options));
     }
 
     private static long GetMaxInputBytes(ReaderOptions options) =>

@@ -13,7 +13,7 @@ internal static class EmailStoreAttachmentBudget {
                 long actual = length > long.MaxValue - current
                     ? long.MaxValue
                     : current + length;
-                throw new EmailStoreLimitExceededException(
+                throw EmailStoreLimit.Exceeded(
                     nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), actual, maximum);
             }
             current += length;

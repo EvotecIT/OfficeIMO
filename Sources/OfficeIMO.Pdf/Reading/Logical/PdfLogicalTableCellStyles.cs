@@ -136,7 +136,7 @@ internal static class PdfLogicalTableCellStyleAnalysis {
         List<FillRectangle> fills;
         try {
             fills = CollectFills(page, cancellationToken);
-        } catch (Exception exception) when (exception is not OperationCanceledException && exception is not PdfReadLimitException) {
+        } catch (Exception exception) when (exception is not OperationCanceledException && exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
             // Styling is best effort; the table content itself is already reconstructed.
             fills = new List<FillRectangle>();
         }

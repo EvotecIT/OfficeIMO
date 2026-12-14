@@ -7,7 +7,7 @@ namespace OfficeIMO.Markdown;
 /// </summary>
 public static class MarkdownVisualElementContract {
     /// <summary>Maximum decoded visual payload accepted from an HTML contract host. Default: 4 MiB.</summary>
-    public const int MaxDecodedPayloadBytes = 4 * 1024 * 1024;
+    public static int MaxDecodedPayloadBytes => 4 * 1024 * 1024;
 
     /// <summary>Current shared visual contract version.</summary>
     public const string ContractVersion = "v1";

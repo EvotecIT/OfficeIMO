@@ -9,10 +9,10 @@ public static partial class PowerPointIWorkConverter {
         double left = source.Geometry?.LeftPoints ?? 72d;
         double top = source.Geometry?.TopPoints ?? 72d;
         double width = QuantizePositiveEmuPoints(TableAxisExtent(source.ColumnCount,
-            source.ColumnWidths, source.DefaultColumnWidth, source.Geometry?.WidthPoints,
+            source.ColumnWidthPoints, source.DefaultColumnWidthPoints, source.Geometry?.WidthPoints,
             Math.Max(144d, 72d * source.ColumnCount)));
         double height = QuantizePositiveEmuPoints(TableAxisExtent(source.RowCount,
-            source.RowHeights, source.DefaultRowHeight, source.Geometry?.HeightPoints,
+            source.RowHeightPoints, source.DefaultRowHeightPoints, source.Geometry?.HeightPoints,
             Math.Max(36d, 24d * source.RowCount)));
         PowerPointTable table = slide.AddTable(source.RowCount,source.ColumnCount,            global::OfficeIMO.OfficeLength.Points(left),global::OfficeIMO.OfficeLength.Points(top),global::OfficeIMO.OfficeLength.Points(width),global::OfficeIMO.OfficeLength.Points(height));
         table.AltText = source.AccessibilityDescription;
@@ -91,9 +91,9 @@ public static partial class PowerPointIWorkConverter {
             table.MergeCells(merge.FirstRow - 1, merge.FirstColumn - 1,
                 merge.LastRow - 1, merge.LastColumn - 1);
         }
-        ApplyAxisSizing(source.ColumnCount, source.ColumnWidths, source.DefaultColumnWidth,
+        ApplyAxisSizing(source.ColumnCount, source.ColumnWidthPoints, source.DefaultColumnWidthPoints,
             source.Geometry?.WidthPoints, width, (index, value) => table.ColumnWidth(index, OfficeIMO.OfficeLength.Points(value)), cancellationToken);
-        ApplyAxisSizing(source.RowCount, source.RowHeights, source.DefaultRowHeight,
+        ApplyAxisSizing(source.RowCount, source.RowHeightPoints, source.DefaultRowHeightPoints,
             source.Geometry?.HeightPoints, height, (index, value) => table.RowHeight(index, OfficeIMO.OfficeLength.Points(value)), cancellationToken);
     }
 

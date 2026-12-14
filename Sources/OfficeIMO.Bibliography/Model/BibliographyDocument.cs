@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Security.Cryptography;
 
 namespace OfficeIMO.Bibliography;
@@ -58,21 +59,24 @@ public sealed partial class BibliographyDocument {
     internal bool IsModifiedWithCancellation(CancellationToken cancellationToken) => !string.Equals(_baselineFingerprint, BibliographyFingerprint.Create(this, cancellationToken), StringComparison.Ordinal);
 
     /// <summary>Parses bibliography text using an explicit format.</summary>
-    public static BibliographyReadResult Parse(string source, BibliographyFormat format, BibliographyReadOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static BibliographyReadResult Parse(string source, BibliographyFormat format, BibliographyLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         BibliographyReader.Parse(source, format, options, null, cancellationToken);
 
     /// <summary>Parses bibliography text after bounded content detection.</summary>
-    public static BibliographyReadResult Parse(string source, BibliographyReadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static BibliographyReadResult Parse(string source, BibliographyLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         return Parse(source, BibliographyFormatDetector.Detect(source, options, cancellationToken), options, cancellationToken);
     }
 
     /// <summary>Writes or converts the document.</summary>
-    public BibliographyWriteResult Write(BibliographyWriteOptions? options = null, CancellationToken cancellationToken = default) =>
+    public BibliographyWriteResult Write(BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) =>
         BibliographyWriter.Write(this, options, cancellationToken);
 
     /// <summary>Writes or converts the document to bytes.</summary>
-    public byte[] ToBytes(BibliographyWriteOptions? options = null, CancellationToken cancellationToken = default) => Write(options, cancellationToken).Bytes;
+    public byte[] ToBytes(BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
+        return Write(options, cancellationToken).Bytes;
+    }
 
     /// <summary>Writes text in preserve mode using the source format.</summary>
     public override string ToString() => Write().Content;

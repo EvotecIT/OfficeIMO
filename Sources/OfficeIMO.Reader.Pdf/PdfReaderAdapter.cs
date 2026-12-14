@@ -862,7 +862,7 @@ internal static partial class PdfReaderAdapter {
             return ReaderInputLimits.TryGetOwnedSnapshotMemory(stream, out ReadOnlyMemory<byte> ownedBytes)
                 ? PdfDocument.LoadOwned(ownedBytes, readOptions, cancellationToken)
                 : PdfDocument.Load(stream, readOptions, cancellationToken);
-        } catch (PdfReadLimitException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf) {
             throw TranslateNativeLimit(exception);
         }
     }

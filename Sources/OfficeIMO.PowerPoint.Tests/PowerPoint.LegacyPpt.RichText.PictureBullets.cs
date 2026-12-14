@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
@@ -33,7 +34,7 @@ namespace OfficeIMO.Tests {
                 Assert.Single(textBox.Paragraphs).SetFixtureParagraphProperties(new A.ParagraphProperties(
                     new A.PictureBullet(new A.Blip { Embed = relationshipId })));
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -55,11 +56,12 @@ namespace OfficeIMO.Tests {
             Assert.Same(pictureBullet, run.PictureBullet);
             Assert.True(run.HasBullet);
 
-            InvalidDataException budgetException = Assert.Throws<
-                InvalidDataException>(() => LegacyPptDocument.Load(
+            OfficeLimitExceededException budgetException = Assert.Throws<
+                OfficeLimitExceededException>(() => LegacyPptDocument.Load(
                     binary, new LegacyPptImportOptions {
                         MaxDecodedStorageBytes = image.Length - 1
                     }));
+            Assert.Equal("MaxDecodedStorageBytes", budgetException.LimitName);
             Assert.Contains("aggregate decoded embedded-storage",
                 budgetException.Message,
                 StringComparison.OrdinalIgnoreCase);
@@ -205,7 +207,7 @@ namespace OfficeIMO.Tests {
                 paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(
                     new A.PictureBullet(new A.Blip { Embed = relationshipId })));
 
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));

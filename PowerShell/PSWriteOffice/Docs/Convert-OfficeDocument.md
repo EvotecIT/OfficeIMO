@@ -134,7 +134,7 @@ Accept wildcard characters: False
 ```
 
 ### -AutoRename
-Choose a unique destination name when the requested output exists.
+Choose a unique destination name when the requested output exists or another input of the batch has it. Without it, two inputs with one output name refuse the batch before anything is written.
 
 ```yaml
 Type: SwitchParameter

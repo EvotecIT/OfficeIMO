@@ -47,7 +47,7 @@ public sealed partial class Rar5ArchiveTests {
         using var output = new MemoryStream();
         output.WriteByte(42);
         long previousPosition = output.Position;
-        var error = Assert.Throws<ArchiveCorruptionException>(() => archive.CopyTo(0, output));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => archive.CopyTo(0, output));
         Assert.Contains(reason, error.Message, StringComparison.Ordinal);
         Assert.Equal(previousPosition, output.Position);
         Assert.Equal(new byte[] { 42 }, output.ToArray());
@@ -61,7 +61,7 @@ public sealed partial class Rar5ArchiveTests {
         using var archive = ArchiveReader.Open(input);
         Assert.True(Assert.Single(archive.Entries).CanRead);
         using var output = new MemoryStream();
-        var error = Assert.Throws<ArchiveCorruptionException>(() => archive.CopyTo(0, output));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => archive.CopyTo(0, output));
         Assert.Contains(reason, error.Message, StringComparison.Ordinal);
         Assert.Equal(0, output.Length);
     }

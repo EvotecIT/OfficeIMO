@@ -16,7 +16,7 @@ internal static class SalesDesignerProbe {
     internal static void VerifyCaptionComparison(AccessDocument original, string path) {
         using var sample = AccessDocument.Load(path);
         foreach (var host in sample.Forms.Concat(sample.Reports))
-            host.SetCaption("Verified " + host.Name);
+            host.Caption = "Verified " + host.Name;
 
         AccessDocument Reopen() {
             using var buffer = new MemoryStream();
@@ -27,10 +27,10 @@ internal static class SalesDesignerProbe {
 
         using var captions = Reopen();
         Compare(original, captions, path, "caption control", AccessEventKind.Click, true, SalesOrigin.NewModel);
-        sample.Reports["CustomerDirectory"].SetSectionHeight(AccessSection.Detail, 700);
+        sample.Reports["CustomerDirectory"].Sections[AccessSection.Detail].Height = Twips(700);
         using var altered = Reopen();
         var directory = altered.Reports["CustomerDirectory"];
-        if (directory.Definition?.Children.Single(n => n.NativeKind == 152).Height != 700)
+        if (directory.Definition?.Children.Single(n => n.NativeKind == 152).Height != Twips(700))
             throw new InvalidDataException("The section height edit did not persist.");
         try { Check(original.Reports["CustomerDirectory"], directory, captionsChanged: true); }
         catch (InvalidDataException) { return; }
@@ -77,7 +77,7 @@ internal static class SalesDesignerProbe {
             saved.Forms.Count != 0 || saved.VbaProject.Modules.Count != 0 || saved.DataMacros.Count != 0 ||
             saved.Macros.Count != 0 || saved.Queries.Count != 2 || saved.Tables.Any(t => t.IsLinked) ||
             saved.ValidateDesignerEvents().Count != 0 ||
-            AccessAudit.Inspect(saved).References.Any(r => r.Kind == "event-binding"))
+            saved.Audit().References.Any(r => r.Kind == "event-binding"))
             throw new InvalidDataException("Expected four event-free reports and two local queries in the same profile.");
     }
 
@@ -105,7 +105,7 @@ internal static class SalesDesignerProbe {
             if (table.Name == "Products") {
                 if (saved.Tables["Products"].Columns.Count != 4 || !Products(expected).SequenceEqual(Products(saved)))
                     throw new InvalidDataException("Changed Products report input.");
-            } else if (AccessAudit.Compare(expected, saved, table.Name, maxRows: 10).RowChanges.Count != 0) {
+            } else if (expected.CompareTo(saved, new AccessCompareOptions { TableName = table.Name, MaxRows = 10 }).RowChanges.Count != 0) {
                 throw new InvalidDataException($"Changed {table.Name} report input.");
             }
         }
@@ -154,11 +154,11 @@ internal static class SalesDesignerProbe {
             before.Relationships.Count + (desktopSave ? 2 : 0) != after.Relationships.Count)
             throw new InvalidDataException("Changed table, query or relationship inventory.");
         foreach (var table in before.Tables) {
-            var audit = AccessAudit.Compare(before, after, table.Name, maxRows: 10);
+            var audit = before.CompareTo(after, new AccessCompareOptions { TableName = table.Name, MaxRows = 10 });
             if (audit.RowChanges.Count != 0)
                 throw new InvalidDataException($"Changed {table.Name} data.");
             if (audit.ObjectChanges.Any(c => c.Kind == "relationship" &&
-                    !(desktopSave && c.Change == "added" && after.Relationships.Any(r => r.Parent.Table.IsSystem && r.Name == c.Name))))
+                    !(desktopSave && c.Change == AccessAuditChangeKind.Added && after.Relationships.Any(r => r.Parent.Table.IsSystem && r.Name == c.Name))))
                 throw new InvalidDataException("Changed Sales relationships.");
         }
         foreach (var query in before.Queries)
@@ -178,7 +178,7 @@ internal static class SalesDesignerProbe {
         var saved = copy.Definition ?? throw new InvalidDataException($"Cannot decode {copy.Name}.");
         string? caption = captionsChanged ? "Verified " + source.Name : original.Caption;
         // Access omits the default five-inch width and quarter-inch button height. The desktop probe checks both.
-        int? width = saved.Width ?? 7200;
+        OfficeLength? width = saved.Width ?? Twips(7200);
         if (width != original.Width || !Sections(original).SequenceEqual(Sections(saved)))
             throw new InvalidDataException($"Changed designer width or section layout on {copy.Name}.");
         if (original.NativeKind == 150) {
@@ -204,7 +204,7 @@ internal static class SalesDesignerProbe {
             if (control.NativeKind != other.NativeKind || control.ControlSource != other.ControlSource ||
                 control.Caption != other.Caption || !SameLookup(control.RowSource, other.RowSource) || control.RowSourceType != other.RowSourceType ||
                 control.Left != other.Left || control.Top.GetValueOrDefault() != other.Top.GetValueOrDefault() ||
-                control.Width != other.Width || control.Height != (other.NativeKind == 104 ? other.Height ?? 360 : other.Height))
+                control.Width != other.Width || control.Height != (other.NativeKind == 104 ? other.Height ?? Twips(360) : other.Height))
                 throw new InvalidDataException($"Changed {source.Name}.{control.Name} definition.");
             if (control.NativeKind == 103 && (!control.TryDecodeEmbeddedImage(out var image) ||
                 !other.TryDecodeEmbeddedImage(out var second) || image!.Width != second!.Width || image.Height != second.Height ||
@@ -214,7 +214,7 @@ internal static class SalesDesignerProbe {
         if (controls.Count != 0) throw new InvalidDataException($"Unexpected control on {copy.Name}.");
     }
 
-    private static IEnumerable<(ushort Kind, string? Name, int? Height, bool KeepTogether)> Sections(AccessDesignerNode root) =>
+    private static IEnumerable<(ushort Kind, string? Name, OfficeLength? Height, bool KeepTogether)> Sections(AccessDesignerNode root) =>
         root.Children.Where(n => n.NativeKind is >= 152 and <= 158)
             .Select(n => (n.NativeKind, n.Name, n.Height, n.Properties.Any(p => p.NativeCode == 75)));
 

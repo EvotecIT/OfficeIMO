@@ -29,7 +29,7 @@ internal static class PdfPageChangeAnalyzer {
     internal static PdfPageChangeReport Analyze(PdfReadDocument expected, PdfReadDocument actual, PdfPageChangeOptions effective,
         IReadOnlyList<PdfPixelRegion> ignoredRegions, CancellationToken cancellationToken) {
         if (expected.Pages.Count > effective.MaxPagesPerDocument || actual.Pages.Count > effective.MaxPagesPerDocument) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPages, effective.MaxPagesPerDocument,
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPages, effective.MaxPagesPerDocument,
                 Math.Max(expected.Pages.Count, actual.Pages.Count));
         }
 
@@ -113,9 +113,9 @@ internal static class PdfPageChangeAnalyzer {
             int width = checked((int)Math.Ceiling(drawing.Width * options.RenderScale));
             int height = checked((int)Math.Ceiling(drawing.Height * options.RenderScale));
             long pixels = checked((long)width * height);
-            if (pixels > options.MaxPixelsPerPage) throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPixels, options.MaxPixelsPerPage, pixels);
+            if (pixels > options.MaxPixelsPerPage) throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPixels, options.MaxPixelsPerPage, pixels);
             totalPixels = checked(totalPixels + pixels);
-            if (totalPixels > options.MaxTotalPixels) throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPixels, options.MaxTotalPixels, totalPixels);
+            if (totalPixels > options.MaxTotalPixels) throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPixels, options.MaxTotalPixels, totalPixels);
             PdfVisualComparisonOptions.EnsureIgnoredRegionWork(ignoredRegions.Count, totalPixels);
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
                 Scale = options.RenderScale,

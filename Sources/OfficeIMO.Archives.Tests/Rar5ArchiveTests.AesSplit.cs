@@ -77,7 +77,7 @@ public sealed partial class Rar5ArchiveTests {
         using var output = new ArchiveFixtures();
         var options = new ArchiveExtractionOptions { Password = SolidAesPassword };
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() =>
+        var error = Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveExtractor.ExtractRar5Volumes(paths, output.Destination, options));
 
         Assert.Contains("volume 2", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -94,7 +94,7 @@ public sealed partial class Rar5ArchiveTests {
         using var output = new MemoryStream();
         output.WriteByte(42);
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, output));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(0, output));
 
         Assert.Contains("a.bin", error.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("split part failed verification", error.Message, StringComparison.Ordinal);
@@ -108,7 +108,7 @@ public sealed partial class Rar5ArchiveTests {
         string[] paths = EncryptedVolumePaths(archive, 4);
         paths[1] = EncryptedVolumePath(control, 2);
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() =>
+        var error = Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveReader.OpenRar5Volumes(paths, new ArchiveReaderOptions { Password = SolidAesPassword }));
 
         Assert.Contains("volume 2", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -127,7 +127,7 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Equal(new[] { "a.bin", "c.bin" }, inspection.Entries.Select(entry => entry.RawName));
 
         options.MaxDecompressionWorkBytes = 96 * 1024;
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.OpenRar5Volumes(paths, options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.OpenRar5Volumes(paths, options));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), error.LimitName);
     }
 
@@ -141,7 +141,7 @@ public sealed partial class Rar5ArchiveTests {
         paths[1] = fixture.Package(successor);
         var options = new ArchiveReaderOptions { Password = SolidAesPassword };
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenRar5Volumes(paths, options));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.OpenRar5Volumes(paths, options));
 
         Assert.Contains("volume 2", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("volume key records disagree", error.Message, StringComparison.Ordinal);
@@ -152,9 +152,9 @@ public sealed partial class Rar5ArchiveTests {
         string[] paths = EncryptedVolumePaths("headers-crc-split", 4);
         var options = new ArchiveReaderOptions { Password = SolidAesPassword };
 
-        var missing = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenRar5Volumes(
+        var missing = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.OpenRar5Volumes(
             new[] { paths[0], paths[2], paths[3] }, options));
-        var inverted = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenRar5Volumes(
+        var inverted = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.OpenRar5Volumes(
             new[] { paths[1], paths[0], paths[2], paths[3] }, options));
 
         Assert.Contains("volume number", missing.Message, StringComparison.OrdinalIgnoreCase);

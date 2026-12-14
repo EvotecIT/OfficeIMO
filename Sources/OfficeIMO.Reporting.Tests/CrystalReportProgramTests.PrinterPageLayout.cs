@@ -1,6 +1,7 @@
 using System.Data;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Json;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
@@ -45,7 +46,7 @@ public sealed partial class CrystalReportProgramTests {
         ReportDocument Read(byte[] extension, bool duplicate = false) {
             var source = PrinterPageDefinition(1, 9, "", 11904, 16834, 100, 2, extension, 2, withoutPrinter: true);
             if (duplicate) source = [.. source, .. Record(0x018e, Dword(12240), Dword(15840), UnsetTextReferences(4), Word(1))];
-            var limits = new OfficeLegacyImportLimits();
+            var limits = new LegacyImportLimits();
             var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
             var program = CrystalReportProgram.Read(source, fields, 0, limits, default);
             return CrystalLayoutReader.Read(source, fields, program, null!, 240, limits, default);
@@ -65,7 +66,7 @@ public sealed partial class CrystalReportProgramTests {
         ReportDocument Read(int width, byte[] extension, byte[] setup) {
             var source = PrinterPageDefinition(1, 9, "", width, 16841, 100, 2, extension, 2, withoutPrinter: true,
                 setupExtension: setup, standardSetup: true);
-            var limits = new OfficeLegacyImportLimits();
+            var limits = new LegacyImportLimits();
             var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
             var program = CrystalReportProgram.Read(source, fields, 0, limits, default);
             return CrystalLayoutReader.Read(source, fields, program, null!, 240, limits, default);
@@ -108,7 +109,7 @@ public sealed partial class CrystalReportProgramTests {
     public void CrystalCompactA4PageSetupKeepsAuthoredGeometryWithAndWithoutZeroPadding(int trailingBytes) {
         byte[] source = PrinterPageDefinition(1, 9, "", 11899, 16841, 100, 2, [], 2,
             setupExtension: CompactPortraitPageSetup(trailingBytes));
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 0, limits, default);
         var definition = CrystalLayoutReader.Read(source, fields, program, null!, 240, limits, default);
@@ -138,7 +139,7 @@ public sealed partial class CrystalReportProgramTests {
             byte[] data = [.. Record(0x0064, Word(version), Word(0), [0, 0, 0]),
                 .. PrinterPageDefinition(orientation, paper, "", width, height, 100, 2, [], 2,
                     setupExtension: tail, standardSetup: true)];
-            var limits = new OfficeLegacyImportLimits();
+            var limits = new LegacyImportLimits();
             var fields = CrystalDatabaseField.ReadPushedFields(data, limits, default);
             var program = CrystalReportProgram.Read(data, fields, 0, limits, default);
             return CrystalLayoutReader.Read(data, fields, program, null!, 240, limits, default);
@@ -178,7 +179,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] extension = CompactPortraitPageSetup(2);
         extension[position] = value;
         byte[] source = PrinterPageDefinition(1, 9, "", 11899, 16841, 100, 2, [], 2, setupExtension: extension);
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 0, limits, default);
         var error = Assert.Throws<ReportException>(() => CrystalLayoutReader.Read(source, fields, program, null!, 240, limits, default));
@@ -411,7 +412,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[]? paperExtension = null, int fontOption = 2, bool portableFonts = false, byte[]? setupExtension = null, bool named = false) {
         byte[] source = PrinterPageDefinition(orientation, paperSize, formName, width, height, scale, color,
             paperExtension ?? [], fontOption, setupExtension: setupExtension, named: named);
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 0, limits, default);
         return CrystalLayoutReader.Read(source, fields, program, null!, 240, limits, default, portableFonts);

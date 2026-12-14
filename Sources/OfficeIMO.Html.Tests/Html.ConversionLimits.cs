@@ -79,9 +79,9 @@ public sealed class HtmlConversionLimitTests {
         var sync = new ReadCountingStream(html);
         var async = new ReadCountingStream(html);
 
-        Assert.Throws<HtmlDomLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Load(sync, Options(limits => limits.MaxInputCharacters = 100)));
-        await Assert.ThrowsAsync<HtmlDomLimitException>(() =>
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.LoadAsync(async, Options(limits => limits.MaxInputCharacters = 100)));
 
         Assert.All(new[] { sync, async }, stream => Assert.True(stream.BytesRead < 64 * 1024, stream.BytesRead + " bytes read"));
@@ -110,11 +110,11 @@ public sealed class HtmlConversionLimitTests {
 
     [Fact]
     public void HtmlConversionDocument_RejectsSourceAndDomBeforeAnalysis() {
-        HtmlDomLimitException sourceException = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException sourceException = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse("<p>too long</p>", Options(limits => limits.MaxInputCharacters = 8)));
-        HtmlDomLimitException nodeException = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException nodeException = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse("<main><p>one</p><p>two</p></main>", Options(limits => limits.MaxHtmlNodes = 4)));
-        HtmlDomLimitException depthException = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException depthException = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse("<main><section><p>deep</p></section></main>", Options(limits => limits.MaxHtmlDepth = 3)));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.InputCharacterLimitExceeded, sourceException.Code);
@@ -128,11 +128,11 @@ public sealed class HtmlConversionLimitTests {
         limits.MaxCssBytes = 8;
         limits.MaxTotalCssBytes = 16;
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse("<style>.a{color:red}</style><p class='a'>x</p>", new HtmlConversionDocumentOptions { Limits = limits }));
 
         Assert.Equal(HtmlConversionDiagnosticCodes.CssSizeLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlConversionLimits.MaxCssBytes), exception.LimitSource);
+        Assert.Equal(nameof(HtmlConversionLimits.MaxCssBytes), exception.LimitName);
     }
 
     [Fact]
@@ -141,24 +141,24 @@ public sealed class HtmlConversionLimitTests {
         limits.MaxCssBytes = 64;
         limits.MaxTotalCssBytes = 8;
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse("<style>.a{color:red}</style>", new HtmlConversionDocumentOptions { Limits = limits }));
 
         Assert.Equal(HtmlConversionDiagnosticCodes.CssTotalSizeLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlConversionLimits.MaxTotalCssBytes), exception.LimitSource);
+        Assert.Equal(nameof(HtmlConversionLimits.MaxTotalCssBytes), exception.LimitName);
         Assert.Equal(8L, exception.Limit);
     }
 
     [Fact]
     public void HtmlConversionDocument_EnforcesSharedDomAndCssLimitsInsideSrcDoc() {
         const string html = "<iframe srcdoc=\"<style>.a{color:red}</style><main><p>x</p></main>\"></iframe>";
-        HtmlDomLimitException nodeException = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException nodeException = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse(html, Options(limits => limits.MaxHtmlNodes = 6)));
 
         var cssLimits = HtmlConversionLimits.UntrustedDefaults;
         cssLimits.MaxCssBytes = 8;
         cssLimits.MaxTotalCssBytes = 16;
-        HtmlDomLimitException cssException = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException cssException = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse(html, new HtmlConversionDocumentOptions { Limits = cssLimits }));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.NodeLimitExceeded, nodeException.Code);
@@ -170,9 +170,9 @@ public sealed class HtmlConversionLimitTests {
         var limits = HtmlConversionLimits.UntrustedDefaults;
         limits.MaxInputCharacters = 8;
 
-        HtmlDomLimitException normalizeException = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException normalizeException = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlNormalizer.Normalize("<p>too long</p>", new HtmlNormalizationOptions { Limits = limits }));
-        HtmlDomLimitException resourceException = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException resourceException = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlResourcePipeline.BuildManifest("<p>too long</p>", new HtmlResourcePipelineOptions { Limits = limits }));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.InputCharacterLimitExceeded, normalizeException.Code);
@@ -184,13 +184,13 @@ public sealed class HtmlConversionLimitTests {
         var limits = HtmlConversionLimits.UntrustedDefaults;
         limits.MaxSemanticMetadataCharacters = 4;
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse(
                 "<main data-officeimo-profile='oversized'></main>",
                 new HtmlConversionDocumentOptions { Limits = limits }));
 
         Assert.Equal(HtmlConversionDiagnosticCodes.SemanticMetadataLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlConversionLimits.MaxSemanticMetadataCharacters), exception.LimitSource);
+        Assert.Equal(nameof(HtmlConversionLimits.MaxSemanticMetadataCharacters), exception.LimitName);
     }
 
     [Fact]
@@ -231,7 +231,7 @@ public sealed class HtmlConversionLimitTests {
 
         Assert.Contains("class='a b'", document.SourceHtml);
         Assert.NotNull(document.LogicalDocument);
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() => _ = document.StyleSummary);
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => _ = document.StyleSummary);
         Assert.Equal(HtmlConversionDiagnosticCodes.CssRuleLimitExceeded, exception.Code);
     }
 
@@ -256,7 +256,7 @@ public sealed class HtmlConversionLimitTests {
             "<style>.a{x-officeimo-unknown-a:1}.b{x-officeimo-unknown-b:2}</style><p class='a b'>x</p>",
             new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() => _ = document.StyleSummary);
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => _ = document.StyleSummary);
 
         Assert.Equal(HtmlConversionDiagnosticCodes.CssRuleLimitExceeded, exception.Code);
     }
@@ -269,10 +269,10 @@ public sealed class HtmlConversionLimitTests {
             "<style>.alpha,.beta{& .one,& .two{color:red}}</style><p class='alpha'><span class='one'>x</span></p>",
             new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() => _ = document.StyleSummary);
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => _ = document.StyleSummary);
 
         Assert.Equal(HtmlConversionDiagnosticCodes.CssSelectorExpansionLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlConversionLimits.MaxCssSelectorCharacters), exception.LimitSource);
+        Assert.Equal(nameof(HtmlConversionLimits.MaxCssSelectorCharacters), exception.LimitName);
     }
 
     [Fact]
@@ -297,10 +297,10 @@ public sealed class HtmlConversionLimitTests {
             "<style>" + css + "</style><p class='target'>x</p>",
             new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() => _ = document.StyleSummary);
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => _ = document.StyleSummary);
 
         Assert.Equal(HtmlConversionDiagnosticCodes.CssNestingDepthLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlConversionLimits.MaxCssNestingDepth), exception.LimitSource);
+        Assert.Equal(nameof(HtmlConversionLimits.MaxCssNestingDepth), exception.LimitName);
     }
 
     [Fact]
@@ -311,13 +311,13 @@ public sealed class HtmlConversionLimitTests {
             + "@font-face{font-family:Nested;src:url('nested.woff2')}"
             + new string('}', 1024);
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlResourcePipeline.BuildManifest(
                 "<style>" + css + "</style>",
                 new HtmlResourcePipelineOptions { Limits = limits }));
 
         Assert.Equal(HtmlConversionDiagnosticCodes.CssNestingDepthLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlConversionLimits.MaxCssNestingDepth), exception.LimitSource);
+        Assert.Equal(nameof(HtmlConversionLimits.MaxCssNestingDepth), exception.LimitName);
     }
 
     [Fact]
@@ -333,11 +333,11 @@ public sealed class HtmlConversionLimitTests {
             + ".target{color:red}"
             + new string('}', 1024));
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render(document, options));
 
         Assert.Equal(HtmlConversionDiagnosticCodes.CssNestingDepthLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlConversionLimits.MaxCssNestingDepth), exception.LimitSource);
+        Assert.Equal(nameof(HtmlConversionLimits.MaxCssNestingDepth), exception.LimitName);
     }
 
     [Fact]
@@ -382,7 +382,7 @@ public sealed class HtmlConversionLimitTests {
         limits.MaxCssNestingDepth = 2;
         const string css = ".outer{--escaped:\\};@media all{.inner{color:red}}}";
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlResourcePipeline.BuildManifest(
                 "<style>" + css + "</style>",
                 new HtmlResourcePipelineOptions { Limits = limits }));
@@ -408,7 +408,7 @@ public sealed class HtmlConversionLimitTests {
         limits.MaxCssNestingDepth = 2;
         const string css = ".outer{background:url(image}}.png);@media all{.inner{color:red}}}";
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlResourcePipeline.BuildManifest(
                 "<style>" + css + "</style>",
                 new HtmlResourcePipelineOptions { Limits = limits }));
@@ -425,7 +425,7 @@ public sealed class HtmlConversionLimitTests {
         limits.MaxCssNestingDepth = 2;
         string css = ".outer{content:\"unterminated" + newline + ";@media all{.inner{color:red}}}";
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlResourcePipeline.BuildManifest(
                 "<style>" + css + "</style>",
                 new HtmlResourcePipelineOptions { Limits = limits }));
@@ -455,7 +455,7 @@ public sealed class HtmlConversionLimitTests {
         using var stream = new MemoryStream(bytes);
         stream.Position = 3;
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Load(stream, Options(limits => limits.MaxInputCharacters = 8)));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.InputCharacterLimitExceeded, exception.Code);

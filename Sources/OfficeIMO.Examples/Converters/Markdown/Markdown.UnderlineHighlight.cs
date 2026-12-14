@@ -13,8 +13,8 @@ namespace OfficeIMO.Examples.Markdown {
             paragraph.AddText("highlighted").Highlight = WordHighlightColor.Yellow;
 
             string markdown = (doc.ToMarkdown(new WordMarkdownExportOptions {
-                EnableUnderline = true,
-                EnableHighlight = true
+                IncludeUnderline = true,
+                IncludeHighlight = true
             })).ToMarkdown();
             Console.WriteLine(markdown);
 

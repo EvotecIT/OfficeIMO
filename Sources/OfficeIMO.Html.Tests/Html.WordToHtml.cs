@@ -1,3 +1,4 @@
+using AngleSharp.Html.Parser;
 using OfficeIMO.Word.OpenXml;
 using AngleSharp.Dom;
 using DocumentFormat.OpenXml;
@@ -57,11 +58,11 @@ namespace OfficeIMO.Tests {
                 .AddInsertedText("revision", "Reviewer");
 
             HtmlTextConversionResult excluded = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                ExportHeadersAndFooters = false,
+                IncludeHeadersAndFooters = false,
                 TrackedChangePolicy = WordTrackedChangeExportPolicy.Final
             });
             HtmlTextConversionResult included = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                ExportHeadersAndFooters = true,
+                IncludeHeadersAndFooters = true,
                 TrackedChangePolicy = WordTrackedChangeExportPolicy.Final
             });
 
@@ -98,7 +99,7 @@ namespace OfficeIMO.Tests {
             doc.AddParagraph("Budgeted output");
             var options = new WordHtmlExportOptions { MaxOutputCharacters = 10 };
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() => doc.ConvertToHtmlWithEvidence(options));
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => doc.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
             Assert.Equal(10, exception.Limit);
@@ -111,7 +112,7 @@ namespace OfficeIMO.Tests {
             doc.AddParagraph().AddImage(assetPath, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
             var options = new WordHtmlExportOptions { MaxEmbeddedImageBytes = 1 };
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() => doc.ConvertToHtmlWithEvidence(options));
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => doc.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-image-size-limit-exceeded", exception.Code);
             Assert.Equal(1, exception.Limit);
@@ -122,12 +123,12 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             string assetPath = Path.Combine(RepositoryTestPaths.Find(), "Assets", "OfficeIMO.png");
             doc.AddParagraph().AddImage(assetPath, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
-            var options = new WordHtmlExportOptions { MaxOutputCharacters = 4096 };
+            var options = new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, MaxOutputCharacters = 4096 };
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() => doc.ConvertToHtmlWithEvidence(options));
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => doc.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Contains("OfficeIMO.png", exception.LimitSource, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("OfficeIMO.png", HtmlWordLimitSource.Of(exception), StringComparison.OrdinalIgnoreCase);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -139,12 +140,12 @@ namespace OfficeIMO.Tests {
             doc.AddParagraph().AddImage(assetPath, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
             long imageBytes = new FileInfo(assetPath).Length;
             long imageDataUriCharacters = "data:image/png;base64,".Length + ((imageBytes + 2L) / 3L) * 4L;
-            var options = new WordHtmlExportOptions { MaxOutputCharacters = imageDataUriCharacters + 100L };
+            var options = new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, MaxOutputCharacters = imageDataUriCharacters + 100L };
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() => doc.ConvertToHtmlWithEvidence(options));
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => doc.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Contains("OfficeIMO.png", exception.LimitSource, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("OfficeIMO.png", HtmlWordLimitSource.Of(exception), StringComparison.OrdinalIgnoreCase);
             Assert.True(exception.Actual > imageDataUriCharacters);
         }
 
@@ -158,10 +159,10 @@ namespace OfficeIMO.Tests {
             long imageDataUriCharacters = "data:image/png;base64,".Length + ((imageBytes + 2L) / 3L) * 4L;
             var options = new WordHtmlExportOptions { MaxOutputCharacters = imageDataUriCharacters * 2L };
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() => doc.ConvertToHtmlWithEvidence(options));
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => doc.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Contains("OfficeIMO.png", exception.LimitSource, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("OfficeIMO.png", HtmlWordLimitSource.Of(exception), StringComparison.OrdinalIgnoreCase);
             Assert.True(exception.Actual > imageDataUriCharacters * 2L);
         }
 
@@ -193,14 +194,14 @@ namespace OfficeIMO.Tests {
                 doc.AddParagraph().AddImage(stream, "budget.svg", OfficeLength.Pixels(20), OfficeLength.Pixels(20));
             }
             var options = new WordHtmlExportOptions {
-                IncludeDefaultCss = false,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = svgBytes.Length
             };
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() => doc.ConvertToHtmlWithEvidence(options));
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => doc.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Contains("budget.svg", exception.LimitSource, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("budget.svg", HtmlWordLimitSource.Of(exception), StringComparison.OrdinalIgnoreCase);
             Assert.Contains("inline SVG", exception.Message, StringComparison.Ordinal);
             Assert.True(exception.Actual > exception.Limit);
         }
@@ -211,10 +212,10 @@ namespace OfficeIMO.Tests {
             doc.AddParagraph(new string('x', 8192));
             var options = new WordHtmlExportOptions { MaxOutputCharacters = 256 };
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() => doc.ConvertToHtmlWithEvidence(options));
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => doc.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Contains("document.xml", exception.LimitSource, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("document.xml", HtmlWordLimitSource.Of(exception), StringComparison.OrdinalIgnoreCase);
             Assert.True(exception.Actual > exception.Limit);
         }
 
@@ -237,10 +238,10 @@ namespace OfficeIMO.Tests {
             });
             var options = new WordHtmlExportOptions { MaxDocumentElements = 100 };
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() => doc.ConvertToHtmlWithEvidence(options));
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => doc.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-element-limit-exceeded", exception.Code);
-            Assert.Contains("comments.xml", exception.LimitSource, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("comments.xml", HtmlWordLimitSource.Of(exception), StringComparison.OrdinalIgnoreCase);
         }
 
         [Fact]
@@ -269,10 +270,10 @@ namespace OfficeIMO.Tests {
             CustomFilePropertiesPart customPart = Assert.IsType<CustomFilePropertiesPart>(WordPackageXml.OpenSaved(loaded).CustomFilePropertiesPart);
             Assert.True(customPart.Properties!.Descendants().Count() > 100);
 
-            HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() => loaded.ConvertToHtmlWithEvidence(options));
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => loaded.ConvertToHtmlWithEvidence(options));
 
             Assert.Equal("word-element-limit-exceeded", exception.Code);
-            Assert.Contains("custom.xml", exception.LimitSource, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("custom.xml", HtmlWordLimitSource.Of(exception), StringComparison.OrdinalIgnoreCase);
         }
 
         [Fact]
@@ -600,7 +601,7 @@ namespace OfficeIMO.Tests {
             table.RepeatHeaderRowAtTheTopOfEachPage = false;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell";
 
-            string html = doc.ToHtml();
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeTableColumnGroups = false });
 
             var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
             var exportedTable = Assert.Single(parsed.QuerySelectorAll("table"));
@@ -628,10 +629,10 @@ namespace OfficeIMO.Tests {
             table.Rows[0].Cells[1].Width = WordTableWidth.Percent((4325) / 50d);
             table.Rows[0].Cells[1].Paragraphs[0].Text = "B";
 
-            string defaultHtml = doc.ToHtml();
-            Assert.DoesNotContain("<colgroup>", defaultHtml, StringComparison.OrdinalIgnoreCase);
+            string plainHtml = doc.ToHtml(new WordHtmlExportOptions { IncludeTableColumnGroups = false });
+            Assert.DoesNotContain("<colgroup>", plainHtml, StringComparison.OrdinalIgnoreCase);
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeTableColumnGroups = true });
+            string html = doc.ToHtml();
 
             var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
             var exportedTable = Assert.Single(parsed.QuerySelectorAll("table"));
@@ -681,7 +682,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("Header text", defaultHtml, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("Footer text", defaultHtml, StringComparison.OrdinalIgnoreCase);
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportHeadersAndFooters = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeHeadersAndFooters = true });
 
             Assert.Contains("<header class=\"word-header word-header-default\" data-section-index=\"0\" data-type=\"default\"><p>Header text</p></header>", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("<p>Body text</p>", html, StringComparison.OrdinalIgnoreCase);
@@ -696,7 +697,7 @@ namespace OfficeIMO.Tests {
             section.PageSetup.Header.AddParagraph("Header text");
             section.PageSetup.Footer.AddParagraph("Footer text");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportHeadersAndFooters = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeHeadersAndFooters = true });
 
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
@@ -721,7 +722,7 @@ namespace OfficeIMO.Tests {
             second.AddParagraph("Second body");
             second.PageSetup.Header.AddParagraph("Second header");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { ExportHeadersAndFooters = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeHeadersAndFooters = true });
 
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
@@ -755,17 +756,66 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_WordToHtml_ImageFilePathOption() {
+        public void Test_WordToHtml_SavesImageFilesBesideTheHtmlFile() {
             using var doc = WordDocument.Create();
-
             string assetPath = Path.Combine(RepositoryTestPaths.Find(), "Assets", "OfficeIMO.png");
-            var paragraph = doc.AddParagraph();
-            paragraph.AddImage(assetPath, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
+            doc.AddParagraph().AddImage(assetPath, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
+            doc.AddParagraph().AddImage(assetPath, OfficeIMO.OfficeLength.Pixels(30), OfficeIMO.OfficeLength.Pixels(30));
+            string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try {
+                var options = new WordHtmlExportOptions { ImageExportMode = OfficeImageExportMode.Files };
+                doc.SaveAsHtml(Path.Combine(folder, "two words.html"), options);
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { EmbedImagesAsBase64 = false });
+                string html = File.ReadAllText(Path.Combine(folder, "two words.html"));
+                string[] sources = new HtmlParser().ParseDocument(html).QuerySelectorAll("img").Select(image => image.GetAttribute("src")!).ToArray();
+                Assert.Equal(new[] { "two%20words.assets/image1.png", "two%20words.assets/image2.png" }, sources);
+                Assert.All(sources, source => Assert.Equal(File.ReadAllBytes(assetPath), File.ReadAllBytes(Path.Combine(folder, Uri.UnescapeDataString(source)))));
 
-            Assert.DoesNotContain("data:image", html, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains(Path.GetFileName(assetPath), html, StringComparison.OrdinalIgnoreCase);
+                // A shared folder keeps the images of two documents apart.
+                options.ImageDirectory = Path.Combine(folder, "shared");
+                doc.SaveAsHtml(Path.Combine(folder, "first.html"), options);
+                doc.SaveAsHtml(Path.Combine(folder, "second.html"), options);
+                Assert.Equal(new[] { "first-image1.png", "first-image2.png", "second-image1.png", "second-image2.png" },
+                    Directory.GetFiles(options.ImageDirectory).Select(file => Path.GetFileName(file)).OrderBy(name => name, StringComparer.Ordinal));
+
+                Assert.Throws<ArgumentException>(() => doc.ToHtml(new WordHtmlExportOptions { ImageExportMode = OfficeImageExportMode.Files }));
+            } finally {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+
+        [Theory]
+        [InlineData("page.html", false)]
+        [InlineData("page.html", true)]
+        [InlineData("page.assets/image2.png", false)]
+        [InlineData("page.assets/image2.png", true)]
+        public async Task Test_WordToHtml_FailedSaveKeepsTheOldPageAndItsImages(string locked, bool async) {
+            using var doc = WordDocument.Create();
+            string assetPath = Path.Combine(RepositoryTestPaths.Find(), "Assets", "OfficeIMO.png");
+            for (int image = 0; image < 3; image++) doc.AddParagraph().AddImage(assetPath, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
+            string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Combine(folder, "page.assets"));
+            string[] old = { "page.assets/image1.png", "page.assets/image2.png", "page.html" };
+            locked = Path.Combine(folder, locked);
+            try {
+                foreach (string name in old) File.WriteAllText(Path.Combine(folder, name), "old " + name);
+                File.SetAttributes(locked, FileAttributes.ReadOnly);
+                var options = new WordHtmlExportOptions { ImageExportMode = OfficeImageExportMode.Files };
+                string path = Path.Combine(folder, "page.html");
+
+                await Assert.ThrowsAnyAsync<Exception>(async () => {
+                    if (async) await doc.SaveAsHtmlAsync(path, options);
+                    else doc.SaveAsHtml(path, options);
+                });
+
+                Assert.Equal(old, Directory.GetFiles(folder, "*", SearchOption.AllDirectories)
+                    .Select(file => file.Substring(folder.Length + 1).Replace('\\', '/')).OrderBy(name => name, StringComparer.Ordinal));
+                Assert.All(old, name => Assert.Equal("old " + name, File.ReadAllText(Path.Combine(folder, name))));
+            } finally {
+                File.SetAttributes(locked, FileAttributes.Normal);
+                Directory.Delete(folder, recursive: true);
+            }
         }
 
         [Fact]
@@ -806,7 +856,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("data-word-list-definitions", defaultHtml, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("word-list-l0-ol-upper-roman", defaultHtml, StringComparison.OrdinalIgnoreCase);
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeListDefinitions = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeListDefinitions = true, IncludeListStyles = false, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
 
             Assert.Contains("data-word-list-definitions=\"true\"", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("<ol start=\"1\" type=\"I\" class=\"word-list-l0-ol-upper-roman", html, StringComparison.OrdinalIgnoreCase);
@@ -825,7 +875,7 @@ namespace OfficeIMO.Tests {
             list.AddItem("Intro");
             list.AddItem("Body");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeListDefinitions = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeListDefinitions = true, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
             var options = new HtmlWordExportOptions {
                 UnsupportedCssHandling = WordHtmlUnsupportedCssHandling.Error
             };
@@ -843,7 +893,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Normal paragraph");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = true });
+            string html = doc.ToHtml();
             var options = new HtmlWordExportOptions {
                 UnsupportedCssHandling = WordHtmlUnsupportedCssHandling.Error
             };
@@ -864,8 +914,6 @@ namespace OfficeIMO.Tests {
             WordHtmlExportOptions options = WordHtmlExportOptions.CreatePrintReviewProfile(OfficeVisualThemeKind.Report);
             string html = doc.ToHtml(options);
 
-            Assert.Equal(OfficeHtmlConversionProfile.WordPrintReview, options.Profile);
-            Assert.True(options.UseSharedDocumentShell);
             Assert.Contains("class=\"officeimo-html officeimo-word-html\"", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("data-officeimo-profile=\"WordPrintReview\"", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("--officeimo-accent:#1D4ED8", html, StringComparison.Ordinal);
@@ -874,16 +922,6 @@ namespace OfficeIMO.Tests {
             Assert.Matches(@"(?s)@page officeimo-word\s*\{\s*margin:\s*0;.*?body\.officeimo-html \.word-section\s*\{\s*page:\s*officeimo-word;.*?width:\s*100%\s*!important;.*?height:\s*auto\s*!important;", html);
             Assert.Contains("@media screen and (max-width: 700px)", html, StringComparison.Ordinal);
             Assert.DoesNotContain("@media (max-width: 700px)", html, StringComparison.Ordinal);
-        }
-
-        [Fact]
-        public void Test_WordToHtml_RejectsNonWordProfile() {
-            using var doc = WordDocument.Create();
-            doc.AddParagraph("Profile boundary");
-
-            var options = new WordHtmlExportOptions();
-            Assert.Throws<ArgumentOutOfRangeException>(() =>
-                options.Profile = OfficeHtmlConversionProfile.ExcelSemanticTables);
         }
 
         [Fact]
@@ -1578,7 +1616,7 @@ namespace OfficeIMO.Tests {
             string defaultHtml = doc.ToHtml();
             Assert.DoesNotContain("class=\"word-section\"", defaultHtml, StringComparison.OrdinalIgnoreCase);
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeSectionMetadata = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeSectionMetadata = true, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
 
             Assert.Contains("class=\"word-section\"", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("data-word-section=\"1\"", html, StringComparison.OrdinalIgnoreCase);
@@ -1634,7 +1672,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Only section");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeSectionMetadata = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeSectionMetadata = true, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
             var options = new HtmlWordExportOptions {
                 SectionTagHandling = WordHtmlSectionTagHandling.WordSection,
                 UnsupportedCssHandling = WordHtmlUnsupportedCssHandling.Error
@@ -1662,7 +1700,7 @@ namespace OfficeIMO.Tests {
             second.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(60D);
             second.AddParagraph("Second section");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeSectionMetadata = true, IncludeDefaultCss = false });
+            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeSectionMetadata = true, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
             var options = new HtmlWordExportOptions {
                 SectionTagHandling = WordHtmlSectionTagHandling.WordSection,
                 UnsupportedCssHandling = WordHtmlUnsupportedCssHandling.Error

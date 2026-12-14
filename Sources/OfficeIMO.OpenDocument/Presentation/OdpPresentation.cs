@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>Native OpenDocument Presentation document.</summary>
@@ -10,25 +12,25 @@ public sealed partial class OdpPresentation : OdfDocument {
     public static OdpPresentation Create() => new OdpPresentation(OdfPackage.Create(OdfDocumentKind.Presentation), null);
 
     /// <summary>Loads an ODP document from a path.</summary>
-    public new static OdpPresentation Load(string path, OdfLoadOptions? options = null) {
+    public new static OdpPresentation Load(string path, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
         OdfPackage package = OdfPackage.Load(path, options, out string fullPath);
         return new OdpPresentation(package, fullPath);
-    }
+    });
 
     /// <summary>Loads an ODP document from a stream.</summary>
-    public new static OdpPresentation Load(Stream stream, OdfLoadOptions? options = null) => new OdpPresentation(OdfPackage.Load(stream, options), null);
+    public new static OdpPresentation Load(Stream stream, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => new OdpPresentation(OdfPackage.Load(stream, options), null));
 
     /// <summary>Asynchronously loads an ODP document from a path.</summary>
-    public new static async Task<OdpPresentation> LoadAsync(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public new static Task<OdpPresentation> LoadAsync(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
         OdfDocument document = await OdfDocument.LoadAsync(path, options, cancellationToken).ConfigureAwait(false);
         return document as OdpPresentation ?? throw new InvalidDataException("Package is not an OpenDocument Presentation document.");
-    }
+    });
 
     /// <summary>Asynchronously loads an ODP document from a caller-owned stream.</summary>
-    public new static async Task<OdpPresentation> LoadAsync(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public new static Task<OdpPresentation> LoadAsync(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
         OdfPackage package = await LoadPackageAsync(stream, options, cancellationToken).ConfigureAwait(false);
         return new OdpPresentation(package, null);
-    }
+    });
 
     internal XElement PresentationBody => GetBody(OdfNamespaces.Office + "presentation");
 

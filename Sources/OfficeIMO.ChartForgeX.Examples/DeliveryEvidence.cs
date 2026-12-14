@@ -31,7 +31,8 @@ internal static class DeliveryEvidence {
     }
 
     private static void SavePdfImages(string output, PdfDocument document) {
-        IReadOnlyList<OfficeImageExportResult> images = document.ToImages(null, out var report);
+        OfficeConversionReport report = null!;
+        IReadOnlyList<OfficeImageExportResult> images = document.ToImages(new() { OnReport = r => report = r });
         if (images.Count == 0) throw new InvalidOperationException("The saved PDF did not render an image.");
         var pages = new List<object>();
         for (int index = 0; index < images.Count; index++) {

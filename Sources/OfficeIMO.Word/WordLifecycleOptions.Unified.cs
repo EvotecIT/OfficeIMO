@@ -13,8 +13,17 @@ public sealed partial class WordCreateOptions {
 
 [PowerForge.Fluent.Fluent]
 public sealed partial class WordLoadOptions {
-    /// <summary>Rejects reported loss when a native Word source is projected into the editable model.</summary>
-    public bool FailOnLoss { get; set; }
+    /// <summary>
+    /// Receives what the load could not carry over from the source. It runs once for each load, also when nothing was lost, and
+    /// before a refused load throws. If it throws, the load fails with that exception and nothing is saved.
+    /// </summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
+    /// <summary>
+    /// What happens when the editable model cannot carry all of the source. <see cref="OfficeLossPolicy.Report"/>, the default,
+    /// loads the document and lists the loss in the report; <see cref="OfficeLossPolicy.Fail"/> refuses it.
+    /// </summary>
+    public OfficeLossPolicy LossPolicy { get; set; }
     /// <summary>Password for an encrypted Office source.</summary>
     public string? Password { get; set; }
     /// <summary>Maximum binary DOC stream size accepted by the native decoder.</summary>

@@ -80,7 +80,7 @@ namespace OfficeIMO.Word.Html {
 
         private static HtmlWordExportOptions CreateImportOptions(HtmlWordExportOptions? options) {
             HtmlWordExportOptions importOptions = options?.Clone() ?? HtmlWordExportOptions.UntrustedDefaults;
-            importOptions.EnableAccessibilityDiagnostics = true;
+            importOptions.IncludeAccessibilityDiagnostics = true;
             return importOptions;
         }
 

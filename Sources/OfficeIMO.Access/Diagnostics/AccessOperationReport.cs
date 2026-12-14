@@ -7,25 +7,27 @@ namespace OfficeIMO.Access {
         Unsupported
     }
 
-    /// <summary>A stable diagnostic code and explanation. No native content or credentials are included.</summary>
-    public sealed class AccessDiagnostic {
-        internal AccessDiagnostic(string code, string message, Guid? objectId = null,
-            OfficeConversionLossKind lossKind = OfficeConversionLossKind.None) {
-            Code = code; Message = message; ObjectId = objectId; LossKind = lossKind;
-        }
-        /// <summary>Fidelity impact of this finding.</summary>
-        public OfficeConversionLossKind LossKind { get; }
-        /// <summary>Machine-readable code.</summary>
-        public string Code { get; }
-        /// <summary>Explanation of the evidence or missing support.</summary>
-        public string Message { get; }
-        /// <summary>Object identity when the diagnostic concerns a modeled object.</summary>
-        public Guid? ObjectId { get; }
+    /// <summary>Creates shared diagnostics for Access findings. Location holds the identity of the model object, never its name or content.</summary>
+    internal static class AccessDiagnostics {
+        internal const string Format = "Access";
+
+        internal static OfficeDiagnostic Create(string code, string message, Guid? objectId = null,
+            OfficeConversionLossKind lossKind = OfficeConversionLossKind.None) =>
+            new OfficeDiagnostic(code, lossKind == OfficeConversionLossKind.None
+                ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning, message, objectId?.ToString(), Format, lossKind);
+
+        /// <summary>A finding that stops the requested operation.</summary>
+        internal static OfficeDiagnostic Blocker(string code, string message, Guid? objectId = null,
+            OfficeConversionLossKind lossKind = OfficeConversionLossKind.None) =>
+            new OfficeDiagnostic(code, OfficeDiagnosticSeverity.Error, message, objectId?.ToString(), Format, lossKind);
+
+        internal static OfficeDiagnostic Relocate(OfficeDiagnostic item, Guid objectId) =>
+            new OfficeDiagnostic(item.Code, item.Severity, item.Message, objectId.ToString(), Format, item.LossKind);
     }
 
     /// <summary>Immutable save assessment bound to one document revision.</summary>
     public sealed class AccessOperationReport {
-        internal AccessOperationReport(Guid documentId, long revision, AccessFileFormat target, AccessFormatProfile profile, IReadOnlyList<AccessDiagnostic> diagnostics, AccessOperationStatus status = AccessOperationStatus.Unsupported) {
+        internal AccessOperationReport(Guid documentId, long revision, AccessFileFormat target, AccessFormatProfile profile, IReadOnlyList<OfficeDiagnostic> diagnostics, AccessOperationStatus status = AccessOperationStatus.Unsupported) {
             DocumentId = documentId; Revision = revision; TargetFormat = target; TargetProfile = profile; Diagnostics = diagnostics; Status = status;
         }
         /// <summary>Identity of the assessed document.</summary>
@@ -41,7 +43,7 @@ namespace OfficeIMO.Access {
         /// <summary>Whether the requested mapping would lose information.</summary>
         public bool HasLoss => Diagnostics.Any(item => item.LossKind != OfficeConversionLossKind.None);
         /// <summary>Reasons and qualification gaps.</summary>
-        public IReadOnlyList<AccessDiagnostic> Diagnostics { get; }
+        public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
         /// <summary>Rejects a report from another document or a stale revision.</summary>
         public void RequireCurrent(AccessDocument document) {
             ArgumentNullException.ThrowIfNull(document);

@@ -71,7 +71,7 @@ public partial class RtfDocumentReadWriteTests {
         int red = document.AddColor(255, 0, 0);
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("Hello ");
-        paragraph.AddText("RTF").Bold().Underline().FontSize(14);
+        paragraph.AddText("RTF").Bold().Underline().FontSize(OfficeLength.Points(14));
         paragraph.AddText(" ż").ForegroundColorIndex = red;
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
@@ -84,7 +84,7 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Contains(@"\u380?", rtf, StringComparison.Ordinal);
         RtfParagraph readParagraph = Assert.Single(read.Document.Paragraphs);
         Assert.Equal("Hello RTF ż", readParagraph.ToPlainText());
-        Assert.Contains(readParagraph.Runs, run => run.Text == "RTF" && run.Bold && run.Underline && run.FontSize == 14);
+        Assert.Contains(readParagraph.Runs, run => run.Text == "RTF" && run.Bold && run.Underline && run.FontSize == OfficeLength.Points(14));
     }
 
     [Fact]
@@ -144,8 +144,8 @@ public partial class RtfDocumentReadWriteTests {
         Encoding asyncEncoding = Encoding.Unicode;
 
         try {
-            document.Save(syncPath, encoding: syncEncoding);
-            await document.SaveAsync(asyncPath, encoding: asyncEncoding);
+            document.Save(syncPath, new RtfSaveOptions { Encoding = syncEncoding });
+            await document.SaveAsync(asyncPath, new RtfSaveOptions { Encoding = asyncEncoding });
 
             AssertFileStartsWithPreamble(syncPath, syncEncoding);
             AssertFileStartsWithPreamble(asyncPath, asyncEncoding);
@@ -173,7 +173,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfRun paragraphRun = document.AddParagraph().AddText("Styled");
         paragraphRun.FontId = fontId;
-        paragraphRun.FontSize = 18;
+        paragraphRun.FontSize = OfficeLength.Points(18);
         paragraphRun.ForegroundColorIndex = red;
         paragraphRun.StyleId = 2;
 
@@ -182,7 +182,7 @@ public partial class RtfDocumentReadWriteTests {
         RtfParagraph mixed = document.AddParagraph();
         RtfRun mixedStyled = mixed.AddText("Again");
         mixedStyled.FontId = fontId;
-        mixedStyled.FontSize = 18;
+        mixedStyled.FontSize = OfficeLength.Points(18);
         mixedStyled.ForegroundColorIndex = red;
         mixedStyled.StyleId = 2;
         mixed.AddText(" plain");

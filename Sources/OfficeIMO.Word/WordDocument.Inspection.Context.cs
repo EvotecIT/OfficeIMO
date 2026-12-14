@@ -14,6 +14,7 @@ namespace OfficeIMO.Word {
             internal bool IncludeImageBytes { get; set; } = true;
             /// <summary>Skips formatting, tab stops and images.</summary>
             internal bool TextStructureOnly { get; set; }
+            internal WordContentControlExpansion ContentControls { get; set; }
             // A Reader inspection can still resolve authored roles when the styles part is absent.
             internal OfficeXmlNode? ReaderStyles { get; set; }
             internal CancellationToken CancellationToken { get; set; }

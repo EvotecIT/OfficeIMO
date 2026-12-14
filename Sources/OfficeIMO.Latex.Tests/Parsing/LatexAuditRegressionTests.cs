@@ -73,7 +73,7 @@ public sealed class LatexAuditRegressionTests {
     [Fact]
     public void ParserAndTokenizerEnforceInputLimitsAndPreCancellation() {
         const string source = "\n\n";
-        var options = new LatexParseOptions { MaxInputLength = 1 };
+        var options = new LatexLoadOptions { MaxInputLength = 1 };
         Assert.Throws<ArgumentException>(() => LatexDocument.Parse(source, options).Document);
         Assert.Throws<ArgumentException>(() => LatexTokenizer.Tokenize(source, options));
         using var cancellation = new CancellationTokenSource();
@@ -84,7 +84,7 @@ public sealed class LatexAuditRegressionTests {
 
     [Fact]
     public void ExpansionLimitsAndOpaqueNamesBelongToTheParsedSnapshot() {
-        var options = new LatexParseOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions, MaxExpansionLength = 64 };
+        var options = new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions, MaxExpansionLength = 64 };
         options.VerbatimEnvironmentNames.Add("opaque");
         LatexDocument document = LatexDocument.Parse("\\newcommand{\\repeat}[1]{#1#1#1#1#1#1#1#1#1}", options).Document;
         options.MaxExpansionLength = 1000;

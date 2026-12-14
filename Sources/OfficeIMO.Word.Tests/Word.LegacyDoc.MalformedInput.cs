@@ -17,7 +17,8 @@ public class WordLegacyDocMalformedInputTests {
 
     [Fact]
     public void LegacyDoc_CharacterFormattingPastTheStreamIsRejectedAsInvalidData() {
-        Assert.Throws<InvalidDataException>(() => WordDocument.Load(Fixture("doc-character-formatting-overflow.doc.gz")));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(Fixture("doc-character-formatting-overflow.doc.gz")));
+        Assert.Equal(OfficeLimitOwners.Word, error.Owner);
     }
 
     [Fact]

@@ -132,7 +132,7 @@ public sealed class CsvSchemaStreamingParityTests {
         var builder = new CsvSchemaBuilder();
         builder.Column("Id").AsInt32().Required();
         builder.Column("Name").AsString().Required();
-        if (generalColumn) builder.Column("Price").AsType(typeof(decimal)).WithDefault(-1m);
+        if (generalColumn) builder.Column("Price").AsType(typeof(decimal)).Default(-1m);
         else builder.Column("Price").AsInt32();
         builder.Column("When").AsDateTime();
         builder.Column("Active").AsBoolean();

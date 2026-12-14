@@ -70,15 +70,15 @@ Start with these types: [`ProjectDocument`](/api/project/officeimo-project-proje
 | --- | --- | --- |
 | Create, open and save | [`Close-OfficeAccess`](/api/powershell/close-officeaccess/) | Closes a native database without implicitly saving it. |
 | Create, open and save | [`New-OfficeAccess`](/api/powershell/new-officeaccess/) | Creates a native Access database without a provider, seed file or execution. |
-| Create, open and save | [`Open-OfficeAccess`](/api/powershell/open-officeaccess/) | Reads a native database without running queries, macros, or linked connections. |
+| Create, open and save | [`Open-OfficeAccess`](/api/powershell/open-officeaccess/) | Opens an Access database without running its queries, macros, VBA or linked connections. |
 | Create, open and save | [`Save-OfficeAccess`](/api/powershell/save-officeaccess/) | Writes a qualified native database with strict loss protection. |
 | Add content | [`Add-OfficeAccessColumn`](/api/powershell/add-officeaccesscolumn/) | Adds a typed field before rows are appended. |
 | Add content | [`Add-OfficeAccessRow`](/api/powershell/add-officeaccessrow/) | Appends PowerShell objects or dictionaries using the declared field types. |
 | Add content | [`Add-OfficeAccessTable`](/api/powershell/add-officeaccesstable/) | Adds a table to a newly created native database model. |
 | Read and inspect | [`Get-OfficeAccessRow`](/api/powershell/get-officeaccessrow/) | Streams native or modeled table rows as PowerShell objects. |
 | Read and inspect | [`Get-OfficeAccessTable`](/api/powershell/get-officeaccesstable/) | Lists native table definitions and schema without executing their content. |
-| Edit and organize | [`Remove-OfficeAccessRow`](/api/powershell/remove-officeaccessrow/) | Delete one row by primary key in a database opened with ReadWrite. Save the document explicitly. |
-| Edit and organize | [`Set-OfficeAccessRow`](/api/powershell/set-officeaccessrow/) | Update one row by primary key in a database opened with ReadWrite. Save the document explicitly. |
+| Edit and organize | [`Remove-OfficeAccessRow`](/api/powershell/remove-officeaccessrow/) | Delete one row by primary key in an open database. Save the document explicitly. |
+| Edit and organize | [`Set-OfficeAccessRow`](/api/powershell/set-officeaccessrow/) | Update one row by primary key in an open database. Save the document explicitly. |
 
 ### EPUB
 

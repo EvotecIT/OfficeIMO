@@ -11,10 +11,10 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             PowerPointDesignBrief brief = PowerPointDesignBrief
                 .FromBrand("#008C95", "design-brief-recommendations", "technical rollout proposal")
-                .WithIdentity("Client Theme", eyebrow: "OfficeIMO.PowerPoint", footerLeft: "OFFICEIMO",
+                .Identity("Client Theme", eyebrow: "OfficeIMO.PowerPoint", footerLeft: "OFFICEIMO",
                     footerRight: "Design brief")
-                .WithCreativeDirectionPack(PowerPointCreativeDirectionPack.FieldProof)
-                .WithPalette(surfaceColor: "#F6FAFC", panelBorderColor: "#D5E3EA");
+                .CreativeDirectionPack(PowerPointCreativeDirectionPack.FieldProof)
+                .Palette(surfaceColor: "#F6FAFC", panelBorderColor: "#D5E3EA");
 
             IReadOnlyList<PowerPointDeckDesignRecommendation> recommendations = brief.RecommendAlternatives(4);
             PowerPointDeckDesignRecommendation selected = recommendations

@@ -23,7 +23,7 @@ public sealed partial class IWorkBoundaryTests {
             IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxTableCatalogEntries = 1 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableCatalogEntries), () =>
             source.ReadNumbers());
 
         Assert.Contains(formulaCatalog ? "formula catalog" : "string catalog",

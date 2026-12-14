@@ -10,7 +10,7 @@ namespace PSWriteOffice.Cmdlets.Visio;
 ///   <summary>Open and inspect a Visio document.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$diagram = Open-OfficeVisio -Path .\ServiceMap.vsdx
-/// Open-OfficeVisioInfo -Document $diagram -AsText</code>
+/// (Get-OfficeDocumentInfo -Document $diagram -Detailed).Details.ToText()</code>
 ///   <para>Loads an existing .vsdx file and creates a deterministic inspection snapshot.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeVisio", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
@@ -45,7 +45,7 @@ public sealed class OpenOfficeVisioCommand : OfficeLifecycleCmdlet<VisioDocument
     /// <inheritdoc />
     protected override void ProcessRecord() {
         foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath"))
-            RunDocument(path, false, false, source => VisioDocument.Load(source!), (document, destination, allowLoss) => { document.Save(destination); return null; });
+            RunDocument(path, false, false, source => VisioDocument.Load(source!), (document, destination, allowLoss) => document.Save(destination, new VisioSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }));
     }
     /// <inheritdoc />
     protected override void InvokeContent(VisioDocument document) {

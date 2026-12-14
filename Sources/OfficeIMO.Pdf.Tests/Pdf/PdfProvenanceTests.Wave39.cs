@@ -19,10 +19,10 @@ public sealed partial class PdfProvenanceTests {
         var objects = new Dictionary<int, PdfIndirectObject>();
 
         Assert.Equal(new byte[] { 1, 2, 3 }, budget.Decode(stream, objects, maximumRequestedBytes: 16));
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             budget.DecodeRequired(stream, objects, maximumRequestedBytes: 16));
 
-        Assert.Equal(PdfReadLimitKind.TotalDecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.TotalDecodedStreamBytes), exception.LimitName);
         Assert.Equal(3, budget.UsedBytes);
     }
 

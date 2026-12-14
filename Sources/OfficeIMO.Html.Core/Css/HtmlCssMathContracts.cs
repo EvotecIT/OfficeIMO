@@ -192,24 +192,6 @@ public sealed class HtmlCssMathOptions {
     }
 }
 
-/// <summary>A CSS math parse exceeded an explicit resource bound.</summary>
-public sealed class HtmlCssMathLimitException : InvalidOperationException {
-    /// <summary>Creates a failure describing the exhausted budget.</summary>
-    public HtmlCssMathLimitException(string limitName, long actual, long maximum)
-        : base($"CSS math {limitName} limit exceeded ({actual} > {maximum}).") {
-        LimitName = limitName;
-        Actual = actual;
-        Maximum = maximum;
-    }
-
-    /// <summary>The exhausted option.</summary>
-    public string LimitName { get; }
-    /// <summary>The observed value.</summary>
-    public long Actual { get; }
-    /// <summary>The configured ceiling.</summary>
-    public long Maximum { get; }
-}
-
 /// <summary>Context used to resolve owned length and percentage expressions to CSS pixels.</summary>
 public sealed class HtmlCssLengthResolutionContext {
     /// <summary>Length represented by 100% for the consuming property.</summary>

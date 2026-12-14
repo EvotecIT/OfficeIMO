@@ -145,7 +145,7 @@ public static class HtmlCssPropertyParser {
         HtmlCssMathParseResult parsed;
         try {
             parsed = HtmlCssMathParser.ParseLengthPercentage(text, tokens, cancellationToken);
-        } catch (HtmlCssMathLimitException) {
+        } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssMath) {
             return null;
         }
         if (!parsed.IsParsed) return null;
@@ -283,7 +283,7 @@ public static class HtmlCssPropertyParser {
         HtmlCssTokenizationOptions effective = (options ?? new HtmlCssTokenizationOptions()).Clone();
         effective.Validate();
         if (effective.MaxInputCharacters.HasValue && value.Length > effective.MaxInputCharacters.Value)
-            throw new HtmlCssTokenizationLimitException(nameof(effective.MaxInputCharacters), value.Length, effective.MaxInputCharacters.Value);
+            throw HtmlCssTokenLimit.Exceeded(nameof(effective.MaxInputCharacters), value.Length, effective.MaxInputCharacters.Value);
     }
 
     private static HtmlCssPropertyParseResult Result(string propertyName, string value, HtmlCssPropertyParseStatus status,

@@ -14,7 +14,7 @@ namespace OfficeIMO.Word.Html {
             List<INode> nodes,
             OfficeXmlNode occurrence = default) {
             OfficeXmlNode runNode = run.RunNode();
-            if (!options.ExportComments || runNode.IsNone) {
+            if (!options.IncludeComments || runNode.IsNone) {
                 return false;
             }
 
@@ -83,7 +83,7 @@ namespace OfficeIMO.Word.Html {
             List<(int Number, WordComment Comment)> comments,
             WordHtmlExportOptions options,
             CancellationToken cancellationToken) {
-            if (!options.ExportComments || comments.Count == 0) {
+            if (!options.IncludeComments || comments.Count == 0) {
                 return;
             }
 

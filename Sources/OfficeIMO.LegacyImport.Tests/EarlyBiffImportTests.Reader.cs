@@ -10,12 +10,12 @@ public sealed partial class EarlyBiffImportTests {
         using var columnSource = new MemoryStream(bytes);
         using ExcelWorkbookDataReader columns = ExcelDocument.OpenReader(columnSource,
             new ExcelReaderOptions { MaxDataReaderColumns = 5 });
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => columns.FieldCount);
+        Assert.Throws<OfficeLimitExceededException>(() => columns.FieldCount);
 
         using var bufferSource = new MemoryStream(bytes);
         using ExcelWorkbookDataReader buffer = ExcelDocument.OpenReader(bufferSource,
             new ExcelReaderOptions { MaxDataReaderBufferedCells = 5 });
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => buffer.FieldCount);
+        Assert.Throws<OfficeLimitExceededException>(() => buffer.FieldCount);
 
         using var schemaSource = new MemoryStream(bytes);
         using ExcelWorkbookDataReader schema = ExcelDocument.OpenReader(schemaSource,

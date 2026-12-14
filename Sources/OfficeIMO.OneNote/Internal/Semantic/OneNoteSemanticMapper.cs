@@ -130,7 +130,7 @@ internal static partial class OneNoteSemanticMapper {
 
         OneNoteRevisionStoreObject? sectionRoot = sectionSpace.GetRoot(1);
         if (sectionRoot == null || sectionRoot.Jcid.Value != JcidSectionNode) {
-            throw new OneNoteFormatException("ONENOTE_SECTION_ROOT", "The current root object space does not resolve to a section node.");
+            throw OneNoteInput.Invalid("ONENOTE_SECTION_ROOT", "The current root object space does not resolve to a section node.");
         }
         foreach (OneNoteExtendedGuid pageSeriesId in GetReferences(sectionRoot, ElementChildNodes)) {
             OneNoteRevisionStoreObject? pageSeries = sectionSpace.GetObject(pageSeriesId);
@@ -233,20 +233,20 @@ internal static partial class OneNoteSemanticMapper {
                 IsConflictPage = ReadBoolean(metadata, IsConflictPage) ?? metadata?.Jcid.Value == JcidConflictPageMetadata,
                 IsVersionHistoryPage = isVersionHistoryPage,
                 IsDeleted = ReadData(metadata, IsDeletedGraphSpaceContent) != null,
-                Width = ReadFloat(pageNode, PageWidth),
-                Height = ReadFloat(pageNode, PageHeight),
+                WidthHalfInches = ReadFloat(pageNode, PageWidth),
+                HeightHalfInches = ReadFloat(pageNode, PageHeight),
                 PageSize = ReadPageSize(pageNode),
                 Orientation = ReadPageOrientation(pageNode),
                 RightToLeft = ReadBoolean(pageNode, OneNoteSchema.EditRootRtl),
                 IsReadOnly = ReadBoolean(pageNode, OneNoteSchema.IsReadOnly),
                 ResolveChildCollisions = ReadBoolean(pageNode, OneNoteSchema.LayoutResolveChildCollisions)
             };
-            page.Margins.Left = ReadFloat(pageNode, OneNoteSchema.PageMarginLeft);
-            page.Margins.Right = ReadFloat(pageNode, OneNoteSchema.PageMarginRight);
-            page.Margins.Top = ReadFloat(pageNode, OneNoteSchema.PageMarginTop);
-            page.Margins.Bottom = ReadFloat(pageNode, OneNoteSchema.PageMarginBottom);
-            page.Margins.OriginX = ReadFloat(pageNode, OneNoteSchema.PageMarginOriginX);
-            page.Margins.OriginY = ReadFloat(pageNode, OneNoteSchema.PageMarginOriginY);
+            page.Margins.LeftHalfInches = ReadFloat(pageNode, OneNoteSchema.PageMarginLeft);
+            page.Margins.RightHalfInches = ReadFloat(pageNode, OneNoteSchema.PageMarginRight);
+            page.Margins.TopHalfInches = ReadFloat(pageNode, OneNoteSchema.PageMarginTop);
+            page.Margins.BottomHalfInches = ReadFloat(pageNode, OneNoteSchema.PageMarginBottom);
+            page.Margins.OriginXHalfInches = ReadFloat(pageNode, OneNoteSchema.PageMarginOriginX);
+            page.Margins.OriginYHalfInches = ReadFloat(pageNode, OneNoteSchema.PageMarginOriginY);
             page.PreservationIds.ManifestId = manifest.Id;
             page.PreservationIds.MetadataId = metadata?.Id;
             if (ReadData(metadata, OneNoteSchema.NotebookManagementEntityGuid) is { Length: 16 } managementId) page.PreservationIds.HyperlinkId = new Guid(managementId);
@@ -307,8 +307,8 @@ internal static partial class OneNoteSemanticMapper {
             switch (item.Jcid.Value) {
                 case JcidOutlineNode:
                 case JcidOutlineGroup: {
-                    var outline = new OneNoteOutline { Id = id, Layout = ReadLayout(item), ListSpacing = ReadFloat(item, OneNoteSchema.ListSpacingMu) };
-                    ReadIndentDistances(item, outline.IndentDistances);
+                    var outline = new OneNoteOutline { Id = id, Layout = ReadLayout(item), ListSpacingHalfInches = ReadFloat(item, OneNoteSchema.ListSpacingMu) };
+                    ReadIndentDistances(item, outline.IndentDistancesHalfInches);
                     foreach (OneNoteExtendedGuid childId in GetReferences(item, ElementChildNodes)) {
                         OneNoteElement? child = BuildElement(space, childId, materializer, options, depth + 1, path);
                         if (child != null) outline.Children.Add(child);
@@ -402,9 +402,9 @@ internal static partial class OneNoteSemanticMapper {
             paragraph.Style.StyleId = ReadString(paragraphStyle, ParagraphStyleId);
             uint? alignment = ReadUInt32(paragraphStyle, ParagraphAlignment);
             if (alignment.HasValue && alignment.Value <= 3) paragraph.Style.Alignment = (OneNoteParagraphAlignment)alignment.Value;
-            paragraph.Style.SpaceBefore = ReadFloat(paragraphStyle, ParagraphSpaceBefore);
-            paragraph.Style.SpaceAfter = ReadFloat(paragraphStyle, ParagraphSpaceAfter);
-            paragraph.Style.ExactLineSpacing = ReadFloat(paragraphStyle, ParagraphLineSpacingExact);
+            paragraph.Style.SpaceBeforeHalfInches = ReadFloat(paragraphStyle, ParagraphSpaceBefore);
+            paragraph.Style.SpaceAfterHalfInches = ReadFloat(paragraphStyle, ParagraphSpaceAfter);
+            paragraph.Style.ExactLineSpacingHalfInches = ReadFloat(paragraphStyle, ParagraphLineSpacingExact);
         }
         ApplyTags(paragraph, item, space);
         return paragraph;
@@ -501,7 +501,7 @@ internal static partial class OneNoteSemanticMapper {
         byte[]? widths = ReadData(item, TableColumnWidths);
         if (widths != null && widths.Length > 0) {
             int count = Math.Min(widths[0], (byte)((widths.Length - 1) / 4));
-            for (int index = 0; index < count; index++) table.ColumnWidths.Add(BitConverter.ToSingle(widths, 1 + index * 4));
+            for (int index = 0; index < count; index++) table.ColumnWidthsHalfInches.Add(BitConverter.ToSingle(widths, 1 + index * 4));
         }
         ReadLockedColumns(item, table.LockedColumns);
         foreach (OneNoteExtendedGuid rowId in GetReferences(item, ElementChildNodes)) {
@@ -512,7 +512,7 @@ internal static partial class OneNoteSemanticMapper {
                 OneNoteRevisionStoreObject? cellObject = space.GetObject(cellId);
                 if (cellObject?.Jcid.Value != JcidTableCellNode) continue;
                 var cell = new OneNoteTableCell { ObjectId = cellObject.Id, ShadingColorArgb = OneNoteColorRef.ToArgb(ReadUInt32(cellObject, CellShadingColor)) };
-                ReadIndentDistances(cellObject, cell.IndentDistances);
+                ReadIndentDistances(cellObject, cell.IndentDistancesHalfInches);
                 foreach (OneNoteExtendedGuid contentId in GetReferences(cellObject, ElementChildNodes)) {
                     OneNoteElement? content = BuildElement(space, contentId, materializer, options, depth + 1, path);
                     if (content != null) cell.Content.Add(content);
@@ -549,7 +549,7 @@ internal static partial class OneNoteSemanticMapper {
         target.Style.Subscript = ReadBoolean(style, Subscript);
         target.Style.FontFamily = ReadString(style, Font);
         ushort? fontSize = ReadUInt16(style, FontSize);
-        if (fontSize.HasValue) target.Style.FontSize = fontSize.Value / 2.0;
+        if (fontSize.HasValue) target.Style.FontSizePoints = fontSize.Value / 2.0;
         target.Style.ColorArgb = OneNoteColorRef.ToArgb(ReadUInt32(style, FontColor));
         target.Style.HighlightColorArgb = OneNoteColorRef.ToArgb(ReadUInt32(style, Highlight));
         target.Style.LanguageId = ReadUInt32(style, OneNoteSchema.LanguageId);

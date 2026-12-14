@@ -24,7 +24,7 @@ public sealed class ProjectNativeContainerTests {
         var streams = new[] { new OfficeCompoundStream("Payload", new byte[512 * 1024]), new OfficeCompoundStream("Inert/VBA", new byte[35]) };
         byte[] source = OfficeCompoundFileWriter.Write(streams);
         Assert.True(OfficeCompoundFileReader.TryRead(source, out OfficeCompoundFile? file, out var error), error);
-        Assert.Throws<InvalidDataException>(() => OfficeCompoundFileWriter.Rewrite(file!, new Dictionary<string, byte[]>(), maxOutputBytes: source.Length - 1));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => OfficeCompoundFileWriter.Rewrite(file!, new Dictionary<string, byte[]>(), maxOutputBytes: source.Length - 1)).LimitName);
         using var cancellation = new CancellationTokenSource(); using var target = new CancelingOutput(cancellation);
         Assert.Throws<OperationCanceledException>(() => OfficeCompoundFileWriter.Write(target, streams, cancellationToken: cancellation.Token));
         Assert.InRange(target.Length, 512, 512 + 81920);

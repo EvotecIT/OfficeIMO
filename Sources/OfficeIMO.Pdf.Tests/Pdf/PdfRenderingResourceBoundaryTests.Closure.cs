@@ -82,7 +82,7 @@ public sealed partial class PdfRenderingResourceBoundaryTests {
         var dictionary = new PdfDictionary();
         dictionary.Items["Filter"] = new PdfArray { Items = { new PdfName("ASCIIHexDecode"), new PdfName("JBIG2Decode") } };
         var stream = new PdfStream(dictionary, Encoding.ASCII.GetBytes("0000>"));
-        Assert.Throws<PdfReadLimitException>(() => StreamDecoder.FindUnsupportedJbig2Feature(stream, null, 1));
+        Assert.Throws<OfficeLimitExceededException>(() => StreamDecoder.FindUnsupportedJbig2Feature(stream, null, 1));
     }
 
     [Theory]

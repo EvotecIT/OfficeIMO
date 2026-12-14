@@ -153,7 +153,7 @@ public sealed class ProjectNativeResaveTests {
         foreach (int offset in new[] { 4, 8 }) {
             secondary[deleted + offset] ^= 1;
             var malformed = OfficeCompoundFileWriter.Rewrite(file!, updates);
-            Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(new MemoryStream(malformed)));
+            Assert.Equal(OfficeLimitOwners.Project, Assert.Throws<OfficeInvalidFileException>(() => ProjectDocument.Load(new MemoryStream(malformed))).Owner);
             secondary[deleted + offset] ^= 1;
         }
     }
@@ -180,6 +180,6 @@ public sealed class ProjectNativeResaveTests {
         var secondary = updates[prefix + "Fixed2Meta"];
         secondary[20 + 3 * ((secondary.Length - 16) / 5)] ^= 1;
         var inconsistent = OfficeCompoundFileWriter.Rewrite(file!, updates);
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(new MemoryStream(inconsistent)));
+        Assert.Equal(OfficeLimitOwners.Project, Assert.Throws<OfficeInvalidFileException>(() => ProjectDocument.Load(new MemoryStream(inconsistent))).Owner);
     }
 }

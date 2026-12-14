@@ -3,7 +3,7 @@ namespace OfficeIMO.Html.Pdf;
 //Explicit render-request HTML-to-PDF entry points.
 public static partial class HtmlPdfConverterExtensions {
     /// <summary>Executes an explicit PDF render request and returns its retained surfaces together with the PDF output.</summary>
-    public static HtmlPdfRenderRequestResult ToPdf(
+    public static HtmlPdfRenderRequestResult RenderPdf(
         this HtmlConversionDocument document,
         HtmlRenderRequest request,
         CancellationToken cancellationToken = default) {
@@ -14,7 +14,7 @@ public static partial class HtmlPdfConverterExtensions {
     }
 
     /// <summary>Asynchronously executes an explicit PDF render request and returns its retained surfaces with the PDF output.</summary>
-    public static async Task<HtmlPdfRenderRequestResult> ToPdfAsync(
+    public static async Task<HtmlPdfRenderRequestResult> RenderPdfAsync(
         this HtmlConversionDocument document,
         HtmlRenderRequest request,
         CancellationToken cancellationToken = default) {
@@ -31,16 +31,12 @@ public static partial class HtmlPdfConverterExtensions {
 
     // Serialize inside the render deadline, as ToPdf(options) does, so the returned bytes are already complete.
     private static HtmlPdfRenderRequestResult CompleteRequestResult(HtmlPdfRenderResult rendered, CancellationToken cancellationToken) {
-        HtmlPdfRenderRequestResult result = CreateRequestResult(rendered);
-        OfficeIMO.Pdf.PdfConversionEvidence.CompleteModel(result.Output, "Html", failOnLoss: false,
-            System.Diagnostics.Stopwatch.StartNew(), cancellationToken, out _);
-        return result;
-    }
-
-    private static HtmlPdfRenderRequestResult CreateRequestResult(HtmlPdfRenderResult rendered) {
         if (rendered.RenderResult == null) {
             throw new InvalidOperationException("The explicit PDF render did not retain its resolved request result.");
         }
-        return new HtmlPdfRenderRequestResult(rendered.RenderResult, CreateResult(rendered));
+        OfficeIMO.Pdf.PdfDocumentConversionResult output = CreateResult(rendered);
+        OfficeIMO.Pdf.PdfConversionEvidence.CompleteModel(output, "Html", failOnLoss: false,
+            System.Diagnostics.Stopwatch.StartNew(), cancellationToken, out OfficeConversionReport report);
+        return new HtmlPdfRenderRequestResult(rendered.RenderResult, output, report);
     }
 }

@@ -11,6 +11,9 @@ public sealed partial class ConvertOfficeDocumentCommand {
     [ValidateNotNull]
     public object Document { get; set; } = null!;
 
+    // The document that OutputPath already belongs to.
+    private string? _liveInput;
+
     private async Task ConvertLiveDocumentAsync() {
         if (NoClobber && AutoRename) throw new PSArgumentException("NoClobber and AutoRename cannot be combined.");
         if (SkipUpToDate) throw new PSArgumentException("SkipUpToDate applies to file inputs, not live documents.");
@@ -32,9 +35,14 @@ public sealed partial class ConvertOfficeDocumentCommand {
         options.SourceName = source.Name;
         options.TargetName = outputPath == null ? "output" + target.Extension : System.IO.Path.GetFileName(outputPath);
         if (source.Path != null) options.ResourceDirectory = System.IO.Path.GetDirectoryName(source.Path);
+        if (outputPath != null && !AutoRename) {
+            if (_liveInput != null) throw new PSArgumentException(OfficeOutputClaims.Conflict(_liveInput, source.Name, outputPath,
+                "Use AutoRename to number them, or give each document its own OutputPath."));
+            _liveInput = source.Name;
+        }
         if (!ShouldProcess(outputPath ?? "in-memory " + target.Extension + " output", "Convert live document")) return;
         byte[] bytes = source.Capture(CancelToken);
-        if (bytes.LongLength > options.MaximumInputBytes) throw new PSArgumentException("The live document exceeds MaximumInputBytes.");
+        if (bytes.LongLength > options.MaxInputBytes) throw new PSArgumentException("The live document exceeds MaximumInputBytes.");
         using var input = new MemoryStream(bytes, writable: false);
         OfficeConversionReport report;
         if (outputText) {

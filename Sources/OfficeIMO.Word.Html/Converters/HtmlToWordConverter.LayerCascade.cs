@@ -47,8 +47,8 @@ internal partial class HtmlToWordConverter {
                 document.Head!.AppendChild(style);
             }
             computed = HtmlComputedStyleEngine.Compute(document, _sourceMediaContext, _options.Limits);
-        } catch (HtmlDomLimitException exception) {
-            ThrowLimitExceeded(_options, exception.Code, exception.Message, exception.LimitSource, exception.Actual, exception.Limit);
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
+            ThrowLimitExceeded(_options, exception.Code!, exception.Message, exception.LimitName, exception.Actual, exception.Limit);
             throw;
         } finally {
             // SVG is embedded as an image later. Keep its authored styles and media

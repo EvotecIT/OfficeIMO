@@ -41,7 +41,7 @@ RtfConversionResult<string> nativeOutput = document.ToRtf(new RtfSaveOptions {
 File.WriteAllText("native-output.rtf", nativeOutput.Value);
 ```
 
-This mode writes the effective formatting supported by the semantic model across body paragraphs, tables, headers, notes, and field results. It leaves the source model unchanged. When it materializes inherited or default values, the result reports `RtfNormalizationFormattingInheritanceMaterialized`: reopening the output treats those values as direct formatting, and `ThrowIfLoss()` rejects that loss of editing information. Set `MaterializeStyleFormatting = false` to retain editable inheritance in semantic output; native readers may then display inherited formatting differently. Full character effects and effective table-style formatting remain outside this mode's coverage.
+This mode writes the effective formatting supported by the semantic model across body paragraphs, tables, headers, notes, and field results. It leaves the source model unchanged. When it materializes inherited or default values, the result reports `RtfNormalizationFormattingInheritanceMaterialized`: the styles and their use stay in the file, so this is information rather than loss, but reopening the output treats those values as direct formatting. Set `MaterializeStyleFormatting = false` to retain editable inheritance in semantic output; native readers may then display inherited formatting differently. Full character effects and effective table-style formatting remain outside this mode's coverage.
 
 `AddFootnote`, `AddEndnote`, and `AddNoteReference` attach notes to their reference runs. Freshly authored documents use mixed-note mode (`\fet2`) unless `Settings.NoteMode` is set explicitly; endnotes are written as `\footnote\ftnalt`. Semantic writing records the authored policy even before the document contains notes, so a footnote added after saving and rereading remains a footnote. An explicitly empty final footnote or endnote paragraph and its paragraph formatting survive semantic save/read cycles without adding another empty paragraph.
 
@@ -60,16 +60,19 @@ RTF editing restrictions are exposed through `RtfDocumentSettings.HasEditingProt
 ## Paragraph spacing and inheritance
 
 
-`RtfParagraph.LineSpacingTwips` stores the raw `\sl` value. Its units depend on `LineSpacingMultiple`, which represents `\slmult`:
+`RtfParagraph.LineSpacing` and `RtfStyle.LineSpacing` take an `RtfLineSpacing` value, which the writer stores as `\sl` and `\slmult`:
 
-| Value | Mode | Meaning |
-| --- | --- | --- |
-| Positive, with `LineSpacingMultiple = false` | Minimum | A minimum line height in twips; taller text can enlarge the line. |
-| Negative, with `LineSpacingMultiple = false` | Exact | A fixed line advance whose magnitude is in twips; taller text does not enlarge it. |
-| Nonzero, with `LineSpacingMultiple = true` | Multiple | A line multiple in 240ths: `240` is single spacing and `360` is 1.5 lines. |
-| Zero | Automatic | Uses the renderer's natural line spacing. |
+| Value | Meaning |
+| --- | --- |
+| `RtfLineSpacing.AtLeast(height)` | A minimum line height; taller text can enlarge the line. |
+| `RtfLineSpacing.Exact(height)` | A fixed line advance; taller text does not enlarge it. |
+| `RtfLineSpacing.Multiple(1.5)` | A multiple of single spacing. |
+| `RtfLineSpacing.Automatic` | The renderer's natural line spacing. |
+| `null` | No direct value; the style or document default applies. |
 
-For example, `LineSpacing(480, false)` requests at least 24 points, while `LineSpacing(-480, false)` requests exactly 24 points. The Word and PDF adapters preserve this distinction.
+For example, `paragraph.LineSpacing = RtfLineSpacing.AtLeast(OfficeLength.Points(24))` requests at least 24 points, while `RtfLineSpacing.Exact(OfficeLength.Points(24))` requests exactly 24 points. The Word and PDF adapters preserve this distinction.
+
+Lengths in the RTF model are `OfficeLength` values: indents, spacing, margins, paper size, borders, padding, column widths, tab stops, font sizes and picture sizes. RTF stores most of them in twips and font sizes in half-points, so a value written and read back comes back exactly when it is a whole number of those units. Table and cell preferred widths take an `RtfTableWidth`: `RtfTableWidth.Length(...)`, `RtfTableWidth.Percent(...)` or `RtfTableWidth.Auto`.
 
 Parsed paragraphs retain the RTF stream's active line-spacing and tab-stop state. An omitted line-spacing control resolves to single spacing; a stylesheet reference does not replace that state or restore a tab stop absent from the active stream. After source styles resolve, an absent before/after gap uses zero unless its automatic-spacing flag is true. The source model retains its nullable controls. For paragraphs created through the API, omitted spacing and an empty direct tab-stop list inherit from the selected paragraph style instead. `ResolveParagraphFormatting(...)` exposes the effective values without changing the source paragraph. Writing implicit parsed single spacing and zero non-auto gaps does not report a loss of style inheritance; materializing actual style-supplied values still does.
 
@@ -88,7 +91,7 @@ RtfReadResult read = await RtfDocument.LoadAsync(
     cancellationToken: cancellationToken);
 ```
 
-The profile caps input bytes and characters, group depth/count, token count, text, binary payloads, images, objects, and semantic block count. A breached limit throws `RtfReadLimitException` with a stable `Code`, `LimitSource`, observed value, configured limit, and source position.
+The profile caps input bytes and characters, group depth/count, token count, text, binary payloads, images, objects, and semantic block count. A breached limit throws `OfficeLimitExceededException` with a stable `Code`, `LimitName`, `Limit`, `Actual` and `Position`.
 
 The core never fetches external resources. `RtfLoadOptions.CreateCompatibilityProfile()` restores the former unbounded, object-materializing, all-schemes behavior for trusted legacy inputs only.
 

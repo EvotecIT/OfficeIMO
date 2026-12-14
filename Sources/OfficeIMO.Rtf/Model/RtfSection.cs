@@ -27,8 +27,8 @@ public sealed partial class RtfSection {
     /// <summary>Number of text columns in the section.</summary>
     public int? ColumnCount { get; set; }
 
-    /// <summary>Space between section columns in twips.</summary>
-    public int? ColumnSpaceTwips { get; set; }
+    /// <summary>Space between section columns.</summary>
+    public OfficeLength? ColumnSpace { get; set; }
 
     /// <summary>Whether a vertical separator line is shown between columns.</summary>
     public bool ColumnSeparator { get; set; }
@@ -60,8 +60,8 @@ public sealed partial class RtfSection {
     }
 
     /// <summary>Adds an unequal section column definition.</summary>
-    public RtfSectionColumn AddColumn(int? widthTwips = null, int? spaceAfterTwips = null) {
-        var column = new RtfSectionColumn(widthTwips, spaceAfterTwips);
+    public RtfSectionColumn AddColumn(OfficeLength? width = null, OfficeLength? spaceAfter = null) {
+        var column = new RtfSectionColumn(width, spaceAfter);
         _columns.Add(column);
         return column;
     }
@@ -94,7 +94,7 @@ public sealed partial class RtfSection {
         for (int rowIndex = 0; rowIndex < rows; rowIndex++) {
             RtfTableRow row = table.AddRow();
             for (int columnIndex = 0; columnIndex < columns; columnIndex++) {
-                row.AddCell((columnIndex + 1) * defaultColumnWidthTwips);
+                row.AddCell(RtfNativeUnits.FromTwips((columnIndex + 1) * defaultColumnWidthTwips));
             }
         }
 

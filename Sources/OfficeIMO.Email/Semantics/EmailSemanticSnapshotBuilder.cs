@@ -68,7 +68,7 @@ internal sealed partial class EmailSemanticSnapshotBuilder {
         bool useAsync, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth > _options.MaxEmbeddedMessageDepth) {
-            throw new EmailLimitExceededException(
+            throw EmailLimit.Exceeded(
                 nameof(EmailSemanticComparisonOptions.MaxEmbeddedMessageDepth),
                 depth, _options.MaxEmbeddedMessageDepth);
         }
@@ -90,7 +90,7 @@ internal sealed partial class EmailSemanticSnapshotBuilder {
 
         var diagnostics = new List<EmailDiagnostic>();
         MsgPropertyBuilder messageProperties = MsgWriter.CreateMessageProperties(
-            document, diagnostics, prefix, new EmailWriterOptions(),
+            document, diagnostics, prefix, new EmailSaveOptions(),
             document.Format == EmailFileFormat.OutlookTemplate);
         AddMapiProperties(prefix + "/mapi", messageProperties.Properties);
 

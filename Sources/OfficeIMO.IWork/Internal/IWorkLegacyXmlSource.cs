@@ -49,6 +49,9 @@ internal sealed class IWorkLegacyXmlSource {
         } catch (XmlException exception) {
             throw new InvalidDataException("The iWork '09 XML index is malformed or exceeds the XML character limit.",
                 exception);
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Office) {
+            // The XML depth, element and attribute bounds are fixed, so exceeding them is a damaged index, not a configured limit.
+            throw new InvalidDataException(exception.Message, exception);
         }
     }
 

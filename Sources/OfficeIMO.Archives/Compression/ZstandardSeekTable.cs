@@ -129,7 +129,7 @@ internal sealed class ZstandardSeekableWork {
 /// <summary>A read-only, seekable view of the content of a Zstandard stream with a seek table. Only the frame that holds
 /// the requested position is decoded, and the most recent one is kept for the next read. Each frame must decode to
 /// exactly the size its table entry gives, with a valid content checksum when the frame has one and a matching table
-/// checksum when the table has them; otherwise the read fails with <see cref="ArchiveCorruptionException"/>. Frames listed as
+/// checksum when the table has them; otherwise the read fails with <see cref="OfficeInvalidFileException"/>. Frames listed as
 /// empty hold no position, so they are checked by the read that reaches the end of the content.</summary>
 internal sealed class ZstandardSeekableStream : Stream {
     private readonly Stream _source;
@@ -270,9 +270,9 @@ internal sealed class ZstandardSeekableStream : Stream {
         ZstandardDecodeResult result;
         try {
             result = ZstandardDecoder.Decode(window, output, settings);
-        } catch (ArchiveCorruptionException error) when (error.Offset is long at) {
+        } catch (OfficeInvalidFileException error) when (error.Offset is not null) {
             // Report the offset in the whole stream rather than within the frame.
-            throw new ArchiveCorruptionException(ZstandardDecoder.FormatName, start + at, error.Expected ?? "valid frame content");
+            throw ArchiveCorruption.Rebase(error, start);
         } finally {
             ChargedWork += budget.Work;
         }

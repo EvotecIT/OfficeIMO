@@ -19,7 +19,7 @@ internal static class EpubPdfExport {
                 ? Math.Min(rendering.MaxHtmlNodes, maximum) : maximum;
         }
         return HtmlRenderEngine.ExecuteWithDeadline(rendering, cancellationToken,
-            token => WriteCore(book, destination, rendering, failOnLoss, token, importedHtmlNodeLimit.HasValue));
+            token => WriteCore(book, destination, rendering, failOnLoss, token, importedHtmlNodeLimit.HasValue), savesOutput: true);
     }
 
     private static OfficeConversionReport WriteCore(EpubDocument book, Stream destination, HtmlPdfExportOptions rendering,

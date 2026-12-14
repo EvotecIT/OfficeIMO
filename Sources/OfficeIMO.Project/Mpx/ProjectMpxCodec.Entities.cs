@@ -46,13 +46,16 @@ internal static partial class ProjectMpxCodec {
             _resource = resource; _calendar = null;
         }
         private void ReadTask(string[] r) {
-            Budget(); if (Document.TaskIndex.Count >= Math.Min(9999, _options.MaxTasks)) throw new InvalidDataException("MPX exceeds its task limit.");
+            Budget();
+            if (Document.TaskIndex.Count >= _options.MaxTasks && _options.MaxTasks < 9999)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxTasks), _options.MaxTasks, message: "MPX exceeds its task limit.");
+            if (Document.TaskIndex.Count >= 9999) throw new InvalidDataException("MPX exceeds its task limit.");
             var values = Values(r, _taskFields, true);
             int row = values.TryGetValue(90, out var text) ? ProjectMpxValues.Integer(text) : Document.TaskIndex.Count + 1;
             int uid = Identity(values, 98, row);
             if (row < 0 || row > 9999 || Document.TaskIndex.ContainsKey(uid) || _taskRows.ContainsKey(row)) throw new InvalidDataException("Duplicate or invalid MPX task identity.");
             int level = values.TryGetValue(3, out text) ? ProjectMpxValues.Integer(text) : row == 0 ? 0 : 1; values.Remove(3);
-            if (level < 0 || level > _options.MaxOutlineDepth) throw new InvalidDataException("MPX exceeds MaxOutlineDepth.");
+            if (level < 0 || level > _options.MaxOutlineDepth) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, "MaxOutlineDepth", _options.MaxOutlineDepth, message: "MPX exceeds MaxOutlineDepth.");
             if ((level == 0) != (uid == 0)) throw new InvalidDataException("MPX outline level zero is reserved for task UID zero.");
             var task = new ProjectTask(Document, uid) { DisplayId = row, SourceOutlineLevel = level };
             Apply(task, values, ProjectMpxFields.Tasks);

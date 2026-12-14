@@ -73,11 +73,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                 throw new NotSupportedException($"Unsupported HTML block element '{element.TagName}' cannot be converted to Markdown.");
             case MarkdownHtmlUnknownTagHandling.Preserve:
             default:
-                if (context.Options.PreserveUnsupportedBlocks) {
-                    return new IMarkdownBlock[] { new HtmlRawBlock(NormalizeRawElement(element, context)) };
-                }
-
-                return ConvertUnknownElementChildrenToBlocks(element, context);
+                return new IMarkdownBlock[] { new HtmlRawBlock(NormalizeRawElement(element, context)) };
         }
     }
 
@@ -122,12 +118,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                 throw new NotSupportedException($"Unsupported HTML inline element '{element.TagName}' cannot be converted to Markdown.");
             case MarkdownHtmlUnknownTagHandling.Preserve:
             default:
-                if (context.Options.PreserveUnsupportedInlineHtml) {
-                    sequence.AddRaw(new HtmlRawInline(NormalizeRawElement(element, context)));
-                    return;
-                }
-
-                AppendInlineElementChildren(sequence, element, context);
+                sequence.AddRaw(new HtmlRawInline(NormalizeRawElement(element, context)));
                 return;
         }
     }
@@ -146,9 +137,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                 throw new NotSupportedException($"Unsupported HTML inline element '{element.TagName}' cannot be converted to Markdown.");
             case MarkdownHtmlUnknownTagHandling.Preserve:
             default:
-                return context.Options.PreserveUnsupportedInlineHtml
-                    ? element.OuterHtml
-                    : ConvertInlineNodesToMarkdown(element.ChildNodes, context);
+                return element.OuterHtml;
         }
     }
 

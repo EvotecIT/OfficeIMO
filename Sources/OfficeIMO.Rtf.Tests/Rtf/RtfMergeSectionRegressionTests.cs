@@ -12,7 +12,7 @@ public class RtfMergeSectionRegressionTests {
         RtfDocument document = RtfDocument.Create();
         RtfStyle style = document.AddStyle(1, "Rich");
         style.Bold = true;
-        style.FontSize = 14;
+        style.FontSize = OfficeLength.Points(14);
         style.HighlightColorIndex = document.AddColor(255, 0, 0);
         style.ParagraphAlignment = RtfTextAlignment.Center;
         style.Priority = 3;
@@ -51,7 +51,7 @@ public class RtfMergeSectionRegressionTests {
         second.AddParagraph("Source second");
 
         destination.AppendDocument(source, new RtfDocumentMergeOptions { PreserveSections = true }).Report.ThrowIfLoss();
-        Assert.Contains(destination.ToRtf().Report.NativeDiagnostics, item => item.Code == "RtfNormalizationOrientationDefaultsMaterialized" && item.Action == RtfConversionAction.Flattened);
+        Assert.Contains(destination.ToRtf().Report.NativeDiagnostics, item => item.Code == "RtfNormalizationOrientationDefaultsMaterialized" && item.Action == RtfConversionAction.Preserved);
         Assert.Equal(3, destination.Sections.Count);
         RtfSection imported = destination.Sections[1];
         Assert.False(imported.PageSetup.Landscape);

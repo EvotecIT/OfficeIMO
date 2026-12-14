@@ -21,9 +21,9 @@ Update every OfficeIMO package reference to 4.0 together, rebuild, and work thro
 | [OfficeIMO.PowerPoint](powerpoint.md) | `OfficeIMO.PowerPoint` |
 | [OfficeIMO.Visio](visio.md) | `OfficeIMO.Visio` |
 | [OfficeIMO.Pdf](pdf.md) | `OfficeIMO.Pdf` |
-| [HTML](html.md) | `OfficeIMO.Html`, `OfficeIMO.Html.Pdf`, `OfficeIMO.Word.Html` |
-| [OfficeIMO.Markdown](markdown.md) | `OfficeIMO.Markdown`, `OfficeIMO.MarkdownRenderer` |
-| [RTF, AsciiDoc and LaTeX](rtf-asciidoc-latex.md) | `OfficeIMO.Rtf`, `OfficeIMO.AsciiDoc`, `OfficeIMO.Latex` |
+| [HTML](html.md) | `OfficeIMO.Html`, `OfficeIMO.Html.Pdf`, `OfficeIMO.Word.Html`, `OfficeIMO.Core`, `OfficeIMO.Excel.Html`, `OfficeIMO.PowerPoint.Html`, `OfficeIMO.Html.Rtf`, `OfficeIMO.Html.Pdf.Browser` |
+| [OfficeIMO.Markdown](markdown.md) | `OfficeIMO.Markdown`, `OfficeIMO.MarkdownRenderer`, `OfficeIMO.Markdown.Html` |
+| [RTF, AsciiDoc and LaTeX](rtf-asciidoc-latex.md) | `OfficeIMO.Rtf`, `OfficeIMO.AsciiDoc`, `OfficeIMO.Latex`, `OfficeIMO.Rtf.Pdf` |
 | [OfficeIMO.Archives](archives.md) | `OfficeIMO.Archives` |
 | [OfficeIMO.Reader](reader.md) | `OfficeIMO.Reader` |
 | [CSV and data conversion](csv.md) | `OfficeIMO.Csv`, `OfficeIMO.Excel` |

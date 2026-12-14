@@ -83,7 +83,7 @@ namespace OfficeIMO.Core.Internal {
             bool result = _inner.Read();
             if (!result) return false;
             if (IsMaterializedNode(_inner.NodeType) && ++_materializedNodes > _maxMaterializedNodes) {
-                throw Limit("MaxMaterializedNodes");
+                throw Limit("MaxMaterializedNodes", limitName: "MaxElements");
             }
             if (_inner.NodeType != XmlNodeType.Element) return true;
             if (_inner.Depth > _maxDepth) throw Limit("MaxDepth");
@@ -109,7 +109,9 @@ namespace OfficeIMO.Core.Internal {
             base.Dispose(disposing);
         }
 
-        private InvalidDataException Limit(string name) =>
-            new InvalidDataException(_formatName + " input exceeds " + name + ".");
+        // Shared code: the loader puts its own name on the limit. The node budget is four times MaxElements, so raising
+        // MaxElements is what lifts it.
+        private OfficeLimitExceededException Limit(string name, string? limitName = null) =>
+            new(OfficeLimitOwners.Office, limitName ?? name, null, message: _formatName + " input exceeds " + name + ".");
     }
 }

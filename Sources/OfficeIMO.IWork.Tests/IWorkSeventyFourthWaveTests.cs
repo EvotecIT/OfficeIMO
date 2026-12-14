@@ -43,7 +43,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Throws<InvalidDataException>(() => IWorkProtobuf.CountFields(
             invalid, targetField: 1, maximumFields: 10));
         Assert.Throws<InvalidDataException>(() => IWorkProtobuf.ParseRepeatedMessages(
-            invalid, targetField: 1, maximumMatches: 10, options, out _));
+            invalid, targetField: 1, maximumMatches: 10, nameof(IWorkLoadOptions.MaxImageMetadataEntries), options, out _));
     }
 
     [Fact]

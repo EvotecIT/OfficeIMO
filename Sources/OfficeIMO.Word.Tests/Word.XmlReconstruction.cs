@@ -37,7 +37,7 @@ public sealed class WordMlReconstructionTests {
         Assert.Single(package.MainDocumentPart.Document.Body!.Elements<SectionProperties>());
         Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(package));
         using var strict = Input(xml);
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -61,7 +61,8 @@ public sealed class WordMlReconstructionTests {
             ? "<w:body><w:sectPr>" + element + element + "</w:sectPr></w:body>"
             : (kind == "defaultFonts" ? "<w:fonts>" + element + element + "</w:fonts>" : element + element) + "<w:body><w:p/></w:body>";
         using var input = Input(Wrap(content));
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(input));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(input));
+        Assert.Equal(OfficeLimitOwners.Word, error.Owner);
         Assert.Contains("duplicate", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -92,7 +93,7 @@ public sealed class WordMlReconstructionTests {
         Assert.DoesNotContain("unexpected lock text", locked.Value);
         Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(package));
         using var strict = Input(xml);
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -115,7 +116,7 @@ public sealed class WordMlReconstructionTests {
         Assert.Empty(package.MainDocumentPart!.ImageParts);
         Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(package));
         using var strict = Input(xml);
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -127,9 +128,10 @@ public sealed class WordMlReconstructionTests {
             "</w:binData><v:shape id=\"Picture1\" style=\"width:12pt;height:6pt\">" +
             "<v:imagedata src=\"wordml://pixel.png\"/></v:shape></w:pict></w:r></w:p></w:body>");
         using var input = Input(xml);
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(input));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(input));
+        Assert.Equal(OfficeLimitOwners.Word, error.Owner);
         Assert.Contains("WordML 2003 contains an unsupported image payload", error.Message, StringComparison.Ordinal);
-        Assert.IsType<NotSupportedException>(error.InnerException);
+        Assert.IsType<NotSupportedException>(error.GetBaseException());
         Assert.True(input.CanRead);
     }
 
@@ -164,7 +166,7 @@ public sealed class WordMlReconstructionTests {
     public void InferredGridIncludesRowOffsetsAndRetainsStructuredCells() {
         string xml = Wrap("<w:body>" + Table("2", "1", "2") + "</w:body>");
         using var input = Input(xml);
-        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true });
+        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail });
         using var saved = new MemoryStream(document.ToBytes());
         using WordprocessingDocument package = WordprocessingDocument.Open(saved, false);
         Table table = Assert.Single(package.MainDocumentPart!.Document.Body!.Elements<Table>());
@@ -212,7 +214,9 @@ public sealed class WordMlReconstructionTests {
             string.Concat(Enumerable.Repeat("</w:unknown>", depth - 2)) + "</w:extLst></w:body>");
         using var input = Input(xml);
         if (depth == 129) {
-            Assert.Throws<InvalidDataException>(() => WordDocument.Load(input));
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => WordDocument.Load(input));
+            Assert.Equal(OfficeLimitOwners.Word, error.Owner);
+            Assert.Equal("MaxDepth", error.LimitName);
         } else {
             using WordDocument document = WordDocument.Load(input, null, out OfficeConversionReport report);
             Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Location == "{" + WordNamespace + "}extLst");

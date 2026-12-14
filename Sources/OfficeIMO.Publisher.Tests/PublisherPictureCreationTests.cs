@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 using OfficeIMO.Pdf;
 using OfficeIMO.Publisher.Pdf;
 
@@ -140,7 +141,7 @@ public sealed class PublisherPictureCreationTests {
         document.SetPageMaster(document.Pages[0].Id, master.Id);
         document.AddPage(master.Id);
         var pages = document.Pages; var masters = document.MasterPages; var report = document.ReadReport;
-        Assert.Throws<InvalidDataException>(() => document.AddImage(master.Id, png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40)));
+        PublisherLimitAssert.Throws("MaxTotalImageBytes", () => document.AddImage(master.Id, png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40)));
         Assert.Same(pages, document.Pages); Assert.Same(masters, document.MasterPages); Assert.Same(report, document.ReadReport);
         Assert.Empty(document.Images); Assert.Equal(0, document.ReadReport.CurrentObjectCount);
         PublisherPicture added = document.AddImage(pages[0].Id, png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40));
@@ -151,7 +152,7 @@ public sealed class PublisherPictureCreationTests {
 
     [Fact]
     public void Picture_copy_edits_retain_object_limits_and_failed_addition_does_not_reserve_an_asset() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), new PublisherCreateOptions { Limits = new OfficeLegacyImportLimits { MaxItems = 2 } });
+        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), new PublisherCreateOptions { Limits = new LegacyImportLimits { MaxItems = 2 } });
         uint page = document.Pages[0].Id;
         document.AddTextFrame(page, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(40), OfficeLength.Points(20), Array.Empty<OfficeRichTextParagraph>());
         PublisherPicture picture = document.AddImage(page, Png(), OfficeLength.Points(10), OfficeLength.Points(50), OfficeLength.Points(40), OfficeLength.Points(40));

@@ -53,7 +53,7 @@ internal static class OabFileDiscovery {
                 continue;
             }
             if (entries.Length > options.MaxDirectoryEntries - inspectedEntries) {
-                throw new OfflineAddressBookLimitExceededException(
+                throw OfflineAddressBookLimit.Exceeded(
                     nameof(options.MaxDirectoryEntries), inspectedEntries + entries.Length,
                     options.MaxDirectoryEntries, fullPath);
             }
@@ -83,7 +83,7 @@ internal static class OabFileDiscovery {
                 }
                 if (!string.Equals(entry.Extension, ".oab", StringComparison.OrdinalIgnoreCase)) continue;
                 if (paths.Count >= options.MaxDiscoveredFiles) {
-                    throw new OfflineAddressBookLimitExceededException(
+                    throw OfflineAddressBookLimit.Exceeded(
                         nameof(options.MaxDiscoveredFiles), paths.Count + 1L,
                         options.MaxDiscoveredFiles, fullPath);
                 }
@@ -99,7 +99,7 @@ internal static class OabFileDiscovery {
             files.Add(info);
             if (info.Format == OfflineAddressBookFormat.Version4FullDetails) {
                 if (info.Length > options.MaxInputBytes) {
-                    throw new OfflineAddressBookLimitExceededException(
+                    throw OfflineAddressBookLimit.Exceeded(
                         nameof(options.MaxInputBytes), info.Length, options.MaxInputBytes, filePath);
                 }
                 sources.Add(OabSource.FromFile(filePath));
@@ -123,7 +123,7 @@ internal static class OabFileDiscovery {
     private static OabDiscoveryResult DiscoverFile(string path, OfflineAddressBookReaderOptions options) {
         OfflineAddressBookFileInfo info = InspectFile(path);
         if (info.Length > options.MaxInputBytes && info.Format == OfflineAddressBookFormat.Version4FullDetails) {
-            throw new OfflineAddressBookLimitExceededException(
+            throw OfflineAddressBookLimit.Exceeded(
                 nameof(options.MaxInputBytes), info.Length, options.MaxInputBytes, path);
         }
         IReadOnlyList<OabSource> sources = info.Format == OfflineAddressBookFormat.Version4FullDetails

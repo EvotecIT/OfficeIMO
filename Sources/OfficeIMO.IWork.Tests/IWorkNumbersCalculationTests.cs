@@ -59,7 +59,7 @@ public sealed class IWorkNumbersCalculationTests {
         } else if (kind == IWorkDocumentKind.Pages) {
             var document = IWorkPagesDocument.Create(); document.AddTable(data); package = document.ToBytes();
         } else {
-            var document = IWorkKeynoteDocument.Create(); document.AddSlide().AddTable(data, 0, 0, 400, 200); package = document.ToBytes();
+            var document = IWorkKeynoteDocument.Create(); document.AddSlide().AddTable(data, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(200)); package = document.ToBytes();
         }
         var source = IWorkSourceDocument.Load(package);
         Assert.Equal(expected, source.Index.Message(Assert.Single(source.Records, record => record.MessageType == 6000)).GetUnsigned(10));

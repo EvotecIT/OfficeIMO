@@ -25,7 +25,7 @@ public sealed class ProjectImageQualityTests {
         var view = project.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.Table }, project.CalculateSchedule());
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => view.ToImages(cancellationToken: cancellation.Token));
-        Assert.Throws<OfficeImageExportLimitException>(() => view.ToImages(options: new ProjectImageExportOptions { MaxRasterPixels = 1, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw }));
+        Assert.Throws<OfficeLimitExceededException>(() => view.ToImages(options: new ProjectImageExportOptions { MaxRasterPixels = 1, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw }));
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class ProjectImageQualityTests {
         project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
         project.Tasks.Add("Delivery").Duration = ProjectDuration.WorkingHours(8);
         var view = project.CreateView(schedule: project.CalculateSchedule());
-        var options = new ProjectImageExportOptions().UseQuality(OfficeImageExportQuality.Preview);
+        var options = new ProjectImageExportOptions().Quality(OfficeImageExportQuality.Preview);
         var image = Assert.Single(view.ToImages(options: options));
         Assert.Equal((int)Math.Ceiling(view.PageWidth.ToPoints() * 96 / 72), image.Width);
         Assert.Equal(1, options.Scale);

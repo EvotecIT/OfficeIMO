@@ -32,7 +32,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
                 warning.LossKind == OfficeConversionLossKind.None);
         }
 
-        PdfHtmlConversionResult html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile());
+        PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions());
         Assert.DoesNotContain("data:image/", html.Value, StringComparison.Ordinal);
         Assert.Contains(html.Report.Warnings, static warning =>
             warning.Code == OfficeDiagnosticCodes.InvisibleImagePlacementSuppressed &&
@@ -61,7 +61,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         Assert.Single(Assert.Single(logical.Pages).Images);
         PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.Semantic,
-            IncludeImagePlaceholders = false
+            ImageExportMode = OfficeImageExportMode.None
         });
 
         Assert.False(html.HasLoss);
@@ -207,7 +207,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
                 warning.LossKind == OfficeConversionLossKind.None);
         }
 
-        PdfHtmlConversionResult html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile());
+        PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions());
         Assert.DoesNotContain("data:image/", html.Value, StringComparison.Ordinal);
         Assert.DoesNotContain("<figure class=\"pdf-image-placeholder\"", html.Value, StringComparison.Ordinal);
         Assert.Equal(0, html.Summary.ImagePlaceholderCount);
@@ -284,7 +284,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
                 warning.Code == "pdf-image-clip-not-safely-editable");
         }
 
-        PdfHtmlConversionResult html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile());
+        PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions());
         AssertRasterSize(ExtractSingleDataUri(html.Value), 2, 2);
         Assert.DoesNotContain(html.Report.Warnings, static warning =>
             warning.Code == OfficeDiagnosticCodes.ImageClipNotSafelyEditable);
@@ -468,7 +468,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
                 warning.LossKind == OfficeConversionLossKind.Omission);
         }
 
-        PdfHtmlConversionResult html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile());
+        PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions());
         Assert.DoesNotContain("data:image/", html.Value, StringComparison.Ordinal);
         Assert.Contains(html.Report.Warnings, static warning =>
             warning.Code == OfficeDiagnosticCodes.ImageUnsupportedBlendModeNotSafelyEditable &&
@@ -907,7 +907,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
 
         string scale = "transform:scale(" + (expectedHorizontalFlip ? "-1" : "1") + "," +
             (expectedVerticalFlip ? "-1" : "1") + ");";
-        PdfHtmlConversionResult semantic = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile());
+        PdfHtmlConversionResult semantic = logical.ToHtmlResult(new PdfHtmlExportOptions());
         Assert.Contains(scale, semantic.Value, StringComparison.Ordinal);
         PdfHtmlConversionResult positioned = logical.ToHtmlResult(PdfHtmlExportOptions.CreatePositionedReviewProfile());
         Assert.Contains(scale, positioned.Value, StringComparison.Ordinal);
@@ -924,7 +924,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
 
         foreach (PdfHtmlExportOptions options in new[] {
-                     PdfHtmlExportOptions.CreateSemanticProfile(),
+                     new PdfHtmlExportOptions(),
                      PdfHtmlExportOptions.CreatePositionedReviewProfile()
                  }) {
             PdfHtmlConversionResult html = logical.ToHtmlResult(options);
@@ -1099,20 +1099,20 @@ public sealed class PdfReverseImagePlacementSafetyTests {
                 warning.LossKind == OfficeConversionLossKind.None);
         }
 
-        PdfHtmlConversionResult html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile());
+        PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions());
         Assert.Contains("style=\"opacity:0.5;\"", html.Value, StringComparison.Ordinal);
         Assert.Contains(html.Report.Warnings, static warning =>
             warning.Code == OfficeDiagnosticCodes.ImageOpacityMapped &&
             warning.LossKind == OfficeConversionLossKind.None);
 
-        PdfHtmlExportOptions semanticPlaceholderOptions = PdfHtmlExportOptions.CreateSemanticProfile();
-        semanticPlaceholderOptions.ImageExportMode = PdfHtmlImageExportMode.PlaceholderOnly;
+        PdfHtmlExportOptions semanticPlaceholderOptions = new PdfHtmlExportOptions();
+        semanticPlaceholderOptions.ImageExportMode = OfficeImageExportMode.Placeholder;
         PdfHtmlConversionResult semanticPlaceholder = logical.ToHtmlResult(semanticPlaceholderOptions);
         Assert.DoesNotContain(semanticPlaceholder.Report.Warnings, static warning =>
             warning.Code is OfficeDiagnosticCodes.ImageOpacityMapped or OfficeDiagnosticCodes.ImageBlendModeApproximated);
 
         PdfHtmlExportOptions positionedPlaceholderOptions = PdfHtmlExportOptions.CreatePositionedReviewProfile();
-        positionedPlaceholderOptions.ImageExportMode = PdfHtmlImageExportMode.PlaceholderOnly;
+        positionedPlaceholderOptions.ImageExportMode = OfficeImageExportMode.Placeholder;
         PdfHtmlConversionResult positionedPlaceholder = logical.ToHtmlResult(positionedPlaceholderOptions);
         Assert.DoesNotContain(positionedPlaceholder.Report.Warnings, static warning =>
             warning.Code is OfficeDiagnosticCodes.ImageOpacityMapped or OfficeDiagnosticCodes.ImageBlendModeApproximated);
@@ -1158,7 +1158,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
             Assert.ThrowsAny<OfficeConversionException>(() => powerPoint.ThrowIfLoss());
         }
 
-        PdfHtmlConversionResult semanticHtml = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile());
+        PdfHtmlConversionResult semanticHtml = logical.ToHtmlResult(new PdfHtmlExportOptions());
         Assert.Contains("opacity:4E-07;", semanticHtml.Value, StringComparison.Ordinal);
         Assert.Contains(semanticHtml.Report.Warnings, static warning =>
             warning.Code == OfficeDiagnosticCodes.ImageOpacityMapped &&
@@ -1242,7 +1242,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         Assert.False(image.SourceImage.HasUnsafePassThroughDecode);
         Assert.Equal(OfficeIMO.Drawing.OfficeImageFormat.Jpeg2000, OfficeIMO.Drawing.OfficeImageReader.Identify(jpx).Format);
 
-        PdfHtmlConversionResult html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile());
+        PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions());
         Assert.DoesNotContain("data:image/jp2;base64,", html.Value, StringComparison.Ordinal);
         Assert.Contains(html.Report.Warnings, static warning =>
             warning.Code == OfficeDiagnosticCodes.ImageDataUnavailable && warning.LossKind == OfficeConversionLossKind.Omission);
@@ -1385,7 +1385,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         Assert.False(image.SourceImage.HasExplicitDecode);
         Assert.False(image.SourceImage.HasUnsafePassThroughDecode);
 
-        PdfHtmlConversionResult html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile());
+        PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions());
         Assert.DoesNotContain("data:image/jp2;base64,", html.Value, StringComparison.Ordinal);
         Assert.Contains(html.Report.Warnings, static warning =>
             warning.Code == OfficeDiagnosticCodes.ImageDataUnavailable && warning.LossKind == OfficeConversionLossKind.Omission);
@@ -1421,7 +1421,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
                 warning.Code == officeWarningCode && warning.LossKind == OfficeConversionLossKind.Omission);
         }
 
-        PdfHtmlConversionResult html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile());
+        PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions());
         Assert.DoesNotContain("data:image/", html.Value, StringComparison.Ordinal);
         Assert.Contains(html.Report.Warnings, warning =>
             warning.Code == htmlWarningCode && warning.LossKind == OfficeConversionLossKind.Omission);
@@ -1436,7 +1436,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
     }
 
     private static void AssertJpeg2000PayloadNotEmbeddedAcrossEditableAdapters(PdfDocumentReadResult logical) {
-        PdfHtmlConversionResult html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile());
+        PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions());
         Assert.DoesNotContain("data:image/jp2", html.Value, StringComparison.Ordinal);
         Assert.DoesNotContain("data:image/j2c", html.Value, StringComparison.Ordinal);
         Assert.True(html.HasLoss);

@@ -16,7 +16,7 @@ New-OfficeMarkdown [[-Path] <string>] [-Force] [-WhatIf] [-Confirm] [<CommonPara
 
 ### Content
 ```powershell
-New-OfficeMarkdown [-Path] <string> [-Content] <scriptblock> [-Force] [-WriteOptions <MarkdownSaveOptions>] [-WriteProfile <OfficeMarkdownWriteProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [-PassThru] [-AllowLoss] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
+New-OfficeMarkdown [-Path] <string> [-Content] <scriptblock> [-Force] [-SaveOptions <MarkdownSaveOptions>] [-WriteProfile <OfficeMarkdownWriteProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [-PassThru] [-AllowLoss] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -153,6 +153,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -SaveOptions
+Native Markdown save settings or a hashtable, used when publishing a block.
+
+```yaml
+Type: MarkdownSaveOptions
+Parameter Sets: Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Show
 Open the saved result in its registered application after the content block succeeds.
 
@@ -177,22 +193,6 @@ Type: String
 Parameter Sets: Content
 Aliases: None
 Possible values: -, *, +
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -WriteOptions
-Native Markdown save settings or a hashtable, used when publishing a block.
-
-```yaml
-Type: MarkdownSaveOptions
-Parameter Sets: Content
-Aliases: None
-Possible values:
 
 Required: False
 Position: named

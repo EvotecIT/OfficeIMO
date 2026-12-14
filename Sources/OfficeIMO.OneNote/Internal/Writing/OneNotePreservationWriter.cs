@@ -120,7 +120,7 @@ internal static class OneNotePreservationWriter {
         byte[]? blob = null;
         Guid? fileDataId = null;
         if (source.Jcid.IsFileData && materializer.TryResolveFileData(source, out Guid id, out OneNoteBinaryPayload? payload) && payload != null) {
-            blob = payload.ToArray(maxPayloadBytes);
+            blob = payload.ToOutputArray(maxPayloadBytes);
             fileDataId = id;
         }
         return new OneNoteWriteObject(
@@ -155,7 +155,7 @@ internal static class OneNotePreservationWriter {
 
         return new OneNoteWriteProperty(
             source.RawPropertyId,
-            source.Data?.ToArray(maxPayloadBytes),
+            source.Data?.ToOutputArray(maxPayloadBytes),
             source.ScalarValue,
             source.BooleanValue,
             source.ReferencedIds,

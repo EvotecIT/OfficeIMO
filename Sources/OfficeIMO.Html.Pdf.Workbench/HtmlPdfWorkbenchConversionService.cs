@@ -113,8 +113,8 @@ public sealed class HtmlPdfWorkbenchConversionService {
                 timeout: 15000),
             maximumPdfBytes: MaximumPdfBytes);
         HtmlBrowserPdfResult capture = await _browserRenderer.CaptureAsync(browserRequest, cancellationToken).ConfigureAwait(false);
-        PdfDocumentConversionResult bridge = capture.ToPdf();
-        HtmlBrowserPdfCaptureReport report = bridge.SourceConversionReports.OfType<HtmlBrowserPdfCaptureReport>().Single();
+        OfficeConversionResult<PdfDocument, HtmlBrowserPdfCaptureReport> bridge = await capture.ToPdfAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        HtmlBrowserPdfCaptureReport report = bridge.Report;
         if (settings.StrictFidelity) report.ThrowIfLoss();
 
         var diagnostics = new List<HtmlPdfWorkbenchDiagnostic>();

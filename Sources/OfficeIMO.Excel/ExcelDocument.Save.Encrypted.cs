@@ -17,43 +17,41 @@ public partial class ExcelDocument {
     /// <param name="password">Password to open the file; XLS admits 1–15 UTF-16 code units.</param>
     /// <param name="format">Physical workbook format before encryption.</param>
     /// <param name="saveOptions">Format-specific save policy and limits.</param>
-    internal void SaveEncrypted(Stream destination, string password, ExcelFileFormat format, ExcelSaveOptions? saveOptions = null) {
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    internal void SaveEncrypted(Stream destination, string password, ExcelFileFormat format, ExcelSaveOptions? saveOptions = null, CancellationToken cancellationToken = default) {
         using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(password);
         if (!destination.CanWrite) throw new ArgumentException("Destination must be writable.", nameof(destination));
         if (format == ExcelFileFormat.Xlsx) {
-            SaveEncrypted(destination, password, saveOptions);
+            SaveEncrypted(destination, password, saveOptions, cancellationToken);
             signatures.Complete();
             return;
         }
         EnsureEarlyBiffOutputStream(destination, format);
         BeginSave();
-        var prepared = BuildEncryptedBinaryWorkbook(format, password, saveOptions);
-        WriteEncryptedWorkbookToStream(destination, prepared.Bytes, saveOptions);
+        var prepared = BuildEncryptedBinaryWorkbook(format, password, saveOptions, cancellationToken);
+        WriteEncryptedWorkbookToStream(destination, prepared.Bytes, saveOptions, cancellationToken);
         AdoptEncryptedBinaryState(prepared);
         LastSaveDiagnostics = ExcelSaveDiagnostics.Standard("Encrypted output uses the selected native workbook encoder.");
         signatures.Complete();
     }
 
     /// <summary>Disables plaintext copyback before the first encrypted destination mutation, including failing writes or flushes.</summary>
-    private void WriteEncryptedWorkbookToStream(Stream destination, byte[] encrypted, ExcelSaveOptions? options) {
+    private void WriteEncryptedWorkbookToStream(Stream destination, byte[] encrypted, ExcelSaveOptions? options, CancellationToken cancellationToken) {
         // Encryption grows the package, so the encrypted bytes are what MaxOutputBytes bounds.
-        EnsureWithinOutputLimit(encrypted.LongLength, options);
-        DisableImplicitPersistenceAfterEncryptedSave(destination);
-        PrepareDestinationStreamForWrite(destination);
-        destination.Write(encrypted, 0, encrypted.Length);
-        try { destination.Flush(); } catch (NotSupportedException) { }
+        WriteFinishedPackage(destination, new ArraySegment<byte>(encrypted), options, cancellationToken,
+            beforeWrite: () => DisableImplicitPersistenceAfterEncryptedSave(destination));
         if (destination.CanSeek) destination.Position = 0;
     }
 
-    private bool TrySaveEncryptedBinaryToFile(string path, string password, ExcelSaveOptions? options) {
+    private bool TrySaveEncryptedBinaryToFile(string path, string password, ExcelSaveOptions? options, CancellationToken cancellationToken) {
         ExcelFileFormat? format = ExcelDocumentLoadRouting.HasLegacyXlsExtension(path) ? ExcelFileFormat.Xls
             : ExcelDocumentLoadRouting.HasXlsbExtension(path) ? ExcelFileFormat.Xlsb : null;
         if (format == null) return false;
         EnsureDestinationFileWritable(path); EnsureDirectoryWritable(path);
-        var prepared = BuildEncryptedBinaryWorkbook(format.Value, password, options);
-        CommitPreparedPackageToFile(path, prepared.Bytes, options);
+        var prepared = BuildEncryptedBinaryWorkbook(format.Value, password, options, cancellationToken);
+        CommitPreparedPackageToFile(path, prepared.Bytes, options, cancellationToken);
         FilePath = path;
         DisableImplicitPersistenceAfterEncryptedSave();
         AdoptEncryptedBinaryState(prepared);
@@ -61,7 +59,8 @@ public partial class ExcelDocument {
         return true;
     }
 
-    private PreparedEncryptedBinaryWorkbook BuildEncryptedBinaryWorkbook(ExcelFileFormat format, string password, ExcelSaveOptions? options) {
+    private PreparedEncryptedBinaryWorkbook BuildEncryptedBinaryWorkbook(ExcelFileFormat format, string password, ExcelSaveOptions? options,
+        CancellationToken cancellationToken) {
         long maximumBytes = Math.Min(GetPackageMaterializationLimit(options) ?? int.MaxValue, int.MaxValue);
         if (format == ExcelFileFormat.Xls) {
             LegacyXlsWriter.ValidateEncryptionPassword(password);
@@ -73,16 +72,16 @@ public partial class ExcelDocument {
                 PrepareWorkbookForSave(options, applyCalculationPolicy: false);
                 EnsureLegacyXlsSaveDoesNotDropImportedContent(options, preserveLinkedVbaProject: true);
             }
-            byte[] legacy = LegacyXlsWriter.WriteEncryptedWorkbook(this, password, maximumBytes, calculation, options);
+            byte[] legacy = RefuseUnsupportedXlsContent(() => LegacyXlsWriter.WriteEncryptedWorkbook(this, password, maximumBytes, calculation, options));
             ThrowIfPackageMaterializationExceedsLimit(legacy.LongLength, options);
-            return new PreparedEncryptedBinaryWorkbook(legacy, PrepareNativeLegacyXlsAdoption(legacy, CancellationToken.None, password), null);
+            return new PreparedEncryptedBinaryWorkbook(legacy, PrepareNativeLegacyXlsAdoption(legacy, cancellationToken, password), null);
         }
         if (format != ExcelFileFormat.Xlsb) throw new ArgumentOutOfRangeException(nameof(format));
         EnsureLegacyXlsSaveDoesNotDropImportedContent(options);
         EnsureXlsbStreamTargetSupported(format, options);
         byte[] package = SourceFormat == ExcelFileFormat.Xlsb
             ? CanCopyUnchangedXlsb(options) ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options, maximumBytes)
-            : GenerateBoundedEncryptedXlsbPackage(options, maximumBytes);
+            : GenerateBoundedEncryptedXlsbPackage(options, maximumBytes, cancellationToken);
         ThrowIfPackageMaterializationExceedsLimit(package.LongLength, options);
         XlsbWorkbook? state = SourceFormat == ExcelFileFormat.Xlsb && !ReferenceEquals(package, _xlsbOriginalPackageBytes)
             ? XlsbWorkbookReader.Load(package, new XlsbImportOptions { MaxPartBytes = _xlsbAdvancedWorkbook!.MaxPartBytes, MaxPackageBytes = _xlsbAdvancedWorkbook.MaxPackageBytes }) : null;
@@ -96,12 +95,12 @@ public partial class ExcelDocument {
         if (prepared.Binary != null) RefreshXlsbStateAfterNativeWrite(prepared.Binary.OriginalPackageBytes, prepared.Binary);
     }
 
-    private byte[] GenerateBoundedEncryptedXlsbPackage(ExcelSaveOptions? options, long maximumBytes) {
+    private byte[] GenerateBoundedEncryptedXlsbPackage(ExcelSaveOptions? options, long maximumBytes, CancellationToken cancellationToken) {
         PrepareNativeCalculationForSave(options);
         PrepareWorkbookForSave(options, applyCalculationPolicy: false);
-        using var output = new OfficeBoundedMemoryStream(maximumBytes);
+        using var output = new ExcelMemoryLimitStream(maximumBytes);
         XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true,
-            CancellationToken.None, maximumBytes);
+            cancellationToken, maximumBytes);
         return output.ToArray();
     }
 

@@ -12,7 +12,7 @@ public partial class WordDocument {
     private static WordDocument WithSourcePackageInspection(WordDocument document, byte[]? sourceBytes, WordLoadOptions options,
         string scope = "source-container", OfficePackageSecurityReport? report = null) {
         try {
-            if (options.FailOnLoss) document.CreateLoadReport(document.FilePath ?? "Word stream", TimeSpan.Zero).ThrowIfLoss();
+            if (options.LossPolicy == OfficeLossPolicy.Fail) document.CreateLoadReport(document.FilePath ?? "Word stream", TimeSpan.Zero).ThrowIfLoss();
             if (!options.CaptureSourcePackageSecurity) return document;
             document.SourcePackageSecurityReport = report ?? OfficePackageSecurityInspector.Inspect(
                 sourceBytes ?? throw new ArgumentNullException(nameof(sourceBytes)), options.PackageSecurity);

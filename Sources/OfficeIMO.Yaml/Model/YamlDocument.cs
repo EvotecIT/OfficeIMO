@@ -58,7 +58,7 @@ public sealed partial class YamlDocument : IDisposable {
     public static YamlDocument Create() => new YamlDocument(string.Empty, YamlTextEncoding.Utf8, byteOrderMark: false, YamlDuplicateKeyPolicy.LastWins, strict: false);
 
     /// <summary>
-    /// Creates an empty document in memory associated with a path, without writing a file. <see cref="Save()"/> writes
+    /// Creates an empty document in memory associated with a path, without writing a file. <see cref="Save(YamlSaveOptions?, System.Threading.CancellationToken)"/> writes
     /// it there.
     /// </summary>
     /// <param name="path">The file the document will be saved to.</param>
@@ -70,7 +70,7 @@ public sealed partial class YamlDocument : IDisposable {
     }
 
     /// <summary>
-    /// Gets the full path that <see cref="Save()"/> writes to: the path of <see cref="Create(string)"/>, or of the last
+    /// Gets the full path that <see cref="Save(YamlSaveOptions?, System.Threading.CancellationToken)"/> writes to: the path of <see cref="Create(string)"/>, or of the last
     /// file load or save. Documents parsed from text or loaded from a stream have none until they are saved to a path.
     /// </summary>
     public string? FilePath => _path;

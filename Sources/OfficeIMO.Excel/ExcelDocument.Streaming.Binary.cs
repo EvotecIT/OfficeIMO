@@ -62,7 +62,7 @@ public partial class ExcelDocument {
             if (_legacy != null) _legacy.Complete(output, length => {
                 // The whole XLS workbook is buffered in memory until this point.
                 if (_options.SaveOptions.MaxInMemoryPackageBytes is long limit && length > limit)
-                    throw new InvalidOperationException(StreamingMemoryLimitMessage);
+                    throw CreatePackageMaterializationLimitException(StreamingMemoryLimitMessage);
                 EnsureWithinWriterLimit(length, _options);
             });
             else XlsbNewPackageWriter.CompleteStreamingWorkbook(_archive!, names, _options.DateSystem, _styles.XlsbStylesPart, _styles.ThemeXml);

@@ -21,7 +21,7 @@ namespace OfficeIMO.Workflows;
 /// </summary>
 public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
     /// <summary>Maximum number of requests accepted by one sequential batch.</summary>
-    public const int MaximumBatchRequestCount = 250;
+    public static int MaximumBatchRequestCount => 250;
 
     /// <summary>Runs one workflow request.</summary>
     public Task<OfficeWorkflowResult> RunAsync(
@@ -234,7 +234,8 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 diagnostics,
                 healthReport: artifact?.HealthReport,
                 signatureReport: artifact?.SignatureReport,
-                conversionEvidence: failedConversionEvidence);
+                conversionEvidence: failedConversionEvidence,
+                failure: failure);
         } finally {
             artifact?.OutputStream?.Dispose();
             if (stagingPath is not null) TryDelete(stagingPath);
@@ -583,7 +584,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             case ".eml":
             case ".msg": {
                 using FileStream stream = OpenStagedArtifact(stagingPath);
-                var reader = new EmailDocumentReader(new EmailReaderOptions(
+                var reader = new EmailDocumentReader(new EmailLoadOptions(
                     maxInputBytes: request.Limits.MaximumOutputBytes, includeAttachmentContent: false));
                 using EmailReadResult email = await reader.ReadDocumentAsync(stream, outputPath, cancellationToken)
                     .ConfigureAwait(false);
@@ -741,7 +742,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
     private static byte[] EncodeUtf8Bounded(string value, long maximumOutputBytes) {
         int byteCount = Encoding.UTF8.GetByteCount(value);
         if (byteCount > maximumOutputBytes) {
-            throw OfficeWorkflowOutputLimitErrors.Create(
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(
                 $"Generated artifact exceeded the configured {maximumOutputBytes:N0}-byte output limit while it was being encoded.");
         }
         return Encoding.UTF8.GetBytes(value);

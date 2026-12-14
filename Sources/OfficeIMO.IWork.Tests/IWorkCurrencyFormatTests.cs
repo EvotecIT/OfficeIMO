@@ -93,8 +93,10 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream currency = TableDependencyPackage(IWorkDocumentKind.Numbers, ReferenceField(22, 13),
             cellPayload: CurrencyCell(1), sheetName: "",
             additionalRecords: ArchiveRecord(13, 6005, Message(VarintField(1, 2), BytesField(3, FormatEntry(CurrencyFormat("USD", 2))))));
-        Assert.Contains("Text character", Assert.Throws<InvalidDataException>(() =>
-            IWorkSourceDocument.Load(currency, options).ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
+            IWorkSourceDocument.Load(currency, options).ReadNumbers());
+        Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
+        Assert.Contains("Text character", error.Message);
     }
 
     [Fact]
@@ -105,8 +107,10 @@ public sealed partial class IWorkBoundaryTests {
             tilePayload: rows, additionalRecords: ArchiveRecord(13, 6005, Message(VarintField(1, 2),
                 BytesField(3, FormatEntry(CurrencyFormat("USD", 2))),
                 BytesField(3, Message(VarintField(1, 2), BytesField(6, CurrencyFormat("EUR", 2)))))));
-        Assert.Contains("Text item", Assert.Throws<InvalidDataException>(() =>
-            IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxProjectedTextItems = 1 }).ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
+            IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxProjectedTextItems = 1 }).ReadNumbers());
+        Assert.Equal("MaxProjectedTextItems", error.LimitName);
+        Assert.Contains("Text item", error.Message);
     }
 
     private static byte[] CurrencyCell(uint identifier) {

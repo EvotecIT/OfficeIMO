@@ -99,7 +99,7 @@ namespace OfficeIMO.Excel {
             string? contentType = _package.GetContentType(name);
             if (!string.Equals(contentType, ExcelReadWorkbookParts.WorksheetContentType, StringComparison.OrdinalIgnoreCase)) {
                 var failure = new InvalidDataException($"The worksheet part '{name}' has the content type '{contentType}'.");
-                throw new IOException("The package declares an unsupported worksheet content type.", failure);
+                throw new OfficeInvalidFileException(OfficeLimitOwners.Excel, "The package declares an unsupported worksheet content type.", failure, item: name);
             }
         }
 

@@ -1,6 +1,7 @@
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing.Binary;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
@@ -177,7 +178,7 @@ namespace OfficeIMO.Tests {
             target.Name = editedName;
             target.AltText = editedDescription;
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
             LegacyPptDocument reopened = LegacyPptDocument.Load(
@@ -196,7 +197,7 @@ namespace OfficeIMO.Tests {
 
             picture.AltText = null;
 
-            LegacyPptWritePreflightReport preflight =
+            PptWritePreflightReport preflight =
                 presentation.AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -226,7 +227,7 @@ namespace OfficeIMO.Tests {
             target.Name = "Edited master object";
             target.AltText = "Edited master alternative text";
 
-            LegacyPptWritePreflightReport preflight =
+            PptWritePreflightReport preflight =
                 presentation.AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -282,7 +283,7 @@ namespace OfficeIMO.Tests {
                 group.Name = "Accessible group";
                 group.AltText = "Group description";
 
-                LegacyPptWritePreflightReport preflight =
+                PptWritePreflightReport preflight =
                     source.AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -326,7 +327,7 @@ namespace OfficeIMO.Tests {
                     OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(60));
             shape.Title = "Concise modern title";
 
-            LegacyPptWritePreflightReport titlePreflight =
+            PptWritePreflightReport titlePreflight =
                 source.AnalyzeLegacyPptWrite();
             Assert.Contains(titlePreflight.Findings, finding =>
                 finding.Code == "ppt-write-accessibility-metadata"
@@ -335,7 +336,7 @@ namespace OfficeIMO.Tests {
 
             shape.Title = null;
             shape.Decorative = true;
-            LegacyPptWritePreflightReport decorativePreflight =
+            PptWritePreflightReport decorativePreflight =
                 source.AnalyzeLegacyPptWrite();
             Assert.Contains(decorativePreflight.Findings, finding =>
                 finding.Code == "ppt-write-accessibility-metadata"

@@ -34,7 +34,8 @@ internal static partial class IWorkLegacyXmlReader {
         }
         if (height == 1 && width == 1) return;
         if (merges.Count >= source.Options.MaxTableMergedRanges)
-            throw new InvalidDataException("Numbers '09 merges exceed the configured merged-range limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, nameof(IWorkLoadOptions.MaxTableMergedRanges), source.Options.MaxTableMergedRanges,
+                message: "Numbers '09 merges exceed the configured merged-range limit.");
         merges.Add(new IWorkTableMergeRange(row, column, row + height - 1, column + width - 1));
     }
 }

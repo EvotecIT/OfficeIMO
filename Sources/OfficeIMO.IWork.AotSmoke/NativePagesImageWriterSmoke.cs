@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
@@ -10,11 +11,11 @@ internal static class NativePagesImageWriterSmoke {
     internal static void Run() {
         byte[] Image(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, name));
         var document = IWorkPagesDocument.Create(); document.AddParagraph("Before 😀");
-        document.AddImage(Image("created-opaque.png"), 180, 120, "Opaque four-color PNG 😀");
+        document.AddImage(Image("created-opaque.png"), OfficeLength.Points(180), OfficeLength.Points(120), "Opaque four-color PNG 😀");
         document.AddParagraph("Between");
-        document.AddImage(Image("created-alpha.png"), 120, 80, "Transparent, half-alpha, opaque purple");
-        document.AddTable(IWorkTableData.Create(2, 2).SetText(1, 1, "Grid").SetNumber(2, 2, 42), "Values", 100, 28);
-        document.AddImage(Image("created-jpeg.jpg"), 160, 80, "Four-color JPEG, stretched frame");
+        document.AddImage(Image("created-alpha.png"), OfficeLength.Points(120), OfficeLength.Points(80), "Transparent, half-alpha, opaque purple");
+        document.AddTable(IWorkTableData.Create(2, 2).SetText(1, 1, "Grid").SetNumber(2, 2, 42), "Values", OfficeLength.Points(100), OfficeLength.Points(28));
+        document.AddImage(Image("created-jpeg.jpg"), OfficeLength.Points(160), OfficeLength.Points(80), "Four-color JPEG, stretched frame");
         document.AddParagraph("After");
         byte[] bytes = document.ToBytes();
         Require(bytes.Length == 15_102 && Convert.ToHexString(SHA256.HashData(bytes)) == AcceptedHash,
@@ -28,7 +29,7 @@ internal static class NativePagesImageWriterSmoke {
         } catch (InvalidDataException) { }
         Require(unchanged.CanWrite && unchanged.ToArray().SequenceEqual(new byte[] { 9 }),
             "Pages image-budget rejection changed or closed the caller stream.");
-        var only = IWorkPagesDocument.Create(); only.AddImage(Image("created-alpha.png"), 120, 80, "Image only");
+        var only = IWorkPagesDocument.Create(); only.AddImage(Image("created-alpha.png"), OfficeLength.Points(120), OfficeLength.Points(80), "Image only");
         using var imageOnly = IWorkSourceDocument.Load(only.ToBytes()).ToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         imageOnly.RequireCompleteEditableReconstruction();
         Require(imageOnly.Value.Images.Count == 1 && only.Paragraphs.Count == 0, "Image-only Pages body was not editable.");

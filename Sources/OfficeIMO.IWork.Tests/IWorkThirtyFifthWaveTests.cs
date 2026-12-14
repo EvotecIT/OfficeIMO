@@ -14,7 +14,8 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote,
             new IWorkLoadOptions { MaxProjectedSlides = 1 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadKeynote());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadKeynote());
+        Assert.Equal("MaxProjectedSlides", exception.LimitName);
 
         Assert.Contains("slide count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -27,7 +28,7 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxTableMergedRanges = 1 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadNumbers());
+        OfficeLimitExceededException exception = IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableMergedRanges), () => source.ReadNumbers());
 
         Assert.Contains("merged-range count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -36,9 +37,10 @@ public sealed partial class IWorkBoundaryTests {
     public void Numbers_sheet_bound_is_enforced_before_nested_references_are_parsed() {
         using MemoryStream package = CreateNumbersPackage(Array.Empty<TableSpec>(),
             includeMalformedSecondSheetReference: true);
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
                 new IWorkLoadOptions { MaxProjectedSheets = 1 }));
+        Assert.Equal("MaxProjectedSheets", exception.LimitName);
 
         Assert.Contains("sheet count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }

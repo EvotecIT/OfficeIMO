@@ -5,98 +5,54 @@ namespace OfficeIMO.Excel.Html;
 /// <summary>
 /// Options for exporting Excel workbooks and worksheets to HTML.
 /// </summary>
+/// <remarks>
+/// Excel to HTML reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null, and formats no culture-dependent values,
+/// so <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class ExcelHtmlExportOptions {
-    private ExcelHtmlExportProfile _exportProfile = ExcelHtmlExportProfile.SemanticTables;
-    private OfficeHtmlDocumentOptions _documentOutput = new() {
-        Title = null,
-        Theme = OfficeVisualThemeKind.WordLike,
-        IncludeDefaultStyles = false,
-        BodyClass = "officeimo-html officeimo-excel-html"
+public sealed class ExcelHtmlExportOptions : OfficeOutputOptions {
+    private OfficeHtmlDocumentOptions _documentOutput = new() { Language = "en", BodyClass = "officeimo-excel-html" };
+    private ExcelImageExportOptions _visualOptions = new() {
+        Content = ExcelImageExportContent.Default | ExcelImageExportContent.CommentBodies
     };
 
     /// <summary>Default maximum worksheet rows projected to semantic HTML.</summary>
-    public const int DefaultMaxRowsPerSheet = 10000;
+    public static int DefaultMaxRowsPerSheet => 10000;
 
     /// <summary>Default maximum worksheet columns projected to semantic HTML.</summary>
-    public const int DefaultMaxColumnsPerSheet = 1024;
+    public static int DefaultMaxColumnsPerSheet => 1024;
 
     /// <summary>Default maximum worksheet cells visited while projecting semantic HTML.</summary>
-    public const int DefaultMaxCellsPerSheet = 1000000;
+    public static int DefaultMaxCellsPerSheet => 1000000;
 
     /// <summary>Default maximum merged-range records inspected per worksheet.</summary>
-    public const int DefaultMaxMergedRangesPerSheet = 10000;
+    public static int DefaultMaxMergedRangesPerSheet => 10000;
 
-    /// <summary>Excel-to-HTML lane to export. Defaults to semantic worksheet tables.</summary>
-    public ExcelHtmlExportProfile ExportProfile {
-        get => _exportProfile;
-        set {
-            if (!Enum.IsDefined(typeof(ExcelHtmlExportProfile), value)) {
-                throw new ArgumentOutOfRangeException(nameof(value), value, "Excel HTML export profile is not supported.");
-            }
-            _exportProfile = value;
-        }
-    }
+    /// <summary>What to write: worksheet tables, the default, or a positioned visual review of the sheets.</summary>
+    public ExcelHtmlExportProfile ExportProfile { get; set; }
 
-    /// <summary>
-    /// Compatibility bridge to the former cross-format profile enum. New code should use
-    /// <see cref="ExportProfile"/> so only Excel profiles are representable.
-    /// </summary>
-    public OfficeHtmlConversionProfile Profile {
-        get => ExportProfile == ExcelHtmlExportProfile.VisualReview
-            ? OfficeHtmlConversionProfile.ExcelVisualReview
-            : OfficeHtmlConversionProfile.ExcelSemanticTables;
-        set => ExportProfile = value switch {
-            OfficeHtmlConversionProfile.ExcelSemanticTables => ExcelHtmlExportProfile.SemanticTables,
-            OfficeHtmlConversionProfile.ExcelVisualReview => ExcelHtmlExportProfile.VisualReview,
-            _ => throw new ArgumentOutOfRangeException(nameof(value), value, "The selected HTML conversion profile is not an Excel profile.")
-        };
-    }
-
-    /// <summary>Shared engine profile used by the selected Excel export lane.</summary>
-    public HtmlConversionProfile SharedProfile => ExportProfile == ExcelHtmlExportProfile.VisualReview
-        ? HtmlConversionProfile.PositionedReview
-        : HtmlConversionProfile.Semantic;
-
-    /// <summary>Creates semantic worksheet-table export settings.</summary>
-    public static ExcelHtmlExportOptions CreateSemanticTablesProfile(OfficeVisualThemeKind theme = OfficeVisualThemeKind.WordLike) => new() {
-        ExportProfile = ExcelHtmlExportProfile.SemanticTables,
-        Theme = theme,
-        IncludeDefaultStyles = true,
-        HeaderMode = ExcelHtmlHeaderMode.FirstRow
-    };
-
-    /// <summary>Creates positioned visual-review export settings.</summary>
-    public static ExcelHtmlExportOptions CreateVisualReviewProfile(OfficeVisualThemeKind theme = OfficeVisualThemeKind.Report) => new() {
-        ExportProfile = ExcelHtmlExportProfile.VisualReview,
-        Theme = theme,
-        IncludeDefaultStyles = true,
-        HeaderMode = ExcelHtmlHeaderMode.FirstRow
-    };
-
-    /// <summary>Composed document-versus-fragment, theme, title, language, style, and newline settings.</summary>
+    /// <summary>The HTML document around the content: shell, title, language, stylesheet delivery, body class and line ending.</summary>
     public OfficeHtmlDocumentOptions DocumentOutput {
         get => _documentOutput;
         set => _documentOutput = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    /// <summary>Compatibility alias for <see cref="OfficeHtmlDocumentOptions.Theme"/>.</summary>
-    public OfficeVisualThemeKind Theme { get => DocumentOutput.Theme; set => DocumentOutput.Theme = value; }
+    /// <summary>Built-in stylesheet written when <see cref="OfficeHtmlDocumentOptions.DefaultStyles"/> is on.</summary>
+    public OfficeVisualThemeKind Style { get; set; } = OfficeVisualThemeKind.WordLike;
 
-    /// <summary>Compatibility alias for <see cref="OfficeHtmlDocumentOptions.IncludeDefaultStyles"/>.</summary>
-    public bool IncludeDefaultStyles { get => DocumentOutput.IncludeDefaultStyles; set => DocumentOutput.IncludeDefaultStyles = value; }
+    /// <summary>Colors and fonts that replace the ones of <see cref="Style"/>. Null keeps the stylesheet's own.</summary>
+    public OfficeTheme? Theme { get; set; }
 
-    /// <summary>Compatibility alias for <see cref="OfficeHtmlDocumentOptions.Title"/>.</summary>
-    public string? Title { get => DocumentOutput.Title; set => DocumentOutput.Title = value; }
+    /// <summary>
+    /// Whether the output starts with an <c>h1</c> showing the title. The document title is written either way.
+    /// </summary>
+    public OfficeHeadingMode Heading { get; set; }
 
-    /// <summary>Compatibility alias for <see cref="OfficeHtmlDocumentOptions.EmitDocumentShell"/>.</summary>
-    public bool EmitDocumentShell { get => DocumentOutput.EmitDocumentShell; set => DocumentOutput.EmitDocumentShell = value; }
-
-    /// <summary>Compatibility alias for <see cref="OfficeHtmlDocumentOptions.Language"/>.</summary>
-    public string? Language { get => DocumentOutput.Language; set => DocumentOutput.Language = value; }
-
-    /// <summary>Compatibility alias for <see cref="OfficeHtmlDocumentOptions.NewLine"/>.</summary>
-    public string NewLine { get => DocumentOutput.NewLine; set => DocumentOutput.NewLine = value; }
+    /// <summary>
+    /// Whether each sheet starts with an <c>h2</c> showing its name. When omitted, the sheet's section carries the name as its
+    /// accessible label instead.
+    /// </summary>
+    public OfficeHeadingMode SheetHeadings { get; set; }
 
     /// <summary>Maximum number of used-range rows exported per worksheet. Null uses the bounded default.</summary>
     public int? MaxRowsPerSheet { get; set; } = DefaultMaxRowsPerSheet;
@@ -114,12 +70,18 @@ public sealed class ExcelHtmlExportOptions {
     public string EmptyCellText { get; set; } = string.Empty;
 
     /// <summary>
-    /// Controls worksheet header semantics. Defaults to <see cref="ExcelHtmlHeaderMode.None"/>.
+    /// Whether the first worksheet row is written as table headers. Defaults to <see cref="ExcelHtmlHeaderMode.FirstRow"/>.
     /// </summary>
-    public ExcelHtmlHeaderMode HeaderMode { get; set; } = ExcelHtmlHeaderMode.None;
+    public ExcelHtmlHeaderMode HeaderMode { get; set; } = ExcelHtmlHeaderMode.FirstRow;
 
-    /// <summary>Options used by the existing Excel SVG visual export lane.</summary>
-    public ExcelImageExportOptions? VisualOptions { get; set; }
+    /// <summary>
+    /// How the visual review draws the sheets. The default draws comment bodies next to their cells. The review is always SVG, so
+    /// the image format is ignored.
+    /// </summary>
+    public ExcelImageExportOptions VisualOptions {
+        get => _visualOptions;
+        set => _visualOptions = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>
     /// Includes a deterministic semantic inventory for pivot tables. Interactive pivot behavior,
@@ -128,14 +90,14 @@ public sealed class ExcelHtmlExportOptions {
     public bool IncludePivotInventory { get; set; } = true;
 
     /// <summary>
-    /// Applies worksheet presentation to semantic tables: cell fills, table-style header fills,
+    /// Writes worksheet presentation to semantic tables: cell fills, table-style header fills,
     /// conditional fills and data bars, number formats and spreadsheet alignment. Defaults to true.
     /// When false, cells keep their raw text and only font styling is emitted.
     /// </summary>
-    public bool ApplyCellPresentation { get; set; } = true;
+    public bool IncludeCellPresentation { get; set; } = true;
 
-    /// <summary>Renders worksheet charts as inline SVG in semantic tables, with the chart data in a collapsible table. Defaults to true.</summary>
-    public bool RenderCharts { get; set; } = true;
+    /// <summary>Writes worksheet charts as inline SVG in semantic tables, with the chart data in a collapsible table. Defaults to true.</summary>
+    public bool IncludeCharts { get; set; } = true;
 
     /// <summary>Appends a formula inventory (formula text, cached values and dependencies) after each worksheet. Defaults to false.</summary>
     public bool IncludeFormulaInventory { get; set; }
@@ -143,44 +105,57 @@ public sealed class ExcelHtmlExportOptions {
     /// <summary>Shows object metadata such as chart type, series counts, anchor cells and pixel sizes as visible text. Defaults to false; the data attributes are always written.</summary>
     public bool IncludeObjectMetadata { get; set; }
 
-    /// <summary>Throws <see cref="OfficeConversionException"/> when the conversion reports loss.</summary>
-    public bool FailOnLoss { get; set; }
+    /// <summary>Creates an independent copy.</summary>
+    public ExcelHtmlExportOptions Clone() => (ExcelHtmlExportOptions)CloneCore();
 
-    /// <summary>Creates an independent settings snapshot for one export operation.</summary>
-    public ExcelHtmlExportOptions Clone() => new() {
-        ExportProfile = ExportProfile,
-        DocumentOutput = DocumentOutput.Clone(),
-        MaxRowsPerSheet = MaxRowsPerSheet,
-        MaxColumnsPerSheet = MaxColumnsPerSheet,
-        MaxCellsPerSheet = MaxCellsPerSheet,
-        MaxMergedRangesPerSheet = MaxMergedRangesPerSheet,
-        EmptyCellText = EmptyCellText,
-        HeaderMode = HeaderMode,
-        VisualOptions = VisualOptions,
-        IncludePivotInventory = IncludePivotInventory,
-        ApplyCellPresentation = ApplyCellPresentation,
-        RenderCharts = RenderCharts,
-        IncludeFormulaInventory = IncludeFormulaInventory,
-        IncludeObjectMetadata = IncludeObjectMetadata,
-        FailOnLoss = FailOnLoss
-    };
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new ExcelHtmlExportOptions {
+            ExportProfile = ExportProfile,
+            DocumentOutput = DocumentOutput.Clone(),
+            Style = Style,
+            Theme = Theme,
+            Heading = Heading,
+            SheetHeadings = SheetHeadings,
+            MaxRowsPerSheet = MaxRowsPerSheet,
+            MaxColumnsPerSheet = MaxColumnsPerSheet,
+            MaxCellsPerSheet = MaxCellsPerSheet,
+            MaxMergedRangesPerSheet = MaxMergedRangesPerSheet,
+            EmptyCellText = EmptyCellText,
+            HeaderMode = HeaderMode,
+            VisualOptions = VisualOptions.Clone(),
+            IncludePivotInventory = IncludePivotInventory,
+            IncludeCellPresentation = IncludeCellPresentation,
+            IncludeCharts = IncludeCharts,
+            IncludeFormulaInventory = IncludeFormulaInventory,
+            IncludeObjectMetadata = IncludeObjectMetadata
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
 
-    internal void Validate() {
-        if (!Enum.IsDefined(typeof(ExcelHtmlExportProfile), ExportProfile)) {
-            throw new ArgumentOutOfRangeException(nameof(ExportProfile), ExportProfile, "Excel HTML export profile is not supported.");
-        }
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Excel to HTML");
+        if (Progress != null) throw new ArgumentException("Excel to HTML reports no progress, so Progress must stay null.", nameof(Progress));
+        if (!Enum.IsDefined(typeof(ExcelHtmlExportProfile), ExportProfile)) throw new ArgumentOutOfRangeException(nameof(ExportProfile));
+        if (!Enum.IsDefined(typeof(ExcelHtmlHeaderMode), HeaderMode)) throw new ArgumentOutOfRangeException(nameof(HeaderMode));
+        if (!Enum.IsDefined(typeof(OfficeVisualThemeKind), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
+        if (!Enum.IsDefined(typeof(OfficeHeadingMode), Heading)) throw new ArgumentOutOfRangeException(nameof(Heading));
+        if (!Enum.IsDefined(typeof(OfficeHeadingMode), SheetHeadings)) throw new ArgumentOutOfRangeException(nameof(SheetHeadings));
+        if (MaxRowsPerSheet < 1) throw new ArgumentOutOfRangeException(nameof(MaxRowsPerSheet), "The worksheet row limit must be positive.");
+        if (MaxColumnsPerSheet < 1) throw new ArgumentOutOfRangeException(nameof(MaxColumnsPerSheet), "The worksheet column limit must be positive.");
+        if (MaxCellsPerSheet < 1) throw new ArgumentOutOfRangeException(nameof(MaxCellsPerSheet), "The worksheet cell limit must be positive.");
+        if (MaxMergedRangesPerSheet < 1) throw new ArgumentOutOfRangeException(nameof(MaxMergedRangesPerSheet), "The merged range limit must be positive.");
         DocumentOutput.Validate();
-        if (MaxRowsPerSheet.HasValue && MaxRowsPerSheet.Value <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(MaxRowsPerSheet), "Maximum rows per worksheet must be positive when configured.");
-        }
-        if (MaxColumnsPerSheet.HasValue && MaxColumnsPerSheet.Value <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(MaxColumnsPerSheet), "Maximum columns per worksheet must be positive when configured.");
-        }
-        if (MaxCellsPerSheet <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(MaxCellsPerSheet), "Maximum cells per worksheet must be positive.");
-        }
-        if (MaxMergedRangesPerSheet <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(MaxMergedRangesPerSheet), "Maximum merged ranges per worksheet must be positive.");
-        }
+        VisualOptions.Validate();
+    }
+
+    /// <summary>The validated copy an entry point works on. <paramref name="path"/> is the HTML file of a path save.</summary>
+    internal static ExcelHtmlExportOptions CreateEffective(ExcelHtmlExportOptions? options, string? path = null) {
+        ExcelHtmlExportOptions effective = options?.Clone() ?? new ExcelHtmlExportOptions();
+        effective.Validate();
+        OfficeHtmlStylesheetFile.Bind(effective.DocumentOutput, path, effective.FileConflict);
+        return effective;
     }
 }

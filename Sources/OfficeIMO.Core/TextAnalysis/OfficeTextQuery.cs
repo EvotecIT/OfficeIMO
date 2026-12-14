@@ -1,18 +1,9 @@
 using System.Text;
 
-#if OFFICEIMO_READER_CORE
-namespace OfficeIMO.Reader.Internal.TextAnalysis;
-#else
 namespace OfficeIMO.TextAnalysis;
-#endif
 
 /// <summary>How adjacent query clauses without an explicit operator combine.</summary>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-enum OfficeTextQueryOperator {
+public enum OfficeTextQueryOperator {
     /// <summary>Every clause must match.</summary>
     And,
     /// <summary>Any clause may match; documents matching more clauses score higher.</summary>
@@ -20,12 +11,7 @@ enum OfficeTextQueryOperator {
 }
 
 /// <summary>The kind of an <see cref="OfficeTextQuery"/> node.</summary>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-enum OfficeTextQueryKind {
+public enum OfficeTextQueryKind {
     /// <summary>One word.</summary>
     Term,
     /// <summary>Words that must appear consecutively in one field.</summary>
@@ -47,12 +33,7 @@ enum OfficeTextQueryKind {
 /// the upper-case operators <c>AND</c> and <c>OR</c>, and parentheses. AND binds tighter than OR. A word that the
 /// analyser splits into several tokens, such as <c>e-mail</c> or a run of Han ideographs, is matched as a phrase.
 /// </remarks>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-sealed class OfficeTextQuery {
+public sealed class OfficeTextQuery {
     private OfficeTextQuery(OfficeTextQueryKind kind, string? text, IReadOnlyList<OfficeTextQuery> children) {
         Kind = kind;
         Text = text;

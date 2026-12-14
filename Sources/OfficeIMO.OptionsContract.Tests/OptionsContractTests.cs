@@ -20,7 +20,9 @@ public sealed class OptionsContractTests {
     // Rule 9: the only options types meant to be derived from.
     private static readonly HashSet<string> DerivableBases = new(StringComparer.Ordinal) {
         "OfficeIMO.Drawing.OfficeImageExportOptions",
-        "OfficeIMO.Archives.ArchiveWriterOptions"
+        "OfficeIMO.Archives.ArchiveWriterOptions",
+        // Used on its own for HTML images, and the base of HTML to PDF, email and EPUB rendering.
+        "OfficeIMO.Html.HtmlRenderOptions"
     };
 
     // Decision 19: settings for one rendering step inside an export, not output options of their own.
@@ -47,6 +49,13 @@ public sealed class OptionsContractTests {
         "OfficeIMO.Adf.AdfValidationOptions",
         // A ChartForgeX type without a copy method. Null uses its defaults, and an assigned instance is passed through.
         "ChartForgeX.VisualArtifacts.VisualArtifactRenderOptions"
+    };
+
+    // Types that hold one settings group per route or format. Null keeps the route's own defaults, which can differ by
+    // output profile (routed conversions) or between CSV and TSV (data conversions).
+    private static readonly HashSet<string> RouteSettings = new(StringComparer.Ordinal) {
+        "OfficeIMO.OfficeConversionOptions",
+        "OfficeIMO.Data.Conversions.DataConversionOptions"
     };
 
     [Fact]
@@ -93,6 +102,52 @@ public sealed class OptionsContractTests {
             "PendingOptionsTypes.txt names types that no longer exist; remove them:\n" + string.Join("\n", unknownPending));
     }
 
+    [Fact]
+    public void ReportsAreDeliveredThroughOptionsNotOutParameters() {
+        string[] offenders = PublicMethods()
+            .Where(method => method.Name != "Deconstruct" && method.GetParameters().Any(parameter =>
+                parameter.IsOut && typeof(OfficeConversionReport).IsAssignableFrom(parameter.ParameterType.GetElementType())))
+            .Select(Describe).ToArray();
+
+        Assert.True(offenders.Length == 0,
+            "Return the value and deliver the report through OnReport on the options:\n" + string.Join("\n", offenders));
+    }
+
+    [Fact]
+    public void LoadHasOneOverloadPerSource() {
+        string[] offenders = PublicMethods()
+            .Where(method => method.IsStatic && method.Name is ("Load" or "LoadAsync") && method.GetParameters().Length > 0)
+            .GroupBy(method => (method.DeclaringType, method.Name, Source: method.GetParameters()[0].ParameterType))
+            .Where(group => group.Count() > 1)
+            .SelectMany(group => group.Select(Describe)).ToArray();
+
+        Assert.True(offenders.Length == 0,
+            "Take options and the cancellation token as optional parameters of one Load per source:\n" + string.Join("\n", offenders));
+    }
+
+    [Fact]
+    public void ConversionsTakeOutputOptions() {
+        string[] offenders = PublicMethods()
+            .Where(method => method.IsStatic && method.IsDefined(typeof(ExtensionAttribute), false)
+                && (method.Name.StartsWith("SaveAs", StringComparison.Ordinal)
+                    || Regex.IsMatch(method.Name, "^To(Word|Excel|PowerPoint|Pdf|VisualPdf|Markdown|Html|Rtf|Images?|OpenDocument|Epub)(Async)?$")))
+            .SelectMany(method => method.GetParameters().Select(parameter => parameter.ParameterType)
+                .Where(type => type.Name.EndsWith("Options", StringComparison.Ordinal) && !type.Name.EndsWith("LoadOptions", StringComparison.Ordinal)
+                    // Places CSV rows in either direction; saves take the nested CsvSave and ExcelSave options.
+                    && type.FullName != "OfficeIMO.Excel.Csv.ExcelCsvOptions" && type.Namespace?.StartsWith("OfficeIMO", StringComparison.Ordinal) == true
+                    && !typeof(OfficeOutputOptions).IsAssignableFrom(type))
+                .Select(type => Describe(method) + " takes " + type.Name))
+            .ToArray();
+
+        Assert.True(offenders.Length == 0, "Conversion options must derive from OfficeOutputOptions:\n" + string.Join("\n", offenders));
+    }
+
+    internal static IEnumerable<MethodInfo> PublicMethods() => ShippedTypes()
+        .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly));
+
+    internal static string Describe(MethodInfo method) => method.DeclaringType!.FullName + "." + method.Name + "("
+        + string.Join(", ", method.GetParameters().Select(parameter => (parameter.IsOut ? "out " : "") + parameter.ParameterType.Name)) + ")";
+
     internal static List<string> Violations(Type type) {
         var violations = new List<string>();
         bool derivable = DerivableBases.Contains(type.FullName!);
@@ -137,7 +192,7 @@ public sealed class OptionsContractTests {
                 return violations;
             }
             foreach (PropertyInfo property in PublicProperties(type)) {
-                if (IsReadable(property) && IsNestedOptions(property.PropertyType) && !OptionalValues.Contains(property.PropertyType.FullName!)
+                if (!RouteSettings.Contains(type.FullName!) && IsReadable(property) && IsNestedOptions(property.PropertyType) && !OptionalValues.Contains(property.PropertyType.FullName!)
                     && property.GetValue(instance) == null) {
                     violations.Add(property.Name + " is null on a new instance");
                 }
@@ -201,6 +256,9 @@ public sealed class OptionsContractTests {
             } else if (property.SetMethod is not { IsPublic: true } && Read(() => property.GetValue(instance)) is { } collection && IsCollection(collection)) {
                 TryAddItem(collection);
             }
+            // Assign each route's settings, so Clone() is checked for every one of them.
+            if (RouteSettings.Contains(instance.GetType().FullName!) && IsNestedOptions(property.PropertyType) && property.GetValue(instance) == null)
+                property.SetValue(instance, Activator.CreateInstance(property.PropertyType));
             if (depth < 3 && IsNestedOptions(property.PropertyType) && Read(() => property.GetValue(instance)) is { } nested) {
                 Populate(nested, prefix + property.Name + ".", depth + 1, unset);
             }
@@ -410,7 +468,8 @@ public sealed class OptionsContractTests {
     // Stands in for an interface-typed setting such as a codec or a provider; the copy must keep the same instance.
     public class StandInProxy : DispatchProxy {
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
-            targetMethod == null || targetMethod.ReturnType == typeof(void) || !targetMethod.ReturnType.IsValueType ? null : Activator.CreateInstance(targetMethod.ReturnType);
+            targetMethod?.Name == "Clone" ? this
+            : targetMethod == null || targetMethod.ReturnType == typeof(void) || !targetMethod.ReturnType.IsValueType ? null : Activator.CreateInstance(targetMethod.ReturnType);
     }
 
     // Equal values, or two instances of the same type whose public settings match: a Clone() may share or deep-copy a setting object.
@@ -502,17 +561,14 @@ public sealed class OptionsContractTests {
     private static bool IsObjectOverride(MethodInfo method) =>
         method.GetBaseDefinition().DeclaringType == typeof(object);
 
-    internal static IEnumerable<Type> OptionsTypes() {
+    internal static IEnumerable<Type> OptionsTypes() => ShippedTypes().Where(type =>
+        type.IsClass && !type.IsGenericTypeDefinition && ScopeName.IsMatch(type.Name) && !(type.IsAbstract && type.IsSealed));
+
+    internal static IEnumerable<Type> ShippedTypes() {
         foreach (string path in Directory.EnumerateFiles(AppContext.BaseDirectory, "OfficeIMO*.dll")) {
             string name = Path.GetFileNameWithoutExtension(path);
             if (name.EndsWith(".Tests", StringComparison.Ordinal)) continue;
-            Assembly assembly = Assembly.Load(new AssemblyName(name));
-            foreach (Type type in assembly.GetExportedTypes()) {
-                if (type.IsClass && !type.IsGenericTypeDefinition && ScopeName.IsMatch(type.Name)
-                    && !(type.IsAbstract && type.IsSealed)) {
-                    yield return type;
-                }
-            }
+            foreach (Type type in Assembly.Load(new AssemblyName(name)).GetExportedTypes()) yield return type;
         }
     }
 

@@ -46,7 +46,7 @@ namespace OfficeIMO.Archives {
             var record = _zipRecords![ordinal];
             ReserveZipRead(record);
             byte[] bytes = ZipArchiveContent.ReadVerified(_zipSource!, record, _limits, Entries[ordinal].RawName, ref _zipWorkBytes, token);
-            if (Entries[ordinal].IsDirectory && bytes.Length != 0) throw new ArchiveCorruptionException("ZIP directory member has content.");
+            if (Entries[ordinal].IsDirectory && bytes.Length != 0) throw ArchiveCorruption.Create("ZIP directory member has content.");
             return new MemoryStream(bytes, writable: false);
         }
 
@@ -60,7 +60,7 @@ namespace OfficeIMO.Archives {
         private void VerifyZipMember(int ordinal, Stream destination, CancellationToken token) {
             var record = _zipRecords![ordinal];
             ReserveZipRead(record);
-            if (Entries[ordinal].IsDirectory && record.UncompressedSize != 0) throw new ArchiveCorruptionException("ZIP directory member has content.");
+            if (Entries[ordinal].IsDirectory && record.UncompressedSize != 0) throw ArchiveCorruption.Create("ZIP directory member has content.");
             ZipArchiveContent.CopyVerified(_zipSource!, record, _limits, Entries[ordinal].RawName, destination, ref _zipWorkBytes, token);
         }
 

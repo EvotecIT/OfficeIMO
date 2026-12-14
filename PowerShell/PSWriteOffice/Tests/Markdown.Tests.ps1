@@ -14,7 +14,7 @@ Describe 'Markdown cmdlets' {
     }
 
     It 'supports reader profiles when parsing Markdown' {
-        $doc = Open-OfficeMarkdown -Text "---`ntitle: Test`n---`n# Title" -Options (New-OfficeMarkdownReaderOptions -Profile CommonMark)
+        $doc = Open-OfficeMarkdown -Text "---`ntitle: Test`n---`n# Title" -LoadOptions (New-OfficeMarkdownLoadOptions -Profile CommonMark)
         $doc.HasDocumentHeader | Should -BeFalse
     }
 
@@ -123,7 +123,7 @@ Describe 'Markdown cmdlets' {
         $imageDirectory = Join-Path $TestDrive 'images'
         $html = '<p><img alt="Tiny" src="data:image/png;base64,AQID" /></p>'
 
-        Convert-OfficeDocument -Text $html -From Html -To Markdown -OutputPath $path -Options (New-OfficeHtmlMarkdownOptions -Base64ImageHandling SaveToFile -Base64ImageOutputDirectory $imageDirectory) -WhatIf | Out-Null
+        Convert-OfficeDocument -Text $html -From Html -To Markdown -OutputPath $path -Options (New-OfficeHtmlMarkdownOptions -ImageExportMode Files -ImageDirectory $imageDirectory) -WhatIf | Out-Null
 
         Test-Path -LiteralPath $path | Should -BeFalse
         Test-Path -LiteralPath $imageDirectory | Should -BeFalse
@@ -133,7 +133,7 @@ Describe 'Markdown cmdlets' {
         $imageDirectory = Join-Path $TestDrive 'images-no-output'
         $html = '<p><img alt="Tiny" src="data:image/png;base64,AQID" /></p>'
 
-        Convert-OfficeDocument -Text $html -From Html -To Markdown -AsString -Options (New-OfficeHtmlMarkdownOptions -Base64ImageHandling SaveToFile -Base64ImageOutputDirectory $imageDirectory) -WhatIf | Out-Null
+        Convert-OfficeDocument -Text $html -From Html -To Markdown -AsString -Options (New-OfficeHtmlMarkdownOptions -ImageExportMode Files -ImageDirectory $imageDirectory) -WhatIf | Out-Null
 
         Test-Path -LiteralPath $imageDirectory | Should -BeFalse
     }
@@ -280,7 +280,7 @@ Describe 'Markdown cmdlets' {
             MarkdownTableOfContents -Title 'Contents' -Placement Top -MinLevel 2 -MaxLevel 3
             MarkdownHeading -Level 1 -Text 'Operations Report'
             MarkdownHeading -Level 2 -Text 'Checklist'
-            MarkdownTaskList -Items 'Draft', 'Review', 'Ship' -Completed 1
+            MarkdownTaskList -Items 'Draft', 'Review', 'Ship' -Completed 2
             MarkdownHeading -Level 2 -Text 'Glossary'
             MarkdownDefinitionList -Definition @{
                 SLA = 'Service level agreement'
@@ -307,7 +307,7 @@ Describe 'Markdown cmdlets' {
         $doc |
             Add-OfficeMarkdownFrontMatter -InputObject @{ title = 'Doc pipeline' } -PassThru |
             Add-OfficeMarkdownHeading -Level 1 -Text 'Doc pipeline' -PassThru |
-            Add-OfficeMarkdownTaskList -Items 'Alpha', 'Beta' -Completed 0 -PassThru |
+            Add-OfficeMarkdownTaskList -Items 'Alpha', 'Beta' -Completed 1 -PassThru |
             Add-OfficeMarkdownDefinitionList -Definition @{ API = 'Application programming interface' } -PassThru |
             Add-OfficeMarkdownDetails -Summary 'More' { MarkdownParagraph -Text 'Nested block' } |
             Out-Null

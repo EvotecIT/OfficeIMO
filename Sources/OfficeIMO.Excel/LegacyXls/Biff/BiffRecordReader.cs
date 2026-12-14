@@ -1,15 +1,15 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
     internal static class BiffRecordReader {
-        internal static IReadOnlyList<BiffRecord> ReadRecords(byte[] bytes, List<LegacyXlsImportDiagnostic> diagnostics, System.Threading.CancellationToken cancellationToken = default) {
+        internal static IReadOnlyList<BiffRecord> ReadRecords(byte[] bytes, List<XlsImportDiagnostic> diagnostics, System.Threading.CancellationToken cancellationToken = default) {
             var records = new List<BiffRecord>();
             int offset = 0;
             while (offset < bytes.Length) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (offset + 4 > bytes.Length) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Error,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Error,
                         "xls-biff-truncated-header",
                         "The BIFF stream ended inside a record header.",
                         recordOffset: offset));
@@ -20,8 +20,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 ushort length = ReadUInt16(bytes, offset + 2);
                 int payloadOffset = offset + 4;
                 if (payloadOffset + length > bytes.Length) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Error,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Error,
                         "xls-biff-truncated-payload",
                         $"BIFF record 0x{type:X4} declares {length} payload bytes, but the stream ends early.",
                         recordOffset: offset,

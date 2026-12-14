@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 ///   <summary>Add a worksheet inside an OpenDocument DSL.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeOpenDocumentSheet -Name 'Data' -Content {
-///     Set-OfficeOpenDocumentCell -Row 0 -Column 0 -Value 'Status'
+///     Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Status'
 /// }</code>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeOpenDocumentSheet", DefaultParameterSetName = "Default")]

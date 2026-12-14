@@ -29,7 +29,7 @@ public static partial class MhtmlPdfConverterExtensions {
 
     /// <summary>Renders an explicit PDF intent using the archive's embedded resources and returns its retained
     /// surfaces together with the PDF output and conversion diagnostics.</summary>
-    public static async Task<HtmlPdfRenderRequestResult> ToPdfAsync(
+    public static async Task<HtmlPdfRenderRequestResult> RenderPdfAsync(
         this MhtmlDocument document,
         HtmlRenderRequest request,
         CancellationToken cancellationToken = default) {
@@ -38,9 +38,12 @@ public static partial class MhtmlPdfConverterExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         HtmlPdfExportOptions options = PrepareMhtmlOptions(document, new HtmlPdfExportOptions(request.Options));
         HtmlPdfRenderRequestResult result = await document.HtmlDocument
-            .ToPdfAsync(request.WithOptions(options), cancellationToken)
+            .RenderPdfAsync(request.WithOptions(options), cancellationToken)
             .ConfigureAwait(false);
-        return new HtmlPdfRenderRequestResult(result.RenderResult, AddMhtmlDiagnostics(result.Output, document));
+        PdfCore.PdfDocumentConversionResult output = AddMhtmlDiagnostics(result.Output, document);
+        OfficeConversionReport report = PdfCore.PdfConversionEvidence.CreateReport(Source, output.ConversionReports,
+            elapsed: result.Report.Elapsed, itemsWritten: result.Report.ItemsWritten);
+        return new HtmlPdfRenderRequestResult(result.RenderResult, output, report);
     }
 
     private static HtmlPdfExportOptions PrepareMhtmlOptions(MhtmlDocument document, HtmlPdfExportOptions? options) {

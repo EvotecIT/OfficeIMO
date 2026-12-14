@@ -163,11 +163,12 @@ public sealed partial class IWorkBoundaryTests {
     public void Selected_cell_fill_catalog_and_styled_empty_cells_obey_existing_projection_limits() {
         byte[][] styles = { FillStyle(30, FillColor(1, 0, 0)) };
         using var package = CellFillPackage(styles);
-        Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(package,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(package,
             new IWorkLoadOptions { MaxMaterializedCells = 1 }).ReadPages());
+        Assert.Equal("MaxMaterializedCells", error.LimitName);
         package.Position = 0;
         using var moreEntries = CellFillPackage(styles, additionalEntry: true);
-        Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(moreEntries,
+        IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableCatalogEntries), () => IWorkSourceDocument.Load(moreEntries,
             new IWorkLoadOptions { MaxTableCatalogEntries = 1 }).ReadPages());
     }
 

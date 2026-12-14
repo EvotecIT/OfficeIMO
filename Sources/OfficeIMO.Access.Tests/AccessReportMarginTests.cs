@@ -12,12 +12,12 @@ namespace OfficeIMO.Access.Tests {
             using var document = Load(file);
             var report = Assert.Single(document.Reports);
             var saved = report.ReadPageSettings();
-            Assert.Equal((11908, 16840), (saved.Width, saved.Height));
-            Assert.Equal((360, 360, 360, 360), (saved.LeftMargin, saved.TopMargin, saved.RightMargin, saved.BottomMargin));
+            Assert.Equal((11908, 16840), (saved.WidthTwips, saved.HeightTwips));
+            Assert.Equal((360, 360, 360, 360), (saved.LeftMarginTwips, saved.TopMarginTwips, saved.RightMarginTwips, saved.BottomMarginTwips));
             Assert.Throws<InvalidOperationException>(() => document.Forms[0].ReadPageSettings());
             var page = report.ReadPageSettings(16840, 11908);
-            Assert.Equal((16840, 11908), (page.Width, page.Height));
-            Assert.Equal((360, 360, 360, 360), (page.LeftMargin, page.TopMargin, page.RightMargin, page.BottomMargin));
+            Assert.Equal((16840, 11908), (page.WidthTwips, page.HeightTwips));
+            Assert.Equal((360, 360, 360, 360), (page.LeftMarginTwips, page.TopMarginTwips, page.RightMarginTwips, page.BottomMarginTwips));
             Assert.Throws<ArgumentOutOfRangeException>("width", () => report.ReadPageSettings(720, 1000));
             Assert.Throws<ArgumentOutOfRangeException>("height", () => report.ReadPageSettings(1000, 720));
             Assert.Throws<InvalidOperationException>(() => document.Forms[0].ReadPageSettings(1000, 1000));
@@ -74,7 +74,7 @@ namespace OfficeIMO.Access.Tests {
             var report = document.Reports[0];
             SetModes(report, Mode(false, 3, orientation, code, 2, 2), Mode(true, 3, orientation, code, 1, 1));
             var settings = report.ReadPageSettings();
-            Assert.Equal((width, height), (settings.Width, settings.Height));
+            Assert.Equal((width, height), (settings.WidthTwips, settings.HeightTwips));
         }
 
         [Theory]
@@ -159,7 +159,7 @@ namespace OfficeIMO.Access.Tests {
             foreach (int orientation in new[] { 1, 2 }) {
                 SetModes(report, Mode(false, 3, orientation, code), Mode(true, 13, orientation, 0, width * 10, height * 10));
                 var page = report.ReadPageSettings();
-                Assert.Equal(orientation == 1 ? (x, y) : (y, x), (page.Width, page.Height));
+                Assert.Equal(orientation == 1 ? (x, y) : (y, x), (page.WidthTwips, page.HeightTwips));
             }
         }
 
@@ -192,7 +192,7 @@ namespace OfficeIMO.Access.Tests {
             using var narrow = Landscape(20); // US #10
             var small = narrow.Reports[0];
             var settings = small.ReadPageSettings();
-            Assert.Equal((13680, 5940), (settings.Width, settings.Height));
+            Assert.Equal((13680, 5940), (settings.WidthTwips, settings.HeightTwips));
             Assert.Throws<ArgumentException>(() => small.CreateUnboundReportPage(settings));
 
             using var document = Landscape(28); // C5
@@ -201,7 +201,7 @@ namespace OfficeIMO.Access.Tests {
             var drawing = page.CreateDrawing();
             Assert.Equal(649.15d, drawing.Width);
             Assert.Equal(459.2d, drawing.Height);
-            Assert.Equal(7690, page.Sections.Last().Top);
+            Assert.Equal(7690, page.Sections.Last().TopTwips);
             Assert.Equal("Synthetic report output", page.Sections[1].Content.Values["Label0"]);
             Assert.False(document.IsModified);
         }
@@ -219,8 +219,8 @@ namespace OfficeIMO.Access.Tests {
             report.Definition = new AccessDesignerNode(root.NativeKind, root.Properties.Select(p => p.NativeCode == 189
                 ? new AccessDesignerProperty(234, 189, 11, 0, margins, null, 0, 0) : p).ToArray(), root.Children.ToArray());
             var page = report.ReadPageSettings();
-            Assert.Equal((8504, 5669), (page.Width, page.Height));
-            Assert.Equal((200, 400, 600, 800), (page.LeftMargin, page.TopMargin, page.RightMargin, page.BottomMargin));
+            Assert.Equal((8504, 5669), (page.WidthTwips, page.HeightTwips));
+            Assert.Equal((200, 400, 600, 800), (page.LeftMarginTwips, page.TopMarginTwips, page.RightMarginTwips, page.BottomMarginTwips));
             SetModes(report, Mode(false, 13, 1, 0, 100, 100));
             Assert.Throws<InvalidDataException>(() => report.ReadPageSettings());
         }
@@ -232,7 +232,7 @@ namespace OfficeIMO.Access.Tests {
             SetModes(report, Mode(false, 3, 1, 9), Mode(true, 3, 2, 9));
             Assert.Throws<InvalidDataException>(() => report.ReadPageSettings());
             var explicitSheet = report.ReadPageSettings(1000, 1200);
-            Assert.Equal((1000, 1200, 360), (explicitSheet.Width, explicitSheet.Height, explicitSheet.TopMargin));
+            Assert.Equal((1000, 1200, 360), (explicitSheet.WidthTwips, explicitSheet.HeightTwips, explicitSheet.TopMarginTwips));
             SetModes(report);
             Assert.Throws<NotSupportedException>(() => report.ReadPageSettings());
             SetModes(report, Mode(false, 3, 1, 9), Mode(false, 3, 1, 9));
@@ -291,9 +291,9 @@ namespace OfficeIMO.Access.Tests {
             }
             Grid(3, layout, 240);
             var columns = Assert.IsType<AccessReportColumns>(report.ReadPageSettings().Columns);
-            Assert.Equal((3, order, 240, 80), (columns.Count, columns.Order, columns.ColumnSpacing, columns.RowSpacing));
-            Assert.Equal(defaults == 0 ? 2000 : (int?)null, columns.ItemWidth);
-            Assert.Equal(defaults == 0 ? 600 : (int?)null, columns.ItemHeight);
+            Assert.Equal((3, order, 240, 80), (columns.Count, columns.Order, columns.ColumnSpacingTwips, columns.RowSpacingTwips));
+            Assert.Equal(defaults == 0 ? 2000 : (int?)null, columns.ItemWidthTwips);
+            Assert.Equal(defaults == 0 ? 600 : (int?)null, columns.ItemHeightTwips);
             Grid(3, 0, 240);
             Assert.Throws<NotSupportedException>(() => report.ReadPageSettings());
             Assert.Null(report.ReadPageSettings(12000, 16000).Columns);
@@ -323,7 +323,7 @@ namespace OfficeIMO.Access.Tests {
 
             SetMargins(120, 240, 360, 480);
             var page = report.ReadPageSettings(481, 721);
-            Assert.Equal((120, 240, 360, 480), (page.LeftMargin, page.TopMargin, page.RightMargin, page.BottomMargin));
+            Assert.Equal((120, 240, 360, 480), (page.LeftMarginTwips, page.TopMarginTwips, page.RightMarginTwips, page.BottomMarginTwips));
             SetMargins(120, -1, 360, 480);
             Assert.Throws<InvalidDataException>(() => report.ReadPageSettings(481, 721));
             SetMargins(int.MaxValue, 0, 1, 0);
@@ -338,27 +338,27 @@ namespace OfficeIMO.Access.Tests {
             var report = Assert.Single(document.Reports);
             var root = Assert.IsType<AccessDesignerNode>(report.Definition);
             var diagnostic = source == null ? "access.application.compact-captions" : "access.application.compact-properties";
-            Assert.Contains(report.Diagnostics, d => d.Code == diagnostic && d.ObjectId == report.Id);
-            Assert.Equal(6994, root.Width);
+            Assert.Contains(report.Diagnostics, d => d.Code == diagnostic && d.Location == report.Id.ToString());
+            Assert.Equal(6994, root.WidthTwips);
             Assert.Equal(caption, root.Caption);
             Assert.Equal(source, root.RecordSource);
             if (source != null)
                 Assert.Contains(document.Dependencies, d => d.SourceObjectId == report.Id && d.Kind == "record-source"
                     && d.TargetObjectId == document.Tables[source].Id);
-            Assert.Equal(1134, root.Children.Single(n => n.Name == "PageHeaderSection").Height);
-            Assert.Equal(1134, root.Children.Single(n => n.Name == "PageFooterSection").Height);
+            Assert.Equal(1134, root.Children.Single(n => n.Name == "PageHeaderSection").HeightTwips);
+            Assert.Equal(1134, root.Children.Single(n => n.Name == "PageFooterSection").HeightTwips);
             var detail = root.Children.Single(n => n.Name == "Detail");
-            Assert.Equal(5952, detail.Height);
+            Assert.Equal(5952, detail.HeightTwips);
             var label = Assert.Single(detail.Children);
             Assert.Equal("Synthetic report output", label.Caption);
-            Assert.Equal(100, label.Left);
-            Assert.Equal(100, label.Top);
-            Assert.Equal(4000, label.Width);
-            Assert.Equal(400, label.Height);
+            Assert.Equal(100, label.LeftTwips);
+            Assert.Equal(100, label.TopTwips);
+            Assert.Equal(4000, label.WidthTwips);
+            Assert.Equal(400, label.HeightTwips);
             if (source == null) {
-                Assert.Throws<NotSupportedException>(() => report.SetCaption("Changed", "Detail"));
-                report.SetWidth(6994);
-                report.SetControlBounds("Label0", 100, 100, 4000, 400);
+                Assert.Throws<KeyNotFoundException>(() => report.Controls["Detail"].Caption = "Changed");
+                report.Width = Twips(6994);
+                report.Controls["Label0"].Bounds = Bounds(100, 100, 4000, 400);
             }
             if (source == null) Assert.Throws<NotSupportedException>(() => report.PrepareReport());
             else Assert.Equal(source, report.PrepareReport().RecordSource);
@@ -375,24 +375,24 @@ namespace OfficeIMO.Access.Tests {
             void AssertBounds(AccessDesigner host, int x, int y, int w, int h) {
                 var page = host.CreateUnboundReportPage(host.ReadPageSettings());
                 var label = Assert.Single(page.Sections[1].Content.Layout.Children);
-                Assert.Equal((x, y, w, h), (label.Left!.Value, label.Top!.Value, label.Width!.Value, label.Height!.Value));
+                Assert.Equal((x, y, w, h), (label.LeftTwips!.Value, label.TopTwips!.Value, label.WidthTwips!.Value, label.HeightTwips!.Value));
             }
-            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetControlBounds("Label0", 6500, 100, 500, 300));
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.Controls["Label0"].Bounds = Bounds(6500, 100, 500, 300));
             Assert.False(document.IsModified);
             using (document.BeginUpdate()) {
-                report.SetControlBounds("Label0", 300, 128, 3500, 500);
+                report.Controls["Label0"].Bounds = Bounds(300, 128, 3500, 500);
                 AssertBounds(report, 300, 128, 3500, 500);
             }
             AssertBounds(report, 100, 100, 4000, 400);
             Assert.False(document.IsModified);
-            report.SetControlBounds("Label0", 300, 128, 3500, 500);
+            report.Controls["Label0"].Bounds = Bounds(300, 128, 3500, 500);
             using var output = new MemoryStream();
             document.Save(output);
             output.Position = 0;
             using var copy = AccessDocument.Load(output);
             var saved = Assert.Single(copy.Reports);
             AssertBounds(saved, 300, 128, 3500, 500);
-            saved.SetControlBounds("Label0", 100, 100, 4000, 400);
+            saved.Controls["Label0"].Bounds = Bounds(100, 100, 4000, 400);
             Assert.Equal(original.Count, copy.ApplicationStreams.Count);
             foreach (var stream in copy.ApplicationStreams) Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
         }
@@ -406,20 +406,20 @@ namespace OfficeIMO.Access.Tests {
             var assessment = document.AssessSave("copy.accdb");
             foreach (var host in new[] { form, report })
                 Assert.Contains(assessment.Diagnostics, d => d.Code == "access.conversion.blocked.designer-delta" &&
-                    d.ObjectId == host.Id && d.LossKind == OfficeConversionLossKind.Unassessed);
+                    d.Location == host.Id.ToString() && d.LossKind == OfficeConversionLossKind.Unassessed);
 
             using (document.BeginUpdate()) {
-                form.SetCaption("Temporary");
-                report.SetCaption("Temporary label", "Label0");
+                form.Caption = "Temporary";
+                report.Controls["Label0"].Caption = "Temporary label";
                 Assert.Equal("Temporary", form.Definition!.Caption);
             }
             Assert.False(document.IsModified);
             foreach (var stream in document.ApplicationStreams)
                 Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
 
-            form.SetCaption("Orders");
-            report.SetCaption("Orders by month");
-            report.SetCaption("Łódź", "Label0");
+            form.Caption = "Orders";
+            report.Caption = "Orders by month";
+            report.Controls["Label0"].Caption = "Łódź";
             using var buffer = new MemoryStream();
             document.Save(buffer);
             using var copy = AccessDocument.Load(buffer);
@@ -433,11 +433,11 @@ namespace OfficeIMO.Access.Tests {
             foreach (var stream in copy.ApplicationStreams)
                 if (stream.Path != form.StoragePath + "Blob" && stream.Path != report.StoragePath + "Blob")
                     Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
-            saved.SetWidth(8000);
-            saved.SetWidth(6994);
-            saved.SetCaption("Synthetic OfficeIMO report");
-            saved.SetCaption("Synthetic report output", "Label0");
-            copy.Forms["FixtureForm"].SetCaption("Synthetic OfficeIMO form");
+            saved.Width = Twips(8000);
+            saved.Width = Twips(6994);
+            saved.Caption = "Synthetic OfficeIMO report";
+            saved.Controls["Label0"].Caption = "Synthetic report output";
+            copy.Forms["FixtureForm"].Caption = "Synthetic OfficeIMO form";
             foreach (var stream in copy.ApplicationStreams)
                 Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
         }
@@ -447,7 +447,7 @@ namespace OfficeIMO.Access.Tests {
             using var document = Load("Application/objects-jet4.mdb");
             var form = document.Forms["FixtureForm"];
             Assert.Equal("Synthetic OfficeIMO form", form.Definition!.Caption);
-            Assert.Equal(5952, Assert.Single(form.Definition.Children).Height);
+            Assert.Equal(5952, Assert.Single(form.Definition.Children).HeightTwips);
             Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Open, "=1"));
             var report = document.Reports["FixtureReport"];
             byte[] Bytes(string name) => report.Streams.Single(s => s.Path == report.StoragePath + name).Payload.GetBytes();

@@ -12,11 +12,11 @@ namespace OfficeIMO.Examples.Excel {
                 document.DefaultChartStylePreset = ExcelChartStylePreset.Default;
                 var sheet = document.AddSheet("Summary");
                 sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0;
-                var data = new ExcelChartData(
+                var data = new OfficeChartData(
                     new[] { "Q1", "Q2", "Q3", "Q4" },
                     new[] {
-                        new ExcelChartSeries("Sales", new[] { 10d, 20d, 25d, 30d }),
-                        new ExcelChartSeries("Target", new[] { 12d, 22d, 24d, 32d })
+                        new OfficeSeries("Sales", new[] { 10d, 20d, 25d, 30d }),
+                        new OfficeSeries("Target", new[] { 12d, 22d, 24d, 32d })
                     });
 
                 sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = "Quarterly Sales" });
@@ -34,11 +34,11 @@ namespace OfficeIMO.Examples.Excel {
                 var sheet = document.AddSheet("Summary");
                 sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0;
 
-                var comboData = new ExcelChartData(
+                var comboData = new OfficeChartData(
                     new[] { "Q1", "Q2", "Q3", "Q4" },
                     new[] {
-                        new ExcelChartSeries("Sales", new[] { 10500d, 19800d, 25300d, 30100d }, OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary),
-                        new ExcelChartSeries("Trend", new[] { 12000d, 18000d, 28000d, 35000d }, OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+                        new OfficeSeries("Sales", new[] { 10500d, 19800d, 25300d, 30100d }).WithRenderKind(OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary),
+                        new OfficeSeries("Trend", new[] { 12000d, 18000d, 28000d, 35000d }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
                     });
 
                 var comboChart = sheet.AddChart(OfficeChartType.ColumnClustered, comboData, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = "Sales vs Trend" });
@@ -58,7 +58,7 @@ namespace OfficeIMO.Examples.Excel {
                           .ValueAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("404040"))
                           .ValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75))
                           .CategoryAxisLabelRotation(45)
-                          .SetValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.Low);
+                          .ValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.Low);
                 comboChart.CategoryAxisReverseOrder()
                           .ValueAxisScale(minimum: 0, maximum: 40000, majorUnit: 10000, minorUnit: 5000);
                 comboChart.ValueAxisCrossing(OfficeChartAxisCrossingPosition.Maximum)
@@ -83,9 +83,9 @@ namespace OfficeIMO.Examples.Excel {
                           .SetSeriesDataLabelSeparatorForPoint(1, 2, " | ")
                           .SetSeriesDataLabelTextStyleForPoint(1, 2, fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("FF0000"));
 
-                var scatterData = new ExcelChartData(
+                var scatterData = new OfficeChartData(
                     new[] { "1", "2", "3", "4" },
-                    new[] { new ExcelChartSeries("Points", new[] { 2d, 4d, 3d, 5d }, OfficeChartType.Scatter) });
+                    new[] { new OfficeSeries("Points", new[] { 2d, 4d, 3d, 5d }).WithRenderKind(OfficeChartType.Scatter) });
 
                 var scatterChart = sheet.AddChart(OfficeChartType.Scatter, scatterData, new OfficeIMO.Excel.ExcelChartOptions { Row = 22, Column = 6, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = "Scatter Sample" });
                 scatterChart.ScatterXAxisScale(minimum: 1, maximum: 10, majorUnit: 1, logScale: true);
@@ -103,15 +103,15 @@ namespace OfficeIMO.Examples.Excel {
                 };
                 sheet.SetValues(rangeCells, null);
 
-                sheet.AddChart(OfficeChartType.Scatter, new[] {
+                sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(new[] {
                     new ExcelChartSeriesRange("Series 1", "A31:A33", "B31:B33"),
                     new ExcelChartSeriesRange("Series 2", "A31:A33", "C31:C33")
-                },
+                }),
                     new ExcelChartOptions { Row = 42, Column = 6, Title = "Scatter (Ranges)", Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360) });
 
-                sheet.AddChart(OfficeChartType.Bubble, new[] {
+                sheet.AddChart(OfficeChartType.Bubble, ExcelChartDataRange.From(new[] {
                     new ExcelChartSeriesRange("Bubbles", "A31:A33", "B31:B33", "D31:D33")
-                },
+                }),
                     new ExcelChartOptions { Row = 62, Column = 6, Title = "Bubble", Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360) });
 
                 document.Save();

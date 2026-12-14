@@ -17,8 +17,8 @@ public sealed partial class RtfDocumentSettings {
     /// <summary>Default font id represented by <c>\deff</c>.</summary>
     public int? DefaultFontId { get; set; }
 
-    /// <summary>Default tab width in twips, represented by <c>\deftab</c>.</summary>
-    public int? DefaultTabWidthTwips { get; set; }
+    /// <summary>Default tab width, represented by <c>\deftab</c>.</summary>
+    public OfficeLength? DefaultTabWidth { get; set; }
 
     /// <summary>Default document language LCID represented by <c>\deflang</c>.</summary>
     public int? DefaultLanguageId { get; set; }
@@ -53,8 +53,8 @@ public sealed partial class RtfDocumentSettings {
     /// <summary>Maximum number of consecutive hyphenated lines represented by <c>\hyphconsec</c>.</summary>
     public int? ConsecutiveHyphenLimit { get; set; }
 
-    /// <summary>Hyphenation hot zone in twips represented by <c>\hyphhotz</c>.</summary>
-    public int? HyphenationZoneTwips { get; set; }
+    /// <summary>Hyphenation hot zone represented by <c>\hyphhotz</c>.</summary>
+    public OfficeLength? HyphenationZone { get; set; }
 
     /// <summary>Whether facing pages are explicitly enabled or disabled.</summary>
     public bool? FacingPages { get; set; }
@@ -93,16 +93,16 @@ public sealed partial class RtfDocumentSettings {
     public int? RevisionBarPlacement { get; set; }
 
     /// <summary>Drawing grid horizontal spacing represented by <c>\dghspace</c>.</summary>
-    public int? DrawingGridHorizontalSpacingTwips { get; set; }
+    public OfficeLength? DrawingGridHorizontalSpacing { get; set; }
 
     /// <summary>Drawing grid vertical spacing represented by <c>\dgvspace</c>.</summary>
-    public int? DrawingGridVerticalSpacingTwips { get; set; }
+    public OfficeLength? DrawingGridVerticalSpacing { get; set; }
 
     /// <summary>Drawing grid horizontal origin represented by <c>\dghorigin</c>.</summary>
-    public int? DrawingGridHorizontalOriginTwips { get; set; }
+    public OfficeLength? DrawingGridHorizontalOrigin { get; set; }
 
     /// <summary>Drawing grid vertical origin represented by <c>\dgvorigin</c>.</summary>
-    public int? DrawingGridVerticalOriginTwips { get; set; }
+    public OfficeLength? DrawingGridVerticalOrigin { get; set; }
 
     /// <summary>Drawing grid horizontal display frequency represented by <c>\dghshow</c>.</summary>
     public int? DrawingGridHorizontalShow { get; set; }
@@ -119,11 +119,11 @@ public sealed partial class RtfDocumentSettings {
     /// <summary>Document default text direction represented by <c>\ltrdoc</c> or <c>\rtldoc</c>.</summary>
     public RtfTextDirection? Direction { get; set; }
 
-    /// <summary>Sets the default tab width in twips.</summary>
+    /// <summary>Sets the default tab width.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfDocumentSettings SetDefaultTabWidth(int twips) {
-        if (twips < 0) throw new ArgumentOutOfRangeException(nameof(twips), "Default tab width cannot be negative.");
-        DefaultTabWidthTwips = twips;
+    internal RtfDocumentSettings SetDefaultTabWidth(OfficeLength width) {
+        if (width < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width), "Default tab width cannot be negative.");
+        DefaultTabWidth = width;
         return this;
     }
 
@@ -194,13 +194,13 @@ public sealed partial class RtfDocumentSettings {
 
     /// <summary>Sets document-level automatic hyphenation controls.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfDocumentSettings SetHyphenation(bool? automatic = null, bool? caps = null, int? consecutiveLimit = null, int? zoneTwips = null) {
+    internal RtfDocumentSettings SetHyphenation(bool? automatic = null, bool? caps = null, int? consecutiveLimit = null, OfficeLength? zone = null) {
         ValidateNonNegative(consecutiveLimit, nameof(consecutiveLimit));
-        ValidateNonNegative(zoneTwips, nameof(zoneTwips));
+        ValidateNonNegative(zone, nameof(zone));
         AutoHyphenation = automatic;
         HyphenateCaps = caps;
         ConsecutiveHyphenLimit = consecutiveLimit;
-        HyphenationZoneTwips = zoneTwips;
+        HyphenationZone = zone;
         return this;
     }
 
@@ -228,24 +228,24 @@ public sealed partial class RtfDocumentSettings {
     /// <summary>Sets document-level drawing grid controls.</summary>
     [PowerForge.Fluent.FluentMutator]
     internal RtfDocumentSettings SetDrawingGrid(
-        int? horizontalSpacingTwips = null,
-        int? verticalSpacingTwips = null,
-        int? horizontalOriginTwips = null,
-        int? verticalOriginTwips = null,
+        OfficeLength? horizontalSpacing = null,
+        OfficeLength? verticalSpacing = null,
+        OfficeLength? horizontalOrigin = null,
+        OfficeLength? verticalOrigin = null,
         int? horizontalShow = null,
         int? verticalShow = null,
         bool? snapToGrid = null,
         bool? useMargins = null) {
-        ValidateNonNegative(horizontalSpacingTwips, nameof(horizontalSpacingTwips));
-        ValidateNonNegative(verticalSpacingTwips, nameof(verticalSpacingTwips));
-        ValidateNonNegative(horizontalOriginTwips, nameof(horizontalOriginTwips));
-        ValidateNonNegative(verticalOriginTwips, nameof(verticalOriginTwips));
+        ValidateNonNegative(horizontalSpacing, nameof(horizontalSpacing));
+        ValidateNonNegative(verticalSpacing, nameof(verticalSpacing));
+        ValidateNonNegative(horizontalOrigin, nameof(horizontalOrigin));
+        ValidateNonNegative(verticalOrigin, nameof(verticalOrigin));
         ValidateNonNegative(horizontalShow, nameof(horizontalShow));
         ValidateNonNegative(verticalShow, nameof(verticalShow));
-        DrawingGridHorizontalSpacingTwips = horizontalSpacingTwips;
-        DrawingGridVerticalSpacingTwips = verticalSpacingTwips;
-        DrawingGridHorizontalOriginTwips = horizontalOriginTwips;
-        DrawingGridVerticalOriginTwips = verticalOriginTwips;
+        DrawingGridHorizontalSpacing = horizontalSpacing;
+        DrawingGridVerticalSpacing = verticalSpacing;
+        DrawingGridHorizontalOrigin = horizontalOrigin;
+        DrawingGridVerticalOrigin = verticalOrigin;
         DrawingGridHorizontalShow = horizontalShow;
         DrawingGridVerticalShow = verticalShow;
         SnapToDrawingGrid = snapToGrid;
@@ -297,6 +297,12 @@ public sealed partial class RtfDocumentSettings {
         SnapToDrawingGrid.HasValue ||
         DrawingGridUsesMargins.HasValue ||
         Direction.HasValue;
+
+    private static void ValidateNonNegative(OfficeLength? value, string parameterName) {
+        if (value.HasValue && (value.Value < OfficeLength.Zero || value.Value.ToTwips() > int.MaxValue)) {
+            throw new ArgumentOutOfRangeException(parameterName, "RTF document setting must be non-negative and fit RTF's range.");
+        }
+    }
 
     private static void ValidateNonNegative(int? value, string parameterName) {
         if (value.HasValue && value.Value < 0) {

@@ -108,8 +108,12 @@ public sealed class HtmlComputedStyle {
         value = null;
         string computed = GetValue(propertyName);
         if (computed.Length == 0) return false;
-        OfficeIMO.Html.Css.HtmlCssPropertyParseResult parsed =
-            OfficeIMO.Html.Css.HtmlCssPropertyParser.Parse(propertyName, computed);
+        OfficeIMO.Html.Css.HtmlCssPropertyParseResult parsed;
+        try {
+            parsed = OfficeIMO.Html.Css.HtmlCssPropertyParser.Parse(propertyName, computed);
+        } catch (HtmlLimitExceededException exception) {
+            throw HtmlLimitConversion.ToShared(exception);
+        }
         if (parsed.Status != OfficeIMO.Html.Css.HtmlCssPropertyParseStatus.Parsed) return false;
         value = parsed.Value;
         return value != null;

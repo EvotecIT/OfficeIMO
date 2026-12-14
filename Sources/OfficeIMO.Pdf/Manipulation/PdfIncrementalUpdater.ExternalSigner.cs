@@ -65,7 +65,7 @@ internal static partial class PdfIncrementalUpdater {
             long observedBytes = input.CanSeek
                 ? Math.Max(checked(effectiveOptions.MaxInputBytes + 1L), input.Length - input.Position)
                 : checked(effectiveOptions.MaxInputBytes + 1L);
-            throw PdfReadLimitException.Create(PdfReadLimitKind.InputBytes,
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.InputBytes,
                 effectiveOptions.MaxInputBytes, observedBytes);
         }
     }
@@ -94,7 +94,7 @@ internal static partial class PdfIncrementalUpdater {
                 "Maximum signing input bytes must be positive.");
         }
         if (observedBytes > options.MaxInputBytes) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.InputBytes, options.MaxInputBytes, observedBytes);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.InputBytes, options.MaxInputBytes, observedBytes);
         }
     }
 }

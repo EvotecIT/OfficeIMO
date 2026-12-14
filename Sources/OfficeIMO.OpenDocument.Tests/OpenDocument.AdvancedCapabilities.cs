@@ -93,9 +93,9 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
             OdfLength.Centimeters(1), OdfLength.Centimeters(1));
         using var stream = new MemoryStream();
 
-        OdfSaveResult save = document.SaveFlatXml(stream);
+        OdfSaveReport save = document.SaveFlatXml(stream);
 
-        Assert.DoesNotContain(image.Path, save.Report.LossyEntries);
+        Assert.DoesNotContain(image.Path, save.LossyEntries);
         stream.Position = 0;
         OdtDocument reopened = OdtDocument.LoadFlatXml(stream);
         Assert.Equal(TinyPng, reopened.PageLayout.Header.Paragraphs.Single().Images.Single().GetImageBytes());
@@ -194,16 +194,16 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
         document.Package.AddOrReplaceEntry("Thumbnails/thumbnail.png", TinyPng, "image/png");
         using var output = new MemoryStream();
 
-        OdfSaveResult save = document.SaveFlatXml(output);
+        OdfSaveReport save = document.SaveFlatXml(output);
 
         Assert.True(save.HasLoss);
         Assert.ThrowsAny<InvalidOperationException>(() => save.ThrowIfLoss());
-        Assert.Contains("Thumbnails/thumbnail.png", save.Report.LossyEntries);
-        OfficeDiagnostic diagnostic = Assert.Single(save.Report.Diagnostics,
+        Assert.Contains("Thumbnails/thumbnail.png", save.LossyEntries);
+        OfficeDiagnostic diagnostic = Assert.Single(save.Diagnostics,
             item => item.Location == "Thumbnails/thumbnail.png");
         Assert.Equal("ODF_ENTRY_OMITTED", diagnostic.Code);
         Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
-        Assert.Contains("content.xml", save.Report.RewrittenEntries);
+        Assert.Contains("content.xml", save.RewrittenEntries);
     }
 
     [Fact]

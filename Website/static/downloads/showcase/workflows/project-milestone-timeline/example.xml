@@ -100,7 +100,6 @@
   <Tasks>
     <Task>
       <UID>1</UID>
-      <ID>1</ID>
       <Name>Prepare the pilot</Name>
       <OutlineLevel>1</OutlineLevel>
       <Start>2026-10-05T08:00:00</Start>
@@ -119,7 +118,6 @@
     </Task>
     <Task>
       <UID>2</UID>
-      <ID>2</ID>
       <Name>Pilot ready</Name>
       <OutlineLevel>1</OutlineLevel>
       <Start>2026-10-07T17:00:00</Start>
@@ -142,7 +140,6 @@
     </Task>
     <Task>
       <UID>3</UID>
-      <ID>3</ID>
       <Name>Run the pilot</Name>
       <OutlineLevel>1</OutlineLevel>
       <Start>2026-10-08T08:00:00</Start>
@@ -165,7 +162,6 @@
     </Task>
     <Task>
       <UID>4</UID>
-      <ID>4</ID>
       <Name>Pilot accepted</Name>
       <OutlineLevel>1</OutlineLevel>
       <Start>2026-10-12T17:00:00</Start>
@@ -188,7 +184,6 @@
     </Task>
     <Task>
       <UID>5</UID>
-      <ID>5</ID>
       <Name>Roll out the service</Name>
       <OutlineLevel>1</OutlineLevel>
       <Start>2026-10-13T08:00:00</Start>
@@ -211,7 +206,6 @@
     </Task>
     <Task>
       <UID>6</UID>
-      <ID>6</ID>
       <Name>Service handover</Name>
       <OutlineLevel>1</OutlineLevel>
       <Start>2026-10-15T17:00:00</Start>

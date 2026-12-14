@@ -109,7 +109,7 @@ Describe 'Expanded OfficeIMO support' {
             if ($case.Kind -eq 'Graphics') {
                 $null = $document.AddPage('Overview')
             }
-            $save = $document | Save-OfficeOpenDocument -Path $path -FailOnLoss -PassThru
+            $document | Save-OfficeOpenDocument -Path $path -ReportVariable save
             $save.HasLoss | Should -BeFalse
             Test-Path -LiteralPath $path | Should -BeTrue
             (Open-OfficeOpenDocument -Path $path).GetType().FullName | Should -Be $case.Type
@@ -151,10 +151,10 @@ Describe 'Expanded OfficeIMO support' {
         $spreadsheetPath = Join-Path $TestDrive 'authored.ods'
         New-OfficeOpenDocument -Kind Spreadsheet -Path $spreadsheetPath -Content {
             Add-OfficeOpenDocumentSheet -Name 'Services' -Content {
-                Set-OfficeOpenDocumentCell -Row 0 -Column 0 -Value 'Service'
-                Set-OfficeOpenDocumentCell -Row 0 -Column 1 -Value 'Healthy'
-                Set-OfficeOpenDocumentCell -Row 1 -Column 0 -Value 'Directory'
-                Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value $true
+                Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Service'
+                Set-OfficeOpenDocumentCell -Row 1 -Column 2 -Value 'Healthy'
+                Set-OfficeOpenDocumentCell -Row 2 -Column 1 -Value 'Directory'
+                Set-OfficeOpenDocumentCell -Row 2 -Column 2 -Value $true
             }
         }
         $spreadsheet = Open-OfficeOpenDocument -Path $spreadsheetPath
@@ -172,12 +172,12 @@ Describe 'Expanded OfficeIMO support' {
 
         $objectSpreadsheet = New-OfficeOpenDocument -Kind Spreadsheet
         $sheet = $objectSpreadsheet | Add-OfficeOpenDocumentSheet -Name 'Object' -PassThru
-        $cell = $sheet | Set-OfficeOpenDocumentCell -Row 0 -Column 0 -Value 42 -PassThru
+        $cell = $sheet | Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 42 -PassThru
         $cell.Value.AsDouble() | Should -Be 42
 
         $numericValues = @([sbyte]-7, [uint16]8, [uint32]9, [uint64]10)
         for ($column = 0; $column -lt $numericValues.Count; $column++) {
-            $numericCell = $sheet | Set-OfficeOpenDocumentCell -Row 1 -Column $column -Value $numericValues[$column] -PassThru
+            $numericCell = $sheet | Set-OfficeOpenDocumentCell -Row 2 -Column ($column + 1) -Value $numericValues[$column] -PassThru
             $numericCell.Value.AsDouble() | Should -Be ([double]$numericValues[$column])
         }
     }
@@ -216,13 +216,19 @@ Describe 'Expanded OfficeIMO support' {
 
         $signed = Open-OfficeOpenDocument -Path $signedPath
         $signed.Properties.Title = 'Invalidates the preserved signature'
+        $rejectedPath = Join-Path $TestDrive 'must-not-exist.odt'
+        { $signed | Save-OfficeOpenDocument -Path $rejectedPath -ErrorAction Stop } |
+            Should -Throw
+        Test-Path -LiteralPath $rejectedPath | Should -BeFalse
+
+        # Asking for the removal is the decision, so it is reported and not refused as loss.
         $odfSaveOptionsType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.OpenDocument' -TypeName 'OfficeIMO.OpenDocument.OdfSaveOptions' -CommandName 'Save-OfficeOpenDocument'
         $saveOptions = [Activator]::CreateInstance($odfSaveOptionsType)
         $saveOptions.SignatureHandling = 'RemoveInvalidated'
-        $rejectedPath = Join-Path $TestDrive 'must-not-exist.odt'
-        { $signed | Save-OfficeOpenDocument -Path $rejectedPath -Options $saveOptions -FailOnLoss -ErrorAction Stop } |
-            Should -Throw
-        Test-Path -LiteralPath $rejectedPath | Should -BeFalse
+        $unsignedPath = Join-Path $TestDrive 'unsigned.odt'
+        $signed | Save-OfficeOpenDocument -Path $unsignedPath -SaveOptions $saveOptions -ReportVariable removal -ErrorAction Stop
+        Test-Path -LiteralPath $unsignedPath | Should -BeTrue
+        $removal.Diagnostics.Count | Should -BeGreaterThan 0
 
         $excelPath = Join-Path $TestDrive 'extension-source.xlsx'
         $wrongOutput = Join-Path $TestDrive 'spreadsheet.odt'
@@ -251,21 +257,21 @@ Describe 'Expanded OfficeIMO support' {
     }
 
     It 'round-trips EML, EMLX, MSG, TNEF, and mbox artifacts' {
-        $readerOptions = New-OfficeEmailReaderOptions -NoAttachmentContent -PreserveRawSource -MaxAttachmentBytes 25MB
+        $readerOptions = New-OfficeEmailLoadOptions -NoAttachmentContent -PreserveRawSource -MaxAttachmentBytes 25MB
         $readerOptions.IncludeAttachmentContent | Should -BeFalse
         $readerOptions.PreserveRawSource | Should -BeTrue
         $readerOptions.MaxAttachmentBytes | Should -Be 25MB
-        $writerOptions = New-OfficeEmailWriterOptions -IncludeBccHeader -Base64LineLength 80
+        $writerOptions = New-OfficeEmailSaveOptions -IncludeBccHeader -Base64LineLength 80
         $writerOptions.IncludeBccHeader | Should -BeTrue
-        $mailboxReaderOptions = $readerOptions | New-OfficeEmailMailboxReaderOptions -MaxMessageCount 250
+        $mailboxReaderOptions = $readerOptions | New-OfficeEmailMailboxLoadOptions -MaxMessageCount 250
         [object]::ReferenceEquals($mailboxReaderOptions.MessageOptions, $readerOptions) | Should -BeTrue
         $mailboxReaderOptions.MaxMessageCount | Should -Be 250
-        $mailboxWriterOptions = $writerOptions | New-OfficeEmailMailboxWriterOptions
+        $mailboxWriterOptions = $writerOptions | New-OfficeEmailMailboxSaveOptions
         [object]::ReferenceEquals($mailboxWriterOptions.MessageOptions, $writerOptions) | Should -BeTrue
         $storeOptions = New-OfficeEmailStoreReaderOptions -NoAttachmentContent -MaxItemCount 250
         $storeOptions.RetainAttachmentContent | Should -BeFalse
         $storeOptions.MaxItemCount | Should -Be 250
-        { New-OfficeEmailWriterOptions -Base64LineLength 78 -ErrorAction Stop } | Should -Throw '*multiple of four*'
+        { New-OfficeEmailSaveOptions -Base64LineLength 78 -ErrorAction Stop } | Should -Throw '*multiple of four*'
 
         $emailDocumentType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Email' -TypeName 'OfficeIMO.Email.EmailDocument' -CommandName 'Save-OfficeEmail'
         $emailAddressType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Email' -TypeName 'OfficeIMO.Email.EmailAddress' -CommandName 'Save-OfficeEmail'
@@ -284,10 +290,10 @@ Describe 'Expanded OfficeIMO support' {
         foreach ($extension in 'eml', 'emlx', 'msg', 'dat') {
             $path = Join-Path $TestDrive "message.$extension"
             $format = if ($extension -eq 'dat') { 'Tnef' } else { $null }
-            $result = if ($format) {
-                $message | Save-OfficeEmail -Path $path -Format $format -PassThru
+            if ($format) {
+                $message | Save-OfficeEmail -Path $path -Format $format -ReportVariable result
             } else {
-                $message | Save-OfficeEmail -Path $path -PassThru
+                $message | Save-OfficeEmail -Path $path -ReportVariable result
             }
             $result.GetType().FullName | Should -Be 'OfficeIMO.Email.EmailWriteResult'
             Test-Path -LiteralPath $path | Should -BeTrue
@@ -307,14 +313,14 @@ Describe 'Expanded OfficeIMO support' {
         $blocked.OutlookItemKind = 'Journal'
         $blockedPath = Join-Path $TestDrive 'blocked.emlx'
         { $blocked | Save-OfficeEmail -Path $blockedPath -ErrorAction Stop } |
-            Should -Throw '*not produced without semantic loss*'
+            Should -Throw '*would lose content*'
         Test-Path -LiteralPath $blockedPath | Should -BeFalse
 
         $mailbox = [Activator]::CreateInstance($emailMailboxType)
         $mailbox.Messages.Add([Activator]::CreateInstance($emailMailboxEntryType, @($message)))
         $mailboxPath = Join-Path $TestDrive 'mailbox.mbox'
         @($mailbox | Save-OfficeEmailMailbox -Path $mailboxPath) | Should -HaveCount 0
-        $mailboxResult = $mailbox | Save-OfficeEmailMailbox -Path $mailboxPath -PassThru
+        $mailbox | Save-OfficeEmailMailbox -Path $mailboxPath -ReportVariable mailboxResult
         $mailboxResult.GetType().FullName | Should -Be 'OfficeIMO.Email.EmailWriteResult'
         (Open-OfficeEmailMailbox -Path $mailboxPath).Messages.Count | Should -Be 1
     }

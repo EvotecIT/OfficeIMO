@@ -4,10 +4,10 @@ namespace OfficeIMO.Archives.Tests {
         [Fact]
         public void NonseekableRefusalReportsTheCompleteInputMaximum() {
             using var source = new ForwardOnlyInput(new byte[65537]);
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(source,
+            var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(source,
                 new() { MaxInputBytes = 65536 }));
             Assert.Equal("MaxInputBytes", error.LimitName);
-            Assert.Equal(65536, error.Maximum);
+            Assert.Equal(65536, error.Limit);
             Assert.True(source.CanRead);
         }
 
@@ -38,7 +38,7 @@ namespace OfficeIMO.Archives.Tests {
         [Fact]
         public void FailedZipInventoryClosesItsOwnedSnapshot() {
             var source = new MemoryStream(new byte[22]);
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenZipSnapshot(source, new(), CancellationToken.None));
+            Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.OpenZipSnapshot(source, new(), CancellationToken.None));
             Assert.False(source.CanRead);
         }
 
@@ -63,13 +63,13 @@ namespace OfficeIMO.Archives.Tests {
         public void BorrowedZipSnapshotKeepsItsSourceOnInventoryAndAdmissionFailure() {
             using var malformed = new MemoryStream(new byte[22]);
             malformed.Position = 3;
-            Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenZipSnapshot(malformed, new(),
+            Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.OpenZipSnapshot(malformed, new(),
                 CancellationToken.None, leaveOpen: true));
             Assert.True(malformed.CanRead);
             Assert.Equal(3, malformed.Position);
             using var source = new PaddedZipInput(4096);
             source.Position = 7;
-            Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.OpenZipSnapshot(source,
+            Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.OpenZipSnapshot(source,
                 new() { MaxInputBytes = 4095 }, CancellationToken.None, leaveOpen: true));
             Assert.True(source.CanRead);
             Assert.Equal(7, source.Position);

@@ -233,7 +233,7 @@ public sealed class HtmlEmailImageExportTests {
         email.Attachments.Add(CreateInlineImage("first@example"));
         email.Attachments.Add(CreateInlineImage("second@example"));
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             email.ToImage(
                 new EmailImageExportOptions { MaxResourceCount = 1 }));
 
@@ -247,7 +247,7 @@ public sealed class HtmlEmailImageExportTests {
         email.Attachments.Add(CreateInlineImage("first@example"));
         email.Attachments.Add(CreateInlineImage("second@example"));
 
-        EmailLimitExceededException exception = await Assert.ThrowsAsync<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             email.ToImageAsync(
                 new EmailImageExportOptions {
                     MaxResourceBytes = PixelPng.LongLength,
@@ -347,7 +347,8 @@ public sealed class HtmlEmailImageExportTests {
         var email = new EmailDocument { Subject = "Quarterly update" };
         email.Body.Text = "Hello from the PDF lane.";
 
-        using (OfficeIMO.Pdf.PdfDocument model = email.ToPdf(null, out OfficeConversionReport modelReport)) {
+        OfficeConversionReport modelReport = null!;
+        using (OfficeIMO.Pdf.PdfDocument model = email.ToPdf(new() { OnReport = r => modelReport = r })) {
             Assert.Equal("Email", modelReport.Source);
             Assert.Contains("Quarterly update", OfficeIMO.Pdf.PdfDocument.Load(model.ToBytes()).ExtractText());
         }

@@ -137,11 +137,11 @@ public sealed class IWorkAppleExportQualificationTests {
             Assert.Equal(table.ColumnCount, widths.Length);
             Assert.Equal(table.RowCount, heights.Length);
             for (int column = 1; column <= table.ColumnCount; column++)
-                Assert.Equal(widths[column - 1], table.GetColumnWidth(column)!.Value, precision: 3);
+                Assert.Equal(widths[column - 1], table.GetColumnWidthPoints(column)!.Value, precision: 3);
             Dictionary<int, double> actualRows = ReadRowHeights(converted, index);
             Dictionary<int, double> nativeRows = ReadRowHeights(native, index);
             for (int row = 1; row <= table.RowCount; row++) {
-                double declared = table.GetRowHeight(row)!.Value;
+                double declared = table.GetRowHeightPoints(row)!.Value;
                 Assert.Equal(declared, actualRows[row], precision: 6);
                 // This fixture's declared heights differ from Apple's rendered
                 // heights. Bound the observed difference without claiming equivalent automatic row sizing.

@@ -1,6 +1,7 @@
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Model;
@@ -123,7 +124,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(3199, false)]
     [InlineData(3200, true)]
     public void HierarchyPixelLimitIsSharedAcrossRowsAndIndependentAcrossRuns(int pixels, bool fits) {
-        var definition = HierarchyReport(limits: new OfficeLegacyImportLimits { MaxImagePixels = pixels });
+        var definition = HierarchyReport(limits: new LegacyImportLimits { MaxImagePixels = pixels });
         using var rows = definition.CreateDataTable("Records");
         var bitmap = EmbeddedBitmap();
         rows.Rows.Add(4, DBNull.Value, Convert.ToBase64String(bitmap));
@@ -145,7 +146,7 @@ public sealed partial class CrystalReportProgramTests {
     public void HierarchyPictureByteLimitIncludesImportedDefinitionAndDecodedRows() {
         var bitmap = EmbeddedBitmap();
         // Exactly two raw bitmaps and their rasters leave no space for the imported definition.
-        var limit = new OfficeLegacyImportLimits { MaxResourceBytes = 2 * (bitmap.Length + 80 * 20 * 4) };
+        var limit = new LegacyImportLimits { MaxResourceBytes = 2 * (bitmap.Length + 80 * 20 * 4) };
         var definition = HierarchyReport(limits: limit);
         using var rows = definition.CreateDataTable("Records");
         rows.Rows.Add(4, DBNull.Value, Convert.ToBase64String(bitmap));
@@ -193,7 +194,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(2, line.Top - label.Top - label.Height, 2);
     }
 
-    private static ReportDocument HierarchyReport(int parent = 1, int indent = 300, OfficeLegacyImportLimits? limits = null,
+    private static ReportDocument HierarchyReport(int parent = 1, int indent = 300, LegacyImportLimits? limits = null,
         byte[]? text = null, bool pictureAsText = false) {
         byte[] bitmap = [
             .. Record(0x00b1, Record(0x00ae, NativeTextGeometry(1200, 300), Dword(0)),

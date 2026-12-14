@@ -13,7 +13,7 @@ namespace OfficeIMO.Word.Html {
         private async Task<HttpResponseMessage> FetchRemoteResourceAsync(Uri uri,
             ISet<string> allowedSchemes, ISet<string> allowedHosts, CancellationToken cancellationToken,
             HtmlUrlPolicy? urlPolicy = null) {
-            bool allowPrivate = _options.AllowPrivateNetworkAddresses;
+            bool allowPrivate = _options.IncludePrivateNetworkAddresses;
             try {
                 // A supplied client owns its cookies, transport, name resolution and redirect behavior.
                 if (_options.HttpClient is { } client) {
@@ -113,7 +113,7 @@ namespace OfficeIMO.Word.Html {
                 }
             }
 
-            if (options.AllowDocumentStylesheetLinks) {
+            if (options.IncludeDocumentStylesheetLinks) {
                 Uri? documentBaseUri = ResolveDocumentBaseUri(document);
                 foreach (IElement link in document.QuerySelectorAll("link[rel~='stylesheet'][href]")) {
                     if (TryResolveUri(link.GetAttribute("href"), documentBaseUri, out Uri? uri)

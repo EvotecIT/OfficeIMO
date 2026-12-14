@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.GoogleWorkspace;
 using OfficeIMO.Word;
 
@@ -24,25 +25,14 @@ namespace OfficeIMO.Word.GoogleDocs {
         /// <summary>Gets or sets how Word comments are transferred; defaults to unanchored Drive comments.</summary>
         public GoogleDocsCommentMode Comments { get; set; } = GoogleDocsCommentMode.UnanchoredDriveComments;
         /// <summary>
-        /// Bounded renderer settings used when unsupported Word content is rasterized into fallback pages.
-        /// The page range is always the complete document and the format is PNG; output-count, pixel, byte, codec, and policy
-        /// settings are honored.
+        /// Renders every page of the document as a PNG image, for content set to <see cref="UnsupportedFeatureMode.Rasterize"/>.
+        /// Export refuses rasterized content before it sends anything to Google when this is not set.
         /// </summary>
-        public WordImageExportOptions RasterFallbackImageOptions {
-            get => _rasterFallbackImageOptions;
-            set => _rasterFallbackImageOptions = value ?? throw new ArgumentNullException(nameof(value));
-        }
-
-        private WordImageExportOptions _rasterFallbackImageOptions = CreateRasterFallbackImageOptions();
-
-        private static WordImageExportOptions CreateRasterFallbackImageOptions() =>
-            new WordImageExportOptions {
-                MaxOutputs = 100,
-                MaxRasterPixels = 25_000_000,
-                MaxTotalRasterPixels = 250_000_000,
-                MaxOutputBytes = 128L * 1024 * 1024,
-                MaxDegreeOfParallelism = 1,
-            };
+        /// <remarks>
+        /// With the OfficeIMO.Word.Pdf package: <c>PageRenderer = (document, token) =&gt; document.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png }, token)</c>.
+        /// The image options of that call bound the page count, pixels and bytes.
+        /// </remarks>
+        public Func<WordDocument, CancellationToken, IReadOnlyList<OfficeImageExportResult>>? PageRenderer { get; set; }
     }
 
     /// <summary>Per-feature choices when a Word feature cannot be mapped faithfully to native Docs content.</summary>

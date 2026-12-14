@@ -49,7 +49,7 @@ public sealed class PublisherMultipleStoryWritingTests {
         Assert.Equal(96, saved.Paragraphs.Count);
         Assert.All(saved.Paragraphs, paragraph => { Assert.Equal(18, paragraph.Runs[0].FontSize); Assert.True(paragraph.Runs[0].Bold); });
         PublisherNativeWritingTests.AssertPreservedStorage(source, savedBytes, "Quill/QuillSub/CONTENTS");
-        Assert.Throws<InvalidDataException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report, MaxOutputBytes = 1 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report, MaxOutputBytes = 1 })).LimitName);
     }
 
     [Theory]

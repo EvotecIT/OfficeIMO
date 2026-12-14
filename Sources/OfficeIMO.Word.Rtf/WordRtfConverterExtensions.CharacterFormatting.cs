@@ -26,7 +26,7 @@ public static partial class WordRtfConverterExtensions {
         run.Emboss = wordRun.Emboss;
         run.Imprint = IsImprintWordRun(wordRun);
         run.CapsStyle = ToRtfCapsStyle(wordRun.CapsStyle);
-        run.FontSize = wordRun.FontSize?.ToPoints();
+        run.FontSize = wordRun.FontSize;
         if (wordRun.FontFamily is string fontFamily && !string.IsNullOrWhiteSpace(fontFamily)) {
             run.FontId = rtfDocument.AddFont(fontFamily);
         }
@@ -133,8 +133,8 @@ public static partial class WordRtfConverterExtensions {
             wordRun.VerticalTextAlignment(WordVerticalTextPosition.Subscript);
         }
 
-        if (run.FontSize.HasValue) {
-            wordRun.FontSize = global::OfficeIMO.OfficeLength.Points(run.FontSize.Value);
+        if (run.FontSize is OfficeLength rtfFontSize) {
+            wordRun.FontSize = rtfFontSize;
         }
     }
 

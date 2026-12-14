@@ -11,31 +11,24 @@ namespace OfficeIMO.Word.Html {
             return args;
         }
 
-
-
-
-
-
-
         /// <summary>Converts the document to HTML with the shared structured result contract.</summary>
         internal static HtmlTextConversionResult ConvertToHtmlWithEvidence(this WordDocument document, WordHtmlExportOptions? options = null,
             System.Threading.CancellationToken cancellationToken = default) {
             System.ArgumentNullException.ThrowIfNull(document);
-            WordHtmlExportOptions resolved = (options ?? new WordHtmlExportOptions()).CloneForConversion();
+            WordHtmlExportOptions resolved = WordHtmlExportOptions.CreateEffective(options);
             var converter = new WordToHtmlConverter();
             string html = converter.Convert(document, resolved, cancellationToken);
             return new HtmlTextConversionResult(html, resolved.ConversionReport);
         }
-
-
-
-
 
         internal static HtmlWordExportOptions CreateWordOptionsForSharedDocument(HtmlInputTrust trust = HtmlInputTrust.Untrusted) {
             return trust == HtmlInputTrust.Trusted
                 ? HtmlWordExportOptions.CreateTrustedDocumentProfile()
                 : HtmlWordExportOptions.UntrustedDefaults;
         }
+
+        private static void DeliverAddedHtmlReport(HtmlWordExportOptions options) =>
+            options.OnReport?.Invoke(HtmlConversionEvidence.CreateReport("Html", "Word", options.ConversionReport));
 
         private static HtmlWordExportOptions ResolveWordOptionsForSharedDocument(
             HtmlConversionDocument document,
@@ -44,6 +37,7 @@ namespace OfficeIMO.Word.Html {
             resolved.HyperlinkUrlPolicy = HtmlUrlPolicy.Intersect(document.HyperlinkUrlPolicy, resolved.HyperlinkUrlPolicy);
             resolved.ResourceUrlPolicy = HtmlUrlPolicy.Intersect(document.ResourceUrlPolicy, resolved.ResourceUrlPolicy);
             resolved.Limits = HtmlConversionLimits.Intersect(document.Limits, resolved.Limits);
+            resolved.Validate();
             return resolved;
         }
 
@@ -83,6 +77,7 @@ namespace OfficeIMO.Word.Html {
             var converter = new HtmlToWordConverter(GetWordMediaContext(htmlDocument));
             IReadOnlyList<WordElement> elements = await converter.AddHtmlToBodyAsync(doc, section, CreateWordSourceDocument(htmlDocument, resolved.ConversionReport), resolved, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
+            DeliverAddedHtmlReport(resolved);
             return elements;
         }
 

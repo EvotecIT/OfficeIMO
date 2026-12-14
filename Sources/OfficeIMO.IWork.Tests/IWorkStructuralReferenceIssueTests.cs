@@ -132,7 +132,7 @@ public sealed partial class IWorkBoundaryTests {
         var projection = source.ReadNumbers();
         var table = Assert.Single(Assert.Single(projection.Sheets).Tables);
         Assert.Empty(table.RowHeights);
-        Assert.Equal(44d, table.ColumnWidths[1]);
+        Assert.Equal(44d, table.ColumnWidthPoints[1]);
         var issue = Assert.Single(projection.SourceReferenceIssues);
         Assert.Equal(2, issue.ReferenceIndex);
         Assert.Equal(14ul, issue.TargetIdentifier);
@@ -141,7 +141,9 @@ public sealed partial class IWorkBoundaryTests {
             && declaration.FieldPath == "$" && declaration.Kind == IWorkSourceDeclarationIssueKind.RejectedMessageSet);
         package.Position = 0;
         var bounded = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxSourceReferenceIssues = 1 });
-        Assert.Contains("source reference issues", Assert.Throws<InvalidDataException>(() => bounded.ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => bounded.ReadNumbers());
+        Assert.Equal("MaxSourceReferenceIssues", error.LimitName);
+        Assert.Contains("source reference issues", error.Message);
     }
 
     [Theory]

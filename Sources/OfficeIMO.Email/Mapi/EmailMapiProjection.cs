@@ -18,13 +18,13 @@ public static class EmailMapiProjection {
     public static EmailReadResult Project(
         EmailDocument document,
         int? codePage = null,
-        EmailReaderOptions? options = null,
+        EmailLoadOptions? options = null,
         string? location = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
 
         var diagnostics = new List<EmailDiagnostic>();
-        var state = new MsgParserState(options ?? EmailReaderOptions.Default, diagnostics, cancellationToken);
+        var state = new MsgParserState(options ?? EmailLoadOptions.Default, diagnostics, cancellationToken);
         Apply(document, state, codePage, location);
         return new EmailReadResult(document, diagnostics, 0);
     }

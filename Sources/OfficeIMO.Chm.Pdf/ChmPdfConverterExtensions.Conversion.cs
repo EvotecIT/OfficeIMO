@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 
@@ -9,10 +10,10 @@ public static partial class ChmPdfConverterExtensions {
     /// <summary>Converts the compiled help document to a PDF model.</summary>
     public static PdfDocument ToPdf(this ChmDocument document, ChmPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        document.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts the compiled help document and returns its completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this ChmDocument document, ChmPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this ChmDocument document, ChmPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ChmPdfExportOptions effective = ChmPdfExportOptions.CreateEffective(options);

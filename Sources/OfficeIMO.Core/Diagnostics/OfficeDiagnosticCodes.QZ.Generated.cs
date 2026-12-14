@@ -300,6 +300,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string TextBoxPadding = "text-box-padding";
     /// <summary>Stable code: <c>text-clipped</c>.</summary>
     public const string TextClipped = "text-clipped";
+    /// <summary>Stable code: <c>text-glyph-replaced</c>.</summary>
+    public const string TextGlyphReplaced = "text-glyph-replaced";
     /// <summary>Stable code: <c>text-unreadable-font-reduction</c>.</summary>
     public const string TextUnreadableFontReduction = "text-unreadable-font-reduction";
     /// <summary>Stable code: <c>timestamp-authority-url-invalid</c>.</summary>

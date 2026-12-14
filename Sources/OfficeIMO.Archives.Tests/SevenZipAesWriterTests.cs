@@ -42,11 +42,11 @@ public sealed class SevenZipAesWriterTests {
             ArchiveEntry text = missing.Entries[0];
             Assert.Equal("docs/text.txt", text.Path);
             Assert.Equal(SevenZip.SevenZipAes.PasswordRequired, text.Diagnostic?.Code);
-            Assert.False(Assert.Throws<ArchivePasswordException>(() => missing.OpenRead(text.Ordinal)).PasswordSupplied);
+            Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => missing.OpenRead(text.Ordinal)).Reason);
         }
 
         using (var wrong = ArchiveReader.Open(new MemoryStream(archive, writable: false), new ArchiveReaderOptions { Password = "KnownWrong" })) {
-            Assert.True(Assert.Throws<ArchivePasswordException>(() => wrong.ReadFiles()).PasswordSupplied);
+            Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => wrong.ReadFiles()).Reason);
         }
     }
 
@@ -59,9 +59,9 @@ public sealed class SevenZipAesWriterTests {
         });
         Assert.False(Contains(archive, Encoding.Unicode.GetBytes("docs/text.txt")));
 
-        Assert.False(Assert.Throws<ArchivePasswordException>(() => ArchiveReader.Open(new MemoryStream(archive, writable: false))).PasswordSupplied);
-        Assert.True(Assert.Throws<ArchivePasswordException>(() => ArchiveReader.Open(new MemoryStream(archive, writable: false),
-            new ArchiveReaderOptions { Password = "KnownWrong" })).PasswordSupplied);
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => ArchiveReader.Open(new MemoryStream(archive, writable: false))).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => ArchiveReader.Open(new MemoryStream(archive, writable: false),
+            new ArchiveReaderOptions { Password = "KnownWrong" })).Reason);
 
         using var inspection = ArchiveReader.Open(new MemoryStream(archive, writable: false), new ArchiveReaderOptions { Password = Password });
         Assert.Equal(new[] { "docs/text.txt", "docs/empty", "docs/zero.bin", "docs/odd.bin" }, inspection.Entries.Select(entry => entry.Path));

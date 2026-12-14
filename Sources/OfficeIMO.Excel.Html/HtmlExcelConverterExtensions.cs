@@ -15,7 +15,7 @@ public static partial class HtmlExcelConverterExtensions {
         ArgumentNullException.ThrowIfNull(document);
         const HtmlCssMediaContext mediaContext = HtmlCssMediaContext.Screen;
         IHtmlDocument adapterDocument = document.CreateNativeDocumentForConversion(mediaContext);
-        HtmlExcelExportOptions resolved = options?.Clone() ?? new HtmlExcelExportOptions();
+        HtmlExcelExportOptions resolved = HtmlExcelExportOptions.CreateEffective(options);
         var budget = new HtmlImportBudget(resolved.Limits);
         bool targetSemantic = resolved.Mode != HtmlImportMode.Generic
             && (resolved.Mode == HtmlImportMode.Semantic
@@ -48,8 +48,6 @@ public static partial class HtmlExcelConverterExtensions {
         HtmlEditableLayoutProjection? editableLayout = null,
         HtmlUrlPolicy? hyperlinkPolicy = null,
         Uri? baseUri = null) {
-        options.Limits.Validate();
-        if (!Enum.IsDefined(typeof(HtmlImportMode), options.Mode)) throw new ArgumentOutOfRangeException(nameof(options.Mode));
         ExcelDocument workbook = ExcelDocument.Create();
         var result = new HtmlToExcelResult(workbook);
         if (initialDiagnostics != null) {
@@ -119,7 +117,7 @@ public static partial class HtmlExcelConverterExtensions {
                 ImportComments(section, sheet, result, budget);
             }
 
-            if (options.ImportImages || options.ImportChartInventory) {
+            if (options.IncludeImages || options.ImportChartInventory) {
                 ImportDrawings(section, sheet, options, result, budget, hyperlinkPolicy, baseUri);
             }
 
@@ -136,7 +134,7 @@ public static partial class HtmlExcelConverterExtensions {
         HtmlToExcelResult result) {
         if (!options.ImportFormulas
             || trust == HtmlInputTrust.Trusted
-            || options.AllowUntrustedFormulas) {
+            || options.ImportUntrustedFormulas) {
             return;
         }
 
@@ -291,7 +289,7 @@ public static partial class HtmlExcelConverterExtensions {
     private static void ImportDrawings(IElement section, ExcelSheet sheet, HtmlExcelExportOptions options, HtmlToExcelResult result, HtmlImportBudget budget, HtmlUrlPolicy? hyperlinkPolicy, Uri? baseUri) {
         var drawings = new List<ExcelDrawingImportItem>();
         int fallbackOrder = 0;
-        if (options.ImportImages) {
+        if (options.IncludeImages) {
             foreach (IElement item in section.QuerySelectorAll("section.officeimo-images li")) {
                 drawings.Add(new ExcelDrawingImportItem(item, ExcelDrawingImportKind.Image, ReadOptionalIntAttribute(item, "data-officeimo-layer-index"), fallbackOrder++));
             }
@@ -463,7 +461,7 @@ public static partial class HtmlExcelConverterExtensions {
 
     private static void ImportChart(IElement item, ExcelSheet sheet, HtmlToExcelResult result, HtmlImportBudget budget, string range, ref int chartIndex) {
         string title = NormalizeText(item.QuerySelector(".officeimo-feature-label")?.TextContent);
-        bool hasSemanticData = TryReadChartData(item, out ExcelChartData? chartData) && chartData != null;
+        bool hasSemanticData = TryReadChartData(item, out OfficeChartData? chartData) && chartData != null;
         bool hasUsableRange = !string.IsNullOrWhiteSpace(range) && !string.Equals(range, "A1", StringComparison.OrdinalIgnoreCase);
         if (!hasSemanticData && !hasUsableRange) {
             AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.ContentOmitted,
@@ -475,7 +473,7 @@ public static partial class HtmlExcelConverterExtensions {
         OfficeChartType type = ReadExcelChartType(item);
         bool isRadial = type == OfficeChartType.Pie || type == OfficeChartType.Doughnut;
         if (hasSemanticData && chartData!.Series.Any(series => {
-                OfficeChartType effectiveType = series.ChartType ?? type;
+                OfficeChartType effectiveType = series.RenderKind ?? type;
                 bool seriesIsRadial = effectiveType == OfficeChartType.Pie || effectiveType == OfficeChartType.Doughnut;
                 return seriesIsRadial != isRadial;
             })) {
@@ -542,7 +540,7 @@ public static partial class HtmlExcelConverterExtensions {
             : Math.Max(1, rows[0].Children.Count(child => IsElement(child, "th") || IsElement(child, "td")) - 1);
     }
 
-    private static bool TryReadChartData(IElement item, out ExcelChartData? chartData) {
+    private static bool TryReadChartData(IElement item, out OfficeChartData? chartData) {
         chartData = null;
         IElement? table = item.QuerySelector("table.officeimo-chart-data");
         if (table == null) {
@@ -564,7 +562,7 @@ public static partial class HtmlExcelConverterExtensions {
             return false;
         }
 
-        var series = new List<ExcelChartSeries>();
+        var series = new List<OfficeSeries>();
         foreach (IElement row in rows.Skip(1)) {
             List<IElement> cells = row.Children.Where(child => IsElement(child, "th") || IsElement(child, "td")).ToList();
             if (cells.Count < 2) {
@@ -607,15 +605,15 @@ public static partial class HtmlExcelConverterExtensions {
             }
 
             series.Add(hasXValues
-                ? new ExcelChartSeries(name, values, xValues, chartType)
-                : new ExcelChartSeries(name, values, chartType));
+                ? new OfficeSeries(name, values, xValues).WithRenderKind(chartType)
+                : new OfficeSeries(name, values).WithRenderKind(chartType));
         }
 
         if (series.Count == 0) {
             return false;
         }
 
-        chartData = new ExcelChartData(categories, series);
+        chartData = new OfficeChartData(categories, series);
         return true;
     }
 

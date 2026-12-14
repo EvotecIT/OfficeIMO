@@ -37,13 +37,13 @@ public sealed class ArchiveTypedBudgetContracts {
     [Fact]
     public void MsiDirectoryQuotaRetainsTheCanonicalSlotLimitAndMalformedChainsStayMalformed() {
         using var source = new MemoryStream(ArchiveFixtures.Msi());
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveReader.Open(source, new ArchiveReaderOptions { MaxDirectoryRecords = 3 }));
-        Assert.Equal("archives", error.Owner); Assert.Equal("MaxDirectoryRecords", error.LimitName); Assert.Equal(3, error.Maximum);
+        Assert.Equal("archives", error.Owner); Assert.Equal("MaxDirectoryRecords", error.LimitName); Assert.Equal(3, error.Limit);
         var native = Assert.IsType<OfficeIMO.Core.Internal.OfficeCompoundStreamLimitExceededException>(error.InnerException);
         Assert.Equal("MaxDirectoryEntries", native.LimitName); Assert.Equal(3, native.MaximumValue);
         using var cycle = new MemoryStream(ArchiveFixtures.Msi(directoryCycle: true));
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(cycle));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(cycle));
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class ArchiveTypedBudgetContracts {
         AssertBudget(() => ArchiveReader.Extract(fixture.Package(ArchiveFixtures.Msi(twoCabinets: true)), fixture.Destination,
             new ArchiveExtractionOptions { MaxExpandedBytes = 5, IncludeFile = _ => false }), "MaxExpandedBytes", 0, "CAB_EXPANDED_LIMIT");
         byte[] unmapped = ArchiveFixtures.StoredCab(("a", new byte[] { 1 }), ("b", new byte[] { 2 }));
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(
             fixture.Package(ArchiveFixtures.Msi(unmappedCabinet: unmapped)), fixture.Destination));
     }
 
@@ -110,10 +110,10 @@ public sealed class ArchiveTypedBudgetContracts {
     [Fact]
     public void NegativeMemberAndCorruptHeaderRemainMalformedAndUnsupportedCompressionRemainsUnsupported() {
         using var msi = new MemoryStream(ArchiveFixtures.Msi(editDatabase: (_, rows) => rows["File"][0][3] = -1));
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(msi));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(msi));
         byte[] bytes = ArchiveFixtures.StoredCab("file", new byte[] { 1 }); bytes[4] = 1;
         using var corrupt = new MemoryStream(bytes);
-        Assert.Contains("CAB_HEADER", Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(corrupt)).Message);
+        Assert.Contains("CAB_HEADER", Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(corrupt)).Message);
         bytes[4] = 0; bytes[42] = 2;
         using var unsupported = new MemoryStream(bytes);
         using ArchiveReader inspection = ArchiveReader.Open(unsupported);
@@ -121,8 +121,8 @@ public sealed class ArchiveTypedBudgetContracts {
     }
 
     private static void AssertBudget(Action action, string name, long maximum, string? code = null) {
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(action);
-        Assert.Equal("archives", error.Owner); Assert.Equal(name, error.LimitName); Assert.Equal(maximum, error.Maximum);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(action);
+        Assert.Equal("archives", error.Owner); Assert.Equal(name, error.LimitName); Assert.Equal(maximum, error.Limit);
         if (code != null) Assert.Equal(code, Assert.IsType<OfficeCabinetException>(error.InnerException).Code);
     }
 

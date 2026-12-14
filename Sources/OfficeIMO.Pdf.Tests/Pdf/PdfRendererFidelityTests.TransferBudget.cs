@@ -26,8 +26,8 @@ public sealed partial class PdfRendererFidelityTests {
             Limits = new PdfReadLimits { MaxFunctionShadingEvaluationWork = maximum }
         }).Pages[0];
         if (exceeds) {
-            PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => page.ToImage());
-            Assert.Equal(PdfReadLimitKind.FunctionShadingEvaluationWork, error.Kind);
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => page.ToImage());
+            Assert.Equal(nameof(PdfReadLimitKind.FunctionShadingEvaluationWork), error.LimitName);
         } else {
             OfficeImageExportResult result = page.ToImage();
             AssertColor(PdfRendererQualitySupport.Decode(result.Bytes), 50, 50, 255, 64, 64, tolerance: 3);

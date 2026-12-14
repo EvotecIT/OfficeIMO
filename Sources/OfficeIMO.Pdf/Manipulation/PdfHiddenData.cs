@@ -43,6 +43,7 @@ internal static class PdfHiddenData {
         bool provenanceSelected = collector.Removes(OfficeHiddenDataKind.Provenance);
         byte[] current = pdf;
         PdfLoadOptions? currentReadOptions = readOptions;
+        IReadOnlyList<PdfExtractedAttachment> quarantinedCredentials = Array.Empty<PdfExtractedAttachment>();
         if (provenance.Count > 0) {
             OfficeProvenanceRemovalResult removed = PdfProvenance.Remove(
                 pdf,
@@ -52,6 +53,10 @@ internal static class PdfHiddenData {
             if (removed.WasReserialized) {
                 current = removed.ToArray();
                 currentReadOptions = PdfLoadOptions.WithMinimumInputBytes(readOptions, current.LongLength);
+                // The attached manifests are attachments the caller asked to get back, so they are quarantined like the others.
+                if (options.QuarantineAttachments) {
+                    quarantinedCredentials = RemovedAttachments(pdf, readOptions, current, currentReadOptions, cancellationToken);
+                }
             }
         }
 
@@ -63,6 +68,7 @@ internal static class PdfHiddenData {
         }
 
         PdfSanitizationOptions policy = CreatePolicy(options.Kinds);
+        if (options.QuarantineAttachments) policy.EmbeddedFiles = PdfEmbeddedFileSanitizationMode.Quarantine;
         policy.MaximumOutputBytes = maximumOutputBytes;
         policy.CancellationToken = cancellationToken;
         PdfSanitizationResult sanitized = PdfSanitizer.Sanitize(current, policy, currentReadOptions);
@@ -90,7 +96,11 @@ internal static class PdfHiddenData {
             }
         }
         OfficeHiddenDataReport report = collector.Build();
-        return new PdfHiddenDataRemoval(new OfficeHiddenDataResult(report, sanitized.Bytes), sanitized.Bytes, sanitized.ReadOptions,
+        IReadOnlyList<OfficeQuarantinedAttachment> quarantined = quarantinedCredentials.Concat(sanitized.QuarantinedAttachments)
+            .Select(static attachment => new OfficeQuarantinedAttachment(
+                attachment.UnicodeFileName ?? attachment.FileName, attachment.MimeType, attachment.Bytes))
+            .ToArray();
+        return new PdfHiddenDataRemoval(new OfficeHiddenDataResult(report, sanitized.Bytes, quarantined), sanitized.Bytes, sanitized.ReadOptions,
             sanitized.PreservationReport);
     }
 
@@ -108,6 +118,22 @@ internal static class PdfHiddenData {
             SeparateRichMediaFromComments = true,
             RemoveRichMedia = (content & PdfSanitizationContentKind.Actions) != 0
         };
+    }
+
+    /// <summary>The attachments of <paramref name="before"/> that <paramref name="after"/> no longer has, read under the same limits as every other quarantined attachment.</summary>
+    private static IReadOnlyList<PdfExtractedAttachment> RemovedAttachments(byte[] before, PdfLoadOptions? beforeOptions, byte[] after, PdfLoadOptions? afterOptions,
+        CancellationToken cancellationToken) {
+        IReadOnlyList<PdfExtractedAttachment> source = PdfReadDocument.Open(before, beforeOptions, cancellationToken).ExtractAttachments(cancellationToken);
+        if (source.Count == 0) return source;
+        List<PdfExtractedAttachment> kept = PdfReadDocument.Open(after, afterOptions, cancellationToken).ExtractAttachments(cancellationToken).ToList();
+        var removed = new List<PdfExtractedAttachment>();
+        foreach (PdfExtractedAttachment attachment in source) {
+            int index = kept.FindIndex(item => item.Name == attachment.Name && item.FileName == attachment.FileName &&
+                item.PayloadWithoutCopy.AsSpan().SequenceEqual(attachment.PayloadWithoutCopy));
+            if (index >= 0) kept.RemoveAt(index);
+            else removed.Add(attachment);
+        }
+        return removed;
     }
 
     private static bool Selects(OfficeHiddenDataKind kinds, OfficeHiddenDataKind kind) => (kinds & kind) == kind;

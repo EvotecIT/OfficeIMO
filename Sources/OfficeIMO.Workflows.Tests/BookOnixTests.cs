@@ -110,7 +110,7 @@ public sealed class BookOnixTests {
         project.Publication.AddIdentifier("isbn", new EpubIdentifierMetadata { Value = "978-0-306-40615-7", Kind = EpubIdentifierKind.Isbn13 });
         return project;
     }
-    internal static BookOnixExportOptions Options() => new() {
+    internal static BookOnixProductMetadata Options() => new() {
         SenderName = "Example Press", RecordReference = "digital-edition-1", IdentifierId = "isbn", LanguageCode = "eng",
         PublisherName = "Example Press", SentAt = new DateTimeOffset(2026, 10, 5, 12, 0, 0, TimeSpan.FromHours(2)),
         Notification = BookOnixNotification.Confirmed, Contributors = [new("Author", BookOnixContributorRole.Author)]

@@ -9,7 +9,7 @@ public sealed partial class RtfTableRowBorder {
     public RtfTableCellBorderStyle Style { get; set; } = RtfTableCellBorderStyle.None;
 
     /// <summary>Border width value carried by the RTF <c>\brdrw</c> control.</summary>
-    public int? Width { get; set; }
+    public OfficeLength? Width { get; set; }
 
     /// <summary>One-based color table index.</summary>
     public int? ColorIndex { get; set; }

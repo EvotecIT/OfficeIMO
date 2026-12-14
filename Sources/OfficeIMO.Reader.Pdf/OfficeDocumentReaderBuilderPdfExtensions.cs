@@ -60,8 +60,6 @@ public static class OfficeDocumentReaderBuilderPdfExtensions {
     }
 
     private static string? ClassifyReadError(Exception exception) => exception switch {
-        PdfPasswordRequiredException => ReaderErrorCodes.PasswordRequired,
-        PdfInvalidPasswordException => ReaderErrorCodes.InvalidPassword,
         // Certificate-protected files need a recipient key that the common read options cannot supply.
         PdfUnsupportedEncryptionException or PdfRecipientCertificateRequiredException or PdfRecipientNotFoundException
             or PdfRecipientDecryptionException => ReaderErrorCodes.UnsupportedEncryption,

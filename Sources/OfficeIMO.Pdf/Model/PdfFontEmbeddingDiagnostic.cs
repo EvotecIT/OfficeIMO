@@ -5,7 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Describes a font program that cannot be embedded through the current generated PDF font path.
 /// </summary>
-public sealed class PdfFontEmbeddingDiagnostic {
+internal sealed class PdfFontEmbeddingDiagnostic {
     internal PdfFontEmbeddingDiagnostic(string source, string fontName, string format, string code, string message) {
         Source = source ?? string.Empty;
         FontName = fontName ?? string.Empty;

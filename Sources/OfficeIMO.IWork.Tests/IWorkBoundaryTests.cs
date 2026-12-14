@@ -95,7 +95,7 @@ public sealed partial class IWorkBoundaryTests {
             MaxTotalDecompressedIwaBytes = first.Length + second.Length - 1
         };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTotalDecompressedIwaBytes), () =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, options));
 
         Assert.Contains("source-wide limit", exception.Message, StringComparison.Ordinal);
@@ -143,7 +143,8 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxMaterializedCells = 1 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadNumbers());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+        Assert.Equal("MaxMaterializedCells", exception.LimitName);
 
         Assert.Contains("source-wide limit", exception.Message, StringComparison.Ordinal);
     }
@@ -254,7 +255,7 @@ public sealed partial class IWorkBoundaryTests {
         }
         package.Position = 0;
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxEntryCount), () =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
                 new IWorkLoadOptions { MaxEntryCount = 2 }));
 
@@ -269,9 +270,10 @@ public sealed partial class IWorkBoundaryTests {
             File.WriteAllBytes(Path.Combine(directory, "Index", "Document.iwa"),
                 FrameIwa(ArchiveRecord(1, 1, Array.Empty<byte>())));
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 IWorkSourceDocument.Load(directory, IWorkDocumentKind.Numbers,
                     new IWorkLoadOptions { MaxEntryCount = 2 }));
+            Assert.Equal("MaxEntryCount", exception.LimitName);
 
             Assert.Contains("entry count", exception.Message, StringComparison.OrdinalIgnoreCase);
         } finally {
@@ -291,8 +293,9 @@ public sealed partial class IWorkBoundaryTests {
             string fifo = Path.Combine(directory, "blocking.fifo");
             Assert.Equal(0, CreateFifo(fifo, 0x180));
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
                 IWorkSourceDocument.Load(directory, IWorkDocumentKind.Numbers));
+            Assert.Equal(OfficeLimitOwners.IWork, exception.Owner);
 
             Assert.Contains("regular file", exception.Message, StringComparison.OrdinalIgnoreCase);
         } finally {
@@ -410,7 +413,8 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 4 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadPages());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
+        Assert.Equal("MaxProjectedTextCharacters", exception.LimitName);
 
         Assert.Contains("character count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -421,7 +425,8 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 4 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadNumbers());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+        Assert.Equal("MaxProjectedTextCharacters", exception.LimitName);
 
         Assert.Contains("character count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -443,7 +448,8 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProjectedTextItems = 1 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadPages());
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
+        Assert.Equal("MaxProjectedTextItems", exception.LimitName);
 
         Assert.Contains("attribute count", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -672,8 +678,9 @@ public sealed partial class IWorkBoundaryTests {
             ArchiveRecord(2, 9999, Message()));
         using MemoryStream package = CreatePackage(("Index/Document.iwa", FrameIwa(records)));
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers));
+        Assert.Equal(OfficeLimitOwners.IWork, exception.Owner);
 
         Assert.Contains("primary IWA record", exception.Message, StringComparison.OrdinalIgnoreCase);
     }

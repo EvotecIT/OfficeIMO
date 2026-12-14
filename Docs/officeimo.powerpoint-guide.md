@@ -34,6 +34,7 @@ deck.Save();
 `AddTable` and `AddChart` take any `IEnumerable<T>`, the same way as in Word and Excel, and return the native table or chart:
 
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
@@ -51,10 +52,10 @@ slide.AddTitle("Revenue by region", titleBand);
 PowerPointTable table = slide.AddTable(regions);
 halves[0].ApplyTo(table);
 
-slide.AddChart(OfficeChartType.Column, regions, nameof(Region.Name), new PowerPointChartOptions {
+slide.AddChart(OfficeChartType.Column, OfficeChartData.From(regions, nameof(Region.Name), nameof(Region.Revenue)), new PowerPointChartOptions {
     Title = "Revenue (USD m)",
     Left = halves[1].Left, Top = halves[1].Top, Width = halves[1].Width, Height = halves[1].Height
-}, nameof(Region.Revenue));
+});
 
 deck.Save();
 
@@ -297,13 +298,14 @@ presentation.ReplaceAll("Draft", "Approved");
 presentation.SaveCopy("updated.pptx");
 ```
 
-Use `LoadLegacyPptWithReport(...)` when an import gate needs parser diagnostics and a conversion-loss result:
+Set `OnReport` on the load options when an import gate needs parser diagnostics and a conversion-loss result:
 
 ```csharp
-using OfficeIMO.PowerPoint.LegacyPpt;
+using OfficeIMO.PowerPoint.Legacy;
 
-using PowerPointDocument presentation = PowerPointDocument.Load("legacy-deck.ppt", null,
-    out OfficeIMO.OfficeConversionReport report);
+OfficeIMO.OfficeConversionReport report = null!;
+using PowerPointDocument presentation = PowerPointDocument.Load("legacy-deck.ppt",
+    new PowerPointLoadOptions { OnReport = r => report = r });
 foreach (OfficeIMO.OfficeDiagnostic diagnostic in report.Diagnostics)
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 ```
@@ -315,14 +317,15 @@ transitions, animations, properties, macros, embedded objects, and media contrac
 PowerPoint model:
 
 Explicit `.pptx` output is macro-free. VBA imported from a binary presentation remains available in the
-editable model and is retained when saving back to `.ppt`, `.pot`, or `.pps`, but it is omitted from
-`Save("output.pptx")` and `ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx })` so the package content matches its extension.
+editable model and is retained when saving back to `.ppt`, `.pot`, or `.pps`. Saving it to `.pptx` would remove the macros, so
+`Save("output.pptx")` and `ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx })` are refused until you set
+`LossPolicy = OfficeLossPolicy.Report`.
 Matching macro-enabled Open XML path destinations (`.pptm`, `.potm`, `.ppsm`, and `.ppam`) preserve their
 package type and VBA, including encrypted path saves. Associated no-format stream saves preserve the loaded
 macro-enabled package type and VBA as well.
 
 ```csharp
-using OfficeIMO.PowerPoint.LegacyPpt;
+using OfficeIMO.PowerPoint.Legacy;
 
 using var presentation = PowerPointDocument.Create("simple-deck.ppt");
 var slide = presentation.AddSlide();
@@ -330,7 +333,7 @@ slide.AddTitle("Binary PowerPoint");
 slide.AddTextBox("Written without PowerPoint automation.");
 slide.AddRectangle(OfficeIMO.OfficeLength.Emus(600000), OfficeIMO.OfficeLength.Emus(3200000), OfficeIMO.OfficeLength.Emus(1800000), OfficeIMO.OfficeLength.Emus(700000));
 
-LegacyPptWritePreflightReport report = presentation.AnalyzeLegacyPptWrite();
+PptWritePreflightReport report = presentation.AnalyzeLegacyPptWrite();
 if (report.CanWrite) {
     presentation.Save();
 }
@@ -347,12 +350,11 @@ The versioned capability catalog is the source of truth for import, fresh binary
 and PPTX-to-binary behavior:
 
 ```csharp
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 
-string json = LegacyPptCapabilityCatalog.ToJson();
-string markdown = LegacyPptCapabilityCatalog.ToMarkdown();
-LegacyPptCapability pictures = LegacyPptCapabilityCatalog.Get(
-    LegacyPptFeature.RasterPictures);
+string json = PptCapabilityCatalog.ToJson();
+string markdown = PptCapabilityCatalog.ToMarkdown();
+PptCapability pictures = PptCapabilityCatalog.Get(
+    PptFeature.RasterPictures);
 ```
 
 Password-to-open encryption works for both Open XML and binary presentations. Binary destinations use RC4
@@ -592,7 +594,7 @@ var rows = new[] {
 };
 
 var columns = new[] {
-    PowerPointTableColumn<SalesRow>.Create("Product", row => row.Product).WithWidth(OfficeIMO.OfficeLength.Centimeters(4.0)),
+    PowerPointTableColumn<SalesRow>.Create("Product", row => row.Product).Width(OfficeIMO.OfficeLength.Centimeters(4.0)),
     PowerPointTableColumn<SalesRow>.Create("Q1", row => row.Q1),
     PowerPointTableColumn<SalesRow>.Create("Q2", row => row.Q2)
 };
@@ -702,7 +704,7 @@ var sharedData = new OfficeChartData(
             showMarkers: false, renderKind: OfficeChartType.ColumnClustered),
         new OfficeSeries("Margin", new[] { 22d, 26d, 31d, 35d },
             xValues: null, color: OfficeColor.Parse("#E85D04"), pointColors: null,
-            showMarkers: true, markerSize: 8, renderKind: OfficeChartType.Line,
+            showMarkers: true, markerSize: OfficeLength.Points(8), renderKind: OfficeChartType.Line,
             axisGroup: OfficeChartAxisGroup.Secondary)
     });
 
@@ -803,7 +805,7 @@ var dashboard = presentation.AddSlide();
 dashboard.AddTitle("Segment dashboard");
 
 dashboard.AddTable(segments, new[] {
-        PowerPointTableColumn<SegmentRow>.Create("Segment", row => row.Segment).WithWidth(OfficeIMO.OfficeLength.Centimeters(4.0)),
+        PowerPointTableColumn<SegmentRow>.Create("Segment", row => row.Segment).Width(OfficeIMO.OfficeLength.Centimeters(4.0)),
         PowerPointTableColumn<SegmentRow>.Create("Q1", row => row.Q1),
         PowerPointTableColumn<SegmentRow>.Create("Q2", row => row.Q2),
         PowerPointTableColumn<SegmentRow>.Create("Q3", row => row.Q3),
@@ -908,7 +910,7 @@ presentation.VbaProject(project);
 Existing projects can be read, edited, and applied through the same model.
 Document modules bound to Word or Excel are rejected before the project part changes.
 Changed signed projects require explicit
-`OfficeVbaWriteOptions.AllowSignatureRemoval`; unchanged bytes retain signatures.
+`OfficeVbaEditOptions.RemoveSignatures`; unchanged bytes retain signatures.
 Save macro content only to matching macro-enabled Open XML package formats such
 as `.pptm`, `.potm`, or `.ppsm`. Source editing adds no runtime dependency and
 does not execute VBA or edit binary `.ppt` carriers.
@@ -953,7 +955,7 @@ using var presentation = PowerPointDocument.Create("proposal.pptx");
 
 var brief = PowerPointDesignBrief
     .FromBrand("#008C95", "client-demo", "technical rollout proposal")
-    .WithIdentity("Client Theme", footerLeft: "CLIENT", footerRight: "Service deck");
+    .Identity("Client Theme", footerLeft: "CLIENT", footerRight: "Service deck");
 
 var plan = new PowerPointDeckPlan()
     .AddSection("Delivery plan", "Implementation overview")
@@ -1029,6 +1031,7 @@ pictures, shapes, and connectors rather than flattened artwork. Oversized append
 and the rhythm report can be evaluated before the deck is created.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 var chartStory = new PowerPointChartStoryContent(
@@ -1068,11 +1071,11 @@ var layoutMap = new PowerPointTemplateLayoutMap()
     .Map(PowerPointDeckPlanSlideKind.Section, inventory, "Title")
     .Map(PowerPointDeckPlanSlideKind.Capability, contentLayout);
 
-using var presentation = PowerPointTemplate.CreatePresentation(
-    "Corporate.potx",
+using var presentation = PowerPointDocument.Create(
     "Proposal.pptx",
-    new PowerPointTemplateCreationOptions {
-        SlideRetention = PowerPointTemplateSlideRetention.None
+    new PowerPointCreateOptions {
+        Template = "Corporate.potx",
+        TemplateSlides = PowerPointTemplateSlideRetention.None
     });
 
 var plan = new PowerPointDeckPlan()
@@ -1107,7 +1110,8 @@ using OfficeIMO.PowerPoint.Pdf;
 
 using var presentation = PowerPointDocument.Load("deck.pptx");
 presentation.SaveAsPdf("deck.pdf");
-using var pdf = presentation.ToPdf(null, out OfficeIMO.OfficeConversionReport report);
+OfficeIMO.OfficeConversionReport report = null!;
+using var pdf = presentation.ToPdf(new() { OnReport = r => report = r });
 byte[] pdfBytes = pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 ```
 
@@ -1142,7 +1146,7 @@ OfficeConversionReport report = presentation.SaveAsImages("slide-previews",
 
 `OfficeIMO.Drawing` owns sizing and the common raster encoders. `PowerPointImageExportOptions.Content` (`PowerPointSlideImageContent` flags) selects backgrounds, pictures, auto shapes, SmartArt, text boxes, tables, charts, hidden shapes and hidden slides. `PageSelector` selects slides by one-based number. `CreateVisualSnapshot().TextSpans` exposes text geometry.
 
-`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. Use `ToImage(options, out report)` for fidelity diagnostics or `ToImageAsync(options)` for bytes and report together. `SaveAsImage(pathOrStream, options)` and `SaveAsImages(folder, options)` return `OfficeConversionReport`; `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing. The async save forms support cancellation, and caller-owned streams stay open. `FileConflict` controls existing output files.
+`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. Set `OnReport` on the options for fidelity diagnostics; `ToImageAsync(options)` uses it too. `SaveAsImage(pathOrStream, options)` and `SaveAsImages(folder, options)` return `OfficeConversionReport`; `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing. The async save forms support cancellation, and caller-owned streams stay open. `FileConflict` controls existing output files.
 
 ## Content provenance
 

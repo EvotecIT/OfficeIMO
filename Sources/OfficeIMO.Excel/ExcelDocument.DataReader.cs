@@ -6,7 +6,10 @@ namespace OfficeIMO.Excel {
         /// Opens an XLSX, XLSM, XLTX, XLTM, XLAM, XLSB, or BIFF8 XLS workbook as a forward-only data reader.
         /// Worksheets are exposed in workbook order through <see cref="DbDataReader.NextResult"/>.
         /// </summary>
-        public static ExcelWorkbookDataReader OpenReader(string path, ExcelReaderOptions? options = null) {
+        public static ExcelWorkbookDataReader OpenReader(string path, ExcelReaderOptions? options = null) =>
+            OfficeIMO.Core.Internal.OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => OpenReaderCore(path, options));
+
+        private static ExcelWorkbookDataReader OpenReaderCore(string path, ExcelReaderOptions? options) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
             ExcelReaderOptions effectiveOptions = options ?? new ExcelReaderOptions();
@@ -45,7 +48,10 @@ namespace OfficeIMO.Excel {
         /// <param name="stream">Readable workbook stream positioned at the workbook bytes to read.</param>
         /// <param name="options">Workbook reader options.</param>
         /// <returns>A forward-only reader whose results follow workbook worksheet order.</returns>
-        public static ExcelWorkbookDataReader OpenReader(Stream stream, ExcelReaderOptions? options = null) {
+        public static ExcelWorkbookDataReader OpenReader(Stream stream, ExcelReaderOptions? options = null) =>
+            OfficeIMO.Core.Internal.OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => OpenReaderCore(stream, options));
+
+        private static ExcelWorkbookDataReader OpenReaderCore(Stream stream, ExcelReaderOptions? options) {
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) {
                 throw new ArgumentException("Stream must be readable.", nameof(stream));

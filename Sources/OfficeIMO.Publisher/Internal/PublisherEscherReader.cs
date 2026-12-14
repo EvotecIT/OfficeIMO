@@ -109,7 +109,7 @@ internal sealed class PublisherEscherReader {
             }
             if (values.TryGetValue(0x6802, out uint tableId)) {
                 if (_result.TableArtwork.Count >= _context.Options.Limits.MaxItems)
-                    throw new InvalidDataException("Publisher table artwork limit exceeded.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxItems), _context.Options.Limits.MaxItems, message: "Publisher table artwork limit exceeded.");
                 shape.NativeBinding = Binding(record, fsp, anchor, null, children, tableId, 0x6802);
                 _result.TableArtwork.Add(new PublisherTableArtwork(tableId, values, shape));
             }
@@ -117,7 +117,8 @@ internal sealed class PublisherEscherReader {
         if (coordinates != null) { _data.Range(coordinates.Offset, 16, coordinates.End); shape.GroupCoordinates = Rectangle(coordinates.Offset); }
         if (id != 0) {
             if (!_shapeIds.Add(id)) throw new InvalidDataException("Duplicate Publisher OfficeArt object identifier.");
-            if (_result.Shapes.Count >= _context.Options.Limits.MaxItems) throw new InvalidDataException("Publisher drawing object limit exceeded.");
+            if (_result.Shapes.Count >= _context.Options.Limits.MaxItems)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxItems), _context.Options.Limits.MaxItems, message: "Publisher drawing object limit exceeded.");
             shape.NativeBinding = Binding(record, fsp, client!, anchor, children, id);
             _result.Shapes.Add(shape);
         }
@@ -201,7 +202,7 @@ internal sealed class PublisherEscherReader {
                     OfficeConversionLossKind.None, "Escher/image/" + index);
                 continue;
             }
-            if (image!.WasImageRejectedBySizeLimit) throw new InvalidDataException("Publisher decoded image byte limit exceeded.");
+            if (image!.WasImageRejectedBySizeLimit) throw ImageByteLimit(remaining);
             if (image.IsPayloadTruncated) throw new InvalidDataException("Truncated Publisher image payload.");
             byte[]? bytes = image.HasImportableImage ? image.ImageBytes : ReadPublisherGif(image, record, Math.Min(_context.Options.MaxImageBytes, remaining));
             if (bytes != null) {
@@ -221,6 +222,11 @@ internal sealed class PublisherEscherReader {
             if (target.U8((int)start + 8 + index) != _data.U8(record.Offset + 2 + index)) return false;
         return true;
     }
+    // The per-image or the remaining publication-wide image byte option, whichever bounded the read.
+    private OfficeLimitExceededException ImageByteLimit(int remainingTotal) =>
+        _context.Options.MaxImageBytes <= remainingTotal
+            ? new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxImageBytes), _context.Options.MaxImageBytes, message: "Publisher decoded image byte limit exceeded.")
+            : new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxTotalImageBytes), _context.Options.MaxTotalImageBytes, message: "Publisher decoded image byte limit exceeded.");
     private byte[]? ReadPublisherGif(OfficeArtBlipStoreEntry image, PublisherEscherRecord record, int maximumBytes) {
         // Publisher stores GIF bytes in the nominal OfficeArt PNG record. This
         // application-specific envelope differs from the shared MS-ODRAW codec.
@@ -234,7 +240,7 @@ internal sealed class PublisherEscherReader {
         int position = checked(start + 8 + prefix);
         data.Range(position, size);
         if (data.U32(position) != 0x38464947 || data.U16(position + 4) is not (0x6137 or 0x6139)) return null;
-        if (size > maximumBytes) throw new InvalidDataException("Publisher decoded image byte limit exceeded.");
+        if (size > maximumBytes) throw ImageByteLimit((int)(_context.Options.MaxTotalImageBytes - _context.ImageBytes));
         var bytes = new byte[size];
         Buffer.BlockCopy(data.Bytes, position, bytes, 0, size);
         return bytes;

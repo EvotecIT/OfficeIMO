@@ -494,8 +494,8 @@ public sealed partial class EmailStorePstMutationTransaction {
                 } catch (Exception exception) when (
                     exception is InvalidDataException || exception is IOException ||
                     exception is NotSupportedException || exception is KeyNotFoundException ||
-                    exception is EmailStoreLimitExceededException ||
-                    exception is EmailLimitExceededException) {
+                    exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
+                    exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
                     failedItems++;
                     AddIssue(issues, ref issuesTruncated,
                         new EmailStorePstMutationVerificationIssue(
@@ -535,12 +535,12 @@ public sealed partial class EmailStorePstMutationTransaction {
 
     private void FailOnFidelityDiagnostics() {
         CaptureSourceDiagnostics();
-        if (!_options.FailOnLoss) return;
+        if (_options.LossPolicy != OfficeLossPolicy.Fail) return;
         EmailStoreDiagnostic[] fidelity = _diagnostics.Where(diagnostic =>
             diagnostic.Severity != EmailStoreDiagnosticSeverity.Information).ToArray();
         if (fidelity.Length > 0) {
             throw new InvalidOperationException(
-                string.Concat("The staged PST emitted a fidelity diagnostic and FailOnLoss is enabled; ",
+                string.Concat("The staged PST emitted a fidelity diagnostic and LossPolicy is Fail; ",
                     "the original was not changed. Codes: ",
                     string.Join(", ", fidelity.Select(diagnostic => diagnostic.Code).Distinct(StringComparer.Ordinal))));
         }

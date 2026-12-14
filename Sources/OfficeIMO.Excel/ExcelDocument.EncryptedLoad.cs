@@ -15,7 +15,8 @@ public partial class ExcelDocument {
             document = LoadEncryptedLegacyXls(encryptedBytes, password,
                 options.AccessMode == DocumentAccessMode.ReadOnly, options, cancellationToken);
         } else {
-            byte[] packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, cancellationToken);
+            byte[] packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, cancellationToken,
+                maximumDecryptedPackageBytes: null, OfficeLimitOwners.Excel);
             cancellationToken.ThrowIfCancellationRequested();
             document = LoadFromByteArray(packageBytes, options, filePath: null, captureSourcePackageSecurity: false);
         }

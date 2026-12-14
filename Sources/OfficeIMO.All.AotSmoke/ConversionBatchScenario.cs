@@ -38,29 +38,29 @@ internal static class ConversionBatchScenario {
         };
         OfficeWorkflow.RegisterConversions();
         var items = new BatchItems();
-        OfficeBatchReport first = await OfficeConverter.ConvertAsync(request, items);
+        OfficeBatchReport first = await OfficeConverter.ConvertBatchAsync(request, items);
         if (first.Summary.Completed != 7 || first.Summary.Failed != 0) throw new InvalidOperationException("Native checkpoint conversion failed: " + items.Summary);
         foreach (string file in Directory.GetFiles(output, "*.pdf")) {
             using var pdf = PdfDocument.Load(file, new PdfLoadOptions { Password = password });
             if (pdf.Read().Pages.Count == 0) throw new InvalidOperationException("Native batch produced an empty PDF.");
         }
-        OfficeBatchReport resumed = await OfficeConverter.ConvertAsync(request);
+        OfficeBatchReport resumed = await OfficeConverter.ConvertBatchAsync(request);
         if (resumed.Summary.Reused != 7 || resumed.Summary.Failed != 0) throw new InvalidOperationException("Native checkpoint reuse failed.");
         OfficeConversionOptions changedText = request.ConversionOptions.Clone();
         changedText.PlainText!.PdfOptions!.DefaultFontSize += OfficeLength.Emus(1);
-        OfficeBatchReport textRejected = await OfficeConverter.ConvertAsync(request with { ConversionOptions = changedText });
+        OfficeBatchReport textRejected = await OfficeConverter.ConvertBatchAsync(request with { ConversionOptions = changedText });
         if (textRejected.Summary.Failed != 1 || textRejected.Summary.Reused != 6)
             throw new InvalidOperationException("Native checkpoint reused changed text geometry.");
         OfficeConversionOptions changedRtf = request.ConversionOptions.Clone();
         var registered = (OfficeWorkflowRouteOptions)changedRtf.RouteOptions!;
         registered.Rtf!.PdfOptions!.DefaultFontSize += OfficeLength.Emus(1);
-        OfficeBatchReport rtfRejected = await OfficeConverter.ConvertAsync(request with { ConversionOptions = changedRtf });
+        OfficeBatchReport rtfRejected = await OfficeConverter.ConvertBatchAsync(request with { ConversionOptions = changedRtf });
         if (rtfRejected.Summary.Failed != 1 || rtfRejected.Summary.Reused != 6)
             throw new InvalidOperationException("Native checkpoint reused changed registered-route geometry.");
         OfficeConversionOptions changedColor = request.ConversionOptions.Clone();
         var colored = (OfficeWorkflowRouteOptions)changedColor.RouteOptions!;
         colored.Rtf!.PdfOptions!.DefaultTextColor = OfficeColor.FromNormalizedRgb(0.12345601, 0.3, 0.6);
-        OfficeBatchReport colorRejected = await OfficeConverter.ConvertAsync(request with { ConversionOptions = changedColor });
+        OfficeBatchReport colorRejected = await OfficeConverter.ConvertBatchAsync(request with { ConversionOptions = changedColor });
         if (colorRejected.Summary.Failed != 1 || colorRejected.Summary.Reused != 6)
             throw new InvalidOperationException("Native checkpoint reused changed normalized color precision.");
         Console.WriteLine("PASS | Native conversion batch: seven format option bags, encrypted TXT, verified reuse and exact physical/color settings rejection.");

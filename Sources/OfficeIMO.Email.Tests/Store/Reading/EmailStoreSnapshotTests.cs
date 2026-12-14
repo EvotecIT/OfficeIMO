@@ -64,7 +64,7 @@ public sealed class EmailStoreSnapshotTests {
     [Fact]
     public void CopyRejectsOversizedForwardOnlySourceAndRestoresSeekableSourceAfterFailure() {
         using var forward = new ForwardSource(Corpus());
-        Assert.Throws<EmailStoreLimitExceededException>(() => EmailStoreSession.OpenSnapshot(forward, "mail.mbox",
+        Assert.Throws<OfficeLimitExceededException>(() => EmailStoreSession.OpenSnapshot(forward, "mail.mbox",
             new EmailStoreReaderOptions(maxInputBytes: 20)));
         Assert.Equal(21, forward.BytesRead);
         Assert.True(forward.CanRead);

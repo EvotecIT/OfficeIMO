@@ -124,13 +124,13 @@ public class CsvSaveApiTests
         var options = new CsvSaveOptions { NewLine = "\n", Encoding = new UTF8Encoding(false), MaxOutputBytes = 10 };
         Assert.Equal("Name\nZo\u00eb\n", document.ToString(options));
         options.MaxOutputBytes = 9;
-        Assert.Throws<IOException>(() => document.ToString(options));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToString(options)).LimitName);
 
         // A fallback that writes several characters for one counts in full.
         options.Encoding = Encoding.GetEncoding("us-ascii", new EncoderReplacementFallback("[unknown]"), DecoderFallback.ReplacementFallback);
         options.LossPolicy = OfficeLossPolicy.Report;
         options.MaxOutputBytes = 16;
-        Assert.Throws<IOException>(() => document.ToString(options));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToString(options)).LimitName);
         options.MaxOutputBytes = 17;
         Assert.Equal("Name\nZo\u00eb\n", document.ToString(options));
     }
@@ -196,11 +196,11 @@ public class CsvSaveApiTests
         {
             File.WriteAllText(path, "earlier export");
             var options = new CsvSaveOptions { MaxOutputBytes = 16, CompressionType = compression };
-            Assert.Throws<IOException>(() =>
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
             {
                 using var writer = CsvRowWriter.CreateFile(path, options);
                 writer.WriteObject(new Dictionary<string, object?> { ["Name"] = Guid.NewGuid().ToString(), ["Value"] = Guid.NewGuid().ToString() });
-            });
+            }).LimitName);
 
             Assert.Equal("earlier export", File.ReadAllText(path));
             Assert.Equal(new[] { path }, Directory.GetFiles(directory));
@@ -209,6 +209,29 @@ public class CsvSaveApiTests
         {
             Directory.Delete(directory, recursive: true);
         }
+    }
+
+    [Fact]
+    public void RowWriters_ReportRowsAndReplacedCharacters()
+    {
+        using var table = new System.Data.DataTable();
+        table.Columns.Add("Name", typeof(string));
+        table.Rows.Add("Za\u017c\u00f3\u0142\u0107");
+        table.Rows.Add("Plain");
+        var options = new CsvSaveOptions { Encoding = Encoding.ASCII, LossPolicy = OfficeLossPolicy.Report };
+        using var stream = new MemoryStream();
+        using System.Data.IDataReader reader = table.CreateDataReader();
+
+        OfficeConversionReport report = CsvDocument.WriteDataReader(stream, reader, options);
+
+        Assert.Equal(2, report.ItemsWritten);
+        Assert.True(report.HasLoss);
+        Assert.False(CsvDocument.WriteDataTable(new MemoryStream(), table).HasLoss);
+        // A TextWriter has no file or byte count these settings could act on.
+        Assert.Throws<ArgumentException>(() => CsvDocument.WriteDataTable(new StringWriter(), table, new CsvSaveOptions { MaxOutputBytes = 10 }));
+        // Assigning the default value is still an assignment the text writer cannot honour.
+        Assert.Throws<ArgumentException>(() => CsvDocument.WriteDataTable(new StringWriter(), table,
+            new CsvSaveOptions { MaxOutputBytes = OfficeOutputOptions.DefaultMaxOutputBytes }));
     }
 
     [Fact]

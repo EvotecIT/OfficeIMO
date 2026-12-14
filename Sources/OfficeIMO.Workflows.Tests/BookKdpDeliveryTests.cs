@@ -175,8 +175,8 @@ public sealed class BookKdpDeliveryTests {
         byte[] before = project.ToProjectBytes();
         var options = new EpubSaveOptions { MaxOutputBytes = 256L * 1024 * 1024 };
         byte[] packet = project.ToKdpDeliveryBytes(cover, options);
-        Assert.Throws<InvalidDataException>(() => project.ToKdpDeliveryBytes(cover, options, packet.Length - 1));
-        Assert.Throws<InvalidDataException>(() => project.ToKdpDeliveryBytes(cover, new EpubSaveOptions { MaxOutputBytes = 16 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => project.ToKdpDeliveryBytes(cover, options, packet.Length - 1)).LimitName);
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => project.ToKdpDeliveryBytes(cover, new EpubSaveOptions { MaxOutputBytes = 16 })).LimitName);
         Assert.Equal(256L * 1024 * 1024, options.MaxOutputBytes);
         Assert.Throws<ArgumentOutOfRangeException>(() => project.ToKdpDeliveryBytes(cover, maximumOutputBytes: 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => project.ToKdpDeliveryBytes(cover, maximumOutputBytes: BookProject.MaximumKdpDeliveryBytes + 1));

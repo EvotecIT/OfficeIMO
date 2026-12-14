@@ -58,12 +58,12 @@ internal static partial class PdfReaderAdapter {
         long? remainingNestedBytes = budget?.RemainingNestedBytes;
         long maximum = Math.Min(remainingNestedBytes ?? long.MaxValue, readerOptions.MaxInputBytes ?? long.MaxValue);
         if (remainingNestedBytes == 0) {
-            throw new ReaderResourceLimitException(nameof(ReaderResourceLimits.MaxNestedInputBytes), budget!.NestedInputMaximum!.Value);
+            throw ReaderLimit.Exceeded(nameof(ReaderResourceLimits.MaxNestedInputBytes), budget!.NestedInputMaximum!.Value);
         }
         // Each extraction has its own native budget, so the PDF's aggregate attachment limit is carried across them here.
         long remainingAttachmentBytes = attachmentBudget.Remaining(attachment);
         if (remainingAttachmentBytes <= 0) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.AttachmentBytes, attachmentBudget.Maximum, attachmentBudget.Maximum + 1L);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.AttachmentBytes, attachmentBudget.Maximum, attachmentBudget.Maximum + 1L);
         }
         // On a tie the native decoded-stream limit wins, so an over-limit stream stays a terminal native quota.
         bool streamLimited = attachmentBudget.MaxDecodedStreamBytes <= Math.Min(maximum, remainingAttachmentBytes);
@@ -73,16 +73,16 @@ internal static partial class PdfReaderAdapter {
         byte[] payload;
         try {
             payload = pdf.Attachments.Extract(attachment, Math.Max(1L, maximum), cancellationToken).PayloadWithoutCopy;
-        } catch (PdfReadLimitException error) when (error.Kind == PdfReadLimitKind.AttachmentBytes && error.Limit == maximum) {
+        } catch (OfficeLimitExceededException error) when (error.Owner == OfficeLimitOwners.Pdf && error.LimitName == nameof(PdfReadLimitKind.AttachmentBytes) && error.Limit == maximum) {
             if (streamLimited) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.DecodedStreamBytes, attachmentBudget.MaxDecodedStreamBytes, error.Actual);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedStreamBytes, attachmentBudget.MaxDecodedStreamBytes, error.Actual);
             }
             if (aggregateLimited) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.AttachmentBytes, attachmentBudget.Maximum,
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.AttachmentBytes, attachmentBudget.Maximum,
                     attachmentBudget.Maximum - remainingAttachmentBytes + error.Actual);
             }
             if (remainingNestedBytes == maximum) {
-                throw new ReaderResourceLimitException(nameof(ReaderResourceLimits.MaxNestedInputBytes), budget!.NestedInputMaximum!.Value, error);
+                throw ReaderLimit.Exceeded(nameof(ReaderResourceLimits.MaxNestedInputBytes), budget!.NestedInputMaximum!.Value, error);
             }
             warning = "Skipped PDF attachment because it exceeds MaxInputBytes (" + maximum.ToString(CultureInfo.InvariantCulture) + ").";
             return null;
@@ -148,8 +148,8 @@ internal static partial class PdfReaderAdapter {
 
     // Budgets, native quotas and cancellation remain terminal, as they are for ZIP members and email attachments.
     private static bool IsRecoverableAttachmentFailure(Exception error) =>
-        error is not OperationCanceledException and not ReaderResourceLimitException and not ReaderAdmissionLimitException
-            and not PdfReadLimitException and not OfficeIMO.OfficeInspectionResourceLimitException;
+        error is not OperationCanceledException and not OfficeLimitExceededException { Owner: OfficeLimitOwners.Reader or OfficeLimitOwners.ReaderAdmission }
+            and not OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } and not OfficeLimitExceededException;
 
     private static string GetAttachmentFileName(PdfAttachmentInfo attachment, int index) {
         string? name = !string.IsNullOrWhiteSpace(attachment.UnicodeFileName) ? attachment.UnicodeFileName

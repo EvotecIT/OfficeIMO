@@ -115,7 +115,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                 .Append(OfficeDrawingSvgExporter.ToSvg(drawing, 1D, OfficeSvgSizeUnit.Point, null,
                     "officeimo-smartart-" + smartArt.DrawingOrder.ToString(CultureInfo.InvariantCulture) + "-"))
                 .Append("</div>");
-        } catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException) {
+        } catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
             body.Append("<div class=\"officeimo-diagnostic\" data-officeimo-loss=\"simplified\">")
                 .Append("SmartArt semantic snapshot could not be rendered safely: ")
                 .Append(OfficeHtmlText.Escape(ex.Message)).Append("</div>");

@@ -47,7 +47,7 @@ public partial class HtmlWordToHtml {
         string before = StylesXml(document);
 
         string output = document.ToHtml(new WordHtmlExportOptions {
-            IncludeDefaultCss = false, IncludeParagraphClasses = true, IncludeRunClasses = true
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, IncludeParagraphClasses = true, IncludeRunClasses = true
         });
         HtmlConversionDocument html = HtmlConversionDocument.Parse(output);
         var computed = HtmlComputedStyleEngine.Compute(html);

@@ -11,6 +11,7 @@ dotnet add package OfficeIMO.PowerPoint.Html
 ## Semantic round trips
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Html;
 using OfficeIMO.PowerPoint.Html;
@@ -28,23 +29,25 @@ Semantic output carries a versioned OfficeIMO envelope and keeps slide order and
 Semantic tables retain supported source fills, borders, grid dimensions, cell
 padding, alignment and resolved source fonts, with browser fallbacks for
 unavailable families. Master/layout inventory starts collapsed and can be
-expanded for inspection. The default document shell adds no theme stylesheet;
-choose a named presentation profile or enable `DocumentOutput.IncludeDefaultStyles`
-explicitly to add one. Unsupported CSS border patterns are reported as
+expanded for inspection. The page includes the built-in stylesheet:
+choose its look with `Style`, use your own colors and fonts with `Theme`, or set
+`DocumentOutput.DefaultStyles` to `None`, `Link` or `ExternalFile`. Unsupported CSS border patterns are reported as
 approximations.
 
-`ToPowerPoint(options, out report)` returns the presentation with its `OfficeConversionReport` and throws `HtmlConversionException` when no semantic `section.officeimo-slide` envelope exists; `SaveAsPowerPoint` writes it and returns the report. On export, `ToHtml(options, out report)` and `SaveAsHtml` return the `OfficeConversionReport`; set `FailOnLoss` to make reported loss an error. Master/layout projection, SmartArt fallback, inert media, advanced effects, unavailable pictures or charts, and visual-renderer fallbacks are represented in the immutable operation report so `ThrowIfLoss()` cannot accept a simplified review silently.
+`ToPowerPoint(options)` returns the presentation, passes its `OfficeConversionReport` to `OnReport`, and throws `HtmlConversionException` when no semantic `section.officeimo-slide` envelope exists; `SaveAsPowerPoint` writes it and returns the report. On export, `ToHtml` passes the report to `OnReport` and `SaveAsHtml` returns it; set `LossPolicy = OfficeLossPolicy.Fail` to make reported loss an error. Master/layout projection, SmartArt fallback, inert media, advanced effects, unavailable pictures or charts, and visual-renderer fallbacks are represented in the immutable operation report so `ThrowIfLoss()` cannot accept a simplified review silently.
 
 To turn ordinary HTML sections into slides, select the shared generic path:
 
 ```csharp
+OfficeConversionReport report = null!;
 using PowerPointDocument presentation = HtmlConversionDocument.Parse(html)
     .ToPowerPoint(new HtmlPowerPointExportOptions {
-        Mode = HtmlImportMode.Auto
-    }, out OfficeConversionReport report);
+        Mode = HtmlImportMode.Auto,
+        OnReport = r => report = r
+    });
 ```
 
-`Semantic` remains the strict round-trip default. `Auto` uses a supported semantic envelope when present and otherwise groups ordinary headings, text, lists, tables, and embedded images into slides; `Generic` always uses that projection. `HtmlPowerPointExportOptions.Limits` bounds slides, shapes, tables, cells, images, chart data, metadata, and geometry before native allocations. `MaxTableCells` remains as a forwarding compatibility property.
+`Semantic` remains the strict round-trip default. `Auto` uses a supported semantic envelope when present and otherwise groups ordinary headings, text, lists, tables, and embedded images into slides; `Generic` always uses that projection. `HtmlPowerPointExportOptions.Limits` bounds slides, shapes, tables, cells, images, chart data, metadata, and geometry before native allocations.
 
 On the ordinary HTML path, bounded positioned, floating, flex, and grid regions become editable slide text boxes and DrawingML pictures at rendered geometry. Solid fills, supported background/image layers, picture opacity, and the first box-shadow layer use native PowerPoint constructs. Additional shadows and unsupported effects receive stable diagnostics. Set `ImportEditableLayoutRegions = false` to retain semantic flow only.
 
@@ -59,18 +62,22 @@ and resolved CSS custom properties. Heading titles retain their own text and fon
 
 ## Positioned review
 
-Use `PowerPointHtmlExportOptions.CreateVisualReviewProfile()` or set `ExportProfile = PowerPointHtmlExportProfile.VisualReview` for a positioned visual representation. `SharedProfile` exposes the corresponding generic engine lane. `DocumentOutput` controls full-document versus fragment output, title, language, theme, default styles, and newlines. Visual-review HTML is intended for inspection, while semantic slide HTML is the importable contract.
+Set `ExportProfile = PowerPointHtmlExportProfile.VisualReview` for a positioned visual representation; `Style = OfficeVisualThemeKind.Report` suits it well. `DocumentOutput` sets the title, language, stylesheet delivery and newlines, and whether the result is a complete page or a fragment. Visual-review HTML is intended for inspection, while semantic slide HTML is the importable contract.
 
-Both profiles start with an `h1` heading showing `Title`, or a profile name when no title is set; set `IncludeHeading = false` to omit it. Each slide starts with an `h2` such as "Slide 1"; set `IncludeSlideHeadings = false` to omit those. Visual review lists each slide's render diagnostics as visible text below the slide; set `IncludeRenderDiagnostics = false` to leave them out of the HTML. They are still reported in the conversion report. The following settings omit the presentation and slide headings, snapshot diagnostic lists, master inventory, and extraction proof; enabled SmartArt or media review sections remain:
+Both profiles start with an `h1` heading showing `DocumentOutput.Title`, or a profile name when no title is set; set `Heading = OfficeHeadingMode.Omit` to omit it. Each slide starts with an `h2` such as "Slide 1"; set `SlideHeadings = OfficeHeadingMode.Omit` to omit those. Visual review lists each slide's render diagnostics as visible text below the slide; set `IncludeRenderDiagnostics = false` to leave them out of the HTML. They are still reported in the conversion report. The following settings omit the presentation and slide headings, snapshot diagnostic lists, master inventory, and extraction proof; enabled SmartArt or media review sections remain:
 
 ```csharp
-var options = PowerPointHtmlExportOptions.CreateVisualReviewProfile();
-options.IncludeHeading = false;
-options.IncludeSlideHeadings = false;
-options.IncludeRenderDiagnostics = false;
-options.IncludeMasterInventory = false;
-options.IncludeExtractionProof = false;
-string html = presentation.ToHtml(options, out OfficeConversionReport report);
+var options = new PowerPointHtmlExportOptions {
+    ExportProfile = PowerPointHtmlExportProfile.VisualReview,
+    Heading = OfficeHeadingMode.Omit,
+    SlideHeadings = OfficeHeadingMode.Omit,
+    IncludeRenderDiagnostics = false,
+    IncludeMasterInventory = false,
+    IncludeExtractionProof = false
+};
+OfficeConversionReport report = null!;
+options.OnReport = r => report = r;
+string html = presentation.ToHtml(options);
 ```
 
 Each visual-review slide embeds an SVG snapshot whose text is measured and drawn with installed platform fonts. Set `Fonts` to supply TrueType faces that take precedence. Supply every face required by the slides for snapshots that do not depend on installed fonts; missing faces can still resolve through platform font fallback. It is null by default, which keeps platform font resolution.
@@ -78,10 +85,12 @@ Each visual-review slide embeds an SVG snapshot whose text is measured and drawn
 ```csharp
 using OfficeIMO.Drawing;
 
-var options = PowerPointHtmlExportOptions.CreateVisualReviewProfile();
-options.Fonts = new OfficeFontFaceCollection()
-    .Add("Calibri", File.ReadAllBytes("Fonts/Calibri.ttf"))
-    .Add("Calibri", File.ReadAllBytes("Fonts/Calibri-Bold.ttf"), OfficeFontStyle.Bold);
+var options = new PowerPointHtmlExportOptions {
+    ExportProfile = PowerPointHtmlExportProfile.VisualReview,
+    Fonts = new OfficeFontFaceCollection()
+        .Add("Calibri", File.ReadAllBytes("Fonts/Calibri.ttf"))
+        .Add("Calibri", File.ReadAllBytes("Fonts/Calibri-Bold.ttf"), OfficeFontStyle.Bold)
+};
 string html = presentation.ToHtml(options);
 ```
 

@@ -44,7 +44,7 @@ public static class OfficeDocumentReaderBuilderExcelExtensions {
     /// <summary>Adds the normal and legacy spreadsheet handlers with one immutable option set for every legacy route.</summary>
     public static OfficeDocumentReaderBuilder AddExcelAndLegacyHandlers(
         this OfficeDocumentReaderBuilder builder,
-        global::OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions? legacyImportOptions = null,
+        global::OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? legacyImportOptions = null,
         ReaderExcelOptions? options = null,
         bool replaceExisting = false) {
         AddExcelHandler(builder, options, replaceExisting);
@@ -54,13 +54,13 @@ public static class OfficeDocumentReaderBuilderExcelExtensions {
     /// <summary>Adds safe read-only handlers for selected legacy spreadsheet families.</summary>
     public static OfficeDocumentReaderBuilder AddLegacySpreadsheetHandler(
         this OfficeDocumentReaderBuilder builder,
-        global::OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions? importOptions = null,
+        global::OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? importOptions = null,
         ReaderExcelOptions? options = null,
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
         ReaderExcelOptions configured = ExcelReaderAdapter.Clone(options);
-        global::OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions? configuredImport = LegacySpreadsheetReaderAdapter.Clone(importOptions);
-        long legacyMaxInputBytes = configuredImport?.Limits.MaxInputBytes ?? new global::OfficeIMO.OfficeLegacyImportLimits().MaxInputBytes;
+        global::OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? configuredImport = LegacySpreadsheetReaderAdapter.Clone(importOptions);
+        long legacyMaxInputBytes = configuredImport?.Limits.MaxInputBytes ?? new global::OfficeIMO.Legacy.LegacyImportLimits().MaxInputBytes;
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             SupportsTextAndMetadata = false,

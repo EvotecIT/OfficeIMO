@@ -6,7 +6,7 @@ public static class OfficeDocumentReaderBuilderSubtitleExtensions {
     public const string HandlerId = "officeimo.reader.subtitles";
 
     /// <summary>Default bounded subtitle size used when <see cref="ReaderOptions.MaxInputBytes"/> is not set.</summary>
-    public const long DefaultMaxInputBytes = 32L * 1024L * 1024L;
+    public static long DefaultMaxInputBytes => 32L * 1024L * 1024L;
 
     /// <summary>Adds bounded `.srt` and `.vtt` ingestion to an isolated reader builder.</summary>
     public static OfficeDocumentReaderBuilder AddSubtitleHandler(

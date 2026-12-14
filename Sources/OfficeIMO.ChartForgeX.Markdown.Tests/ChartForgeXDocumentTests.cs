@@ -69,7 +69,7 @@ public sealed class ChartForgeXDocumentTests {
         Assert.Equal(6, Assert.Single(diagnostics, d => d.Severity == VisualDiagnosticSeverity.Error).Line);
         var png = Assert.Single(document.DescendantObjectsOfType<ImageBlock>(), i => i.Path.StartsWith("data:image/png;base64,", StringComparison.Ordinal));
         Assert.True(RasterImageDecoder.Decode(Convert.FromBase64String(png.Path.Split(',')[1])).Width > 0);
-        using var word = document.ToWord(new MarkdownWordExportOptions { FitImagesToContextWidth = true });
+        using var word = document.ToWord(new MarkdownWordExportOptions { ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth } });
         Assert.Equal(2, word.Images.Count);
 
         var options = new MarkdownRendererOptions();

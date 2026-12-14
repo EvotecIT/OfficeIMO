@@ -9,7 +9,7 @@ internal static class EmailStoreMessageReader {
         try {
             return new EmailDocumentReader(CreateOptions(options, includeAttachmentContent, maxDecodedPropertyBytes, includeEmbeddedMessages))
                 .ReadDocument(bytes, cancellationToken);
-        } catch (EmailLimitExceededException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             throw ConvertLimit(exception);
         }
     }
@@ -22,16 +22,16 @@ internal static class EmailStoreMessageReader {
             return preferStreamingAttachmentContent || !(includeAttachmentContent ?? options.RetainAttachmentContent)
                 ? reader.ReadDocument(stream, OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, cancellationToken: cancellationToken)
                 : reader.ReadDocument(stream, cancellationToken);
-        } catch (EmailLimitExceededException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             throw ConvertLimit(exception);
         }
     }
 
-    internal static EmailReaderOptions CreateOptions(EmailStoreReaderOptions options,
+    internal static EmailLoadOptions CreateOptions(EmailStoreReaderOptions options,
         bool? includeAttachmentContent = null,
         long? maxDecodedPropertyBytes = null,
         bool includeEmbeddedMessages = true) =>
-        new EmailReaderOptions(
+        new EmailLoadOptions(
             maxInputBytes: options.MaxMessageBytes,
             maxAttachmentBytes: options.MaxAttachmentBytes,
             maxTotalAttachmentBytes: options.MaxTotalAttachmentBytes,
@@ -42,20 +42,20 @@ internal static class EmailStoreMessageReader {
             maxAttachmentCount: options.MaxAttachmentsPerItem,
             includeEmbeddedMessages: includeEmbeddedMessages);
 
-    internal static EmailStoreLimitExceededException ConvertLimit(EmailLimitExceededException exception) {
-        string name = exception.LimitName == nameof(EmailReaderOptions.MaxInputBytes)
+    internal static OfficeLimitExceededException ConvertLimit(OfficeLimitExceededException exception) {
+        string name = exception.LimitName == nameof(EmailLoadOptions.MaxInputBytes)
             ? nameof(EmailStoreReaderOptions.MaxMessageBytes)
-            : exception.LimitName == nameof(EmailReaderOptions.MaxAttachmentBytes)
+            : exception.LimitName == nameof(EmailLoadOptions.MaxAttachmentBytes)
                 ? nameof(EmailStoreReaderOptions.MaxAttachmentBytes)
-                : exception.LimitName == nameof(EmailReaderOptions.MaxTotalAttachmentBytes)
+                : exception.LimitName == nameof(EmailLoadOptions.MaxTotalAttachmentBytes)
                     ? nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes)
-                    : exception.LimitName == nameof(EmailReaderOptions.MaxMapiPropertyCount)
+                    : exception.LimitName == nameof(EmailLoadOptions.MaxMapiPropertyCount)
                         ? nameof(EmailStoreReaderOptions.MaxPropertiesPerItem)
-                        : exception.LimitName == nameof(EmailReaderOptions.MaxDecodedPropertyBytes)
+                        : exception.LimitName == nameof(EmailLoadOptions.MaxDecodedPropertyBytes)
                             ? nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)
-                            : exception.LimitName == nameof(EmailReaderOptions.MaxAttachmentCount)
+                            : exception.LimitName == nameof(EmailLoadOptions.MaxAttachmentCount)
                                 ? nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem)
                             : exception.LimitName;
-        return new EmailStoreLimitExceededException(name, exception.ActualValue, exception.MaximumValue);
+        return EmailStoreLimit.Exceeded(name, exception.Actual, exception.Limit);
     }
 }

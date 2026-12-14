@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -8,13 +8,13 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
     internal static class BiffSupBookReader {
         internal static bool TryRead(
             BiffRecord record,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             out LegacyXlsExternalReference? reference) {
             reference = null;
             try {
                 if (record.Payload.Length < 4) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-supbook-short",
                         "A SupBook record was too short to parse.",
                         recordOffset: record.Offset,
@@ -27,8 +27,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 reference = ReadReference(record.Payload, sheetCount, characterCount);
                 return true;
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-supbook-invalid",
                     $"A SupBook record could not be parsed. {ex.Message}",
                     recordOffset: record.Offset,

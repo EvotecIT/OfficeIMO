@@ -75,11 +75,11 @@ internal static partial class JupyterScriptImporter {
         try {
             metadata = JsonDocument.Parse(header, JsonOptions(context));
         } catch (JsonException error) {
-            throw new FormatException("The Polyglot notebook's #!meta block must contain a valid JSON object within the notebook limits.", error);
+            throw new InvalidDataException("The Polyglot notebook's #!meta block must contain a valid JSON object within the notebook limits.", error);
         }
         using (metadata) {
             JsonElement root = metadata.RootElement;
-            if (root.ValueKind != JsonValueKind.Object) throw new FormatException("The Polyglot notebook's #!meta block must be a JSON object.");
+            if (root.ValueKind != JsonValueKind.Object) throw new InvalidDataException("The Polyglot notebook's #!meta block must be a JSON object.");
             foreach (JsonProperty property in root.EnumerateObject()) {
                 context.CancellationToken.ThrowIfCancellationRequested();
                 context.Document.SetMetadata(property.Name, property.Value);

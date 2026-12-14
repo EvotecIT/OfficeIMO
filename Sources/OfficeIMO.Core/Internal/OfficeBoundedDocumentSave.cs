@@ -17,8 +17,8 @@ internal static class OfficeBoundedDocumentSave {
     internal static void ToStream(Stream destination, Action<Stream> save, OfficeOutputOptions options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(destination);
         using OfficeBoundedMemoryStream buffer = Serialize(save, options);
-        cancellationToken.ThrowIfCancellationRequested();
-        OfficeStreamWriter.Write(destination, buffer.WriteTo);
+        buffer.Position = 0;
+        OfficeStreamWriter.WriteAll(destination, buffer, cancellationToken);
     }
 
     internal static async Task ToPathAsync(string path, Action<Stream> save, OfficeOutputOptions options, CancellationToken cancellationToken) {
@@ -32,11 +32,8 @@ internal static class OfficeBoundedDocumentSave {
     internal static async Task ToStreamAsync(Stream destination, Action<Stream> save, OfficeOutputOptions options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(destination);
         using OfficeBoundedMemoryStream buffer = Serialize(save, options);
-        cancellationToken.ThrowIfCancellationRequested();
-        await OfficeStreamWriter.WriteAsync(destination, (output, cancellation) => {
-            buffer.Position = 0;
-            return buffer.CopyToAsync(output, 81920, cancellation);
-        }, cancellationToken).ConfigureAwait(false);
+        buffer.Position = 0;
+        await OfficeStreamWriter.WriteAllAsync(destination, buffer, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -78,7 +75,7 @@ internal static class OfficeBoundedDocumentSave {
 
     internal static void EnsureWithinLimit(long length, OfficeOutputOptions options) {
         if (length > options.MaxOutputBytes) {
-            throw new IOException("The output is " + length.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Output, nameof(OfficeOutputOptions.MaxOutputBytes), options.MaxOutputBytes, length, "The output is " + length.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 + " bytes, more than MaxOutputBytes (" + options.MaxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
         }
     }

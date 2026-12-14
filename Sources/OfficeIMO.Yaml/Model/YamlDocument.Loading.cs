@@ -5,7 +5,7 @@ public sealed partial class YamlDocument {
 
     /// <summary>
     /// Loads a YAML file. The encoding (UTF-8, UTF-16 or UTF-32, either byte order) is detected from a byte-order mark or
-    /// the first bytes as the YAML specification requires, and recorded so <see cref="Save(string, YamlSaveOptions?)"/> reproduces it.
+    /// the first bytes as the YAML specification requires, and recorded so <see cref="Save(string, YamlSaveOptions?, System.Threading.CancellationToken)"/> reproduces it.
     /// </summary>
     /// <param name="path">The file to read.</param>
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
@@ -91,7 +91,7 @@ public sealed partial class YamlDocument {
 
     /// <summary>
     /// Parses YAML text. The text is retained as is, so <see cref="ToString()"/> returns it unchanged and
-    /// <see cref="Save(Stream, YamlSaveOptions?)"/> writes it as UTF-8 without adding a byte-order mark.
+    /// <see cref="Save(Stream, YamlSaveOptions?, System.Threading.CancellationToken)"/> writes it as UTF-8 without adding a byte-order mark.
     /// </summary>
     /// <param name="yaml">The YAML text.</param>
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
@@ -128,6 +128,8 @@ public sealed partial class YamlDocument {
             YamlReader.ReadDocument(document, options, table, partSchemas, cancellationToken);
             built = true;
         } catch (YamlException exception) when (exception.AttachSource(text)) {
+            throw;
+        } catch (OfficeLimitExceededException exception) when (YamlLimit.AttachSource(exception, text)) {
             throw;
         } finally {
             if (!built) table.Release();
@@ -169,7 +171,7 @@ public sealed partial class YamlDocument {
     }
 
     private static byte[] Grow(byte[] buffer, int count) {
-        if (count >= int.MaxValue - 64) throw new YamlLimitExceededException("MaxInputLength", int.MaxValue - 64, new OfficeTextPosition(count, 0, 0));
+        if (count >= int.MaxValue - 64) throw YamlLimit.Exceeded("MaxInputLength", int.MaxValue - 64, new OfficeTextPosition(count, 0, 0));
         byte[] larger = ArrayPool<byte>.Shared.Rent((int)Math.Min((long)buffer.Length * 2, int.MaxValue - 64));
         Buffer.BlockCopy(buffer, 0, larger, 0, count);
         ArrayPool<byte>.Shared.Return(buffer);
@@ -178,7 +180,7 @@ public sealed partial class YamlDocument {
 
     private static void CheckInputSize(int count, YamlLoadOptions options) {
         if (options.MaxInputBytes is long max && count > max) {
-            throw new YamlLimitExceededException(nameof(YamlLoadOptions.MaxInputBytes), max, new OfficeTextPosition(max, 0, 0));
+            throw YamlLimit.Exceeded(nameof(YamlLoadOptions.MaxInputBytes), max, new OfficeTextPosition(max, 0, 0));
         }
     }
 }

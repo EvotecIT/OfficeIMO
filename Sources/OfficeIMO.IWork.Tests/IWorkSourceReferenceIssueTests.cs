@@ -106,11 +106,12 @@ public sealed partial class IWorkBoundaryTests {
         var options = new IWorkLoadOptions { MaxSourceReferenceIssues = 1 };
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind, options);
         options.MaxSourceReferenceIssues = 100;
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => {
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
             if (kind == IWorkDocumentKind.Pages) source.ReadPages();
             else if (kind == IWorkDocumentKind.Numbers) source.ReadNumbers();
             else source.ReadKeynote();
         });
+        Assert.Equal("MaxSourceReferenceIssues", error.LimitName);
         Assert.Contains("reference issues", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -139,7 +140,8 @@ public sealed partial class IWorkBoundaryTests {
             ArchiveRecord(3, 2, Message(ReferenceField(2, 997), ReferenceField(2, 996)))))));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxSourceReferenceIssues = 3 });
-        Assert.Throws<InvalidDataException>(() => source.ReadNumbers());
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+        Assert.Equal("MaxSourceReferenceIssues", error.LimitName);
     }
 
     [Fact]

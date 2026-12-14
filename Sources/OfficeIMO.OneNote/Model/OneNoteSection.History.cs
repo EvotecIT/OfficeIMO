@@ -31,7 +31,7 @@ public sealed partial class OneNoteSection {
         }
         OneNoteRevisionManifest manifest = History.GetRevisions(page).FirstOrDefault(item => item.Id.Equals(revision.Id))
             ?? throw new ArgumentException("The revision does not belong to this page.", nameof(revision));
-        return History.Load(page, manifest) ?? throw new OneNoteFormatException(
+        return History.Load(page, manifest) ?? throw OneNoteInput.Invalid(
             "ONENOTE_PAGE_REVISION_UNAVAILABLE",
             "The selected revision does not contain a readable page.");
     }

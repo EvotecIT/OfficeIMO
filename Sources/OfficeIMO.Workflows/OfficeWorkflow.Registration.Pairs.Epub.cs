@@ -38,18 +38,18 @@ public static partial class OfficeWorkflow {
             EpubManuscriptOptions options = settings.EpubManuscript ?? new EpubManuscriptOptions();
             string sourceName = conversion.SourceName!;
             EpubManuscriptResult imported = await ImportManuscriptAsync(input, conversion, options, settings, token).ConfigureAwait(false);
-            if (!imported.Succeeded || conversion.FailOnLoss) imported.Report.ThrowIfLoss();
+            if (!imported.Succeeded || conversion.LossPolicy == OfficeLossPolicy.Fail) imported.Report.ThrowIfLoss();
 
             EpubWriteReport write;
             try {
                 var save = new EpubSaveOptions {
-                    MaxOutputBytes = conversion.MaximumOutputBytes,
+                    MaxOutputBytes = conversion.MaxOutputBytes,
                     MaxExpandedBytes = options.RetentionLimits.MaxExpandedBytes,
                     MaxEntries = options.RetentionLimits.MaxEntries
                 };
                 write = imported.Publication.WriteStaged(output, save, token);
-            } catch (Exception error) when (error is (InvalidDataException or NotSupportedException or System.Xml.XmlException)
-                && !OfficeProvenanceLimitException.IsOutput(error) && !OfficeOutputLimit.Is(error)) {
+            } catch (Exception error) when (error is (InvalidDataException or OfficeLimitExceededException or NotSupportedException or System.Xml.XmlException)
+                && !OfficeIMO.Core.Internal.OfficeOutputLimit.Is(error)) {
                 var diagnostic = new OfficeDiagnostic("EPUB_IMPORT_PACKAGE_INVALID", OfficeDiagnosticSeverity.Error, error.Message,
                     sourceName, "OfficeIMO.Epub", OfficeConversionLossKind.Failure);
                 var report = new OfficeConversionReport(sourceName, conversion.TargetName!,
@@ -63,8 +63,8 @@ public static partial class OfficeWorkflow {
         private static OfficeConversionReport ConvertAzw3(Stream source, Stream destination, OfficeConversionOptions options,
             CancellationToken token, long? stagedInputLimit = null) {
             try {
-                OfficeConversionReport report = MobiWriter.WriteAzw3(source, destination, stagedInputLimit ?? options.MaximumInputBytes,
-                    options.MaximumOutputBytes, options.FailOnLoss, token);
+                OfficeConversionReport report = MobiWriter.WriteAzw3(source, destination, stagedInputLimit ?? options.MaxInputBytes,
+                    options.MaxOutputBytes, options.LossPolicy, token);
                 return new OfficeConversionReport(options.SourceName!, options.TargetName!, itemsWritten: report.ItemsWritten,
                     diagnostics: report.Diagnostics);
             } catch (OfficeConversionException error) {
@@ -78,7 +78,7 @@ public static partial class OfficeWorkflow {
             EpubManuscriptOptions options = settings.EpubManuscript ?? new EpubManuscriptOptions();
             EpubManuscriptResult imported = await ImportManuscriptAsync(input, conversion, options, settings, token,
                 includeWordShellStyles: false).ConfigureAwait(false);
-            if (!imported.Succeeded || conversion.FailOnLoss) imported.Report.ThrowIfLoss();
+            if (!imported.Succeeded || conversion.LossPolicy == OfficeLossPolicy.Fail) imported.Report.ThrowIfLoss();
             using var package = new OfficeBoundedMemoryStream(MobiReader.MaximumInputBytes);
             var save = new EpubSaveOptions {
                 MaxOutputBytes = MobiReader.MaximumInputBytes,
@@ -90,7 +90,7 @@ public static partial class OfficeWorkflow {
             var stage = new OfficeConversionReport(conversion.SourceName!, "EPUB",
                 diagnostics: imported.Report.Diagnostics.Concat(written.Diagnostics));
             return await RetainSourceAsync(stage, () => Task.FromResult(
-                ConvertAzw3(package, output, conversion, token, MobiReader.MaximumInputBytes)), conversion.FailOnLoss).ConfigureAwait(false);
+                ConvertAzw3(package, output, conversion, token, MobiReader.MaximumInputBytes)), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
         }
 
         private static Task<EpubManuscriptResult> ImportManuscriptAsync(Stream input, OfficeConversionOptions conversion,
@@ -108,7 +108,7 @@ public static partial class OfficeWorkflow {
             }
             return BookManuscriptImporter.ImportStreamAsync(input, Path.GetExtension(sourceName), options,
                 htmlOptions, Path.GetFileNameWithoutExtension(sourceName), forWrite: true, token,
-                maximumXmlCharactersInPart: conversion.MaximumXmlCharactersInPart,
+                maximumXmlCharactersInPart: conversion.MaxXmlCharactersInPart,
                 routeSettings: settings, sourcePassword: conversion.SourcePassword, includeWordShellStyles: includeWordShellStyles);
         }
     }

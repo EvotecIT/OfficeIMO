@@ -34,13 +34,13 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlRenderRequest request = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, encoder, HtmlPdfExportOptions.ForImageExport(options)).WithPageSet(HtmlRenderPageSet.All());
-        OfficeImageExportBatchLimitException legacy = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException legacy = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToImages(options.WithFormat(format)));
-        OfficeImageExportBatchLimitException explicitRequest = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException explicitRequest = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToImages(request));
-        OfficeImageExportBatchLimitException retainedResult = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException retainedResult = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderEngine.Execute(document, request).ToImages());
-        OfficeImageExportBatchLimitException asynchronous = await Assert.ThrowsAsync<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException asynchronous = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             document.ToImagesAsync(options.WithFormat(format)));
 
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), legacy.LimitName);
@@ -68,21 +68,21 @@ public sealed partial class HtmlRenderingTests {
         options.MaxRasterPixels = 15_000L;
         HtmlRenderRequest request = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.ScreenFullPage, HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(options));
-        OfficeImageExportLimitException legacy = Assert.Throws<OfficeImageExportLimitException>(() =>
+        OfficeLimitExceededException legacy = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
-        OfficeImageExportLimitException explicitRequest = Assert.Throws<OfficeImageExportLimitException>(() =>
+        OfficeLimitExceededException explicitRequest = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToImages(request));
-        OfficeImageExportLimitException retainedResult = Assert.Throws<OfficeImageExportLimitException>(() =>
+        OfficeLimitExceededException retainedResult = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderEngine.Execute(document, request).ToImages());
-        OfficeImageExportLimitException asynchronous = await Assert.ThrowsAsync<OfficeImageExportLimitException>(() =>
+        OfficeLimitExceededException asynchronous = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             document.ToImageAsync(options.WithFormat(OfficeImageExportFormat.Png)));
 
-        foreach (OfficeImageExportLimitException failure in new[] { legacy, explicitRequest, retainedResult, asynchronous }) {
+        foreach (OfficeLimitExceededException failure in new[] { legacy, explicitRequest, retainedResult, asynchronous }) {
             // The final page has only 10,000 pixels. All public routes must also
             // reject the larger intermediate effect work in the PDF page owner.
-            Assert.True(failure.RequestedPixels > 15_000L);
-            Assert.Equal(legacy.RequestedPixels, failure.RequestedPixels);
-            Assert.Equal(15_000L, failure.MaximumPixels);
+            Assert.True(failure.Actual > 15_000L);
+            Assert.Equal(legacy.Actual, failure.Actual);
+            Assert.Equal(15_000L, failure.Limit);
         }
     }
 

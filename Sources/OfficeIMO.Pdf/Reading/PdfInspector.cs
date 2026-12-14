@@ -301,11 +301,7 @@ internal static class PdfInspector {
                         "PDF page-related streams use the context-dependent Crypt filter and cannot be transferred safely.");
                     canRead = false;
                 }
-            } catch (PdfPasswordRequiredException ex) {
-                readDocumentException ??= ex;
-                AddReadBlocker(PdfReadBlockerKind.Encryption, ex.Message);
-                canRead = false;
-            } catch (PdfInvalidPasswordException ex) {
+            } catch (OfficePasswordException ex) {
                 readDocumentException ??= ex;
                 AddReadBlocker(PdfReadBlockerKind.Encryption, ex.Message);
                 canRead = false;
@@ -564,12 +560,13 @@ internal static class PdfInspector {
             return Probe(pdf, security, objects, trailerRaw, repairReport, cancellationToken);
         } catch (Exception ex) when (
             ex is not PdfEncryptionException &&
+            ex is not OfficePasswordException &&
             ex is not OperationCanceledException &&
             ex is not OutOfMemoryException &&
             ex is not StackOverflowException) {
             cancellationToken.ThrowIfCancellationRequested();
             return ProbeFromRawBytes(pdf, security, cancellationToken);
-        } catch (PdfEncryptionException) when (options?.Password is null || captureEncryptionFailure) {
+        } catch (Exception ex) when (ex is PdfEncryptionException or OfficePasswordException && (options?.Password is null || captureEncryptionFailure)) {
             cancellationToken.ThrowIfCancellationRequested();
             // Preflight retains the authentication failure as a blocker; an explicit probe still throws for a wrong password.
             return ProbeFromRawBytes(pdf, security, cancellationToken);

@@ -15,7 +15,7 @@
     "height": 180
   },
   "excel-quick-start": {
-    "code": "b8ee6a205a2c38aafa508cb2dc485fe6c742c5f70110d4a7c2d517234dd2b12d",
+    "code": "5fbebe7fa096538ccbed3e0bad48005fa5d951d8b98ff66ec8f083f429387f73",
     "width": 864,
     "height": 600
   },
@@ -49,6 +49,11 @@
     "width": 432,
     "height": 305
   },
+  "pdf-print-sheet": {
+    "code": "6ed8b548eca60555e9883e425067ff0ba5c4b49853cbcc3314f32eb9184c386c",
+    "width": 975,
+    "height": 223
+  },
   "pdf-quick-start": {
     "code": "db00d0285916fc71b1037e172a653c0d8efcc5fc1f4318804d9cc2cfdb85b32c",
     "width": 1040,
@@ -70,7 +75,7 @@
     "height": 720
   },
   "powerpoint-create": {
-    "code": "1715c25512e1aac456a0fcbab2fe301df371a4cf2dcdd9d72b70a91f41be07d5",
+    "code": "2db39b6879e7f0d5977c1a657e3683d93d65119026ea8bee80c35a99d9531f0f",
     "width": 1280,
     "height": 720
   },
@@ -78,6 +83,11 @@
     "code": "ac68af30f35b42bec5644c0724daa1f6ce82c703106a40039bdb49e83ff033d3",
     "width": 1280,
     "height": 720
+  },
+  "project-create": {
+    "code": "a21469b9857b43365300e038357cd21c452b9ccaf04e488e951cbd03228c28cf",
+    "width": 1644,
+    "height": 474
   },
   "rtf-create": {
     "code": "d82fc9b7da47ad82e70066c8d190e9c2f303ed9fbce051365ef3f1dc0fec9126",

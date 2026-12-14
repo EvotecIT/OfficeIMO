@@ -117,7 +117,7 @@ internal static partial class RtfPdfConverter {
         PdfCore.PdfTextRun CreateInheritedStrut() {
             RtfRun inherited = GetParagraphCharacterDefaults(document, source, string.Empty);
             return new PdfCore.PdfTextRun(string.Empty, bold: inherited.Bold, italic: inherited.Italic,
-                fontSize: inherited.FontSize.HasValue ? OfficeLength.Points(inherited.FontSize.Value) : null, standardFont: state.ResolveFont(inherited.FontId, inherited.Bold, inherited.Italic),
+                fontSize: inherited.FontSize, standardFont: state.ResolveFont(inherited.FontId, inherited.Bold, inherited.Italic),
                 fontFamily: state.ResolveFontFamily(inherited.FontId));
         }
         if ((strut.FontSize?.ToPoints()) is double sourceSize && sourceSize > 0D &&
@@ -259,7 +259,7 @@ internal static partial class RtfPdfConverter {
             color: foreground,
             italic: run.Italic,
             strike: run.Strikethrough || run.DoubleStrikethrough,
-            fontSize: ((double?)(run.FontSize) is double physicalLength3 ? global::OfficeIMO.OfficeLength.Points(physicalLength3) : (global::OfficeIMO.OfficeLength?)null),
+            fontSize: run.FontSize,
             standardFont: font,
             fontFamily: state.ResolveFontFamily(run.FontId),
             linkUri: linkUri,
@@ -268,7 +268,7 @@ internal static partial class RtfPdfConverter {
             linkDestinationName: linkDestinationName,
             backgroundColor: background);
         if (run.KerningHalfPoints is > 0) {
-            double fontSize = run.FontSize ?? state.FontOptions.DefaultFontSize.ToPoints();
+            double fontSize = (run.FontSize ?? state.FontOptions.DefaultFontSize).ToPoints();
             pdfRun = pdfRun.WithFeatureSettings(state.FontOptions.DefaultTextFeatureSettings.With("kern",
                 fontSize >= run.KerningHalfPoints.Value / 2D ? 1 : 0));
         }
@@ -363,7 +363,7 @@ internal static partial class RtfPdfConverter {
         RtfRun text = document.Styles.Count > 0 || firstRun.UseDefaultCharacterFormatting
             ? document.GetRunFormatting(paragraph, firstRun) : firstRun;
         runs.Add(new PdfCore.PdfTextRun(marker.Text + marker.Separator,
-            fontSize: text.FontSize.HasValue ? OfficeLength.Points(text.FontSize.Value) : null,
+            fontSize: text.FontSize,
             standardFont: state.ResolveFont(text.FontId, bold: false, italic: false), fontFamily: state.ResolveFontFamily(text.FontId)));
     }
 }

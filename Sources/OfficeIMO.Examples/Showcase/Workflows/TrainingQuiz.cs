@@ -30,7 +30,7 @@ internal static class TrainingQuiz {
 
         PowerPointDesignBrief brief = PowerPointDesignBrief
             .FromBrand(OfficeTheme.Modern.Palette.Accent1.ToRgbHex(), "document", "training workshop")
-            .WithIdentity(eyebrow: "Incident training");
+            .Identity(eyebrow: "Incident training");
         PowerPointCompositionOptions options = PowerPointCompositionOptions.FromDesign(brief.CreateDesign());
         options.ApplyTheme = false;
 

@@ -12,16 +12,25 @@ namespace OfficeIMO.Visio {
             ArgumentOutOfRangeException.ThrowIfLessThan(maxCharacters, 1);
             cancellationToken.ThrowIfCancellationRequested();
             using Stream stream = part.OpenRead();
-            using Stream boundedStream = new BoundedReadStream(stream, MaxPackageXmlPartBytes, description);
+            using Stream boundedStream = new BoundedReadStream(stream, MaxPackageXmlPartBytes, nameof(MaxPackageXmlPartBytes), description);
+            long characterLimit = Math.Min(maxCharacters, MaxPackageXmlCharacters);
             using XmlReader reader = XmlReader.Create(boundedStream, new XmlReaderSettings {
                 DtdProcessing = DtdProcessing.Prohibit,
                 XmlResolver = null,
-                MaxCharactersInDocument = Math.Min(maxCharacters, MaxPackageXmlCharacters),
+                MaxCharactersInDocument = characterLimit,
                 MaxCharactersFromEntities = 0
             });
             using var cancellable = new OfficeXmlLimitingReader(reader, description,
                 int.MaxValue, int.MaxValue, int.MaxValue, cancellationToken);
-            return XDocument.Load(cancellable, preserveWhitespace ? LoadOptions.PreserveWhitespace : LoadOptions.None);
+            try {
+                return XDocument.Load(cancellable, preserveWhitespace ? LoadOptions.PreserveWhitespace : LoadOptions.None);
+            } catch (XmlException exception) when (OfficeInvalidFile.IsXmlCharacterLimit(exception)) {
+                throw XmlCharacterLimit(nameof(VisioLoadLimits.MaxPackageXmlCharacters), characterLimit, exception);
+            }
         }
+
+        // The XML reader names its own setting; the caller sets the Visio option, so the limit carries that name.
+        internal static OfficeLimitExceededException XmlCharacterLimit(string limitName, long limit, XmlException exception) =>
+            new(OfficeLimitOwners.Visio, limitName, limit, message: exception.Message, innerException: exception);
     }
 }

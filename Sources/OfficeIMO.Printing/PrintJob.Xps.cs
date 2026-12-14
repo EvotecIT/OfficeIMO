@@ -33,7 +33,7 @@ public sealed partial class PrintJob {
             if (used > MaximumContentBytes) return null;
         }
         if (vectors == 0) return null;
-        byte[] bytes = package.ToBytes(token);
+        byte[] bytes = package.ToBytes(cancellationToken: token);
         return bytes.LongLength <= MaximumContentBytes ? bytes : null;
     }
 }

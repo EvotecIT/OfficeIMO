@@ -71,13 +71,13 @@ public sealed class HtmlPackageContentSafetyReviewWave38ContractTests {
         OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input, inspection).Findings, item =>
             item.TextPreview.Contains("x", StringComparison.Ordinal));
 
-        EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             MhtmlDocument.RemoveSelectedContent(
                 input,
                 new OfficeContentCleanupSelection(new[] { finding.Id }),
                 new OfficeContentCleanupOptions { Inspection = inspection }));
 
-        Assert.Equal(nameof(EmailWriterOptions.MaxOutputBytes), exception.LimitName);
-        Assert.Equal(input.LongLength, exception.MaximumValue);
+        Assert.Equal(nameof(EmailSaveOptions.MaxOutputBytes), exception.LimitName);
+        Assert.Equal(input.LongLength, exception.Limit);
     }
 }

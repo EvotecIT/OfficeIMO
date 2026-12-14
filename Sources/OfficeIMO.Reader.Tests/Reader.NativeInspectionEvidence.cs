@@ -140,7 +140,7 @@ public sealed class ReaderNativeInspectionEvidenceTests {
         Assert.Equal(2, result.NestedDocuments.Count);
         Assert.All(result.NestedDocuments, child => Assert.Contains(child.Document.Metadata, item => item.Category == OfficeDocumentInspectionCategories.Comment));
         ReaderOptions bounded = Options(); bounded.Inspection!.MaxRecords = 7;
-        ReaderResourceLimitException error = Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(zip.ToArray(), "documents.zip", bounded));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(zip.ToArray(), "documents.zip", bounded));
         Assert.Equal("Inspection.MaxRecords", error.LimitName);
     }
 
@@ -148,7 +148,7 @@ public sealed class ReaderNativeInspectionEvidenceTests {
     public void InspectionCharacterLimitsAndCancellationAreTerminal() {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
         ReaderOptions options = Options(); options.Inspection!.MaxCharacters = 40;
-        Assert.Equal("Inspection.MaxCharacters", Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(WordReviewBytes(), "review.docx", options)).LimitName);
+        Assert.Equal("Inspection.MaxCharacters", Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(WordReviewBytes(), "review.docx", options)).LimitName);
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => reader.ReadDocument(WordReviewBytes(), "review.docx", Options(), cancellation.Token));
     }
@@ -184,7 +184,7 @@ public sealed class ReaderNativeInspectionEvidenceTests {
             .AddProcessor(new DelegateOfficeDocumentProcessor("native-child", (document, _) => {
                 child.ReadDocument(WordReviewBytes(), "child.docx", childOptions); return document;
             })).Build();
-        ReaderResourceLimitException error = Assert.Throws<ReaderResourceLimitException>(() => parent.ReadDocument(
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => parent.ReadDocument(
             Encoding.UTF8.GetBytes("parent"), "parent.txt", new ReaderOptions { ResourceLimits = new ReaderResourceLimits { MaxChunks = 100 } }));
         Assert.Equal("Inspection.MaxRecords", error.LimitName);
     }

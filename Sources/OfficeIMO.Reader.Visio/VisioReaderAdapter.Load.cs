@@ -1,3 +1,4 @@
+using OfficeIMO.Visio.Legacy;
 using OfficeIMO.Visio;
 using OfficeIMO.Reader.FormatInternals;
 using OfficeIMO.Reader.Internal.IO;
@@ -34,7 +35,7 @@ internal static partial class VisioReaderAdapter {
             } finally { stream.Position = original; }
         }
         if (binary) {
-            var binaryOptions = new VisioLegacyBinaryImportOptions();
+            var binaryOptions = new VsdImportOptions();
             if (options?.Limits.MaxInputBytes is long budget) binaryOptions.Limits.MaxInputBytes = (int)Math.Min(binaryOptions.Limits.MaxInputBytes, budget);
             VisioPackageType family = extension == ".vss" ? VisioPackageType.Stencil : extension == ".vst" ? VisioPackageType.Template : VisioPackageType.Drawing;
             var result = VisioDocument.LoadLegacyBinary(stream, family, binaryOptions, cancellationToken);

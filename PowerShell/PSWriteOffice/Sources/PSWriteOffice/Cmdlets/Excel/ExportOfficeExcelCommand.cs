@@ -285,6 +285,7 @@ public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
             ? ExcelDocumentService.LoadDocument(resolvedPath, readOnly: false, autoSave: false)
             : ExcelDocumentService.CreateDocument(resolvedPath, autoSave: false);
 
+        string written;
         try
         {
             if (DateSystem.HasValue) document.DateSystem = DateSystem.Value;
@@ -302,8 +303,7 @@ public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
             if (dataSet != null)
             {
                 ExportDataSet(document, dataSet, style, columnFormatPlan);
-                ExcelDocumentService.SaveDocument(document, Open.IsPresent, resolvedPath, saveOptions: saveOptions);
-                WritePassThru(resolvedPath);
+                WritePassThru(SaveWorkbook(document, resolvedPath, saveOptions));
                 return;
             }
 
@@ -327,8 +327,7 @@ public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
                     WriteVerbose($"Exported data reader to {readerSheet.Name}!{readerRange}.");
                 }
 
-                ExcelDocumentService.SaveDocument(document, Open.IsPresent, resolvedPath, saveOptions: saveOptions);
-                WritePassThru(resolvedPath);
+                WritePassThru(SaveWorkbook(document, resolvedPath, saveOptions));
                 return;
             }
 
@@ -351,8 +350,7 @@ public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
                     WriteVerbose($"Exported data to {sheet.Name}!{objectRange}.");
                 }
 
-                ExcelDocumentService.SaveDocument(document, Open.IsPresent, resolvedPath, saveOptions: saveOptions);
-                WritePassThru(resolvedPath);
+                WritePassThru(SaveWorkbook(document, resolvedPath, saveOptions));
                 return;
             }
 
@@ -399,7 +397,7 @@ public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
                 WriteVerbose($"Exported data to {sheet.Name}!{range}.");
             }
 
-            ExcelDocumentService.SaveDocument(document, Open.IsPresent, resolvedPath, saveOptions: saveOptions);
+            written = SaveWorkbook(document, resolvedPath, saveOptions);
         }
         catch
         {
@@ -409,7 +407,7 @@ public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
 
         if (PassThru.IsPresent)
         {
-            WritePassThru(resolvedPath);
+            WritePassThru(written);
         }
     }
 

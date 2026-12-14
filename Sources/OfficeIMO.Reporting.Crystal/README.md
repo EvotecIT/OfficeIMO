@@ -25,7 +25,7 @@ dotnet add package OfficeIMO.Reporting.Pdf
 
 ## The format key
 
-Crystal Reports encrypts most of what a `.rpt` file contains, its definition and its saved rows, with a 16-byte key. The key belongs to the file format: it is the same for every report, and it isn't a password you chose. OfficeIMO doesn't include it, doesn't derive it and can't tell you what it is. You supply it as `FormatKey`, and OfficeIMO uses it only to decrypt the file in memory.
+Crystal Reports encrypts most of what a `.rpt` file contains, its definition and its saved rows, with a 16-byte key. Most Crystal files are encrypted, so without the key OfficeIMO can't open them. The key belongs to the file format: it is the same for every report, and it isn't a password you chose. OfficeIMO doesn't include it, doesn't derive it and can't tell you what it is. You supply it as `FormatKey`, and OfficeIMO uses it only to decrypt the file in memory.
 
 Without the key, loading an encrypted report stops with `CRYSTAL_FORMAT_KEY_REQUIRED`, and an inventory lists the file as `CRYSTAL_INVENTORY_PROTECTED_DEFINITION`. Reports that aren't encrypted load without it. Keep the key where you keep other secrets: out of source control, scripts and command history.
 
@@ -47,6 +47,11 @@ report.SaveAsPdf("Orders.pdf");
 Leave out `UseSavedData` and pass the rows. `CreateDataTable` returns an empty table with the columns the report expects:
 
 ```csharp
+using OfficeIMO.Reporting;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Pdf;
+
+byte[] key = File.ReadAllBytes("crystal-format.key");
 var live = CrystalReport.Load("Orders.rpt", new CrystalReportLoadOptions { FormatKey = key });
 using var orders = live.CreateDataTable(live.DatasetNames[0]);
 // Fill the table from your own source.
@@ -86,6 +91,9 @@ An on-demand child stays inactive. For the supported version 14 integer detail l
 `ReadSavedRecords` returns **all** rows stored in the main report, including rows its selection or suppression would hide. It runs no formulas and leaves out subreports.
 
 ```csharp
+using OfficeIMO.Reporting.Crystal;
+
+byte[] key = File.ReadAllBytes("crystal-format.key");
 var options = new CrystalReportLoadOptions { FormatKey = key };
 foreach (var parameter in CrystalReport.ReadParameters("Orders.rpt", options)) {
     Console.WriteLine($"{parameter.Name} ({parameter.ValueType.Name}), {parameter.Choices.Count} choices");

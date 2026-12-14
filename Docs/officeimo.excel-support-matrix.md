@@ -17,7 +17,7 @@ Columns:
 
 | Capability | Create | Read | Edit | Preserve | API and limits |
 | --- | --- | --- | --- | --- | --- |
-| Numbers, text, booleans | Yes | Yes | Yes | Yes | `ExcelCell.SetValue`, `ExcelSheet.CellValue`, `SetValues`, `GetValue`/`TryGetValue`. Integers beyond 15 digits use an exact text path. |
+| Numbers, text, booleans | Yes | Yes | Yes | Yes | `ExcelCell.Value(...)`, `SetValues`, `GetValue`/`TryGetValue`. Integers beyond 15 digits use an exact text path. |
 | Dates and times | Yes | Yes | Yes | Yes | `DateTime`, `DateOnly`, `TimeOnly`, `TimeSpan` and `DateTimeOffset` with automatic number formats; 1900 and 1904 date systems. Offsets before the epoch are written as text. |
 | Error values | Yes | Yes | Yes | Yes | `SetError` with `ExcelErrorCode`. `#SPILL!` and `#CALC!` rich-value errors are read from cell metadata. |
 | Rich text runs | Yes | Yes | Yes | Yes | `SetRichText`, `GetRichText`, `ExcelRichTextRun`. |

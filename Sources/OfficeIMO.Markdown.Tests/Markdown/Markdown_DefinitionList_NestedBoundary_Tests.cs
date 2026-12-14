@@ -870,8 +870,8 @@ Term
 
     private static MarkdownHtmlExportOptions CreateMarkdigDefinitionListHtmlOptions() => new() {
         Style = MarkdownHtmlStyle.Plain,
-        CssDelivery = MarkdownCssDelivery.None,
-        BodyClass = null,
+        DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+        ArticleClass = null,
         AutoHeadingIdentifiers = false
     };
 

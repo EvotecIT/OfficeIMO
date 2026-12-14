@@ -1,11 +1,11 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using Xunit;
@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
                     OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000)), mouseOver: false,
                     screenTip: "Go to destination");
 
-                LegacyPptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite,
                     string.Join(Environment.NewLine, report.Findings));
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -234,7 +234,7 @@ namespace OfficeIMO.Tests {
                 var link = first.PartRef.Root.ContentDescendants(OfficeXmlNamespaces.DrawingML, "hlinkClick").Single();
                 link.SetAttribute(OfficeXmlNamespaces.Relationships, "id", first.PartRef.GetOrAddSlideRelationship(imported.Slides[2].PartRef));
                 first.PartRef.MarkEdited();
-                LegacyPptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite,
                     string.Join(Environment.NewLine, report.Findings));
                 retargetedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -285,11 +285,11 @@ namespace OfficeIMO.Tests {
                     screenTip: "Forward");
                 AddInternalSlideHyperlink(appended, existing, appendedShape,
                     mouseOver: true, screenTip: "Back");
-                LegacyPptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
                 Assert.False(report.CanWrite);
                 Assert.Contains(report.Findings, finding =>
                     finding.Code == "ppt-write-import-loss");
-                Assert.Throws<NotSupportedException>(() =>
+                Assert.Throws<OfficeConversionException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                         LossPolicy = OfficeLossPolicy.Report
@@ -331,12 +331,12 @@ namespace OfficeIMO.Tests {
             using (var input = new MemoryStream(sourceBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
                 imported.MoveSlide(2, 1);
-                LegacyPptWritePreflightReport report = imported
+                PptWritePreflightReport report = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.False(report.CanWrite);
                 Assert.Contains(report.Findings, finding =>
                     finding.Code == "ppt-write-import-loss");
-                Assert.Throws<NotSupportedException>(() =>
+                Assert.Throws<OfficeConversionException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                         LossPolicy = OfficeLossPolicy.Report

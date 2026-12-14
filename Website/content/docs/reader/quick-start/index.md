@@ -38,7 +38,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddPdfHandler()
     .Build();
 
-string markdown = reader.ConvertToMarkdown("Policy.docx");
+string markdown = reader.ToMarkdown("Policy.docx");
 File.WriteAllText("Policy.md", markdown);
 ```
 
@@ -98,7 +98,7 @@ using OfficeIMO.Reader.Word;
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
 
 using FileStream upload = File.OpenRead("upload.bin");
-string markdown = reader.ConvertToMarkdown(upload, "Contract.docx");
+string markdown = reader.ToMarkdown(upload, "Contract.docx");
 ```
 
 ## Next steps

@@ -110,7 +110,7 @@ public sealed partial class ProvenanceDocumentContracts {
             File.WriteAllBytes(input, windows1252.GetBytes(html));
             var options = new OfficeProvenanceRemovalOptions { MaxOutputBytes = 4096 };
 
-            Assert.Throws<InvalidDataException>(() => HtmlProvenance.RemoveFile(input, output, options));
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => HtmlProvenance.RemoveFile(input, output, options)).LimitName);
             Assert.False(File.Exists(output));
         } finally {
             if (File.Exists(input)) File.Delete(input);

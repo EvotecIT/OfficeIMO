@@ -1,3 +1,4 @@
+#pragma warning disable RS0026 // The required path or stream arguments keep the conversion overloads unambiguous.
 using OfficeIMO.Internal;
 using System.Collections.Concurrent;
 using System.Diagnostics;
@@ -57,25 +58,25 @@ public static partial class OfficeConverter {
         return false;
     }
 
-    /// <summary>Converts a file using default conversion options.</summary>
-    public static OfficeConversionReport Convert(string source, string destination) => Convert(source, destination, null);
-
     /// <summary>Converts a file and atomically publishes its completed output.</summary>
-    public static OfficeConversionReport Convert(string source, string destination, OfficeConversionOptions? options) =>
+    public static OfficeConversionReport Convert(string source, string destination, OfficeConversionOptions? options = null) =>
         ConvertAsync(source, destination, options).GetAwaiter().GetResult();
-
-    /// <summary>Converts a file using default conversion options.</summary>
-    public static Task<OfficeConversionReport> ConvertAsync(string source, string destination) =>
-        ConvertAsync(source, destination, null, default);
-
-    /// <summary>Converts a file using the supplied conversion options.</summary>
-    public static Task<OfficeConversionReport> ConvertAsync(string source, string destination, OfficeConversionOptions? options) =>
-        ConvertAsync(source, destination, options, default);
 
     /// <summary>Converts a file, verifies its captured source and atomically publishes completed output.</summary>
     public static Task<OfficeConversionReport> ConvertAsync(string source, string destination,
-        OfficeConversionOptions? options, CancellationToken cancellationToken) =>
+        OfficeConversionOptions? options = null, CancellationToken cancellationToken = default) =>
         ConvertFileAsync(source, destination, options, null, cancellationToken);
+
+    private static void SetTarget(OfficeConversionOptions settings, string outputPath) {
+        settings.TargetName = Path.GetFileName(outputPath);
+        settings.TargetPath = outputPath;
+    }
+
+    // The converter publishes the main output and its sidecars together, so its own conflict policy applies to both.
+    internal static T WithTargetConflict<T>(T options, OfficeConversionOptions settings) where T : OfficeOutputOptions {
+        options.FileConflict = settings.FileConflict;
+        return options;
+    }
 
     internal static async Task<OfficeConversionReport> ConvertFileAsync(string source, string destination,
         OfficeConversionOptions? options, OfficeConversionExecutionInput? sourceOverride, CancellationToken cancellationToken) {
@@ -91,7 +92,7 @@ public static partial class OfficeConverter {
         settings.ResourceDirectory = Path.GetDirectoryName(inputPath);
         settings.ResourceSourcePath = inputPath;
         settings.SourceName = ConversionSourceName(inputPath, settings);
-        settings.TargetName = Path.GetFileName(outputPath);
+        SetTarget(settings, outputPath);
         if (sourceOverride == null && Directory.Exists(inputPath)) sourceOverride = CaptureDirectoryInput(inputPath, settings);
         if (sourceOverride?.SourcePublicationGuard is { } sourceGuard)
             settings.PublicationGuard = OfficePublicationGuards.Combine(settings.PublicationGuard, sourceGuard);
@@ -99,34 +100,35 @@ public static partial class OfficeConverter {
             ? OfficeConversionInputReader.OpenLocalRead(inputPath)
             : await sourceOverride.OpenRead(cancellationToken).ConfigureAwait(false);
         bool diskBacked = UsesDiskStaging(settings);
-        using Stream captured = await CaptureAsync(input, settings.MaximumInputBytes, diskBacked, cancellationToken).ConfigureAwait(false);
+        using Stream captured = await CaptureAsync(input, settings.MaxInputBytes, diskBacked, cancellationToken).ConfigureAwait(false);
         byte[] sourceHash = captured is OfficeBoundedMemoryStream buffered
             ? OfficeRuntimeCompatibility.HashSha256(buffered.GetBuffer(), 0, checked((int)buffered.Length))
-            : await ComputeSourceHashAsync(captured, settings.MaximumInputBytes, cancellationToken).ConfigureAwait(false);
+            : await ComputeSourceHashAsync(captured, settings.MaxInputBytes, cancellationToken).ConfigureAwait(false);
         captured.Position = 0;
         settings.PublicationGuard = OfficePublicationGuards.Combine(settings.PublicationGuard,
-            new CapturedSourceGuard(inputPath, sourceHash, settings.MaximumInputBytes, sourceOverride));
+            new CapturedSourceGuard(inputPath, sourceHash, settings.MaxInputBytes, sourceOverride));
         if (sourceOverride?.ExpectedSha256 is { } expected && !string.Equals(expected, OfficeRuntimeCompatibility.ToHexString(sourceHash), StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("The captured source changed before conversion.");
         using var output = CreateConversionOutput(settings, diskBacked);
         OfficeConversionReport report = await ConvertCapturedAsync(captured, output, settings, cancellationToken).ConfigureAwait(false);
-        if (settings.FailOnLoss) report.ThrowIfLoss();
+        if (settings.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
         cancellationToken.ThrowIfCancellationRequested();
         try {
             byte[] currentHash;
             if (sourceOverride == null) {
                 using Stream reopened = OfficeConversionInputReader.OpenLocalRead(inputPath);
-                currentHash = await ComputeSourceHashAsync(reopened, settings.MaximumInputBytes, cancellationToken).ConfigureAwait(false);
+                currentHash = await ComputeSourceHashAsync(reopened, settings.MaxInputBytes, cancellationToken).ConfigureAwait(false);
             } else {
                 using Stream reopened = await sourceOverride.OpenRead(cancellationToken).ConfigureAwait(false);
-                currentHash = await ComputeSourceHashAsync(reopened, settings.MaximumInputBytes, cancellationToken).ConfigureAwait(false);
+                currentHash = await ComputeSourceHashAsync(reopened, settings.MaxInputBytes, cancellationToken).ConfigureAwait(false);
             }
             if (!OfficeRuntimeCompatibility.FixedTimeEquals(sourceHash, currentHash))
                 throw new IOException("The source changed during conversion; no output was published.");
             await CheckStagingAsync(settings.PublicationGuard, Path.GetDirectoryName(outputPath)!, cancellationToken).ConfigureAwait(false);
-            await CheckAssetsAsync(assets, settings, inputPath, outputPath, cancellationToken).ConfigureAwait(false);
-            await assets.CompleteAsync((asset, token) => PublishAssetAsync(asset, settings, token)).ConfigureAwait(false);
+            await CheckAssetsAsync(assets, settings, output.Length, inputPath, outputPath, cancellationToken).ConfigureAwait(false);
+            await assets.PublishAsync((asset, token) => PublishAssetAsync(asset, settings, token)).ConfigureAwait(false);
             outputPath = await PublishConvertedOutputAsync(output, outputPath, settings, cancellationToken).ConfigureAwait(false);
+            assets.Accept();
         } catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException and not StackOverflowException) {
             throw OfficeConversionFailures.Output(report, error);
         }
@@ -155,28 +157,25 @@ public static partial class OfficeConverter {
         OfficeConversionOptions settings = (options ?? new()).Snapshot();
         SetStreamConversionSourceName(settings, sourceFormat);
         settings.TargetName ??= "output" + (target == OfficeDocumentFormat.Epub &&
-            settings.EpubReaderProfile == Epub.EpubReaderProfile.Kobo ? Epub.EpubSaveOptions.KoboExtension : DefaultExtension(target));
+            settings.EpubProfile == Epub.EpubReaderProfile.Kobo ? Epub.EpubSaveOptions.KoboExtension : DefaultExtension(target));
         if (FormatForExtension(Path.GetExtension(settings.SourceName)) != sourceFormat || FormatForExtension(Path.GetExtension(settings.TargetName)) != target)
             throw new ArgumentException("Stream filenames must agree with the supplied source and target formats.");
         bool diskBacked = UsesDiskStaging(settings);
         long? position = source.CanSeek ? source.Position : null;
         try {
             if (source.CanSeek) source.Position = 0;
-            using Stream input = await CaptureAsync(source, settings.MaximumInputBytes, diskBacked, cancellationToken).ConfigureAwait(false);
+            using Stream input = await CaptureAsync(source, settings.MaxInputBytes, diskBacked, cancellationToken).ConfigureAwait(false);
             using var output = CreateConversionOutput(settings, diskBacked);
             OfficeConversionReport report = await ConvertCapturedAsync(input, output, settings, cancellationToken).ConfigureAwait(false);
-            if (settings.FailOnLoss) report.ThrowIfLoss();
+            if (settings.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             cancellationToken.ThrowIfCancellationRequested();
             await OfficeConversionFailures.RunAsync(report, async () => {
-                await CheckAssetsAsync(assets, settings, settings.ResourceSourcePath, outputPath, cancellationToken,
+                await CheckAssetsAsync(assets, settings, output.Length, settings.ResourceSourcePath, outputPath, cancellationToken,
                     source as FileStream, destination as FileStream).ConfigureAwait(false);
-                await assets.CompleteAsync((asset, token) => PublishAssetAsync(asset, settings, token)).ConfigureAwait(false);
+                await assets.PublishAsync((asset, token) => PublishAssetAsync(asset, settings, token)).ConfigureAwait(false);
                 output.Position = 0;
-                cancellationToken.ThrowIfCancellationRequested();
-                // A caller-owned stream cannot roll back an interrupted copy. Files still publish atomically below this layer.
-                var copyToken = diskBacked && outputPath == null && destination is not OfficeBoundedTemporaryStream
-                    ? CancellationToken.None : cancellationToken;
-                await output.CopyToAsync(destination, 81920, copyToken).ConfigureAwait(false);
+                await OfficeStreamWriter.WriteAllAsync(destination, output, cancellationToken).ConfigureAwait(false);
+                assets.Accept();
             }).ConfigureAwait(false);
             return new OfficeConversionReport(report.Source, report.Target, itemsWritten: report.ItemsWritten, elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
         } finally { if (position.HasValue) source.Position = position.Value; }
@@ -193,14 +192,15 @@ public static partial class OfficeConverter {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
         ArgumentException.ThrowIfNullOrWhiteSpace(destination);
         string inputPath = Path.GetFullPath(source);
-        settings.SourceName = ConversionSourceName(inputPath, settings); settings.TargetName = Path.GetFileName(destination);
+        settings.SourceName = ConversionSourceName(inputPath, settings);
+        SetTarget(settings, Path.GetFullPath(destination));
         settings.ResourceDirectory = Path.GetDirectoryName(inputPath);
         settings.ResourceSourcePath = inputPath;
-        settings.FailOnLoss = false;
+        settings.LossPolicy = OfficeLossPolicy.Report;
         using var input = OfficeConversionInputReader.OpenLocalRead(inputPath);
         using var assets = new OfficeConversionAssets(cancellationToken);
         bool diskBacked = UsesDiskStaging(settings);
-        using Stream captured = await CaptureAsync(input, settings.MaximumInputBytes, diskBacked, cancellationToken).ConfigureAwait(false);
+        using Stream captured = await CaptureAsync(input, settings.MaxInputBytes, diskBacked, cancellationToken).ConfigureAwait(false);
         using var output = CreateConversionOutput(settings, diskBacked);
         OfficeConversionReport report;
         if (IsNativePair(settings)) {

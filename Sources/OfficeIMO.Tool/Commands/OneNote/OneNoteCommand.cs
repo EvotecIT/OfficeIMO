@@ -8,7 +8,7 @@ internal static class OneNoteCommand {
 OfficeIMO.Tool - OneNote sections and notebooks
 
 Usage:
-  officeimo onenote extract-files <input> --output <folder> [--include <kind>[,<kind>...]]
+  officeimo onenote extract-files <input> --output-directory <folder> [--include <kind>[,<kind>...]]
              [--max-file-bytes <bytes>] [--format json|text]
 
 Inputs are OneNote sections (.one), notebooks (.onetoc2, read with the sections in its folder) and
@@ -100,7 +100,7 @@ internal sealed class OneNoteArguments {
                         string value => throw new ArgumentException("Unknown format '" + value + "'.")
                     };
                     break;
-                case "--output":
+                case "--output-directory":
                     parsed.Output = Read(args, ref index, token);
                     break;
                 case "--include":
@@ -120,7 +120,7 @@ internal sealed class OneNoteArguments {
             }
         }
         if (parsed.Input == null) throw new ArgumentException("An input file is required.");
-        if (string.IsNullOrWhiteSpace(parsed.Output)) throw new ArgumentException("--output <folder> is required.");
+        if (string.IsNullOrWhiteSpace(parsed.Output)) throw new ArgumentException("--output-directory <folder> is required.");
         parsed.Options = OneNoteFileExtraction.CreateOptions(include, maxFileBytes);
         return parsed;
     }

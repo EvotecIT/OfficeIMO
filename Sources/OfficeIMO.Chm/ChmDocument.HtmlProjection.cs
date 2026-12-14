@@ -32,7 +32,7 @@ public sealed partial class ChmDocument {
             string prefix = anchors[topic.Path];
             foreach (HtmlElement element in normalized.QuerySelectorAll("*")) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (++nodes > configured.MaxHtmlNodes) throw ChmBinary.Error("CONVERSION_LIMIT", "The combined book exceeds MaxHtmlNodes.");
+                if (++nodes > configured.MaxHtmlNodes) throw ChmBinary.Limit("CONVERSION_LIMIT", nameof(ChmConversionOptions.MaxHtmlNodes), configured.MaxHtmlNodes, "The combined book exceeds MaxHtmlNodes.");
                 if (element.LocalName == "style" || (element.LocalName == "link" &&
                     element.GetAttribute("rel")?.IndexOf("stylesheet", StringComparison.OrdinalIgnoreCase) >= 0)) styles = true;
                 foreach (string attribute in new[] { "id", "name" }) {
@@ -75,7 +75,7 @@ public sealed partial class ChmDocument {
             PreserveTopicLanguage(output, section, normalized, topic == topics[0]);
             HtmlElement container = PreserveTopicContainer(output, section, normalized.DocumentElement, topic.Path, diagnostics, ref nodes, configured);
             container = PreserveTopicContainer(output, container, normalized.Body, topic.Path, diagnostics, ref nodes, configured);
-            if (nodes > configured.MaxHtmlNodes - 2) throw ChmBinary.Error("CONVERSION_LIMIT", "The combined book exceeds MaxHtmlNodes.");
+            if (nodes > configured.MaxHtmlNodes - 2) throw ChmBinary.Limit("CONVERSION_LIMIT", nameof(ChmConversionOptions.MaxHtmlNodes), configured.MaxHtmlNodes, "The combined book exceeds MaxHtmlNodes.");
             nodes += 2;
             HtmlElement heading = output.CreateElement("h1"); heading.TextContent = topic.Title; container.AppendChild(heading);
             foreach (HtmlNode node in normalized.Body?.ChildNodes ?? Array.Empty<HtmlNode>()) {

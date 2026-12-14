@@ -21,11 +21,11 @@ public sealed class ReaderCompoundAdmissionLimitTests {
         input.Position = 1;
         var reader = new OfficeDocumentReaderBuilder().Build();
         var options = new ReaderDetectionOptions { Mode = ReaderDetectionMode.PreferContent, MaxContainerEntries = 3 };
-        ReaderResourceLimitException error = asynchronous
-            ? await Assert.ThrowsAsync<ReaderResourceLimitException>(() => reader.DetectAsync(input, "source.bin", options))
-            : Assert.Throws<ReaderResourceLimitException>(() => reader.Detect(input, "source.bin", options));
+        OfficeLimitExceededException error = asynchronous
+            ? await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.DetectAsync(input, "source.bin", options))
+            : Assert.Throws<OfficeLimitExceededException>(() => reader.Detect(input, "source.bin", options));
         Assert.Equal("Detection.MaxDirectoryEntries", error.LimitName);
-        Assert.Equal(3, error.Maximum);
+        Assert.Equal(3, error.Limit);
         Assert.NotNull(error.InnerException);
         Assert.Equal(typeof(OfficeDocumentReader).Assembly, error.InnerException!.GetType().Assembly);
         Assert.Equal(1, input.Position);

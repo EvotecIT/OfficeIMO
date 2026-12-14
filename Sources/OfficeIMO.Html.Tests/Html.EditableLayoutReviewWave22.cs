@@ -51,13 +51,13 @@ public sealed class HtmlEditableLayoutReviewWave22Tests {
             "<div style='position:absolute;width:180px;height:50px'>" + children + "</div>",
             new HtmlConversionDocumentOptions { Trust = HtmlInputTrust.Trusted });
         HtmlWordExportOptions options = HtmlWordExportOptions.CreateTrustedDocumentProfile();
-        options.MaxHtmlNodes = 12;
+        options.Limits.MaxHtmlNodes = 12;
 
-        HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => source.ConvertToWordWithEvidence(options));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.NodeLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlConversionLimits.MaxHtmlNodes), exception.LimitSource);
+        Assert.Equal(nameof(HtmlConversionLimits.MaxHtmlNodes), exception.LimitName);
         Assert.Equal(12, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -69,13 +69,13 @@ public sealed class HtmlEditableLayoutReviewWave22Tests {
             + "<span><span><span><span>Deep</span></span></span></span></div>",
             new HtmlConversionDocumentOptions { Trust = HtmlInputTrust.Trusted });
         HtmlWordExportOptions options = HtmlWordExportOptions.CreateTrustedDocumentProfile();
-        options.MaxHtmlDepth = 5;
+        options.Limits.MaxHtmlDepth = 5;
 
-        HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => source.ConvertToWordWithEvidence(options));
 
         Assert.Equal(HtmlConversionDiagnosticCodes.HtmlDepthLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlConversionLimits.MaxHtmlDepth), exception.LimitSource);
+        Assert.Equal(nameof(HtmlConversionLimits.MaxHtmlDepth), exception.LimitName);
         Assert.Equal(5, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -89,11 +89,11 @@ public sealed class HtmlEditableLayoutReviewWave22Tests {
         HtmlWordExportOptions options = HtmlWordExportOptions.CreateTrustedDocumentProfile();
         options.Limits.MaxCssDeclarations = 1;
 
-        HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => source.ConvertToWordWithEvidence(options));
 
         Assert.Equal(HtmlConversionDiagnosticCodes.CssDeclarationLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlConversionLimits.MaxCssDeclarations), exception.LimitSource);
+        Assert.Equal(nameof(HtmlConversionLimits.MaxCssDeclarations), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }

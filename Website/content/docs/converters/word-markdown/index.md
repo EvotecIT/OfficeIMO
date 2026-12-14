@@ -80,8 +80,8 @@ using OfficeIMO.Word.Markdown;
 
 using var document = WordDocument.Load("report.docx");
 using var markdown = document.ToMarkdown(new WordMarkdownExportOptions {
-    EnableUnderline = true,
-    EnableHighlight = true
+    IncludeUnderline = true,
+    IncludeHighlight = true
 });
 Console.WriteLine(markdown.ToMarkdown());
 ```
@@ -89,7 +89,7 @@ Console.WriteLine(markdown.ToMarkdown());
 ### PowerShell
 
 ```powershell
-$options = New-OfficeWordMarkdownOptions -EnableUnderline -EnableHighlight
+$options = New-OfficeWordMarkdownOptions -IncludeUnderline -IncludeHighlight
 Convert-OfficeDocument -Path .\report.docx -To Markdown -OutputPath .\report.md -Options $options
 ```
 
@@ -144,13 +144,12 @@ using OfficeIMO.Word.Markdown;
 
 using WordDocument template = WordDocument.Load("template.docx");
 var options = new MarkdownWordExportOptions {
-    Template = template,
     BookmarkName = "Body",
     PreferDocumentStyles = true,
     DefaultParagraphStyleId = "Body Text"
 };
 using MarkdownDocument markdown = MarkdownDocument.Parse("# Report\n\nBody\n\n> Quoted", options.CreateReaderOptions());
-markdown.ToWord(options);
+template.AddMarkdown(markdown, options);
 template.Save();
 ```
 

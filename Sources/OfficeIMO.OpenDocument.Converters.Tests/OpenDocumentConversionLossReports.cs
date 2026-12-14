@@ -76,9 +76,9 @@ public sealed class OpenDocumentConversionLossReportTests {
             Name = "SalesPivot",
             RowFields = new[] { "Region" }
         });
-        data.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(
+        data.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "East" },
-                new[] { new ExcelChartSeries("Sales", new[] { 10d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 8, Column = 1, Width = OfficeLength.Pixels(500), Height = OfficeLength.Pixels(300), Title = "Sales" });
+                new[] { new OfficeSeries("Sales", new[] { 10d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 8, Column = 1, Width = OfficeLength.Pixels(500), Height = OfficeLength.Pixels(300), Title = "Sales" });
         source.AddWorkbookSlicerCache(new ExcelSlicerCacheOptions {
             Name = "RegionSlicer",
             SourceName = "Region"

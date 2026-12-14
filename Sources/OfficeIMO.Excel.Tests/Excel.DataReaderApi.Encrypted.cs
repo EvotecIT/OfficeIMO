@@ -17,9 +17,9 @@ public partial class Excel {
         // These plaintext bytes come from an independent decryptor. This proves
         // decryption compatibility without our encryptor generating the input.
         Assert.Equal(plain, OfficeEncryption.DecryptPackage(encrypted, "hunter2"));
-        var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() => OfficeEncryption.DecryptPackage(
+        var limit = Assert.Throws<OfficeLimitExceededException>(() => OfficeEncryption.DecryptPackage(
             encrypted, "hunter2", CancellationToken.None, plain.Length - 1));
-        Assert.Equal("encryption", limit.Owner); Assert.Equal("MaximumDecryptedPackageBytes", limit.LimitName); Assert.Equal(plain.Length - 1, limit.Maximum);
+        Assert.Equal("encryption", limit.Owner); Assert.Equal("MaximumDecryptedPackageBytes", limit.LimitName); Assert.Equal(plain.Length - 1, limit.Limit);
         using ExcelWorkbookDataReader expected = ExcelDocument.OpenReader(plain,
             new ExcelReaderOptions { HasHeaderRow = false });
         using ExcelWorkbookDataReader actual = ExcelDocument.OpenEncryptedDataReader(encrypted, "hunter2",
@@ -72,10 +72,10 @@ public partial class Excel {
     public async Task EncryptedReader_RejectsWrongPasswordsAndPreservesCallerPosition() {
         byte[] encrypted = EncryptedReaderFixture("xlsx");
         using var source = new MemoryStream(encrypted, writable: false);
-        Assert.Throws<CryptographicException>(() => ExcelDocument.OpenEncryptedDataReader(source, "wrong"));
+        Assert.Throws<OfficePasswordException>(() => ExcelDocument.OpenEncryptedDataReader(source, "wrong"));
         Assert.Equal(0, source.Position);
         Assert.True(source.CanRead);
-        await Assert.ThrowsAsync<CryptographicException>(() => ExcelDocument.OpenEncryptedDataReaderAsync(source, "wrong"));
+        await Assert.ThrowsAsync<OfficePasswordException>(() => ExcelDocument.OpenEncryptedDataReaderAsync(source, "wrong"));
         Assert.Equal(0, source.Position);
         Assert.True(source.CanRead);
     }
@@ -101,17 +101,17 @@ public partial class Excel {
     public async Task EncryptedReader_BoundsInputAndRestoresStreamsOnLimitFailure() {
         byte[] encrypted = EncryptedReaderFixture("xlsx");
         var options = new ExcelReaderOptions { MaxInputBytes = encrypted.Length - 1 };
-        var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() => ExcelDocument.OpenEncryptedDataReader(encrypted, "hunter2", options));
+        var limit = Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.OpenEncryptedDataReader(encrypted, "hunter2", options));
         Assert.Equal("excel", limit.Owner);
         Assert.Equal(nameof(ExcelReaderOptions.MaxInputBytes), limit.LimitName);
-        Assert.Equal(encrypted.Length - 1, limit.Maximum);
+        Assert.Equal(encrypted.Length - 1, limit.Limit);
         using var source = new MemoryStream(encrypted, writable: false);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ExcelDocument.OpenEncryptedDataReader(source, "hunter2", options));
+        Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.OpenEncryptedDataReader(source, "hunter2", options));
         Assert.Equal(0, source.Position);
-        await Assert.ThrowsAsync<OfficeInspectionResourceLimitException>(() => ExcelDocument.OpenEncryptedDataReaderAsync(source, "hunter2", options));
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => ExcelDocument.OpenEncryptedDataReaderAsync(source, "hunter2", options));
         Assert.Equal(0, source.Position);
         using var forward = new NonSeekableReadStream(encrypted);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ExcelDocument.OpenEncryptedDataReader(forward, "hunter2", options));
+        Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.OpenEncryptedDataReader(forward, "hunter2", options));
         Assert.True(forward.CanRead);
     }
 

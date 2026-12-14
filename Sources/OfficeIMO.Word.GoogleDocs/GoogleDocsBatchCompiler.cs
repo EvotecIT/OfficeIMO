@@ -245,12 +245,16 @@ namespace OfficeIMO.Word.GoogleDocs {
 
             bool rasterize = HasRasterizedFallback(options.UnsupportedFeatures, batch.Plan);
             if (!rasterize || options.InlineImageMode != GoogleDocsInlineImageMode.TemporaryPublicDriveLease) return;
-            WordImageExportOptions imageOptions = options.RasterFallbackImageOptions.Clone();
-            imageOptions.Format = OfficeImageExportFormat.Png;
-            imageOptions.PageSelector = null;
+            Func<WordDocument, CancellationToken, IReadOnlyList<OfficeImageExportResult>> renderer = options.PageRenderer
+                ?? throw new InvalidOperationException("Rasterized Word content needs GoogleDocsSaveOptions.PageRenderer, for example document.ToImages from the OfficeIMO.Word.Pdf package.");
+            IReadOnlyList<OfficeImageExportResult> pages = renderer(document, cancellationToken)
+                ?? throw new InvalidOperationException("GoogleDocsSaveOptions.PageRenderer returned no pages.");
             var renderedPages = new List<(GoogleDocsParagraph Paragraph, GoogleDocsInlineImage Image)>();
-            foreach (OfficeImageExportResult rendered in document.ToImages(imageOptions, cancellationToken)) {
+            foreach (OfficeImageExportResult rendered in pages) {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (rendered == null || rendered.Format != OfficeImageExportFormat.Png)
+                    throw new InvalidOperationException("GoogleDocsSaveOptions.PageRenderer must return PNG pages; it returned " +
+                        (rendered == null ? "a null page." : rendered.Format + "."));
                 int pageNumber = renderedPages.Count + 1;
                 var imageParagraph = new GoogleDocsParagraph();
                 var inlineImage = new GoogleDocsInlineImage {

@@ -1,4 +1,5 @@
 using System.Threading;
+using OfficeIMO.Word.Legacy;
 
 namespace OfficeIMO.Word.LegacyDoc.Model {
     /// <summary>Admits old in-stream note PLCs while retaining global source character positions.</summary>
@@ -6,10 +7,10 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
         /// <summary>Maps the old common DOP note settings through the shared section model.</summary>
         internal static IReadOnlyList<LegacyDocSection> ApplySettings(
             LegacyWord69Bytes dop, IReadOnlyList<LegacyDocSection> sections, bool hasFootnotes, bool hasEndnotes,
-            Action<LegacyDocUnsupportedFeatureKind, string, string> report) {
+            Action<DocUnsupportedFeatureKind, string, string> report) {
             if (!hasFootnotes && !hasEndnotes) return sections;
             if (dop.Length < 0x38) {
-                report(LegacyDocUnsupportedFeatureKind.Section, "doc-word69-note-settings",
+                report(DocUnsupportedFeatureKind.Section, "doc-word69-note-settings",
                     "The Word 6/95 note stories have no complete common DOP note settings; their numbering and placement are unqualified.");
                 return sections;
             }
@@ -35,7 +36,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             LegacyDocNumberFormat? endnoteFormat = LegacyDocNumberFormatMapper.FromNfc((byte)((formats >> 6) & 15));
             if (hasFootnotes && (footnotePosition == null || footnoteRestart == null || footnoteStart == 0 || footnoteFormat == null)
                 || hasEndnotes && (endnotePosition == null || endnoteRestart == null || endnoteStart == 0 || endnoteFormat == null)) {
-                report(LegacyDocUnsupportedFeatureKind.Section, "doc-word69-note-settings",
+                report(DocUnsupportedFeatureKind.Section, "doc-word69-note-settings",
                     "The Word 6/95 DOP contains note numbering or placement outside the qualified editable note settings.");
             }
             return sections.Select(section => {
@@ -65,7 +66,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             IReadOnlyList<LegacyDocCharacterFormatRange> characterRanges,
             IReadOnlyList<LegacyDocParagraphFormatRange> paragraphRanges,
             LegacyDocFieldMetadataReader fieldMetadata,
-            Action<LegacyDocUnsupportedFeatureKind, string, string> report,
+            Action<DocUnsupportedFeatureKind, string, string> report,
             out IReadOnlyList<LegacyDocFootnote> footnotes,
             out IReadOnlyList<LegacyDocEndnote> endnotes,
             CancellationToken cancellationToken = default) {
@@ -90,7 +91,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (characters[index].Character == LegacyDocFootnoteReader.FootnoteReferenceCharacter
                     && !anchors.Contains(index)) {
-                    report(LegacyDocUnsupportedFeatureKind.Formatting, "doc-word69-note-anchor-unresolved",
+                    report(DocUnsupportedFeatureKind.Formatting, "doc-word69-note-anchor-unresolved",
                         "A Word 6/95 body note marker has no matching qualified note reference.");
                     break;
                 }
@@ -102,7 +103,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 if (storyLength == 0) return notes;
                 cancellationToken.ThrowIfCancellationRequested();
                 string name = endnote ? "endnote" : "footnote";
-                var kind = endnote ? LegacyDocUnsupportedFeatureKind.Endnote : LegacyDocUnsupportedFeatureKind.Footnote;
+                var kind = endnote ? DocUnsupportedFeatureKind.Endnote : DocUnsupportedFeatureKind.Footnote;
                 string code = endnote ? "doc-word69-endnotes" : "doc-word69-footnotes";
                 // The old minimum FIB precedes the optional endnote/field directories.
                 int requiredHeader = endnote ? 0x1EA : LegacyWord69Reader.FibSize;

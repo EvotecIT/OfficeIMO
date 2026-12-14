@@ -70,7 +70,7 @@ internal static class DjVuPdfConversionEngine {
                         ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.Approximation, page.Number);
             } else {
                 long remaining = settings.MaxTotalImageBytes - imageBytes;
-                if (remaining <= 0) throw new DjVuResourceLimitException(nameof(DjVuPdfExportOptions.MaxTotalImageBytes));
+                if (remaining <= 0) throw DjVuLimit.Exceeded(nameof(DjVuPdfExportOptions.MaxTotalImageBytes), settings.MaxTotalImageBytes);
                 var rendered = page.Render(settings.RenderOptions, token);
                 payload = OfficeRasterImageEncoder.Encode(rendered.Image, OfficeImageExportFormat.Png, null,
                     Math.Min(settings.MaxImageBytesPerPage, remaining), token);
@@ -78,7 +78,7 @@ internal static class DjVuPdfConversionEngine {
                 diagnostics.AddRange(rendered.Diagnostics);
             }
             if (payload.LongLength > settings.MaxTotalImageBytes - imageBytes)
-                throw new DjVuResourceLimitException(nameof(DjVuPdfExportOptions.MaxTotalImageBytes));
+                throw DjVuLimit.Exceeded(nameof(DjVuPdfExportOptions.MaxTotalImageBytes), settings.MaxTotalImageBytes, (long)imageBytes + payload.LongLength);
             imageBytes += payload.LongLength;
             if (settings.RenderOptions.Dpi.HasValue && settings.RenderOptions.Dpi.Value < page.Dpi)
                 Add(diagnostics, "djvu.pdf.image-downsampled", "The page image uses a lower resolution than the source.", OfficeConversionLossKind.Approximation, page.Number);

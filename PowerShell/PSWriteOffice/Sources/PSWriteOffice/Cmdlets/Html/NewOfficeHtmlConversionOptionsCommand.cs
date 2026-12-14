@@ -8,7 +8,7 @@ namespace PSWriteOffice.Cmdlets.Html;
 ///   <summary>Resolve relative resources from a trusted report directory.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$document = New-OfficeHtmlConversionOptions -BaseUri (Resolve-Path .\Assets) -NoBodyContentsOnly
-/// Export-OfficeHtmlImage -Path .\Report.html -OutputPath .\Report.svg -DocumentOptions $document</code>
+/// Export-OfficeDocumentImage -Path .\Report.html -OutputPath .\Report.svg -Options $document</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeHtmlConversionOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(HtmlConversionDocumentOptions))]

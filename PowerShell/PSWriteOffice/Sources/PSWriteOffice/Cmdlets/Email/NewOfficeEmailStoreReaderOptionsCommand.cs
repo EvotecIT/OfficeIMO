@@ -11,7 +11,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///   <summary>Read an EMLX message without retaining attachment payloads.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeEmailStoreReaderOptions -NoAttachmentContent -MaxAttachmentsPerItem 100
-/// Get-OfficeEmail -Path .\Message.emlx -StoreOptions $options -AsResult</code>
+/// Open-OfficeEmail -Path .\Message.emlx -StoreOptions $options -AsResult</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmailStoreReaderOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(EmailStoreReaderOptions))]
@@ -44,8 +44,8 @@ public sealed class NewOfficeEmailStoreReaderOptionsCommand : PSCmdlet {
     [Parameter]
     [OfficePasswordTransformation]
     public SecureString? Password { get; set; }
-    /// <summary>Encoding name used for the legacy PST password checksum.</summary>
-    [Parameter] public string PasswordEncoding { get; set; } = "us-ascii";
+    /// <summary>Encoding used for the legacy PST password checksum: a name, a code page number or an Encoding object. Defaults to ASCII.</summary>
+    [Parameter] [OfficeEncodingTransformation] public Encoding? PasswordEncoding { get; set; }
     /// <summary>Materialize folder-associated information items.</summary>
     [Parameter] public SwitchParameter IncludeAssociatedItems { get; set; }
     /// <summary>Recover item nodes absent from folder contents tables.</summary>
@@ -71,13 +71,7 @@ public sealed class NewOfficeEmailStoreReaderOptionsCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        Encoding encoding;
-        try {
-            encoding = Encoding.GetEncoding(PasswordEncoding);
-        } catch (System.Exception) {
-            throw new PSArgumentException($"Unknown PST password encoding '{PasswordEncoding}'.", nameof(PasswordEncoding));
-        }
-
+        Encoding encoding = PasswordEncoding ?? Encoding.ASCII;
         WriteObject(new EmailStoreReaderOptions(
             MaxInputBytes,
             MaxNodeCount,

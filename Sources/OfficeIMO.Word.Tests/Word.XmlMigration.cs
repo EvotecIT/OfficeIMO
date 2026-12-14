@@ -23,7 +23,7 @@ public sealed class WordMl2003MigrationTests {
             </w:body></w:wordDocument>
             """;
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(xml));
-        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport report);
+        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }, out OfficeConversionReport report);
         Assert.False(report.HasLoss);
         using var bytes = new MemoryStream(document.ToBytes());
         using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
@@ -59,7 +59,7 @@ public sealed class WordMl2003MigrationTests {
         using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
         Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(saved));
         Assert.Equal("Retained text", saved.MainDocumentPart.Document.Body.InnerText);
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true, ReportUnsupportedContent = false }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail, ReportUnsupportedContent = false }));
     }
 
     [Theory]
@@ -71,7 +71,8 @@ public sealed class WordMl2003MigrationTests {
         using var output = new MemoryStream();
         var policy = new OfficePackageSecurityOptions { MaxTotalUncompressedBytes = PixelBytes.Length * imageBudget };
         if (!succeeds) {
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordMl2003Projection.WritePackage(source, output, policy, default));
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => WordMl2003Projection.WritePackage(source, output, policy, default));
+            Assert.Equal(nameof(OfficePackageSecurityOptions.MaxTotalUncompressedBytes), error.LimitName);
             Assert.Contains("written image resource limit", error.Message);
             return;
         }
@@ -95,7 +96,8 @@ public sealed class WordMl2003MigrationTests {
         if (parts) policy.MaxPartCount = 4;
         else policy.MaxRelationships = 1;
         using var output = new MemoryStream();
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordMl2003Projection.WritePackage(XDocument.Parse(xml).Root, output, policy, default));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => WordMl2003Projection.WritePackage(XDocument.Parse(xml).Root, output, policy, default));
+        Assert.Equal(parts ? nameof(OfficePackageSecurityOptions.MaxPartCount) : nameof(OfficePackageSecurityOptions.MaxRelationships), error.LimitName);
         Assert.Contains("relationship or part limit", error.Message);
         if (parts) policy.MaxPartCount++;
         else policy.MaxRelationships++;
@@ -114,8 +116,10 @@ public sealed class WordMl2003MigrationTests {
         var policy = new OfficePackageSecurityOptions();
         if (imageLimit) policy.MaxPartUncompressedBytes = PixelBytes.Length - 1;
         else policy.MaxRelationships = 1;
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(input,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => WordDocument.Load(input,
             new WordLoadOptions { PackageSecurity = policy }));
+        Assert.Equal(OfficeLimitOwners.Word, error.Owner);
+        Assert.Equal(imageLimit ? nameof(OfficePackageSecurityOptions.MaxPartUncompressedBytes) : nameof(OfficePackageSecurityOptions.MaxRelationships), error.LimitName);
         Assert.Contains(message, error.Message);
     }
 
@@ -125,7 +129,7 @@ public sealed class WordMl2003MigrationTests {
         XNamespace rel = "http://schemas.openxmlformats.org/package/2006/relationships";
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "WordXmlMigration", "word-rich-native-flat-opc.xml");
         XDocument source = XDocument.Load(path);
-        using WordDocument document = WordDocument.Load(path, new WordLoadOptions { FailOnLoss = true });
+        using WordDocument document = WordDocument.Load(path, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail });
         using var stream = new MemoryStream(document.ExportFlatOpc());
         XDocument exported = XDocument.Load(stream);
         var expected = source.Root.Elements(pkg + "part").ToDictionary(part => part.Attribute(pkg + "name")!.Value);
@@ -168,7 +172,7 @@ public sealed class WordMl2003MigrationTests {
     [Fact]
     public void RichWordMlMigrationPreservesStylesTableGeometryLinksAndStoryResources() {
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(RichDocument()));
-        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport report);
+        using WordDocument document = WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }, out OfficeConversionReport report);
         Assert.False(report.HasLoss);
         using var saved = new MemoryStream(document.ToBytes());
         using WordprocessingDocument output = WordprocessingDocument.Open(saved, false);
@@ -234,7 +238,7 @@ public sealed class WordMl2003MigrationTests {
         Assert.Contains(report.Diagnostics, finding => finding.Location?.EndsWith(location, StringComparison.Ordinal) == true &&
             finding.LossKind == OfficeConversionLossKind.Omission);
         Assert.Throws<OfficeConversionException>(() => WordDocument.Load(input,
-            new WordLoadOptions { FailOnLoss = true, ReportUnsupportedContent = false }));
+            new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail, ReportUnsupportedContent = false }));
     }
 
     [Theory]

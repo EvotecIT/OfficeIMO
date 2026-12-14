@@ -7,7 +7,7 @@ public sealed class ReaderLatexOptions {
     /// <summary>Includes parser and conversion diagnostics.</summary>
     public bool IncludeDiagnostics { get; set; } = true;
     /// <summary>Native parse options.</summary>
-    public LatexParseOptions ParseOptions { get; set; } = new LatexParseOptions();
+    public LatexLoadOptions ParseOptions { get; set; } = new LatexLoadOptions();
     /// <summary>Markdown projection options.</summary>
     public LatexMarkdownExportOptions MarkdownOptions { get; set; } = new LatexMarkdownExportOptions();
 }
@@ -15,7 +15,7 @@ public sealed class ReaderLatexOptions {
 internal static class ReaderLatexOptionsCloner {
     internal static ReaderLatexOptions Clone(ReaderLatexOptions? options) {
         ReaderLatexOptions source = options ?? new ReaderLatexOptions();
-        LatexParseOptions parse = source.ParseOptions ?? new LatexParseOptions();
+        LatexLoadOptions parse = source.ParseOptions ?? new LatexLoadOptions();
         LatexMarkdownExportOptions markdown = source.MarkdownOptions?.Clone() ?? new LatexMarkdownExportOptions();
         // The reader returns conversion losses as chunk warnings, so a loss never stops the read.
         markdown.LossPolicy = OfficeLossPolicy.Report;

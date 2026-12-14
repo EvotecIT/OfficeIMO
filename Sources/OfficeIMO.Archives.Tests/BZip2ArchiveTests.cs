@@ -39,8 +39,7 @@ public sealed class BZip2ArchiveTests {
     [InlineData("selector-invalid-extra.bz2")]
     public void MalformedStreamsReportCompressedOffsets(string file) {
         using var source = File.OpenRead(Fixture(file));
-        ArchiveCorruptionException failure = Assert.Throws<ArchiveCorruptionException>(() => BZip2Archive.Decompress(source, Stream.Null));
-        Assert.Equal("bzip2", failure.Format);
+        OfficeInvalidFileException failure = Assert.Throws<OfficeInvalidFileException>(() => BZip2Archive.Decompress(source, Stream.Null));
         Assert.InRange(failure.Offset ?? -1, 0, source.Length);
     }
 
@@ -64,15 +63,15 @@ public sealed class BZip2ArchiveTests {
     public void BlockCapacityExpansionAndWorkRespectSeparateLimits() {
         using var source = File.OpenRead(Fixture("rle1-max-bzh1.bz2"));
         var limits = new ArchiveDecompressionOptions { MaxWindowBytes = 99999 };
-        Assert.Equal(nameof(limits.MaxWindowBytes), Assert.Throws<OfficeInspectionResourceLimitException>(
+        Assert.Equal(nameof(limits.MaxWindowBytes), Assert.Throws<OfficeLimitExceededException>(
             () => BZip2Archive.Decompress(source, Stream.Null, limits)).LimitName);
         source.Position = 0;
         limits = new ArchiveDecompressionOptions { MaxEntryBytes = 5179999 };
-        Assert.Equal(nameof(limits.MaxEntryBytes), Assert.Throws<OfficeInspectionResourceLimitException>(
+        Assert.Equal(nameof(limits.MaxEntryBytes), Assert.Throws<OfficeLimitExceededException>(
             () => BZip2Archive.Decompress(source, Stream.Null, limits)).LimitName);
         source.Position = 0;
         limits = new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 20 };
-        Assert.Equal(nameof(limits.MaxDecompressionWorkBytes), Assert.Throws<OfficeInspectionResourceLimitException>(
+        Assert.Equal(nameof(limits.MaxDecompressionWorkBytes), Assert.Throws<OfficeLimitExceededException>(
             () => BZip2Archive.Decompress(source, Stream.Null, limits)).LimitName);
     }
 
@@ -131,7 +130,7 @@ public sealed class BZip2ArchiveTests {
     [InlineData("truncated-first.7z")]
     public void LateEnvelopeErrorsNeverPublishAnExtractionDirectory(string file) {
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(Fixture(file), output.Destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(Fixture(file), output.Destination));
         Assert.False(Directory.Exists(output.Destination));
     }
 

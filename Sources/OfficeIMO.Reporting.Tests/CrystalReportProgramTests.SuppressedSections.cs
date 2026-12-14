@@ -1,5 +1,6 @@
 using System.Data;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
@@ -102,7 +103,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] source = grouped ? RankedGroupProgram() : DeclarativeDefinition(extraFormulas:
             Calculated("Title", "'Title only'", CrystalSavedFieldType.String, false, false, [], textBytes: 22));
         byte[] layout = SuppressedSectionLayout(grouped, suppressDetailArea, boxEndSection, groupFooterAreaVisible: groupFooterAreaVisible);
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields([.. source, .. layout], limits, default);
         var program = CrystalReportProgram.Read([.. source, .. SuppressedSectionChart()], fields, grouped ? 0 : 16, limits, default);
         var definition = CrystalLayoutReader.Read(layout, fields, program, null!, 200, limits, default, subreport: true);

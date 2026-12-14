@@ -54,7 +54,7 @@ public static partial class HtmlMarkdownConverterExtensions {
     internal static string ToMarkdownPreparedDocument(HtmlConversionDocument document,
         AngleSharp.Html.Dom.IHtmlDocument prepared, HtmlMarkdownExportOptions options, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        HtmlMarkdownExportOptions operation = options.Clone();
+        HtmlMarkdownExportOptions operation = HtmlMarkdownExportOptions.CreateEffective(options);
         HtmlUrlPolicy fallbackResourcePolicy = HtmlUrlPolicy.Intersect(document.ResourceUrlPolicy,
             operation.ResourceUrlPolicy ?? operation.UrlPolicy);
         ApplyDocumentPolicies(document, operation, documentTransformsApplied: true);
@@ -64,7 +64,7 @@ public static partial class HtmlMarkdownConverterExtensions {
             HtmlActiveMediaFilter.FilterUnsupportedPictureSources(prepared, cancellationToken);
         }
         return new HtmlToMarkdownConverter(cancellationToken, fallbackResourcePolicy).ConvertReadOnlyDocumentToDocument(
-            prepared, operation, document.SourceHtml.Length).ToMarkdown(operation.MarkdownWriteOptions, cancellationToken);
+            prepared, operation, document.SourceHtml.Length).ToMarkdown(operation.Output, cancellationToken);
     }
 
     private static void ApplyDocumentPolicies(HtmlConversionDocument document, HtmlMarkdownExportOptions operation,

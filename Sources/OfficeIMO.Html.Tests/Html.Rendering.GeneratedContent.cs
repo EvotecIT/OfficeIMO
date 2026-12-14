@@ -36,7 +36,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(24D, replacement.Font.Size, 3);
         Assert.Equal("https://example.test/brand", replacement.LinkUri);
 
-        HtmlPdfRenderRequestResult pdf = HtmlConversionDocument.Parse(html).ToPdf(
+        HtmlPdfRenderRequestResult pdf = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf,
                 new HtmlRenderOptions { ViewportWidth = 816D, Margins = HtmlRenderMargins.All(0D) }));
         string printedText = PdfCore.PdfReadDocument.Open(pdf.ToBytes()).ExtractText();
@@ -659,11 +659,11 @@ public sealed partial class HtmlRenderingTests {
             + "Leaf"
             + string.Concat(Enumerable.Repeat("</div>", 8));
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), new HtmlRenderOptions { MaxLayoutDepth = 3 }));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.DepthLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutDepth), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutDepth), exception.LimitName);
         Assert.Equal(3, exception.Limit);
     }
 

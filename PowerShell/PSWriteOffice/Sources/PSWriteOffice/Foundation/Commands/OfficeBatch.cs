@@ -5,7 +5,8 @@ namespace PSWriteOffice.Foundation;
 /// <summary>Runs bounded task work while keeping PowerShell stream writes on the existing pipeline bridge.</summary>
 internal static class OfficeBatch {
     internal static async Task RunAsync<T>(IEnumerable<T> inputs, Func<T, CancellationToken, Task<object?>> worker,
-        int throttleLimit, CancellationToken cancellationToken, IAsyncCmdletPipeline pipeline, string activity, string diagnosticCode) {
+        int throttleLimit, CancellationToken cancellationToken, IAsyncCmdletPipeline pipeline, string activity, string diagnosticCode,
+        Func<T, object?>? errorTarget = null) {
         ArgumentOutOfRangeException.ThrowIfLessThan(throttleLimit, 1);
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentNullException.ThrowIfNull(worker);
@@ -31,7 +32,7 @@ internal static class OfficeBatch {
                 pending.Remove(done);
                 Outcome<T> result = await done.ConfigureAwait(false);
                 stop.Token.ThrowIfCancellationRequested();
-                if (result.Error != null) pipeline.WriteError(OfficeError.Create(result.Error, diagnosticCode, result.Input));
+                if (result.Error != null) pipeline.WriteError(OfficeError.Create(result.Error, diagnosticCode, errorTarget == null ? result.Input : errorTarget(result.Input)));
                 else if (result.Value != null) pipeline.WriteObject(result.Value);
                 pipeline.WriteProgress(new ProgressRecord(0, activity, $"{++completed} completed") { PercentComplete = -1 });
             }

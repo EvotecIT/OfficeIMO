@@ -23,7 +23,7 @@ internal static partial class MimeWriter {
         "Sensitivity", "Status", "Keywords", "Importance", "X-Priority", "Priority"
     };
 
-    internal static byte[] Write(EmailDocument document, EmailWriterOptions options, IList<EmailDiagnostic> diagnostics) {
+    internal static byte[] Write(EmailDocument document, EmailSaveOptions options, IList<EmailDiagnostic> diagnostics) {
         using (EmailBoundedMemoryStream output = new EmailBoundedMemoryStream(options.MaxOutputBytes)) {
             Write(output, document, options, diagnostics);
             return output.ToArray();
@@ -31,7 +31,7 @@ internal static partial class MimeWriter {
     }
 
     internal static void Write(Stream output, EmailDocument document,
-        EmailWriterOptions options, IList<EmailDiagnostic> diagnostics) {
+        EmailSaveOptions options, IList<EmailDiagnostic> diagnostics) {
         if (output == null || !output.CanWrite) {
             throw new ArgumentException("MIME output requires a writable stream.", nameof(output));
         }
@@ -39,14 +39,14 @@ internal static partial class MimeWriter {
         WriteMessage(output, document, state, 0);
     }
 
-    internal static byte[] WriteTransportHeaders(EmailDocument document, EmailWriterOptions options) {
+    internal static byte[] WriteTransportHeaders(EmailDocument document, EmailSaveOptions options) {
         using var output = new EmailBoundedMemoryStream(options.MaxOutputBytes);
         WriteEnvelopeHeaders(output, document, options);
         WriteLine(output, "MIME-Version: 1.0");
         return output.ToArray();
     }
 
-    internal static byte[] WriteMimeEntity(EmailDocument document, EmailWriterOptions options,
+    internal static byte[] WriteMimeEntity(EmailDocument document, EmailSaveOptions options,
         IList<EmailDiagnostic> diagnostics) {
         using var output = new EmailBoundedMemoryStream(options.MaxOutputBytes);
         using var state = new MimeWriterState(options, diagnostics);
@@ -277,7 +277,7 @@ internal static partial class MimeWriter {
         }
     }
 
-    internal static string? CreateTransportHeaders(EmailDocument document, EmailWriterOptions options) {
+    internal static string? CreateTransportHeaders(EmailDocument document, EmailSaveOptions options) {
         if (document.Headers.Count == 0) return null;
         using (var output = new MemoryStream()) {
             WriteTransportAddressHeader(output, document, "From", document.From, null);
@@ -697,7 +697,7 @@ internal static partial class MimeWriter {
             if (read == 0) return;
             total = checked(total + read);
             if (total > maximumInputBytes) {
-                throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes), total, maximumInputBytes);
+                throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), total, maximumInputBytes);
             }
             for (int index = 0; index < read; index++) {
                 byte value = buffer[index];
@@ -865,7 +865,7 @@ internal static partial class MimeWriter {
             if (read == 0) break;
             total = checked(total + read);
             if (total > maximumInputBytes) {
-                throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes),
+                throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes),
                     total, maximumInputBytes);
             }
             output.Write(buffer, 0, read);

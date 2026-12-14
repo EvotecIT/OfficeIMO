@@ -6,7 +6,7 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class HtmlWordToHtml {
-        private static readonly WordHtmlExportOptions HeaderFooterExport = new() { ExportHeadersAndFooters = true };
+        private static readonly WordHtmlExportOptions HeaderFooterExport = new() { IncludeHeadersAndFooters = true };
 
         // A first-page part left from an earlier "different first page" setting was written as well, so
         // the HTML showed two headers stacked.

@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Describes one missing or failed item in a PDF conversion proof snapshot.
 /// </summary>
-public sealed class PdfConversionProofIssue {
+internal sealed class PdfConversionProofIssue {
     internal PdfConversionProofIssue(string feature, string expected, string actual) {
         Feature = string.IsNullOrWhiteSpace(feature) ? "ConversionProof" : feature;
         Expected = expected ?? string.Empty;

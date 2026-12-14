@@ -58,7 +58,7 @@ internal static class JsonReaderAdapter {
                     CommentHandling = JsonCommentHandling.Skip,
                     MaxDepth = options.MaxDepth
                 });
-            } catch (Exception ex) when (ex is not OperationCanceledException and not ReaderResourceLimitException) {
+            } catch (Exception ex) when (ex is not OperationCanceledException and not OfficeLimitExceededException { Owner: OfficeLimitOwners.Reader }) {
                 parseError = "JSON parse error: " + ex.GetType().Name + ".";
             }
 
@@ -138,7 +138,7 @@ internal static class JsonReaderAdapter {
 
     private static ReadOnlyMemory<byte> ReadUtf8Payload(Stream stream, CancellationToken cancellationToken) {
         long remaining = stream.Length - stream.Position;
-        if (remaining > int.MaxValue) throw new ReaderResourceLimitException("MaxInputBytes", int.MaxValue);
+        if (remaining > int.MaxValue) throw ReaderLimit.Exceeded("MaxInputBytes", int.MaxValue);
 
         if (ReaderInputLimits.TryGetOwnedSnapshotMemory(stream, out ReadOnlyMemory<byte> snapshot)) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -184,7 +184,7 @@ internal static class JsonReaderAdapter {
             switch (reader.TokenType) {
                 case JsonTokenType.StartObject:
                 case JsonTokenType.StartArray:
-                    if (++depth > options.MaxDepth) throw new ReaderResourceLimitException(nameof(ReaderJsonOptions.MaxDepth), options.MaxDepth);
+                    if (++depth > options.MaxDepth) throw ReaderLimit.Exceeded(nameof(ReaderJsonOptions.MaxDepth), options.MaxDepth);
                     CountNode(ref nodes, options.MaxNodes);
                     break;
                 case JsonTokenType.EndObject:
@@ -209,14 +209,14 @@ internal static class JsonReaderAdapter {
     }
 
     private static void CountNode(ref int nodes, int maxNodes) {
-        if (++nodes > maxNodes) throw new ReaderResourceLimitException(nameof(ReaderJsonOptions.MaxNodes), maxNodes);
+        if (++nodes > maxNodes) throw ReaderLimit.Exceeded(nameof(ReaderJsonOptions.MaxNodes), maxNodes);
     }
 
     private static void CheckScalarLength(ref Utf8JsonReader reader, int maxScalarLength) {
         // UTF-8 and escape sequences never decode to more UTF-16 units than source bytes, so short tokens need no decoding.
         if (reader.ValueSpan.Length <= maxScalarLength) return;
         int length = reader.TokenType == JsonTokenType.Number ? reader.ValueSpan.Length : reader.GetString()!.Length;
-        if (length > maxScalarLength) throw new ReaderResourceLimitException(nameof(ReaderJsonOptions.MaxScalarLength), maxScalarLength);
+        if (length > maxScalarLength) throw ReaderLimit.Exceeded(nameof(ReaderJsonOptions.MaxScalarLength), maxScalarLength);
     }
 
     private static void TraverseJson(

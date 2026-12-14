@@ -1,3 +1,4 @@
+#pragma warning disable RS0026 // The required path or stream keeps the save overloads unambiguous.
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Markdown;
@@ -18,6 +19,13 @@ public partial class MarkdownDocument : IDisposable {
 
     /// <summary>Parses Markdown text into the document model.</summary>
     public static MarkdownDocument Parse(string markdown, MarkdownLoadOptions? options = null) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => ParseCore(markdown, options),
+            (document, elapsed) => CreateLoadReport(document, "Markdown", elapsed), static document => document.Dispose());
+
+    private static OfficeConversionReport CreateLoadReport(MarkdownDocument document, string source, TimeSpan elapsed) =>
+        new OfficeConversionReport(source, "Markdown", itemsWritten: document.Blocks.Count, elapsed: elapsed);
+
+    private static MarkdownDocument ParseCore(string markdown, MarkdownLoadOptions? options) =>
         options?.CaptureSyntaxTree == false ? MarkdownReader.ParseSemantic(markdown, options) : MarkdownReader.Parse(markdown, options);
 
     /// <summary>Parses inline Markdown without interpreting block syntax.</summary>
@@ -27,113 +35,135 @@ public partial class MarkdownDocument : IDisposable {
     public static InlineSequence ParseInline(string? text, MarkdownLoadOptions? options = null) =>
         MarkdownReader.ParseInlineText(text, options);
 
-    /// <summary>Parses Markdown text and reports the completed native read.</summary>
-    public static MarkdownDocument Parse(string markdown, MarkdownLoadOptions? options,
-        out OfficeConversionReport report) {
-        var timer = System.Diagnostics.Stopwatch.StartNew();
-        MarkdownDocument value = Parse(markdown, options);
-        report = new OfficeConversionReport("Markdown", "Markdown", itemsWritten: value.Blocks.Count, elapsed: timer.Elapsed);
-        return value;
-    }
-
     /// <summary>Loads Markdown from a path and associates it for subsequent saves.</summary>
-    public static MarkdownDocument Load(string path, MarkdownLoadOptions? options = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        MarkdownDocument document = Load(stream, options);
-        document._filePath = Path.GetFullPath(path);
-        return document;
-    }
+    /// <param name="path">Source path.</param>
+    /// <param name="options">Reader settings and input limits, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load before the text is parsed.</param>
+    public static MarkdownDocument Load(string path, MarkdownLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            MarkdownDocument document = LoadCore(stream, options, cancellationToken);
+            document._filePath = Path.GetFullPath(path);
+            return document;
+        }, (document, elapsed) => CreateLoadReport(document, document._filePath!, elapsed), static document => document.Dispose());
 
     /// <summary>Loads Markdown from a caller-owned stream, preserving seekable stream position.</summary>
-    public static MarkdownDocument Load(Stream stream, MarkdownLoadOptions? options = null) =>
-        Parse(DecodeText(OfficeStreamReader.ReadAllBytes(stream, options?.MaxInputBytes), options?.Encoding ?? Utf8WithoutBom), options);
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="options">Reader settings and input limits, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load before the text is parsed.</param>
+    public static MarkdownDocument Load(Stream stream, MarkdownLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => LoadCore(stream, options, cancellationToken),
+            (document, elapsed) => CreateLoadReport(document, "Markdown", elapsed), static document => document.Dispose());
 
-    /// <summary>Loads a Markdown file and returns its completed native read report.</summary>
-    public static MarkdownDocument Load(string path, MarkdownLoadOptions? options, out OfficeConversionReport report) {
-        var timer = System.Diagnostics.Stopwatch.StartNew();
-        MarkdownDocument document = Load(path, options);
-        report = new OfficeConversionReport(Path.GetFullPath(path), "Markdown", itemsWritten: document.Blocks.Count, elapsed: timer.Elapsed);
-        return document;
-    }
-
-    /// <summary>Loads a caller-owned Markdown stream and returns its completed native read report.</summary>
-    public static MarkdownDocument Load(Stream stream, MarkdownLoadOptions? options, out OfficeConversionReport report) {
-        var timer = System.Diagnostics.Stopwatch.StartNew();
-        MarkdownDocument document = Load(stream, options);
-        report = new OfficeConversionReport("Markdown", "Markdown", itemsWritten: document.Blocks.Count, elapsed: timer.Elapsed);
-        return document;
+    private static MarkdownDocument LoadCore(Stream stream, MarkdownLoadOptions? options, CancellationToken cancellationToken) {
+        byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options?.MaxInputBytes);
+        cancellationToken.ThrowIfCancellationRequested();
+        return ParseCore(DecodeText(bytes, options?.Encoding ?? Utf8WithoutBom), options);
     }
 
     /// <summary>Asynchronously loads a Markdown file and associates its path.</summary>
-    public static async Task<MarkdownDocument> LoadAsync(string path, MarkdownLoadOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
-        MarkdownDocument document = await LoadAsync(stream, options, cancellationToken).ConfigureAwait(false);
-        document._filePath = Path.GetFullPath(path);
-        return document;
-    }
+    public static Task<MarkdownDocument> LoadAsync(string path, MarkdownLoadOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.LoadAsync(options?.OnReport, async () => {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
+            MarkdownDocument document = await LoadCoreAsync(stream, options, cancellationToken).ConfigureAwait(false);
+            document._filePath = Path.GetFullPath(path);
+            return document;
+        }, (document, elapsed) => CreateLoadReport(document, document._filePath!, elapsed), static document => document.Dispose());
 
     /// <summary>Asynchronously loads Markdown from a caller-owned stream.</summary>
-    public static async Task<MarkdownDocument> LoadAsync(Stream stream, MarkdownLoadOptions? options = null,
-        CancellationToken cancellationToken = default) {
+    public static Task<MarkdownDocument> LoadAsync(Stream stream, MarkdownLoadOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.LoadAsync(options?.OnReport, () => LoadCoreAsync(stream, options, cancellationToken),
+            (document, elapsed) => CreateLoadReport(document, "Markdown", elapsed), static document => document.Dispose());
+
+    private static async Task<MarkdownDocument> LoadCoreAsync(Stream stream, MarkdownLoadOptions? options, CancellationToken cancellationToken) {
         options = (options ?? new MarkdownLoadOptions()).Clone();
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options?.MaxInputBytes).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        return Parse(DecodeText(bytes, options?.Encoding ?? Utf8WithoutBom), options);
+        return ParseCore(DecodeText(bytes, options?.Encoding ?? Utf8WithoutBom), options);
     }
 
-    /// <summary>Encodes the native document with the selected writer and encoding.</summary>
+    /// <summary>Saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(MarkdownSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(_filePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(string path, MarkdownSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = MarkdownSaveOptions.Snapshot(options);
+        OfficeConversionReport report = OfficeOutputBytes.SaveToPath("Markdown", path, options, Blocks.Count, saved => Encode(options, saved, cancellationToken), cancellationToken);
+        _filePath = report.OutputPath;
+        return report;
+    }
+
+    /// <summary>Saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(Stream stream, MarkdownSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = MarkdownSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStream("Markdown", stream, options, Blocks.Count, saved => Encode(options, saved, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Asynchronously saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(MarkdownSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Asynchronously saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, MarkdownSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = MarkdownSaveOptions.Snapshot(options);
+        OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("Markdown", path, options, Blocks.Count, saved => Encode(options, saved, cancellationToken), cancellationToken).ConfigureAwait(false);
+        _filePath = report.OutputPath;
+        return report;
+    }
+
+    /// <summary>Asynchronously saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(Stream stream, MarkdownSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = MarkdownSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStreamAsync("Markdown", stream, options, Blocks.Count, saved => Encode(options, saved, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Returns the document as encoded bytes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(MarkdownSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
+        cancellationToken.ThrowIfCancellationRequested();
         options = MarkdownSaveOptions.Snapshot(options);
-        return OfficeOutputBytes.Check(Encode(options, cancellationToken), options);
+        return OfficeOutputBytes.Check(Encode(options, new OfficeSaveReport("Markdown"), cancellationToken), options);
     }
 
-    /// <summary>Saves to the associated path.</summary>
-    public void Save() => Save(_filePath ?? throw new InvalidOperationException("The document has no associated path."));
-    /// <summary>Saves to the associated path with explicit writer options.</summary>
-    public void Save(MarkdownSaveOptions options) => Save(_filePath ?? throw new InvalidOperationException("The document has no associated path."), options);
-
-    /// <summary>Atomically saves the native document and associates its path.</summary>
-    public void Save(string path, MarkdownSaveOptions? options = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        options = MarkdownSaveOptions.Snapshot(options);
-        OfficeOutputBytes.ToPath(path, Encode(options, CancellationToken.None), options);
-        _filePath = Path.GetFullPath(path);
+    private byte[] Encode(MarkdownSaveOptions options, OfficeSaveReport saved, CancellationToken cancellationToken) {
+        byte[] bytes = Encode(options, cancellationToken, out OfficeConversionReport written);
+        saved.Add(written.Diagnostics);
+        return bytes;
     }
-
-    /// <summary>Writes native Markdown to a caller-owned stream.</summary>
-    public void Save(Stream stream, MarkdownSaveOptions? options = null) {
-        options = MarkdownSaveOptions.Snapshot(options);
-        OfficeOutputBytes.ToStream(stream, Encode(options, CancellationToken.None), options);
-    }
-
-    /// <summary>Asynchronously saves to the associated path.</summary>
-    public Task SaveAsync(CancellationToken cancellationToken = default) =>
-        SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated path."), null, cancellationToken);
-
-    /// <summary>Asynchronously saves the native document and associates its path.</summary>
-    public async Task SaveAsync(string path, MarkdownSaveOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        options = MarkdownSaveOptions.Snapshot(options);
-        await OfficeOutputBytes.ToPathAsync(path, Encode(options, cancellationToken), options, cancellationToken).ConfigureAwait(false);
-        _filePath = Path.GetFullPath(path);
-    }
-
-    /// <summary>Asynchronously writes native Markdown to a caller-owned stream.</summary>
-    public Task SaveAsync(Stream stream, MarkdownSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        options = MarkdownSaveOptions.Snapshot(options);
-        return OfficeOutputBytes.ToStreamAsync(stream, Encode(options, cancellationToken), options, cancellationToken);
-    }
-
-    private byte[] Encode(MarkdownSaveOptions options, CancellationToken cancellationToken) => Encode(options, cancellationToken, out _);
 
     private byte[] Encode(MarkdownSaveOptions options, CancellationToken cancellationToken, out OfficeConversionReport written) {
         written = AssessNativeSave(options);
         if (options.LossPolicy == OfficeLossPolicy.Fail) written.ThrowIfLoss();
-        byte[] bytes = OfficeOutputBytes.Encode(ToMarkdown(options, cancellationToken), options.Encoding ?? Utf8WithoutBom, options, "Markdown", out OfficeDiagnostic? loss);
+        byte[] bytes = OfficeOutputBytes.Encode(WriteMarkdown(options, cancellationToken), options.Encoding ?? Utf8WithoutBom, options, "Markdown", out OfficeDiagnostic? loss);
         if (loss != null) written = written.WithAddedDiagnostics(new[] { loss });
         return bytes;
     }
@@ -164,6 +194,4 @@ public partial class MarkdownDocument : IDisposable {
 
     /// <summary>Completes this in-memory document's lifetime without closing caller-owned streams.</summary>
     public void Dispose() { }
-    /// <summary>Completes this in-memory document's lifetime asynchronously.</summary>
-    public Task DisposeAsync() { Dispose(); return Task.CompletedTask; }
 }

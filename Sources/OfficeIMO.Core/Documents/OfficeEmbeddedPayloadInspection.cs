@@ -46,7 +46,7 @@ public sealed class OfficeEmbeddedPayloadInspection : IDisposable {
     public long ReadBytes { get { lock (_gate) return _readBytes; } }
 
     /// <summary>Reads one complete payload within the snapshotted member and cumulative operation ceilings.</summary>
-    /// <exception cref="OfficeInspectionResourceLimitException">A member, aggregate payload, or cumulative read ceiling is reached.</exception>
+    /// <exception cref="OfficeLimitExceededException">A member, aggregate payload, or cumulative read ceiling is reached.</exception>
     public Stream OpenRead(int ordinal, CancellationToken cancellationToken = default) {
         lock (_gate) {
             ThrowIfDisposed();
@@ -117,6 +117,6 @@ public sealed class OfficeEmbeddedPayloadInspection : IDisposable {
     private static OfficeEmbeddedPayloadInfo CopyInfo(OfficeEmbeddedPayloadInfo info, int ordinal, long length, string? sha256) =>
         new OfficeEmbeddedPayloadInfo(info.Id, info.Kind, info.OwnerPartUri, info.RelationshipId, info.PartUri,
             info.ContentType, info.SuggestedFileName, length, sha256, ordinal);
-    private static OfficeInspectionResourceLimitException Limit(string name, long maximum) => new OfficeInspectionResourceLimitException("embedded-payload", name, maximum);
+    private static OfficeLimitExceededException Limit(string name, long maximum) => OfficeInspectionLimit.Exceeded("embedded-payload", name, maximum);
     private void ThrowIfDisposed() { if (_disposed) throw new ObjectDisposedException(nameof(OfficeEmbeddedPayloadInspection)); }
 }

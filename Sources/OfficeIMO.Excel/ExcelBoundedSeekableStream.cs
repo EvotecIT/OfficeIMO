@@ -114,7 +114,7 @@ namespace OfficeIMO.Excel {
                     throw _limitExceededExceptionFactory(_maximumBytes);
                 }
 
-                throw new IOException($"The staged Excel package exceeds the {_maximumBytes}-byte temporary package limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(ExcelSaveOptions.MaxTemporaryPackageBytes), _maximumBytes, message: $"The staged Excel package exceeds the {_maximumBytes}-byte temporary package limit.");
             }
         }
     }

@@ -83,7 +83,7 @@ public sealed partial class OfficeWorkflowRunner {
                 Report(progress, validated.Id, "normalize", $"Preparing {index + 1:N0} of {sources.Count:N0} inputs", fraction);
                 long remainingOutputBytes = validated.Limits.MaximumOutputBytes - normalizedBytes;
                 if (remainingOutputBytes <= 0L) {
-                    throw OfficeWorkflowOutputLimitErrors.Create(
+                    throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(
                         $"Normalized inputs exceed the configured {validated.Limits.MaximumOutputBytes:N0}-byte output limit.");
                 }
                 PdfDocument normalized = NormalizeAssemblySource(
@@ -541,11 +541,11 @@ public sealed partial class OfficeWorkflowRunner {
                         MaxEntryBytes = request.Options.MaximumArchiveEntryBytes, MaxExpandedBytes = archiveLimit,
                         MaxTemporaryBytes = archiveLimit, OperationBudget = archiveBudget
                     }, cancellationToken);
-                } catch (OfficeInspectionResourceLimitException ex) when (ex.LimitName == nameof(ArchiveReaderOptions.MaxEntryCount)) {
+                } catch (OfficeLimitExceededException ex) when (ex.LimitName == nameof(ArchiveReaderOptions.MaxEntryCount)) {
                     if (remainingDiscoveryCapacity < request.Options.MaximumArchiveEntries) throw DiscoveryLimit(ex);
                     throw new InvalidDataException(
                         $"Archive '{archiveName}' exceeds the configured {request.Options.MaximumArchiveEntries:N0}-entry limit.", ex);
-                } catch (OfficeInspectionResourceLimitException ex) when (ex.LimitName == "Operation." + nameof(ArchiveReaderOptions.MaxEntryCount)) {
+                } catch (OfficeLimitExceededException ex) when (ex.LimitName == "Operation." + nameof(ArchiveReaderOptions.MaxEntryCount)) {
                     throw DiscoveryLimit(ex);
                 }
             }

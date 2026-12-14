@@ -78,7 +78,7 @@ foreach (OfficeDiagnostic diagnostic in report.Diagnostics)
 // null-dropped at service.owner: TOML has no null, so null values were omitted.
 ```
 
-Codes are stable, so a pipeline can allow some and reject others. Set `DataConversionOptions.FailOnLoss` to throw `OfficeConversionException` before any output is written.
+Codes are stable, so a pipeline can allow some and reject others. Set `LossPolicy = OfficeLossPolicy.Fail` in `DataConversionOptions` to throw `OfficeConversionException` before any output is written.
 
 ## Rows as a data reader
 

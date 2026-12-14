@@ -348,7 +348,7 @@ namespace OfficeIMO.Word.Markdown {
                 const string message = "Word block content controls were exported as static content. Their editing behavior is not represented in Markdown.";
                 options.DiagnosticSink?.Invoke(new WordMarkdownConversionDiagnostic(OfficeDiagnosticCodes.WordToMarkdownWarning,
                     message, OfficeConversionLossKind.Approximation, location: "BlockContentControl", format: "Word"));
-                options.OnWarning?.Invoke(message);
+                options.Warn(message);
             }
 
             var listStack = new List<PendingListFrame>();
@@ -376,7 +376,7 @@ namespace OfficeIMO.Word.Markdown {
 
                     bool hasRuns = false;
                     try {
-                        hasRuns = paragraph.GetRuns().Any();
+                        hasRuns = paragraph.GetRuns(WordContentControlExpansion.TextControls).Any();
                     } catch (InvalidOperationException ex) {
                         Debug.WriteLine($"GetRuns() failed for paragraph during Markdown AST conversion: {ex.Message}");
                         hasRuns = false;
@@ -476,7 +476,7 @@ namespace OfficeIMO.Word.Markdown {
 
             string? styleId = paragraph.StyleId;
             if (styleId is { Length: > 0 } sid && sid.StartsWith(codeLangPrefix, StringComparison.Ordinal)) {
-                var runs = paragraph.GetRuns()
+                var runs = paragraph.GetRuns(WordContentControlExpansion.TextControls)
                     .Where(run => !run.IsCheckBox)
                     .Where(run => !string.IsNullOrEmpty(run.Text))
                     .ToList();
@@ -536,7 +536,7 @@ namespace OfficeIMO.Word.Markdown {
             bool trimBoundaryWhitespace) {
             var blocks = new List<IMarkdownBlock>();
             InlineSequence inlines = CreateInlineSequence();
-            string? preferredCodeFont = ResolveConfiguredCodeFont(options.FontFamily);
+            string? preferredCodeFont = ResolveConfiguredCodeFont(options.CodeFontFamily);
             string? implicitCodeFont = ResolveImplicitCodeFont();
             bool checkboxPending = hasCheckbox;
 
@@ -631,7 +631,7 @@ namespace OfficeIMO.Word.Markdown {
                 AddPageBreakBlock(blocks, options);
             }
 
-            foreach (var run in paragraph.GetRuns()) {
+            foreach (var run in paragraph.GetRuns(WordContentControlExpansion.TextControls)) {
                 if (run.IsCheckBox) {
                     continue;
                 }
@@ -707,7 +707,7 @@ namespace OfficeIMO.Word.Markdown {
             bool trimBoundaryWhitespace) {
             var blocks = new List<IMarkdownBlock>();
             var segment = CreateInlineSequence();
-            string? preferredCodeFont = ResolveConfiguredCodeFont(options.FontFamily);
+            string? preferredCodeFont = ResolveConfiguredCodeFont(options.CodeFontFamily);
             string? implicitCodeFont = ResolveImplicitCodeFont();
             bool checkboxPending = hasCheckbox;
             List<OfficeXmlNode> paragraphChildren = WordConverterNodes.ChildNodesIncludingMarkup(paragraph.Node());
@@ -721,7 +721,7 @@ namespace OfficeIMO.Word.Markdown {
                 }
             }
 
-            foreach (var run in paragraph.GetRuns()) {
+            foreach (var run in paragraph.GetRuns(WordContentControlExpansion.TextControls)) {
                 if (run.IsCheckBox) {
                     continue;
                 }
@@ -818,41 +818,39 @@ namespace OfficeIMO.Word.Markdown {
             ref bool checkboxPending,
             bool allowQuoteHeuristic,
             bool trimBoundaryWhitespace) {
-            string? text = run.Text;
-            if (string.IsNullOrEmpty(text) || text.IndexOf('\u2028') < 0) {
+            if (run.Text is not { } runText || runText.IndexOf('\u2028') < 0) {
                 return false;
             }
 
-            int start = 0;
-            for (int i = 0; i < text.Length; i++) {
-                if (text[i] != '\u2028') {
+            foreach ((string? text, WordImage? image, WordNoteMark? note) in run.GetOrderedContent()) {
+                if (text == null) {
+                    AppendImageOrNote(segment, image, note, options);
                     continue;
                 }
 
-                if (i > start) {
-                    AppendFormattedTextRun(segment, run, text.Substring(start, i - start), options, preferredCodeFont, implicitCodeFont);
+                string[] pages = text.Split('\u2028');
+                for (int page = 0; page < pages.Length; page++) {
+                    if (page > 0) {
+                        AppendParagraphBlocksFromSegment(
+                            blocks,
+                            paragraph,
+                            segment,
+                            checkboxPending,
+                            allowQuoteHeuristic,
+                            trimBoundaryWhitespace);
+                        checkboxPending = false;
+                        segment = CreateInlineSequence();
+
+                        var pageBreakBlock = CreatePageBreakBlock(options);
+                        if (pageBreakBlock != null) {
+                            blocks.Add(pageBreakBlock);
+                        }
+                    }
+
+                    if (pages[page].Length > 0) {
+                        AppendTextRun(segment, run, pages[page], options, preferredCodeFont, implicitCodeFont);
+                    }
                 }
-
-                AppendParagraphBlocksFromSegment(
-                    blocks,
-                    paragraph,
-                    segment,
-                    checkboxPending,
-                    allowQuoteHeuristic,
-                    trimBoundaryWhitespace);
-                checkboxPending = false;
-                segment = CreateInlineSequence();
-
-                var pageBreakBlock = CreatePageBreakBlock(options);
-                if (pageBreakBlock != null) {
-                    blocks.Add(pageBreakBlock);
-                }
-
-                start = i + 1;
-            }
-
-            if (start < text.Length) {
-                AppendFormattedTextRun(segment, run, text.Substring(start), options, preferredCodeFont, implicitCodeFont);
             }
 
             return true;
@@ -867,7 +865,7 @@ namespace OfficeIMO.Word.Markdown {
                 return true;
             }
 
-            foreach (var run in paragraph.GetRuns()) {
+            foreach (var run in paragraph.GetRuns(WordContentControlExpansion.TextControls)) {
                 if (RunContainsPageBreak(run)) {
                     return true;
                 }
@@ -939,13 +937,13 @@ namespace OfficeIMO.Word.Markdown {
 
         private InlineSequence BuildParagraphInlines(WordParagraph paragraph, WordMarkdownExportOptions options, bool trimBoundaryWhitespace = false) {
             var sequence = CreateInlineSequence();
-            string? preferredCodeFont = ResolveConfiguredCodeFont(options.FontFamily);
+            string? preferredCodeFont = ResolveConfiguredCodeFont(options.CodeFontFamily);
             string? implicitCodeFont = ResolveImplicitCodeFont();
             List<OfficeXmlNode> paragraphChildren = WordConverterNodes.ChildNodesIncludingMarkup(paragraph.Node());
             IReadOnlyList<WordEquationOccurrence> equations = paragraph._document.EquationOccurrences(paragraph.Node());
             var expandedEquationContainers = new HashSet<OfficeXmlNode>();
 
-            foreach (var run in paragraph.GetRuns()) {
+            foreach (var run in paragraph.GetRuns(WordContentControlExpansion.TextControls)) {
                 OfficeXmlNode runContentContainer = RunContentContainer(run);
                 OfficeXmlNode runContainer = WordConverterNodes.GetDirectParagraphChild(run.Node(), runContentContainer);
                 int runIndex = runContainer.IsNone ? -1 : paragraphChildren.IndexOf(runContainer);
@@ -1067,31 +1065,35 @@ namespace OfficeIMO.Word.Markdown {
                 return;
             }
 
-            if (run.Break != null && run.PageBreak == null) {
+            if (run.Break != null && run.PageBreak == null && !HasTextLineBreaks(run)) {
                 sequence.HardBreak();
             }
 
-            if (run.IsFootNote && run.FootNote != null && run.FootNote.ReferenceId.HasValue) {
-                sequence.FootnoteRef(run.FootNote.ReferenceId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            // The caller that names the text also writes the run's pictures and notes itself.
+            if (textOverride != null) {
+                AppendRunText(textOverride);
                 return;
             }
 
-            if (run.IsImage && run.Image != null) {
-                sequence.AddRaw(CreateImageInline(run.Image, options));
-                return;
+            foreach ((string? text, WordImage? image, WordNoteMark? note) in run.GetOrderedContent()) {
+                if (text != null) AppendRunText(text);
+                else AppendImageOrNote(sequence, image, note, options);
             }
 
-            string? text = textOverride ?? run.Text;
-            if (run.PageBreak != null && !string.IsNullOrEmpty(text)) {
-                text = text!.Replace("\u2028", string.Empty);
+            void AppendRunText(string text) {
+                if (run.PageBreak != null) text = text.Replace("\u2028", string.Empty);
+                if (text.Length > 0) AppendTextRun(sequence, run, text, options, preferredCodeFont, implicitCodeFont);
             }
-
-            if (string.IsNullOrEmpty(text)) {
-                return;
-            }
-
-            AppendFormattedTextRun(sequence, run, text, options, preferredCodeFont, implicitCodeFont);
         }
+
+        private void AppendImageOrNote(InlineSequence sequence, WordImage? image, WordNoteMark? note, WordMarkdownExportOptions options) {
+            if (image != null) sequence.AddRaw(CreateImageInline(image, options));
+            else if (note is { } reference) sequence.FootnoteRef(NoteLabel(reference.Id, reference.IsEndnote));
+        }
+
+        /// <summary>The Markdown label of a note. Endnote labels carry a prefix, so they never clash with footnote numbers.</summary>
+        internal static string NoteLabel(long id, bool endnote) =>
+            (endnote ? "endnote-" : string.Empty) + id.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         private void AppendEquationArtifact(
             InlineSequence sequence,
@@ -1108,7 +1110,13 @@ namespace OfficeIMO.Word.Markdown {
 
             if (artifact.IsW("footnoteReference") &&
                 sourceRun.FootNote?.ReferenceId is long footnoteId) {
-                sequence.FootnoteRef(footnoteId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                sequence.FootnoteRef(NoteLabel(footnoteId, endnote: false));
+                return;
+            }
+
+            if (artifact.IsW("endnoteReference") &&
+                sourceRun.EndNote?.ReferenceId is long endnoteId) {
+                sequence.FootnoteRef(NoteLabel(endnoteId, endnote: true));
                 return;
             }
 
@@ -1155,7 +1163,7 @@ namespace OfficeIMO.Word.Markdown {
                     ReportOmission(options, "A Word page break was omitted from Markdown.", "PageBreak");
                     return null;
                 default:
-                    options.OnWarning?.Invoke($"Unsupported page break mode '{options.PageBreakMode}'. Emitting a semantic page-break block.");
+                    options.Warn($"Unsupported page break mode '{options.PageBreakMode}'. Emitting a semantic page-break block.");
                     return new SemanticFencedBlock(
                         WordMarkdownSemanticBlocks.PageBreakSemanticKind,
                         WordMarkdownSemanticBlocks.PageBreakFenceLanguage,
@@ -1299,22 +1307,9 @@ namespace OfficeIMO.Word.Markdown {
             string message = $"Unsupported Word {normalizedKind} has no native Markdown representation.";
             ReportOmission(options, message, normalizedKind);
 
-            switch (options.UnsupportedContentMode) {
-                case WordMarkdownUnsupportedContentMode.WarnOnly:
-                    options.OnWarning?.Invoke(message);
-                    return null;
-                case WordMarkdownUnsupportedContentMode.Placeholder:
-                    options.OnWarning?.Invoke(message);
-                    return new ParagraphBlock(CreateInlineSequence().Text($"Unsupported Word content: {normalizedKind}"));
-                case WordMarkdownUnsupportedContentMode.HtmlComment:
-                    options.OnWarning?.Invoke(message);
-                    return new HtmlCommentBlock($"<!-- Unsupported Word content: {EscapeHtmlCommentText(normalizedKind)} -->");
-                case WordMarkdownUnsupportedContentMode.Omit:
-                    return null;
-                default:
-                    options.OnWarning?.Invoke($"Unsupported content mode '{options.UnsupportedContentMode}'. Falling back to warning-only handling. {message}");
-                    return null;
-            }
+            return options.UnsupportedContent == OfficeUnsupportedContentMode.Keep
+                ? new ParagraphBlock(CreateInlineSequence().Text($"Unsupported Word content: {normalizedKind}"))
+                : null;
         }
 
         private bool TryCreateVisualFallbackBlock(
@@ -1339,7 +1334,7 @@ namespace OfficeIMO.Word.Markdown {
 
                     return false;
                 default:
-                    options.OnWarning?.Invoke($"Unsupported visual fallback mode '{options.VisualFallbackMode}'. Falling back to unsupported-content handling.");
+                    options.Warn($"Unsupported visual fallback mode '{options.VisualFallbackMode}'. Falling back to unsupported-content handling.");
                     return false;
             }
         }
@@ -1355,12 +1350,12 @@ namespace OfficeIMO.Word.Markdown {
                 slug = "visual-fallback";
             }
 
-            string fileName = index.ToString("00", System.Globalization.CultureInfo.InvariantCulture) + "-" + slug + ".svg";
+            string fileName = options.VisualFallbackFileNamePrefix + index.ToString("00", System.Globalization.CultureInfo.InvariantCulture) + "-" + slug + ".svg";
             string targetPath = Path.Combine(directory, fileName);
             OfficeConversionAssets.WriteFile(targetPath, output => output.Write(svgBytes, 0, svgBytes.Length));
 
             string prefix = NormalizeMarkdownPath(options.VisualFallbackPathPrefix);
-            return string.IsNullOrEmpty(prefix) ? fileName : prefix + "/" + fileName;
+            return string.IsNullOrEmpty(prefix) ? EncodeLinkPath(fileName) : prefix + "/" + EncodeLinkPath(fileName);
         }
 
         private static string CreateResourceSlug(string value) {
@@ -1403,10 +1398,6 @@ namespace OfficeIMO.Word.Markdown {
             return string.IsNullOrWhiteSpace(snapshot.Name) ? "Chart" : snapshot.Name;
         }
 
-        private static string EscapeHtmlCommentText(string text) {
-            return (text ?? string.Empty).Replace("--", "- -");
-        }
-
         private static void ResolveParagraphCheckboxState(WordParagraph paragraph, out bool hasCheckbox, out bool checkboxChecked) {
             hasCheckbox = paragraph.IsCheckBox;
             checkboxChecked = paragraph.CheckBox?.IsChecked == true;
@@ -1416,7 +1407,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             try {
-                foreach (var run in paragraph.GetRuns()) {
+                foreach (var run in paragraph.GetRuns(WordContentControlExpansion.TextControls)) {
                     if (!run.IsCheckBox) {
                         continue;
                     }
@@ -1464,6 +1455,34 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             sequence.ReplaceItems(nodes);
+        }
+
+        /// <summary>Whether the run's text has its line breaks in place. A newline that is only a character of the text is not a break.</summary>
+        private static bool HasTextLineBreaks(WordParagraph run) {
+            if (run.Text.IndexOf('\n') < 0) return false;
+            if (run.Break != null) return true;
+            OfficeXmlNode node = run.VisibleRunNode;
+            if (node.IsNone) node = run.RunNode();
+            return node.ModelDescendants("cr").Any();
+        }
+
+        private void AppendTextRun(
+            InlineSequence target,
+            WordParagraph run,
+            string text,
+            WordMarkdownExportOptions options,
+            string? preferredCodeFont,
+            string? implicitCodeFont) {
+            if (!HasTextLineBreaks(run)) {
+                AppendFormattedTextRun(target, run, text, options, preferredCodeFont, implicitCodeFont);
+                return;
+            }
+
+            string[] lines = text.Split('\n');
+            for (int line = 0; line < lines.Length; line++) {
+                if (line > 0) target.HardBreak();
+                AppendFormattedTextRun(target, run, lines[line], options, preferredCodeFont, implicitCodeFont);
+            }
         }
 
         private void AppendFormattedTextRun(
@@ -1514,8 +1533,8 @@ namespace OfficeIMO.Word.Markdown {
                 || run.Strikethrough
                 || run.VerticalTextAlignment == WordVerticalTextPosition.Superscript
                 || run.VerticalTextAlignment == WordVerticalTextPosition.Subscript
-                || (options.EnableUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None)
-                || (options.EnableHighlight && run.Highlight.HasValue && run.Highlight.Value != WordHighlightColor.None)
+                || (options.IncludeUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None)
+                || (options.IncludeHighlight && run.Highlight.HasValue && run.Highlight.Value != WordHighlightColor.None)
                 || IsCodeRun(run, preferredCodeFont, implicitCodeFont)
                 || (run.IsHyperLink && GetHyperlinkTarget(run.Hyperlink) != null);
         }
@@ -1536,7 +1555,7 @@ namespace OfficeIMO.Word.Markdown {
                 node = WrapInline("sub", node);
             }
 
-            if (options.EnableUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None) {
+            if (options.IncludeUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None) {
                 node = WrapInline("u", node);
             }
 
@@ -1544,7 +1563,7 @@ namespace OfficeIMO.Word.Markdown {
                 node = new StrikethroughSequenceInline(WrapInlineSequence(node));
             }
 
-            if (options.EnableHighlight && run.Highlight.HasValue && run.Highlight.Value != WordHighlightColor.None) {
+            if (options.IncludeHighlight && run.Highlight.HasValue && run.Highlight.Value != WordHighlightColor.None) {
                 node = new HighlightSequenceInline(WrapInlineSequence(node));
             }
 
@@ -1648,19 +1667,19 @@ namespace OfficeIMO.Word.Markdown {
                 return externalSource;
             }
 
-            if (options.ImageExportMode == WordMarkdownImageExportMode.File) {
+            if (options.ImageExportMode == OfficeImageExportMode.Files) {
                 string directory = options.ImageDirectory ?? Directory.GetCurrentDirectory();
                     string fileExtension = Path.GetExtension(image.FilePath);
                 if (string.IsNullOrEmpty(fileExtension)) {
                     fileExtension = ".png";
                 }
 
-                string fileName = BuildSafeImageFileName(image.FileName, fileExtension);
+                string fileName = BuildSafeImageFileName(image.FileName, fileExtension, options.ImageFileNamePrefix);
 
                 string targetPath = Path.Combine(directory, fileName);
                 WriteImageFile(image, targetPath);
 
-                return fileName;
+                return BuildImageLink(fileName, options);
             }
 
             byte[] bytes = ReadEmbeddedImageBytes(image, options);
@@ -1691,7 +1710,7 @@ namespace OfficeIMO.Word.Markdown {
                 source = image.ExternalRelationshipId ?? string.Empty;
             }
 
-            options.OnWarning?.Invoke($"Externally linked image '{source}' was emitted as a Markdown image reference because the binary payload is not stored in the Word package.");
+            options.Warn($"Externally linked image '{source}' was emitted as a Markdown image reference because the binary payload is not stored in the Word package.");
             return true;
         }
 
@@ -1711,9 +1730,9 @@ namespace OfficeIMO.Word.Markdown {
                 HasChildrenIncludingMarkup(cell.Node().ModelChild("tcPr").ModelChild("tcBorders"))));
             bool hasTableBorders = HasAuthoredTableBorders(table);
             if (hasMergedCells)
-                options.OnWarning?.Invoke("Word table cell merges cannot be represented by a Markdown table; cell layout was flattened.");
+                options.Warn("Word table cell merges cannot be represented by a Markdown table; cell layout was flattened.");
             if (hasCellBorders || hasTableBorders)
-                options.OnWarning?.Invoke("Word table borders cannot be represented by a Markdown table; border formatting was omitted.");
+                options.Warn("Word table borders cannot be represented by a Markdown table; border formatting was omitted.");
 
             for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
                 var row = table.Rows[rowIndex];
@@ -1826,16 +1845,19 @@ namespace OfficeIMO.Word.Markdown {
         }
 
         private void AppendFootnotes(WordDocument document, MarkdownDocument markdown, WordMarkdownExportOptions options) {
-            foreach (var footnote in document.FootNotes.OrderBy(fn => fn.ReferenceId)) {
-                if (!footnote.ReferenceId.HasValue) {
+            IEnumerable<(long? Id, IReadOnlyList<WordParagraph>? Paragraphs, bool Endnote)> notes =
+                document.FootNotes.OrderBy(note => note.ReferenceId).Select(note => (note.ReferenceId, note.Paragraphs, false))
+                    .Concat(document.EndNotes.OrderBy(note => note.ReferenceId).Select(note => (note.ReferenceId, note.Paragraphs, true)));
+            foreach ((long? id, IReadOnlyList<WordParagraph>? paragraphs, bool endnote) in notes) {
+                if (!id.HasValue) {
                     continue;
                 }
 
                 var blocks = new List<IMarkdownBlock>();
-                foreach (var paragraph in footnote.Paragraphs ?? Enumerable.Empty<WordParagraph>()) {
+                foreach (var paragraph in paragraphs ?? Enumerable.Empty<WordParagraph>()) {
                     bool hasRuns = false;
                     try {
-                        hasRuns = paragraph.GetRuns().Any();
+                        hasRuns = paragraph.GetRuns(WordContentControlExpansion.TextControls).Any();
                     } catch (InvalidOperationException ex) {
                         Debug.WriteLine($"GetRuns() failed for footnote paragraph during Markdown AST conversion: {ex.Message}");
                         hasRuns = false;
@@ -1855,7 +1877,7 @@ namespace OfficeIMO.Word.Markdown {
                     continue;
                 }
 
-                string label = footnote.ReferenceId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                string label = NoteLabel(id.Value, endnote);
                 string text = string.Join("\n\n", blocks.Select(block => block.RenderMarkdown()));
                 markdown.Add(new FootnoteDefinitionBlock(label, text, blocks, syntaxChildren: null));
             }

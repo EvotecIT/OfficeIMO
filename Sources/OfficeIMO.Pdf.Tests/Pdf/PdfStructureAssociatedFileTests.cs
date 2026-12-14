@@ -44,7 +44,7 @@ public sealed class PdfStructureAssociatedFileTests {
             Assert.Equal("application/mathml+xml", file.MimeType);
             Assert.Equal(PdfAssociatedFileRelationship.Supplement, file.Relationship);
         });
-        Assert.Throws<PdfReadLimitException>(() => reopened.Attachments.Extract(reopened.Inspect().Attachments[0], 1));
+        Assert.Throws<OfficeLimitExceededException>(() => reopened.Attachments.Extract(reopened.Inspect().Attachments[0], 1));
     }
 
     [Fact]

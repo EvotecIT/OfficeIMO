@@ -31,7 +31,7 @@ internal static partial class XlsbFormulaRecordRebinder {
     internal static byte[] RebindPart(byte[] original, IReadOnlyDictionary<uint, uint?> names, long maximumBytes) {
         if (!names.Any(item => item.Value != item.Key)) return original;
         using var input = new MemoryStream(original); var records = XlsbRecordReader.ReadAll(input);
-        using var output = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(maximumBytes);
+        using var output = new ExcelMemoryLimitStream(maximumBytes);
         int futureDepth = 0;
         foreach (var record in records) {
             if (record.Type == 35) futureDepth++;

@@ -26,7 +26,7 @@ public class RtfPdfImportTests {
             .First(run => run.Text.IndexOf("italic blue", StringComparison.Ordinal) >= 0);
 
         Assert.True(red.Bold);
-        Assert.Equal(14D, red.FontSize);
+        Assert.Equal(OfficeLength.Points(14), red.FontSize);
         Assert.NotNull(red.ForegroundColorIndex);
         RtfColor redColor = document.Colors[red.ForegroundColorIndex!.Value - 1];
         Assert.Equal((byte)255, redColor.Red);
@@ -34,7 +34,7 @@ public class RtfPdfImportTests {
         Assert.Equal((byte)0, redColor.Blue);
 
         Assert.True(blue.Italic);
-        Assert.Equal(9D, blue.FontSize);
+        Assert.Equal(OfficeLength.Points(9), blue.FontSize);
         Assert.NotNull(blue.ForegroundColorIndex);
         RtfColor blueColor = document.Colors[blue.ForegroundColorIndex!.Value - 1];
         Assert.Equal((byte)0, blueColor.Red);
@@ -135,7 +135,7 @@ public class RtfPdfImportTests {
                 .ToRtf(CreateImportOptions());
             Assert.Contains(fromFile.Paragraphs, paragraph => paragraph.ToPlainText() == "Second page body.");
 
-            fromFile.Save(rtfPath, encoding: Encoding.UTF8);
+            fromFile.Save(rtfPath, new RtfSaveOptions { Encoding = Encoding.UTF8 });
             RtfDocument saved = RtfDocument.Load(rtfPath, encoding: Encoding.UTF8).Document;
             Assert.Contains(saved.Paragraphs, paragraph => paragraph.ToPlainText() == "Clinical Summary");
         } finally {
@@ -352,8 +352,9 @@ public class RtfPdfImportTests {
                 new PdfRtfExportOptions { FileConflict = global::OfficeIMO.OfficeFileConflictPolicy.Fail }));
             Assert.IsType<IOException>(conflict.InnerException);
             Assert.Equal(written, new FileInfo(path).Length);
-            Assert.Throws<InvalidDataException>(() => logical.SaveAsRtf(new MemoryStream(),
-                new PdfRtfExportOptions { MaxOutputBytes = 16 }));
+            Exception? tooLarge = Assert.Throws<global::OfficeIMO.OfficeConversionException>(() => logical.SaveAsRtf(new MemoryStream(),
+                new PdfRtfExportOptions { MaxOutputBytes = 16 })).InnerException;
+            Assert.Equal("MaxOutputBytes", Assert.IsType<OfficeLimitExceededException>(tooLarge).LimitName);
         } finally {
             Directory.Delete(folder, recursive: true);
         }

@@ -9,9 +9,8 @@ public class Markdown_Renderer_OfflineAssets_Tests {
     public void MarkdownRenderer_Shell_UsesExplicitResolverForRemoteOfflineAssets() {
         var options = new MarkdownRendererOptions {
             HtmlOptions = new MarkdownHtmlExportOptions {
-                Kind = MarkdownHtmlKind.Fragment,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
                 AssetMode = MarkdownAssetMode.Offline
             }
         };
@@ -55,10 +54,9 @@ public class Markdown_Renderer_OfflineAssets_Tests {
 
             var opts = new MarkdownRendererOptions {
                 HtmlOptions = new MarkdownHtmlExportOptions {
-                    Kind = MarkdownHtmlKind.Fragment,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                     Style = MarkdownHtmlStyle.Plain,
-                    CssDelivery = MarkdownCssDelivery.None,
-                    BodyClass = null,
+                    ArticleClass = null,
                     AssetMode = MarkdownAssetMode.Offline
                 }
             };

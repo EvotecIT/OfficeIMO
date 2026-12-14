@@ -16,7 +16,7 @@ internal static class WordReaderAdapter {
     };
 
     internal static OfficeDocumentReadResult ReadDocument(string path, ReaderOptions readerOptions, ReaderWordOptions options,
-        global::OfficeIMO.Word.Legacy.LegacyWordImportOptions? legacyImportOptions, bool routeWordForDos, CancellationToken cancellationToken) {
+        global::OfficeIMO.Word.Legacy.WordProcessorImportOptions? legacyImportOptions, bool routeWordForDos, CancellationToken cancellationToken) {
         if (routeWordForDos && LegacyWordReaderAdapter.HasWordForDosHeader(path, cancellationToken)) {
             return LegacyWordReaderAdapter.ReadWordForDosDocument(path, readerOptions, options, legacyImportOptions, cancellationToken);
         }
@@ -36,7 +36,7 @@ internal static class WordReaderAdapter {
     }
 
     internal static OfficeDocumentReadResult ReadDocument(Stream stream, string? sourceName, ReaderOptions readerOptions, ReaderWordOptions options,
-        global::OfficeIMO.Word.Legacy.LegacyWordImportOptions? legacyImportOptions, bool routeWordForDos, CancellationToken cancellationToken) {
+        global::OfficeIMO.Word.Legacy.WordProcessorImportOptions? legacyImportOptions, bool routeWordForDos, CancellationToken cancellationToken) {
         if (routeWordForDos && LegacyWordReaderAdapter.HasWordForDosHeader(stream, sourceName, cancellationToken)) {
             return LegacyWordReaderAdapter.ReadWordForDosDocument(stream, sourceName, readerOptions, options, legacyImportOptions, cancellationToken);
         }
@@ -58,9 +58,9 @@ internal static class WordReaderAdapter {
                 StringComparison.OrdinalIgnoreCase);
         } catch (OperationCanceledException) {
             throw;
-        } catch (ReaderResourceLimitException) {
+        } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.Reader) {
             throw;
-        } catch (OfficePackageSecurityException exception) when (exception.Rule != OfficePackageSecurityRule.MalformedPackage) {
+        } catch (OfficePackageSecurityException) {
             throw;
         } catch {
             // A decrypted package whose main part isn't a Word document belongs to another handler.

@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using OfficeIMO.Csv;
 using OfficeIMO.Data.Conversions;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Html;
@@ -8,6 +9,7 @@ using OfficeIMO.Excel.OpenDocument;
 using OfficeIMO.Html;
 using OfficeIMO.Markdown;
 using OfficeIMO.OpenDocument;
+using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Html;
 using OfficeIMO.PowerPoint.OpenDocument;
@@ -16,6 +18,7 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
 using OfficeIMO.Word.Markdown;
 using OfficeIMO.Word.OpenDocument;
+using OfficeIMO.Word.Pdf;
 using OfficeIMO.Word.Rtf;
 using OfficeIMO.Workflows;
 using Xunit;
@@ -86,6 +89,7 @@ public sealed class OfficeConversionDestinationFormatTests {
     [Theory]
     [InlineData("Word", ".pdf", "For PDF, install OfficeIMO.Word.Pdf and call SaveAsPdf.")]
     [InlineData("Word", ".odt", "install OfficeIMO.Word.OpenDocument and call SaveAsOpenDocument.")]
+    [InlineData("Word", ".epub", "install OfficeIMO.Workflows and call OfficeWorkflow.RegisterConversions() and then OfficeConverter.Convert.")]
     [InlineData("Word", ".xlsx", null)]
     [InlineData("Excel", ".csv", "ToCsv")]
     [InlineData("Excel", ".png", "For PNG, call ToImages.")]
@@ -161,6 +165,37 @@ public sealed class OfficeConversionDestinationFormatTests {
                     await save(path);
                     Assert.Equal(0x50, File.ReadAllBytes(path)[0]);
                 }
+            }
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static readonly Dictionary<string, Action<string>> OtherSaves = new() {
+        ["PDF"] = path => { using var pdf = PdfDocument.Create(); pdf.Compose(b => b.Content(c => c.Paragraph("Text"))); pdf.Save(path); },
+        ["Markdown"] = path => MarkdownDocument.Parse("Text").Save(path),
+        ["CSV"] = path => CsvDocument.Parse("A\n1").Save(path),
+        ["ODT"] = path => Odt().Save(path),
+        ["Word to PDF"] = path => { using var word = WordDocument.Create(); word.AddParagraph("Text"); word.SaveAsPdf(path); },
+        ["Word to HTML"] = path => { using var word = WordDocument.Create(); word.AddParagraph("Text"); word.SaveAsHtml(path); },
+    };
+
+    [Theory]
+    [InlineData("PDF", "q.docx", "q", "q.tmp")]
+    [InlineData("Markdown", "m.html", "m.txt", "m.markdown")]
+    [InlineData("CSV", "c.xlsx", "c.tsv", "c.csv.gz")]
+    [InlineData("ODT", "d.docx", "d.ott", "d.bak")]
+    [InlineData("Word to PDF", "x.docx", "x", "x.tmp")]
+    [InlineData("Word to HTML", "x.pdf", "x.htm", "x.tmp")]
+    public void EverySaveRefusesTheExtensionOfAnotherFormat(string save, string refused, string accepted, string alsoAccepted) {
+        string directory = Directory.CreateTempSubdirectory("officeimo-save-").FullName;
+        try {
+            string target = Path.Combine(directory, "missing", refused);
+            Assert.Throws<NotSupportedException>(() => OtherSaves[save](target));
+            Assert.False(Directory.Exists(Path.GetDirectoryName(target)));
+            foreach (string name in new[] { accepted, alsoAccepted }) {
+                OtherSaves[save](Path.Combine(directory, name));
+                Assert.True(File.Exists(Path.Combine(directory, name)), name);
             }
         } finally {
             Directory.Delete(directory, recursive: true);

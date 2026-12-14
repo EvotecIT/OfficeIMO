@@ -33,7 +33,7 @@ Creates a bullet with the text “First task”.
 
 ### EXAMPLE 2
 ```powershell
-PS> Find-OfficeWordList -Document $doc -Text 'Initial review' | Add-OfficeWordListItem -Text 'Final approval'
+PS> Get-OfficeWordList -Document $doc -Pattern 'Initial review' -SimpleMatch | Add-OfficeWordListItem -Text 'Final approval'
 ```
 
 Finds a list in an existing document and appends a new item.

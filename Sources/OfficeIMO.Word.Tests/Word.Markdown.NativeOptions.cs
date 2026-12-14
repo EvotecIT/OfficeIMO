@@ -13,24 +13,6 @@ namespace OfficeIMO.Tests;
 
 public sealed class MarkdownNativeOptionsTests {
     [Fact]
-    public void SavingIntoAProtectedTemplateKeepsThePassword() {
-        string path = Path.Combine(Path.GetTempPath(), "officeimo-protected-" + Guid.NewGuid().ToString("N") + ".dotx");
-        try {
-            byte[] protectedBytes;
-            using (WordDocument document = WordDocument.Create()) protectedBytes = document.ToBytes(new WordSaveOptions { Password = "secret" });
-            using WordDocument template = WordDocument.Load(new MemoryStream(protectedBytes), new WordLoadOptions { Password = "secret" });
-
-            MarkdownDocument.Parse("Body").SaveAsWord(path, new MarkdownWordExportOptions { Template = template });
-
-            Assert.Equal(0xD0, File.ReadAllBytes(path)[0]);
-            using WordDocument saved = WordDocument.Load(path, new WordLoadOptions { Password = "secret" });
-            Assert.Contains(saved.Paragraphs, paragraph => paragraph.Text == "Body");
-        } finally {
-            File.Delete(path);
-        }
-    }
-
-    [Fact]
     public async Task NativeRemoteImageOptInDownloadsOnceAndLeavesCallerOptionsReusable() {
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -41,14 +23,18 @@ public sealed class MarkdownNativeOptionsTests {
             string uri = $"http://127.0.0.1:{port}/image.png";
             using MarkdownDocument source = MarkdownDocument.Parse($"![first]({uri})\n\n![second]({uri})");
             // The server answers one request; a second download would wait for this timeout and lose an image.
-            var options = new MarkdownWordExportOptions { AllowRemoteImages = true, MaximumRemoteImageBytes = png.Length,
-                RemoteImageLoadOptions = new OfficeRemoteImageLoadOptions { AllowPrivateNetworkAddresses = true, Timeout = TimeSpan.FromMinutes(2) } };
+            var options = new MarkdownWordExportOptions {
+                ImageSources = {
+                    IncludeRemoteImages = true,
+                    RemoteLoadOptions = { MaximumBytes = png.Length, AllowPrivateNetworkAddresses = true, Timeout = TimeSpan.FromMinutes(2) }
+                }
+            };
             OfficeConversionResult<WordDocument> converted = await source.ToWordAsync(options);
             using WordDocument word = converted.Value;
             Assert.True(word.Images.Count == 2, string.Join("\n", converted.Report.Diagnostics.Select(finding => finding.Message)));
             listener.Stop();
             await server;
-            Assert.Null(options.RemoteImageResolver);
+            Assert.Null(options.ImageSources.Resolver);
             Assert.True(source.Blocks.Count > 0);
         } finally {
             listener.Stop();
@@ -59,7 +45,7 @@ public sealed class MarkdownNativeOptionsTests {
     public async Task RemoteImageByteRejectionRetainsLossAndDoesNotReplaceTheDestination() {
         using MarkdownDocument source = MarkdownDocument.Parse("![image](https://example.invalid/image.png)");
         using var output = new MemoryStream();
-        var options = new MarkdownWordExportOptions { AllowRemoteImages = true, MaximumRemoteImageBytes = 0, FailOnLoss = true };
+        var options = new MarkdownWordExportOptions { ImageSources = { IncludeRemoteImages = true, RemoteLoadOptions = { MaximumBytes = 1 } }, LossPolicy = OfficeLossPolicy.Fail };
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() => source.SaveAsWordAsync(output, options));
         Assert.True(error.Report.HasLoss);
         Assert.Equal(0, output.Length);
@@ -191,7 +177,8 @@ public sealed class MarkdownNativeOptionsTests {
             new DocumentFormat.OpenXml.Wordprocessing.RunFonts { Ascii = "Tahoma" },
             new DocumentFormat.OpenXml.Wordprocessing.Color { Val = "AA0011" }));
         byte[] templateBytes = template.ToBytes();
-        using WordDocument templated = source.ToWord(new MarkdownWordExportOptions { Theme = mapped, Template = template });
+        template.AddMarkdown(source, new MarkdownWordExportOptions { Theme = mapped });
+        WordDocument templated = template;
         Assert.Equal(OfficeLength.Points(19), templated.PageSetup.Margins.Left);
         var templateHeading = WordPartXml.Styles(templated)
             .Elements<DocumentFormat.OpenXml.Wordprocessing.Style>().Single(style => style.StyleId?.Value == "Heading1");

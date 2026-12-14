@@ -222,7 +222,7 @@ try {
 ```
 
 Run trusted PowerShell code cells with `Invoke-OfficeNotebook`. Cells share
-one session per notebook. Use `-CellIndex` to select zero-based indexes,
+one session per notebook. Use `-CellIndex` to select cells by position, starting at 1,
 `-TimeoutSeconds` to set a per-cell limit, and `-OutputPath` to write the
 executed notebook with its new saved outputs and execution counts.
 
@@ -247,14 +247,14 @@ supported saved charts.
 
 ## Access
 
-Open a database with `-ReadWrite` to change rows. This example updates one row by its Int32 primary key and saves a new copy. Omitting `-ReadWrite` opens a read-only document.
+This example updates one row by its Int32 primary key and saves a new copy. To save back to the same file, pass a block: `Open-OfficeAccess -Path .\inventory.accdb { ... }`. Use `-ReadOnly` when you only read.
 
 ```powershell
-$db = Open-OfficeAccess -LiteralPath .\inventory.accdb -ReadWrite
+$db = Open-OfficeAccess -LiteralPath .\inventory.accdb
 try {
     $items = $db | Get-OfficeAccessTable -Name Items
-    $items | Set-OfficeAccessRow -Key 1 -Values @{ Name = 'Desk' }
-    $db | Save-OfficeAccess -Path .\revised.accdb -AsReport
+    $items | Set-OfficeAccessRow -Key 1 -InputObject @{ Name = 'Desk' }
+    $db | Save-OfficeAccess -Path .\revised.accdb -ReportVariable report
 } finally {
     $db | Close-OfficeAccess
 }

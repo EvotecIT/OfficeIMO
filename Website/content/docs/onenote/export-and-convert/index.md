@@ -34,9 +34,9 @@ OneNote pages are free-form canvases, so every destination has two routes. Seman
 |---|---|---|
 | Markdown or plain text | `OfficeIMO.OneNote.Markdown` | `ToMarkdown`, `SaveAsMarkdown` |
 | Reflowable HTML | `OfficeIMO.OneNote.Html` | `ToHtml`, `SaveAsHtml` |
-| Position-preserving HTML | `OfficeIMO.OneNote.Html` | `ToVisualHtml`, `SaveAsVisualHtml` |
+| Position-preserving HTML | `OfficeIMO.OneNote.Html` | `ToHtml`, `SaveAsHtml` with `Mode = VisualPages` |
 | Selectable-text PDF | `OfficeIMO.OneNote.Pdf` | `ToPdf`, `SaveAsPdf` |
-| Position-preserving PDF | `OfficeIMO.OneNote.Pdf` | `ToVisualPdf`, `SaveAsVisualPdf` |
+| Position-preserving PDF | `OfficeIMO.OneNote.Pdf` | `ToPdf`, `SaveAsPdf` with `Mode = VisualPages` |
 | PNG, JPEG, TIFF, WebP, SVG | `OfficeIMO.OneNote` | `SaveAsImage`, `SaveAsImages` |
 | Search chunks and metadata | `OfficeIMO.Reader.OneNote` | `AddOneNoteHandler` |
 
@@ -86,8 +86,10 @@ using OneNoteSection section = OneNoteSection.Load("Planning.one");
 
 OfficeConversionReport semantic = section.SaveAsPdf("Planning.pdf");
 
-OfficeConversionReport visual = section.SaveAsVisualPdf("Planning-visual.pdf",
-    new OneNoteVisualPdfExportOptions { PdfOptions = { Metadata = { Title = "Planning" } } });
+OfficeConversionReport visual = section.SaveAsPdf("Planning-visual.pdf", new OneNotePdfExportOptions {
+    Mode = OneNotePdfProjectionMode.VisualPages,
+    MarkdownOptions = { PdfOptions = { Metadata = { Title = "Planning" } } }
+});
 
 foreach (OfficeDiagnostic diagnostic in visual.Diagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
@@ -105,12 +107,13 @@ using OfficeIMO.OneNote.Html;
 
 using OneNoteSection section = OneNoteSection.Load("Planning.one");
 
-string html = section.ToHtml(null, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+string html = section.ToHtml(new() { OnReport = r => report = r });
 File.WriteAllText("Planning.html", html);
 
-section.SaveAsVisualHtml("Planning-visual.html", new OneNoteVisualHtmlExportOptions {
-    DocumentTitle = "Planning",
-    Language = "en",
+section.SaveAsHtml("Planning-visual.html", new OneNoteHtmlExportOptions {
+    Mode = OneNoteHtmlProjectionMode.VisualPages,
+    HtmlOptions = { DocumentOutput = { Title = "Planning", Language = "en" } },
     IncludeAccessibleText = true
 });
 ```
@@ -140,7 +143,7 @@ notebook.SaveAsImages("Notebook pages", new OneNotePageRenderingOptions {
 });
 ```
 
-`MaxRasterPixels` and `RasterOverflowBehavior` decide whether an oversized page is scaled down (with a diagnostic) or rejected with `OfficeImageExportLimitException`.
+`MaxRasterPixels` and `RasterOverflowBehavior` decide whether an oversized page is scaled down (with a diagnostic) or rejected with `OfficeLimitExceededException`.
 
 ## Extract chunks for search
 
@@ -165,5 +168,5 @@ foreach (ReaderChunk chunk in reader.Enumerate("Planning.one")) {
 ### CLI
 
 ```sh
-officeimo reader folder ./Notebooks --output ./Notebooks-md --format markdown
+officeimo reader folder ./Notebooks --output-directory ./Notebooks-md --format markdown
 ```

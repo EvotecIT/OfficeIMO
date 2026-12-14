@@ -1,0 +1,16 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Excel, Word and PowerPoint charts share one data type. `OfficeChartData.From(rows, category, series)` builds it from a list of objects, and Excel reads and updates chart data with it too.",
+  "breaking": [
+    "excel/excel-chart-data",
+    "general/chart-data-from-rows"
+  ]
+}

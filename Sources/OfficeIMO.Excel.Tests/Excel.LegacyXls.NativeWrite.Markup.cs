@@ -32,9 +32,9 @@ public partial class Excel {
         using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, edit);
         using var output = new MemoryStream();
 
-        NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(output, ExcelFileFormat.Xls));
+        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(output, ExcelFileFormat.Xls));
 
-        Assert.True(exception.Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase), exception.Message);
+        Assert.True(Assert.Single(exception.Report.Diagnostics).Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase), exception.Message);
         Assert.Equal(0, output.Length);
     }
 
@@ -85,7 +85,7 @@ public partial class Excel {
         });
 
         using var output = new MemoryStream();
-        var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var limit = Assert.Throws<OfficeLimitExceededException>(() =>
             document.Save(output, new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
         Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringItemCharacters), limit.LimitName);
         Assert.Equal(0, output.Length);

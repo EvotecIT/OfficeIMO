@@ -137,6 +137,7 @@ public sealed class DrawingOfficePackageSecurityTests {
             report.Findings,
             item => item.Rule == expectedRule);
         Assert.Contains("parsed safely", finding.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(128, finding.Limit);
     }
 
     [Fact]

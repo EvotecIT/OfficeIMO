@@ -23,14 +23,14 @@ public static partial class BookManuscriptImporter {
         if (fallbackTitle != null && !string.IsNullOrWhiteSpace(document.Properties.Title))
             options.Title ??= document.Properties.Title;
         cancellationToken.ThrowIfCancellationRequested();
-        var wordOptions = WordHtmlExportOptions.CreateSemanticDocumentProfile();
-        wordOptions.IncludeDefaultCss = includeWordShellStyles;
-        wordOptions.Title = options.Title;
-        wordOptions.Language = options.Language;
+        var wordOptions = new WordHtmlExportOptions();
+        wordOptions.DocumentOutput.DefaultStyles = includeWordShellStyles ? OfficeHtmlStyleDelivery.Inline : OfficeHtmlStyleDelivery.None;
+        wordOptions.DocumentOutput.Title = options.Title;
+        wordOptions.DocumentOutput.Language = options.Language;
         wordOptions.MaxEmbeddedImageBytes = options.MaxResourceBytes;
         wordOptions.MaxTotalEmbeddedImageBytes = options.MaxTotalResourceBytes;
-        wordOptions.ExportFootnotes = true;
-        wordOptions.ExportEndnotes = true;
+        wordOptions.IncludeFootnotes = true;
+        wordOptions.IncludeEndnotes = true;
         HtmlTextConversionResult html = document.ConvertToHtmlWithEvidence(wordOptions);
         cancellationToken.ThrowIfCancellationRequested();
         HtmlConversionDocument manuscript = HtmlConversionDocument.Parse(html.Value, htmlOptions, cancellationToken);
@@ -54,9 +54,8 @@ public static partial class BookManuscriptImporter {
         options.Creator ??= MarkdownFrontMatterText.Get(document, "author");
         cancellationToken.ThrowIfCancellationRequested();
         var markdownOptions = new MarkdownHtmlExportOptions {
-            Kind = MarkdownHtmlKind.Document,
-            Title = options.Title ?? "Book", Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None,
-            AssetMode = MarkdownAssetMode.Offline, BodyClass = null, RawHtmlHandling = MarkdownRawHtmlHandling.Allow
+            DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = options.Title ?? "Book", DefaultStyles = OfficeHtmlStyleDelivery.None },
+            Style = MarkdownHtmlStyle.Plain, AssetMode = MarkdownAssetMode.Offline, ArticleClass = null, RawHtmlHandling = MarkdownRawHtmlHandling.Allow
         };
         string html = document.ToHtml(markdownOptions);
         HtmlConversionDocument manuscript = HtmlConversionDocument.Parse(html, htmlOptions, cancellationToken);

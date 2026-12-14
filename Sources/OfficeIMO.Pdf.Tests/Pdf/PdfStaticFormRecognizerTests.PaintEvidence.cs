@@ -161,9 +161,9 @@ public sealed partial class PdfStaticFormRecognizerTests {
             "/GS" + (index % 2 + 1) + " gs BT /F1 12 Tf 10 85 Td (Name) Tj ET"));
         byte[] source = StaticPdf(content,
             "/Resources << /ExtGState << /GS1 << /BM /Multiply >> /GS2 << /BM /Normal >> >> /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>");
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source).Forms.RecognizeStaticLayout(new PdfStaticFormRecognitionOptions { MaxCandidateScanWork = 10 }));
-        Assert.Equal(PdfReadLimitKind.UnderstandingArtifacts, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), error.LimitName);
     }
 
     [Fact]
@@ -173,11 +173,11 @@ public sealed partial class PdfStaticFormRecognizerTests {
         byte[] source = StaticPdf("q 0 0 m 240 0 l 120 200 l h W n " + text + " Q",
             "/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>");
 
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source).Forms.RecognizeStaticLayout(
                 new PdfStaticFormRecognitionOptions { MaxCandidateScanWork = 100 }));
 
-        Assert.Equal(PdfReadLimitKind.UnderstandingArtifacts, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), error.LimitName);
     }
 
     [Theory]
@@ -349,11 +349,11 @@ public sealed partial class PdfStaticFormRecognizerTests {
             "5 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length 3 >>\nstream\nAAA\nendstream\nendobj");
         var label = new[] { new PdfStaticFormTextEvidence(1, "Name", 10D, 100D, 70D, 120D, 1D) };
 
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source).Forms.RecognizeStaticLayout(
                 new PdfStaticFormRecognitionOptions { MaxCandidateScanWork = 100 }, label));
 
-        Assert.Equal(PdfReadLimitKind.UnderstandingArtifacts, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), error.LimitName);
     }
 
     [Fact]

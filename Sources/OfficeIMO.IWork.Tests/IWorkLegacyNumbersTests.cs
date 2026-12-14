@@ -11,8 +11,8 @@ public sealed class IWorkLegacyNumbersTests {
         using IWorkSourceDocument source = IWorkSourceDocument.Load(package);
         IWorkNumbersProjection projection = source.ReadNumbers();
         IWorkTable table = Assert.Single(Assert.Single(projection.Sheets).Tables);
-        Assert.Equal(new double?[] { 24, 18, 30 }, Enumerable.Range(1, 3).Select(table.GetRowHeight));
-        Assert.Equal(new double?[] { 60, 90, 120, 72 }, Enumerable.Range(1, 4).Select(table.GetColumnWidth));
+        Assert.Equal(new double?[] { 24, 18, 30 }, Enumerable.Range(1, 3).Select(table.GetRowHeightPoints));
+        Assert.Equal(new double?[] { 60, 90, 120, 72 }, Enumerable.Range(1, 4).Select(table.GetColumnWidthPoints));
         Assert.Equal((12d, 20d, 342d, 72d), (table.Geometry!.LeftPoints, table.Geometry.TopPoints,
             table.Geometry.WidthPoints, table.Geometry.HeightPoints));
         Assert.Equal("Selected", table.GetCell(3, 2)!.Value);
@@ -89,7 +89,7 @@ public sealed class IWorkLegacyNumbersTests {
         if (limit == "dimensions") options.MaxTableDimensionEntries = 6;
         if (limit == "merges") options.MaxTableMergedRanges = 1;
         using IWorkSourceDocument source = IWorkSourceDocument.Load(package, options);
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => source.ReadNumbers());
+        OfficeLimitExceededException error = IWorkLimitAssert.Throws(limit == "cells" ? nameof(IWorkLoadOptions.MaxMaterializedCells) : limit == "dimensions" ? nameof(IWorkLoadOptions.MaxTableDimensionEntries) : nameof(IWorkLoadOptions.MaxTableMergedRanges), () => source.ReadNumbers());
         Assert.Contains(limit == "cells" ? "cell count" : limit == "dimensions" ? "dimension entries" : "merged-range", error.Message);
     }
 

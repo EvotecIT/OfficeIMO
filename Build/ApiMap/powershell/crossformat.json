@@ -1708,7 +1708,7 @@
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none",
-              "note": "ReaderOptions from New-OfficeDocumentReaderOptions and format read options (New-OfficePdfReadOptions, New-OfficeMarkdownReaderOptions, ...) routed by type; hashtables accepted. The flat parameters above override the matching fields."
+              "note": "ReaderOptions from New-OfficeDocumentReaderOptions and format read options (New-OfficePdfLoadOptions, New-OfficeMarkdownLoadOptions, ...) routed by type; hashtables accepted. The flat parameters above override the matching fields."
             },
             {
               "name": "Recurse",
@@ -1945,7 +1945,7 @@
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none",
-              "note": "ReaderOptions from New-OfficeDocumentReaderOptions and format read options (New-OfficePdfReadOptions, New-OfficeMarkdownReaderOptions, ...) routed by type; hashtables accepted. The flat parameters above override the matching fields."
+              "note": "ReaderOptions from New-OfficeDocumentReaderOptions and format read options (New-OfficePdfLoadOptions, New-OfficeMarkdownLoadOptions, ...) routed by type; hashtables accepted. The flat parameters above override the matching fields."
             },
             {
               "name": "Recurse",
@@ -3151,6 +3151,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "ThrottleLimit",
               "type": "int",
               "mandatory": false,
@@ -3228,6 +3234,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -3322,6 +3334,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "ThrottleLimit",
               "type": "int",
               "mandatory": false,
@@ -3411,6 +3429,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "ThrottleLimit",
               "type": "int",
               "mandatory": false,
@@ -3491,6 +3515,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -3563,6 +3593,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -3648,6 +3684,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -3730,6 +3772,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -3805,6 +3853,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -3890,6 +3944,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -3987,6 +4047,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "ThrottleLimit",
               "type": "int",
               "mandatory": false,
@@ -4079,6 +4145,12 @@
               "pipeline": "none"
             },
             {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "ThrottleLimit",
               "type": "int",
               "mandatory": false,
@@ -4162,6 +4234,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -4237,6 +4315,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -4325,6 +4409,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -4410,6 +4500,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -4485,6 +4581,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -4557,6 +4659,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -4642,6 +4750,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -4724,6 +4838,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -4798,6 +4918,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -4869,6 +4995,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -4953,6 +5085,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -5031,6 +5169,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -5115,6 +5259,12 @@
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -5193,6 +5343,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -7089,7 +7245,7 @@
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Format protection options routed by type (hashtables accepted), for example New-OfficeExcelProtectionOptions for legacy password hashes or PDF load options from New-OfficePdfReadOptions."
+              "note": "Format protection options routed by type (hashtables accepted), for example New-OfficeExcelProtectionOptions for legacy password hashes or PDF load options from New-OfficePdfLoadOptions."
             },
             {
               "name": "PassThru",
@@ -7139,7 +7295,7 @@
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Format protection options routed by type (hashtables accepted), for example New-OfficeExcelProtectionOptions for legacy password hashes or PDF load options from New-OfficePdfReadOptions."
+              "note": "Format protection options routed by type (hashtables accepted), for example New-OfficeExcelProtectionOptions for legacy password hashes or PDF load options from New-OfficePdfLoadOptions."
             },
             {
               "name": "PassThru",
@@ -7185,7 +7341,7 @@
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Format protection options routed by type (hashtables accepted), for example New-OfficeExcelProtectionOptions for legacy password hashes or PDF load options from New-OfficePdfReadOptions."
+              "note": "Format protection options routed by type (hashtables accepted), for example New-OfficeExcelProtectionOptions for legacy password hashes or PDF load options from New-OfficePdfLoadOptions."
             },
             {
               "name": "PassThru",
@@ -7405,7 +7561,7 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Merge options routed by type (hashtables accepted), for example New-OfficePdfMergeOptions (page size, resize, annotation flattening) or New-OfficeExcelMergeOptions.",
-              "notes": "Native merge settings, Excel merge selections, optional PDF read policy, or hashtables of merge settings. PDF read options come from New-OfficePdfReadOptions and apply to every source with per-source passwords."
+              "notes": "Native merge settings, Excel merge selections, optional PDF read policy, or hashtables of merge settings. PDF read options come from New-OfficePdfLoadOptions and apply to every source with per-source passwords."
             },
             {
               "name": "NoClobber",
@@ -7468,7 +7624,7 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Merge options routed by type (hashtables accepted), for example New-OfficePdfMergeOptions (page size, resize, annotation flattening) or New-OfficeExcelMergeOptions.",
-              "notes": "Native merge settings, Excel merge selections, optional PDF read policy, or hashtables of merge settings. PDF read options come from New-OfficePdfReadOptions and apply to every source with per-source passwords."
+              "notes": "Native merge settings, Excel merge selections, optional PDF read policy, or hashtables of merge settings. PDF read options come from New-OfficePdfLoadOptions and apply to every source with per-source passwords."
             },
             {
               "name": "NoClobber",
@@ -7536,7 +7692,7 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Merge options routed by type (hashtables accepted), for example New-OfficePdfMergeOptions (page size, resize, annotation flattening) or New-OfficeExcelMergeOptions.",
-              "notes": "Native merge settings, Excel merge selections, optional PDF read policy, or hashtables of merge settings. PDF read options come from New-OfficePdfReadOptions and apply to every source with per-source passwords."
+              "notes": "Native merge settings, Excel merge selections, optional PDF read policy, or hashtables of merge settings. PDF read options come from New-OfficePdfLoadOptions and apply to every source with per-source passwords."
             },
             {
               "name": "NoClobber",
@@ -7559,7 +7715,7 @@
           ]
         }
       ],
-      "notes": "Candidate absorptions from other areas: Join-OfficeWordDocument, Join-OfficePdf, Join-OfficeExcelWorkbook. Sheet-level Join-OfficeExcelSheet stays with Excel. For PDF input, -Options also accepts one PdfLoadOptions or New-OfficePdfReadOptions result alongside PdfMergeOptions; each source receives an independent complete read-policy snapshot and its selected password. PassThruReport returns PdfMergeReport for PDF file merges and one YamlMergeReport per overlay for YAML merges; it can be combined with PassThru to also return the saved file. YAML inputs (.yaml and .yml) overlay the first file or a live YamlDocument in order, the way Helm combines values files; -Options takes YamlMergeOptions or a hashtable, and only the lines the merge changes differ from the base file.",
+      "notes": "Candidate absorptions from other areas: Join-OfficeWordDocument, Join-OfficePdf, Join-OfficeExcelWorkbook. Sheet-level Join-OfficeExcelSheet stays with Excel. For PDF input, -Options also accepts one PdfLoadOptions or New-OfficePdfLoadOptions result alongside PdfMergeOptions; each source receives an independent complete read-policy snapshot and its selected password. PassThruReport returns PdfMergeReport for PDF file merges and one YamlMergeReport per overlay for YAML merges; it can be combined with PassThru to also return the saved file. YAML inputs (.yaml and .yml) overlay the first file or a live YamlDocument in order, the way Helm combines values files; -Options takes YamlMergeOptions or a hashtable, and only the lines the merge changes differ from the base file.",
       "examples": [
         {
           "title": "Merge PDFs into one",
@@ -7622,7 +7778,7 @@
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Format split and read options routed by type, for example New-OfficePdfReadOptions for permission restrictions (was IgnorePermissionRestrictions); hashtables accepted."
+              "note": "Format split and read options routed by type, for example New-OfficePdfLoadOptions for permission restrictions (was IgnorePermissionRestrictions); hashtables accepted."
             },
             {
               "name": "Prefix",
@@ -7652,6 +7808,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -7696,7 +7858,7 @@
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Format split and read options routed by type, for example New-OfficePdfReadOptions for permission restrictions (was IgnorePermissionRestrictions); hashtables accepted."
+              "note": "Format split and read options routed by type, for example New-OfficePdfLoadOptions for permission restrictions (was IgnorePermissionRestrictions); hashtables accepted."
             },
             {
               "name": "Prefix",
@@ -7726,6 +7888,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -7776,7 +7944,7 @@
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Format split and read options routed by type, for example New-OfficePdfReadOptions for permission restrictions (was IgnorePermissionRestrictions); hashtables accepted."
+              "note": "Format split and read options routed by type, for example New-OfficePdfLoadOptions for permission restrictions (was IgnorePermissionRestrictions); hashtables accepted."
             },
             {
               "name": "Prefix",
@@ -7806,6 +7974,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -7853,7 +8027,7 @@
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Format split and read options routed by type, for example New-OfficePdfReadOptions for permission restrictions (was IgnorePermissionRestrictions); hashtables accepted."
+              "note": "Format split and read options routed by type, for example New-OfficePdfLoadOptions for permission restrictions (was IgnorePermissionRestrictions); hashtables accepted."
             },
             {
               "name": "Prefix",
@@ -7883,6 +8057,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -7930,7 +8110,7 @@
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Format split and read options routed by type, for example New-OfficePdfReadOptions for permission restrictions (was IgnorePermissionRestrictions); hashtables accepted."
+              "note": "Format split and read options routed by type, for example New-OfficePdfLoadOptions for permission restrictions (was IgnorePermissionRestrictions); hashtables accepted."
             },
             {
               "name": "Prefix",
@@ -7960,6 +8140,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -8013,7 +8199,7 @@
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Format split and read options routed by type, for example New-OfficePdfReadOptions for permission restrictions (was IgnorePermissionRestrictions); hashtables accepted."
+              "note": "Format split and read options routed by type, for example New-OfficePdfLoadOptions for permission restrictions (was IgnorePermissionRestrictions); hashtables accepted."
             },
             {
               "name": "Prefix",
@@ -8043,6 +8229,12 @@
             },
             {
               "name": "NoClobber",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AutoRename",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -8152,7 +8344,7 @@
               "type": "object[]",
               "mandatory": false,
               "pipeline": "none",
-              "note": "ReaderOptions from New-OfficeDocumentReaderOptions and format read options (New-OfficePdfReadOptions, New-OfficeMarkdownReaderOptions, ...) routed by type; hashtables accepted (was a single ReaderAllOptions)."
+              "note": "ReaderOptions from New-OfficeDocumentReaderOptions and format read options (New-OfficePdfLoadOptions, New-OfficeMarkdownLoadOptions, ...) routed by type; hashtables accepted (was a single ReaderAllOptions)."
             },
             {
               "name": "Processor",
@@ -8980,7 +9172,7 @@
             },
             {
               "name": "Encoding",
-              "type": "string"
+              "type": "Encoding"
             },
             {
               "name": "Options",
@@ -9114,7 +9306,7 @@
               ]
             },
             {
-              "name": "DestinationPath",
+              "name": "OutputPath",
               "type": "string",
               "mandatory": true,
               "position": 1
@@ -9162,27 +9354,27 @@
         {
           "title": "Archive a folder",
           "description": "The format follows the destination's extension.",
-          "code": "Compress-OfficeArchive -Path ./reports -DestinationPath ./reports.tar.gz"
+          "code": "Compress-OfficeArchive -Path ./reports -OutputPath ./reports.tar.gz"
         },
         {
           "title": "Split a build folder into volumes",
           "description": "Writes a split ZIP of 100 MB volumes.",
-          "code": "Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.zip -VolumeSize 100MB"
+          "code": "Compress-OfficeArchive -Path ./publish -OutputPath ./publish.zip -VolumeSize 100MB"
         },
         {
           "title": "Keep Unix permissions and symbolic links",
           "description": "On Linux or macOS with PowerShell 7, stores each file's permission bits and keeps symbolic links as links.",
-          "code": "Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.tar.gz -PreserveUnixPermissions -StoreSymbolicLinks"
+          "code": "Compress-OfficeArchive -Path ./publish -OutputPath ./publish.tar.gz -PreserveUnixPermissions -StoreSymbolicLinks"
         },
         {
           "title": "Archive piped files",
           "description": "Collect files from Get-ChildItem into a 7z archive.",
-          "code": "Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest"
+          "code": "Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -OutputPath ./logs.7z -CompressionLevel Smallest"
         },
         {
           "title": "Compress on several threads",
           "description": "Encodes a .tar.zst in 16 MB parts on eight threads; the bytes are the same for any thread count.",
-          "code": "Compress-OfficeArchive -Path ./data -DestinationPath ./data.tar.zst -PartSize 16MB -ThrottleLimit 8"
+          "code": "Compress-OfficeArchive -Path ./data -OutputPath ./data.tar.zst -PartSize 16MB -ThrottleLimit 8"
         }
       ]
     },
@@ -9212,7 +9404,7 @@
             },
             {
               "name": "Encoding",
-              "type": "string"
+              "type": "Encoding"
             },
             {
               "name": "LiteralPath",
@@ -9466,7 +9658,7 @@
               "position": 0
             },
             {
-              "name": "DestinationPath",
+              "name": "OutputPath",
               "type": "string",
               "mandatory": true,
               "position": 1
@@ -9494,12 +9686,12 @@
         {
           "title": "Recover a damaged ZIP",
           "description": "Rebuild a ZIP whose central directory is missing from the members that still match their checksums.",
-          "code": "Repair-OfficeArchive -LiteralPath ./download.zip -DestinationPath ./recovered.zip"
+          "code": "Repair-OfficeArchive -LiteralPath ./download.zip -OutputPath ./recovered.zip"
         },
         {
           "title": "Recover a truncated .tar.gz",
           "description": "Keep the members decoded before the damage and list what was skipped.",
-          "code": "$report = Repair-OfficeArchive -LiteralPath ./backup.tar.gz -DestinationPath ./backup-recovered.tar.gz\n$report.SkippedRanges | Format-Table Offset, Length, Reason"
+          "code": "$report = Repair-OfficeArchive -LiteralPath ./backup.tar.gz -OutputPath ./backup-recovered.tar.gz\n$report.SkippedRanges | Format-Table Offset, Length, Reason"
         }
       ]
     },
@@ -9551,7 +9743,7 @@
             },
             {
               "name": "Encoding",
-              "type": "string"
+              "type": "Encoding"
             }
           ]
         },
@@ -9564,7 +9756,7 @@
               "mandatory": true
             },
             {
-              "name": "DestinationPath",
+              "name": "OutputPath",
               "type": "string",
               "mandatory": true
             },
@@ -9608,22 +9800,22 @@
         {
           "title": "Compress a file",
           "description": "Write a Zstandard file.",
-          "code": "ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.json.zst -Method Zstandard"
+          "code": "ConvertTo-OfficeCompressedData -LiteralPath ./data.json -OutputPath ./data.json.zst -Method Zstandard"
         },
         {
           "title": "Compress a large file on several threads",
           "description": "Writes xz in 16 MB parts on eight threads; the bytes are the same for any thread count.",
-          "code": "ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -DestinationPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8"
+          "code": "ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -OutputPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8"
         },
         {
           "title": "Compress to seekable Zstandard",
           "description": "Writes 1 MB frames and a seek table, so readers can decompress any range on its own.",
-          "code": "ConvertTo-OfficeCompressedData -LiteralPath ./app.log -DestinationPath ./app.log.zst -Method Zstandard -PartSize 1MB -SeekTable"
+          "code": "ConvertTo-OfficeCompressedData -LiteralPath ./app.log -OutputPath ./app.log.zst -Method Zstandard -PartSize 1MB -SeekTable"
         },
         {
           "title": "Compress with a trained dictionary",
           "description": "Compresses a small record against a dictionary from New-OfficeZstandardDictionary or its saved file.",
-          "code": "ConvertTo-OfficeCompressedData -LiteralPath ./record.json -DestinationPath ./record.json.zst -Method Zstandard -ZstandardDictionary ./records.dict"
+          "code": "ConvertTo-OfficeCompressedData -LiteralPath ./record.json -OutputPath ./record.json.zst -Method Zstandard -ZstandardDictionary ./records.dict"
         }
       ]
     },
@@ -9660,7 +9852,7 @@
             },
             {
               "name": "Encoding",
-              "type": "string"
+              "type": "Encoding"
             },
             {
               "name": "ZstandardDictionary",
@@ -9681,7 +9873,7 @@
               "mandatory": true
             },
             {
-              "name": "DestinationPath",
+              "name": "OutputPath",
               "type": "string",
               "mandatory": true
             },
@@ -9713,12 +9905,12 @@
         {
           "title": "Decompress a file",
           "description": "Write the decoded file after verifying it.",
-          "code": "ConvertFrom-OfficeCompressedData -LiteralPath ./data.json.zst -DestinationPath ./data.json"
+          "code": "ConvertFrom-OfficeCompressedData -LiteralPath ./data.json.zst -OutputPath ./data.json"
         },
         {
           "title": "Decompress with a dictionary",
           "description": "Reads Zstandard data that was compressed against a dictionary.",
-          "code": "ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.json -ZstandardDictionary ./records.dict"
+          "code": "ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -OutputPath ./record.json -ZstandardDictionary ./records.dict"
         }
       ]
     },
@@ -9748,7 +9940,7 @@
               "type": "UInt32"
             },
             {
-              "name": "DestinationPath",
+              "name": "OutputPath",
               "type": "string"
             },
             {
@@ -9767,7 +9959,7 @@
         {
           "title": "Train and save a dictionary",
           "description": "Saves a 64 KB dictionary that zstd -D and the compression cmdlets read.",
-          "code": "New-OfficeZstandardDictionary -Path ./samples/*.json -MaxSize 64KB -DestinationPath ./records.dict -Force"
+          "code": "New-OfficeZstandardDictionary -Path ./samples/*.json -MaxSize 64KB -OutputPath ./records.dict -Force"
         }
       ]
     },

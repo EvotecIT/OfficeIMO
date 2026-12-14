@@ -219,10 +219,6 @@ string text = pdf.ExtractText(new PdfTextLayoutOptions());
 
 On `PdfTableStyle`, `ColumnWidths`, `ColumnMinWidths`, `ColumnMaxWidths`, `ColumnWidthWeights`, `Alignments`, `VerticalAlignments`, `BodyColumnFills`, `RowMinHeights`, `FixedRowHeights` and `RowAllowBreakAcrossPages` are `IReadOnlyList<T>`, and `CellFills`, `CellDataBars`, `CellIcons`, `CellBorders`, `CellPaddings`, `CellAlignments`, `CellVerticalAlignments` and `CellHeaderScopes` are `IReadOnlyDictionary<(int Row, int Column), T>`. The setters validate and copy what you assign, so adding to the returned collection used to skip that check. Build the list or dictionary first and assign it: `style.CellFills = new Dictionary<(int Row, int Column), OfficeColor> { [(1, 2)] = color };`. To change one cell, call `SetCellFill(row, column, color)`, `SetCellBorder`, `SetCellPadding`, `SetCellAlignment`, `SetCellVerticalAlignment`, `SetCellDataBar`, `SetCellIcon` or `SetCellHeaderScope`; pass `null` to clear the cell. The fluent `ColumnWidth(...)`, `Alignment(...)` and similar single-item methods are gone; call `ColumnWidths(...)`, `Alignments(...)` and so on with the whole list. These take `IReadOnlyList<T>` instead of `IEnumerable<T>`, so materialize a query first: `style.ColumnWidths(widths.ToList())`. `PdfCellBorder.HiddenLeftRowSegments`, `HiddenRightRowSegments`, `HiddenTopColumnSegments` and `HiddenBottomColumnSegments` are `ISet<int>`, and `PdfTablePageSummary.Aggregates`, `PageFooterRows` and `ContinuationHeaderRows` are `IList<T>`.
 
-## PDF page images at a target DPI
-
-`PdfPageRenderOptions.TargetDpi` now counts PDF points (72 per inch), like `Dpi`, so `TargetDpi = 144` renders at 144 DPI instead of 108. Drop any scaling added to compensate.
-
 ## Nested PDF page setup
 
 A page size or margins set on the nested `PdfOptions` property (a `PdfCreateOptions`) of the Word, PowerPoint and HTML PDF options are no longer ignored:
@@ -262,7 +258,7 @@ restrictions still throw. Set `ParsingMode = PdfParsingMode.Strict` to make thes
 as before, and use `ReadForInspection` with `RecoverDecodableTextForInspection` to learn what was left out.
 
 An encryption dictionary written directly in the trailer is now recognised: such a file decrypts,
-or throws `PdfPasswordRequiredException` when it needs a password and none was supplied, instead of
+or throws `OfficePasswordException` when it needs a password and none was supplied, instead of
 failing on encrypted content streams. This applies in both parsing modes, and the document's security
 information reports the dictionary's encryption and permissions.
 
@@ -273,7 +269,7 @@ information reports the dictionary's encryption and permissions.
 - `Render.DisplayPage(n, options)` → `Render.Pages(PdfImageExportOptions.ForDisplay())` with `PageSelector`; `Render.PrintPage` → `Render.Pages(PdfImageExportOptions.ForPrint())`; `Render.Pages(selection, options)` → `Render.Pages(options)`.
 - `Reader.RenderPages` and `Reader.ToImages(format, ...)` are removed; use `Render.Pages` or `ToImages(options)`.
 - `Background` → `BackgroundColor`; `MaxPages` → `MaxOutputs` (default 10,000, was 100); `MaxPixelsPerPage` → `MaxRasterPixels`; `ThumbnailMaxDimension` → `MaxOutputWidth` and `MaxOutputHeight`; `Timeout` → `RenderTimeout`; `PageScale` → `Scale`.
-- `ContinueOnError` defaults to false. Limit errors are `OfficeImageExportLimitException` and `OfficeImageExportBatchLimitException` instead of `PdfReadLimitException`.
+- `ContinueOnError` defaults to false. Limit errors are `OfficeLimitExceededException` with the owner `OfficeLimitOwners.ImageExport` or `ImageExportBatch` instead of `PdfReadLimitException`.
 - Low-quality print permission above 150 DPI is refused instead of clamped.
 - `ToImages` and `SaveAsImages` need the content-extraction permission; viewing through `Render` needs only the printing permission.
 - `Render.Pages` reports an embedded image it cannot decode as a diagnostic on a successful page; set `LossPolicy = Fail` to reject the page.
@@ -293,7 +289,7 @@ PdfPageRenderResult page = pdf.Render.Pages(options)[0];
 
 - `PdfSaveOptions` derives from `OfficeOutputOptions` and defaults to `LossPolicy = Fail`, as `AllowLoss = false` did: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`.
 - `ToBytes` and `Save` check `MaxOutputBytes`; `Culture` and `Progress` are rejected.
-- `PdfAConversionOptions` derives from `OfficeOutputOptions`; `LossPolicy = Fail` throws when the PDF/A conversion reports loss, and the result is checked against `MaxOutputBytes`.
+- `PdfAConversionOptions` derives from `OfficeOutputOptions`; `LossPolicy = Fail` throws when the PDF/A conversion reports loss, and the result is checked against `MaxOutputBytes`. `SaveAsPdfA` to a path follows `FileConflict`, `Rename` included, and reports the written path.
 - `PdfLogicalTableTextExportOptions` is internal; no public method took it.
 
 ```csharp
@@ -306,7 +302,7 @@ pdf.Save(path, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
 ## Conversion settings on `PdfCreateOptions`
 
-Font, resource and metadata settings that each converter repeated now live once on `PdfCreateOptions`: `FontFamily`, `ResourcePolicy` (never null, `PdfResourcePolicy.CreateDefault()` by default), `TextFallbacks` and `Metadata` (`PdfDocumentMetadata` with `Title`, `Author`, `Subject` and `Keywords`). Converters read them from their `PdfOptions`.
+Font, resource and metadata settings that each converter repeated now live once on `PdfCreateOptions`: `FontFamily`, `ResourcePolicy` (never null, `PdfResourcePolicy.CreateDefault()` by default), `TextFallbacks` and `Metadata` (`PdfDocumentMetadata` with `Title`, `Author`, `Subject` and `Keywords`). Converters read them from their `PdfOptions`. Every conversion to PDF now treats a character that no available font can draw the same way. The PDF shows a simpler form of it, such as the base letter, or an empty box (□) when there is none. Searching, copying and text extraction still return the original character. The report lists each one as a loss with the code `OfficeDiagnosticCodes.TextGlyphReplaced` (`text-glyph-replaced`), which replaces `HtmlPdfUnavailableTextGlyphReplaced` from HTML and `ONENOTE_PDF_GLYPH_SUBSTITUTED` from OneNote. To refuse such a document and keep the existing file, set `LossPolicy = OfficeLossPolicy.Fail`, use `-FailOnLoss` with `Convert-OfficeDocument` or `--require-no-loss` with the command line tool. `TextFallbacks = PdfTextFallbackFeatures.None` also stops at the first such character.
 
 ## PDF limit names
 
@@ -330,3 +326,44 @@ pdf.ToWord(new PdfWordExportOptions { Mode = WordPdfImportMode.VisualPages, Page
 ## PDF to Word, Excel and PowerPoint read settings
 
 `ReadOptions` starts with a default `PdfLoadOptions` and assigning null throws, as on `PdfHtmlExportOptions`. An opened document is still parsed with the settings it was opened with, but its semantic read (page selection, profile, pipeline) now comes from `ReadOptions`. To keep a page selection chosen when the document was loaded, pass the same `PdfLoadOptions` you loaded it with as `ReadOptions`. `OfficeConverter` still carries `PdfLoad.PageSelection` into these routes when `ReadOptions` selects no pages.
+
+## Image to PDF options
+
+The options for turning images into a PDF follow the naming of the other PDF exports and derive from `OfficeOutputOptions`, so `FileConflict` and `MaxOutputBytes` apply when the PDF is saved.
+
+| Before | After |
+| --- | --- |
+| `PdfImageImportOptions` | `ImagePdfExportOptions` |
+| `PdfImageImportOptions.FailOnLoss = true` | `ImagePdfExportOptions.LossPolicy = OfficeLossPolicy.Fail` |
+
+## Document model to PDF options
+
+`PdfProjectionOptions` derives from `OfficeOutputOptions`: `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`, `FileConflict` and `MaxOutputBytes` apply to saves, and `Clone()` copies the options.
+
+## PDF `Sanitize` and sanitization options
+
+PDF sanitization is part of hidden-data removal. `Sanitize()` with its default policy is `RemoveHiddenData` with `Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments`; the other content kinds map to `DocumentProperties`, `Comments`, `HiddenContent` and `Bookmarks`. `EmbeddedFiles = PdfEmbeddedFileSanitizationMode.Quarantine` is `QuarantineAttachments = true`, and the removed files come back in `OfficeHiddenDataResult.Quarantined` with their name, media type and bytes (`ToArray()`) instead of `QuarantinedAttachments`, attached Content Credentials (`.c2pa`) included. The result returns the cleaned bytes with `ToArray()` and lists every finding in `Report`. The per-action and per-scheme allow-lists are gone: active-content removal always takes out JavaScript, launch, form-submission, remote go-to, import and media actions and links with schemes other than http, https, mailto and tel, and keeps those ordinary links. `ApplyForSharing` takes `OfficeHiddenDataOptions` and reports the removal in `HiddenData`.
+
+```csharp
+// Before
+PdfSanitizationResult result = pdf.Sanitize(new PdfSanitizationOptions { EmbeddedFiles = PdfEmbeddedFileSanitizationMode.Quarantine });
+byte[] clean = result.ToBytes();
+foreach (PdfExtractedAttachment file in result.QuarantinedAttachments) Store(file.FileName, file.Bytes);
+
+// After
+OfficeHiddenDataResult result = pdf.RemoveHiddenData(new OfficeHiddenDataOptions {
+    Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments,
+    QuarantineAttachments = true
+});
+byte[] clean = result.ToArray();
+foreach (OfficeQuarantinedAttachment file in result.Quarantined) Store(file.Name, file.ToArray());
+```
+
+## `PdfDocumentConversionResult` and `PdfSaveResult`
+
+No call returns these types any more. A conversion returns the `PdfDocument` and reports through `OnReport`, the async calls return an `OfficeConversionResult<PdfDocument>`, and saves return an `OfficeConversionReport`. `PdfConversionProofReport` and `PdfConversionProofIssue`, which only these types produced, are internal too.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `result.Save(path, failOnLoss: true)` | `document.SaveAsPdf(path, options)` | With `LossPolicy = OfficeLossPolicy.Fail` on the options. |
+| `result.ConversionReports` | `report.Diagnostics` |  |

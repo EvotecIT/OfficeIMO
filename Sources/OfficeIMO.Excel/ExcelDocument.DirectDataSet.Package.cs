@@ -173,7 +173,7 @@ namespace OfficeIMO.Excel {
                 allowBackgroundCompression: Execution.AllowsBackgroundProcessing);
             try { writeTarget.Flush(); } catch (NotSupportedException) { }
             if (boundedOrStagedPackage is FileStream stagedPackage) {
-                CommitStagedPackageToStream(stagedPackage, destination, options);
+                CommitStagedPackageToStream(stagedPackage, destination, options, ct);
             } else if (destination.CanSeek) {
                 destination.Seek(0, SeekOrigin.Begin);
             }
@@ -780,7 +780,7 @@ namespace OfficeIMO.Excel {
                 return true;
             } catch (OperationCanceledException) {
                 throw;
-            } catch (InvalidDataException ex) when (IsPackageMaterializationLimitException(ex)) {
+            } catch (OfficeLimitExceededException ex) when (IsPackageMaterializationLimitException(ex)) {
                 throw;
             } catch (Exception ex) {
                 if (packageBytes != null) {

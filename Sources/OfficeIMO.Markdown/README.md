@@ -15,6 +15,7 @@ dotnet add package OfficeIMO.Markdown
 
 <!-- powerforge:code source="Build/DocumentationExamples/Markdown/Program.cs" region="QuickStart" -->
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Markdown;
 
 var document = MarkdownDocument.Create()
@@ -27,7 +28,7 @@ var document = MarkdownDocument.Create()
         .Item("Render HTML fragments or full documents"));
 
 File.WriteAllText("Release-notes.md", document.ToMarkdown());
-File.WriteAllText("Release-notes.html", document.ToHtml(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Document }));
+File.WriteAllText("Release-notes.html", document.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document } }));
 
 MarkdownDocument parsed = MarkdownDocument.Parse(File.ReadAllText("Release-notes.md"));
 Console.WriteLine($"{parsed.Blocks.Count} blocks");

@@ -16,7 +16,7 @@ public sealed class MimeBoundaryScanTests {
             (closed ? newline + "--edge--\t" + newline + "epilogue" : string.Empty);
         byte[] bytes = Encoding.ASCII.GetBytes(source);
         var diagnostics = new List<EmailDiagnostic>();
-        var state = new MimeParserState(new EmailReaderOptions(), diagnostics, CancellationToken.None);
+        var state = new MimeParserState(new EmailLoadOptions(), diagnostics, CancellationToken.None);
 
         List<ArraySegment<byte>> parts = MimeParser.SplitMultipart(bytes, 0, bytes.Length, "edge", state, "message");
 
@@ -31,7 +31,7 @@ public sealed class MimeBoundaryScanTests {
         const string range = "--b\n\n--b\n--";
         byte[] bytes = Encoding.ASCII.GetBytes("prefix?" + range + "b--\n");
         var diagnostics = new List<EmailDiagnostic>();
-        var state = new MimeParserState(new EmailReaderOptions(), diagnostics, CancellationToken.None);
+        var state = new MimeParserState(new EmailLoadOptions(), diagnostics, CancellationToken.None);
 
         List<ArraySegment<byte>> parts = MimeParser.SplitMultipart(bytes, 7, range.Length, "b", state, "message");
 

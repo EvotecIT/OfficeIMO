@@ -5,6 +5,40 @@ namespace OfficeIMO.OneNote.Tests;
 
 public sealed class SectionWriterTests {
     [Fact]
+    public void PublicLengthsRoundTripThroughTheHalfInchFileUnits() {
+        var page = new OneNotePage { Title = "Lengths", Width = OfficeLength.Inches(8.5), Height = OfficeLength.Inches(11) };
+        page.Margins.Left = OfficeLength.Inches(0.75);
+        page.Margins.Top = OfficeLength.Points(54);
+        var outline = new OneNoteOutline {
+            Layout = new OneNoteLayout { X = OfficeLength.Inches(1), Y = OfficeLength.Points(90), Width = OfficeLength.Inches(4.5) }
+        };
+        var paragraph = new OneNoteParagraph();
+        paragraph.Style.SpaceAfter = OfficeLength.Points(9);
+        var run = new OneNoteTextRun { Text = "Sized" };
+        run.Style.FontSize = OfficeLength.Points(13.5);
+        paragraph.Runs.Add(run);
+        outline.Children.Add(paragraph);
+        page.Outlines.Add(outline);
+        var section = new OneNoteSection { Name = "Lengths" };
+        section.Pages.Add(page);
+
+        using var stream = new MemoryStream(section.ToBytes());
+        OneNotePage read = Assert.Single(OneNoteSection.Load(stream).Pages);
+
+        Assert.Equal(OfficeLength.Inches(8.5), read.Width);
+        Assert.Equal(OfficeLength.Inches(11), read.Height);
+        Assert.Equal(OfficeLength.Inches(0.75), read.Margins.Left);
+        Assert.Equal(OfficeLength.Points(54), read.Margins.Top);
+        OneNoteOutline readOutline = Assert.Single(read.Outlines);
+        Assert.Equal(OfficeLength.Inches(1), readOutline.Layout!.X);
+        Assert.Equal(OfficeLength.Points(90), readOutline.Layout.Y);
+        Assert.Equal(OfficeLength.Inches(4.5), readOutline.Layout.Width);
+        OneNoteParagraph readParagraph = Assert.IsType<OneNoteParagraph>(Assert.Single(readOutline.Children));
+        Assert.Equal(OfficeLength.Points(9), readParagraph.Style.SpaceAfter);
+        Assert.Equal(OfficeLength.Points(13.5), Assert.Single(readParagraph.Runs).Style.FontSize);
+    }
+
+    [Fact]
     public void CreatesAndReadsDesktopSectionWithHierarchyAndRichText() {
         OneNoteSection original = CreateSection();
 
@@ -27,7 +61,7 @@ public sealed class SectionWriterTests {
                         Assert.Equal("Hello ", run.Text);
                         Assert.True(run.Style.Bold);
                         Assert.Equal("Aptos", run.Style.FontFamily);
-                        Assert.Equal(12, run.Style.FontSize);
+                        Assert.Equal(12, run.Style.FontSizePoints);
                         Assert.Equal(0x0415U, run.Style.LanguageId);
                     },
                     run => {
@@ -232,7 +266,7 @@ public sealed class SectionWriterTests {
         Assert.Equal(expected, BitConverter.ToUInt32(data, sentinelOffset + 4));
 
         data[sentinelOffset + 4] ^= 0x01;
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             OneNoteRevisionStoreReader.Read(new MemoryStream(data)));
         Assert.Equal("ONENOTE_TRANSACTION_CHECKSUM", exception.Code);
     }
@@ -276,13 +310,13 @@ public sealed class SectionWriterTests {
         Assert.Equal(2, resultList.List.Level);
         Assert.Equal(4, resultList.List.DisplayIndex);
         Assert.Equal(OneNoteParagraphAlignment.Center, resultList.Style.Alignment);
-        Assert.Equal(6, resultList.Style.SpaceAfter);
+        Assert.Equal(6, resultList.Style.SpaceAfterHalfInches);
         Assert.Equal("Paragraph author", resultList.Author!.Name);
         Assert.Equal("Recent author", roundTrip.Pages[0].MostRecentAuthor);
 
         OneNoteTable resultTable = Assert.IsType<OneNoteTable>(result.Children[1]);
         Assert.True(resultTable.BordersVisible);
-        Assert.Equal(3, Assert.Single(resultTable.ColumnWidths));
+        Assert.Equal(3, Assert.Single(resultTable.ColumnWidthsHalfInches));
         Assert.Equal(0xFF112233U, Assert.Single(Assert.Single(resultTable.Rows).Cells).ShadingColorArgb);
         OneNoteImage resultImage = Assert.IsType<OneNoteImage>(result.Children[2]);
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, resultImage.Payload!.ToArray(16));
@@ -309,11 +343,11 @@ public sealed class SectionWriterTests {
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
         OneNoteTable actual = Assert.IsType<OneNoteTable>(Assert.Single(Assert.Single(roundTrip.Pages).Outlines).Children.Single());
 
-        Assert.Equal(new[] { 1D, 1D }, table.ColumnWidths);
+        Assert.Equal(new[] { 1D, 1D }, table.ColumnWidthsHalfInches);
         Assert.Equal(2, widths[0]);
         Assert.Equal(1F, BitConverter.ToSingle(widths, 1));
         Assert.Equal(1F, BitConverter.ToSingle(widths, 5));
-        Assert.Equal(new[] { 1D, 1D }, actual.ColumnWidths);
+        Assert.Equal(new[] { 1D, 1D }, actual.ColumnWidthsHalfInches);
     }
 
     [Fact]
@@ -339,13 +373,13 @@ public sealed class SectionWriterTests {
         var mismatchRow = new OneNoteTableRow();
         mismatchRow.Cells.Add(new OneNoteTableCell());
         countMismatch.Rows.Add(mismatchRow);
-        countMismatch.ColumnWidths.Add(1D);
-        countMismatch.ColumnWidths.Add(2D);
+        countMismatch.ColumnWidthsHalfInches.Add(1D);
+        countMismatch.ColumnWidthsHalfInches.Add(2D);
         var tooNarrow = new OneNoteTable();
         var narrowRow = new OneNoteTableRow();
         narrowRow.Cells.Add(new OneNoteTableCell());
         tooNarrow.Rows.Add(narrowRow);
-        tooNarrow.ColumnWidths.Add(0.5D);
+        tooNarrow.ColumnWidthsHalfInches.Add(0.5D);
 
         OneNoteFormatException mismatch = Assert.Throws<OneNoteFormatException>(() =>
             (CreateTableSection(countMismatch)).ToBytes());
@@ -610,13 +644,13 @@ public sealed class SectionWriterTests {
 
         var listed = new OneNoteParagraph { List = new OneNoteListInfo { Ordered = true, Format = 3, Level = 2, Restart = true, DisplayIndex = 4, FontFamily = "Aptos" } };
         listed.Style.Alignment = OneNoteParagraphAlignment.Center;
-        listed.Style.SpaceAfter = 6;
+        listed.Style.SpaceAfterHalfInches = 6;
         listed.Author = new OneNoteAuthor { Name = "Paragraph author" };
         listed.Runs.Add(new OneNoteTextRun { Text = "List item" });
         outline.Children.Add(listed);
 
         var table = new OneNoteTable { BordersVisible = true };
-        table.ColumnWidths.Add(3);
+        table.ColumnWidthsHalfInches.Add(3);
         var row = new OneNoteTableRow();
         var cell = new OneNoteTableCell { ShadingColorArgb = 0xFF112233 };
         var cellText = new OneNoteParagraph();
@@ -654,12 +688,12 @@ public sealed class SectionWriterTests {
             LastModifiedUtc = new DateTime(2026, 7, 15, 11, 0, 0, DateTimeKind.Utc),
             OriginalAuthor = "OfficeIMO"
         };
-        var outline = new OneNoteOutline { Layout = new OneNoteLayout { X = 10, Y = 20, Width = 400 } };
+        var outline = new OneNoteOutline { Layout = new OneNoteLayout { XHalfInches = 10, YHalfInches = 20, WidthHalfInches = 400 } };
         var paragraph = new OneNoteParagraph();
         var first = new OneNoteTextRun { Text = "Hello " };
         first.Style.Bold = true;
         first.Style.FontFamily = "Aptos";
-        first.Style.FontSize = 12;
+        first.Style.FontSizePoints = 12;
         first.Style.LanguageId = 0x0415U;
         var second = new OneNoteTextRun { Text = "world", Hyperlink = "https://example.test/" };
         second.Style.Italic = true;

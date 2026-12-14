@@ -219,7 +219,7 @@ public static partial class HtmlComputedStyleEngine {
                 if (ownedSelector == null) {
                     ownedSelector = OfficeIMO.Html.Css.HtmlCssSelectorParser.ParseHybrid(ownedSource, selectorOptions).Selector;
                 }
-            } catch (OfficeIMO.Html.Css.HtmlCssSelectorLimitException) {
+            } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssSelector) {
                 // The conversion stylesheet budget remains authoritative. Selectors outside the
                 // standalone parser budget stay on the retained provider path.
             }

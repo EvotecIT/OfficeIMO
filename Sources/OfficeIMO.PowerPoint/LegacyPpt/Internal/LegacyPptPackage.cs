@@ -133,7 +133,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 throw new InvalidDataException("The OLE compound file does not contain a Current User stream.");
             }
             if (documentStream.Length > options.MaxInputBytes) {
-                throw new InvalidDataException($"The PowerPoint Document stream exceeds {options.MaxInputBytes} bytes.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxInputBytes", options.MaxInputBytes, message: $"The PowerPoint Document stream exceeds {options.MaxInputBytes} bytes.");
             }
 
             bool wasEncryptedSource = false;

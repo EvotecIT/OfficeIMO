@@ -5,9 +5,9 @@ public sealed class OutlineLayoutDetailTests {
     public void HiddenTextIndentsListSpacingAndLockedColumnsRoundTrip() {
         var section = new OneNoteSection { Name = "Layout" };
         var page = new OneNotePage { Title = "Details" };
-        var outline = new OneNoteOutline { ListSpacing = 0.5 };
-        foreach (double indent in new[] { 0.25, 1.0, 1.5 }) outline.IndentDistances.Add(indent);
-        var paragraph = new OneNoteParagraph { List = new OneNoteListInfo { Ordered = true, Format = 0, Spacing = 0.75 } };
+        var outline = new OneNoteOutline { ListSpacingHalfInches = 0.5 };
+        foreach (double indent in new[] { 0.25, 1.0, 1.5 }) outline.IndentDistancesHalfInches.Add(indent);
+        var paragraph = new OneNoteParagraph { List = new OneNoteListInfo { Ordered = true, Format = 0, SpacingHalfInches = 0.75 } };
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Shown " });
         paragraph.Runs.Add(new OneNoteTextRun { Text = "secret", Style = { Hidden = true } });
         outline.Children.Add(paragraph);
@@ -18,7 +18,7 @@ public sealed class OutlineLayoutDetailTests {
             cell.Content.Add(new OneNoteParagraph { Runs = { new OneNoteTextRun { Text = "c" + column } } });
             row.Cells.Add(cell);
         }
-        row.Cells[1].IndentDistances.Add(0.625);
+        row.Cells[1].IndentDistancesHalfInches.Add(0.625);
         table.Rows.Add(row);
         table.LockedColumns.Add(false);
         table.LockedColumns.Add(true);
@@ -28,30 +28,30 @@ public sealed class OutlineLayoutDetailTests {
 
         OneNoteOutline read = Assert.Single(Assert.Single(OneNoteSection.Load(new MemoryStream(section.ToBytes())).Pages).Outlines);
 
-        Assert.Equal(new[] { 0.25, 1.0, 1.5 }, read.IndentDistances);
-        Assert.Equal(0.5, read.ListSpacing);
+        Assert.Equal(new[] { 0.25, 1.0, 1.5 }, read.IndentDistancesHalfInches);
+        Assert.Equal(0.5, read.ListSpacingHalfInches);
         var readParagraph = (OneNoteParagraph)read.Children[0];
-        Assert.Equal(0.75, readParagraph.List!.Spacing);
+        Assert.Equal(0.75, readParagraph.List!.SpacingHalfInches);
         Assert.Equal(new bool?[] { false, true }, readParagraph.Runs.Select(run => run.Style.Hidden));
         var readTable = (OneNoteTable)read.Children[1];
         Assert.Equal(new[] { false, true, false }, readTable.LockedColumns);
-        Assert.Equal(new[] { 0.625 }, readTable.Rows[0].Cells[1].IndentDistances);
+        Assert.Equal(new[] { 0.625 }, readTable.Rows[0].Cells[1].IndentDistancesHalfInches);
     }
 
     [Fact]
     public void ClearedLockedColumnsIndentsAndListSpacingStayClearedAfterSaving() {
         var section = new OneNoteSection { Name = "Layout" };
         var page = new OneNotePage { Title = "Details" };
-        var outline = new OneNoteOutline { ListSpacing = 0.5 };
-        outline.IndentDistances.Add(1.0);
-        var paragraph = new OneNoteParagraph { List = new OneNoteListInfo { Ordered = true, Format = 0, Spacing = 0.75 } };
+        var outline = new OneNoteOutline { ListSpacingHalfInches = 0.5 };
+        outline.IndentDistancesHalfInches.Add(1.0);
+        var paragraph = new OneNoteParagraph { List = new OneNoteListInfo { Ordered = true, Format = 0, SpacingHalfInches = 0.75 } };
         paragraph.Runs.Add(new OneNoteTextRun { Text = "item" });
         outline.Children.Add(paragraph);
         var table = new OneNoteTable();
         var row = new OneNoteTableRow();
         var cell = new OneNoteTableCell();
         cell.Content.Add(new OneNoteParagraph { Runs = { new OneNoteTextRun { Text = "c" } } });
-        cell.IndentDistances.Add(0.625);
+        cell.IndentDistancesHalfInches.Add(0.625);
         row.Cells.Add(cell);
         table.Rows.Add(row);
         table.LockedColumns.Add(true);
@@ -101,7 +101,7 @@ public sealed class OutlineLayoutDetailTests {
         var section = new OneNoteSection { Name = "Layout" };
         var page = new OneNotePage { Title = "Details" };
         var outline = new OneNoteOutline();
-        outline.IndentDistances.Add(double.MaxValue);
+        outline.IndentDistancesHalfInches.Add(double.MaxValue);
         page.Outlines.Add(outline);
         section.Pages.Add(page);
 
@@ -114,7 +114,7 @@ public sealed class OutlineLayoutDetailTests {
     public void ListSpacingOutsideTheNativeRangeIsRejected() {
         var section = new OneNoteSection { Name = "Layout" };
         var page = new OneNotePage { Title = "Details" };
-        page.Outlines.Add(new OneNoteOutline { ListSpacing = 25 });
+        page.Outlines.Add(new OneNoteOutline { ListSpacingHalfInches = 25 });
         section.Pages.Add(page);
 
         OneNoteFormatException error = Assert.Throws<OneNoteFormatException>(() => section.ToBytes());

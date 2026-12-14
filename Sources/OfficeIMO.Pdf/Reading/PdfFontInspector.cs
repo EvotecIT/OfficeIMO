@@ -257,7 +257,7 @@ internal static class PdfFontInspector {
 
         private bool TryReserveDiagnostic() {
             if (_retainedDiagnostics >= _options.MaxDiagnostics) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.FontInspectionDiagnostics,
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.FontInspectionDiagnostics,
                     _options.MaxDiagnostics, (long)_retainedDiagnostics + 1L);
             }
             _retainedDiagnostics++;

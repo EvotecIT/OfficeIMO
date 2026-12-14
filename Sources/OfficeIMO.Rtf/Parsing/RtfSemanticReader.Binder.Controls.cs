@@ -302,10 +302,29 @@ internal static partial class RtfSemanticReader {
                 case "impr":
                     state.Imprint = !control.HasParameter || control.Parameter != 0;
                     return;
+                case "af" when state.AssociatedScript is not ("loch" or "hich" or "dbch"):
+                    state.ComplexFontId = control.Parameter;
+                    return;
+                case "afs" when control.Parameter.HasValue:
+                    state.ComplexFontSize = control.Parameter.Value / 2d;
+                    return;
+                case "ab":
+                    state.ComplexBold = control.Parameter != 0;
+                    return;
+                case "ai":
+                    state.ComplexItalic = control.Parameter != 0;
+                    return;
+                case "loch":
+                case "hich":
+                case "dbch":
+                    state.AssociatedScript = control.Name;
+                    return;
                 case "rtlch":
+                    state.AssociatedScript = null;
                     state.Direction = RtfTextDirection.RightToLeft;
                     return;
                 case "ltrch":
+                    state.AssociatedScript = null;
                     state.Direction = RtfTextDirection.LeftToRight;
                     return;
                 case "revised":

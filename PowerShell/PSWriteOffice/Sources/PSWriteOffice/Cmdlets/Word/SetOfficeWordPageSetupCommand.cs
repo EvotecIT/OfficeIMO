@@ -30,7 +30,7 @@ public sealed class SetOfficeWordPageSetupCommand : PSCmdlet
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = ParameterSetDocument)]
     public WordDocument Document { get; set; } = null!;
 
-    /// <summary>Optional 0-based section indexes when -Document is used.</summary>
+    /// <summary>Numbers of the sections to change, starting at 1, when -Document is used.</summary>
     [Parameter(ParameterSetName = ParameterSetDocument)]
     public int[]? Index { get; set; }
 

@@ -4,20 +4,20 @@ namespace OfficeIMO.Email;
 /// <summary>Writes deterministic mboxo or mboxrd mailbox aggregates.</summary>
 public sealed class EmailMailboxWriter {
     private static readonly EmailMailboxReader _thunderbirdFrameReader = new EmailMailboxReader(
-        new EmailMailboxReaderOptions(variant: MboxVariant.Mboxrd, maxMessageCount: 1));
-    private readonly EmailMailboxWriterOptions _options;
+        new EmailMailboxLoadOptions(variant: MboxVariant.Mboxrd, maxMessageCount: 1));
+    private readonly EmailMailboxSaveOptions _options;
 
     /// <summary>Creates a writer with the default mboxrd policy.</summary>
-    public EmailMailboxWriter() : this(new EmailMailboxWriterOptions()) { }
+    public EmailMailboxWriter() : this(new EmailMailboxSaveOptions()) { }
 
     /// <summary>Creates a writer that works on its own validated copy of the options.</summary>
-    public EmailMailboxWriter(EmailMailboxWriterOptions options) {
+    public EmailMailboxWriter(EmailMailboxSaveOptions options) {
         ArgumentNullException.ThrowIfNull(options);
-        _options = EmailMailboxWriterOptions.Snapshot(options);
+        _options = EmailMailboxSaveOptions.Snapshot(options);
     }
 
     /// <summary>A copy of the settings this writer uses.</summary>
-    public EmailMailboxWriterOptions Options => _options.Clone();
+    public EmailMailboxSaveOptions Options => _options.Clone();
 
     /// <summary>Writes a mailbox to a file.</summary>
     public EmailWriteResult Write(EmailMailbox mailbox, string filePath) {
@@ -41,26 +41,41 @@ public sealed class EmailMailboxWriter {
 
     /// <summary>Writes a mailbox to memory.</summary>
     public byte[] ToBytes(EmailMailbox mailbox) {
-        byte[] bytes = ToBytes(mailbox, out EmailWriteResult result, CancellationToken.None);
-        if (result.HasErrors) {
-            EmailDiagnostic error = result.Diagnostics.First(diagnostic =>
-                diagnostic.Severity == EmailDiagnosticSeverity.Error);
-            throw new InvalidDataException(string.Concat("The mailbox could not be serialized: ", error.Code,
-                ": ", error.Message));
-        }
-        Completed(result, mailbox.Messages.Count);
-        return bytes;
+        return OfficeReportDelivery.Run(_options, (out OfficeConversionReport report) => {
+            byte[] bytes = ToBytes(mailbox, out EmailWriteResult result, CancellationToken.None);
+            result.ThrowIfFailed("The mailbox could not be serialized");
+            report = Completed(result, mailbox.Messages.Count);
+            return bytes;
+        });
     }
 
     /// <summary>
-    /// Writes an entry sequence directly to a caller-owned stream while retaining at most one serialized message.
-    /// A limit or enumeration failure can leave already completed entries in the destination.
+    /// Writes an entry sequence as a complete mailbox to a caller-owned stream while retaining at most one serialized message.
+    /// A stream that can seek holds only these entries afterwards and is rewound. When a limit, an error or the enumeration stops
+    /// the write, it keeps its old content; a stream that cannot seek keeps the entries already written.
     /// </summary>
     public EmailWriteResult WriteEntries(IEnumerable<EmailMailboxEntry> entries, Stream stream,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
+        EmailWriteResult? result = null;
+        try {
+            OfficeStreamWriter.Write(stream, output => {
+                result = AppendEntries(entries, output, cancellationToken);
+                if (result.LossDisposition == EmailConversionLossDisposition.Blocked) throw new BlockedWriteException();
+            }, cancellationToken);
+        } catch (BlockedWriteException) {
+            return stream.CanSeek ? CreateMailboxResult(0, result!.NativeDiagnostics.ToList(), blocked: true, hasAcceptedLoss: false) : result!;
+        }
+        return result!;
+    }
+
+    // Makes the stream writer drop a mailbox that stopped at a blocked message.
+    private sealed class BlockedWriteException : Exception { }
+
+    /// <summary>Adds entries at the current position of a stream that already holds earlier entries.</summary>
+    internal EmailWriteResult AppendEntries(IEnumerable<EmailMailboxEntry> entries, Stream stream, CancellationToken cancellationToken) {
         var diagnostics = new List<EmailDiagnostic>();
         bool hasAcceptedLoss = false;
         long bytesWritten = 0;
@@ -76,13 +91,13 @@ public sealed class EmailMailboxWriter {
             }
             long next = checked(bytesWritten + bytes.LongLength);
             if (next > _options.MaxOutputBytes)
-                throw new EmailLimitExceededException(nameof(EmailMailboxWriterOptions.MaxOutputBytes), next, _options.MaxOutputBytes);
+                throw EmailLimit.Exceeded(nameof(EmailMailboxSaveOptions.MaxOutputBytes), next, _options.MaxOutputBytes);
             stream.Write(bytes, 0, bytes.Length);
             bytesWritten = next;
             index++;
             ReportMessage(index, null, bytesWritten);
         }
-        return Completed(CreateMailboxResult(bytesWritten, diagnostics, blocked: false, hasAcceptedLoss), index);
+        return Completed(CreateMailboxResult(bytesWritten, diagnostics, blocked: false, hasAcceptedLoss, index), index);
     }
 
     internal EmailWriteResult WriteThunderbirdEntry(EmailMailboxEntry entry, Stream stream, int flags,
@@ -135,13 +150,13 @@ public sealed class EmailMailboxWriter {
     private void ReportMessage(int count, int? total, long bytes) =>
         _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, count, total, completedBytes: bytes));
 
-    private EmailWriteResult Completed(EmailWriteResult result, int count, string? path = null) {
+    internal EmailWriteResult Completed(EmailWriteResult result, int count, string? path = null) {
         _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, count, count, destinationPath: path,
             completedBytes: result.BytesWritten));
-        return result;
+        return result.At(path);
     }
 
-    private byte[] ToBytes(EmailMailbox mailbox, out EmailWriteResult result, CancellationToken cancellationToken) {
+    internal byte[] ToBytes(EmailMailbox mailbox, out EmailWriteResult result, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(mailbox);
         cancellationToken.ThrowIfCancellationRequested();
         var diagnostics = new List<EmailDiagnostic>();
@@ -165,13 +180,13 @@ public sealed class EmailMailboxWriter {
             byte[] bytes = output.ToArray();
             cancellationToken.ThrowIfCancellationRequested();
             result = CreateMailboxResult(bytes.LongLength, diagnostics, blocked: false,
-                hasAcceptedLoss);
+                hasAcceptedLoss, mailbox.Messages.Count);
             return bytes;
         }
     }
 
     private static EmailWriteResult CreateMailboxResult(long bytesWritten,
-        List<EmailDiagnostic> diagnostics, bool blocked, bool hasAcceptedLoss) => new EmailWriteResult(
+        List<EmailDiagnostic> diagnostics, bool blocked, bool hasAcceptedLoss, long messages = 1) => new EmailWriteResult(
             bytesWritten, EmailFileFormat.Mbox, EmailFileFormat.Mbox, diagnostics.AsReadOnly(),
             blocked ? EmailArtifactSourceSelection.None : EmailArtifactSourceSelection.Regenerated,
             blocked
@@ -181,7 +196,7 @@ public sealed class EmailMailboxWriter {
                     item.Severity == EmailDiagnosticSeverity.Error)
                     ? EmailConversionLossDisposition.Accepted
                     : EmailConversionLossDisposition.None,
-            EmailAttachmentContentLifetime.OperationScoped);
+            EmailAttachmentContentLifetime.OperationScoped, messages);
 
     private byte[] SerializeEntry(EmailMailboxEntry entry, int index, IList<EmailDiagnostic> diagnostics,
         CancellationToken cancellationToken, ref bool hasAcceptedLoss,
@@ -193,7 +208,7 @@ public sealed class EmailMailboxWriter {
             messageResult = messageWriter.Write(entry.Document, messageOutput, EmailFileFormat.Eml);
             eml = messageOutput.ToArray();
         }
-        foreach (EmailDiagnostic diagnostic in messageResult.Diagnostics) {
+        foreach (EmailDiagnostic diagnostic in messageResult.NativeDiagnostics) {
             diagnostics.Add(new EmailDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity,
                 string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]",
                     diagnostic.Location == null ? string.Empty : string.Concat("/", diagnostic.Location)),
@@ -212,8 +227,8 @@ public sealed class EmailMailboxWriter {
         bool needsLineEnding = escaped.Length == 0 || escaped[escaped.Length - 1] != '\n';
         if (leadingHeaders != null) {
             long decodedFrameBytes = escaped.LongLength + leadingHeaders.Length + (needsLineEnding ? 2 : 1);
-            long maximum = EmailReaderOptions.Default.MaxInputBytes;
-            if (decodedFrameBytes > maximum) throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), decodedFrameBytes, maximum);
+            long maximum = EmailLoadOptions.Default.MaxInputBytes;
+            if (decodedFrameBytes > maximum) throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), decodedFrameBytes, maximum);
         }
         using (var output = new MemoryStream(checked(fromBytes.Length + escaped.Length + 2 +
                    (leadingHeaders?.Length ?? 0)))) {

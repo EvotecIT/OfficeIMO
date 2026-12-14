@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel;
@@ -19,14 +18,14 @@ namespace OfficeIMO.Shared.Tests {
             byte[] encrypted = OfficeEncryption.EncryptPackage(plaintext,
                 Password);
 
-            OfficeInspectionResourceLimitException exception = Assert.Throws<
-                OfficeInspectionResourceLimitException>(() => OfficeEncryption.DecryptPackage(
+            OfficeLimitExceededException exception = Assert.Throws<
+                OfficeLimitExceededException>(() => OfficeEncryption.DecryptPackage(
                 encrypted, Password, CancellationToken.None,
                 maximumDecryptedPackageBytes: plaintext.Length - 1L));
 
             Assert.Equal("encryption", exception.Owner);
             Assert.Equal("MaximumDecryptedPackageBytes", exception.LimitName);
-            Assert.Equal(plaintext.Length - 1L, exception.Maximum);
+            Assert.Equal(plaintext.Length - 1L, exception.Limit);
         }
 
         [Fact]
@@ -196,7 +195,7 @@ namespace OfficeIMO.Shared.Tests {
         }
 
         [Fact]
-        public void Excel_LoadEncrypted_WithWrongPassword_ThrowsCryptographicException() {
+        public void Excel_LoadEncrypted_WithWrongPassword_ThrowsOfficePasswordException() {
             string path = CreateTempPath(".xlsx");
 
             using (var document = ExcelDocument.Create(new MemoryStream())) {
@@ -204,7 +203,7 @@ namespace OfficeIMO.Shared.Tests {
                 document.Save(path, new ExcelSaveOptions { Password = Password });
             }
 
-            Assert.Throws<CryptographicException>(() => ExcelDocument.Load(path, new ExcelLoadOptions { Password = "wrong-password" }));
+            Assert.Throws<OfficePasswordException>(() => ExcelDocument.Load(path, new ExcelLoadOptions { Password = "wrong-password" }));
         }
 
         [Fact]
@@ -230,7 +229,7 @@ namespace OfficeIMO.Shared.Tests {
                 root.Flush();
             }
 
-            Assert.Throws<CryptographicException>(() => ExcelDocument.Load(path, new ExcelLoadOptions { Password = Password }));
+            Assert.Equal(OfficeLimitOwners.Excel, Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(path, new ExcelLoadOptions { Password = Password })).Owner);
         }
 
         private string CreateTempPath(string extension) {

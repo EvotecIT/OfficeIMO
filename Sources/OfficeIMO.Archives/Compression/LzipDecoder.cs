@@ -31,7 +31,7 @@ internal sealed class LzipDecoder {
 
     private long Offset => _source.Position - _start;
 
-    private static ArchiveCorruptionException Corrupt(long offset, string expected) => new(FormatName, offset, expected);
+    private static OfficeInvalidFileException Corrupt(long offset, string expected) => ArchiveCorruption.Create(FormatName, offset, expected);
 
     private (int, long) DecodeAll() {
         int members = 0;
@@ -65,10 +65,10 @@ internal sealed class LzipDecoder {
         var decoder = LzmaFolderDecoder.CreateStreaming((uint)dictionary, sink, _settings.Budget);
         try {
             decoder.DecodeLzmaUntilEndMarker(_source, LzmaProperties, _settings.Budget, _settings.CancellationToken);
-        } catch (Exception error) when ((error is InvalidDataException or ArchiveCorruptionException) && !sink.DestinationFailed) {
+        } catch (Exception error) when ((error is InvalidDataException or OfficeInvalidFileException) && !sink.DestinationFailed) {
             // Compressed data that ends early because cancellation arrived is cancellation, not corruption.
             _settings.CancellationToken.ThrowIfCancellationRequested();
-            throw new ArchiveCorruptionException(FormatName, dataOffset, "valid LZMA data ending with an end marker: " + error.Message, error);
+            throw ArchiveCorruption.Create(FormatName, dataOffset, "valid LZMA data ending with an end marker: " + error.Message, error);
         }
 
         long trailerOffset = Offset;

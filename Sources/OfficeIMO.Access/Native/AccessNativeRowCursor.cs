@@ -48,7 +48,7 @@ namespace OfficeIMO.Access {
                 }
                 OfficeByteView data = _table.Database.Page(_page, 1); int flags = U16(data, _table.Database.Layout.DataRowDirectory + _slot * 2);
                 if ((flags & 0x8000) != 0) continue;
-                if (_rows == _limit) throw new InvalidDataException("Native Access reader exceeds its row limit.");
+                if (_rows == _limit) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, _metadata ? nameof(AccessLoadOptions.MaxCatalogObjects) : nameof(AccessLoadOptions.MaxRows), _limit, message: "Native Access reader exceeds its row limit.");
                 _rows++; _current = new AccessNativeRow(_table, _table.Database.Row(_page, _slot, true, cancellation), _valueLimit, _metadata);
                 if (_filterOrdinal >= 0 && !Equals(_current.Value(_filterOrdinal, cancellation), _filterKey)) continue;
                 _matched = true; return true;
@@ -166,7 +166,7 @@ namespace OfficeIMO.Access {
             if (column.Type != 9 && column.Type != 11 && column.Type != 17 || column.Calculated) throw new InvalidCastException("The current native field is not binary.");
             OfficeByteView payload = Payload(column);
             if (column.Type == 11) return new AccessNativeLongValueStream(_table.Database, payload, cancellation);
-            if (payload.Length > _table.Database.MaxValueBytes) throw new InvalidDataException("Native Access binary value exceeds MaxValueBytes.");
+            if (payload.Length > _table.Database.MaxValueBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxValueBytes", _table.Database.MaxValueBytes, message: "Native Access binary value exceeds MaxValueBytes.");
             return new OfficeIMO.Core.Internal.OfficeDocumentReadStream(new MemoryStream(payload.ToArray(), writable: false), _table.Database.Document.EnsureNotDisposed, cancellation);
         }
         // The row writer retains the source pages. Validate the entire chain without

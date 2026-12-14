@@ -12,7 +12,8 @@ namespace OfficeIMO;
 public static partial class OfficeDocument {
     /// <summary>
     /// Removes the selected hidden data from a document file and atomically writes the cleaned copy to <paramref name="outputPath"/>.
-    /// The input is never changed. See <see cref="RemoveHiddenData(byte[], string, OfficeHiddenDataOptions?, OfficeSignatureMutationPolicy)"/>.
+    /// The input is never changed. See <see cref="RemoveHiddenData(byte[], string, OfficeHiddenDataOptions?, OfficeSignatureMutationPolicy)"/>,
+    /// which also returns the attachments that <see cref="OfficeHiddenDataOptions.QuarantineAttachments"/> keeps; this overload returns only the report.
     /// </summary>
 #pragma warning disable RS0026 // File and bytes overloads, as RemoveProvenance has.
     public static OfficeHiddenDataReport RemoveHiddenData(string inputPath, string outputPath, OfficeHiddenDataOptions? options = null,

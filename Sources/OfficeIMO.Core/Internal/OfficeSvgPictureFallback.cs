@@ -34,7 +34,7 @@ internal static class OfficeSvgPictureFallback {
             height = drawing.Height;
             png = OfficeDrawingRasterRenderer.ToPng(drawing, RasterScale);
             return png.Length > 0;
-        } catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or ArgumentException or InvalidDataException) {
+        } catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch } or ArgumentException or InvalidDataException) {
             return false;
         }
     }

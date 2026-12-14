@@ -9,7 +9,7 @@ namespace OfficeIMO.Word {
         /// sections), and only the styles, lists, images, hyperlinks, footnotes, endnotes and comments its content uses.
         /// Document settings, theme, fonts and properties are copied from this document. Bookmarks, comment ranges and
         /// fields that cross a piece boundary are trimmed so every piece is well formed. This document is not changed,
-        /// but pending edits of an editable document are flushed as they would be by <see cref="ToBytes(WordSaveOptions?)"/>.
+        /// but pending edits of an editable document are flushed as they would be by <see cref="ToBytes(WordSaveOptions?, CancellationToken)"/>.
         /// A read-only or password-protected document can be split; the pieces are not encrypted.
         /// </remarks>
         /// <returns>The pieces in document order. Each is detached and must be saved with an explicit destination.</returns>
@@ -27,7 +27,7 @@ namespace OfficeIMO.Word {
         /// when it has text, a table, a picture or imported content. A piece that crosses a section break keeps it, and each piece keeps
         /// the page setup, headers and footers in effect where its content sits, together with only the styles, lists,
         /// images, hyperlinks, notes and comments it uses. This document is not changed, but pending edits of an editable
-        /// document are flushed as they would be by <see cref="ToBytes(WordSaveOptions?)"/>. A read-only or
+        /// document are flushed as they would be by <see cref="ToBytes(WordSaveOptions?, CancellationToken)"/>. A read-only or
         /// password-protected document can be split; the pieces are not encrypted.
         /// </remarks>
         /// <param name="level">The deepest heading level that starts a new piece, from 1 to 9.</param>

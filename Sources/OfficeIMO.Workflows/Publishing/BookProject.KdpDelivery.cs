@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Epub;
 using OfficeIMO.Provenance;
@@ -10,9 +11,9 @@ public sealed partial class BookProject {
     /// <summary>Local KDP handoff ZIP ceiling, including the publication and separate cover.</summary>
     public const long MaximumKdpDeliveryBytes = 184L * 1024 * 1024;
     /// <summary>Conservative local cover byte cap: strictly below 50 decimal MB.</summary>
-    public const int MaximumKdpCoverBytes = 49_999_999;
+    public static int MaximumKdpCoverBytes => 49_999_999;
     /// <summary>Local cover decoding limit, independent of the retailer's dimension rules.</summary>
-    public const long MaximumKdpCoverPixels = 16_000_000;
+    public static long MaximumKdpCoverPixels => 16_000_000;
 
     /// <summary>
     /// Prepares an offline KDP handoff containing publication.epub, package.opf, a separate
@@ -33,13 +34,19 @@ public sealed partial class BookProject {
         ArgumentNullException.ThrowIfNull(listingCover);
         if (maximumOutputBytes <= 0 || maximumOutputBytes > MaximumKdpDeliveryBytes)
             throw new ArgumentOutOfRangeException(nameof(maximumOutputBytes));
+        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) =>
+            BuildKdpDelivery(listingCover, options, maximumOutputBytes, cancellationToken, out report));
+    }
+
+    private byte[] BuildKdpDelivery(byte[] listingCover, EpubSaveOptions? options, long maximumOutputBytes, CancellationToken cancellationToken,
+        out OfficeConversionReport report) {
         cancellationToken.ThrowIfCancellationRequested();
         if (listingCover.Length == 0 || listingCover.Length > MaximumKdpCoverBytes)
             throw new InvalidDataException("The listing cover must be nonempty and smaller than 50,000,000 bytes.");
         // Keep the checked cover, its hash and its packaged bytes bound to one snapshot.
         byte[] cover = (byte[])listingCover.Clone();
         var (info, colorStructure) = ValidateKdpCover(cover, cancellationToken);
-        var (publication, package, delivery) = CreateDeliveryPayloads(options, maximumOutputBytes, cancellationToken);
+        var (publication, package, delivery) = CreateDeliveryPayloads(options, maximumOutputBytes, cancellationToken, out report);
         string coverName = info.Format == OfficeImageFormat.Jpeg ? "listing-cover.jpeg" : "listing-cover.tiff";
         delivery.Files = [.. delivery.Files, DescribeDeliveryFile(coverName, info.MimeType, cover)];
         var manifest = new BookKdpDeliveryManifest {
@@ -50,7 +57,7 @@ public sealed partial class BookProject {
             }
         };
         byte[] manifestBytes;
-        using (var output = new OfficeProvenanceBoundedMemoryStream(MaximumReviewBytes)) {
+        using (var output = new OfficeIMO.Core.Internal.OfficeBoundedContentStream(MaximumReviewBytes)) {
             JsonSerializer.Serialize(output, manifest, BookKdpDeliveryJsonContext.Default.BookKdpDeliveryManifest);
             manifestBytes = output.ToArray();
         }

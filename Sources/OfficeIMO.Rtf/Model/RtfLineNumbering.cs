@@ -8,8 +8,8 @@ public sealed partial class RtfLineNumbering {
     /// <summary>Line-number increment modulus. A value of 0 represents no line numbering.</summary>
     public int? CountBy { get; set; }
 
-    /// <summary>Distance from line numbers to the left text margin in twips.</summary>
-    public int? DistanceFromTextTwips { get; set; }
+    /// <summary>Distance from line numbers to the left text margin.</summary>
+    public OfficeLength? DistanceFromText { get; set; }
 
     /// <summary>Beginning line number.</summary>
     public int? StartNumber { get; set; }

@@ -9,9 +9,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///   <summary>Add a bookmark target and link to it.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Examples\Documents\PdfBookmarks.pdf {
-///     Add-OfficePdfText -Run @(
-///       @{ Text = 'Jump to details'; LinkDestinationName = 'details'; Color = '#2563EB'; Underline = $true }
-///     )
+///     Add-OfficePdfText -Text 'Jump to details' -LinkBookmark 'details' -Color '#2563EB' -Underline Single
 ///     Add-OfficePdfPageBreak
 ///     Add-OfficePdfBookmark -Name 'details'
 ///     Add-OfficePdfHeading -Text 'Details' -Level 2

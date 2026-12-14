@@ -10,7 +10,7 @@ namespace PSWriteOffice.Tests;
 [Collection(PowerShellRunspaceCollection.Name)]
 public sealed class ConversionBatchFailureTests {
     [Fact]
-    public void DiscoveryAbortRetainsCompletedArtifactAndSummaryBeforeErrorActionStop() {
+    public void FileLimitStopsBeforeWritingAndKeepsTheSummary() {
         string root = Path.Combine(AppContext.BaseDirectory, "officeimo-batch-discovery-" + Guid.NewGuid().ToString("N"));
         string input = Path.Combine(root, "input");
         Directory.CreateDirectory(input);
@@ -29,11 +29,10 @@ public sealed class ConversionBatchFailureTests {
             Assert.False((bool)runspace.SessionStateProxy.GetVariable("continued"));
             Assert.StartsWith("OfficeConversionJobFailed", Assert.IsType<string>(runspace.SessionStateProxy.GetVariable("caught")));
             var summary = Assert.IsType<OfficeBatchSummary>(runspace.SessionStateProxy.GetVariable("summary"));
-            Assert.Equal(1, summary.Completed);
+            Assert.Equal(0, summary.Completed);
             Assert.Equal(0, summary.Failed);
             Assert.NotNull(summary.FailureSummary);
-            string artifact = Assert.Single(Directory.GetFiles(output, "*.pdf"));
-            Assert.Contains("Retained completed artifact", PdfDocument.Load(artifact).Read().Text);
+            Assert.False(Directory.Exists(output) && Directory.EnumerateFiles(output, "*.pdf").Any());
         } finally {
             Directory.Delete(root, true);
         }

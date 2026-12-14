@@ -35,7 +35,7 @@ public sealed class PdfPageChangeAnalyzerTests {
     [Fact]
     public void PageAlignmentHonorsPixelBudgetAndCancellation() {
         PdfDocument source = BuildPages("One");
-        Assert.Throws<PdfReadLimitException>(() => source.Proof.AnalyzePageChanges(source,
+        Assert.Throws<OfficeLimitExceededException>(() => source.Proof.AnalyzePageChanges(source,
             new PdfPageChangeOptions { MaxPixelsPerPage = 1 }));
         using var canceled = new CancellationTokenSource();
         canceled.Cancel();

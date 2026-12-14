@@ -207,10 +207,8 @@ code
             string html = markdown.ToHtml(new OfficeIMO.Markdown.MarkdownHtmlExportOptions
             {
                 Style = OfficeIMO.Markdown.MarkdownHtmlStyle.Plain,
-                CssDelivery = OfficeIMO.Markdown.MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
 
             Assert.Contains("<h2>Contents</h2>", html, StringComparison.Ordinal);

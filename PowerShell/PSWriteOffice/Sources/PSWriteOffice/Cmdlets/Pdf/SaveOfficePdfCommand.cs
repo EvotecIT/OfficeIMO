@@ -18,7 +18,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// Save-OfficePdf -Document $pdf -Path ./Restricted.pdf -OwnerPassword $owner -Permission Print,Accessibility</code></example>
 [Cmdlet(VerbsData.Save, "OfficePdf", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
 [OutputType(typeof(FileInfo))]
-public sealed class SaveOfficePdfCommand : OfficeCmdlet {
+public sealed class SaveOfficePdfCommand : OfficeSaveCmdlet {
     /// <summary>Live PDF to save.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document"), ValidateNotNull]
     public PdfDocument Document { get; set; } = null!;
@@ -30,10 +30,6 @@ public sealed class SaveOfficePdfCommand : OfficeCmdlet {
     /// <summary>Open the saved file in its registered default application.</summary>
     [Parameter]
     public SwitchParameter Show { get; set; }
-
-    /// <summary>Return the saved FileInfo.</summary>
-    [Parameter]
-    public SwitchParameter PassThru { get; set; }
 
     /// <summary>Explicitly accept fidelity loss from native PDF serialization.</summary>
     [Parameter]
@@ -64,12 +60,7 @@ public sealed class SaveOfficePdfCommand : OfficeCmdlet {
             Encryption = PdfCommandUtilities.CreateEncryption(Password, OwnerPassword, Permission,
                 MyInvocation.BoundParameters.ContainsKey(nameof(Permission)))
         };
-        if (!ShouldProcess(destination, "Save PDF document")) return;
-        try {
-            Document.Save(destination, options);
-            if (Show) OfficeShow.Open(destination);
-            if (PassThru) WriteObject(new FileInfo(destination));
-        } catch (PipelineStoppedException) { throw; }
-        catch (Exception error) { ItemError(error, "native-save-failed", destination); }
+        SaveDocument(destination, "Save PDF document", () => Document.Save(destination, options),
+            () => { if (Show) OfficeShow.Open(destination); });
     }
 }

@@ -9,7 +9,7 @@ internal static partial class HtmlConversionInputGuard {
 
     internal static void ValidateSource(string html, HtmlConversionLimits limits) {
         if (!limits.MaxInputCharacters.HasValue || html.Length <= limits.MaxInputCharacters.Value) return;
-        throw new HtmlDomLimitException(
+        throw HtmlDomLimit.Exceeded(
             HtmlRenderDiagnosticCodes.InputCharacterLimitExceeded,
             "HTML source length exceeded the configured conversion limit.",
             nameof(HtmlConversionLimits.MaxInputCharacters),
@@ -147,7 +147,7 @@ internal static partial class HtmlConversionInputGuard {
                 continue;
             }
 
-            throw new HtmlDomLimitException(
+            throw HtmlDomLimit.Exceeded(
                 HtmlConversionDiagnosticCodes.SemanticMetadataLimitExceeded,
                 "OfficeIMO semantic metadata exceeded the configured conversion limit.",
                 nameof(HtmlConversionLimits.MaxSemanticMetadataCharacters),

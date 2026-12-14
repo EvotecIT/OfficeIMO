@@ -64,7 +64,7 @@ public sealed class XpsStructureTests {
         var doc = XpsDocument.Load(created.ToBytes(), new XpsLoadOptions { Limits = { MaxPages = 2 } });
         var first = doc.Documents[0]; doc.InsertDocument(1, first);
         byte[] before = doc.ToBytes(); string[] parts = doc.PartNames.ToArray();
-        Assert.Throws<InvalidDataException>(() => first.AddPage());
+        Assert.Equal("MaxPages", Assert.Throws<OfficeLimitExceededException>(() => first.AddPage()).LimitName);
         Assert.Equal(before, doc.ToBytes()); Assert.Equal(parts, doc.PartNames);
         Assert.Throws<ArgumentOutOfRangeException>(() => doc.MoveDocument(0, 2));
         Assert.Throws<ArgumentException>(() => first.InsertPage(0, XpsDocument.Create().AddPage()));
@@ -81,7 +81,7 @@ public sealed class XpsStructureTests {
         var doc = XpsDocument.Load(created.ToBytes(), new XpsLoadOptions { Limits = { MaxPages = 1 } });
         var target = doc.Documents[1]; doc.InsertDocument(2, target);
         byte[] before = doc.ToBytes();
-        Assert.Throws<InvalidDataException>(() => doc.Documents[0].MovePageTo(0, target, 0));
+        Assert.Equal("MaxPages", Assert.Throws<OfficeLimitExceededException>(() => doc.Documents[0].MovePageTo(0, target, 0)).LimitName);
         Assert.Equal(before, doc.ToBytes()); Assert.Single(doc.Pages);
     }
     [Fact]
@@ -99,7 +99,7 @@ public sealed class XpsStructureTests {
         var doc = XpsDocument.Load(created.ToBytes(), new XpsLoadOptions { Limits = { MaxDepth = 2 } });
         var page = doc.Pages[0]; var xml = page.GetMarkup(); XNamespace ns = xml.Name.Namespace;
         xml.Add(new XElement(ns + "Canvas", new XElement(ns + "Canvas", new XElement(ns + "Canvas"))));
-        Assert.Throws<InvalidDataException>(() => page.ReplaceMarkup(xml));
+        Assert.Equal("MaxDepth", Assert.Throws<OfficeLimitExceededException>(() => page.ReplaceMarkup(xml)).LimitName);
         Assert.Empty(page.GetMarkup().Elements());
     }
 

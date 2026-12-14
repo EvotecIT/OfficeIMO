@@ -22,7 +22,7 @@ Creates discoverable parsing, trust, and document settings for HTML conversion.
 ### EXAMPLE 1
 ```powershell
 PS> $document = New-OfficeHtmlConversionOptions -BaseUri (Resolve-Path .\Assets) -NoBodyContentsOnly
-Export-OfficeHtmlImage -Path .\Report.html -OutputPath .\Report.svg -DocumentOptions $document
+Export-OfficeDocumentImage -Path .\Report.html -OutputPath .\Report.svg -Options $document
 ```
 
 

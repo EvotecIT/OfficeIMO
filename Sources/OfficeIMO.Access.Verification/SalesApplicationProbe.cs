@@ -14,12 +14,11 @@ internal static class SalesApplicationProbe {
         Directory.CreateDirectory(directory);
         foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
             string path = Path.Combine(directory, format == AccessFileFormat.Mdb ? "Sales.mdb" : "Sales.accdb");
-            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format, DatabaseTitle = "Sales Management" });
-            DefineData(model);
-            DefineQueries(model);
-            using var app = model.BuildApplication(new AccessApplicationOptions {
-                IncludeSharedResources = format == AccessFileFormat.Accdb
+            using var app = AccessDocument.Create(new AccessCreateOptions {
+                Format = format, DatabaseTitle = "Sales Management", IncludeSharedResources = format == AccessFileFormat.Accdb
             });
+            DefineData(app);
+            DefineQueries(app);
             if (format == AccessFileFormat.Accdb)
                 app.Resources.AddPng("SalesLogo", Logo(false));
             DefineDesigners(app);
@@ -38,18 +37,17 @@ internal static class SalesApplicationProbe {
         using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
         DefineData(model);
         DefineQueries(model, reportsOnly: true);
-        using var app = model.BuildApplication();
-        var cover = DefineReports(app);
+        var cover = DefineReports(model);
         foreach (bool edited in new[] { false, true }) {
             string name = (edited ? "EditedSales" : "Sales") + (format == AccessFileFormat.Mdb ? ".mdb" : ".accdb");
             if (edited) {
-                cover.SetCaption("Sales summary");
-                cover.BindTextBox("OrderTally", "PricedCount");
+                cover.Caption = "Sales summary";
+                cover.Controls["OrderTally"].Bind("PricedCount");
                 if (format == AccessFileFormat.Accdb)
-                    EditInvoiceLogo(app);
+                    EditInvoiceLogo(model);
             }
             string path = Path.Combine(output, name);
-            app.Save(path, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
+            model.Save(path, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
             VerifyPrintCopy(directory, path, edited);
         }
     }
@@ -66,15 +64,15 @@ internal static class SalesApplicationProbe {
             var order = loaded.Forms["OrderEditor"];
             order.SetEventBinding(AccessEventKind.Click, null, "Review");
             order.BindMacro(AccessEventKind.DoubleClick, loaded.Macros["ReviewOrder"], "Review");
-            loaded.Forms["CustomerEditor"].SetCaption("Customer details");
-            loaded.Reports["SalesCover"].SetCaption("Sales summary");
-            loaded.Reports["SalesCover"].BindTextBox("OrderTally", "PricedCount");
+            loaded.Forms["CustomerEditor"].Caption = "Customer details";
+            loaded.Reports["SalesCover"].Caption = "Sales summary";
+            loaded.Reports["SalesCover"].Controls["OrderTally"].Bind("PricedCount");
             if (loaded.Format == AccessFileFormat.Accdb) {
                 if (origin == SalesOrigin.NewModel) loaded.Resources.Single().ReplacePng(Logo(true));
-                loaded.Forms["LineEditor"].SetControlBounds("LineLogo", 300, 30, 720, 720);
+                loaded.Forms["LineEditor"].Controls["LineLogo"].Bounds = Bounds(300, 30, 720, 720);
                 EditInvoiceLogo(loaded);
             }
-            loaded.Macros["ReviewOrder"].SetActions(AccessMacroAction.MessageBox("Confirm the order details."), AccessMacroAction.StopMacro);
+            loaded.Macros["ReviewOrder"].Actions(AccessMacroAction.MessageBox("Confirm the order details."), AccessMacroAction.StopMacro);
             loaded.Reports["SalesCover"].CodeBehind("Private Sub Report_Open(ByRef Cancel As Integer)\r\nEnd Sub\r\n");
             var project = loaded.GetVbaProject();
             project.SetModuleSource("SalesItem", "Option Explicit\r\nPrivate ItemNumber As Long\r\n");
@@ -338,19 +336,18 @@ internal static class SalesApplicationProbe {
                 throw new InvalidDataException($"Unexpected replacement or changed catalog identity for {query.Name}.");
         }
         foreach (var table in original.Tables) {
-            var audit = AccessAudit.Compare(original, saved, table.Name, maxRows: 10);
+            var audit = original.CompareTo(saved, new AccessCompareOptions { TableName = table.Name, MaxRows = 10 });
             if (audit.RowChanges.Count != 0)
                 throw new InvalidDataException($"Query replacement changed rows in {table.Name}.");
-            if (audit.ObjectChanges.Count != 5 || audit.ObjectChanges.Any(c => c.Kind != "query" || c.Change != "modified"))
+            if (audit.ObjectChanges.Count != 5 || audit.ObjectChanges.Any(c => c.Kind != "query" || c.Change != AccessAuditChangeKind.Modified))
                 throw new InvalidDataException("Expected only the five saved queries to change.");
         }
         if (application == null) {
             VerifyStreams(original, saved, destination);
             return;
         }
-        using var app = saved.BuildApplication();
-        DefineDesigners(app);
-        app.Save(application, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
+        DefineDesigners(saved);
+        saved.Save(application, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
         using var reopened = AccessDocument.Load(application);
         Verify(reopened, application, AccessEventKind.Click, SalesOrigin.Dao);
         CheckCatalogCopy(saved, reopened);
@@ -474,8 +471,8 @@ internal static class SalesApplicationProbe {
 
     private static void EditInvoiceLogo(AccessDocument app) {
         var invoice = app.Reports["Invoice"];
-        invoice.SetControlBounds("InvoiceLogo", 6040, 0, 360, 360);
-        invoice.ReplaceEmbeddedImage("InvoiceLogo", LogoImage(true, 2));
+        invoice.Controls["InvoiceLogo"].Bounds = Bounds(6040, 0, 360, 360);
+        invoice.Controls["InvoiceLogo"].ReplaceImage(LogoImage(true, 2));
     }
 
     private static byte[] Logo(bool edited) => OfficePngWriter.Encode(LogoImage(edited));
@@ -530,7 +527,7 @@ internal static class SalesApplicationProbe {
             app.Macros["ReviewOrder"].Definition?.Actions is not [AccessMessageBoxAction prompt, var stop] ||
             prompt.Message != message || stop != AccessMacroAction.StopMacro)
             throw new InvalidDataException($"Unexpected Sales class or macro in {path}.");
-        var events = AccessAudit.Inspect(app).References.Where(r => r.Kind == "event-binding").ToArray();
+        var events = app.Audit().References.Where(r => r.Kind == "event-binding").ToArray();
         if (events.Length != 5 || events.Any(r => r.Status != "resolved") ||
             !events.Select(r => r.TargetName).OrderBy(n => n, StringComparer.Ordinal)
                 .SequenceEqual(new[] { "Form_CustomerEditor", "Form_CustomerEditor", "Form_CustomerEditor", "Report_SalesCover", "ReviewOrder" }))
@@ -571,7 +568,7 @@ internal static class SalesApplicationProbe {
             var lookup = new AccessComboBoxLookup(productFields["ProductId"], productFields["Sku"],
                 products.ToDictionary(p => p.Key, p => (string?)p.Value["Sku"]));
             var editor = app.Forms["LineEditor"];
-            var drawing = editor.CreateContinuousFormPreview("OrderLines", lines, CultureInfo.InvariantCulture,
+            var drawing = editor.CreateFormPreview(lines, CultureInfo.InvariantCulture,
                 new DateTime(2026, 1, 1), lookups: new[] { lookup });
             if (app.Format == AccessFileFormat.Accdb &&
                 (drawing.Images.Single().Projection.Placement.X != (edited ? 15 : 5) ||
@@ -597,10 +594,10 @@ internal static class SalesApplicationProbe {
 
         var culture = CultureInfo.GetCultureInfo("pl-PL");
         if (fullApplication == null) {
-            void PreviewEditor(string name, string table, AccessRowValues row, string[] expected,
+            void PreviewEditor(string name, AccessRowValues row, string[] expected,
                 params AccessComboBoxLookup[] lookups) {
                 var form = app.Forms[name];
-                var view = form.CreateFormPreview(table, row, culture, new DateTime(2026, 1, 1),
+                var view = form.CreateFormPreview(row, culture, new DateTime(2026, 1, 1),
                     lookups: lookups, mode: AccessPreviewMode.StoredLayout);
                 string svg = OfficeDrawingSvgExporter.ToSvg(view, 1, OfficeSvgSizeUnit.Point);
                 var text = XDocument.Parse(svg).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value);
@@ -613,20 +610,21 @@ internal static class SalesApplicationProbe {
             var order = Read("Orders", "OrderId", "CustomerId", "EmployeeId", "OrderStatus").Single(r => Equals(r["OrderId"], 1));
             var customerFields = app.Tables["Customers"].Columns;
             var employeeFields = app.Tables["Employees"].Columns;
-            PreviewEditor("OrderEditor", "Orders", order, new[] { "Atelier", "Anna Nowak", "Open", "Review" },
+            PreviewEditor("OrderEditor", order, new[] { "Atelier", "Anna Nowak", "Open", "Review" },
                 new AccessComboBoxLookup(customerFields["CustomerId"], customerFields["Company"],
                     companies.ToDictionary(r => (int)r["CustomerId"]!, r => (string?)r["Company"])),
                 new AccessComboBoxLookup(employeeFields["EmployeeId"], employeeFields["FullName"],
                     Read("Employees", "EmployeeId", "FullName").ToDictionary(r => (int)r["EmployeeId"]!, r => (string?)r["FullName"])));
-            PreviewEditor("CustomerEditor", "Customers", selected, new[] { "Atelier", "Łódź" });
+            PreviewEditor("CustomerEditor", selected, new[] { "Atelier", "Łódź" });
 
         }
         string Money(decimal amount) => amount.ToString("C", culture);
-        void Render(string report, string source, AccessRowValues[] rows, string control, string[] text, object?[] expected, string suffix = "") {
-            var plan = app.Reports[report].PrepareReport(fullApplication == null && report == "SalesCover"
-                ? AccessPreviewMode.StoredLayout : AccessPreviewMode.RequireEventFree);
+        void Render(string report, AccessRowValues[] rows, string control, string[] text, object?[] expected, string suffix = "") {
+            var plan = app.Reports[report].PrepareReport(new AccessPreviewOptions {
+                Mode = fullApplication == null && report == "SalesCover" ? AccessPreviewMode.StoredLayout : AccessPreviewMode.RequireEventFree
+            });
             var paper = app.Reports[report].ReadPageSettings(11908, 16840);
-            var page = plan.Paginate(source, plan.SortRows(rows, maxRows: 1000), culture, new DateTime(2026, 1, 1), paper).Single();
+            var page = plan.Paginate(plan.SortRows(rows, maxRows: 1000), culture, new DateTime(2026, 1, 1), paper).Single();
             var values = page.Sections.Where(s => s.Content.Values.ContainsKey(control))
                 .Select(s => s.Content.Values[control]).ToArray();
             if (!values.SequenceEqual(expected))
@@ -663,10 +661,10 @@ internal static class SalesApplicationProbe {
             var labels = new[] { "Invoice", invoice.Order.ToString(culture), "SKU", "Units", "Unit price", "Amount" }
                 .Concat(invoice.Items).Concat(new[] { "Total", Money(invoice.Total) }).ToArray();
             combined.AddRange(labels);
-            Render("Invoice", "InvoiceLines", lines.Where(row => Equals(row["OrderId"], invoice.Order)).ToArray(),
+            Render("Invoice", lines.Where(row => Equals(row["OrderId"], invoice.Order)).ToArray(),
                 "InvoiceTotal", labels, new object[] { Money(invoice.Total) }, $"-{invoice.Order}");
         }
-        Render("Invoice", "InvoiceLines", lines, "InvoiceTotal", combined.ToArray(), invoices.Select(invoice => Money(invoice.Total)).ToArray());
+        Render("Invoice", lines, "InvoiceTotal", combined.ToArray(), invoices.Select(invoice => Money(invoice.Total)).ToArray());
         // Supply grouped outputs without executing the saved query. The plan applies the report order.
         var coverRows = orders.GroupBy(r => (int)r["SalesMonth"]!).Select(g => new AccessRowValues {
             ["SalesMonth"] = g.Key, ["Revenue"] = g.Sum(r => (decimal?)r["Amount"]), ["OrderCount"] = g.Count(),
@@ -674,14 +672,14 @@ internal static class SalesApplicationProbe {
             ["LowAmount"] = g.Min(r => (decimal?)r["Amount"]), ["HighAmount"] = g.Max(r => (decimal?)r["Amount"])
         }).ToArray();
         int february = edited ? 1 : 2;
-        Render("SalesCover", "MonthlyRevenue", coverRows, "OrderTally",
+        Render("SalesCover", coverRows, "OrderTally",
             new[] { "Sales Management", "Month", "Revenue", "Count", "Lowest", "Highest",
                 "202602", Money(21), february.ToString(culture), Money(21), Money(21),
                 "202601", Money(17), "2", Money(5), Money(12) },
             new object[] { february, 2 });
-        Render("MonthlySales", "Orders", orders, "MonthlyTotal",
+        Render("MonthlySales", orders, "MonthlyTotal",
             new[] { "202601", Money(12), Money(5), Money(17), "202602", Money(21), Money(21) }, new[] { Money(17), Money(21) });
-        Render("CustomerDirectory", "Customers", customers, "Location",
+        Render("CustomerDirectory", customers, "Location",
             new[] { "Atelier", "Łódź", "Bakery" }, new object?[] { "Łódź", null });
     }
 }

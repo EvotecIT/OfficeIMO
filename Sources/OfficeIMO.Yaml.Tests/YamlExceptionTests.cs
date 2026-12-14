@@ -12,9 +12,9 @@ public class YamlExceptionTests {
     [InlineData("[[[x]]]\n", "yaml-limit-exceeded", "1:3")]
     public void FailuresConvertToPositionedErrorDiagnosticsWithCatalogCodes(string yaml, string code, string location) {
         var options = new YamlLoadOptions { Strict = true, MaxDepth = 2 };
-        YamlException error = Assert.ThrowsAny<YamlException>(() => YamlDocument.Parse(yaml, options));
+        Exception? error = Record.Exception(() => YamlDocument.Parse(yaml, options));
 
-        OfficeDiagnostic diagnostic = error.ToDiagnostic();
+        OfficeDiagnostic diagnostic = error is OfficeLimitExceededException limit ? limit.ToDiagnostic() : Assert.IsType<YamlException>(error).ToDiagnostic();
 
         Assert.Equal(code, diagnostic.Code);
         Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);

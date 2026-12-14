@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
         [InlineData(PresentationDocumentType.MacroEnabledPresentation)]
         [InlineData(PresentationDocumentType.MacroEnabledTemplate)]
         [InlineData(PresentationDocumentType.MacroEnabledSlideshow)]
-        public async Task ParameterlessStreamSavesEmitMacroFreePresentation(
+        public async Task ParameterlessStreamSavesKeepTheMacros(
             PresentationDocumentType sourceType) {
             byte[] vbaBytes = { 2, 4, 6, 8 };
             using MemoryStream source = CreatePackageStream(sourceType,
@@ -88,23 +88,22 @@ namespace OfficeIMO.Tests {
                 "Saved to associated stream";
 
             presentation.Save();
-            AssertPackage(source, PresentationDocumentType.Presentation,
-                hasVba: false, vbaBytes);
+            AssertPackage(source, PresentationDocumentType.MacroEnabledPresentation,
+                hasVba: true, vbaBytes);
 
             presentation.Slides[0].AddTextBox("Saved asynchronously");
             await presentation.SaveAsync();
-            AssertPackage(source, PresentationDocumentType.Presentation,
-                hasVba: false, vbaBytes);
+            AssertPackage(source, PresentationDocumentType.MacroEnabledPresentation,
+                hasVba: true, vbaBytes);
 
             using var encrypted = new MemoryStream();
-            presentation.SaveEncrypted(encrypted, "OfficeIMO-stream-pass");
+            presentation.Save(encrypted, new PowerPointSaveOptions { Password = "OfficeIMO-stream-pass" });
             using PowerPointDocument decrypted =
                 PowerPointDocument.LoadEncrypted(encrypted,
                     "OfficeIMO-stream-pass");
             using var decryptedPackage = PowerPointPackageFixture.Open(decrypted);
-            Assert.Equal(PresentationDocumentType.Presentation, decryptedPackage.DocumentType);
-            Assert.Null(decryptedPackage.PresentationPart!
-                .VbaProjectPart);
+            Assert.Equal(PresentationDocumentType.MacroEnabledPresentation, decryptedPackage.DocumentType);
+            Assert.Equal(vbaBytes, ReadVbaBytes(decryptedPackage.PresentationPart!.VbaProjectPart));
 
             using var sourcePackage = PowerPointPackageFixture.Open(presentation);
             Assert.Equal(sourceType, sourcePackage.DocumentType);

@@ -404,7 +404,7 @@ internal sealed class EmailConversationGraphBuilder {
 
     private bool CanContinue(Exception exception) =>
         _options.ContinueOnItemError && (exception is InvalidDataException ||
-            exception is NotSupportedException || exception is EmailStoreLimitExceededException);
+            exception is NotSupportedException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore });
 
     private static EmailStoreDiagnostic ReadDiagnostic(EmailStoreItemReference reference,
         Exception exception, string part) => new EmailStoreDiagnostic(

@@ -6,7 +6,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void Fragment_Has_No_Html_Tag_And_Wrapper() {
             var doc = MarkdownDocument.Create().H1("Title").Paragraph("Hello");
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Clean, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Clean });
             Assert.DoesNotContain("<html", html);
             Assert.Contains("<article", html);
             Assert.Contains("markdown-body", html);
@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void Document_Has_Full_Structure() {
             var doc = MarkdownDocument.Create().H1("Title").Paragraph("Hello");
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Title = "Doc", Style = MarkdownHtmlStyle.Clean, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Doc" }, Style = MarkdownHtmlStyle.Clean });
             Assert.Contains("<html", html);
             Assert.Contains("<head>", html);
             Assert.Contains("</body>", html);
@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 .WithPage(OfficeTheme.Modern.Page.With(marginLeft: OfficeLength.Points(37)));
             using var document = MarkdownDocument.Parse("# Title\n\nHello **strong** [link](https://example.test). <span style=\"color:#008800\">Authored</span>");
             var options = new MarkdownHtmlExportOptions {
-                Kind = MarkdownHtmlKind.Document,
+                DocumentOutput = { Shell = OfficeHtmlShell.Document },
                 Theme = MarkdownVisualTheme.FromOfficeTheme(source),
                 AssetMode = MarkdownAssetMode.Offline,
                 ExternalTextResolver = _ => "h1 { font-size: 41pt; color: #004400; }"
@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             Assert.Contains("<strong>strong</strong>", clean, StringComparison.Ordinal);
             Assert.Contains("style=\"color:#008800\"", clean, StringComparison.Ordinal);
             Assert.DoesNotContain("--md-heading: #111827", clean, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("<style", document.ToHtml(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Document }), StringComparison.Ordinal);
+            Assert.DoesNotContain("<style", document.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document } }), StringComparison.Ordinal);
 
             MarkdownVisualTheme customized = options.Theme!.WithColorScheme(MarkdownColorSchemeKind.Emerald)
                 .WithColors(accent: "#AB3300", heading: "#004400")
@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 .H1("Title")
                 .Paragraph("Hello")
                 .ToHtml(new global::OfficeIMO.Markdown.MarkdownHtmlExportOptions {
-                    Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document,
+                    DocumentOutput = { Shell = OfficeHtmlShell.Document },
                     Style = global::OfficeIMO.Markdown.MarkdownHtmlStyle.Word,
                     Theme = MarkdownVisualTheme.WordLike()
                 });
@@ -99,9 +99,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 .Paragraph("Hello")
                 .ToHtml(new MarkdownHtmlExportOptions
                 {
-                    ApplyDefaultTheme = false,
-
-                    Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document
+                    DocumentOutput = { Shell = OfficeHtmlShell.Document }
                 });
 
             Assert.DoesNotContain("article.markdown-body { color: #1f2937; background: #ffffff; }", html, StringComparison.OrdinalIgnoreCase);
@@ -136,17 +134,59 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             Directory.CreateDirectory(temp);
             var path = Path.Combine(temp, "sample.html");
             var doc = MarkdownDocument.Create().H1("Title");
-            doc.SaveAsHtml(path, new MarkdownHtmlExportOptions { Title = "Doc", Style = MarkdownHtmlStyle.Clean, CssDelivery = MarkdownCssDelivery.ExternalFile });
+            doc.SaveAsHtml(path, new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Doc", DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile }, Style = MarkdownHtmlStyle.Clean });
             Assert.True(File.Exists(path));
             var cssPath = Path.ChangeExtension(path, ".css");
             Assert.True(File.Exists(cssPath));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async System.Threading.Tasks.Task External_Css_Counts_Toward_The_Output_Limit_Before_Either_File_Is_Written(bool async) {
+            string temp = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
+            try {
+                MarkdownDocument doc = MarkdownDocument.Create().H1("Title");
+                string path = Path.Combine(temp, "sample.html"), css = Path.ChangeExtension(path, ".css");
+                MarkdownHtmlExportOptions Options(long limit) => new() {
+                    DocumentOutput = { Shell = OfficeHtmlShell.Document, DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile },
+                    Style = MarkdownHtmlStyle.Clean, MaxOutputBytes = limit
+                };
+                async System.Threading.Tasks.Task Save(long limit) {
+                    if (async) await doc.SaveAsHtmlAsync(path, Options(limit));
+                    else doc.SaveAsHtml(path, Options(limit));
+                }
+                await Save(OfficeOutputOptions.DefaultMaxOutputBytes);
+                long total = new FileInfo(path).Length + new FileInfo(css).Length;
+                await Save(total);
+                File.WriteAllText(path, "old page");
+                File.WriteAllText(css, "old styles");
+
+                await Assert.ThrowsAnyAsync<Exception>(() => Save(total - 1));
+
+                Assert.Equal("old page", File.ReadAllText(path));
+                Assert.Equal("old styles", File.ReadAllText(css));
+
+                File.SetAttributes(path, FileAttributes.ReadOnly);
+                try { await Assert.ThrowsAnyAsync<Exception>(() => Save(total)); }
+                finally { File.SetAttributes(path, FileAttributes.Normal); }
+
+                Assert.Equal("old styles", File.ReadAllText(css));
+                Assert.Equal(2, Directory.GetFileSystemEntries(temp).Length);
+                File.Delete(css);
+                File.SetAttributes(path, FileAttributes.ReadOnly);
+                try { await Assert.ThrowsAnyAsync<Exception>(() => Save(total)); }
+                finally { File.SetAttributes(path, FileAttributes.Normal); }
+                Assert.Equal(path, Assert.Single(Directory.GetFileSystemEntries(temp)));
+            } finally {
+                Directory.Delete(temp, recursive: true);
+            }
         }
 
         [Fact]
         public void Html_Rendering_Does_Not_Mutate_Reusable_Options() {
             var options = new MarkdownHtmlExportOptions
             {
-                Kind = MarkdownHtmlKind.Fragment,
                 Theme = MarkdownVisualTheme.Report(),
                 Prism = new MarkdownPrismOptions { Enabled = true }
             };
@@ -155,7 +195,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             string fragment = MarkdownDocument.Create().H1("Title").ToHtml(options);
 
             Assert.DoesNotContain("<html", fragment, StringComparison.OrdinalIgnoreCase);
-            Assert.Equal(MarkdownHtmlKind.Fragment, options.Kind);
+            Assert.Equal(OfficeHtmlShell.Fragment, options.DocumentOutput.Shell);
             Assert.Single(options.AdditionalCssHrefs);
             Assert.NotNull(options.Theme);
             Assert.True(options.Prism.Enabled);
@@ -167,9 +207,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             Directory.CreateDirectory(temp);
             var options = new MarkdownHtmlExportOptions
             {
-                Kind = MarkdownHtmlKind.Document,
-                Style = MarkdownHtmlStyle.Clean,
-                CssDelivery = MarkdownCssDelivery.ExternalFile
+                DocumentOutput = { Shell = OfficeHtmlShell.Document, DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile },
+                Style = MarkdownHtmlStyle.Clean
             };
             MarkdownDocument doc = MarkdownDocument.Create().H1("Title");
             string first = Path.Combine(temp, "first.html");
@@ -183,7 +222,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             Assert.True(File.Exists(Path.ChangeExtension(first, ".css")));
             Assert.True(File.Exists(second));
             Assert.True(File.Exists(Path.ChangeExtension(second, ".css")));
-            Assert.Equal(MarkdownHtmlKind.Document, options.Kind);
+            Assert.Null(options.DocumentOutput.StylesheetHref);
 
             string cancelled = Path.Combine(temp, "cancelled.html");
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
@@ -208,9 +247,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             using var saved = new MemoryStream();
             document.SaveAsHtml(saved, new MarkdownHtmlExportOptions
                 {
-                    Title = "Shared Theme",
-                    Theme = theme,
-                    Kind = MarkdownHtmlKind.Document
+                    DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Shared Theme" },
+                    Theme = theme
                 });
             saved.Position = 0;
             using var reader = new StreamReader(saved);
@@ -236,13 +274,12 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 .H1("Legacy colors")
                 .ToHtml(new MarkdownHtmlExportOptions
                 {
-                    Title = "Custom colors",
+                    DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Custom colors" },
                     ColorOverrides = new MarkdownHtmlColorOverrides
                     {
                         HeadingLight = "SeaGreen",
                         AccentLight = "#123456"
-                    },
-                    Kind = MarkdownHtmlKind.Document
+                    }
                 });
 
             Assert.Contains("body { --md-heading: #2e8b57; --md-accent: #123456;", html, StringComparison.Ordinal);
@@ -254,12 +291,9 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var doc = MarkdownDocument.Create().H1("Title");
             var html = doc.ToHtml(new MarkdownHtmlExportOptions
             {
-                CssDelivery = MarkdownCssDelivery.LinkHref,
-                CssHref = "https://cdn.example.com/style.css",
+                DocumentOutput = { Shell = OfficeHtmlShell.Document, DefaultStyles = OfficeHtmlStyleDelivery.Link, StylesheetHref = "https://cdn.example.com/style.css" },
                 AssetMode = MarkdownAssetMode.Online,
-                BodyClass = "markdown-body",
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document
+                ArticleClass = "markdown-body"
             });
             Assert.Contains("<link", html);
             Assert.Contains("cdn.example.com", html);
@@ -271,13 +305,10 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             const string authoredCss = "h1 { color: #123456; }";
             var html = doc.ToHtml(new MarkdownHtmlExportOptions
             {
-                CssDelivery = MarkdownCssDelivery.LinkHref,
-                CssHref = "https://cdn.example.com/style.css",
+                DocumentOutput = { Shell = OfficeHtmlShell.Document, DefaultStyles = OfficeHtmlStyleDelivery.Link, StylesheetHref = "https://cdn.example.com/style.css" },
                 AssetMode = MarkdownAssetMode.Offline,
                 ExternalTextResolver = _ => authoredCss,
-                BodyClass = "markdown-body",
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document
+                ArticleClass = "markdown-body"
             });
             Assert.DoesNotContain("<link", html);
             Assert.Contains("<style", html);
@@ -289,16 +320,16 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var doc = MarkdownDocument.Create().H1("Title").Paragraph("Hello world");
             var standard = doc.ToHtml(new MarkdownHtmlExportOptions {
                 Style = MarkdownHtmlStyle.Clean,
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document
+                DocumentOutput = { Shell = OfficeHtmlShell.Document }
             });
             Assert.Contains("article.markdown-body h1", standard, StringComparison.Ordinal);
             var html = doc.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Clean,
-                BodyClass = null,
+                ArticleClass = null,
                 CssScopeSelector = null,
 
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document
+                DocumentOutput = { Shell = OfficeHtmlShell.Document }
             });
             Assert.DoesNotContain("article.markdown-body", html, StringComparison.Ordinal);
             Assert.Contains("body h1", html, StringComparison.Ordinal);
@@ -310,7 +341,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var doc = MarkdownDocument.Create().H1("Code").Code("csharp", "Console.WriteLine(\"x\");");
             var parts = doc.ToHtmlParts(new MarkdownHtmlExportOptions
             {
-                EmitMode = MarkdownAssetEmitMode.ManifestOnly,
+                AssetOutputMode = MarkdownAssetOutputMode.ManifestOnly,
                 Prism = new MarkdownPrismOptions { Enabled = true, Languages = { "csharp" }, Theme = MarkdownPrismTheme.GithubAuto }
             });
             Assert.NotEmpty(parts.Assets);
@@ -320,7 +351,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void AssetMerger_Dedupes_And_Produces_Media() {
-            var opts = new MarkdownHtmlExportOptions { EmitMode = MarkdownAssetEmitMode.ManifestOnly, Prism = new MarkdownPrismOptions { Enabled = true, Theme = MarkdownPrismTheme.GithubAuto, Languages = { "csharp" } } };
+            var opts = new MarkdownHtmlExportOptions { AssetOutputMode = MarkdownAssetOutputMode.ManifestOnly, Prism = new MarkdownPrismOptions { Enabled = true, Theme = MarkdownPrismTheme.GithubAuto, Languages = { "csharp" } } };
             var p1 = MarkdownDocument.Create().Code("csharp", "Console.WriteLine(1);").ToHtmlParts(opts);
             var p2 = MarkdownDocument.Create().Code("csharp", "Console.WriteLine(2);").ToHtmlParts(opts);
             var merged = OfficeIMO.Markdown.MarkdownHtmlAssetMerger.Build(new[] { p1.Assets, p2.Assets });
@@ -351,12 +382,10 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             string html = doc.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
                 AutoHeadingIdentifiers = false,
-                IncludeAnchorLinks = true,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                IncludeAnchorLinks = true
             });
 
             Assert.Equal("<h1>Alpha</h1>", html);
@@ -375,11 +404,9 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             string html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                HeadingIdentifierStyle = MarkdownHeadingIdentifierStyle.AsciiWithSectionFallback,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                HeadingIdentifierStyle = MarkdownHeadingIdentifierStyle.AsciiWithSectionFallback
             });
 
             Assert.Contains("<h1 id=\"section\">Привет мир</h1>", html, StringComparison.Ordinal);
@@ -394,11 +421,9 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             string html = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                HeadingIdentifierStyle = MarkdownHeadingIdentifierStyle.AsciiWithSectionFallback,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                HeadingIdentifierStyle = MarkdownHeadingIdentifierStyle.AsciiWithSectionFallback
             });
 
             Assert.Contains("<h1 id=\"a_b-c.d\">a_b c.d</h1>", html, StringComparison.Ordinal);
@@ -420,19 +445,15 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var defaultHtml = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
             var markdigStyleHtml = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             });
 
             Assert.Contains("&#229;bc", defaultHtml, StringComparison.Ordinal);
@@ -462,16 +483,14 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             string html = doc.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
                 EscapeNonAsciiText = false,
                 IncludeAnchorLinks = true,
                 AnchorIcon = "åAnchor",
                 BackToTopLinks = true,
                 BackToTopMinLevel = 2,
-                BackToTopText = "åTop",
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                BackToTopText = "åTop"
             });
 
             Assert.Contains(">åHeading</a>", html, StringComparison.Ordinal);
@@ -483,13 +502,10 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             string documentHtml = doc.ToHtml(new MarkdownHtmlExportOptions
             {
-                Title = "åDocument",
+                DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "åDocument", DefaultStyles = OfficeHtmlStyleDelivery.None },
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             });
             Assert.Contains("<title>åDocument</title>", documentHtml, StringComparison.Ordinal);
 
@@ -497,12 +513,10 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 .ToHtml(new MarkdownHtmlExportOptions
                 {
                     Style = MarkdownHtmlStyle.Plain,
-                    CssDelivery = MarkdownCssDelivery.None,
-                    BodyClass = null,
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                    ArticleClass = null,
                     EscapeNonAsciiText = false,
-                    BlockExternalHttpImages = true,
-
-                    Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                    BlockExternalHttpImages = true
                 });
             Assert.Contains(">åBadge</a>", blockedLinkedImage, StringComparison.Ordinal);
         }
@@ -527,11 +541,9 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             string html = doc.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                EscapeNonAsciiText = false,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                EscapeNonAsciiText = false
             });
 
             Assert.Contains("title=\"åLink title\"", html, StringComparison.Ordinal);
@@ -565,8 +577,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var options = new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
                 EscapeNonAsciiText = false,
                 HeadingIdentifierStyle = MarkdownHeadingIdentifierStyle.GitHub,
                 IncludeAnchorLinks = true,
@@ -593,17 +605,13 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             string documentHtml = doc.ToHtml(new MarkdownHtmlExportOptions
             {
-                Title = "åDocument",
+                DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "åDocument", DefaultStyles = OfficeHtmlStyleDelivery.Link, StylesheetHref = "https://cdn.example.com/å.css" },
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.LinkHref,
-                CssHref = "https://cdn.example.com/å.css",
-                BodyClass = "å-body",
+                ArticleClass = "å-body",
                 EscapeNonAsciiText = false,
                 AssetMode = MarkdownAssetMode.Online,
                 AdditionalCssHrefs = { "https://cdn.example.com/extra å.css" },
-                AdditionalJsHrefs = { "https://cdn.example.com/å.js" },
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document
+                AdditionalJsHrefs = { "https://cdn.example.com/å.js" }
             });
 
             Assert.Contains("<title>åDocument</title>", documentHtml, StringComparison.Ordinal);
@@ -643,10 +651,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 .ToHtml(new MarkdownHtmlExportOptions
                 {
                     Style = MarkdownHtmlStyle.Plain,
-                    CssDelivery = MarkdownCssDelivery.None,
-                    BodyClass = null,
-
-                    Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                    ArticleClass = null
                 });
 
             Assert.Contains("href=\"http://[::1]/\"", html, StringComparison.Ordinal);
@@ -835,11 +841,9 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var html = doc.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-                CodeBlockHtmlRenderer = (block, _) => $"<aside class=\"code-proxy\">{System.Net.WebUtility.HtmlEncode(block.Content)}</aside>",
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null,
+                CodeBlockHtmlRenderer = (block, _) => $"<aside class=\"code-proxy\">{System.Net.WebUtility.HtmlEncode(block.Content)}</aside>"
             });
 
             Assert.Contains("<ul>", html, StringComparison.Ordinal);

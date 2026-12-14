@@ -12,7 +12,7 @@ public static class AsciiDocProcessor {
         options ??= new AsciiDocProcessorOptions();
         ValidateOptions(options);
 
-        AsciiDocParseOptions parseOptions = AsciiDocParseOptions.CreateProfile(options.Profile);
+        AsciiDocLoadOptions parseOptions = AsciiDocLoadOptions.CreateProfile(options.Profile);
         AsciiDocDocument sourceDocument = AsciiDocDocument.Parse(source, parseOptions, cancellationToken).Document;
         cancellationToken.ThrowIfCancellationRequested();
         var state = new PreprocessorState(options, cancellationToken);

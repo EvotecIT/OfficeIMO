@@ -217,7 +217,7 @@ public sealed class OneNoteFileNode {
     // Copies the payload for the reader's decoders, with the same bounds check as EncodedData.ToArray(maxBytes).
     internal byte[] GetEncodedBytes(int maxBytes) {
         if (_dataLength > maxBytes) {
-            throw new OneNoteFormatException("ONENOTE_FILE_NODE_SIZE", "The OneNote payload exceeds the requested materialization limit.", FileOffset);
+            throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_SIZE", "The OneNote payload exceeds the requested materialization limit.", FileOffset);
         }
         if (_dataLength == 0) return Array.Empty<byte>();
         var copy = new byte[_dataLength];

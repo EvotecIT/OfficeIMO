@@ -15,14 +15,14 @@ internal static partial class XmlReaderAdapter {
         int nodes = 0;
         void CountNode() {
             if (++nodes > options.MaxNodes)
-                throw new ReaderResourceLimitException(nameof(XmlReadOptions.MaxNodes), options.MaxNodes);
+                throw ReaderLimit.Exceeded(nameof(XmlReadOptions.MaxNodes), options.MaxNodes);
         }
         while (reader.Read()) {
             token.ThrowIfCancellationRequested();
             CountNode();
             if (reader.NodeType == XmlNodeType.Element) {
                 if (stack.Count >= options.MaxDepth)
-                    throw new ReaderResourceLimitException(nameof(XmlReadOptions.MaxDepth), options.MaxDepth);
+                    throw ReaderLimit.Exceeded(nameof(XmlReadOptions.MaxDepth), options.MaxDepth);
                 bool empty = reader.IsEmptyElement;
                 XName name = XName.Get(reader.LocalName, reader.NamespaceURI);
                 ElementFrame? parent = stack.Count == 0 ? null : stack.Peek();
@@ -64,7 +64,7 @@ internal static partial class XmlReaderAdapter {
                 string value = ReadScalar(reader, buffer, remaining, options.MaxScalarLength, token);
                 if (frame.Text.Length > 0 && value.Length > 0) {
                     if (value.Length >= remaining)
-                        throw new ReaderResourceLimitException(nameof(XmlReadOptions.MaxScalarLength), options.MaxScalarLength);
+                        throw ReaderLimit.Exceeded(nameof(XmlReadOptions.MaxScalarLength), options.MaxScalarLength);
                     frame.Text.Append(' ');
                 }
                 frame.Text.Append(value);
@@ -79,7 +79,7 @@ internal static partial class XmlReaderAdapter {
         while ((count = reader.ReadValueChunk(buffer, 0, buffer.Length)) > 0) {
             token.ThrowIfCancellationRequested();
             if (count > maximum - value.Length)
-                throw new ReaderResourceLimitException(nameof(XmlReadOptions.MaxScalarLength), reportedMaximum);
+                throw ReaderLimit.Exceeded(nameof(XmlReadOptions.MaxScalarLength), reportedMaximum);
             value.Append(buffer, 0, count);
         }
         return value.ToString();

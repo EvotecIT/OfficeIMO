@@ -38,7 +38,7 @@ public sealed class PageHistoryTests {
         OneNoteRevision first = section.GetPageRevisions(page)[0];
         OneNoteSection other = OneNoteSection.Load(Fixture("testOneNote2016.one"));
 
-        OneNoteFormatException missing = Assert.Throws<OneNoteFormatException>(() => section.LoadPageRevision(page, first));
+        OfficeInvalidFileException missing = Assert.Throws<OfficeInvalidFileException>(() => section.LoadPageRevision(page, first));
         Assert.Equal("ONENOTE_PAGE_REVISION_UNAVAILABLE", missing.Code);
         Assert.Throws<ArgumentException>(() => section.LoadPageRevision(page, other.GetPageRevisions(other.Pages[0]).Last()));
     }

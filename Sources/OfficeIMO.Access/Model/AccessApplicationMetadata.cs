@@ -1,26 +1,22 @@
 namespace OfficeIMO.Access {
     /// <summary>An inert table data-macro definition with native provenance and exact XML source.</summary>
     public sealed class AccessDataMacroInfo {
-        internal AccessDataMacroInfo(AccessCatalogEntry source, string propertyName, string xml, string[] statements, AccessDataMacroStatement[]? body) {
-            Body = body == null ? null : Array.AsReadOnly(body);
+        internal AccessDataMacroInfo(AccessCatalogEntry source, string propertyName, string xml, AccessDataMacroStatement[]? statements) {
+            Statements = statements == null ? null : Array.AsReadOnly(statements);
             NativePropertyName = propertyName;
-            EventKind = AccessNativeDataMacro.EventKind(propertyName);
-            CatalogEntry = source; Xml = xml; Statements = Array.AsReadOnly(statements);
+            Event = AccessNativeDataMacro.EventKind(propertyName);
+            CatalogEntry = source; Xml = xml;
         }
-        /// <summary>Typed statements for a qualified table event definition. Other layouts retain their original XML.</summary>
-        public IReadOnlyList<AccessDataMacroStatement>? Body { get; }
+        /// <summary>Typed statements in stored order. Null when the definition uses statements that are only available as Xml.</summary>
+        public IReadOnlyList<AccessDataMacroStatement>? Statements { get; }
         /// <summary>Source table catalog entry; its NativePayloads retain the exact MR2 macro map.</summary>
         public AccessCatalogEntry CatalogEntry { get; }
-        /// <summary>Table event identified by the native property, or null for an unrecognized property.</summary>
-        public AccessDataMacroEvent? EventKind { get; }
-        /// <summary>Access event name, or the original property name when unknown.</summary>
-        public string Event => EventKind?.ToString() ?? NativePropertyName;
+        /// <summary>Table event that owns the macro. Null for an unrecognized event; NativePropertyName then holds its stored name.</summary>
+        public AccessDataMacroEvent? Event { get; }
         /// <summary>Exact property key in the table's native macro map.</summary>
         public string NativePropertyName { get; }
         /// <summary>Exact decoded macro XML. External entities and DTDs are prohibited during inspection.</summary>
         public string Xml { get; }
-        /// <summary>Command element names in stored order, without expression/action evaluation.</summary>
-        public IReadOnlyList<string> Statements { get; }
     }
 
     /// <summary>Native application resource metadata, separate from evaluating a form or report.</summary>

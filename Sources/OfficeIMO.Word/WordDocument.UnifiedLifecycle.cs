@@ -1,6 +1,6 @@
 using System.Diagnostics;
+using OfficeIMO.Word.Legacy;
 using OfficeIMO.Word.LegacyDoc;
-using OfficeIMO.Word.LegacyDoc.Diagnostics;
 
 namespace OfficeIMO.Word;
 
@@ -20,7 +20,7 @@ public partial class WordDocument {
     }
 
     /// <summary>Loads a Word file and returns its source-projection findings.</summary>
-    public static WordDocument Load(string filePath, WordLoadOptions? options, out OfficeConversionReport report) {
+    internal static WordDocument Load(string filePath, WordLoadOptions? options, out OfficeConversionReport report) {
         var timer = Stopwatch.StartNew();
         WordDocument value = Load(filePath, options);
         report = value.CreateLoadReport(filePath, timer.Elapsed);
@@ -28,7 +28,7 @@ public partial class WordDocument {
     }
 
     /// <summary>Loads a Word stream and returns its source-projection findings.</summary>
-    public static WordDocument Load(Stream stream, WordLoadOptions? options, out OfficeConversionReport report) {
+    internal static WordDocument Load(Stream stream, WordLoadOptions? options, out OfficeConversionReport report) {
         var timer = Stopwatch.StartNew();
         WordDocument value = Load(stream, options);
         report = value.CreateLoadReport("Word stream", timer.Elapsed);
@@ -37,10 +37,10 @@ public partial class WordDocument {
 
     internal OfficeConversionReport CreateLoadReport(string source, TimeSpan elapsed) {
         var diagnostics = new List<OfficeDiagnostic>(_xmlSourceDiagnostics);
-        foreach (LegacyDocImportDiagnostic diagnostic in _legacyDocImportDiagnostics) {
+        foreach (DocImportDiagnostic diagnostic in _legacyDocImportDiagnostics) {
             OfficeDiagnosticSeverity severity = diagnostic.Severity switch {
-                LegacyDocDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-                LegacyDocDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                DocDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                DocDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
                 _ => OfficeDiagnosticSeverity.Information
             };
             diagnostics.Add(new OfficeDiagnostic(diagnostic.Code, severity, diagnostic.Message,

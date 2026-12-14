@@ -171,7 +171,7 @@ public sealed class EpubResourceRenameContracts {
         book.RemoveResource("image");
         var report = book.Write().Report;
         Assert.Empty(report.RenamedEntries);
-        Assert.True(report.HasLoss);
+        Assert.False(report.HasLoss);
         Assert.Contains(report.Diagnostics, item => item.Code == "EPUB_WRITE_ENTRY_REMOVED" && item.Location == "EPUB/images/dot.png");
     }
 
@@ -205,7 +205,7 @@ public sealed class EpubResourceRenameContracts {
         book.RenameResource("replacement", "EPUB/art/replacement.png");
         var report = book.Write().Report;
         Assert.Empty(report.RenamedEntries);
-        Assert.True(report.HasLoss);
+        Assert.False(report.HasLoss);
     }
 
     [Theory]

@@ -118,7 +118,7 @@ public sealed partial class IWorkBoundaryTests {
         byte[] row = Message(VarintField(1, 0), BytesField(6, cell), BytesField(7, new byte[] { 0, 0, 255, 255, 255, 255 }));
         using var package = TableDependencyPackage(IWorkDocumentKind.Numbers, Message(), tilePayload: BytesField(5, row));
         var source = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxTableDimensionEntries = 2 });
-        Assert.Contains("dimension", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message,
+        Assert.Contains("dimension", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableDimensionEntries), () => source.ReadNumbers()).Message,
             StringComparison.OrdinalIgnoreCase);
     }
 
@@ -145,7 +145,7 @@ public sealed partial class IWorkBoundaryTests {
         using var package = TableDependencyPackage(IWorkDocumentKind.Numbers, Message(), rows: 2,
             tilePayload: Message(BytesField(5, TileTestRow(0)), BytesField(5, TileTestRow(1))));
         var source = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxTableDimensionEntries = 1 });
-        Assert.Contains("dimension", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message,
+        Assert.Contains("dimension", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableDimensionEntries), () => source.ReadNumbers()).Message,
             StringComparison.OrdinalIgnoreCase);
     }
 

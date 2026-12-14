@@ -43,7 +43,7 @@ public sealed class HtmlAllSeverityBatch13SecurityTests {
         document.AddParagraph().AddText("run-safe").CharacterStyleId(hostileStyle);
 
         string html = document.ToHtml(new WordHtmlExportOptions {
-            IncludeDefaultCss = false,
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             IncludeParagraphClasses = true,
             IncludeRunClasses = true
         });

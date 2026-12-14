@@ -108,7 +108,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
             Put(combined, to + 4, checked((uint)_added[index].First)); Put(combined, to + 8, checked((uint)_added[index].Last));
         }
         bool hasExternals = records.Any(record => record.Type == 353), written = false;
-        using var output = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(maximumBytes);
+        using var output = new ExcelMemoryLimitStream(maximumBytes);
         void WriteLinks() {
             if (_selfLink == _source.SelfSupportingLinks.Count) XlsbRecordWriter.Write(output, 357);
             XlsbRecordWriter.Write(output, 362, combined); written = true;

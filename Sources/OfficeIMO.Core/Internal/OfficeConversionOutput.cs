@@ -52,6 +52,24 @@ internal static class OfficeConversionOutput {
         return bytes;
     }
 
+    /// <summary>
+    /// Encodes a converted value under the conversion's own loss policy and size limit, and adds what the file type cannot hold to the
+    /// conversion's report. The encoder delivers its findings through the settings it receives.
+    /// </summary>
+    internal static byte[] Encode<TSave>(ref OfficeConversionReport report, OfficeOutputOptions conversion, Func<TSave, byte[]> encode)
+        where TSave : OfficeOutputOptions, new() {
+        byte[] bytes = Array.Empty<byte>();
+        IReadOnlyList<OfficeDiagnostic> added = Array.Empty<OfficeDiagnostic>();
+        var save = new TSave {
+            LossPolicy = conversion.LossPolicy,
+            MaxOutputBytes = conversion.MaxOutputBytes,
+            OnReport = written => added = written.Diagnostics
+        };
+        OfficeConversionFailures.Run(report, () => bytes = encode(save));
+        report = report.WithAddedDiagnostics(added);
+        return bytes;
+    }
+
     /// <summary>Lowers a save's output limit to the conversion's own, for a conversion whose result is saved by its format.</summary>
     internal static T WithinLimit<T>(T save, OfficeOutputOptions conversion) where T : OfficeOutputOptions {
         save.MaxOutputBytes = Math.Min(save.MaxOutputBytes, conversion.MaxOutputBytes);
@@ -72,7 +90,7 @@ internal static class OfficeConversionOutput {
     internal static OfficeConversionReport Save(OfficeConversionReport report, Stream stream, byte[] bytes,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        OfficeConversionFailures.Run(report, () => OfficeStreamWriter.WriteAllBytesWithCancellation(stream, bytes, cancellationToken));
+        OfficeConversionFailures.Run(report, () => OfficeStreamWriter.WriteAllBytes(stream, bytes, cancellationToken));
         return report;
     }
 
@@ -140,6 +158,77 @@ internal static class OfficeConversionOutput {
         CancellationToken cancellationToken) {
         OfficeConversionFailures.Run(report, () => OfficeOutputBytes.Check(bytes, options));
         return SaveAsync(report, stream, bytes, cancellationToken);
+    }
+
+    /// <summary>Saves HTML to a path, with the stylesheet file the conversion prepared for it.</summary>
+    internal static OfficeConversionReport SaveHtml(OfficeConversionReport report, string path, byte[] bytes, OfficeHtmlDocumentOptions document,
+        OfficeOutputOptions options, CancellationToken cancellationToken) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeDestinationFormat.RequireFormat(path, "HTML");
+        using var companions = new OfficeCompanionFiles();
+        OfficeConversionFailures.Run(report, () => OfficeHtmlStylesheetFile.Write(companions, document, path, bytes, options, cancellationToken));
+        OfficeConversionReport saved = Save(report, path, bytes, options, cancellationToken);
+        companions.Keep();
+        return saved;
+    }
+
+    /// <inheritdoc cref="SaveHtml"/>
+    internal static async Task<OfficeConversionReport> SaveHtmlAsync(OfficeConversionReport report, string path, byte[] bytes,
+        OfficeHtmlDocumentOptions document, OfficeOutputOptions options, CancellationToken cancellationToken) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeDestinationFormat.RequireFormat(path, "HTML");
+        using var companions = new OfficeCompanionFiles();
+        await OfficeConversionFailures.RunAsync(report,
+            () => OfficeHtmlStylesheetFile.WriteAsync(companions, document, path, bytes, options, cancellationToken)).ConfigureAwait(false);
+        OfficeConversionReport saved = await SaveAsync(report, path, bytes, options, cancellationToken).ConfigureAwait(false);
+        companions.Keep();
+        return saved;
+    }
+
+    /// <summary>
+    /// Writes HTML whose options were bound to a destination file to <paramref name="stream"/>. The stylesheet prepared for that
+    /// destination joins the current conversion sidecars, so it is published only with the HTML file, and the route's own output
+    /// limit applies to both.
+    /// </summary>
+    internal static async Task<OfficeConversionReport> SaveHtmlForDestinationAsync(OfficeConversionReport report, Stream stream, byte[] bytes,
+        OfficeHtmlDocumentOptions document, OfficeOutputOptions options, CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(stream);
+        using var assets = new OfficeConversionAssets(cancellationToken);
+        OfficeConversionFailures.Run(report, () => {
+            OfficeHtmlStylesheetFile.Stage(document);
+            assets.Check(options, () => bytes.LongLength);
+            assets.Publish(options.FileConflict);
+        });
+        OfficeConversionReport saved = await SaveAsync(report, stream, bytes, options, cancellationToken).ConfigureAwait(false);
+        assets.Accept();
+        return saved;
+    }
+
+    /// <summary>
+    /// Saves a conversion that streams its output: the file appears only when <paramref name="write"/> completes, under the call's
+    /// file conflict policy. The writer applies the output limit. The report names the written file.
+    /// </summary>
+    internal static OfficeConversionReport SaveStreamed(string path, OfficeOutputOptions options, Func<Stream, OfficeConversionReport> write,
+        CancellationToken cancellationToken) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string fullPath = Path.GetFullPath(path);
+        OfficeConversionReport? report = null;
+        if (options.FileConflict != OfficeFileConflictPolicy.Rename) {
+            OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict), fullPath);
+            OfficeFileCommit.Write(fullPath, stream => report = write(stream), cancellationToken, conflict);
+            return WithPath(report!, fullPath);
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        OfficeFileCommit.EnsureTargetDirectory(fullPath);
+        string staged = string.Empty;
+        try {
+            using FileStream stream = OfficeFileCommit.CreateTemporaryFile(fullPath, FileOptions.None, out staged);
+            report = write(stream);
+        } catch {
+            OfficeFileCommit.DeleteIfExists(staged);
+            throw;
+        }
+        return WithPath(report, OfficeImageExportPath.CommitRenamed(fullPath, staged, cancellationToken));
     }
 
     /// <summary>Runs CPU-bound conversion work on the thread pool and pairs the value with its report.</summary>

@@ -17,7 +17,7 @@ internal static class OfflineOneNoteExample {
         introduction.Runs.Add(new global::OfficeIMO.OneNote.OneNoteTextRun { Text = " works entirely offline." });
         var decorated = new global::OfficeIMO.OneNote.OneNoteTextRun { Text = " Native strike, underline, and x2 script." };
         decorated.Style.FontFamily = "Aptos";
-        decorated.Style.FontSize = 12;
+        decorated.Style.FontSize = OfficeLength.Points(12);
         decorated.Style.ColorArgb = 0xFF7030A0;
         decorated.Style.Underline = true;
         decorated.Style.Strikethrough = true;

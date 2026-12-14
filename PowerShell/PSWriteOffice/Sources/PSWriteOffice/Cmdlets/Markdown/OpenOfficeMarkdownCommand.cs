@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <example><summary>Open a literal path from a file pipeline.</summary>
 /// <code>$document = Get-Item -LiteralPath './Review[final].md' | Open-OfficeMarkdown</code></example>
 /// <example><summary>Parse text with bounded reader options.</summary>
-/// <code>Open-OfficeMarkdown -Text '# Report' -Options (New-OfficeMarkdownReaderOptions -MaxInputCharacters 500000)</code></example>
+/// <code>Open-OfficeMarkdown -Text '# Report' -LoadOptions (New-OfficeMarkdownLoadOptions -MaxInputCharacters 500000)</code></example>
 [Cmdlet(VerbsCommon.Open, "OfficeMarkdown", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
 [OutputType(typeof(MarkdownDocument), typeof(FileInfo))]
 public sealed class OpenOfficeMarkdownCommand : OfficeLifecycleCmdlet<MarkdownDocument> {
@@ -47,16 +47,16 @@ public sealed class OpenOfficeMarkdownCommand : OfficeLifecycleCmdlet<MarkdownDo
     public string Text { get; set; } = string.Empty;
     /// <summary>Native reader options followed by optional native-property hashtable overrides.</summary>
     [Parameter, ValidateNotNull]
-    public object[]? Options { get; set; }
+    public object[]? LoadOptions { get; set; }
     /// <summary>Native settings used when saving a file content block.</summary>
     [Parameter(ParameterSetName = "Path"), Parameter(ParameterSetName = "LiteralPath")]
     [OfficeOptionsTransformation(typeof(MarkdownSaveOptions)), ValidateNotNull]
-    public MarkdownSaveOptions? WriteOptions { get; set; }
+    public MarkdownSaveOptions? SaveOptions { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var engine = (EngineIntrinsics)SessionState.PSVariable.GetValue("ExecutionContext");
-        MarkdownLoadOptions? reader = MarkdownOptionUtilities.BindReaderOptions(engine, Options);
+        MarkdownLoadOptions? reader = MarkdownOptionUtilities.BindReaderOptions(engine, LoadOptions);
         if (ParameterSetName == "Text") {
             if (Content != null || MyInvocation.BoundParameters.ContainsKey(nameof(PassThru)) ||
                 MyInvocation.BoundParameters.ContainsKey(nameof(Show)) || MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) {
@@ -66,16 +66,16 @@ public sealed class OpenOfficeMarkdownCommand : OfficeLifecycleCmdlet<MarkdownDo
             WriteObject(MarkdownDocument.Parse(Text, reader));
             return;
         }
-        if (Content == null && (WriteOptions != null || MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss)))) {
+        if (Content == null && (SaveOptions != null || MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss)))) {
             InvalidArgument(new PSArgumentException("Save settings require a content block; use Save-OfficeMarkdown for a live document."), Path);
             return;
         }
-        MarkdownSaveOptions writer = WriteOptions?.Clone() ?? new MarkdownSaveOptions();
+        MarkdownSaveOptions writer = SaveOptions?.Clone() ?? new MarkdownSaveOptions();
         if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) writer.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         bool literal = ParameterSetName == "LiteralPath";
         foreach (string source in OfficePath.ResolveInput(SessionState, literal ? LiteralPath : Path, literal)) {
             RunDocument(source, isNew: false, force: false, path => MarkdownDocument.Load(path!, reader),
-                (document, path, _) => { document.Save(path, writer); return null; });
+                (document, path, _) => document.Save(path, writer), saveOptions: writer);
         }
     }
     /// <inheritdoc />

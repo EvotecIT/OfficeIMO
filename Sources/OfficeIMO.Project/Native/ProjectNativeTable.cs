@@ -12,10 +12,13 @@ internal sealed class ProjectNativeField {
 
 /// <summary>Shares the caller's native variable-value budget across every materialized table.</summary>
 internal sealed class ProjectNativeReadBudget {
+    private readonly int _maximum;
     private int _remaining;
-    internal ProjectNativeReadBudget(int maxVariableValues) => _remaining = maxVariableValues;
+    internal ProjectNativeReadBudget(int maxVariableValues) => _remaining = _maximum = maxVariableValues;
     internal void TakeVariableValues(int count) {
-        if (count < 0 || count > _remaining) throw new InvalidDataException("Native variable value budget exceeded.");
+        if (count < 0) throw new InvalidDataException("Native variable value budget exceeded.");
+        if (count > _remaining)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxNativeValues), _maximum, message: "Native variable value budget exceeded.");
         _remaining -= count;
     }
 }

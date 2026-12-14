@@ -28,11 +28,11 @@ public sealed partial class PdfProvenanceTests {
     public void CatalogJavaScriptStreamsShareTheProvenanceExpandedByteBudget() {
         byte[] pdf = BuildDecodedStreamBudgetPdf(catalogScripts: 2, includeXmp: false, includeWidget: false);
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => PdfProvenance.Inspect(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfProvenance.Inspect(
             pdf,
             new OfficeProvenanceOptions { MaxExpandedContainerBytes = 100 }));
 
-        Assert.Equal(PdfReadLimitKind.TotalDecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.TotalDecodedStreamBytes), exception.LimitName);
     }
 
     [Fact]

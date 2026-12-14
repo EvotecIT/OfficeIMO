@@ -11,7 +11,7 @@ Creates native PowerPoint-to-HTML settings for Convert-OfficeDocument.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePowerPointHtmlOptions [-Profile <PowerPointHtmlExportProfile>] [-Theme <OfficeThemeInput>] [-Title <string>] [-IncludeHiddenSlides] [-NoNotes] [-NoTables] [-IncludeHiddenShapes] [-NoExtractionProof] [-NoMasterInventory] [-NoHeading] [-NoSlideHeadings] [-NoRenderDiagnostics] [-NoDefaultStyles] [<CommonParameters>]
+New-OfficePowerPointHtmlOptions [-Profile <PowerPointHtmlExportProfile>] [-Theme <OfficeThemeInput>] [-Title <string>] [-IncludeHiddenSlides] [-NoNotes] [-NoTables] [-IncludeHiddenShapes] [-NoExtractionProof] [-NoMasterInventory] [-Heading <OfficeHeadingMode>] [-SlideHeadings <OfficeHeadingMode>] [-NoRenderDiagnostics] [-Style <OfficeVisualThemeKind>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -34,6 +34,38 @@ Convert-OfficeDocument -Path ./Review.pptx -To Html -OutputPath ./Review.visual.
 
 
 ## PARAMETERS
+
+### -DefaultStyles
+How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.
+
+```yaml
+Type: OfficeHtmlStyleDelivery
+Parameter Sets: Default
+Aliases: None
+Possible values: Inline, None, Link, ExternalFile
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Heading
+Whether the page starts with a visible heading. Include is the default; Omit keeps the HTML title.
+
+```yaml
+Type: OfficeHeadingMode
+Parameter Sets: Default
+Aliases: None
+Possible values: Include, Omit
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -IncludeHiddenShapes
 Include shapes marked hidden.
@@ -67,40 +99,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -NoDefaultStyles
-Omit the shared HTML stylesheet.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -NoExtractionProof
 Omit slide-aligned extraction proof.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoHeading
-Omit the visible document heading; the HTML title is retained.
 
 ```yaml
 Type: SwitchParameter
@@ -163,22 +163,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -NoSlideHeadings
-Omit the heading before each slide.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -NoTables
 Omit table content.
 
@@ -211,8 +195,72 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Shell
+A complete HTML document, the default, or a fragment to place in another page.
+
+```yaml
+Type: OfficeHtmlShell
+Parameter Sets: Default
+Aliases: None
+Possible values: Document, Fragment
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SlideHeadings
+Whether each slide starts with a heading such as "Slide 1". Include is the default.
+
+```yaml
+Type: OfficeHeadingMode
+Parameter Sets: Default
+Aliases: None
+Possible values: Include, Omit
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Style
+Layout style of the built-in stylesheet; WordLike is the default.
+
+```yaml
+Type: OfficeVisualThemeKind
+Parameter Sets: Default
+Aliases: None
+Possible values: Plain, WordLike, TechnicalDocument, GitHubLike, Compact, Report
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StylesheetHref
+Address of your own stylesheet, used with -DefaultStyles Link.
+
+```yaml
+Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Theme
-Optional shared HTML theme. Selecting one enables presentation styles unless NoDefaultStyles is set.
+Optional theme whose colors and fonts the built-in styles use.
 
 ```yaml
 Type: OfficeThemeInput

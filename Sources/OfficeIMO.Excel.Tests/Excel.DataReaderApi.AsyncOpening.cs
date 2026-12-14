@@ -72,9 +72,9 @@ public partial class Excel {
     public async Task AsyncOpeningRejectsOverLimitInputWithoutClosingSource(bool seekable) {
         byte[] workbook = CreateAsyncOpeningWorkbook(ExcelFileFormat.Xlsx);
         using var source = new AsyncOpeningReadStream(workbook, seekable);
-        var error = await Assert.ThrowsAsync<OfficeInspectionResourceLimitException>(() => ExcelDocument.OpenReaderAsync(
+        var error = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => ExcelDocument.OpenReaderAsync(
             source, new ExcelReaderOptions { MaxInputBytes = workbook.Length - 1 }));
-        Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxInputBytes), error.LimitName); Assert.Equal(workbook.Length - 1, error.Maximum);
+        Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxInputBytes), error.LimitName); Assert.Equal(workbook.Length - 1, error.Limit);
         Assert.True(source.CanRead);
         if (seekable) Assert.Equal(0, source.Position);
     }

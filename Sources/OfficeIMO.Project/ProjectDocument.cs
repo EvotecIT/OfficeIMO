@@ -15,6 +15,8 @@ public sealed partial class ProjectDocument : IDisposable {
     private DocumentAccessMode _accessMode = DocumentAccessMode.ReadWrite;
     private DocumentPersistenceMode _persistenceMode;
     private string? _path;
+    /// <summary>Gets the associated file path, or null for a document without one.</summary>
+    public string? FilePath => _path;
     private Stream? _associatedStream;
     internal ProjectXmlSource? Source;
     internal ProjectNativeSource? NativeSource;

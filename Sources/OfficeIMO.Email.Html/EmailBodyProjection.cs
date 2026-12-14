@@ -191,7 +191,7 @@ public static class EmailBodyProjection {
                 .ToArray()
             : Array.Empty<EmailAttachment>();
         if (resourceAttachments.Length > effective.MaxResourceCount) {
-            throw new EmailLimitExceededException("EmailBodyProjectionOptions.MaxResourceCount",
+            throw EmailLimit.Exceeded("EmailBodyProjectionOptions.MaxResourceCount",
                 resourceAttachments.Length, effective.MaxResourceCount);
         }
 
@@ -231,7 +231,7 @@ public static class EmailBodyProjection {
                 long actual = resource.Length > long.MaxValue - declaredResourceBytes
                     ? long.MaxValue
                     : declaredResourceBytes + resource.Length;
-                throw new EmailLimitExceededException("EmailBodyProjectionOptions.MaxTotalResourceBytes",
+                throw EmailLimit.Exceeded("EmailBodyProjectionOptions.MaxTotalResourceBytes",
                     actual, effective.MaxTotalResourceBytes);
             }
             declaredResourceBytes += resource.Length;
@@ -251,7 +251,7 @@ public static class EmailBodyProjection {
         string rtf = CheckBodySource(source.Body.Rtf!, maximumCharacters);
         try {
             sourceKind = EmailBodySourceKind.Rtf;
-            string html = RtfDocument.Parse(rtf).Document.ToHtml();
+            string html = RtfDocument.Parse(rtf).Document.ToHtml(new RtfHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } });
             diagnostics.Add(new EmailDiagnostic("EMAIL_BODY_RTF_PROJECTED",
                 "The RTF body was projected through OfficeIMO.Html.Rtf.",
                 EmailDiagnosticSeverity.Information, "message/body"));

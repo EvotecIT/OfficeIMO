@@ -45,7 +45,7 @@ public sealed class EmlxPartialMessageRecoveryTests {
                 outstanding = source.OpenRead();
                 Assert.Equal(first, Read(item.Document.Attachments[0]));
                 Assert.Equal(second, Read(item.Document.Attachments[1]));
-                byte[] portable = new EmailDocumentWriter(new EmailWriterOptions {
+                byte[] portable = new EmailDocumentWriter(new EmailSaveOptions {
                     LossPolicy = OfficeLossPolicy.Report
                 }).ToBytes(item.Document, EmailFileFormat.Eml);
                 using EmailReadResult exported = new EmailDocumentReader().ReadDocument(portable);
@@ -156,14 +156,14 @@ public sealed class EmlxPartialMessageRecoveryTests {
         tree.WriteMessage();
         tree.Write("Attachments/123/2.1/payload.bin", new byte[32]);
         using (EmailStoreSession session = EmailStoreSession.Open(tree.Root, new EmailStoreReaderOptions(maxAttachmentBytes: 16))) {
-            EmailStoreLimitExceededException error = Assert.Throws<EmailStoreLimitExceededException>(() => session.ReadItem(Assert.Single(session.EnumerateItems())));
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(Assert.Single(session.EnumerateItems())));
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxAttachmentBytes), error.LimitName);
         }
         using (EmailStoreSession session = EmailStoreSession.Open(tree.Root)) {
             tree.Write("Attachments/123/2.1/payload.bin", new byte[33]);
             Assert.Throws<InvalidDataException>(() => session.ReadItem(Assert.Single(session.EnumerateItems())));
         }
-        Assert.Throws<EmailStoreLimitExceededException>(() => EmailStoreSession.Open(tree.Root,
+        Assert.Throws<OfficeLimitExceededException>(() => EmailStoreSession.Open(tree.Root,
             new EmailStoreReaderOptions(maxDirectoryFileCount: 1)));
     }
 

@@ -27,7 +27,7 @@ internal sealed class ArchiveForwardStream : Stream {
         get => _position;
         set {
             if (value < _position) throw new NotSupportedException("A forward-only archive stream cannot move back.");
-            if (!TrySkipTo(value)) throw new ArchiveCorruptionException("The archive ends early.");
+            if (!TrySkipTo(value)) throw ArchiveCorruption.Create("The archive ends early.");
         }
     }
 
@@ -114,10 +114,10 @@ internal sealed class ArchiveForwardStream : Stream {
             long at = _offset + _read;
             if (_owner._position != at) {
                 if (_owner._position > at) throw new InvalidOperationException("The archive has moved past this member.");
-                if (!_owner.TrySkipTo(at)) throw new ArchiveCorruptionException("An archive member body is truncated.");
+                if (!_owner.TrySkipTo(at)) throw ArchiveCorruption.Create("An archive member body is truncated.");
             }
             int read = _owner.Read(buffer, offset, (int)Math.Min(count, _length - _read));
-            if (read == 0) throw new ArchiveCorruptionException("An archive member body is truncated.");
+            if (read == 0) throw ArchiveCorruption.Create("An archive member body is truncated.");
             _read += read;
             return read;
         }

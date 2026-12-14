@@ -37,7 +37,7 @@ internal sealed class SpreadsheetXmlSnapshotPreflight {
     internal void Reserve(long length) {
         _options.CancellationToken.ThrowIfCancellationRequested();
         if (length > _options.MaxOutputBytes - _expandedBytes)
-            throw new InvalidDataException("Workbook expanded XML exceeds MaxOutputBytes.");
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Workbook expanded XML exceeds MaxOutputBytes.", _options.MaxOutputBytes);
         _expandedBytes += length;
     }
 

@@ -54,6 +54,8 @@ internal static class YamlReaderAdapter {
             UpdateSourceMetadataFromSeekableStream(source, parseStream, computeHashes);
             cancellationToken.ThrowIfCancellationRequested();
             document = YamlDocument.Load(parseStream, loadOptions, cancellationToken);
+        } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.Yaml) {
+            parseError = "YAML parse error (" + ex.Code + "): " + ex.Message;
         } catch (YamlException ex) {
             parseError = "YAML parse error (" + ex.Code + "): " + ex.Message;
         } finally {

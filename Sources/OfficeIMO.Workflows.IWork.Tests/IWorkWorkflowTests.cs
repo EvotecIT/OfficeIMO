@@ -43,7 +43,7 @@ public sealed partial class IWorkWorkflowTests {
             ConversionRouteId = explicitRoute ? route.ToUpperInvariant() : null,
             ConversionOptions = new() { PlainText = new OfficeIMO.Pdf.PdfTextImportOptions { TabSize = 4 },RouteOptions = new IWorkWorkflowOptions { ConversionOptions = new IWorkConversionOptions { KeepPartialEditableContent = true } } }
         };
-        var result = (await OfficeConverter.ConvertAsync(request, new BatchProgress(outcomes))).Summary;
+        var result = (await OfficeConverter.ConvertBatchAsync(request, new BatchProgress(outcomes))).Summary;
         Assert.Equal(1, result.Completed);
         Assert.Equal(0, result.Skipped); Assert.Equal(0, result.Failed);
         var item = Assert.Single(outcomes);
@@ -62,12 +62,12 @@ public sealed partial class IWorkWorkflowTests {
             ResumeFrom = Path.Combine(files.Root, "state", "plan.json"), ConversionRouteId = explicitRoute ? "numbers-xlsx" : null
         };
         if (explicitRoute) {
-            var error = await Assert.ThrowsAsync<NotSupportedException>(() => OfficeConverter.ConvertAsync(request));
+            var error = await Assert.ThrowsAsync<NotSupportedException>(() => OfficeConverter.ConvertBatchAsync(request));
             Assert.Contains("without checkpoints", error.Message);
             Assert.False(Directory.Exists(request.OutputDirectory));
         } else {
             var outcomes = new List<OfficeBatchItemReport>();
-            var result = (await OfficeConverter.ConvertAsync(request, new BatchProgress(outcomes))).Summary;
+            var result = (await OfficeConverter.ConvertBatchAsync(request, new BatchProgress(outcomes))).Summary;
             Assert.Equal(1, result.Failed); Assert.Equal(0, result.Completed); Assert.Equal(0, result.Skipped);
             Assert.Contains("without checkpoints", Assert.Single(outcomes).Summary);
             Assert.Empty(Directory.GetFiles(request.OutputDirectory));
@@ -251,7 +251,7 @@ public sealed partial class IWorkWorkflowTests {
         var converter = new OfficeWorkflowConversionRegistration("pages-docx", (input, output, limits, token) => {
             using var document = OfficeIMO.Word.WordDocument.Create();
             document.AddParagraph("Completed registered conversion");
-            document.SaveAsync(output, token).GetAwaiter().GetResult();
+            document.SaveAsync(output, cancellationToken: token).GetAwaiter().GetResult();
             cancellation.Cancel();
             return new(new EmptyReport(), new Dictionary<string, string> { ["producer"] = "registered-converter", ["stage"] = "decode" });
         });

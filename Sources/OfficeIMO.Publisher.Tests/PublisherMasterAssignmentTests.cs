@@ -151,7 +151,8 @@ public sealed class PublisherMasterAssignmentTests {
 
     [Fact]
     public void Ambiguous_native_master_reference_is_rejected_at_the_read_boundary() {
-        InvalidDataException failure = Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(Variant("reference-duplicate")));
+        OfficeInvalidFileException failure = Assert.Throws<OfficeInvalidFileException>(() => PublisherDocument.Load(Variant("reference-duplicate")));
+        Assert.Equal(OfficeLimitOwners.Publisher, failure.Owner);
         Assert.Contains("0x0D", failure.Message);
     }
 
@@ -188,7 +189,7 @@ public sealed class PublisherMasterAssignmentTests {
         document.SetPageMaster(document.Pages[0].Id, document.MasterPages[1].Id);
         OfficeConversionException blocked = Assert.Throws<OfficeConversionException>(() => document.ToBytes());
         Assert.False(Assert.IsType<PublisherSaveReport>(blocked.Report).HasErrors);
-        Assert.Throws<InvalidDataException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report, MaxOutputBytes = 1 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report, MaxOutputBytes = 1 })).LimitName);
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => document.ToBytes(Allow, cancellation.Token));
         Assert.Equal(document.MasterPages[1].Id, PublisherDocument.Load(document.ToBytes(Allow)).Pages[0].MasterPageId);

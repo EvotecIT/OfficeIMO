@@ -105,7 +105,7 @@ public class WordImageOptimizationTests {
         using WordDocument word = WordDocument.Create();
         var image = Insert(word.AddParagraph(), 96, 48);
         image.CropLeftRatio = ((double?)(49998)) / 100000D; image.CropRightRatio = ((double?)(50001)) / 100000D;
-        Assert.Throws<NotSupportedException>(() => word.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+        Assert.Throws<OfficeConversionException>(() => word.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
     }
     [Theory]
     [InlineData("gif")]

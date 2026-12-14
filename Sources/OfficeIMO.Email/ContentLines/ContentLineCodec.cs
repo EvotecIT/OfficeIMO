@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email;
 
 internal enum ContentLineParameterEncoding {
@@ -6,7 +8,7 @@ internal enum ContentLineParameterEncoding {
 }
 
 internal static class ContentLineCodec {
-    internal static IReadOnlyList<ContentLineComponent> Parse(byte[] bytes, ContentLineReaderOptions options,
+    internal static IReadOnlyList<ContentLineComponent> Parse(byte[] bytes, ContentLineLoadOptions options,
         bool decodeRfc6868Parameters = true) {
         ArgumentNullException.ThrowIfNull(bytes);
         ArgumentNullException.ThrowIfNull(options);
@@ -15,7 +17,7 @@ internal static class ContentLineCodec {
         return Parse(options.Encoding.GetString(bytes), options, decodeRfc6868Parameters);
     }
 
-    internal static IReadOnlyList<ContentLineComponent> Parse(string text, ContentLineReaderOptions options,
+    internal static IReadOnlyList<ContentLineComponent> Parse(string text, ContentLineLoadOptions options,
         bool decodeRfc6868Parameters = true) {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(options);
@@ -66,7 +68,8 @@ internal static class ContentLineCodec {
         }
     }
 
-    internal static byte[] Serialize(IEnumerable<ContentLineComponent> components, ContentLineWriterOptions options,
+    internal static byte[] Serialize(IEnumerable<ContentLineComponent> components, ContentLineSaveOptions options,
+        string format, OfficeSaveReport saved,
         Func<ContentLineComponent, ContentLineParameterEncoding>? parameterEncoding = null) {
         ArgumentNullException.ThrowIfNull(components);
         ArgumentNullException.ThrowIfNull(options);
@@ -78,13 +81,12 @@ internal static class ContentLineCodec {
                 ContentLineParameterEncoding.Rfc6868;
             WriteComponent(output, component, options, encoding, 1, active, ref outputBytes);
         }
-        byte[] bytes = options.Encoding.GetBytes(output.ToString());
-        if (bytes.LongLength > options.MaxOutputBytes)
-            throw new InvalidDataException("The content-line document exceeds the configured output byte limit.");
+        byte[] bytes = OfficeOutputBytes.Encode(output.ToString(), options.Encoding, options, format, saved);
+        EnsureOutputLimit(bytes.LongLength, options);
         return bytes;
     }
 
-    private static IEnumerable<string> Unfold(string text, ContentLineReaderOptions options) {
+    private static IEnumerable<string> Unfold(string text, ContentLineLoadOptions options) {
         using (IEnumerator<string> physicalLines = EnumeratePhysicalLines(text).GetEnumerator()) {
             if (!physicalLines.MoveNext()) yield break;
             string physical = physicalLines.Current;
@@ -254,7 +256,7 @@ internal static class ContentLineCodec {
     }
 
     private static void WriteComponent(StringBuilder output, ContentLineComponent component,
-        ContentLineWriterOptions options, ContentLineParameterEncoding parameterEncoding,
+        ContentLineSaveOptions options, ContentLineParameterEncoding parameterEncoding,
         int depth, ISet<ContentLineComponent> active, ref long outputBytes) {
         if (component == null) throw new InvalidDataException("A null content-line component cannot be serialized.");
         if (depth > ContentLineComponent.MaximumTraversalDepth)
@@ -306,7 +308,7 @@ internal static class ContentLineCodec {
     }
 
     private static void AppendFolded(StringBuilder output, IEnumerable<string> parts,
-        ContentLineWriterOptions options, ref long outputBytes,
+        ContentLineSaveOptions options, ref long outputBytes,
         bool avoidQuotedPrintableSoftBreak = false) {
         var current = new StringBuilder();
         int octets = 0;
@@ -365,9 +367,9 @@ internal static class ContentLineCodec {
             .Any(value => string.Equals(value, "QUOTED-PRINTABLE", StringComparison.OrdinalIgnoreCase) ||
                           string.Equals(value, "QP", StringComparison.OrdinalIgnoreCase));
 
-    private static void EnsureOutputLimit(long projectedBytes, ContentLineWriterOptions options) {
+    private static void EnsureOutputLimit(long projectedBytes, ContentLineSaveOptions options) {
         if (projectedBytes > options.MaxOutputBytes)
-            throw new InvalidDataException("The content-line document exceeds the configured output byte limit.");
+            throw EmailLimit.Exceeded(nameof(ContentLineSaveOptions.MaxOutputBytes), projectedBytes, options.MaxOutputBytes);
     }
 
     private static int FindDelimiter(string value, char delimiter) {

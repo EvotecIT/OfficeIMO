@@ -24,10 +24,10 @@ public static partial class OfficeWorkflow {
             WebArticleEpubResult capture = await WebArticleEpubCapture.CaptureAsync(sources,
                 settings.WebArticleEpub ?? new WebArticleEpubOptions(), validatePackage: false, token).ConfigureAwait(false);
             using EpubPublication publication = capture.Publication;
-            if (conversion.FailOnLoss) capture.Report.ThrowIfLoss();
+            if (conversion.LossPolicy == OfficeLossPolicy.Fail) capture.Report.ThrowIfLoss();
             EpubWriteReport written = null!;
             OfficeConversionFailures.Run(capture.Report, () => written = publication.WriteStaged(output,
-                new EpubSaveOptions { MaxOutputBytes = conversion.MaximumOutputBytes }, token));
+                new EpubSaveOptions { MaxOutputBytes = conversion.MaxOutputBytes }, token));
             return new OfficeConversionReport(conversion.SourceName!, conversion.TargetName!, itemsWritten: 1,
                 diagnostics: capture.Report.Diagnostics.Concat(written.Diagnostics));
         }

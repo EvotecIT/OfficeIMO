@@ -89,14 +89,18 @@ public sealed class OfficeConverterThemesTests {
         using var fromHtml = WordDocument.Load(new MemoryStream(htmlWord));
         Assert.Equal(OfficeLength.Points(17), fromHtml.Paragraphs.Single(paragraph => paragraph.Text == "Authored marker").FontSize);
 
-        using var template = WordDocument.Create();
-        template.PageSetup.Margins.Left = OfficeLength.Points(19);
-        settings.MarkdownWord = new MarkdownWordExportOptions { Template = template, FontFamily = "Verdana" };
-        byte[] templatedBytes = await Convert(markdown, OfficeDocumentFormat.Markdown, OfficeDocumentFormat.Word, settings);
-        using var templated = WordDocument.Load(new MemoryStream(templatedBytes));
-        Assert.Equal(OfficeLength.Points(19), templated.PageSetup.Margins.Left);
-        Assert.Equal("Verdana", templated.Paragraphs.Single(paragraph => paragraph.Text == "Markup marker").FontFamily);
-        template.AddParagraph("Still caller-owned");
+        string templatePath = Path.Combine(Path.GetTempPath(), "officeimo-theme-" + Guid.NewGuid().ToString("N") + ".docx");
+        try {
+            using (var template = WordDocument.Create()) {
+                template.PageSetup.Margins.Left = OfficeLength.Points(19);
+                template.Save(templatePath);
+            }
+            settings.MarkdownWord = new MarkdownWordExportOptions { TemplatePath = templatePath, FontFamily = "Verdana" };
+            byte[] templatedBytes = await Convert(markdown, OfficeDocumentFormat.Markdown, OfficeDocumentFormat.Word, settings);
+            using var templated = WordDocument.Load(new MemoryStream(templatedBytes));
+            Assert.Equal(OfficeLength.Points(19), templated.PageSetup.Margins.Left);
+            Assert.Equal("Verdana", templated.Paragraphs.Single(paragraph => paragraph.Text == "Markup marker").FontFamily);
+        } finally { File.Delete(templatePath); }
     }
 
     [Fact]
@@ -111,11 +115,11 @@ public sealed class OfficeConverterThemesTests {
         Assert.Contains("docx-markdown", error.Message, StringComparison.Ordinal);
         Assert.Equal("Keep destination", Encoding.UTF8.GetString(output.ToArray()));
         using var markdown = new MemoryStream(Encoding.UTF8.GetBytes("# Fragment"));
-        settings.MarkdownHtml = new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment };
+        settings.MarkdownHtml = new MarkdownHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } };
         await Assert.ThrowsAsync<NotSupportedException>(() => OfficeConverter.ConvertAsync(markdown,
             OfficeDocumentFormat.Markdown, output, OfficeDocumentFormat.Html, settings));
         Assert.Equal("Keep destination", Encoding.UTF8.GetString(output.ToArray()));
-        settings.MarkdownHtml.IncludeCssInFragment = true;
+        settings.MarkdownHtml.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.Inline;
         byte[] fragment = await Convert(markdown.ToArray(), OfficeDocumentFormat.Markdown, OfficeDocumentFormat.Html, settings);
         Assert.Contains("<style", Encoding.UTF8.GetString(fragment), StringComparison.Ordinal);
         Assert.DoesNotContain("<!DOCTYPE", Encoding.UTF8.GetString(fragment), StringComparison.OrdinalIgnoreCase);
@@ -138,10 +142,10 @@ public sealed class OfficeConverterThemesTests {
             var checkpointed = batch with { OutputDirectory = Path.Combine(root, "held"), ResumeFrom = Path.Combine(root, "state", "plan.json") };
             OfficeBatchPlan plan = await OfficeConverter.PlanAsync(checkpointed);
             Assert.False(plan.CanRun);
-            await Assert.ThrowsAsync<NotSupportedException>(() => OfficeConverter.ConvertAsync(checkpointed));
+            await Assert.ThrowsAsync<NotSupportedException>(() => OfficeConverter.ConvertBatchAsync(checkpointed));
             Assert.False(Directory.Exists(checkpointed.OutputDirectory));
             Assert.False(Directory.Exists(Path.GetDirectoryName(checkpointed.ResumeFrom)));
-            OfficeBatchReport report = await OfficeConverter.ConvertAsync(batch);
+            OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(batch);
             Assert.Equal(1, report.Summary.Completed);
             string artifact = File.ReadAllText(Assert.Single(report.Items).OutputPath!);
             Assert.Contains("--office-size-body: 21pt", artifact, StringComparison.Ordinal);

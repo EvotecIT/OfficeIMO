@@ -10,7 +10,7 @@ public sealed class ReaderOftTests {
     public void EmailReaderProjectsOutlookTemplateThroughExistingEmailSurface() {
         var source = new EmailDocument { Subject = "Reader template" };
         source.Body.Text = "Reusable reader body";
-        byte[] bytes = source.ToBytes(EmailFileFormat.OutlookTemplate);
+        byte[] bytes = source.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookTemplate });
 
         OfficeDocumentReadResult result = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(bytes, "reader-template.oft");
 

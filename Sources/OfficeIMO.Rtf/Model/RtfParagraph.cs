@@ -59,20 +59,20 @@ public sealed partial class RtfParagraph : IRtfBlock {
     [PowerForge.Fluent.NoFluent]
     public RtfParagraph? ListText { get; private set; }
 
-    /// <summary>Left indentation in twips.</summary>
-    public int? LeftIndentTwips { get; set; }
+    /// <summary>Left indentation.</summary>
+    public OfficeLength? LeftIndent { get; set; }
 
-    /// <summary>Right indentation in twips.</summary>
-    public int? RightIndentTwips { get; set; }
+    /// <summary>Right indentation.</summary>
+    public OfficeLength? RightIndent { get; set; }
 
-    /// <summary>First-line indentation in twips.</summary>
-    public int? FirstLineIndentTwips { get; set; }
+    /// <summary>First-line indentation.</summary>
+    public OfficeLength? FirstLineIndent { get; set; }
 
-    /// <summary>Space before paragraph in twips.</summary>
-    public int? SpaceBeforeTwips { get; set; }
+    /// <summary>Space before paragraph.</summary>
+    public OfficeLength? SpaceBefore { get; set; }
 
-    /// <summary>Space after paragraph in twips.</summary>
-    public int? SpaceAfterTwips { get; set; }
+    /// <summary>Space after paragraph.</summary>
+    public OfficeLength? SpaceAfter { get; set; }
 
     /// <summary>Whether space before the paragraph is automatically determined by the renderer.</summary>
     public bool? SpaceBeforeAuto { get; set; }
@@ -80,11 +80,16 @@ public sealed partial class RtfParagraph : IRtfBlock {
     /// <summary>Whether space after the paragraph is automatically determined by the renderer.</summary>
     public bool? SpaceAfterAuto { get; set; }
 
-    /// <summary>Raw RTF line spacing value from <c>\sl</c>.</summary>
-    public int? LineSpacingTwips { get; set; }
+    /// <summary>Line spacing: automatic, a line multiple, or a minimum or exact line height. Null means not specified.</summary>
+    public RtfLineSpacing? LineSpacing {
+        get => RtfLineSpacing.FromNative(LineSpacingTwips, LineSpacingMultiple);
+        set => (LineSpacingTwips, LineSpacingMultiple) = RtfLineSpacing.ToNative(value);
+    }
 
-    /// <summary>Whether <c>\sl</c> is interpreted as multiple line spacing by <c>\slmult</c>. Null means not specified.</summary>
-    public bool? LineSpacingMultiple { get; set; }
+    // The \sl value as written: twips, negative for an exact height, or 240ths of a line with \slmult1.
+    internal int? LineSpacingTwips { get; set; }
+
+    internal bool? LineSpacingMultiple { get; set; }
 
     /// <summary>One-based color table index used by paragraph background shading.</summary>
     public int? BackgroundColorIndex { get; set; }
@@ -302,8 +307,8 @@ public sealed partial class RtfParagraph : IRtfBlock {
     }
 
     /// <summary>Adds a tab stop to the paragraph.</summary>
-    public RtfTabStop AddTabStop(int positionTwips, RtfTabAlignment alignment = RtfTabAlignment.Left, RtfTabLeader leader = RtfTabLeader.None) {
-        var tabStop = new RtfTabStop(positionTwips, alignment, leader);
+    public RtfTabStop AddTabStop(OfficeLength position, RtfTabAlignment alignment = RtfTabAlignment.Left, RtfTabLeader leader = RtfTabLeader.None) {
+        var tabStop = new RtfTabStop(position, alignment, leader);
         _tabStops.Add(tabStop);
         return tabStop;
     }
@@ -381,7 +386,7 @@ public sealed partial class RtfParagraph : IRtfBlock {
     internal void ReplaceTabStops(IEnumerable<RtfTabStop> tabStops) {
         _tabStops.Clear();
         foreach (RtfTabStop tabStop in tabStops) {
-            _tabStops.Add(new RtfTabStop(tabStop.PositionTwips, tabStop.Alignment, tabStop.Leader));
+            _tabStops.Add(new RtfTabStop(tabStop.Position, tabStop.Alignment, tabStop.Leader));
         }
     }
 
@@ -454,28 +459,20 @@ public sealed partial class RtfParagraph : IRtfBlock {
         ListText = listText;
     }
 
-    /// <summary>Sets paragraph indentation in twips.</summary>
+    /// <summary>Sets paragraph indentation.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfParagraph SetIndentation(int? leftTwips = null, int? rightTwips = null, int? firstLineTwips = null) {
-        LeftIndentTwips = leftTwips;
-        RightIndentTwips = rightTwips;
-        FirstLineIndentTwips = firstLineTwips;
-        return this;
-    }
-
-    /// <summary>Sets raw RTF paragraph line spacing controls.</summary>
-    [PowerForge.Fluent.FluentMutator]
-    internal RtfParagraph SetLineSpacing(int? lineSpacingTwips, bool? multiple = null) {
-        LineSpacingTwips = lineSpacingTwips;
-        LineSpacingMultiple = multiple;
+    internal RtfParagraph SetIndentation(OfficeLength? left = null, OfficeLength? right = null, OfficeLength? firstLine = null) {
+        LeftIndent = left;
+        RightIndent = right;
+        FirstLineIndent = firstLine;
         return this;
     }
 
     /// <summary>Sets paragraph spacing before and after this paragraph.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfParagraph SetParagraphSpacing(int? beforeTwips = null, int? afterTwips = null, bool? beforeAuto = null, bool? afterAuto = null) {
-        SpaceBeforeTwips = beforeTwips;
-        SpaceAfterTwips = afterTwips;
+    internal RtfParagraph SetParagraphSpacing(OfficeLength? before = null, OfficeLength? after = null, bool? beforeAuto = null, bool? afterAuto = null) {
+        SpaceBefore = before;
+        SpaceAfter = after;
         SpaceBeforeAuto = beforeAuto;
         SpaceAfterAuto = afterAuto;
         return this;
@@ -568,7 +565,7 @@ public sealed partial class RtfParagraph : IRtfBlock {
 
     /// <summary>Sets paragraph border formatting for one side.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfParagraph SetBorder(RtfParagraphBorderSide side, RtfParagraphBorderStyle style, int? width = null, int? colorIndex = null) {
+    internal RtfParagraph SetBorder(RtfParagraphBorderSide side, RtfParagraphBorderStyle style, OfficeLength? width = null, int? colorIndex = null) {
         RtfParagraphBorder border = GetBorder(side);
         border.Style = style;
         border.Width = width;

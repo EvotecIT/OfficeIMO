@@ -54,7 +54,7 @@ namespace OfficeIMO.Excel {
 
         private OfficeXmlNode ReadWorkbookNode => _liveWorkbook is ExcelPartRef workbook ? workbook.Root : _package?.Workbook ?? default;
 
-        public static ExcelDocumentReader Open(string path, ExcelReaderOptions? options = null) {
+        public static ExcelDocumentReader Open(string path, ExcelReaderOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => {
             ArgumentNullException.ThrowIfNull(path);
             if (!File.Exists(path)) throw new FileNotFoundException($"File '{path}' doesn't exist.", path);
             ExcelReaderOptions effective = options ?? new ExcelReaderOptions();
@@ -79,20 +79,20 @@ namespace OfficeIMO.Excel {
             } finally {
                 source?.Dispose();
             }
-        }
+        });
 
-        public static ExcelDocumentReader Open(Stream stream, ExcelReaderOptions? options = null) {
+        public static ExcelDocumentReader Open(Stream stream, ExcelReaderOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => {
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 
             ExcelReaderOptions effective = options ?? new ExcelReaderOptions();
             return OpenFromBytes(ReadInput(stream, effective), effective, normalize: false, "workbook stream");
-        }
+        });
 
-        public static ExcelDocumentReader Open(byte[] bytes, ExcelReaderOptions? options = null) {
+        public static ExcelDocumentReader Open(byte[] bytes, ExcelReaderOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => {
             ArgumentNullException.ThrowIfNull(bytes);
             return OpenFromBytes(bytes, options ?? new ExcelReaderOptions(), normalize: false, "workbook bytes");
-        }
+        });
 
         private static byte[] ReadInput(Stream stream, ExcelReaderOptions options) =>
             ExcelReadLimitFailure.ReadInput(() => OfficeStreamReader.ReadAllBytes(

@@ -35,8 +35,8 @@ internal partial class HtmlToWordConverter {
         HtmlCssPageRuleSet pageRules;
         try {
             pageRules = HtmlCssPageSettingsResolver.Apply(pageDocument, renderOptions, options.ConversionReport, options.Limits, _cancellationToken);
-        } catch (HtmlDomLimitException exception) {
-            ThrowLimitExceeded(options, exception.Code, exception.Message, exception.LimitSource, exception.Actual, exception.Limit);
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
+            ThrowLimitExceeded(options, exception.Code!, exception.Message, exception.LimitName, exception.Actual, exception.Limit);
             throw;
         }
         if (pageRules.RuleCount == 0 && themePage == null) return;

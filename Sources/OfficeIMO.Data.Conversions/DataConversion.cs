@@ -20,7 +20,7 @@ public static class DataConversion {
     /// <summary>Converts <paramref name="input"/> in <paramref name="source"/> format to <paramref name="target"/> format.</summary>
     /// <param name="input">The data to read, from its current position.</param>
     /// <param name="source">The format of <paramref name="input"/>.</param>
-    /// <param name="output">Receives the converted data as it is produced; left open.</param>
+    /// <param name="output">Receives the converted data; left open. A seekable stream ends up with only that data, or keeps its old content when the conversion fails.</param>
     /// <param name="target">The format to write.</param>
     /// <param name="options">Mapping and per-format settings, or <see langword="null"/> for the defaults.</param>
     /// <param name="cancellationToken">Cancels the conversion.</param>
@@ -28,20 +28,21 @@ public static class DataConversion {
     /// <exception cref="NotSupportedException">A workbook format has no provider in <see cref="DataConversionOptions.Formats"/>; the message names the package to add.</exception>
     /// <exception cref="OfficeConversionException">
     /// The sheet selects nothing, a sheet or range is given between two workbook formats, or
-    /// <see cref="DataConversionOptions.FailOnLoss"/> is set and the target loses data.
+    /// <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the target loses data.
     /// </exception>
     public static OfficeConversionReport Convert(Stream input, DataFormat source, Stream output, DataFormat target,
         DataConversionOptions? options = null, CancellationToken cancellationToken = default) {
         if (input == null) throw new ArgumentNullException(nameof(input));
         if (output == null) throw new ArgumentNullException(nameof(output));
         if (DataFormats.IsWorkbook(source) || DataFormats.IsWorkbook(target))
-            return WorkbookConversion.Convert(input, source, output, target, options, cancellationToken);
+            return WorkbookConversion.ConvertTo(input, source, output, target, options, cancellationToken);
         return DataConversionEngine.Convert(input, source, output, target, options, cancellationToken);
     }
 
     /// <summary>
     /// Converts one file to another, taking both formats from the extensions. The target is written to a temporary file
-    /// next to it and replaces it only when the conversion succeeds.
+    /// next to it and published only when the conversion succeeds; <see cref="OfficeOutputOptions.FileConflict"/> decides what
+    /// happens to an existing target.
     /// </summary>
     /// <exception cref="NotSupportedException">
     /// An extension names no format this package converts, or the output is <c>.xlsm</c>, <c>.xltx</c>, <c>.xltm</c> or
@@ -54,7 +55,7 @@ public static class DataConversion {
         if (DataFormats.IsInputOnly(Path.GetExtension(outputPath)))
             throw new NotSupportedException("'" + Path.GetExtension(outputPath) + "' is read as Excel input but not written; write .xlsx instead.");
         using var input = new FileStream(inputPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
-        return DataConversionEngine.SaveToPath(outputPath, stream => Convert(input, source, stream, target, options, cancellationToken));
+        return DataConversionEngine.SaveToPath(outputPath, options, stream => Convert(input, source, stream, target, options, cancellationToken), cancellationToken);
     }
 
     /// <summary>Converts a stream on a worker thread.</summary>

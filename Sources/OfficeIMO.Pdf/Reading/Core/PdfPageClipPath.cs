@@ -173,7 +173,7 @@ internal readonly partial struct PdfPageClipPath {
 
     internal static void ThrowIfTextClippingPathBudgetExceeded(int currentCount) {
         if (currentCount >= MaximumPendingTextClippingPaths) {
-            throw PdfReadLimitException.Create(
+            throw PdfReadLimit.Exceeded(
                 PdfReadLimitKind.TextClippingPaths,
                 MaximumPendingTextClippingPaths,
                 (long)currentCount + 1L);

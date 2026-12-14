@@ -1,0 +1,10 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "added",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Composing a workbook or presentation in one block takes `At(\"G2\")` on charts, `FreezeRows(1)` on sheets, and `Subtitle(...)` and `Bullets(...)` on slides. `AddSubtitle` and `AddBullets` place the same text below the title."
+}

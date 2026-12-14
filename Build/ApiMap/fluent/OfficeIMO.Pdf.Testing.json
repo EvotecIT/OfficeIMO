@@ -1,0 +1,12 @@
+{
+  "package": "OfficeIMO.Pdf.Testing",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Pdf.Testing.PdfSnapshotOptions.#ctor","receiver":"OfficeIMO.Pdf.Testing.PdfSnapshotOptions","kind":"constructor","member":".ctor","signature":"PdfSnapshotOptions()","treatment":"keep-lifecycle"},
+    {"id":"P:OfficeIMO.Pdf.Testing.PdfSnapshotOptions.AllowHostFonts","receiver":"OfficeIMO.Pdf.Testing.PdfSnapshotOptions","kind":"property","member":"AllowHostFonts","signature":"AllowHostFonts { get; set; }","returns":"bool","treatment":"generate","proposed":"AllowHostFonts(bool value = true)","powerForge":"generated","source":"Sources/OfficeIMO.Pdf.Testing/PdfSnapshotOptions.cs:43"},
+    {"id":"P:OfficeIMO.Pdf.Testing.PdfSnapshotOptions.Directory","receiver":"OfficeIMO.Pdf.Testing.PdfSnapshotOptions","kind":"property","member":"Directory","signature":"Directory { get; set; }","returns":"string?","treatment":"generate","proposed":"Directory(string? value)","powerForge":"generated","source":"Sources/OfficeIMO.Pdf.Testing/PdfSnapshotOptions.cs:19"},
+    {"id":"P:OfficeIMO.Pdf.Testing.PdfSnapshotOptions.Pdf","receiver":"OfficeIMO.Pdf.Testing.PdfSnapshotOptions","kind":"property","member":"Pdf","signature":"Pdf { get; set; }","returns":"PdfSnapshotPdfMode","treatment":"generate","proposed":"Pdf(PdfSnapshotPdfMode value)","powerForge":"generated","source":"Sources/OfficeIMO.Pdf.Testing/PdfSnapshotOptions.cs:22"},
+    {"id":"P:OfficeIMO.Pdf.Testing.PdfSnapshotOptions.Visual","receiver":"OfficeIMO.Pdf.Testing.PdfSnapshotOptions","kind":"property","member":"Visual","signature":"Visual { get; }","returns":"PdfVisualComparisonOptions","treatment":"generate-nested","proposed":"Visual(PdfVisualComparisonOptions => ...)","powerForge":"generated-configure","reason":"Read-only option object configured in place through a nested callback.","source":"Sources/OfficeIMO.Pdf.Testing/PdfSnapshotOptions.cs:31"}
+  ]
+}

@@ -63,12 +63,12 @@ public sealed class ReaderAccessTests {
         var reader = new OfficeDocumentReaderBuilder().AddAccessHandler(new ReaderAccessOptions {
             TableNames = new[] { "Contacts", "Private" }, MaxRows = 2
         }).Build();
-        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(source, "data.accdb"));
+        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(source, "data.accdb"));
         source.Position = 0;
         reader = new OfficeDocumentReaderBuilder().AddAccessHandler(new ReaderAccessOptions {
             ObjectNames = new[] { "Contacts" }, MaxCharacters = 3
         }).Build();
-        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(source, "data.accdb"));
+        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(source, "data.accdb"));
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class ReaderAccessTests {
         file.Position = 0;
         var options = new ReaderAccessOptions { TableNames = new[] { "Notes" }, MaxRows = 1, MaxCharacters = 5000 };
         var reader = new OfficeDocumentReaderBuilder().AddAccessHandler(options).Build();
-        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(file, "notes.accdb"));
+        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(file, "notes.accdb"));
         options.MaxRows = 2;
         file.Position = 0;
         reader = new OfficeDocumentReaderBuilder().AddAccessHandler(options).Build();

@@ -23,7 +23,7 @@ public sealed class OneNoteCommandTests {
             byte[] original = File.ReadAllBytes(input);
             string cliOutput = Path.Combine(directory, "cli");
 
-            (int exitCode, string output) = await RunAsync("onenote", "extract-files", input, "--output", cliOutput);
+            (int exitCode, string output) = await RunAsync("onenote", "extract-files", input, "--output-directory", cliOutput);
 
             Assert.Equal((int)OfficeImoToolExitCode.Success, exitCode);
             string written;
@@ -38,7 +38,7 @@ public sealed class OneNoteCommandTests {
                 Assert.Equal(1, root.GetProperty("totals").GetProperty("uniqueFiles").GetInt32());
             }
             Assert.Equal(original, File.ReadAllBytes(input));
-            Assert.Equal((int)OfficeImoToolExitCode.Usage, (await RunAsync("onenote", "extract-files", input, "--output", cliOutput, "--include", "pictures")).ExitCode);
+            Assert.Equal((int)OfficeImoToolExitCode.Usage, (await RunAsync("onenote", "extract-files", input, "--output-directory", cliOutput, "--include", "pictures")).ExitCode);
 
             var serverOptions = new StdioClientTransportOptions {
                 Name = "officeimo-onenote-test", Command = "dotnet", Arguments = [typeof(OfficeImoToolApp).Assembly.Location, "mcp", "serve", "--stdio"],
@@ -154,8 +154,8 @@ public sealed class OneNoteCommandTests {
             string output = Path.Combine(directory, "out");
             string empty = Path.Combine(directory, "empty");
 
-            (int exitCode, string json) = await RunAsync("onenote", "extract-files", input, "--output", output);
-            (int emptyExitCode, _) = await RunAsync("onenote", "extract-files", input, "--output", empty, "--include", "images");
+            (int exitCode, string json) = await RunAsync("onenote", "extract-files", input, "--output-directory", output);
+            (int emptyExitCode, _) = await RunAsync("onenote", "extract-files", input, "--output-directory", empty, "--include", "images");
 
             Assert.Equal((int)OfficeImoToolExitCode.Success, exitCode);
             using (JsonDocument document = JsonDocument.Parse(json)) {

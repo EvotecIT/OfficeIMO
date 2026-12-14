@@ -8,6 +8,7 @@ This guide covers the `OfficeIMO.Word` API beyond the common tasks in the [packa
 Charts are native, editable Word charts with their data in an embedded workbook. Name the category and value properties, or pass selectors with `OfficeSeries`:
 
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Word;
 
@@ -15,10 +16,10 @@ Week[] trend = [new("W1", 20, 18), new("W2", 45, 40), new("W3", 70, 66), new("W4
 
 using var document = WordDocument.Create("Trend.docx");
 document.AddHeading("Completion by week", level: 1);
-document.AddChart(OfficeChartType.Line, trend, nameof(Week.Label), nameof(Week.Planned), nameof(Week.Complete));
-document.AddChart(OfficeChartType.Column, trend, t => t.Label,
-    new OfficeChartOptions { Title = "Complete (%)", Width = OfficeLength.Centimeters(14) },
-    OfficeSeries.From(trend, t => t.Complete, "Complete"));
+document.AddChart(OfficeChartType.Line, OfficeChartData.From(trend, nameof(Week.Label), nameof(Week.Planned), nameof(Week.Complete)));
+document.AddChart(OfficeChartType.Column, OfficeChartData.From(trend, t => t.Label,
+    OfficeSeries.From(trend, t => t.Complete, "Complete")),
+    new OfficeChartOptions { Title = "Complete (%)", Width = OfficeLength.Centimeters(14) });
 document.Save();
 
 record Week(string Label, int Planned, int Complete);
@@ -41,7 +42,7 @@ foreach (WordChart chart in document.AllCharts) {
 }
 
 document.Charts[0].SaveAsImage("first.svg", new OfficeChartImageExportOptions {
-    Format = OfficeImageExportFormat.Svg, Width = OfficeLength.Inches(6), Height = OfficeLength.Inches(3.5)
+    Format = OfficeImageExportFormat.Svg, Width = 576, Height = 336
 });
 ```
 
@@ -1027,7 +1028,7 @@ supplementary data and opaque designer content are preserved. Document classes
 from another Office host are rejected. Source editing adds no runtime dependency.
 
 Changes to a signed VBA project require
-`new OfficeVbaWriteOptions { AllowSignatureRemoval = true }`; unchanged projects
+`new OfficeVbaEditOptions { RemoveSignatures = true }`; unchanged projects
 retain signatures. Re-sign after editing. `Macros` reports logical directory
 names for valid projects, and `RemoveMacro` uses the shared native editor for
 standard/class modules. Host document/designer removal and protected-project
@@ -1095,13 +1096,14 @@ instances or levels are rejected.
 
 The load report records unsupported elements and formatting attributes, including
 unsupported list definitions, floating text frames, non-picture drawings, active
-content and unsupported document settings. `WordLoadOptions.FailOnLoss` rejects
+content and unsupported document settings. `WordLoadOptions.LossPolicy = OfficeLossPolicy.Fail` rejects
 sources that require those omissions. Import never retrieves linked resources.
 Legacy enumeration spellings map to native values. An unsupported value omits
 its containing property and appears in the load report.
 
 ```csharp
-using var document = WordDocument.Load("source.xml", new WordLoadOptions(), out var report);
+OfficeConversionReport report = null!;
+using var document = WordDocument.Load("source.xml", new() { OnReport = r => report = r });
 report.ThrowIfLoss();
 document.SaveCopy("converted.docx");
 ```
@@ -1122,12 +1124,12 @@ password explicitly to null to export an encrypted source as clear XML.
 
 ```csharp
 using OfficeIMO.Word;
-using OfficeIMO.Word.LegacyDoc;
+using OfficeIMO.Word.Legacy;
 
 using WordDocument document = WordDocument.Load("legacy-input.doc");
 document.Save("converted-output.docx");
 
-LegacyDocWriteAssessment assessment = document.AssessLegacyDocWrite();
+DocWriteAssessment assessment = document.AssessLegacyDocWrite();
 if (assessment.IsSupported) {
     document.Save("legacy-output.doc");
 }
@@ -1135,8 +1137,9 @@ if (assessment.IsSupported) {
 OfficeIMO.OfficeConverter.Convert("legacy-input.doc", "converted-output.docx");
 OfficeIMO.OfficeConverter.Convert("openxml-input.docx", "legacy-output.doc");
 
-using WordDocument imported = WordDocument.Load("legacy-input.doc", new WordLoadOptions { FailOnLoss = true },
-    out OfficeIMO.OfficeConversionReport importReport);
+OfficeIMO.OfficeConversionReport importReport = null!;
+using WordDocument imported = WordDocument.Load("legacy-input.doc",
+    new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail, OnReport = report => importReport = report });
 imported.Save("converted-output.docx");
 foreach (OfficeIMO.OfficeDiagnostic diagnostic in importReport.Diagnostics)
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
@@ -1152,8 +1155,8 @@ stylesheet.
 
 Floating drawings, unsupported image effects and transforms, embedded objects,
 and other unprojected legacy content are diagnosed or blocked. File optimization
-workflows refuse to publish incomplete legacy projections. Use the
-`WordDocument.Load(..., out OfficeConversionReport report)` overload to review
+workflows refuse to publish incomplete legacy projections. Set
+`OnReport` on `WordLoadOptions` to review
 import diagnostics, and call `report.ThrowIfLoss()` before saving when any
 reported loss must block output. Normal saves block unsupported or preserve-only
 legacy content; set `LossPolicy = OfficeLossPolicy.Report` on `WordSaveOptions` only after reviewing
@@ -1164,18 +1167,18 @@ for the current capability matrix and safety contract. Use the
 
 ### Import additional legacy word-processing formats
 
-The `OfficeIMO.Word` package also contains an explicit, read-only importer for selected WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works/Write, and Word for DOS sources. No additional package is required, and these formats are only processed when the application calls `LegacyWordImporter` or explicitly registers the corresponding Reader handler.
+The `OfficeIMO.Word` package also contains an explicit, read-only importer for selected WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works/Write, and Word for DOS sources. No additional package is required, and these formats are only processed when the application calls `WordProcessorImporter` or explicitly registers the corresponding Reader handler.
 
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Word.Legacy;
 
-using LegacyWordImportResult imported = LegacyWordImporter.Import("archive.wpd");
+using WordProcessorImportResult imported = WordProcessorImporter.Import("archive.wpd");
 Console.WriteLine(imported.Report.Quality);
-foreach (LegacyWordSectionContent section in imported.Content.Sections) {
-    foreach (LegacyWordBlockContent block in section.Blocks) {
-        if (block is LegacyWordParagraphContent paragraph) Console.WriteLine(paragraph.Text);
-        if (block is LegacyWordTableContent table) Console.WriteLine($"Table: {table.Rows.Count} rows");
+foreach (WordProcessorSectionContent section in imported.Content.Sections) {
+    foreach (WordProcessorBlockContent block in section.Blocks) {
+        if (block is WordProcessorParagraphContent paragraph) Console.WriteLine(paragraph.Text);
+        if (block is WordProcessorTableContent table) Console.WriteLine($"Table: {table.Rows.Count} rows");
     }
 }
 foreach (OfficeCompatibilityFinding finding in imported.Report.Findings) {
@@ -1245,7 +1248,7 @@ using OfficeIMO.Word.Html;
 using OfficeIMO.Word.Markdown;
 using OfficeIMO.Word.Pdf;
 
-string html = document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = true });
+string html = document.ToHtml();
 using var markdownDocument = document.ToMarkdown(new WordMarkdownExportOptions());
 string markdown = markdownDocument.ToMarkdown();
 document.SaveAsPdf("report.pdf");
@@ -1290,7 +1293,7 @@ using WordDocument document = WordDocument.Create();
 var data = new OfficeChartData(new[] { "Pass", "Could not evaluate", "Fail" }, new[] {
     new OfficeSeries("Status", new[] { 8d, 2d, 1d }).WithPointStyles(new OfficeChartPointStyle?[] {
         new OfficeChartPointStyle(fillColor: OfficeColor.Parse("#008000")),
-        new OfficeChartPointStyle(noFill: true, outlineColor: OfficeColor.Black, outlineWidth: 2),
+        new OfficeChartPointStyle(noFill: true, outlineColor: OfficeColor.Black, outlineWidth: OfficeLength.Points(2)),
         new OfficeChartPointStyle(fillColor: OfficeColor.Parse("#C00000"))
     })
 });
@@ -1389,7 +1392,7 @@ WordChart chart = document.AddChart(OfficeChartType.Doughnut, data, new WordChar
 });
 chart.SetDataPointStyle(0, 1,
     new OfficeIMO.Drawing.OfficeChartPointStyle(noFill: true,
-        outlineColor: OfficeIMO.OfficeColor.Black, outlineWidth: 2));
+        outlineColor: OfficeIMO.OfficeColor.Black, outlineWidth: OfficeIMO.OfficeLength.Points(2)));
 ```
 
 ## Individual chart point styles

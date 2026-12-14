@@ -81,10 +81,10 @@ public sealed class RevisionMaterializationTests {
             Array.Empty<OneNoteRevisionStoreObject>(),
             Array.Empty<OneNoteFileDataStoreObject>());
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
             new OneNoteObjectSpaceMaterializer(store).TryGetCurrentSpace(objectSpaceId));
 
-        Assert.Equal("ONENOTE_ENCRYPTED_CURRENT_REVISION", exception.Code);
+        Assert.Contains("ONENOTE_ENCRYPTED_CURRENT_REVISION", exception.Message, StringComparison.Ordinal);
         Assert.Contains("will not be substituted", exception.Message, StringComparison.Ordinal);
     }
 
@@ -103,10 +103,10 @@ public sealed class RevisionMaterializationTests {
             Array.Empty<OneNoteRevisionStoreObject>(),
             Array.Empty<OneNoteFileDataStoreObject>());
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
             new OneNoteObjectSpaceMaterializer(store).TryGetCurrentSpace(objectSpaceId));
 
-        Assert.Equal("ONENOTE_ENCRYPTED_REVISION_DEPENDENCY", exception.Code);
+        Assert.Contains("ONENOTE_ENCRYPTED_REVISION_DEPENDENCY", exception.Message, StringComparison.Ordinal);
         Assert.Contains("cannot be materialized safely", exception.Message, StringComparison.Ordinal);
     }
 

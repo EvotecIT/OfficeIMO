@@ -39,7 +39,7 @@ internal static class OneNotePackageStoreWriter {
         var root = new FssHttpWriteObject(0x7A, rootData, new[] { new FssHttpWriteObject(0x15, children: packageElements) });
         long packagingLength = FssHttpStreamObjectWriter.GetEncodedLength(root);
         long outputLength = checked(68L + packagingLength);
-        if (outputLength > maxOutputBytes) throw new IOException("FSSHTTP OneNote output exceeds MaxOutputBytes.");
+        if (outputLength > maxOutputBytes) throw new OfficeIMO.OfficeLimitExceededException(OfficeIMO.OfficeLimitOwners.Output, "MaxOutputBytes", maxOutputBytes, outputLength, "FSSHTTP OneNote output exceeds MaxOutputBytes.");
         if (outputLength > int.MaxValue) throw new IOException("FSSHTTP OneNote output exceeds the supported in-memory size.");
         var output = new byte[(int)outputLength];
         // MS-ONESTORE package-store envelopes use the .one file-type GUID for both

@@ -41,6 +41,7 @@ internal sealed partial class ProjectMpxWriter {
         var writer = new ProjectMpxWriter(document, options, serialize, token);
         try {
             try { writer.Build(); }
+            catch (OfficeLimitExceededException ex) when (OfficeIMO.Core.Internal.OfficeOutputLimit.Is(ex)) { writer.Diagnostic("PROJECT_MPX_OUTPUT_LIMIT", ex.Message, "/", false); }
             catch (Exception ex) when (ex is ArgumentException || ex is InvalidDataException || ex is OverflowException || ex is NotSupportedException || ex is FormatException) {
                 writer.Diagnostic("PROJECT_MPX_UNREPRESENTABLE", ex.Message, "/", false);
             }
@@ -69,7 +70,7 @@ internal sealed partial class ProjectMpxWriter {
     private void Record(params string?[] fields) {
         _token.ThrowIfCancellationRequested();
         string record = ProjectMpxRecords.WriteRecord(fields, _separator);
-        if (record.Length > _options.MaxOutputBytes - _length) throw new InvalidDataException("MPX exceeds MaxOutputBytes.");
+        if (record.Length > _options.MaxOutputBytes - _length) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("MPX exceeds MaxOutputBytes.", _options.MaxOutputBytes);
         byte[] bytes = OfficeLegacySingleByteEncoding.Encode(record, _codePage); _length = checked(_length + bytes.Length);
         _output?.Write(bytes, 0, bytes.Length);
     }

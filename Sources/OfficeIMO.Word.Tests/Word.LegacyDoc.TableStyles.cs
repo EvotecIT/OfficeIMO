@@ -133,7 +133,7 @@ namespace OfficeIMO.Tests {
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
             table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = styleId });
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.ToBytes(WordFileFormat.Doc));
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.ToBytes(WordFileFormat.Doc));
 
             Assert.Contains("Unsupported conditional type: diagonalCell", exception.Message, StringComparison.Ordinal);
         }

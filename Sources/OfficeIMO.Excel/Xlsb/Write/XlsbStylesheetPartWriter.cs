@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ValidateCellFormatReferences(styleFormats, fonts.Count, fills.Count, borders.Count, isStyleFormat: true);
             ValidateCellFormatReferences(cellFormats, fonts.Count, fills.Count, borders.Count, isStyleFormat: false, styleFormats.Count);
 
-            using var output = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(maximumBytes);
+            using var output = new ExcelMemoryLimitStream(maximumBytes);
             XlsbRecordWriter.Write(output, BrtBeginStyleSheet);
             if (numberFormats.Count > 0) {
                 WriteCollection(output, BrtBeginFmts, BrtEndFmts, numberFormats, WriteNumberFormat);

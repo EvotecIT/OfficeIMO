@@ -147,7 +147,7 @@ internal sealed class DbxSalvage {
             uint head;
             try {
                 head = database.ReadIndexedRecord(address, _cancellationToken).ReadUInt32(0x04, _cancellationToken) ?? 0;
-            } catch (Exception exception) when (exception is InvalidDataException || exception is EmailStoreLimitExceededException) {
+            } catch (Exception exception) when (exception is InvalidDataException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
                 continue;
             }
             if (head != 0 && _fragments.TryGetValue(head, out Fragment fragment) &&
@@ -344,7 +344,7 @@ internal sealed class DbxSalvage {
             ulong? fileTime = TryRead(() => record.ReadUInt64(0x12, _cancellationToken), id, diagnostics);
             if (fileTime.HasValue && fileTime.Value != 0 && fileTime.Value <= (ulong)DateTimeOffset.MaxValue.ToFileTime())
                 received = new DateTimeOffset(DateTime.FromFileTimeUtc((long)fileTime.Value));
-        } catch (Exception exception) when (exception is InvalidDataException || exception is EmailStoreLimitExceededException) {
+        } catch (Exception exception) when (exception is InvalidDataException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
             return NotRecovered(id, location, address, indexed, address, "EMAIL_STORE_DBX_SALVAGE_RECORD_INVALID",
                 exception.Message, diagnostics);
         }
@@ -414,8 +414,8 @@ internal sealed class DbxSalvage {
             try {
                 if (format == EmailFileFormat.Eml && chain.Bytes > _options.WriterOptions.MaxOutputBytes) {
                     diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_ITEM_LIMIT",
-                        "The recovered message is larger than " + nameof(EmailWriterOptions.MaxOutputBytes) + ".",
-                        EmailStoreDiagnosticSeverity.Error, id, "salvage", null, nameof(EmailWriterOptions.MaxOutputBytes),
+                        "The recovered message is larger than " + nameof(EmailSaveOptions.MaxOutputBytes) + ".",
+                        EmailStoreDiagnosticSeverity.Error, id, "salvage", null, nameof(EmailSaveOptions.MaxOutputBytes),
                         chain.Bytes, _options.WriterOptions.MaxOutputBytes, EmailDiagnosticDisposition.Skipped,
                         EmailDataLossRisk.Confirmed, "Raise MaxOutputBytes to write this message."));
                 } else if (format == EmailFileFormat.Eml) {
@@ -450,7 +450,7 @@ internal sealed class DbxSalvage {
                 }
             } catch (Exception exception) when (exception is InvalidDataException || exception is IOException ||
                                                  exception is UnauthorizedAccessException || exception is NotSupportedException ||
-                                                 exception is EmailStoreLimitExceededException || exception is EmailLimitExceededException) {
+                                                 exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED", exception.Message,
                     EmailStoreDiagnosticSeverity.Error, id));
             }
@@ -538,7 +538,7 @@ internal sealed class DbxSalvage {
             var envelope = new List<EmailDiagnostic>();
             return MimeHeaderParser.ReadEnvelope(input, EmailStoreMessageReader.CreateOptions(_limits), envelope,
                 _cancellationToken).Subject;
-        } catch (Exception exception) when (exception is InvalidDataException || exception is EmailLimitExceededException) {
+        } catch (Exception exception) when (exception is InvalidDataException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_DBX_SALVAGE_HEADER_UNREADABLE", exception.Message,
                 EmailStoreDiagnosticSeverity.Warning, id));
             return null;
@@ -582,7 +582,7 @@ internal sealed class DbxSalvage {
     private T? TryRead<T>(Func<T?> read, string id, List<EmailStoreDiagnostic> diagnostics) {
         try {
             return read();
-        } catch (Exception exception) when (exception is InvalidDataException || exception is EmailStoreLimitExceededException) {
+        } catch (Exception exception) when (exception is InvalidDataException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_DBX_SALVAGE_PROPERTY_UNREADABLE", exception.Message,
                 EmailStoreDiagnosticSeverity.Warning, id));
             return default;

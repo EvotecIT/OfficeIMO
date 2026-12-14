@@ -65,7 +65,7 @@ internal static partial class OneNoteReaderAdapter {
         if (element is OneNoteTable table) {
             foreach (OneNoteTableRow row in table.Rows) {
                 var rowTable = new OneNoteTable();
-                foreach (double width in table.ColumnWidths) rowTable.ColumnWidths.Add(width);
+                foreach (double width in table.ColumnWidthsHalfInches) rowTable.ColumnWidthsHalfInches.Add(width);
                 rowTable.Rows.Add(row);
                 ProjectionPart rowProjection = ProjectElement(rowTable, resolver);
                 if (rowProjection.Fits(maxChars)) {

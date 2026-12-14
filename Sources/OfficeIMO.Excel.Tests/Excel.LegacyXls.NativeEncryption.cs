@@ -86,8 +86,8 @@ public sealed class ExcelLegacyNativeEncryptionTests {
         using var document = ExcelDocument.LoadEncrypted(Path.Combine(Corpus, "excel-native-embedding.encrypted.xls"), "test-password");
         byte[] sentinel = { 1, 3, 5, 7 };
         using var destination = new MemoryStream(); destination.Write(sentinel, 0, sentinel.Length);
-        Assert.Throws<InvalidDataException>(() => document.SaveEncrypted(destination, "new-password", ExcelFileFormat.Xls,
-            new ExcelSaveOptions { MaxInMemoryPackageBytes = 1024 }));
+        Assert.Equal("MaxInMemoryPackageBytes", Assert.Throws<OfficeLimitExceededException>(() => document.SaveEncrypted(destination, "new-password", ExcelFileFormat.Xls,
+            new ExcelSaveOptions { MaxInMemoryPackageBytes = 1024 })).LimitName);
         Assert.Equal(sentinel, destination.ToArray());
         document.SaveEncrypted(destination, "new-password", ExcelFileFormat.Xls);
         Assert.DoesNotContain(ReadCompound(destination.ToArray()).Streams.Keys, name => name.EndsWith("/Package", StringComparison.OrdinalIgnoreCase));

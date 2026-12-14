@@ -95,8 +95,8 @@ public sealed partial class PdfWorkspaceTests {
         PdfDocument.Load(new System.IO.MemoryStream(bytes), new PdfLoadOptions { Password = "open" }).Stamp.ReadWatermarks();
 
     private static string ReadProtectedWorkspaceText(byte[] bytes, PdfStandardPermissions permissions) {
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfDocument.Load(new System.IO.MemoryStream(bytes)).Inspect());
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfDocument.Load(new System.IO.MemoryStream(bytes), new PdfLoadOptions { Password = "wrong" }).Inspect());
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(new System.IO.MemoryStream(bytes)).Inspect()).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(new System.IO.MemoryStream(bytes), new PdfLoadOptions { Password = "wrong" }).Inspect()).Reason);
         foreach (string password in new[] { "open", "owner" }) {
             var security = PdfDocument.Load(new System.IO.MemoryStream(bytes), new PdfLoadOptions { Password = password }).Inspect().Security;
             Assert.True(security.HasEncryption);

@@ -1,13 +1,14 @@
 using System.Globalization;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Excel.Legacy;
 
 /// <summary>Imports a single SYLK worksheet as stored values; source expressions are never evaluated.</summary>
 internal sealed class SylkAdapter : TextSpreadsheetAdapterBase {
-    public override LegacySpreadsheetFormat Format => LegacySpreadsheetFormat.Sylk;
+    public override SpreadsheetFormat Format => SpreadsheetFormat.Sylk;
     public override string ProfileId => "sylk-stored-values";
 
-    public override int Probe(byte[] data, string? sourceName, LegacySpreadsheetImportOptions options, CancellationToken cancellationToken, out string reason) {
+    public override int Probe(byte[] data, string? sourceName, SpreadsheetImportOptions options, CancellationToken cancellationToken, out string reason) {
         cancellationToken.ThrowIfCancellationRequested();
         bool matches = TextSpreadsheetReader.HasHeader(data, "ID;", options.TextEncoding);
         reason = matches ? "SYLK ID record signature." : "No SYLK ID record.";
@@ -20,7 +21,7 @@ internal sealed class SylkAdapter : TextSpreadsheetAdapterBase {
         SplitFields(header);
         if (header == "ID;PSCALC3" || header.StartsWith("ID;PSCALC3;", StringComparison.Ordinal))
             throw new NotSupportedException("The historical SCALC3 SYLK string/semicolon dialect is outside the stored-value import profile.");
-        var model = new LegacySpreadsheetModel { Quality = OfficeLegacyImportQuality.Structured };
+        var model = new LegacySpreadsheetModel { Quality = LegacyImportQuality.Structured };
         var sheet = new LegacySpreadsheetSheet("Sheet1");
         model.Sheets.Add(sheet);
         var addresses = new HashSet<long>();

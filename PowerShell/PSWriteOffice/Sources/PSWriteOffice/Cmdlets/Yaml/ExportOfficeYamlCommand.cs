@@ -30,7 +30,7 @@ public sealed class ExportOfficeYamlCommand : OfficeCmdlet {
     public int Depth { get; set; } = 2;
     /// <summary>Indentation and line-break settings, as a YamlWriterOptions object or hashtable.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(YamlWriterOptions)), ValidateNotNull]
-    public YamlWriterOptions? WriteOptions { get; set; }
+    public YamlWriterOptions? SaveOptions { get; set; }
     /// <summary>Refuse to replace an existing file.</summary>
     [Parameter]
     public SwitchParameter NoClobber { get; set; }
@@ -47,7 +47,7 @@ public sealed class ExportOfficeYamlCommand : OfficeCmdlet {
         string destination = ResolveOutputPath(Path);
         if (!ShouldProcess(destination, "Export YAML")) return;
         try {
-            byte[] bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(_input.Serialize(this, Depth, WriteOptions));
+            byte[] bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(_input.Serialize(this, Depth, SaveOptions));
             OfficeOutput.Write(destination, stream => stream.Write(bytes, 0, bytes.Length), NoClobber.IsPresent);
             if (PassThru) WriteObject(new FileInfo(destination));
         } catch (PipelineStoppedException) { throw; }

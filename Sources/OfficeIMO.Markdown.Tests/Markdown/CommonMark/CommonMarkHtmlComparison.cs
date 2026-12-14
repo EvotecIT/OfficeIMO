@@ -7,8 +7,8 @@ internal static class CommonMarkHtmlComparison {
     public static MarkdownHtmlExportOptions CreatePlainHtmlOptions() {
         var options = new MarkdownHtmlExportOptions {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         };
         options.AdditionalAllowedLinkSchemes.AddRange(new[] {
             "a+b+c",

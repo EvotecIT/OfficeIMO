@@ -175,10 +175,10 @@ Describe 'PowerPointShapeEditing workflows' {
             Get-OfficePowerPointShape -Slide $slide -Name 'Kpi.*' |
                 Set-OfficePowerPointShapeLayout -Grid -Columns 3 -Rows 1 -ToSlide -GutterX 12 -NoResize | Out-Null
 
-            $arranged = @(Get-OfficePowerPointShape -Slide $slide -Kind AutoShape | Sort-Object LeftPoints)
+            $arranged = @(Get-OfficePowerPointShape -Slide $slide -Kind AutoShape | Sort-Object Left)
             $arranged | Should -HaveCount 3
-            $arranged[0].LeftPoints | Should -BeLessThan $arranged[1].LeftPoints
-            $arranged[1].LeftPoints | Should -BeLessThan $arranged[2].LeftPoints
+            $arranged[0].Left | Should -BeLessThan $arranged[1].Left
+            $arranged[1].Left | Should -BeLessThan $arranged[2].Left
         } finally {
             Close-OfficePowerPoint -Document $presentation
         }
@@ -451,7 +451,7 @@ Describe 'PowerPointShapeEditing workflows' {
             Add-OfficePowerPointSection -Document $deck -Name 'Body' -Slide 2 | Out-Null
             Add-OfficePowerPointSection -Document $deck -Name 'End' -Slide 3 | Out-Null
 
-            $moved = Move-OfficePowerPointSection -Document $deck -Name 'End' -Index 0 -PassThru
+            $moved = Move-OfficePowerPointSection -Document $deck -Name 'End' -Position 1 -PassThru
             $moved.SlideIndices | Should -Be @(0)
             (Get-OfficePowerPointSection -Document $deck).Name | Should -Be @('End', 'Intro', 'Body')
 

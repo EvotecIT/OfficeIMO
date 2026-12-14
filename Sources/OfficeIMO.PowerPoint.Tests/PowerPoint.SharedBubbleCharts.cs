@@ -330,7 +330,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("Hidden Portfolio", svg, StringComparison.Ordinal);
 
             string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-                Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+                ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
             });
             Assert.Contains("data-officeimo-show-in-legend=\"false\"", html,
                 StringComparison.Ordinal);
@@ -780,7 +780,7 @@ namespace OfficeIMO.Tests {
                 diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
 
             string htmlResult = presentation.ToHtml(new PowerPointHtmlExportOptions {
-                Profile = OfficeHtmlConversionProfile.PowerPointVisualReview
+                ExportProfile = PowerPointHtmlExportProfile.VisualReview
             }, out OfficeConversionReport htmlResultReport);
             string html = htmlResult;
             PdfDocumentConversionResult pdfResult = presentation.ConvertToPdfWithEvidence();
@@ -859,8 +859,6 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentException>(() => OfficeSeries.CreateBubble("Invalid",
                 new[] { 1D, 2D }, new[] { 2D, 3D }, new[] { 5D }));
             Assert.Throws<ArgumentOutOfRangeException>(() => OfficeSeries.CreateBubble("Invalid",
-                new[] { 1D }, new[] { 2D }, new[] { -1D }));
-            Assert.Throws<ArgumentOutOfRangeException>(() => OfficeSeries.CreateBubble("Invalid",
                 new[] { double.NaN }, new[] { 2D }, new[] { 1D }));
             Assert.Throws<ArgumentOutOfRangeException>(() => OfficeSeries.CreateBubble("Invalid",
                 new[] { 1D }, new[] { double.PositiveInfinity }, new[] { 1D }));
@@ -873,6 +871,8 @@ namespace OfficeIMO.Tests {
             });
             Assert.Throws<ArgumentException>(() =>
                 slide.AddChart(OfficeChartType.Bubble, missingSizes));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                slide.AddChart(OfficeChartType.Bubble, CreateBubbleData(new[] { 1D }, new[] { 2D }, new[] { -1D })));
             Assert.Empty(slide.Charts);
 
             PowerPointChart imported = slide.AddChart(OfficeChartType.Bubble,

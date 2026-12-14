@@ -121,7 +121,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 index = end;
             }
 
-            using var stream = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(maximumBytes);
+            using var stream = new ExcelMemoryLimitStream(maximumBytes);
             foreach ((int type, byte[] payload) in output) XlsbRecordWriter.Write(stream, type, payload);
             return stream.ToArray();
         }

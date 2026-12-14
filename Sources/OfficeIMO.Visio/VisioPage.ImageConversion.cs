@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Drawing;
 
@@ -6,10 +7,11 @@ namespace OfficeIMO.Visio;
 public static partial class VisioImageExportExtensions {
     /// <summary>Renders the page in the format set by <see cref="OfficeImageExportOptions.Format"/>.</summary>
     public static OfficeImageExportResult ToImage(this VisioPage page, VisioImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) => page.ToImage(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => page.ToImage(options, out report, cancellationToken));
 
     /// <summary>Renders the page and returns its fidelity report.</summary>
-    public static OfficeImageExportResult ToImage(this VisioPage page, VisioImageExportOptions? options,
+    internal static OfficeImageExportResult ToImage(this VisioPage page, VisioImageExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
@@ -20,10 +22,11 @@ public static partial class VisioImageExportExtensions {
 
     /// <summary>Renders the page asynchronously. The result carries the diagnostics the report is built from.</summary>
     public static Task<OfficeImageExportResult> ToImageAsync(this VisioPage page,
-        VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
-        return CreateImageExportOperation(page, options).ExportAsync(cancellationToken);
-    }
+        VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.ImageAsync(options, "Visio", () => {
+            cancellationToken.ThrowIfCancellationRequested();
+            return CreateImageExportOperation(page, options).ExportAsync(cancellationToken);
+        });
 
     /// <summary>Writes the page to a file and returns its fidelity report.</summary>
     public static OfficeConversionReport SaveAsImage(this VisioPage page, string path, VisioImageExportOptions? options = null,

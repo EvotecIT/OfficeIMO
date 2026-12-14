@@ -47,7 +47,7 @@ internal sealed class ReaderOperationBudget {
 
     internal void CheckDepth(int depth) {
         if (_limits.MaxNestedDepth.HasValue && depth > _limits.MaxNestedDepth.Value)
-            throw new ReaderResourceLimitException(nameof(ReaderResourceLimits.MaxNestedDepth), _limits.MaxNestedDepth.Value);
+            throw ReaderLimit.Exceeded(nameof(ReaderResourceLimits.MaxNestedDepth), _limits.MaxNestedDepth.Value);
     }
 
     internal void AddChunk(ReaderChunk chunk) {
@@ -127,7 +127,7 @@ internal sealed class ReaderOperationBudget {
 
     private static void Add(ref long current, long amount, long? maximum, string name) {
         if (amount > 0 && maximum.HasValue && amount > maximum.Value - current)
-            throw new ReaderResourceLimitException(name, maximum.Value);
+            throw ReaderLimit.Exceeded(name, maximum.Value);
         current = checked(current + amount);
     }
     private sealed class Entry { internal long Characters; internal bool ReservedInput; internal bool AssetPayload; internal bool AssetRecord; internal long KnownAssetBytes; internal long MaterializedAssetBytes; }

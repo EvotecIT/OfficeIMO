@@ -11,7 +11,7 @@ Creates literal text decoding and PDF layout settings for Convert-OfficeDocument
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeTextPdfOptions [-Encoding <string>] [-TabSize <int>] [-MaximumCharacters <int>] [-MaximumPages <int>] [-PdfOptions <PdfCreateOptions>] [<CommonParameters>]
+New-OfficeTextPdfOptions [-Encoding <Encoding>] [-TabSize <int>] [-MaximumCharacters <int>] [-MaximumPages <int>] [-PdfOptions <PdfCreateOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -29,10 +29,10 @@ Convert-OfficeDocument -To Pdf -Path .\Report.txt -OutputPath .\Report.pdf -Opti
 ## PARAMETERS
 
 ### -Encoding
-Explicit encoding; otherwise use a Unicode BOM or strict UTF-8.
+Encoding of the text: a name such as utf8 or unicode, a code page number or an Encoding object. Otherwise use a Unicode BOM or strict UTF-8.
 
 ```yaml
-Type: String
+Type: Encoding
 Parameter Sets: Default
 Aliases: None
 Possible values:

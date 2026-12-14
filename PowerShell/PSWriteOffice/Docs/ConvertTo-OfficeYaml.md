@@ -11,7 +11,7 @@ Converts PowerShell objects to YAML text, as ConvertTo-Json does for JSON.
 ## SYNTAX
 ### InputObject (Default)
 ```powershell
-ConvertTo-OfficeYaml [-InputObject] <Object> [-Depth <int>] [-WriteOptions <YamlWriterOptions>] [<CommonParameters>]
+ConvertTo-OfficeYaml [-InputObject] <Object> [-Depth <int>] [-SaveOptions <YamlWriterOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,7 +31,7 @@ readers would take as another type (yes, on, 012, 1e3) are quoted.
 ### EXAMPLE 2
 ```powershell
 Get-Service | Select-Object -First 3 Name, Status, DependentServices |
-                ConvertTo-OfficeYaml -Depth 3 -WriteOptions @{ MappingIndent = 4; SequenceIndent = 4; SequenceDashOffset = 2 }
+                ConvertTo-OfficeYaml -Depth 3 -SaveOptions @{ MappingIndent = 4; SequenceIndent = 4; SequenceDashOffset = 2 }
 ```
 
 
@@ -69,7 +69,7 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
-### -WriteOptions
+### -SaveOptions
 Indentation and line-break settings, as a YamlWriterOptions object or hashtable.
 
 ```yaml

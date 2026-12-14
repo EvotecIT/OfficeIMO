@@ -11,7 +11,7 @@ Saves a native mbox mailbox with output diagnostics.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeEmailMailbox [-Path] <string> -Document <EmailMailbox> [-Options <EmailMailboxWriterOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeEmailMailbox [-Path] <string> -Document <EmailMailbox> [-SaveOptions <EmailMailboxSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,12 +21,29 @@ Saves a native mbox mailbox with output diagnostics.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeEmailMailboxWriterOptions -Variant Mboxrd
-$mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -PassThru
+PS> $options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
+$mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -SaveOptions $options -ReportVariable report
+$report.NativeDiagnostics
 ```
 
 
 ## PARAMETERS
+
+### -AllowLoss
+Accept the content loss the save reports. Without it, a save that would lose content is refused.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Document
 Document to save.
@@ -44,24 +61,8 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
-### -Options
-Optional mailbox variant, envelope, and output limits.
-
-```yaml
-Type: EmailMailboxWriterOptions
-Parameter Sets: Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -PassThru
-Emit the object created or changed by the command.
+Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.
 
 ```yaml
 Type: SwitchParameter
@@ -92,6 +93,40 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ReportVariable
+Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
+holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.
+
+```yaml
+Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Optional mailbox variant, envelope, and output limits.
+
+```yaml
+Type: EmailMailboxSaveOptions
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
@@ -101,7 +136,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Email.EmailWriteResult`
+- `System.IO.FileInfo`
 
 ## RELATED LINKS
 

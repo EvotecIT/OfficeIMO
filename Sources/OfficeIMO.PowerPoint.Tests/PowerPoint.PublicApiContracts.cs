@@ -37,7 +37,6 @@ namespace OfficeIMO.Tests {
             Assert.Contains(presentationMethods, method => method.Name == nameof(PowerPointDocument.InspectVisuals));
             Assert.NotNull(typeof(PowerPointTemplate).GetMethod(nameof(PowerPointTemplate.Inspect),
                 new[] { typeof(string) }));
-            Assert.NotNull(typeof(PowerPointTemplate).GetMethod(nameof(PowerPointTemplate.CreateDocument)));
         }
 
         [Fact]

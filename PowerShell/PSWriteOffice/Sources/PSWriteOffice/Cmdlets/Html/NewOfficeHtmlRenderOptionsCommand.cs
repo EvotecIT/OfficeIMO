@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Html;
 ///   <summary>Render HTML with a bounded viewport and resource budget.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$render = New-OfficeHtmlRenderOptions -ViewportWidth 1280 -ViewportHeight 720 -MaxPageCount 10
-/// Export-OfficeHtmlImage -Path .\Report.html -OutputPath .\Report.svg -RenderOptions $render</code>
+/// Export-OfficeDocumentImage -Path .\Report.html -OutputPath .\Report.svg -Options $render</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeHtmlRenderOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(HtmlRenderOptions))]

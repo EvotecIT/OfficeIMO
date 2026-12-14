@@ -116,16 +116,16 @@ public sealed class IWorkNativeCurrencyWritingTests {
             .SetText(5, 1, "USD credit").SetNumber(5, 2, -7.25, IWorkNumberFormat.CreateCurrency("USD", 2));
         if (kind == IWorkDocumentKind.Numbers) {
             var document = IWorkNumbersDocument.Create();
-            document.AddSheet("Amounts").AddTable(data, "Amounts", 20, 20, 180, 24);
+            document.AddSheet("Amounts").AddTable(data, "Amounts", OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(180), OfficeLength.Points(24));
             return document.ToBytes();
         }
         if (kind == IWorkDocumentKind.Pages) {
             var document = IWorkPagesDocument.Create();
-            document.AddTable(data, "Amounts", 180, 24, fontSizePoints: 12);
+            document.AddTable(data, "Amounts", OfficeLength.Points(180), OfficeLength.Points(24), fontSize: OfficeLength.Points(12));
             return document.ToBytes();
         }
         var deck = IWorkKeynoteDocument.Create();
-        deck.AddSlide().AddTable(data, 120, 40, 600, 150, "Amounts", fontSizePoints: 18);
+        deck.AddSlide().AddTable(data, OfficeLength.Points(120), OfficeLength.Points(40), OfficeLength.Points(600), OfficeLength.Points(150), "Amounts", fontSize: OfficeLength.Points(18));
         return deck.ToBytes();
     }
 

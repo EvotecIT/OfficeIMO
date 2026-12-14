@@ -119,11 +119,11 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi\paperw1000\paperw1111\paperh2000\psz4\binfsxn2\binsxn3\margl100\margr200\margt300\margb400\headery50\footery60\gutter70\rtlgutter\landscape\titlepg{\fonttbl{\f0 Calibri;}}{\info{\title Keep}}\pard Body \'80\par}";
 
         RtfLosslessEditor editor = RtfDocument.Parse(rtf).EditLossless();
-        editor.PageSize(12240, 15840);
+        editor.PageSize(OfficeLength.Points(612), OfficeLength.Points(792));
         editor.PrinterPaper(9, 7, 8);
-        editor.Margins(720, 1440, 1080, 900);
-        editor.GutterWidth(180);
-        editor.HeaderFooterDistance(360, 540);
+        editor.Margins(OfficeLength.Points(36), OfficeLength.Points(72), OfficeLength.Points(54), OfficeLength.Points(45));
+        editor.GutterWidth(OfficeLength.Points(9));
+        editor.HeaderFooterDistance(OfficeLength.Points(18), OfficeLength.Points(27));
         editor.RtlGutter(false);
         editor.Landscape(false);
         editor.DifferentFirstPageHeaderFooter(false);
@@ -157,9 +157,9 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi{\info{\title Keep}}\pard Body\par}";
 
         RtfLosslessEditor editor = RtfDocument.Parse(rtf).EditLossless();
-        editor.PageSize(8000, 10000);
-        editor.Margins(leftTwips: 720, topTwips: 360);
-        editor.HeaderFooterDistance(300, 420);
+        editor.PageSize(OfficeLength.Points(400), OfficeLength.Points(500));
+        editor.Margins(left: OfficeLength.Points(36), top: OfficeLength.Points(18));
+        editor.HeaderFooterDistance(OfficeLength.Points(15), OfficeLength.Points(21));
         editor.RtlGutter();
         editor.Landscape();
         editor.DifferentFirstPageHeaderFooter();

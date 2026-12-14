@@ -14,7 +14,7 @@ public sealed class OneNoteTextFormattingTests {
             HyperlinkProtected = true
         };
         run.Style.FontFamily = "Aptos";
-        run.Style.FontSize = 12.5;
+        run.Style.FontSizePoints = 12.5;
         run.Style.ColorArgb = 0xFF336699;
         run.Style.HighlightColorArgb = 0xFFFFFF00;
         run.Style.Bold = true;
@@ -32,7 +32,7 @@ public sealed class OneNoteTextFormattingTests {
         Assert.Same(run, result);
         Assert.Equal("hELLO world", run.Text);
         Assert.Equal("Aptos", run.Style.FontFamily);
-        Assert.Equal(12.5, run.Style.FontSize);
+        Assert.Equal(12.5, run.Style.FontSizePoints);
         Assert.Equal(0xFF336699U, run.Style.ColorArgb);
         Assert.Equal(0xFFFFFF00U, run.Style.HighlightColorArgb);
         Assert.True(run.Style.Bold);
@@ -56,7 +56,7 @@ public sealed class OneNoteTextFormattingTests {
         run.Style.Subscript = subscript;
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(run);
-        var outline = new OneNoteOutline { Layout = new OneNoteLayout { X = 0.2, Y = 0.5, Width = 2 } };
+        var outline = new OneNoteOutline { Layout = new OneNoteLayout { XHalfInches = 0.2, YHalfInches = 0.5, WidthHalfInches = 2 } };
         outline.Children.Add(paragraph);
         var page = new OneNotePage { Title = "Script", PageSize = OneNotePageSize.IndexCard };
         page.Outlines.Add(outline);
@@ -74,7 +74,7 @@ public sealed class OneNoteTextFormattingTests {
         run.Style.HighlightColorArgb = 0x00FFF2CCU;
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(run);
-        var outline = new OneNoteOutline { Layout = new OneNoteLayout { X = 0.2, Y = 0.5, Width = 2 } };
+        var outline = new OneNoteOutline { Layout = new OneNoteLayout { XHalfInches = 0.2, YHalfInches = 0.5, WidthHalfInches = 2 } };
         outline.Children.Add(paragraph);
         var page = new OneNotePage { Title = "Alpha", PageSize = OneNotePageSize.IndexCard };
         page.Outlines.Add(outline);
@@ -92,12 +92,12 @@ public sealed class OneNoteTextFormattingTests {
     public void RendererPreservesScriptBaselineForOrdinaryTextBesideInlineMath(bool superscript, bool subscript, OfficeTextBaseline expected) {
         var paragraph = new OneNoteParagraph();
         var scripted = new OneNoteTextRun { Text = "script" };
-        scripted.Style.FontSize = 20D;
+        scripted.Style.FontSizePoints = 20D;
         scripted.Style.Superscript = superscript;
         scripted.Style.Subscript = subscript;
         paragraph.Runs.Add(scripted);
         paragraph.AddMath(OfficeMath.Identifier("x"));
-        var outline = new OneNoteOutline { Layout = new OneNoteLayout { X = 0.2, Y = 0.5, Width = 3 } };
+        var outline = new OneNoteOutline { Layout = new OneNoteLayout { XHalfInches = 0.2, YHalfInches = 0.5, WidthHalfInches = 3 } };
         outline.Children.Add(paragraph);
         var page = new OneNotePage { Title = "Mixed math", PageSize = OneNotePageSize.IndexCard };
         page.Outlines.Add(outline);
@@ -120,7 +120,7 @@ public sealed class OneNoteTextFormattingTests {
     public void NativeTypographyExportsThroughEverySharedImageFormat(OfficeImageExportFormat format) {
         var run = new OneNoteTextRun { Text = "Styled" };
         run.Style.FontFamily = "Aptos";
-        run.Style.FontSize = 16D;
+        run.Style.FontSizePoints = 16D;
         run.Style.ColorArgb = 0xFF336699U;
         run.Style.Bold = true;
         run.Style.Italic = true;
@@ -129,7 +129,7 @@ public sealed class OneNoteTextFormattingTests {
         run.Style.Superscript = true;
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(run);
-        var outline = new OneNoteOutline { Layout = new OneNoteLayout { X = 0.2, Y = 0.5, Width = 3 } };
+        var outline = new OneNoteOutline { Layout = new OneNoteLayout { XHalfInches = 0.2, YHalfInches = 0.5, WidthHalfInches = 3 } };
         outline.Children.Add(paragraph);
         var page = new OneNotePage { Title = "Typography", PageSize = OneNotePageSize.IndexCard };
         page.Outlines.Add(outline);

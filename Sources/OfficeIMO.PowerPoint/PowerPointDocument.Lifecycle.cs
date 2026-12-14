@@ -1,3 +1,4 @@
+#pragma warning disable RS0026 // The required first parameter keeps the overloads unambiguous.
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Core.Internal;
 using System.Runtime.ExceptionServices;
@@ -111,7 +112,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>
         /// Creates a new presentation associated with a file path. The path is not created until
-        /// <see cref="Save()"/> is called or SaveOnDispose is explicitly enabled.
+        /// <see cref="Save(PowerPointSaveOptions?, System.Threading.CancellationToken)"/> is called or SaveOnDispose is explicitly enabled.
         /// </summary>
         public static PowerPointDocument Create(string filePath, PowerPointCreateOptions? options = null) {
             ArgumentNullException.ThrowIfNull(filePath);
@@ -122,7 +123,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>
         /// Creates a new presentation associated with a caller-owned stream. The stream is not written until
-        /// <see cref="Save()"/> is called or SaveOnDispose is explicitly enabled.
+        /// <see cref="Save(PowerPointSaveOptions?, System.Threading.CancellationToken)"/> is called or SaveOnDispose is explicitly enabled.
         /// </summary>
         public static PowerPointDocument Create(Stream stream, PowerPointCreateOptions? options = null) {
             OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
@@ -147,7 +148,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             if (options.Template != null) {
-                PowerPointDocument copy = Load(options.Template);
+                PowerPointDocument copy = LoadTemplate(options, filePath);
                 copy._filePath = filePath ?? string.Empty;
                 copy._sourceStream = sourceStream;
                 copy._persistenceMode = options.PersistenceMode;
@@ -172,13 +173,16 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Loads an existing presentation into detached memory.</summary>
         public static PowerPointDocument Load(string filePath,
-            PowerPointLoadOptions? options = null) => Load(filePath, options,
-                CancellationToken.None);
+            PowerPointLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => LoadCore(filePath, options, cancellationToken)),
+                (presentation, elapsed) => presentation.CreateLoadReport(filePath, elapsed), DiscardLoaded);
 
-        /// <summary>Loads an existing presentation into detached memory with cancellation.</summary>
-        public static PowerPointDocument Load(string filePath,
-            PowerPointLoadOptions? options,
-            CancellationToken cancellationToken) {
+        private static void DiscardLoaded(PowerPointDocument presentation) {
+            presentation._discardChangesOnDispose = true;
+            presentation.Dispose();
+        }
+
+        private static PowerPointDocument LoadCore(string filePath, PowerPointLoadOptions? options, CancellationToken cancellationToken) {
             if (options?.Password is string password) return AssociateEncryptedDocument(LoadEncrypted(filePath, password, options, cancellationToken), filePath, password);
             ArgumentNullException.ThrowIfNull(filePath);
             if (!File.Exists(filePath)) {
@@ -200,6 +204,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Loads a presentation from a caller-owned stream. Editable writable seekable sources become the associated destination; other sources remain detached.</summary>
         /// <param name="stream">Readable source. The caller keeps ownership and disposes it.</param>
         /// <param name="options">Access, persistence and package options.</param>
+        /// <param name="cancellationToken">Cancels the load.</param>
         /// <remarks>
         /// <para>An editable load reads the stream into one in-memory copy, which the package is opened over, and the
         /// stream can be disposed or changed afterwards. Saving writes back to a writable, seekable stream.</para>
@@ -211,19 +216,11 @@ namespace OfficeIMO.PowerPoint {
         /// data may require retaining an original package snapshot.</para>
         /// </remarks>
         public static PowerPointDocument Load(Stream stream,
-            PowerPointLoadOptions? options = null) => Load(stream, options,
-                CancellationToken.None);
+            PowerPointLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => LoadCore(stream, options, cancellationToken)),
+                (presentation, elapsed) => presentation.CreateLoadReport("PowerPoint stream", elapsed), DiscardLoaded);
 
-        /// <summary>Loads a presentation from a caller-owned stream with cancellation.</summary>
-        /// <param name="stream">Readable source. The caller keeps ownership and disposes it.</param>
-        /// <param name="options">Access, persistence and package options.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <remarks>Stream lifetime follows <see cref="Load(Stream, PowerPointLoadOptions?)"/>. The async
-        /// in-place path applies to standard <see cref="MemoryStream"/> and <see cref="FileStream"/> sources.
-        /// Custom streams are buffered.</remarks>
-        public static PowerPointDocument Load(Stream stream,
-            PowerPointLoadOptions? options,
-            CancellationToken cancellationToken) {
+        private static PowerPointDocument LoadCore(Stream stream, PowerPointLoadOptions? options, CancellationToken cancellationToken) {
             if (options?.Password is string password) return AssociateEncryptedDocument(LoadEncrypted(stream, password, options, cancellationToken), null, password, options.AccessMode == DocumentAccessMode.ReadOnly ? null : stream);
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
@@ -241,10 +238,14 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Asynchronously loads an existing presentation into detached memory.</summary>
-        public static async Task<PowerPointDocument> LoadAsync(
+        public static Task<PowerPointDocument> LoadAsync(
             string filePath,
             PowerPointLoadOptions? options = null,
-            CancellationToken cancellationToken = default) {
+            CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.PowerPoint, () => LoadCoreAsync(filePath, options, cancellationToken)),
+                (presentation, elapsed) => presentation.CreateLoadReport(filePath, elapsed), DiscardLoaded);
+
+        private static async Task<PowerPointDocument> LoadCoreAsync(string filePath, PowerPointLoadOptions? options, CancellationToken cancellationToken) {
             if (options?.Password is string password) return AssociateEncryptedDocument(await LoadEncryptedAsync(filePath, password, options, cancellationToken).ConfigureAwait(false), filePath, password);
             ArgumentNullException.ThrowIfNull(filePath);
             string fullPath = Path.GetFullPath(filePath);
@@ -272,11 +273,15 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="stream">Readable source. The caller keeps ownership and disposes it.</param>
         /// <param name="options">Access, persistence and package options.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
-        /// <remarks>Stream lifetime follows <see cref="Load(Stream, PowerPointLoadOptions?)"/>.</remarks>
-        public static async Task<PowerPointDocument> LoadAsync(
+        /// <remarks>Stream lifetime follows <see cref="Load(Stream, PowerPointLoadOptions?, CancellationToken)"/>.</remarks>
+        public static Task<PowerPointDocument> LoadAsync(
             Stream stream,
             PowerPointLoadOptions? options = null,
-            CancellationToken cancellationToken = default) {
+            CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.PowerPoint, () => LoadCoreAsync(stream, options, cancellationToken)),
+                (presentation, elapsed) => presentation.CreateLoadReport("PowerPoint stream", elapsed), DiscardLoaded);
+
+        private static async Task<PowerPointDocument> LoadCoreAsync(Stream stream, PowerPointLoadOptions? options, CancellationToken cancellationToken) {
             if (options?.Password is string password) return AssociateEncryptedDocument(await LoadEncryptedAsync(stream, password, options, cancellationToken).ConfigureAwait(false), null, password, options.AccessMode == DocumentAccessMode.ReadOnly ? null : stream);
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
@@ -303,6 +308,13 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Loads a password-encrypted presentation into detached memory with cancellation.</summary>
         internal static PowerPointDocument LoadEncrypted(
+            string filePath,
+            string password,
+            PowerPointLoadOptions? options,
+            CancellationToken cancellationToken) =>
+            OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => LoadEncryptedCore(filePath, password, options, cancellationToken));
+
+        private static PowerPointDocument LoadEncryptedCore(
             string filePath,
             string password,
             PowerPointLoadOptions? options,
@@ -335,17 +347,24 @@ namespace OfficeIMO.PowerPoint {
             ThrowIfUnencryptedLegacyBinary(legacyEncryption);
             byte[] packageBytes = OfficeEncryption.DecryptPackage(
                 encryptedBytes, password, cancellationToken,
-                PowerPointDocumentInput.ResolvePackageInputLimit(resolved));
+                PowerPointDocumentInput.ResolvePackageInputLimit(resolved), OfficeLimitOwners.PowerPoint);
             cancellationToken.ThrowIfCancellationRequested();
             return LoadDecryptedPackage(packageBytes, encryptedBytes, resolved);
         }
 
         /// <summary>Asynchronously loads a password-encrypted presentation into detached memory.</summary>
-        internal static async Task<PowerPointDocument> LoadEncryptedAsync(
+        internal static Task<PowerPointDocument> LoadEncryptedAsync(
             string filePath,
             string password,
             PowerPointLoadOptions? options = null,
-            CancellationToken cancellationToken = default) {
+            CancellationToken cancellationToken = default) =>
+            OfficeInvalidFile.ReadAsync(OfficeLimitOwners.PowerPoint, () => LoadEncryptedCoreAsync(filePath, password, options, cancellationToken));
+
+        private static async Task<PowerPointDocument> LoadEncryptedCoreAsync(
+            string filePath,
+            string password,
+            PowerPointLoadOptions? options,
+            CancellationToken cancellationToken) {
             ArgumentNullException.ThrowIfNull(filePath);
             ArgumentNullException.ThrowIfNull(password);
             string fullPath = Path.GetFullPath(filePath);
@@ -380,17 +399,24 @@ namespace OfficeIMO.PowerPoint {
             ThrowIfUnencryptedLegacyBinary(legacyEncryption);
             byte[] packageBytes = OfficeEncryption.DecryptPackage(
                 encryptedBytes, password, cancellationToken,
-                PowerPointDocumentInput.ResolvePackageInputLimit(resolved));
+                PowerPointDocumentInput.ResolvePackageInputLimit(resolved), OfficeLimitOwners.PowerPoint);
             cancellationToken.ThrowIfCancellationRequested();
             return LoadDecryptedPackage(packageBytes, encryptedBytes, resolved);
         }
 
         /// <summary>Asynchronously loads a password-encrypted presentation stream into detached memory.</summary>
-        internal static async Task<PowerPointDocument> LoadEncryptedAsync(
+        internal static Task<PowerPointDocument> LoadEncryptedAsync(
             Stream stream,
             string password,
             PowerPointLoadOptions? options = null,
-            CancellationToken cancellationToken = default) {
+            CancellationToken cancellationToken = default) =>
+            OfficeInvalidFile.ReadAsync(OfficeLimitOwners.PowerPoint, () => LoadEncryptedCoreAsync(stream, password, options, cancellationToken));
+
+        private static async Task<PowerPointDocument> LoadEncryptedCoreAsync(
+            Stream stream,
+            string password,
+            PowerPointLoadOptions? options,
+            CancellationToken cancellationToken) {
             ArgumentNullException.ThrowIfNull(stream);
             ArgumentNullException.ThrowIfNull(password);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
@@ -414,7 +440,7 @@ namespace OfficeIMO.PowerPoint {
             ThrowIfUnencryptedLegacyBinary(legacyEncryption);
             byte[] packageBytes = OfficeEncryption.DecryptPackage(
                 encryptedBytes, password, cancellationToken,
-                PowerPointDocumentInput.ResolvePackageInputLimit(resolved));
+                PowerPointDocumentInput.ResolvePackageInputLimit(resolved), OfficeLimitOwners.PowerPoint);
             cancellationToken.ThrowIfCancellationRequested();
             return LoadDecryptedPackage(packageBytes, encryptedBytes, resolved);
         }
@@ -428,6 +454,13 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Loads a password-encrypted presentation stream into detached memory with cancellation.</summary>
         internal static PowerPointDocument LoadEncrypted(
+            Stream stream,
+            string password,
+            PowerPointLoadOptions? options,
+            CancellationToken cancellationToken) =>
+            OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => LoadEncryptedCore(stream, password, options, cancellationToken));
+
+        private static PowerPointDocument LoadEncryptedCore(
             Stream stream,
             string password,
             PowerPointLoadOptions? options,
@@ -455,7 +488,7 @@ namespace OfficeIMO.PowerPoint {
             ThrowIfUnencryptedLegacyBinary(legacyEncryption);
             byte[] packageBytes = OfficeEncryption.DecryptPackage(
                 encryptedBytes, password, cancellationToken,
-                PowerPointDocumentInput.ResolvePackageInputLimit(resolved));
+                PowerPointDocumentInput.ResolvePackageInputLimit(resolved), OfficeLimitOwners.PowerPoint);
             cancellationToken.ThrowIfCancellationRequested();
             return LoadDecryptedPackage(packageBytes, encryptedBytes, resolved);
         }

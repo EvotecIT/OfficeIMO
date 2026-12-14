@@ -48,10 +48,10 @@ public sealed class PdfHtmlPageAppearanceTests {
         Assert.Equal(1, limited.Summary.ImagePlaceholderCount);
         Assert.Contains(limited.Report.Warnings, warning => warning.Code == OfficeDiagnosticCodes.ImageDataTooLarge);
         options.MaxEmbeddedImageBytes = null;
-        options.ImageExportMode = PdfHtmlImageExportMode.PlaceholderOnly;
+        options.ImageExportMode = OfficeImageExportMode.Placeholder;
         Assert.DoesNotContain("data:image/png;base64,", pdf.ToHtml(options));
-        options.ImageExportMode = PdfHtmlImageExportMode.EmbeddedDataUri;
-        options.IncludeImagePlaceholders = false;
+        options.ImageExportMode = OfficeImageExportMode.Embedded;
+        options.ImageExportMode = OfficeImageExportMode.None;
         Assert.DoesNotContain("data:image/png;base64,", pdf.ToHtml(options));
     }
 
@@ -253,8 +253,8 @@ public sealed class PdfHtmlPageAppearanceTests {
         Assert.True(assessment.IsSuppressed);
 
         var options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
-        options.IncludeImagePlaceholders = false;
-        options.ImageExportMode = PdfHtmlImageExportMode.PlaceholderOnly;
+        options.ImageExportMode = OfficeImageExportMode.None;
+        options.ImageExportMode = OfficeImageExportMode.Placeholder;
         options.MaxEmbeddedImageBytes = 0;
         PdfHtmlConversionResult result = PdfDocument.Load(source).ToHtmlResult(options);
         using var html = new HtmlParser().ParseDocument(result.Value);
@@ -268,14 +268,12 @@ public sealed class PdfHtmlPageAppearanceTests {
     }
 
     [Theory]
-    [InlineData(false, PdfHtmlImageExportMode.EmbeddedDataUri)]
-    [InlineData(true, PdfHtmlImageExportMode.PlaceholderOnly)]
+    [InlineData(OfficeImageExportMode.None)]
+    [InlineData(OfficeImageExportMode.Placeholder)]
     public void ImageOptionsDoNotDiscardImageFreeVectorArtwork(
-        bool includeImagePlaceholders,
-        PdfHtmlImageExportMode imageExportMode) {
+        OfficeImageExportMode imageExportMode) {
         var pdf = PdfDocument.Load(Source());
         var options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
-        options.IncludeImagePlaceholders = includeImagePlaceholders;
         options.ImageExportMode = imageExportMode;
 
         var result = pdf.ToHtmlResult(options);
@@ -323,9 +321,9 @@ public sealed class PdfHtmlPageAppearanceTests {
         int appearanceStart = complete.IndexOf(prefix, StringComparison.Ordinal);
         int appearanceEnd = complete.IndexOf(suffix, appearanceStart, StringComparison.Ordinal);
         options.MaxOutputCharacters = appearanceEnd + suffix.Length - 4;
-        var exception = Assert.Throws<OfficeImageExportBatchLimitException>(() => pdf.ToHtmlResult(options));
+        var exception = Assert.Throws<OfficeLimitExceededException>(() => pdf.ToHtmlResult(options));
         long remaining = options.MaxOutputCharacters.Value - appearanceStart;
-        Assert.InRange(exception.Maximum, 1L,
+        Assert.InRange(exception.Limit!.Value, 1L,
             (remaining - prefix.Length - suffix.Length) / 4L * 3L);
     }
 

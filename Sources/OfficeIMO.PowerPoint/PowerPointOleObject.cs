@@ -90,7 +90,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Replaces the picture PowerPoint shows for the object; the previous picture goes when nothing else uses it.</summary>
-        public void SetPreviewImage(byte[] image, OfficeImageFormat format) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetPreviewImage(byte[] image, OfficeImageFormat format) {
             ArgumentNullException.ThrowIfNull(image);
             if (image.Length == 0) throw new ArgumentException("The preview image is empty.", nameof(image));
             PowerPointPartRef part = OwnerPartRef;

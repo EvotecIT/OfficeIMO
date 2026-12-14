@@ -17,7 +17,7 @@ internal static partial class PdfConversionEvidence {
             int pageCount = writtenPages ?? CountPages(conversion, bytes, token);
             report = CreateReport(source, conversion.ConversionReports, elapsed: timer.Elapsed, itemsWritten: pageCount);
             if (failOnLoss) report.ThrowIfLoss();
-            conversion.Value.RetainCompletedOutput(bytes, outputDiagnostics);
+            conversion.Value.RetainCompletedOutput(bytes, outputDiagnostics, pageCount);
             return conversion.Value;
         } catch (Exception error) when (error is not OperationCanceledException and not OfficeConversionException and not OutOfMemoryException and not StackOverflowException) {
             conversion.Value.Dispose();

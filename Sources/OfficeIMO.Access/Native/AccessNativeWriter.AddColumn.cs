@@ -24,8 +24,10 @@ namespace OfficeIMO.Access {
             for (int i = 0; i < count; i++) tail = checked(tail + 2 + AccessNativeBinary.U16(definition, tail));
             byte[] name = Unicode.GetBytes(field.Name);
             int length = checked(definition.Length + layout.ColumnSize + 2 + name.Length);
-            if (length > database.MaxMetadataBytes || tail > definition.Length)
+            if (tail > definition.Length)
                 throw new InvalidDataException("The enlarged table definition exceeds the metadata limit.");
+            if (length > database.MaxMetadataBytes)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Access, nameof(AccessLoadOptions.MaxMetadataBytes), database.MaxMetadataBytes, length, "The enlarged table definition exceeds the metadata limit.");
             using var content = new MemoryStream(length);
             using var writer = new BinaryWriter(content, Unicode, leaveOpen: true);
             byte[] original = definition.ToArray();

@@ -709,7 +709,7 @@ public class RtfMarkdownConverterTests {
     public void RtfDocumentToMarkdownDoesNotAbsorbOrdinaryIndentedParagraphAfterList() {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Item").List(kind: RtfListKind.Bullet);
-        document.AddParagraph("Indented standalone").Indentation(leftTwips: 720);
+        document.AddParagraph("Indented standalone").Indentation(left: OfficeLength.Points(36));
 
         string markdown = document.ToMarkdown().ToMarkdown();
         MarkdownDocument parsed = MarkdownDocument.Parse(markdown);
@@ -849,7 +849,7 @@ public class RtfMarkdownConverterTests {
         paragraph.SpaceAfterTwips = 240;
         paragraph.KeepWithNext = true;
         RtfRun run = paragraph.AddText("Premium text");
-        run.FontSize = 18;
+        run.FontSize = OfficeLength.Points(18);
         run.ForegroundColorIndex = 1;
         run.Shadow = true;
         run.CharacterSpacingTwips = 20;

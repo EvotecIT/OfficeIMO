@@ -180,6 +180,14 @@ namespace OfficeIMO.Word {
             if (model.HasSignatureMarkup) ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, operation);
             // A document imported from a legacy DOC with content it couldn't project saves only when loss is allowed.
             EnsureLegacyDocSaveDoesNotDropImportedContent(options);
+            ReportLegacyDocLoss();
+            if (removeMacros) {
+                string extension = Path.GetExtension(filePath!).ToLowerInvariant();
+                _saveReport.Add(new OfficeDiagnostic("word-vba-project-removed", OfficeDiagnosticSeverity.Warning,
+                    $"The document contains macros, and a {extension} file cannot hold them.", filePath, "Word", OfficeConversionLossKind.Omission));
+                _saveReport.ThrowIfRefused(options?.LossPolicy ?? OfficeLossPolicy.Fail,
+                    $"The document contains macros, and a {extension} file cannot hold them. Save to .docm or .dotm, or set WordSaveOptions.LossPolicy to Report to leave the macros out.");
+            }
 
             PrepareOwnedDocumentForSave(model);
             model.EnsureWithinCharacterLimit(atSave: true);
@@ -189,9 +197,10 @@ namespace OfficeIMO.Word {
                 bytes = model.SourceBytes;
             } else {
                 // Removing macros can make the rewritten package much smaller, so only that result is limited. A type change
-                // alone moves the size by a few bytes, which the slack covers; the rewrite applies the exact limit.
-                long limit = removeMacros ? long.MaxValue
-                    : changeType && maxOutputBytes < long.MaxValue - 1024 ? maxOutputBytes + 1024 : maxOutputBytes;
+                // alone drops the 20 bytes reserved in each rewritten part's ZIP header and changes one content type name. The
+                // slack is above that for any number of parts, and the rewrite applies the exact limit.
+                long slack = changeType ? 1024L + 64L * model.Package.PartNames.Count() : 0;
+                long limit = removeMacros || maxOutputBytes > long.MaxValue - slack ? long.MaxValue : maxOutputBytes + slack;
                 using var buffer = new MemoryStream((int)Math.Min(model.SaveCapacity, limit));
                 using (var limited = new OfficeLimitedWriteStream(buffer, limit, leaveOpen: true, seekable: true)) model.Save(limited);
                 bytes = buffer.ToArray();

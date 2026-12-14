@@ -61,7 +61,7 @@ namespace OfficeIMO.Word.Pdf {
                     AllowFrameOverflow = true
                 });
                 return true;
-            } catch (InvalidOperationException) {
+            } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
                 // The ordinary image path owns unavailable/linked-image diagnostics.
                 inline = null;
                 return false;

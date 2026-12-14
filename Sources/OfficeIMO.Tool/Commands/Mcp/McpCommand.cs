@@ -63,12 +63,9 @@ PDF tools may read only password variable names admitted at startup with --pdf-p
                 Args = Array.Empty<string>()
             });
             builder.Logging.ClearProviders();
-            builder.Services.AddSingleton(new OfficeImoAgentService(
+            var service = new OfficeImoAgentService(
                 AgentPathPolicy.FromMcpEnvironment(), pdfOcrCatalog: ocrCatalog, pdfOcrProviderOptions: providerOptions,
-                pdfPasswordEnvironmentVariables: passwordVariables));
-            builder.Services.AddSingleton(serviceProvider => new OfficeImoMcpTools(
-                serviceProvider.GetRequiredService<OfficeImoAgentService>()));
-            var serializerOptions = AgentJson.CreateSerializerOptions();
+                pdfPasswordEnvironmentVariables: passwordVariables);
             builder.Services
                 .AddMcpServer(options => {
                     options.ServerInfo = new Implementation {
@@ -80,7 +77,7 @@ PDF tools may read only password variable names admitted at startup with --pdf-p
                     options.ServerInstructions = OfficeImoMcpTools.ServerInstructions;
                 })
                 .WithStdioServerTransport()
-                .WithTools<OfficeImoMcpTools>(serializerOptions);
+                .WithTools(McpToolRegistration.Create(new OfficeImoMcpTools(service)));
             using IHost host = builder.Build();
             await host.RunAsync(cancellationToken).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.Success;

@@ -18,9 +18,8 @@ public class RtfHtmlDocumentReferenceTests {
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true,
-            FragmentOnly = false,
-            NewLine = "\n"
+            ImageExportMode = OfficeImageExportMode.Embedded,
+            DocumentOutput = { Shell = OfficeHtmlShell.Document, NewLine = "\n" }
         });
 
         Assert.Contains("<meta name=\"officeimo-rtf-file-references\" content=\"", html, StringComparison.Ordinal);

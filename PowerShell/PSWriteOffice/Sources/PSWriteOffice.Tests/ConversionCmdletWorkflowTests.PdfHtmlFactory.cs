@@ -15,11 +15,11 @@ public sealed partial class ConversionCmdletWorkflowTests {
         document.Meta(author: "Report author");
         using var runspace = OpenRunspace();
         runspace.SessionStateProxy.SetVariable("document", document);
-        runspace.SessionStateProxy.SetVariable("fragment", fragment);
+        runspace.SessionStateProxy.SetVariable("shell", fragment ? "Fragment" : "Document");
         runspace.SessionStateProxy.SetVariable("hideMetadata", hideMetadata);
         using var shell = PowerShell.Create(); shell.Runspace = runspace;
         shell.AddScript("""
-            $options = New-OfficePdfHtmlOptions -Fragment:$fragment -NoMetadata:$hideMetadata -DocumentTitleFallback 'Board report'
+            $options = New-OfficePdfHtmlOptions -Shell $shell -NoMetadata:$hideMetadata -TitleFallback 'Board report'
             $options
             Convert-OfficeDocument -Document $document -To Html -AsString -Options $options -ErrorAction Stop
             """);

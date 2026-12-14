@@ -15,13 +15,12 @@ public static partial class OfficeConverter {
 
     private static MarkdownHtmlExportOptions ConfigureThemedMarkdownHtml(OfficeConversionOptions settings) {
         MarkdownHtmlExportOptions options = settings.MarkdownHtml ?? new MarkdownHtmlExportOptions {
-            Kind = settings.Theme == null ? MarkdownHtmlKind.Fragment : MarkdownHtmlKind.Document
+            DocumentOutput = { Shell = settings.Theme == null ? OfficeHtmlShell.Fragment : OfficeHtmlShell.Document }
         };
         if (settings.Theme == null) return options;
         options.Theme ??= MarkdownVisualTheme.FromOfficeTheme(settings.Theme);
-        if (options.CssDelivery == MarkdownCssDelivery.None || options.CssDelivery == MarkdownCssDelivery.ExternalFile ||
-            options.Kind == MarkdownHtmlKind.Fragment && (!options.IncludeCssInFragment || options.CssDelivery != MarkdownCssDelivery.Inline))
-            throw new NotSupportedException("A themed Markdown HTML conversion requires a document carrying its CSS, or an inline fragment with IncludeCssInFragment=true. Use the Markdown model API for host-owned or separately published stylesheets.");
+        if (options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.Inline)
+            throw new NotSupportedException("A themed Markdown HTML conversion requires inline default styles. Use the Markdown model API for host-owned or separately published stylesheets.");
         return options;
     }
 }

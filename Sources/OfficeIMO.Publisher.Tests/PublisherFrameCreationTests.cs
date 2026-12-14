@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 using OfficeIMO.Pdf;
 using OfficeIMO.Publisher.Pdf;
 
@@ -174,14 +175,14 @@ public sealed class PublisherFrameCreationTests {
         // TextBlank contains 36 native default-style pairs. Keep its normal
         // admission valid while filling the current object budget explicitly.
         PublisherDocument full = PublisherFrameCreationFixture.Load(extraHiddenObjects: itemLimit - 1,
-            options: new PublisherLoadOptions { Limits = new OfficeLegacyImportLimits { MaxItems = itemLimit } }).Document;
+            options: new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxItems = itemLimit } }).Document;
         PublisherTextFrame frame = Assert.Single(full.Pages[0].TextFrames);
         Assert.Equal(itemLimit, full.ReadReport.CurrentObjectCount);
         var fullPages = full.Pages;
         Assert.Throws<InvalidDataException>(() => full.AddLinkedTextFrame(frame.Id, full.Pages[1].Id, OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(100), OfficeLength.Points(100)));
         Assert.Same(fullPages, full.Pages);
 
-        var boundedOptions = new PublisherLoadOptions { Limits = new OfficeLegacyImportLimits { MaxItems = itemLimit, MaxTextCharacters = 512 } };
+        var boundedOptions = new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxItems = itemLimit, MaxTextCharacters = 512 } };
         PublisherDocument bounded = Load(boundedOptions);
         PublisherTextFrame first = Assert.Single(bounded.Pages[0].TextFrames);
         bounded.SetTextFrameBounds(first.Id, OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(40), OfficeLength.Points(32));
@@ -193,7 +194,7 @@ public sealed class PublisherFrameCreationTests {
         bounded.ReplaceStoryParagraphs(first.StoryId, new[] { new OfficeRichTextParagraph(runs) });
         Assert.True(Assert.Single(bounded.Pages[0].TextFrames).HasOverflow);
         var pages = bounded.Pages; var report = bounded.ReadReport; string before = bounded.ToSvg();
-        var failure = Assert.Throws<InvalidDataException>(() => bounded.AddLinkedTextFrame(first.Id, bounded.Pages[1].Id, OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(100), OfficeLength.Points(100)));
+        var failure = PublisherLimitAssert.Throws("MaxTextCharacters", () => bounded.AddLinkedTextFrame(first.Id, bounded.Pages[1].Id, OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(100), OfficeLength.Points(100)));
         Assert.Contains("text layout character work limit", failure.Message);
         Assert.Same(pages, bounded.Pages); Assert.Same(report, bounded.ReadReport); Assert.Equal(before, bounded.ToSvg());
         bounded.ReplaceStoryParagraphs(first.StoryId, new[] {

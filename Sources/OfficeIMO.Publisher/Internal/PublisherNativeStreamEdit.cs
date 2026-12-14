@@ -11,7 +11,7 @@ internal sealed record PublisherNativeStreamEdit(int Offset, int Length, byte[] 
                 throw new InvalidDataException("Overlapping or invalid native source edits.");
             end = edit.Offset + edit.Length; size = checked(size + edit.Bytes.Length - edit.Length);
         }
-        if (size < 0 || size > maximumBytes || size > int.MaxValue) throw new InvalidDataException("Publisher native output byte limit exceeded.");
+        if (size < 0 || size > maximumBytes || size > int.MaxValue) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Publisher native output byte limit exceeded.", maximumBytes);
         var result = new byte[(int)size]; int input = 0, output = 0;
         foreach (var edit in ordered) {
             token.ThrowIfCancellationRequested();

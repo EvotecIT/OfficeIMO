@@ -14,8 +14,8 @@ public sealed class ExcelChartPhysicalLengthTests {
         using var bytes = new MemoryStream();
         using (var book = ExcelDocument.Create()) {
             var sheet = book.AddSheet("Markers");
-            var chart = sheet.AddChart(OfficeChartType.Line, new ExcelChartData(new[] { "First", "Next" },
-                new[] { new ExcelChartSeries("Revenue", new[] { 12.5, 19.75 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
+            var chart = sheet.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "First", "Next" },
+                new[] { new OfficeSeries("Revenue", new[] { 12.5, 19.75 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
             chart.SetSeriesMarker(0, OfficeChartMarkerShape.Circle, OfficeLength.Points(8),
                 fillColor: OfficeColor.Transparent, lineColor: OfficeColor.Transparent);
             book.Save(bytes);
@@ -25,8 +25,8 @@ public sealed class ExcelChartPhysicalLengthTests {
         var retained = Assert.Single(loaded.GetSheet("Markers").Charts);
         Assert.True(retained.TryGetSnapshot(out var snapshot));
         var series = Assert.Single(snapshot.Data.Series);
-        Assert.Equal("00000000", series.MarkerOutlineColorArgb);
-        Assert.All(series.PointColorArgb!, color => Assert.Equal("00000000", color));
+        Assert.Equal("00000000", series.MarkerOutlineColor?.ToArgbHex());
+        Assert.All(series.PointColors!, color => Assert.Equal("00000000", color?.ToArgbHex()));
         var svg = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(retained.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg }).Bytes));
         var markers = svg.Descendants().Where(element => element.Name.LocalName is "ellipse" or "circle");
         Assert.All(markers, marker => {
@@ -41,8 +41,8 @@ public sealed class ExcelChartPhysicalLengthTests {
         using (var book = ExcelDocument.Create()) {
             var sheet = book.AddSheet("Report");
             sheet.PageSetup.Margins(OfficeLength.Centimeters(2.54), OfficeLength.Inches(0.5), OfficeLength.Points(36), OfficeLength.Points(18));
-            var chart = sheet.AddChart(OfficeChartType.Line, new ExcelChartData(new[] { "First", "Next" },
-                new[] { new ExcelChartSeries("Revenue", new[] { 12.5, 19.75 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4, Width = OfficeLength.Emus(4750001), Height = OfficeLength.Points(150.25), Title = "Revenue" });
+            var chart = sheet.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "First", "Next" },
+                new[] { new OfficeSeries("Revenue", new[] { 12.5, 19.75 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4, Width = OfficeLength.Emus(4750001), Height = OfficeLength.Points(150.25), Title = "Revenue" });
             chart.TitleTextStyle(fontSize: OfficeLength.Points(12.345), color: OfficeColor.Accent1);
             chart.SetSeriesLineColor(0, OfficeColor.FromRgba(12, 34, 56, 128), OfficeLength.Emus(19051));
             chart.SetSeriesMarker(0, OfficeChartMarkerShape.Circle, OfficeLength.Points(8.5));

@@ -5,11 +5,11 @@ namespace OfficeIMO.Rtf;
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed partial class RtfParagraphFrame {
-    /// <summary>Frame width in twips, represented by <c>\absw</c>.</summary>
-    public int? WidthTwips { get; set; }
+    /// <summary>Frame width, represented by <c>\absw</c>.</summary>
+    public OfficeLength? Width { get; set; }
 
-    /// <summary>Frame height in twips, represented by <c>\absh</c>. Negative values request exact height.</summary>
-    public int? HeightTwips { get; set; }
+    /// <summary>Frame height, represented by <c>\absh</c>. Negative values request exact height.</summary>
+    public OfficeLength? Height { get; set; }
 
     /// <summary>Horizontal reference frame.</summary>
     public RtfParagraphFrameHorizontalAnchor? HorizontalAnchor { get; set; }
@@ -20,14 +20,14 @@ public sealed partial class RtfParagraphFrame {
     /// <summary>Horizontal positioning mode.</summary>
     public RtfParagraphFrameHorizontalPosition? HorizontalPosition { get; set; }
 
-    /// <summary>Absolute horizontal offset in twips used by <c>\posx</c> or <c>\posnegx</c>.</summary>
-    public int? HorizontalPositionTwips { get; set; }
+    /// <summary>Absolute horizontal offset used by <c>\posx</c> or <c>\posnegx</c>.</summary>
+    public OfficeLength? HorizontalOffset { get; set; }
 
     /// <summary>Vertical positioning mode.</summary>
     public RtfParagraphFrameVerticalPosition? VerticalPosition { get; set; }
 
-    /// <summary>Absolute vertical offset in twips used by <c>\posy</c> or <c>\posnegy</c>.</summary>
-    public int? VerticalPositionTwips { get; set; }
+    /// <summary>Absolute vertical offset used by <c>\posy</c> or <c>\posnegy</c>.</summary>
+    public OfficeLength? VerticalOffset { get; set; }
 
     /// <summary>Whether the frame anchor is locked to its paragraph, represented by <c>\abslock</c>.</summary>
     public bool AnchorLocked { get; set; }
@@ -38,14 +38,14 @@ public sealed partial class RtfParagraphFrame {
     /// <summary>Whether main text should not wrap around the frame, represented by <c>\nowrap</c>.</summary>
     public bool NoWrap { get; set; }
 
-    /// <summary>Distance in twips from surrounding text in all directions, represented by <c>\dxfrtext</c>.</summary>
-    public int? TextWrapDistanceTwips { get; set; }
+    /// <summary>Distance from surrounding text in all directions, represented by <c>\dxfrtext</c>.</summary>
+    public OfficeLength? TextWrapDistance { get; set; }
 
-    /// <summary>Horizontal distance in twips from surrounding text, represented by <c>\dfrmtxtx</c>.</summary>
-    public int? TextWrapDistanceHorizontalTwips { get; set; }
+    /// <summary>Horizontal distance from surrounding text, represented by <c>\dfrmtxtx</c>.</summary>
+    public OfficeLength? TextWrapDistanceHorizontal { get; set; }
 
-    /// <summary>Vertical distance in twips from surrounding text, represented by <c>\dfrmtxty</c>.</summary>
-    public int? TextWrapDistanceVerticalTwips { get; set; }
+    /// <summary>Vertical distance from surrounding text, represented by <c>\dfrmtxty</c>.</summary>
+    public OfficeLength? TextWrapDistanceVertical { get; set; }
 
     /// <summary>Whether main text flows underneath the frame, represented by <c>\overlay</c>.</summary>
     public bool OverlayText { get; set; }
@@ -76,11 +76,11 @@ public sealed partial class RtfParagraphFrame {
         DropCapLines.HasValue ||
         DropCapKind.HasValue;
 
-    /// <summary>Sets frame dimensions in twips.</summary>
+    /// <summary>Sets frame dimensions.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfParagraphFrame SetSize(int? widthTwips = null, int? heightTwips = null) {
-        WidthTwips = widthTwips;
-        HeightTwips = heightTwips;
+    internal RtfParagraphFrame SetSize(OfficeLength? width = null, OfficeLength? height = null) {
+        Width = width;
+        Height = height;
         return this;
     }
 
@@ -96,13 +96,13 @@ public sealed partial class RtfParagraphFrame {
     [PowerForge.Fluent.FluentMutator]
     internal RtfParagraphFrame SetPosition(
         RtfParagraphFrameHorizontalPosition? horizontalPosition = null,
-        int? horizontalTwips = null,
+        OfficeLength? horizontalOffset = null,
         RtfParagraphFrameVerticalPosition? verticalPosition = null,
-        int? verticalTwips = null) {
+        OfficeLength? verticalOffset = null) {
         HorizontalPosition = horizontalPosition;
-        HorizontalPositionTwips = horizontalTwips;
+        HorizontalOffset = horizontalOffset;
         VerticalPosition = verticalPosition;
-        VerticalPositionTwips = verticalTwips;
+        VerticalOffset = verticalOffset;
         return this;
     }
 
@@ -110,18 +110,18 @@ public sealed partial class RtfParagraphFrame {
     [PowerForge.Fluent.FluentMutator]
     internal RtfParagraphFrame SetWrapping(
         bool? noWrap = null,
-        int? allDirectionsTwips = null,
-        int? horizontalTwips = null,
-        int? verticalTwips = null,
+        OfficeLength? allDirections = null,
+        OfficeLength? horizontal = null,
+        OfficeLength? vertical = null,
         bool? overlayText = null,
         bool? noOverlap = null) {
         if (noWrap.HasValue) {
             NoWrap = noWrap.Value;
         }
 
-        TextWrapDistanceTwips = allDirectionsTwips;
-        TextWrapDistanceHorizontalTwips = horizontalTwips;
-        TextWrapDistanceVerticalTwips = verticalTwips;
+        TextWrapDistance = allDirections;
+        TextWrapDistanceHorizontal = horizontal;
+        TextWrapDistanceVertical = vertical;
         if (overlayText.HasValue) {
             OverlayText = overlayText.Value;
         }

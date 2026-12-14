@@ -15,8 +15,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 }
                 long remaining = worksheetPart.Length - worksheetPart.Position;
                 if (remaining < 0 || remaining > limits.MaxPartBytes || remaining > int.MaxValue) {
-                    throw new InvalidDataException(
-                        $"The XLSB worksheet part contains {remaining} bytes, exceeding the configured limit of {limits.MaxPartBytes} bytes.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPartBytes", limits.MaxPartBytes,
+                        message: $"The XLSB worksheet part contains {remaining} bytes, exceeding the configured limit of {limits.MaxPartBytes} bytes.");
                 }
                 int length = checked((int)remaining);
                 byte[] buffer = ExcelArrayPool.RentBytes(Math.Max(1, length));

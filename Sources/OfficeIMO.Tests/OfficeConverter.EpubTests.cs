@@ -33,10 +33,10 @@ public sealed class OfficeConverterEpubTests {
 
         Assert.Contains(report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.PdfOutputCompressed);
         byte[] encrypted = output.ToArray();
-        Assert.Throws<PdfPasswordRequiredException>(() => {
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => {
             using var locked = PdfDocument.Load(encrypted);
             locked.ExtractText();
-        });
+        }).Reason);
         string password = profile == OfficeConversionProfile.TextOnly ? readerPassword : htmlPassword;
         using var pdf = PdfDocument.Load(encrypted, new PdfLoadOptions { Password = password });
         Assert.Contains("Protected EPUB content", pdf.ExtractText(), StringComparison.Ordinal);

@@ -232,7 +232,7 @@ internal sealed class SevenZipFolder {
         try {
             DecodeContents(packed, budget, sink, token);
         } catch (Exception failure) when (IsEncrypted && !sink.DestinationFailed &&
-            failure is InvalidDataException or ArchiveCorruptionException or BZip2RandomizedBlockException) {
+            failure is InvalidDataException or OfficeInvalidFileException or BZip2RandomizedBlockException) {
             throw SevenZipAes.Unverified(subject);
         }
     }
@@ -285,8 +285,8 @@ internal sealed class SevenZipFolder {
             int read;
             try {
                 read = inflater.Read(buffer, 0, buffer.Length);
-            } catch (Exception failure) when (failure is InvalidDataException or ArchiveCorruptionException) {
-                throw new ArchiveCorruptionException(extended ? "7z Deflate64" : "7z Deflate", Offset,
+            } catch (Exception failure) when (failure is InvalidDataException or OfficeInvalidFileException) {
+                throw ArchiveCorruption.Create(extended ? "7z Deflate64" : "7z Deflate", Offset,
                     "one raw stream with exact packed and decoded lengths", failure);
             }
             if (read == 0) break;
@@ -299,8 +299,8 @@ internal sealed class SevenZipFolder {
             long length = BZip2Decoder.Decode(packed, emit, Size, DeclaredFolderLength, budget, token,
                 allowConcatenated: false, chargeExpansion: false);
             if (length != Size) throw SevenZipInput.Invalid("The 7z BZip2 output is shorter than its declared folder size.");
-        } catch (OfficeInspectionResourceLimitException failure) when (failure.LimitName == DeclaredFolderLength) {
-            throw new ArchiveCorruptionException("The 7z BZip2 output exceeds its declared folder size.", failure);
+        } catch (OfficeLimitExceededException failure) when (failure.LimitName == DeclaredFolderLength) {
+            throw ArchiveCorruption.Create("The 7z BZip2 output exceeds its declared folder size.", failure);
         }
     }
 

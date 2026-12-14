@@ -6,49 +6,49 @@ namespace OfficeIMO.OneNote;
 [PowerForge.Fluent.Fluent]
 public sealed class OneNoteLoadOptions {
     /// <summary>Default maximum input size: 512 MiB.</summary>
-    public const long DefaultMaxInputBytes = 512L * 1024L * 1024L;
+    public static long DefaultMaxInputBytes => 512L * 1024L * 1024L;
 
     /// <summary>Maximum number of file-node-list fragments followed from one file.</summary>
-    public const int DefaultMaxFileNodeListFragments = 100_000;
+    public static int DefaultMaxFileNodeListFragments => 100_000;
 
     /// <summary>Maximum number of file nodes retained from one revision store.</summary>
-    public const int DefaultMaxFileNodes = 2_000_000;
+    public static int DefaultMaxFileNodes => 2_000_000;
 
     /// <summary>Maximum number of transaction-log fragments followed from one revision store.</summary>
-    public const int DefaultMaxTransactionLogFragments = 100_000;
+    public static int DefaultMaxTransactionLogFragments => 100_000;
 
     /// <summary>Maximum number of transaction entries inspected from one revision store.</summary>
-    public const int DefaultMaxTransactionEntries = 4_000_000;
+    public static int DefaultMaxTransactionEntries => 4_000_000;
 
     /// <summary>Maximum number of object declarations retained from one file.</summary>
-    public const int DefaultMaxObjects = 1_000_000;
+    public static int DefaultMaxObjects => 1_000_000;
 
     /// <summary>Maximum number of properties retained for one object.</summary>
-    public const int DefaultMaxPropertiesPerObject = 65_536;
+    public static int DefaultMaxPropertiesPerObject => 65_536;
 
     /// <summary>Maximum nesting depth for child property sets.</summary>
-    public const int DefaultMaxPropertySetDepth = 128;
+    public static int DefaultMaxPropertySetDepth => 128;
 
     /// <summary>Maximum number of distinct page object-space references traversed from one section.</summary>
-    public const int DefaultMaxPageGraphNodes = 100_000;
+    public static int DefaultMaxPageGraphNodes => 100_000;
 
     /// <summary>Maximum nesting depth across conflict and version-history page relationships.</summary>
-    public const int DefaultMaxPageRelationshipDepth = 128;
+    public static int DefaultMaxPageRelationshipDepth => 128;
 
     /// <summary>Maximum decoded coordinate and pressure values retained for one native ink path.</summary>
-    public const int DefaultMaxInkPathValues = 1_000_000;
+    public static int DefaultMaxInkPathValues => 1_000_000;
 
     /// <summary>Maximum bytes retained for one embedded asset.</summary>
-    public const long DefaultMaxAssetBytes = 64L * 1024L * 1024L;
+    public static long DefaultMaxAssetBytes => 64L * 1024L * 1024L;
 
     /// <summary>Maximum bytes retained across embedded assets.</summary>
-    public const long DefaultMaxTotalAssetBytes = 256L * 1024L * 1024L;
+    public static long DefaultMaxTotalAssetBytes => 256L * 1024L * 1024L;
 
     /// <summary>Maximum MS-FSSHTTPB stream objects decoded from one package.</summary>
-    public const int DefaultMaxStreamObjects = 2_000_000;
+    public static int DefaultMaxStreamObjects => 2_000_000;
 
     /// <summary>Maximum nesting depth of compound MS-FSSHTTPB stream objects.</summary>
-    public const int DefaultMaxStreamObjectDepth = 256;
+    public static int DefaultMaxStreamObjectDepth => 256;
 
     /// <summary>
     /// Maximum input size when the source length is available. Set to <see langword="null"/>

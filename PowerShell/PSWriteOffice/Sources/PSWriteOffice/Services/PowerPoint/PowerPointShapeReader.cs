@@ -1,3 +1,4 @@
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
 namespace PSWriteOffice.Services.PowerPoint;
@@ -50,17 +51,17 @@ public sealed class PowerPointShapeInfo
     /// <summary>Auto shape preset type when available.</summary>
     public string? AutoShapeType { get; set; }
 
-    /// <summary>Left position in points.</summary>
-    public double LeftPoints { get; set; }
+    /// <summary>Distance from the left edge of the slide.</summary>
+    public OfficeLength Left { get; set; }
 
-    /// <summary>Top position in points.</summary>
-    public double TopPoints { get; set; }
+    /// <summary>Distance from the top edge of the slide.</summary>
+    public OfficeLength Top { get; set; }
 
-    /// <summary>Width in points.</summary>
-    public double WidthPoints { get; set; }
+    /// <summary>Shape width.</summary>
+    public OfficeLength Width { get; set; }
 
-    /// <summary>Height in points.</summary>
-    public double HeightPoints { get; set; }
+    /// <summary>Shape height.</summary>
+    public OfficeLength Height { get; set; }
 }
 
 internal static class PowerPointShapeReader
@@ -79,10 +80,10 @@ internal static class PowerPointShapeReader
             ShapeIndex = shapeIndex + 1,
             Kind = GetKind(shape),
             Name = shape.Name,
-            LeftPoints = shape.Left.ToPoints(),
-            TopPoints = shape.Top.ToPoints(),
-            WidthPoints = shape.Width.ToPoints(),
-            HeightPoints = shape.Height.ToPoints()
+            Left = shape.Left,
+            Top = shape.Top,
+            Width = shape.Width,
+            Height = shape.Height
         };
 
         switch (shape)

@@ -41,9 +41,10 @@ double total = 0;
 for (int group = 0; group < columns.RowGroupCount; group++)
 {
     ParquetColumn<double> amounts = columns.ReadColumn<double>(group, "amount");
+    ReadOnlySpan<double> values = amounts.Values.Span;
     for (int row = 0; row < amounts.Count; row++)
     {
-        if (!amounts.IsNull(row)) total += amounts.Values[row];
+        if (!amounts.IsNull(row)) total += values[row];
     }
 }
 ```

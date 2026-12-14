@@ -216,7 +216,7 @@ public class PdfPageWorkflowCancellationTests {
                 using var input = new ControlledInput(source, 0, seekable);
                 using var output = new MemoryStream();
                 output.WriteByte(42);
-                Assert.Throws<PdfReadLimitException>(() => route(input, output, CancellationToken.None));
+                Assert.Throws<OfficeLimitExceededException>(() => route(input, output, CancellationToken.None));
                 Assert.Equal(new byte[] { 42 }, output.ToArray());
                 Assert.True(input.CanRead);
                 if (seekable) Assert.Equal(0, input.BytesConsumed);

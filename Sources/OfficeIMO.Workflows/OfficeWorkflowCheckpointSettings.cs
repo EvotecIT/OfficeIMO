@@ -22,7 +22,7 @@ internal static class OfficeWorkflowCheckpointSettings {
         using var hash = SHA256.Create();
         using (var stream = new CryptoStream(Stream.Null, hash, CryptoStreamMode.Write)) {
             JsonSerializer.Serialize(stream, new OfficeConversionRenderingConfiguration(routeId, settings.OutputProfile, options,
-                Environment.MachineName, routeId is "odg-pdf" or "visio-pdf" ? settings.MaximumXmlCharactersInPart : 0),
+                Environment.MachineName, routeId is "odg-pdf" or "visio-pdf" ? settings.MaxXmlCharactersInPart : 0),
                 ConfigurationContext.OfficeConversionRenderingConfiguration);
             stream.FlushFinalBlock();
         }

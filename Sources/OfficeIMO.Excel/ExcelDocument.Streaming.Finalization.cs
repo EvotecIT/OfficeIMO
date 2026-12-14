@@ -12,7 +12,7 @@ public partial class ExcelDocument {
         if (ChecksStreamingTemporaryBudget(save)) CheckStreamingTemporaryBudget(path, save);
         if (!savePass) return;
         if (save.MaxInMemoryPackageBytes is long memoryLimit && new FileInfo(path).Length > memoryLimit)
-            throw new InvalidOperationException(StreamingMemoryLimitMessage);
+            throw CreatePackageMaterializationLimitException(StreamingMemoryLimitMessage);
 
         // These explicitly requested policies use the existing save owner, including its validation,
         // formula, encryption and format rules. Default row ingestion never enters this DOM phase.
@@ -34,7 +34,7 @@ public partial class ExcelDocument {
         ExcelSaveOptions save = options.SaveOptions;
         CheckStreamingTemporaryBudget(plainPackage.Length, save);
         if (save.MaxInMemoryPackageBytes is long memoryLimit && plainPackage.Length > memoryLimit)
-            throw new InvalidOperationException(StreamingMemoryLimitMessage);
+            throw CreatePackageMaterializationLimitException(StreamingMemoryLimitMessage);
 
         using var encrypted = new MemoryStream();
         using (var document = Load(new MemoryStream(plainPackage.GetBuffer(), 0, checked((int)plainPackage.Length), writable: false))) {
@@ -56,7 +56,7 @@ public partial class ExcelDocument {
 
     private static void CheckStreamingTemporaryBudget(long length, ExcelSaveOptions? options) {
         if (options?.MaxTemporaryPackageBytes is long maximum && length > maximum)
-            throw new InvalidOperationException("The completed package exceeds MaxTemporaryPackageBytes.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(ExcelSaveOptions.MaxTemporaryPackageBytes), maximum, length, message: "The completed package exceeds MaxTemporaryPackageBytes.");
     }
 
 

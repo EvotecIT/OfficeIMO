@@ -11,7 +11,7 @@ Writes PowerShell objects to a YAML file; the file form of ConvertTo-OfficeYaml.
 ## SYNTAX
 ### InputObject (Default)
 ```powershell
-Export-OfficeYaml [-Path] <string> -InputObject <Object> [-Depth <int>] [-WriteOptions <YamlWriterOptions>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeYaml [-Path] <string> -InputObject <Object> [-Depth <int>] [-SaveOptions <YamlWriterOptions>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -115,7 +115,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -WriteOptions
+### -SaveOptions
 Indentation and line-break settings, as a YamlWriterOptions object or hashtable.
 
 ```yaml

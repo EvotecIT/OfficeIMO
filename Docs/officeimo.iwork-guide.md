@@ -10,20 +10,23 @@ Authored Pages, Numbers and Keynote models support `Create(path)`, associated-pa
 
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.IWork;
 
 var presentation = IWorkKeynoteDocument.Create(); // 960 × 540 points
 var slide = presentation.AddSlide("E6F2FF");
-slide.AddText("Zażółć gęślą jaźń\nA😀B — café", 60, 100, 840, 260,
-    fontName: "Arial", fontSizePoints: 40, color: "003366");
+slide.AddText("Zażółć gęślą jaźń\nA😀B — café", OfficeLength.Points(60), OfficeLength.Points(100),
+    OfficeLength.Points(840), OfficeLength.Points(260),
+    fontName: "Arial", fontSize: OfficeLength.Points(40), color: "003366");
 slide.AddRichText(new[] {
     new IWorkTextRunData("Bold ", bold: true),
     new IWorkTextRunData("then plain"),
     new IWorkTextRunData(" and underlined", underline: true)
-}, 60, 400, 840, 80);
+}, OfficeLength.Points(60), OfficeLength.Points(400), OfficeLength.Points(840), OfficeLength.Points(80));
 presentation.AddSlide(); // blank white slide
 var imageSlide = presentation.AddSlide();
-imageSlide.AddImage(File.ReadAllBytes("photo.png"), 60, 100, 480, 320,
+imageSlide.AddImage(File.ReadAllBytes("photo.png"), OfficeLength.Points(60), OfficeLength.Points(100),
+    OfficeLength.Points(480), OfficeLength.Points(320),
     accessibilityDescription: "A photograph of the finished project");
 presentation.Save("created.key"); // rejects an existing destination
 byte[] package = presentation.ToBytes();
@@ -39,7 +42,8 @@ The writer generates its own native object graph, protobuf archives, Snappy fram
 var values = IWorkTableData.Create(2, 3)
     .SetText(1, 1, "Product").SetText(1, 2, "Amount").SetText(1, 3, "Active")
     .SetText(2, 1, "Widget").SetNumber(2, 2, 1200.5).SetBoolean(2, 3, true);
-slide.AddTable(values, 60, 120, 840, 300, "Values", "Arial", 24, "003366");
+slide.AddTable(values, OfficeLength.Points(60), OfficeLength.Points(120),
+    OfficeLength.Points(840), OfficeLength.Points(300), "Values", "Arial", OfficeLength.Points(24), "003366");
 ```
 
 Each axis supports 1–256 cells. Tables use equal row heights and column widths, a uniform font/size/color, white cell fills, solid black one-point borders, four-point padding and top alignment. Text beginning with `=` remains literal text. Header/footer regions, merges, formulas, comments and per-cell fonts/fills/borders are not authored. Numeric display formats use the [shared format API](#format-numeric-cells-in-new-tables). `MaxTables` and `MaxTableCells` bound aggregate tables and grid positions, including unset cells; table names and set text cells count toward the text budget. The [table reference](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-created-tables-v15.4.json) records independent decoding, native style presets, all-slide open/export and text/numeric edits that survive native save/reopen. The reader and destination adapters retain the [qualified solid/invisible border profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.iwork-support-matrix.md#table-borders), including borders of unset cells.
@@ -56,22 +60,23 @@ using OfficeIMO.IWork;
 
 var document = IWorkPagesDocument.Create(); // US Letter, 72-point body margins
 // Pass width/height and four margins to Create for a different page layout.
-document.Header(new IWorkTextRunData("Project report", "Arial", 14, "003366", bold: true), distancePoints: 30);
-document.Footer("Internal copy", distancePoints: 36);
-document.AddParagraph("Project report", fontSizePoints: 24);
+document.Header(new IWorkTextRunData("Project report", "Arial", OfficeLength.Points(14), "003366", bold: true),
+    distance: OfficeLength.Points(30));
+document.Footer("Internal copy", distance: OfficeLength.Points(36));
+document.AddParagraph("Project report", fontSize: OfficeLength.Points(24));
 document.AddRichParagraph(new[] {
-    new IWorkTextRunData("Bold 😀", "Arial", 16, "003366", bold: true),
-    new IWorkTextRunData(" then plain", "Arial", 12)
+    new IWorkTextRunData("Bold 😀", "Arial", OfficeLength.Points(16), "003366", bold: true),
+    new IWorkTextRunData(" then plain", "Arial", OfficeLength.Points(12))
 });
-document.AddImage(System.IO.File.ReadAllBytes("logo.png"), 120, 80, "Company logo");
+document.AddImage(System.IO.File.ReadAllBytes("logo.png"), OfficeLength.Points(120), OfficeLength.Points(80), "Company logo");
 document.AddTable(IWorkTableData.Create(2, 2)
     .SetText(1, 1, "Item").SetText(1, 2, "Value")
     .SetText(2, 1, "Widget").SetNumber(2, 2, 1200.5),
-    "Values", columnWidthPoints: 150, rowHeightPoints: 28);
+    "Values", columnWidth: OfficeLength.Points(150), rowHeight: OfficeLength.Points(28));
 document.AddParagraph(""); // editable blank paragraph
-document.AddParagraph("Relative line spacing", new IWorkPagesParagraphLayout(1.5f, spaceAfterPoints: 6));
+document.AddParagraph("Relative line spacing", new IWorkPagesParagraphLayout(1.5f, spaceAfter: OfficeLength.Points(6)));
 document.AddParagraph("Total\t123.45", new IWorkPagesParagraphLayout(tabStops: new[] {
-    IWorkTabStop.Create(180, IWorkTabAlignment.Decimal)
+    IWorkTabStop.Create(OfficeLength.Points(180), IWorkTabAlignment.Decimal)
 }));
 var steps = document.CreateNumberedList(); // Arial, 12 points
 steps.AddItem("Prepare", restartAt: 7);
@@ -80,8 +85,8 @@ steps.AddItem("Record reference details", level: 2);
 document.AddParagraph("An ordinary paragraph preserves the counters.");
 steps.AddItem("Review"); // parent 8; the next child starts at 1
 steps.AddRichItem(new[] {
-    new IWorkTextRunData("Important", "Arial", 12, "003366", bold: true),
-    new IWorkTextRunData(" check", "Arial", 12)
+    new IWorkTextRunData("Important", "Arial", OfficeLength.Points(12), "003366", bold: true),
+    new IWorkTextRunData(" check", "Arial", OfficeLength.Points(12))
 }, level: 1);
 document.Save("report.pages");
 ```
@@ -94,19 +99,19 @@ Rich paragraphs snapshot immutable `IWorkTextRunData` runs. Plain runs explicitl
 
 `AddTable` snapshots a scalar `IWorkTableData` grid with 1–256 rows and columns. Tables follow paragraphs and other tables in `BodyBlocks` order; each occupies its own body paragraph. Equal positive row and column dimensions must fit the page body. Cells share the requested font/size/color, white fill, black one-point grid, wrapping, top alignment and four-point padding. Formula-looking text remains literal. Names are distinct without regard to case; formulas, merges and per-cell styles are not authored. Numeric display formats use the [shared format API](#format-numeric-cells-in-new-tables).
 
-`AddImage` snapshots a validated PNG or JPEG into its own body paragraph. Finite positive width/height values use points and must fit the page body. The complete image fills that frame, including intentional stretching and PNG transparency. Optional accessibility descriptions retain at most 4096 normalized UTF-16 units. Crops, masks, rotation, floating placement, image links and effects are not authored. Images, paragraphs and tables share `BodyBlocks` insertion order.
+`AddImage` snapshots a validated PNG or JPEG into its own body paragraph. Finite positive widths and heights must fit the page body. The complete image fills that frame, including intentional stretching and PNG transparency. Optional accessibility descriptions retain at most 4096 normalized UTF-16 units. Crops, masks, rotation, floating placement, image links and effects are not authored. Images, paragraphs and tables share `BodyBlocks` insertion order.
 
-`CreateNumberedList` returns a document-bound decimal list with period markers by default. Pass `IWorkDecimalListMarkerStyle.Parentheses` or `IWorkDecimalListMarkerStyle.ClosingParenthesis` to select `(1)` or `1)` for the whole list; `MarkerStyle` exposes that choice. `AddItem` and `AddRichItem` append one immutable body paragraph at any native level from 0 through 8, with an optional positive `restartAt` and paragraph layout. Rich items snapshot `IWorkTextRunData` runs whose font families, opaque colors, bold, italic, underline and strikethrough may vary. Retained runs may use different sizes in half-point increments. The marker takes the first retained run's size and remains plain black in `FontName`, which also supplies the plain-item font. `FontSizePoints` supplies the default body size and the paragraph-relative indentation. Sizes finer than half a point, bullets and tiered numbering are unsupported. The [half-point reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-halfpoint-lists-v15.4.json) records Pages 15.4 open/save/reopen acceptance and matching native/receiving-DOCX exports for one 19-item cohort; loaded rich-run editing and composed PDF rendering remain separate qualifications. Nested items require an earlier parent at the preceding level; advancing or restarting an ancestor resets all its descendant counters. Plain paragraphs, tables and images preserve counters. Returning to an earlier group restores its authored counters with explicit native starts; later edits before another group do not propagate through those restored starts. Unused groups do not affect saved bytes. `NumberedLists`, `Items`, `ListLevel`, `ListNumber` and `ListRestartNumber` expose the authored structure. The [rich-list reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-rich-numbering-v15.4.json) records independent decoding, Pages open/edit/save/reopen and native/composed PDF checks, with font and export limits.
+`CreateNumberedList` returns a document-bound decimal list with period markers by default. Pass `IWorkDecimalListMarkerStyle.Parentheses` or `IWorkDecimalListMarkerStyle.ClosingParenthesis` to select `(1)` or `1)` for the whole list; `MarkerStyle` exposes that choice. `AddItem` and `AddRichItem` append one immutable body paragraph at any native level from 0 through 8, with an optional positive `restartAt` and paragraph layout. Rich items snapshot `IWorkTextRunData` runs whose font families, opaque colors, bold, italic, underline and strikethrough may vary. Retained runs may use different sizes in half-point increments. The marker takes the first retained run's size and remains plain black in `FontName`, which also supplies the plain-item font. `FontSize` supplies the default body size and the paragraph-relative indentation. Sizes finer than half a point, bullets and tiered numbering are unsupported. The [half-point reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-halfpoint-lists-v15.4.json) records Pages 15.4 open/save/reopen acceptance and matching native/receiving-DOCX exports for one 19-item cohort; loaded rich-run editing and composed PDF rendering remain separate qualifications. Nested items require an earlier parent at the preceding level; advancing or restarting an ancestor resets all its descendant counters. Plain paragraphs, tables and images preserve counters. Returning to an earlier group restores its authored counters with explicit native starts; later edits before another group do not propagate through those restored starts. Unused groups do not affect saved bytes. `NumberedLists`, `Items`, `ListLevel`, `ListNumber` and `ListRestartNumber` expose the authored structure. The [rich-list reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-rich-numbering-v15.4.json) records independent decoding, Pages open/edit/save/reopen and native/composed PDF checks, with font and export limits.
 
 Mix whole-point sizes and font families within one item:
 
 ```csharp
 var pages = IWorkPagesDocument.Create();
-var numbered = pages.CreateNumberedList("Arial", 12);
+var numbered = pages.CreateNumberedList("Arial", OfficeLength.Points(12));
 numbered.AddRichItem(new[] {
-    new IWorkTextRunData("Serif emphasis", "Times New Roman", 18, bold: true),
-    new IWorkTextRunData(" monospace", "Courier New", 8, italic: true),
-    new IWorkTextRunData(" plain", "Arial", 14)
+    new IWorkTextRunData("Serif emphasis", "Times New Roman", OfficeLength.Points(18), bold: true),
+    new IWorkTextRunData(" monospace", "Courier New", OfficeLength.Points(8), italic: true),
+    new IWorkTextRunData(" plain", "Arial", OfficeLength.Points(14))
 });
 pages.Save("mixed-size-list.pages");
 ```
@@ -148,8 +153,8 @@ var sheet = spreadsheet.AddSheet("Budget");
 var values = IWorkTableData.Create(2, 3)
     .SetText(1, 1, "Product").SetText(1, 2, "Amount").SetText(1, 3, "Active")
     .SetText(2, 1, "Widget").SetNumber(2, 2, 1200.5).SetBoolean(2, 3, true);
-sheet.AddTable(values, "Sales", leftPoints: 40, topPoints: 80,
-    columnWidthPoints: 130, rowHeightPoints: 36, fontSizePoints: 14);
+sheet.AddTable(values, "Sales", left: OfficeLength.Points(40), top: OfficeLength.Points(80),
+    columnWidth: OfficeLength.Points(130), rowHeight: OfficeLength.Points(36), fontSize: OfficeLength.Points(14));
 spreadsheet.Save("budget.numbers");
 ```
 
@@ -205,8 +210,8 @@ Keynote image mutations move and resize direct, unlocked, unrotated and unmasked
 var keynote = IWorkSourceDocument.Load("deck.key");
 var image = keynote.ReadKeynote().Slides[0].Images[0];
 var edit = keynote.BeginEdit();
-edit.MoveKeynoteImage(image.SourceIdentity!, leftPoints: 100, topPoints: 130);
-edit.ResizeKeynoteImage(image.SourceIdentity!, widthPoints: 420, heightPoints: 168);
+edit.MoveKeynoteImage(image.SourceIdentity!, left: OfficeLength.Points(100), top: OfficeLength.Points(130));
+edit.ResizeKeynoteImage(image.SourceIdentity!, width: OfficeLength.Points(420), height: OfficeLength.Points(168));
 var report = edit.Save("edited.key", options: new IWorkNativeSaveOptions {
     LossPolicy = OfficeLossPolicy.Report
 });
@@ -276,7 +281,7 @@ Edited saves require `LossPolicy = OfficeLossPolicy.Report` (the default `Fail` 
 
 The [image resizing reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-preserved-resized-v15.4.json) qualifies composed moves and resizes of opaque PNG, alpha PNG and JPEG images, including a subsequent native width edit and save/close/reopen in Keynote 15.4. Independent IWA, PPTX and PDF checks retain exact image resources and final frames; native and composed PDF inspection confirms transparency and stacking. Font metrics differ, and wider image states and native cache regeneration remain outside this profile.
 
-`IWorkNativeSaveOptions` independently bounds the sum of input file-entry bytes and encoded ZIP length (both through `MaxOutputBytes`), combined decompressed bytes of changed archives, and distinct edited records. `ToBytes(out IWorkNativeSaveReport report, options)` returns caller-owned package bytes and an operation-level report with normalized content hashes, physical entry/record counts and updated identities/entry paths. Counts do not establish semantic fidelity of opaque content. Encoding completes before writing. Stream saves leave the stream open: a seekable stream has its whole contents replaced and is rewound, while a forward-only stream receives the package where it stands. Either can hold partial bytes after a copying failure or cancellation. Path saves are atomic and replace an existing file by default; set `FileConflict = OfficeFileConflictPolicy.Fail` to refuse one. They reject output inside a captured directory source, including directory aliases. Sessions are not thread safe.
+`IWorkNativeSaveOptions` independently bounds the sum of input file-entry bytes and encoded ZIP length (both through `MaxOutputBytes`), combined decompressed bytes of changed archives, and distinct edited records. `ToBytes(options)` returns caller-owned package bytes, and `IWorkNativeSaveOptions.OnReport` receives an `IWorkNativeSaveReport` with normalized content hashes, physical entry/record counts and updated identities/entry paths. Counts do not establish semantic fidelity of opaque content. Encoding completes before writing. Stream saves leave the stream open: a seekable stream has its whole contents replaced and is rewound, while a forward-only stream receives the package where it stands. Either can hold partial bytes after a copying failure or cancellation. Path saves are atomic and replace an existing file by default; set `FileConflict = OfficeFileConflictPolicy.Fail` to refuse one. They reject output inside a captured directory source, including directory aliases. Sessions are not thread safe.
 
 ## Read and inspect a source
 
@@ -318,7 +323,7 @@ foreach (IWorkSourceDeclarationIssue issue in report.SourceDeclarationIssues) {
 
 Pages body runs expose qualified drawable attachments through `IWorkTextRun.InlineObject`. The attachment keeps its original zero-based UTF-16 `CharacterOffset`, native attachment identity, and referenced drawable identity. Marker-only runs have empty `Text`; use `InlineObject` to distinguish them from ordinary text. Supported zero-offset image and standalone-table placement is described in the [support matrix](../Docs/officeimo.iwork-support-matrix.md#pages-inline-attachments).
 
-Selected character styles expose font-relative `IWorkTextStyle.CharacterTrackingEm` and computed `CharacterSpacingPoints`. The spacing uses the effective inherited font size; an explicit zero clears inherited tracking. Word and PowerPoint map known spacing to their native run properties and report quantization. XLSX has no equivalent tracking property and requires partial acceptance for nonzero tracking. Missing effective font size or destination range violations remain unsupported. The [Keynote tracking reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-image-tracking-v15.4.json) qualifies a 116-point title with -0.02-em tracking, or -2.32 points, against Apple PPTX properties and a bounded native rendering comparison.
+Selected character styles expose font-relative `IWorkTextStyle.CharacterTrackingEm` and computed `CharacterSpacing`. The spacing uses the effective inherited font size; an explicit zero clears inherited tracking. Word and PowerPoint map known spacing to their native run properties and report quantization. XLSX has no equivalent tracking property and requires partial acceptance for nonzero tracking. Missing effective font size or destination range violations remain unsupported. The [Keynote tracking reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-image-tracking-v15.4.json) qualifies a 116-point title with -0.02-em tracking, or -2.32 points, against Apple PPTX properties and a bounded native rendering comparison.
 
 Selected modern cell styles expose `IWorkTableCell.Fill`, including supported solid colors and explicit no-fill overrides. Selected styles also expose `Padding` in points, `VerticalAlignment` and `Borders`. A declared empty padding message resets all four sides to zero. Empty cells carrying supported formatting remain in `Cells` with `Kind == Empty` and count toward the materialized-cell budget. Filter by `Kind` when counting value cells. Missing or unsupported selections retain source diagnostics; conditional fills and complete cell styling remain outside this qualified subset.
 
@@ -350,7 +355,7 @@ IWorkSourceDocument source = IWorkSourceDocument.Load(
 IWorkNumbersProjection workbook = source.ReadNumbers();
 ```
 
-The verifying form is `IWorkSourceDocument.Load(stream, IWorkDocumentKind.Numbers, options)`.
+The verifying form is `IWorkSourceDocument.Load(stream, new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers })`.
 
 `IWorkTable.FillStyles` exposes supported body, header-row, header-column and footer-row fills, plus `BandedBody` for every second body row after the headers. `table.GetFill(row, column)` resolves a one-based position without materializing unstored cells. Selected fills override region defaults, including explicit no-fill; unresolved selected fills stay null. Header and footer rows take precedence over header columns. Banding applies only to body cells. Unsupported or unresolved banding suppresses fill defaults and produces `IWORK_TABLE_FILL_DEFAULTS_UNSUPPORTED`; selected cell fills remain available. The [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.iwork-support-matrix.md#table-fill-defaults-and-banding) defines the native Numbers export evidence and remaining appearance limits.
 

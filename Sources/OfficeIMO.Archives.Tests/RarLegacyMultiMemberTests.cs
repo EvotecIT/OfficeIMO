@@ -81,7 +81,7 @@ public sealed class RarLegacyMultiMemberTests {
     [InlineData("control-neighbor-packed-extent", "packed member extends")]
     [InlineData("control-neighbor-split-flag", "outside a volume set")]
     public void RefusesToGuessAnotherHeaderAfterOuterDamage(string fixture, string message) {
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(Fixture(fixture)));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(Fixture(fixture)));
         Assert.Contains(message, error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -99,7 +99,7 @@ public sealed class RarLegacyMultiMemberTests {
         using var single = ArchiveReader.Open(standalone, options);
         Assert.True(Assert.Single(single.Entries).CanRead);
 
-        var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(Fixture("native-mixed"), options));
+        var limit = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(Fixture("native-mixed"), options));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxMetadataBytes), limit.LimitName);
     }
 
@@ -131,10 +131,10 @@ public sealed class RarLegacyMultiMemberTests {
     public void DiscoveryPropagatesCorruptionAndExtractionRemainsAtomic() {
         string path = Fixture("control-supported-neighbor-data-crc");
         using var inspection = ArchiveReader.Open(path);
-        Assert.Throws<ArchiveCorruptionException>(() => inspection.ReadDiscoveredLegacyRarMembersToTemporaryStorage(new[] { 0, 1, 2 }, long.MaxValue, default));
+        Assert.Throws<OfficeInvalidFileException>(() => inspection.ReadDiscoveredLegacyRarMembersToTemporaryStorage(new[] { 0, 1, 2 }, long.MaxValue, default));
 
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(path, output.Destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(path, output.Destination));
         Assert.False(Directory.Exists(output.Destination));
     }
 

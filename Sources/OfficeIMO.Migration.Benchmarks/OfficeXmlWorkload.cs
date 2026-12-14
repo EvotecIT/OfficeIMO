@@ -18,7 +18,8 @@ internal sealed class OfficeXmlWorkload : MigrationWorkload {
 
     public override void Execute(string operation) {
         using var source = new MemoryStream(Input, writable: false);
-        _document = WordDocument.Load(source, new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        _document = WordDocument.Load(source, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail, OnReport = r => report = r });
         _report = report;
         if (operation == "ConvertSave") Output = _document.ToBytes();
         else if (operation == "LoadInspect") _inspection = _document.Inspect(includeImageBytes: false);
@@ -41,7 +42,8 @@ internal sealed class OfficeXmlWorkload : MigrationWorkload {
             Inspect(projected);
         if (Output != null) {
             using var bytes = new MemoryStream(Output, writable: false);
-            using WordDocument reopened = WordDocument.Load(bytes, new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport reopenedReport);
+            OfficeConversionReport reopenedReport = null!;
+            using WordDocument reopened = WordDocument.Load(bytes, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail, OnReport = r => reopenedReport = r });
             if (reopenedReport.Diagnostics.Count != 0) throw new InvalidDataException("Saved formatting workload reported an unexpected diagnostic.");
             using var package = WordprocessingDocument.Open(new MemoryStream(Output, writable: false), false);
             Inspect(package);

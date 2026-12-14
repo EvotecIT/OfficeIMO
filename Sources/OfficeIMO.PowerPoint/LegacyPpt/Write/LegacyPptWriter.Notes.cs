@@ -1,4 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
@@ -55,8 +56,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (!sourcePart.IsNone
                 && !TryReadBackground(presentation, sourcePart, out background,
                     out string? backgroundReason)) {
-                throw new NotSupportedException(backgroundReason);
+                OmitOrRefuse(PptFeature.Backgrounds, "ppt-write-background", backgroundReason);
+                background = null;
             }
+            // A background picture the catalog left out was reported there.
+            if (background?.RequiresPictureCatalog == true && !pictureCatalog.Contains(background)) background = null;
             bool replacedNotesBody = false;
             bool wroteClassicOverride = false;
             foreach (LegacyPptRecord child in prototype.Children) {

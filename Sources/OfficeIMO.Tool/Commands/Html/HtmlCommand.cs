@@ -77,7 +77,13 @@ claim conformance without passing external validator evidence.
         } catch (FileNotFoundException exception) {
             await standardError.WriteLineAsync(exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.InputNotFound;
-        } catch (IOException exception) {
+        } catch (Exception exception) when (OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
+            await standardError.WriteLineAsync(exception.Message).ConfigureAwait(false);
+            return (int)OfficeImoToolExitCode.OutputFailed;
+        } catch (Exception exception) when (OfficeIMO.Core.Internal.OfficeInputFailure.Is(exception)) {
+            await standardError.WriteLineAsync(exception.Message).ConfigureAwait(false);
+            return (int)OfficeImoToolExitCode.UnsupportedInput;
+        } catch (IOException exception) when (!OfficeIMO.Core.Internal.OfficeContentLimit.Is(exception)) {
             await standardError.WriteLineAsync("I/O failed: " + exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.UnsupportedInput;
         } catch (Exception exception) {
@@ -124,7 +130,7 @@ claim conformance without passing external validator evidence.
             options.PdfOptions.PdfUa(PdfComplianceProfile.PdfUa1, arguments.PdfUaLanguage);
         }
 
-        PdfDocumentConversionResult conversion;
+        HtmlPdfRenderRequestResult conversion;
         HtmlRenderRequest request = HtmlRenderRequest.Create(arguments.RenderProfile, HtmlRenderEncoder.Pdf, options)
             .WithPageSet(arguments.RenderPageSet);
         using var inputStream = new MemoryStream(input, writable: false);
@@ -132,11 +138,10 @@ claim conformance without passing external validator evidence.
             HtmlSiteBundle bundle = await LoadBundleInputAsync(inputStream, arguments, cancellationToken).ConfigureAwait(false);
             options.BaseUri = bundle.BaseUri;
             request = request.WithOptions(options);
-            conversion = (await bundle.ToPdfAsync(request, cancellationToken)
-                .ConfigureAwait(false)).Output;
+            conversion = await bundle.RenderPdfAsync(request, cancellationToken).ConfigureAwait(false);
         } else if (arguments.ResolveInputFormat() == HtmlInputFormat.Mhtml) {
             MhtmlDocument document = await MhtmlDocument.LoadAsync(inputStream, cancellationToken: cancellationToken).ConfigureAwait(false);
-            conversion = (await document.ToPdfAsync(request, cancellationToken).ConfigureAwait(false)).Output;
+            conversion = await document.RenderPdfAsync(request, cancellationToken).ConfigureAwait(false);
         } else {
             var documentOptions = new HtmlConversionDocumentOptions {
                 BaseUri = options.BaseUri
@@ -146,7 +151,7 @@ claim conformance without passing external validator evidence.
                 inputStream,
                 documentOptions,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
-            conversion = (await document.ToPdfAsync(request, cancellationToken).ConfigureAwait(false)).Output;
+            conversion = await document.RenderPdfAsync(request, cancellationToken).ConfigureAwait(false);
         }
 
         PdfComplianceArtifact? complianceArtifact = complianceProfile.HasValue
@@ -164,9 +169,9 @@ claim conformance without passing external validator evidence.
             await standardError.WriteLineAsync("Output failed: " + exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OutputFailed;
         }
-        foreach (PdfConversionWarning warning in conversion.Report.Warnings) {
+        foreach (OfficeDiagnostic warning in conversion.Report.Diagnostics) {
             await standardError.WriteLineAsync(
-                warning.Severity + " " + warning.Code + " [" + warning.Source + "]: " + warning.Message).ConfigureAwait(false);
+                warning.Severity + " " + warning.Code + " [" + warning.Location + "]: " + warning.Message).ConfigureAwait(false);
         }
         if (complianceProfile.HasValue) {
             PdfComplianceProofReport proof = complianceArtifact!.AssessProof();
@@ -178,7 +183,7 @@ claim conformance without passing external validator evidence.
                     "PDF/UA blocker " + requirement.Id + ": " + requirement.Diagnostic).ConfigureAwait(false);
             }
         }
-        return conversion.Report.Warnings.Any(warning => warning.Severity == PdfConversionWarningSeverity.Error)
+        return conversion.Report.Diagnostics.Any(warning => warning.Severity == OfficeDiagnosticSeverity.Error)
             ? (int)OfficeImoToolExitCode.OutputFailed
             : (int)OfficeImoToolExitCode.Success;
     }
@@ -346,7 +351,7 @@ claim conformance without passing external validator evidence.
     }
 
     private static async Task SaveAsync(
-        PdfDocumentConversionResult conversion,
+        HtmlPdfRenderRequestResult conversion,
         byte[]? exactArtifact,
         string outputPath,
         Stream standardOutput,
@@ -356,7 +361,7 @@ claim conformance without passing external validator evidence.
             if (exactArtifact != null) {
                 await standardOutput.WriteAsync(exactArtifact.AsMemory(), cancellationToken).ConfigureAwait(false);
             } else {
-                await conversion.SaveAsync(standardOutput, cancellationToken).ConfigureAwait(false);
+                await standardOutput.WriteAsync(conversion.ToBytes(cancellationToken), cancellationToken).ConfigureAwait(false);
             }
             return;
         }
@@ -372,7 +377,7 @@ claim conformance without passing external validator evidence.
             if (exactArtifact != null) {
                 await File.WriteAllBytesAsync(temporaryPath, exactArtifact, cancellationToken).ConfigureAwait(false);
             } else {
-                await conversion.SaveAsync(temporaryPath, cancellationToken).ConfigureAwait(false);
+                await File.WriteAllBytesAsync(temporaryPath, conversion.ToBytes(cancellationToken), cancellationToken).ConfigureAwait(false);
             }
             File.Move(temporaryPath, fullPath, force);
         } finally {

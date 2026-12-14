@@ -84,25 +84,18 @@ public partial class PdfReadStreamTests {
     }
 
     [Fact]
-    public void ReadApis_RejectEncryptedPdfsWithClearUnsupportedDiagnostic() {
+    public void ReadApis_AskForThePasswordOfAnEncryptedPdf() {
         byte[] encrypted = BuildEncryptedPdfMarker();
 
         AssertPreciseEncryptedReadFailure(() => PdfReadDocument.Open(encrypted));
         AssertPreciseEncryptedReadFailure(() => PdfTextExtractor.ExtractAllText(encrypted));
-        AssertEncrypted(() => PdfTextExtractor.GetMetadata(encrypted));
+        AssertPreciseEncryptedReadFailure(() => PdfTextExtractor.GetMetadata(encrypted));
         AssertPreciseEncryptedReadFailure(() => PdfImageExtractor.ExtractImages(encrypted));
-        AssertEncrypted(() => PdfPageExtractor.ExtractPages(encrypted, 1));
+        AssertPreciseEncryptedReadFailure(() => PdfPageExtractor.ExtractPages(encrypted, 1));
 
         static void AssertPreciseEncryptedReadFailure(Action action) {
-            var exception = Assert.Throws<PdfPasswordRequiredException>(action);
+            var exception = Assert.Throws<OfficePasswordException>(action);
             Assert.Contains("Encrypted PDF requires a password.", exception.Message, StringComparison.Ordinal);
-        }
-
-        static void AssertEncrypted(Action action) {
-            var exception = Assert.ThrowsAny<NotSupportedException>(action);
-            Assert.True(
-                exception is PdfEncryptionException ||
-                exception.Message.Contains("Encrypted PDF", StringComparison.OrdinalIgnoreCase));
         }
     }
 

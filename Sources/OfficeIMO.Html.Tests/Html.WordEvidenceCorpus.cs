@@ -31,7 +31,7 @@ public partial class Html {
             error.Description + " Path=" + error.Path?.XPath + " Node=" + error.Node?.OuterXml)));
 
         string roundTrip = document.ToHtml(new WordHtmlExportOptions {
-            ExportHeadersAndFooters = true,
+            IncludeHeadersAndFooters = true,
             IncludeSectionMetadata = true
         });
         int rubyEast = roundTrip.IndexOf("東", StringComparison.Ordinal);

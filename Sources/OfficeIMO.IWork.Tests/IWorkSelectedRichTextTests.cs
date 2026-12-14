@@ -83,7 +83,8 @@ public sealed partial class IWorkBoundaryTests {
                 AttributeTable(11, AttributeEntry(0, ReferenceField(2, 998)))));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind,
             new IWorkLoadOptions { MaxSourceReferenceIssues = 1 });
-        Assert.Throws<InvalidDataException>(() => ReadSelectedRichTable(source, kind));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => ReadSelectedRichTable(source, kind));
+        Assert.Equal("MaxSourceReferenceIssues", error.LimitName);
     }
 
     [Theory]

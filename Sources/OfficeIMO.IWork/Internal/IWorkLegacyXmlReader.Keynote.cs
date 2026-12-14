@@ -18,7 +18,8 @@ internal static partial class IWorkLegacyXmlReader {
             foreach (XElement slide in slideList.Elements(Key + "slide")) {
                 source.CancellationToken.ThrowIfCancellationRequested();
                 if (slides.Count >= source.Options.MaxProjectedSlides)
-                    throw new InvalidDataException("The Keynote '09 presentation exceeds the configured slide limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, nameof(IWorkLoadOptions.MaxProjectedSlides), source.Options.MaxProjectedSlides,
+                        message: "The Keynote '09 presentation exceeds the configured slide limit.");
                 slides.Add(ReadKeynoteSlide(source, slide, slides.Count + 1, budget, catalog, ref materializedCells));
             }
         }

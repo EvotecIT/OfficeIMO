@@ -129,7 +129,7 @@ public sealed class ProjectionBoundaryTests {
     public void AggregateNodeBudgetIncludesEverySelectedTopic(string route) {
         byte[] archive = TwoTopics();
         var options = new ChmConversionOptions { MaxHtmlNodes = 9 };
-        Assert.Throws<HtmlDomLimitException>(() => Convert(archive, route, options));
+        Assert.Throws<OfficeLimitExceededException>(() => Convert(archive, route, options));
         options.TopicPaths = new[] { "/first.html" };
         Convert(archive, route, options);
         options.TopicPaths = null;
@@ -144,7 +144,7 @@ public sealed class ProjectionBoundaryTests {
         byte[] archive = ChmFixture.Archive(new Dictionary<string, byte[]> {
             ["/first.html"] = ChmFixture.Html("<p>Text<!-- inert comment --></p>")
         });
-        Assert.Throws<HtmlDomLimitException>(() => Convert(archive, route, new ChmConversionOptions { MaxHtmlNodes = 5 }));
+        Assert.Throws<OfficeLimitExceededException>(() => Convert(archive, route, new ChmConversionOptions { MaxHtmlNodes = 5 }));
         Convert(archive, route, new ChmConversionOptions { MaxHtmlNodes = 6 });
     }
 

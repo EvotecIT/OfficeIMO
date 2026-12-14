@@ -14,7 +14,7 @@ public sealed class PowerPointHtmlOutputOptionsTests {
         var options = new PowerPointHtmlExportOptions { ExportProfile = profile };
 
         string withHeading = presentation.ToHtml(options);
-        options.IncludeHeading = false;
+        options.Heading = OfficeHeadingMode.Omit;
         string withoutHeading = presentation.ToHtml(options);
 
         Assert.Contains("<h1>" + fallback + "</h1>", withHeading, StringComparison.Ordinal);
@@ -32,7 +32,7 @@ public sealed class PowerPointHtmlOutputOptionsTests {
         var options = new PowerPointHtmlExportOptions { ExportProfile = profile };
 
         string withHeadings = presentation.ToHtml(options);
-        options.IncludeSlideHeadings = false;
+        options.SlideHeadings = OfficeHeadingMode.Omit;
         string withoutHeadings = presentation.ToHtml(options);
 
         Assert.Contains("<h2>Slide 1</h2>", withHeadings, StringComparison.Ordinal);
@@ -42,7 +42,7 @@ public sealed class PowerPointHtmlOutputOptionsTests {
     [Fact]
     public void OmittedHeadingIgnoresTitle() {
         using var presentation = CreateWithOffSlideShape();
-        var options = new PowerPointHtmlExportOptions { Title = "Quarterly review", IncludeHeading = false };
+        var options = new PowerPointHtmlExportOptions { DocumentOutput = { Title = "Quarterly review" }, Heading = OfficeHeadingMode.Omit };
 
         string html = presentation.ToHtml(options);
 
@@ -53,7 +53,7 @@ public sealed class PowerPointHtmlOutputOptionsTests {
     [Fact]
     public void RenderDiagnosticsAreVisibleByDefaultAndCanBeLeftOutWhileStillReported() {
         using var presentation = CreateWithOffSlideShape();
-        PowerPointHtmlExportOptions options = PowerPointHtmlExportOptions.CreateVisualReviewProfile();
+        PowerPointHtmlExportOptions options = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
 
         string visible = presentation.ToHtml(options, out OfficeConversionReport visibleReport);
         options.IncludeRenderDiagnostics = false;
@@ -69,19 +69,19 @@ public sealed class PowerPointHtmlOutputOptionsTests {
 
     [Fact]
     public void CloneCopiesHeadingAndRenderDiagnosticChoices() {
-        var options = new PowerPointHtmlExportOptions { IncludeHeading = false, IncludeSlideHeadings = false, IncludeRenderDiagnostics = false };
+        var options = new PowerPointHtmlExportOptions { Heading = OfficeHeadingMode.Omit, SlideHeadings = OfficeHeadingMode.Omit, IncludeRenderDiagnostics = false };
 
         PowerPointHtmlExportOptions clone = options.Clone();
 
-        Assert.False(clone.IncludeHeading);
-        Assert.False(clone.IncludeSlideHeadings);
+        Assert.Equal(OfficeHeadingMode.Omit, clone.Heading);
+        Assert.Equal(OfficeHeadingMode.Omit, clone.SlideHeadings);
         Assert.False(clone.IncludeRenderDiagnostics);
     }
 
     [Fact]
     public void VisualReviewSnapshotEmbedsSuppliedFonts() {
         using var presentation = CreateWithCalibriText();
-        PowerPointHtmlExportOptions options = PowerPointHtmlExportOptions.CreateVisualReviewProfile();
+        PowerPointHtmlExportOptions options = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
         string installed = presentation.ToHtml(options);
         var fonts = new OfficeFontFaceCollection().Add("Calibri", ReadBaselineSans());
         options.Fonts = fonts;
@@ -96,7 +96,7 @@ public sealed class PowerPointHtmlOutputOptionsTests {
     [Fact]
     public void VisualReviewSnapshotKeepsPlatformFontsWithoutFonts() {
         using var presentation = CreateWithCalibriText();
-        PowerPointHtmlExportOptions options = PowerPointHtmlExportOptions.CreateVisualReviewProfile();
+        PowerPointHtmlExportOptions options = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
 
         string html = presentation.ToHtml(options);
 

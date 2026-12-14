@@ -1,4 +1,4 @@
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
+using OfficeIMO.PowerPoint.Legacy;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt {
     /// <summary>Contains the projected OfficeIMO presentation and its binary PPT import report.</summary>
@@ -31,14 +31,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
         public Exception? ProjectionException { get; }
 
         /// <summary>Gets parser diagnostics.</summary>
-        public IReadOnlyList<LegacyPptImportDiagnostic> NativeDiagnostics => SourceDocument.Diagnostics;
+        public IReadOnlyList<PptImportDiagnostic> NativeDiagnostics => SourceDocument.Diagnostics;
 
         /// <summary>Gets the cached import report.</summary>
         public LegacyPptImportReport ImportReport => _report.Value;
 
         /// <summary>Gets whether import produced error diagnostics.</summary>
         public bool HasImportErrors => ProjectionException != null ||
-            NativeDiagnostics.Any(diagnostic => diagnostic.Severity == LegacyPptDiagnosticSeverity.Error);
+            NativeDiagnostics.Any(diagnostic => diagnostic.Severity == PptDiagnosticSeverity.Error);
 
         /// <summary>Gets whether projection is known to omit unsupported content.</summary>
         public bool HasConversionLoss => HasLoss;
@@ -62,7 +62,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     ProjectionException);
             }
             if (HasImportErrors) throw new InvalidOperationException("Legacy PPT import produced errors: "
-                + string.Join("; ", NativeDiagnostics.Where(diagnostic => diagnostic.Severity == LegacyPptDiagnosticSeverity.Error)
+                + string.Join("; ", NativeDiagnostics.Where(diagnostic => diagnostic.Severity == PptDiagnosticSeverity.Error)
                     .Take(8)));
             return this;
         }

@@ -65,7 +65,7 @@ public sealed partial class ConversionJobViewModel {
                 PdfEpub = new PdfEpubOptions { Layout = EpubLayout }
             } : null,
             CompressPdfOutput = SupportsPdfCompression && CompressPdfOutput,
-            WordLoad = IsLegacyWordExport ? new OfficeIMO.Word.WordLoadOptions { FailOnLoss = !AllowLegacyImportLoss } : null,
+            WordLoad = IsLegacyWordExport ? new OfficeIMO.Word.WordLoadOptions { LossPolicy = AllowLegacyImportLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail } : null,
             PlainText = IsPlainTextExport ? new PdfTextImportOptions { EncodingName = string.IsNullOrWhiteSpace(TextEncoding) ? null : TextEncoding, TabSize = (int)TabSize } : null
         };
         if (options.Excel != null) options.Excel.WorksheetLayout = WorksheetLayout;

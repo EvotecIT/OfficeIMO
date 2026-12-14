@@ -123,7 +123,7 @@ internal sealed partial class PdfAConverter {
 
     private static bool IsReadFailure(Exception exception, CancellationToken cancellationToken) =>
         !(exception is OperationCanceledException && cancellationToken.IsCancellationRequested) &&
-        exception is PdfParseException or InvalidDataException or PdfReadLimitException or NotSupportedException or
+        exception is OfficeInvalidFileException or InvalidDataException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } or NotSupportedException or
             FormatException or IndexOutOfRangeException or ArgumentException or InvalidOperationException or OverflowException or
             System.Security.Cryptography.CryptographicException;
 

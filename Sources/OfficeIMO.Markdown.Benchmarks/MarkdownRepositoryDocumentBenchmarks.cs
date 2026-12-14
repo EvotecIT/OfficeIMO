@@ -22,8 +22,8 @@ public class MarkdownRepositoryDocumentBenchmarks {
         _gfmOptions = MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile();
         _htmlOptions = new MarkdownHtmlExportOptions {
             Style = MarkdownHtmlStyle.Plain,
-            CssDelivery = MarkdownCssDelivery.None,
-            BodyClass = null
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            ArticleClass = null
         };
         _markdown = File.ReadAllText(Path.Combine(RepositoryFiles.Root, Document));
         string html = Gfm_ParseAndToHtml();

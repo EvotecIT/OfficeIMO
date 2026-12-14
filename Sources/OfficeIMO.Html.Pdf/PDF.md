@@ -41,19 +41,19 @@ var options = new HtmlPdfExportOptions {
     Margins = HtmlRenderMargins.All(24)
 };
 
-HtmlPdfRenderRequestResult print = source.ToPdf(
+HtmlPdfRenderRequestResult print = source.RenderPdf(
     HtmlRenderRequest.Create(
         HtmlRenderIntentProfile.PrintPaged,
         HtmlRenderEncoder.Pdf,
         options));
 
-HtmlPdfRenderRequestResult screenReflow = source.ToPdf(
+HtmlPdfRenderRequestResult screenReflow = source.RenderPdf(
     HtmlRenderRequest.Create(
         HtmlRenderIntentProfile.ScreenMediaPaged,
         HtmlRenderEncoder.Pdf,
         options));
 
-HtmlPdfRenderRequestResult screenSnapshot = source.ToPdf(
+HtmlPdfRenderRequestResult screenSnapshot = source.RenderPdf(
     HtmlRenderRequest.Create(
         HtmlRenderIntentProfile.ScreenSnapshotPaged,
         HtmlRenderEncoder.Pdf,
@@ -134,7 +134,7 @@ using OfficeIMO.Html.Pdf;
 
 using Stream source = File.OpenRead("saved-site.zip");
 HtmlSiteBundle bundle = await HtmlSiteBundle.LoadAsync(source);
-HtmlPdfRenderRequestResult result = await bundle.ToPdfAsync(
+HtmlPdfRenderRequestResult result = await bundle.RenderPdfAsync(
     HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
 File.WriteAllBytes("saved-site.pdf", result.ToBytes());
 ```
@@ -284,7 +284,7 @@ var options = new HtmlPdfExportOptions {
 OfficeConversionReport report = HtmlConversionDocument.Parse(html).SaveAsPdf("report.pdf", options);
 ```
 
-`HtmlRenderResult.ThrowIfLoss()` checks retained layout diagnostics. For an explicit PDF request, `HtmlPdfRenderRequestResult.Output` exposes the combined HTML/PDF report, including warnings refreshed during serialization. Use `Output.ToBytes(failOnLoss: true)` for strict byte export, or call `Output.ThrowIfLoss()` after serialization. Encoded images carry their own `Diagnostics`; `image.CreateReport().ThrowIfLoss()` checks that completed image-export stage.
+`HtmlRenderResult.ThrowIfLoss()` checks retained layout diagnostics. For an explicit PDF request, `HtmlPdfRenderRequestResult.Report` holds the combined HTML and PDF diagnostics of the finished file, and `result.ThrowIfLoss()` refuses a lossy one. Encoded images carry their own `Diagnostics`; `image.CreateReport().ThrowIfLoss()` checks that completed image-export stage.
 
 ## Accessibility validation
 
@@ -306,7 +306,7 @@ HtmlConversionDocument source = HtmlConversionDocument.Parse("""
     <!doctype html><html lang="en"><head><title>Service review</title></head>
     <body><h1>Service review</h1><p>All scheduled checks are complete.</p></body></html>
     """);
-HtmlPdfRenderRequestResult rendered = source.ToPdf(
+HtmlPdfRenderRequestResult rendered = source.RenderPdf(
     HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
 HtmlPdfAccessibilityValidationResult validation = HtmlPdfAccessibilityValidator.Validate(rendered);
 if (!validation.IsValid) {
@@ -464,7 +464,7 @@ Install `OfficeIMO.Mhtml.Pdf` when the source is an MHT/MHTML archive. That brid
 Naming is consistent across the direct output APIs:
 
 - `ToPdf()` returns the first-party PDF model; `ToPdf().ToBytes()` returns encoded bytes.
-- `ToPdf(options, out OfficeConversionReport report)` returns the model plus its diagnostics.
+- `ToPdf(options)` returns the model and passes its diagnostics to `OnReport`.
 - `ToImage()` and `ToImages()` return image output, dimensions, and diagnostics.
 - `SaveAsPdf(path)` and `SaveAsPdf(stream)` write to a destination.
 - Async counterparts use the same names with `Async` appended.

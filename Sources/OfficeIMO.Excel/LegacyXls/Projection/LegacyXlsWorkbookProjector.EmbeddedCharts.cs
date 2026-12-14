@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Projection;
@@ -19,7 +20,7 @@ internal static partial class LegacyXlsWorkbookProjector {
 
                 if (workbook.UnsupportedFeatures.Any(feature => feature.RecordOffset == source.Offset
                     && feature.Code == "xls-biff-feature-embedded-chart-unprojected")) continue;
-                workbook.MutableUnsupportedFeatures.Add(new LegacyXlsUnsupportedFeature(LegacyXlsUnsupportedFeatureKind.Chart,
+                workbook.MutableUnsupportedFeatures.Add(new XlsUnsupportedFeature(XlsUnsupportedFeatureKind.Chart,
                     "xls-biff-feature-embedded-chart-unprojected",
                     "This embedded chart uses an unqualified chart type, placement, or series source.",
                     legacy.Name, source.Offset, 0x0809, "Chart:Embedded"));

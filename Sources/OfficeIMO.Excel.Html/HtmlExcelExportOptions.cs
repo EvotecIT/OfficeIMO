@@ -5,22 +5,18 @@ namespace OfficeIMO.Excel.Html;
 /// <summary>
 /// Options for importing semantic OfficeIMO Excel HTML into a workbook.
 /// </summary>
+/// <remarks>
+/// HTML to Excel reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null, and formats no culture-dependent values,
+/// so <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class HtmlExcelExportOptions {
+public sealed class HtmlExcelExportOptions : OfficeOutputOptions {
     private HtmlImportLimits _limits = new HtmlImportLimits();
 
     /// <summary>Shared native-artifact limits for this import operation.</summary>
     public HtmlImportLimits Limits {
         get => _limits;
-        set => _limits = value ?? new HtmlImportLimits();
-    }
-
-    /// <summary>
-    /// Maximum number of HTML table grid slots imported across each worksheet table, including merged spans.
-    /// </summary>
-    public int MaxTableCells {
-        get => Limits.MaxTableCells;
-        set => Limits.MaxTableCells = value;
+        set => _limits = value ?? throw new ArgumentNullException(nameof(value));
     }
 
     /// <summary>Controls semantic restoration versus ordinary HTML table import.</summary>
@@ -37,9 +33,9 @@ public sealed class HtmlExcelExportOptions {
     public bool ImportTypedCellValues { get; set; }
 
     /// <summary>
-    /// Imports embedded data URI images from the semantic image inventory.
+    /// Imports images embedded as data URIs from the semantic image inventory.
     /// </summary>
-    public bool ImportImages { get; set; } = true;
+    public bool IncludeImages { get; set; } = true;
 
     /// <summary>
     /// Imports chart inventory items as native charts when the worksheet table contains enough data.
@@ -57,28 +53,46 @@ public sealed class HtmlExcelExportOptions {
     public bool ImportFormulas { get; set; } = true;
 
     /// <summary>
-    /// Allows formula restoration from caller-untrusted semantic HTML when <see cref="ImportFormulas"/> is enabled.
-    /// Keep disabled unless the caller has independently validated the formula source.
+    /// Imports formulas from untrusted semantic HTML as well, when <see cref="ImportFormulas"/> is on.
+    /// Keep it off unless the formulas come from a source you checked.
     /// </summary>
-    public bool AllowUntrustedFormulas { get; set; }
+    public bool ImportUntrustedFormulas { get; set; }
 
     /// <summary>Maps bounded positioned, floating, flex, and grid regions to editable cells and drawing anchors.</summary>
     public bool ImportEditableLayoutRegions { get; set; } = true;
 
-    /// <summary>Throws <see cref="OfficeConversionException"/> when the conversion reports loss.</summary>
-    public bool FailOnLoss { get; set; }
+    /// <summary>Creates an independent copy.</summary>
+    public HtmlExcelExportOptions Clone() => (HtmlExcelExportOptions)CloneCore();
 
-    /// <summary>Creates an independent copy of these settings.</summary>
-    public HtmlExcelExportOptions Clone() => new HtmlExcelExportOptions {
-        Limits = Limits.Clone(),
-        Mode = Mode,
-        ImportTypedCellValues = ImportTypedCellValues,
-        ImportImages = ImportImages,
-        ImportChartInventory = ImportChartInventory,
-        ImportComments = ImportComments,
-        ImportFormulas = ImportFormulas,
-        AllowUntrustedFormulas = AllowUntrustedFormulas,
-        ImportEditableLayoutRegions = ImportEditableLayoutRegions,
-        FailOnLoss = FailOnLoss
-    };
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new HtmlExcelExportOptions {
+            Limits = Limits.Clone(),
+            Mode = Mode,
+            ImportTypedCellValues = ImportTypedCellValues,
+            IncludeImages = IncludeImages,
+            ImportChartInventory = ImportChartInventory,
+            ImportComments = ImportComments,
+            ImportFormulas = ImportFormulas,
+            ImportUntrustedFormulas = ImportUntrustedFormulas,
+            ImportEditableLayoutRegions = ImportEditableLayoutRegions
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("HTML to Excel");
+        if (Progress != null) throw new ArgumentException("HTML to Excel reports no progress, so Progress must stay null.", nameof(Progress));
+        if (!Enum.IsDefined(typeof(HtmlImportMode), Mode)) throw new ArgumentOutOfRangeException(nameof(Mode));
+        Limits.Validate();
+    }
+
+    /// <summary>The validated copy an entry point works on.</summary>
+    internal static HtmlExcelExportOptions CreateEffective(HtmlExcelExportOptions? options) {
+        HtmlExcelExportOptions effective = options?.Clone() ?? new HtmlExcelExportOptions();
+        effective.Validate();
+        return effective;
+    }
 }

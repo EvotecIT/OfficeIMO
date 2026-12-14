@@ -1,6 +1,6 @@
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt {
     internal sealed partial class LegacyPptDocument {
@@ -27,7 +27,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     LegacyPptRecord[] dataBlobs = binaryTag.Children.Where(record =>
                         record.Type == RecordBinaryTagDataBlob).ToArray();
                     if (dataBlobs.Length != 1) {
-                        AddDiagnostic("ppt-comment-tag-data", LegacyPptDiagnosticSeverity.Warning,
+                        AddDiagnostic("ppt-comment-tag-data", PptDiagnosticSeverity.Warning,
                             $"Slide {slide.SlideId} has a malformed PP10 programmable tag; comments remain preserve-only.",
                             binaryTag.Offset);
                         continue;
@@ -45,7 +45,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 records = LegacyPptRecordReader.ReadSequence(bytes, 8,
                     dataBlob.PayloadLength, options, _recordBudget);
             } catch (InvalidDataException) {
-                AddDiagnostic("ppt-comment-data-truncated", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-comment-data-truncated", PptDiagnosticSeverity.Warning,
                     $"Slide {slide.SlideId} has malformed PP10 tag data; comments remain preserve-only.",
                     dataBlob.Offset);
                 return;
@@ -54,8 +54,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             foreach (LegacyPptRecord record in records.Where(record =>
                          record.Type == RecordComment10)) {
                 if (_commentCount >= options.MaxCommentCount) {
-                    throw new InvalidDataException(
-                        $"The binary PowerPoint comment count exceeds {options.MaxCommentCount}.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxCommentCount", options.MaxCommentCount,
+                        message: $"The binary PowerPoint comment count exceeds {options.MaxCommentCount}.");
                 }
                 _commentCount++;
                 if (TryReadComment(record, slide.SlideId, out LegacyPptComment? comment)
@@ -69,7 +69,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             out LegacyPptComment? comment) {
             comment = null;
             if (container.Version != 0x0F || container.Instance != 0) {
-                AddDiagnostic("ppt-comment-container", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-comment-container", PptDiagnosticSeverity.Warning,
                     $"Slide {slideId} has a malformed Comment10Container; the comment remains preserve-only.",
                     container.Offset);
                 return false;
@@ -79,7 +79,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (atom == null || atom.Version != 0 || atom.Instance != 0
                 || atom.PayloadLength != 28
                 || container.Children.Count(record => record.Type == RecordComment10Atom) != 1) {
-                AddDiagnostic("ppt-comment-atom", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-comment-atom", PptDiagnosticSeverity.Warning,
                     $"Slide {slideId} has a malformed Comment10Atom; the comment remains preserve-only.",
                     container.Offset);
                 return false;
@@ -87,14 +87,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
 
             int index = atom.ReadInt32(0);
             if (index < 0) {
-                AddDiagnostic("ppt-comment-index", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-comment-index", PptDiagnosticSeverity.Warning,
                     $"Slide {slideId} has a negative comment index; the comment remains preserve-only.",
                     atom.Offset);
                 return false;
             }
 
             if (!TryReadCommentDate(atom, out DateTime? createdAtUtc)) {
-                AddDiagnostic("ppt-comment-datetime", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-comment-datetime", PptDiagnosticSeverity.Warning,
                     $"Slide {slideId} has an invalid comment creation time; the comment remains preserve-only.",
                     atom.Offset);
                 return false;
@@ -106,14 +106,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     out string text)
                 || !TryReadCommentString(container, instance: 2, maximumBytes: 104,
                     out string initials)) {
-                AddDiagnostic("ppt-comment-string", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-comment-string", PptDiagnosticSeverity.Warning,
                     $"Slide {slideId} has a malformed comment author, text, or initials string; the comment remains preserve-only.",
                     container.Offset);
                 return false;
             }
             if (container.Children.Any(child => child.Type != RecordComment10Atom
                     && (child.Type != RecordCString || child.Instance > 2))) {
-                AddDiagnostic("ppt-comment-extension", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-comment-extension", PptDiagnosticSeverity.Warning,
                     $"Slide {slideId} has comment extension data that is retained only in the binary source.",
                     container.Offset);
             }

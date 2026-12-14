@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using OfficeIMO;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
 using OfficeIMO.Word.Markdown;
@@ -22,11 +23,13 @@ public sealed partial class ConversionCmdletWorkflowTests {
             runspace.SessionStateProxy.SetVariable("document", document);
             runspace.SessionStateProxy.SetVariable("enabled", enabled);
             runspace.SessionStateProxy.SetVariable("images", images);
+            runspace.SessionStateProxy.SetVariable("styles", enabled ? "None" : "Inline");
+            runspace.SessionStateProxy.SetVariable("imageMode", enabled ? "Files" : "Embedded");
             using var shell = PowerShell.Create(); shell.Runspace = runspace;
             shell.AddScript("""
                 New-OfficeWordHtmlOptions
-                $htmlOptions = New-OfficeWordHtmlOptions -IncludeDefaultCss:$enabled -ExcludeFootnotes:$enabled -UseImagePaths:$enabled
-                $markdownOptions = New-OfficeWordMarkdownOptions -EnableUnderline:$enabled -EnableHighlight:$false -ImageExportMode File -ImageDirectory $images
+                $htmlOptions = New-OfficeWordHtmlOptions -DefaultStyles $styles -ExcludeFootnotes:$enabled -ImageExportMode $imageMode -ImageDirectory $images
+                $markdownOptions = New-OfficeWordMarkdownOptions -IncludeUnderline:$enabled -IncludeHighlight:$false -ImageExportMode Files -ImageDirectory $images
                 if (Test-Path -LiteralPath $images) { throw 'Option creation wrote an image folder' }
                 $document | Convert-OfficeDocument -To Html -Options $htmlOptions -ErrorAction Stop
                 $document | Convert-OfficeDocument -To Markdown -Options $markdownOptions -ErrorAction Stop
@@ -37,18 +40,19 @@ public sealed partial class ConversionCmdletWorkflowTests {
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
             Assert.Equal(5, output.Count);
             var defaults = Assert.IsType<WordHtmlExportOptions>(output[0].BaseObject);
-            Assert.True(defaults.IncludeDefaultCss); Assert.True(defaults.ExportFootnotes); Assert.True(defaults.EmbedImagesAsBase64);
+            Assert.Equal(OfficeHtmlStyleDelivery.Inline, defaults.DocumentOutput.DefaultStyles); Assert.True(defaults.IncludeFootnotes); Assert.Equal(OfficeImageExportMode.Auto, defaults.ImageExportMode);
             string html = Assert.IsType<string>(output[1].BaseObject);
             Assert.Contains("Underlined evidence", html, StringComparison.Ordinal);
             Assert.Equal(!enabled, html.Contains("Distinct footnote evidence", StringComparison.Ordinal));
             string markdown = Assert.IsType<string>(output[2].BaseObject);
             Assert.Equal(enabled, markdown.Contains("<u>Underlined evidence</u>", StringComparison.Ordinal));
             var htmlOptions = Assert.IsType<WordHtmlExportOptions>(output[3].BaseObject);
-            Assert.Equal(enabled, htmlOptions.IncludeDefaultCss);
-            Assert.Equal(!enabled, htmlOptions.ExportFootnotes); Assert.Equal(!enabled, htmlOptions.EmbedImagesAsBase64);
+            Assert.Equal(!enabled, html.Contains("<style", StringComparison.Ordinal));
+            Assert.Equal(!enabled, htmlOptions.IncludeFootnotes);
+            Assert.Equal(enabled ? OfficeImageExportMode.Files : OfficeImageExportMode.Embedded, htmlOptions.ImageExportMode);
             var markdownOptions = Assert.IsType<WordMarkdownExportOptions>(output[4].BaseObject);
-            Assert.Equal(images, markdownOptions.ImageDirectory); Assert.False(markdownOptions.EnableHighlight);
-            Assert.Equal(WordMarkdownImageExportMode.File, markdownOptions.ImageExportMode);
+            Assert.Equal(images, markdownOptions.ImageDirectory); Assert.False(markdownOptions.IncludeHighlight);
+            Assert.Equal(OfficeImageExportMode.Files, markdownOptions.ImageExportMode);
             Assert.Equal(WordUnderlineStyle.Single, paragraph.Underline);
             Assert.Contains(paragraph, document.Paragraphs);
         } finally { Directory.Delete(root, true); }
@@ -65,7 +69,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             runspace.SessionStateProxy.SetVariable("outputPath", outputPath);
             using var shell = PowerShell.Create(); shell.Runspace = runspace;
             shell.AddScript("""
-                $options = New-OfficeHtmlWordOptions -StylesheetPath $css -StylesheetContent 'pre { font-family: Consolas; }' -RenderPreAsTable -SectionTagHandling Block
+                $options = New-OfficeHtmlWordOptions -StylesheetPath $css -StylesheetContent 'pre { font-family: Consolas; }' -PreformattedTextAsTable -SectionTagHandling Block
                 Convert-OfficeDocument -Document $source -To Word -OutputPath $outputPath -Options $options -ErrorAction Stop | Out-Null
                 $options
                 """);
@@ -73,7 +77,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
             var options = Assert.IsType<HtmlWordExportOptions>(Assert.Single(output).BaseObject);
             Assert.Equal(css, Assert.Single(options.StylesheetPaths));
-            Assert.False(options.AllowDocumentStylesheetLinks);
+            Assert.False(options.IncludeDocumentStylesheetLinks);
             using var document = WordDocument.Load(outputPath);
             var paragraph = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "Styled evidence");
             Assert.Equal(OfficeIMO.OfficeColor.Parse("112233"), paragraph.Color);

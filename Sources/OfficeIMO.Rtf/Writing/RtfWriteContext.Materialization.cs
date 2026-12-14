@@ -12,9 +12,9 @@ internal sealed partial class RtfWriteContext {
 
     internal void ReportMaterialization(RtfConversionReport? report) {
         if (Counts == null || Counts.Paragraphs + Counts.Runs == 0 || report == null) return;
-        report.Add(RtfConversionSeverity.Warning, "RtfNormalizationFormattingInheritanceMaterialized",
-            "Effective paragraph and character formatting is written as direct body controls. Appearance is retained; reopening this output loses the distinction between inherited and direct formatting.",
-            RtfConversionAction.Flattened, sourcePath: "Document", feature: "FormattingInheritance",
+        report.Add(RtfConversionSeverity.Information, "RtfNormalizationFormattingInheritanceMaterialized",
+            "Formatting that comes from styles is also written in the text, for readers without style support. The styles, their use and the appearance are kept.",
+            RtfConversionAction.Preserved, sourcePath: "Document", feature: "FormattingInheritance",
             count: Counts.Paragraphs + Counts.Runs,
             detail: "Paragraphs=" + Counts.Paragraphs.ToString(CultureInfo.InvariantCulture) + ";Runs=" + Counts.Runs.ToString(CultureInfo.InvariantCulture));
     }

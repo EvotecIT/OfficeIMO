@@ -65,10 +65,10 @@ internal static partial class RtfSemanticReader {
                     rtfObject.Kind = RtfObjectKind.IconEmbedded;
                     return true;
                 case "objw":
-                    rtfObject.Width = control.Parameter;
+                    rtfObject.WidthTwips = control.Parameter;
                     return control.Parameter.HasValue;
                 case "objh":
-                    rtfObject.Height = control.Parameter;
+                    rtfObject.HeightTwips = control.Parameter;
                     return control.Parameter.HasValue;
                 case "objscalex":
                     rtfObject.ScaleX = control.Parameter;

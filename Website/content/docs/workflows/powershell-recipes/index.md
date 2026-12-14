@@ -63,7 +63,7 @@ The {{< pswriteoffice-source kind="tree" path="Examples/Markdown" label="Markdow
 
 ```powershell
 $rows | Export-OfficeCsv -Path '.\inventory.csv' -Delimiter ';'
-$table = Import-OfficeCsv -Path '.\inventory.csv' -As DataTable -InferSchema
+$table = Import-OfficeCsv -Path '.\inventory.csv' -Delimiter ';' -As DataTable -InferSchema
 ```
 
 Choose the delimiter, culture, compression, quote policy, headers, schema, and error behavior deliberately. Use the {{< pswriteoffice-source kind="tree" path="Examples/Csv" label="CSV examples" >}} and [performance evidence](/docs/workflows/powershell-benchmarks/) for large or database-shaped transfers.

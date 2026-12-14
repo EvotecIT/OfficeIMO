@@ -2,7 +2,7 @@ using Markdig;
 using Markdig.Extensions.Tables;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
-using OfficeMarkdownReaderOptions = OfficeIMO.Markdown.MarkdownLoadOptions;
+using OfficeMarkdownLoadOptions = OfficeIMO.Markdown.MarkdownLoadOptions;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -13,7 +13,7 @@ internal static class OfficeMarkupBenchmarkValidation {
     internal static readonly OfficeMarkupParserOptions OfficeOptions = CreateOfficeOptions();
 
     private static OfficeMarkupParserOptions CreateOfficeOptions() {
-        OfficeMarkdownReaderOptions markdownOptions = OfficeMarkdownReaderOptions.CreateCommonMarkProfile();
+        OfficeMarkdownLoadOptions markdownOptions = OfficeMarkdownLoadOptions.CreateCommonMarkProfile();
         markdownOptions.Tables = true;
         return new OfficeMarkupParserOptions {
             Profile = OfficeMarkupProfile.Common,

@@ -22,7 +22,9 @@ public sealed class DrawPdfWorkflowTests {
                 PdfOptions = new PdfCreateOptions()
                 .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, font))
             };
-            PdfDocument baseline = drawing.ToPdf(options, out OfficeConversionReport baselineReport);
+            OfficeConversionReport baselineReport = null!;
+            options.OnReport = r => baselineReport = r;
+            PdfDocument baseline = drawing.ToPdf(options);
             baseline.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             Assert.True(baselineReport.HasLoss);
             byte[] original = { 1, 2, 3 };
@@ -34,7 +36,7 @@ public sealed class DrawPdfWorkflowTests {
                 ConversionRouteId = "odg-pdf",
                 FileConflict = OfficeFileConflictPolicy.Replace,
                 ConversionOptions = new() {
-                    FailOnLoss = true,
+                    LossPolicy = OfficeLossPolicy.Fail,
                     RouteOptions = new OfficeWorkflowRouteOptions { Draw = options }
                 }
             });

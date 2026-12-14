@@ -97,9 +97,9 @@ public sealed partial class PdfProvenanceTests {
         byte[] pdf = CreatePdfWithTwoObjectStreams(70);
         var options = new OfficeProvenanceOptions { MaxExpandedContainerBytes = 100 };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => PdfProvenance.Inspect(pdf, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfProvenance.Inspect(pdf, options));
 
-        Assert.Equal(PdfReadLimitKind.TotalDecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.TotalDecodedStreamBytes), exception.LimitName);
     }
 
     private static byte[] RewriteCandidateAssociation(Action<Dictionary<int, PdfIndirectObject>, PdfDictionary, PdfReference> mutate) {

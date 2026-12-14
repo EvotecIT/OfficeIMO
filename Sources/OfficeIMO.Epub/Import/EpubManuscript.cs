@@ -86,7 +86,7 @@ public static partial class EpubManuscript {
         publication.SetManuscriptNavigation(BuildNavigation(chapters), entries.Entries, cancellationToken);
         if (validatePackage) {
             try { publication.Write(cancellationToken: cancellationToken); }
-            catch (Exception error) when (error is InvalidDataException || error is NotSupportedException || error is XmlException) {
+            catch (Exception error) when (error is InvalidDataException || error is OfficeLimitExceededException || error is NotSupportedException || error is XmlException) {
                 AddDiagnostic(diagnostics, "EPUB_IMPORT_PACKAGE_INVALID", error.Message, null, OfficeConversionLossKind.Failure);
             }
         }

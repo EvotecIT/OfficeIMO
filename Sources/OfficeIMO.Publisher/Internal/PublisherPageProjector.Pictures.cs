@@ -28,12 +28,14 @@ internal sealed partial class PublisherPageProjector {
         if (!effects.HasProjection && !metafile) return image.Bytes;
         _context.AccountImageProcessing(image.ByteCount);
         long maximumPixels = _context.Options.MaxRasterPixels;
-        if (effects.HasProjection) {
-            maximumPixels = Math.Min(maximumPixels, _context.RemainingImageProcessingPixels / 2);
-            if (maximumPixels < 1) throw new InvalidDataException("Publisher image processing pixel limit exceeded.");
+        PixelLimit pixelLimit = new(nameof(PublisherLoadOptions.MaxRasterPixels), _context.Options.MaxRasterPixels);
+        if (effects.HasProjection && _context.RemainingImageProcessingPixels / 2 < maximumPixels) {
+            maximumPixels = _context.RemainingImageProcessingPixels / 2;
+            pixelLimit = ProcessingPixelLimit;
+            if (maximumPixels < 1) throw ProcessingPixelLimit.Exception("Publisher image processing pixel limit exceeded.");
         }
-        OfficeRasterImage raster = metafile ? DecodeMetafile(image, objectId, maximumPixels)
-            : DecodeEffectRaster(image, objectId, maximumPixels);
+        OfficeRasterImage raster = metafile ? DecodeMetafile(image, objectId, maximumPixels, pixelLimit)
+            : DecodeEffectRaster(image, objectId, maximumPixels, pixelLimit);
         if (effects.HasProjection) {
             _context.AccountImageProcessingPixels(checked((long)raster.Width * raster.Height * 2));
             raster = effects.Apply(raster, _context.Token);
@@ -45,14 +47,26 @@ internal sealed partial class PublisherPageProjector {
         return OfficeRasterImageEncoder.Encode(raster, OfficeImageExportFormat.Png, null, _context.Options.MaxImageBytes, _context.Token);
     }
 
-    private OfficeRasterImage DecodeEffectRaster(PublisherImage image, uint objectId, long maximumPixels) {
+    /// <summary>The configured option behind a pixel bound, so a raster over it is reported as that limit, not as damage.</summary>
+    private readonly struct PixelLimit {
+        internal PixelLimit(string name, long value) { Name = name; Value = value; }
+        internal string Name { get; }
+        internal long Value { get; }
+        internal OfficeLimitExceededException Exception(string message) =>
+            new(OfficeLimitOwners.Publisher, Name, Value, message: message);
+    }
+
+    private PixelLimit ProcessingPixelLimit =>
+        new(nameof(PublisherLoadOptions.MaxImageProcessingPixels), _context.Options.MaxImageProcessingPixels);
+
+    private OfficeRasterImage DecodeEffectRaster(PublisherImage image, uint objectId, long maximumPixels, PixelLimit pixelLimit) {
         long inspectionPixels = Math.Min(_context.RemainingImageProcessingPixels, 50_000_000);
         if (OfficeImageReader.TryIdentifyByContent(image.Bytes, null, _context.Token, out OfficeImageInfo identified) &&
             OfficeRasterDecodeInfo.CountsFrameInspectionPixels(identified.Format)) {
             inspectionPixels = Math.Min(50_000_000,
                 _context.RemainingImageProcessingPixels - checked((long)identified.Width * identified.Height * 2));
             if (inspectionPixels < 1)
-                throw new InvalidDataException("Publisher image processing pixel limit exceeded before frame inspection.");
+                throw ProcessingPixelLimit.Exception("Publisher image processing pixel limit exceeded before frame inspection.");
         }
         var options = new OfficeRasterDecodeOptions {
             MaximumDecodedPixels = Math.Min(maximumPixels, 50_000_000),
@@ -61,8 +75,17 @@ internal sealed partial class PublisherPageProjector {
             ImageCodec = _context.Options.ImageCodec, CancellationToken = _context.Token
         };
         if (!OfficeRasterImageDecoder.TryDecode(image.Bytes, options, out OfficeRasterImage? raster, out OfficeRasterDecodeInfo info)
-            || raster == null)
-            throw new InvalidDataException("Publisher picture effects require a valid raster within the configured pixel and codec bounds. " + info.Diagnostic);
+            || raster == null) {
+            string message = "Publisher picture effects require a valid raster within the configured pixel and codec bounds. " + info.Diagnostic;
+            if (info.Failure == OfficeRasterDecodeFailure.DecodedLimit && maximumPixels <= options.MaximumDecodedPixels)
+                throw pixelLimit.Exception(message);
+            if (info.Failure == OfficeRasterDecodeFailure.EncodedLimit && _context.Options.MaxImageBytes <= options.MaximumEncodedBytes)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxImageBytes),
+                    _context.Options.MaxImageBytes, message: message);
+            if (inspectionPixels < 50_000_000 && ExceedsInspectionWork(image.Bytes, inspectionPixels))
+                throw ProcessingPixelLimit.Exception(message);
+            throw new InvalidDataException(message);
+        }
         _context.AccountImageProcessingPixels(info.InspectedFramePixels);
         string location = PublisherEscherReader.ShapeLocation(objectId);
         if (info.FramesOrPagesDiscarded)
@@ -78,14 +101,27 @@ internal sealed partial class PublisherPageProjector {
         return raster;
     }
 
-    private OfficeRasterImage DecodeMetafile(PublisherImage image, uint objectId, long maximumPixels) {
+    // A frame inventory that is well formed but larger than the remaining inspection budget is the caller's limit, not damage.
+    private static bool ExceedsInspectionWork(byte[] bytes, long inspectionPixels) {
+        if (!OfficeRasterContainerInspector.TryInspect(bytes, out OfficeRasterContainerInfo? container) || container == null) return false;
+        long pixels = 0;
+        foreach (OfficeRasterFrameInfo frame in container.Frames) {
+            pixels += (long)frame.Width * frame.Height;
+            if (pixels > inspectionPixels) return true;
+        }
+        return false;
+    }
+
+    private OfficeRasterImage DecodeMetafile(PublisherImage image, uint objectId, long maximumPixels, PixelLimit pixelLimit) {
         var diagnostics = new List<OfficeImageExportDiagnostic>();
         var codec = new OfficeRasterImageFallbackCodec(_context.Options.ImageCodec, diagnostics, PublisherEscherReader.ShapeLocation(objectId));
         _context.Token.ThrowIfCancellationRequested();
         codec.TryDecode(image.Bytes, image.ContentType, out OfficeRasterImage? raster);
         _context.Token.ThrowIfCancellationRequested();
-        if (raster == null || (long)raster.Width * raster.Height > maximumPixels)
+        if (raster == null)
             throw new InvalidDataException("Publisher application image codec exceeded the pixel limit or returned no image.");
+        if ((long)raster.Width * raster.Height > maximumPixels)
+            throw pixelLimit.Exception("Publisher application image codec exceeded the pixel limit or returned no image.");
         foreach (OfficeImageExportDiagnostic diagnostic in diagnostics) _context.Add(diagnostic.Code, diagnostic.Message, diagnostic.LossKind, diagnostic.Source);
         if (!diagnostics.Any(item => item.LossKind == OfficeConversionLossKind.Omission))
             _context.Add("PUB_METAFILE_RASTERIZED", "A WMF/EMF picture was rasterized by the application codec. Images retains the original native payload.",

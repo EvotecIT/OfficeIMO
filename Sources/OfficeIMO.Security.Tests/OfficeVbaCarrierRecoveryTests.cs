@@ -112,7 +112,7 @@ namespace OfficeIMO.Security.Tests {
                     WordDocument document = WordDocument.Create();
                     document.VbaProject(project);
                     extract = document.ExtractMacros;
-                    save = document.Save;
+                    save = stream => document.Save(stream);
                     return document;
                 }
                 case "excel": {
@@ -120,7 +120,7 @@ namespace OfficeIMO.Security.Tests {
                     document.AddSheet("Data");
                     document.VbaProject(project);
                     extract = () => document.ExtractMacros();
-                    save = document.Save;
+                    save = stream => document.Save(stream);
                     return document;
                 }
                 default: {

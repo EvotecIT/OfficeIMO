@@ -13,7 +13,8 @@ public sealed class MarkdownToAsciiDocContractTests {
             "| Name | Value |\n| --- | --- |\n| A | B |\n";
         MarkdownDocument document = MarkdownDocument.Parse(markdown);
 
-        var result = document.ToAsciiDoc(null, out OfficeIMO.OfficeConversionReport conversionReport1);
+        OfficeIMO.OfficeConversionReport conversionReport1 = null!;
+        var result = document.ToAsciiDoc(new() { OnReport = r => conversionReport1 = r });
         var resultReport = (MarkdownToAsciiDocReport)conversionReport1;
 
         Assert.StartsWith(":product: OfficeIMO\n\n= Guide\n\n== Start\n", resultReport.GeneratedSource, StringComparison.Ordinal);
@@ -32,7 +33,8 @@ public sealed class MarkdownToAsciiDocContractTests {
     public void NestedFrontMatter_BecomesOneAttributePerScalar() {
         MarkdownDocument document = MarkdownDocument.Parse("---\ntitle: Guide\nauthor:\n  name: Ada\n  email: ada@example.com\ntags: [docs, yaml]\n---\n\nBody\n");
 
-        document.ToAsciiDoc(null, out OfficeIMO.OfficeConversionReport conversionReport);
+        OfficeIMO.OfficeConversionReport conversionReport = null!;
+        document.ToAsciiDoc(new() { OnReport = r => conversionReport = r });
         string source = ((MarkdownToAsciiDocReport)conversionReport).GeneratedSource;
 
         Assert.StartsWith(":title: Guide\n:author-name: Ada\n:author-email: ada@example.com\n:tags: docs, yaml\n\n", source, StringComparison.Ordinal);
@@ -67,7 +69,8 @@ public sealed class MarkdownToAsciiDocContractTests {
         list.Items.Add(item);
         document.Add(list);
 
-        var result = document.ToAsciiDoc(null, out OfficeIMO.OfficeConversionReport conversionReport4);
+        OfficeIMO.OfficeConversionReport conversionReport4 = null!;
+        var result = document.ToAsciiDoc(new() { OnReport = r => conversionReport4 = r });
         var resultReport = (MarkdownToAsciiDocReport)conversionReport4;
 
         Assert.Contains("Term:: Definition", resultReport.GeneratedSource, StringComparison.Ordinal);
@@ -82,7 +85,8 @@ public sealed class MarkdownToAsciiDocContractTests {
     public void UnsupportedMarkdownBlock_IsVisibleAndDiagnosed() {
         MarkdownDocument document = MarkdownDocument.Create().HorizontalRule();
 
-        var result = document.ToAsciiDoc(null, out OfficeIMO.OfficeConversionReport conversionReport5);
+        OfficeIMO.OfficeConversionReport conversionReport5 = null!;
+        var result = document.ToAsciiDoc(new() { OnReport = r => conversionReport5 = r });
         var resultReport = (MarkdownToAsciiDocReport)conversionReport5;
 
         Assert.Contains("[source,markdown]", resultReport.GeneratedSource, StringComparison.Ordinal);
@@ -95,7 +99,8 @@ public sealed class MarkdownToAsciiDocContractTests {
     public void RequestedLineEnding_IsUsedThroughoutGeneratedSource() {
         MarkdownDocument document = MarkdownDocument.Parse("# Title\n\nParagraph\n");
 
-        var result = document.ToAsciiDoc(new MarkdownAsciiDocExportOptions { Output = { NewLine = "\r\n" } }, out OfficeIMO.OfficeConversionReport conversionReport6);
+        OfficeIMO.OfficeConversionReport conversionReport6 = null!;
+        var result = document.ToAsciiDoc(new MarkdownAsciiDocExportOptions { Output = { NewLine = "\r\n" }, OnReport = r => conversionReport6 = r });
         var resultReport = (MarkdownToAsciiDocReport)conversionReport6;
 
         Assert.DoesNotContain("\n", resultReport.GeneratedSource.Replace("\r\n", string.Empty), StringComparison.Ordinal);
@@ -106,7 +111,8 @@ public sealed class MarkdownToAsciiDocContractTests {
     public void CodeContainingListingFence_UsesALongerDelimiterWithoutChangingContent() {
         MarkdownDocument document = MarkdownDocument.Create().Code("text", "before\n----\nafter");
 
-        var result = document.ToAsciiDoc(null, out OfficeIMO.OfficeConversionReport conversionReport7);
+        OfficeIMO.OfficeConversionReport conversionReport7 = null!;
+        var result = document.ToAsciiDoc(new() { OnReport = r => conversionReport7 = r });
         var resultReport = (MarkdownToAsciiDocReport)conversionReport7;
 
         Assert.Contains("-----\nbefore\n----\nafter\n-----", resultReport.GeneratedSource, StringComparison.Ordinal);
@@ -122,7 +128,8 @@ public sealed class MarkdownToAsciiDocContractTests {
 
         using var addedDocument = MarkdownDocument.Create();
         addedDocument.Add(table);
-        var result = addedDocument.ToAsciiDoc(null, out OfficeIMO.OfficeConversionReport conversionReport8);
+        OfficeIMO.OfficeConversionReport conversionReport8 = null!;
+        var result = addedDocument.ToAsciiDoc(new() { OnReport = r => conversionReport8 = r });
         var resultReport = (MarkdownToAsciiDocReport)conversionReport8;
 
         Assert.Contains("[cols=2*", resultReport.GeneratedSource, StringComparison.Ordinal);

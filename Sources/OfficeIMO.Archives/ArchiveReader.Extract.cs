@@ -6,8 +6,8 @@ public sealed partial class ArchiveReader {
     /// Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone, Unix compress and Brotli streams, which extract to one file under their
     /// stored name or the archive name without its compression suffix. TAR and cpio links and device records are never
     /// created; selecting one fails the extraction. Files are staged beside the destination and published together.</summary>
-    /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
-    /// <exception cref="ArchiveCorruptionException">The input is corrupt, unsafe or conflicting.</exception>
+    /// <exception cref="OfficeLimitExceededException">A configured or fixed managed admission ceiling is exhausted.</exception>
+    /// <exception cref="OfficeInvalidFileException">The input is corrupt, unsafe or conflicting.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported format or extraction feature.</exception>
     /// <exception cref="IOException">The destination is occupied, contains links, or cannot be published.</exception>
     public static ArchiveExtractionResult Extract(string archivePath, string destinationDirectory,

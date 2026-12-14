@@ -89,7 +89,7 @@ internal static class EmailSemanticValueDigest {
                 if (read == 0) break;
                 bytesRead = checked(bytesRead + read);
                 if (bytesRead > maximumBytes) {
-                    throw new EmailLimitExceededException(
+                    throw EmailLimit.Exceeded(
                         nameof(EmailSemanticComparisonOptions.MaxAttachmentBytes), bytesRead, maximumBytes);
                 }
                 writer.WriteRaw(buffer, 0, read);
@@ -112,7 +112,7 @@ internal static class EmailSemanticValueDigest {
                 if (read == 0) break;
                 bytesRead = checked(bytesRead + read);
                 if (bytesRead > maximumBytes) {
-                    throw new EmailLimitExceededException(
+                    throw EmailLimit.Exceeded(
                         nameof(EmailSemanticComparisonOptions.MaxAttachmentBytes), bytesRead, maximumBytes);
                 }
                 writer.WriteRaw(buffer, 0, read);

@@ -208,8 +208,9 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePackage(("Index/Document.iwa",
             FrameIwa(ArchiveRecordWithRepeatedIdentifier(1, 1, payload))));
 
-        Assert.Throws<InvalidDataException>(() =>
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers));
+        Assert.Equal(OfficeLimitOwners.IWork, error.Owner);
     }
 
     [Fact]

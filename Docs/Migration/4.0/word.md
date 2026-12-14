@@ -93,6 +93,16 @@ WordComparisonResult result = WordDocumentComparer.Compare("before.docx", "after
     new WordComparisonOptions { RevisionAuthor = "Legal" });
 ```
 
+## `WordComparisonReportWriter`
+
+`WordComparisonReportWriter` repeated the methods of the comparison result and is internal now.
+
+| Before | After |
+| --- | --- |
+| `WordComparisonReportWriter.ToJson(result)` | `result.ToJson()` |
+| `WordComparisonReportWriter.ToMarkdown(result)` | `result.ToMarkdown()` |
+| `WordComparisonReportWriter.ToTextSummary(result)` | `result.ToTextSummary()` |
+
 ## Word comparison redlines mark words
 
 In the tracked-changes output of `WordDocumentComparer.Compare`, a changed paragraph marks only the changed words, with the formatting of their runs, and formatting-only changes become run property revisions. Paragraphs the word diff can't split (fields, hyperlinks, math) keep their runs, hyperlinks and fields on both sides. A paragraph moved elsewhere is written as a tracked move (`w:moveFrom`/`w:moveTo`); set `WordComparisonOptions.DetectMoves = false` (`-NoMoves`) for a deletion and an insertion. The tracked-changes document no longer gets a "Tracked Review Changes" section at the end: hyperlink changes are tracked in place, and comment, revision, bookmark, list, field and shape findings stay in `WordComparisonResult.Findings` with the `redline-report-only-findings` (or `redline-shape-in-place-text-fallback`) limitation. Code that read a whole paragraph's old or new text from one `w:del` or `w:ins`, or the appended section, should read `WordComparisonFinding.SourceText` and `TargetText` instead.
@@ -367,3 +377,115 @@ using var writer = WordDocument.CreateWriter(path, new WordWriterOptions { FileC
 ## `GoogleDocsSaveOptions`
 
 `GoogleDocsSaveOptions` derives from `OfficeOutputOptions`. `Location` and `Replace` still pick the target and `FidelityPolicy` still decides what happens to unsupported content, so the export rejects a non-default `FileConflict`, `MaxOutputBytes`, `LossPolicy`, `Culture` or `Progress`. Exports work on a validated copy of the options.
+
+## Markdown to Word options
+
+- `MarkdownWordExportOptions` derives from `OfficeOutputOptions` and is sealed: `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`, and `FileConflict` and `MaxOutputBytes` apply to saves.
+- `Template` → `document.AddMarkdown(markdown, options)`, which writes into the open document and returns the report. `TemplatePath` still fills a copy of a template file.
+- `OnWarning` is gone; `OnReport` receives the report of `ToWord(options)`, and `ToWordAsync` and `SaveAsWord` return it.
+- Image permissions and limits move to `ImageSources`. `Resolver` now runs only while `IncludeRemoteImages` is on, and `RemoteLoadOptions.MaximumBytes` is the only size limit for a remote image: 10 MiB by default (was 5 MiB).
+- Image sizing has one place, `ImageLayout`: `FitImagesToPageContentWidth = true` → `ImageLayout.FitMode = WordMarkdownImageFitMode.PageContentWidth`.
+- `ApplyDefaultTheme = true` → `Theme = MarkdownVisualTheme.Default()`.
+
+| Before | After |
+| --- | --- |
+| `MarkdownWordExportOptions.AllowLocalImages` | `MarkdownWordExportOptions.ImageSources.IncludeLocalFiles` |
+| `MarkdownWordExportOptions.AllowedImageDirectories` | `MarkdownWordExportOptions.ImageSources.AllowedDirectories` |
+| `MarkdownWordExportOptions.AllowRemoteImages` | `MarkdownWordExportOptions.ImageSources.IncludeRemoteImages` |
+| `MarkdownWordExportOptions.AllowedImageSchemes` | `MarkdownWordExportOptions.ImageSources.AllowedSchemes` |
+| `MarkdownWordExportOptions.ImageUrlValidator` | `MarkdownWordExportOptions.ImageSources.UrlFilter` |
+| `MarkdownWordExportOptions.RemoteImageResolver` | `MarkdownWordExportOptions.ImageSources.Resolver` |
+| `MarkdownWordExportOptions.RemoteImageLoadOptions` | `MarkdownWordExportOptions.ImageSources.RemoteLoadOptions` |
+| `MarkdownWordExportOptions.MaximumRemoteImageBytes` | `MarkdownWordExportOptions.ImageSources.RemoteLoadOptions.MaximumBytes` |
+| `MarkdownWordExportOptions.AllowDataUriImages` | `MarkdownWordExportOptions.ImageSources.IncludeDataUris` |
+| `MarkdownWordExportOptions.MaxDataUriImageBytes` | `MarkdownWordExportOptions.ImageSources.MaxDataUriBytes` |
+| `MarkdownWordExportOptions.MaxImageWidth` | `MarkdownWordExportOptions.ImageLayout.MaxWidth` |
+| `MarkdownWordExportOptions.MaxImageHeight` | `MarkdownWordExportOptions.ImageLayout.MaxHeight` |
+| `MarkdownWordExportOptions.MaxImageWidthPercentOfContent` | `MarkdownWordExportOptions.ImageLayout.MaxWidthPercentOfContent` |
+| `MarkdownWordExportOptions.FitImagesToPageContentWidth` | `MarkdownWordExportOptions.ImageLayout.FitMode` |
+| `MarkdownWordExportOptions.FitImagesToContextWidth` | `MarkdownWordExportOptions.ImageLayout.FitMode` |
+| `MarkdownWordExportOptions.RenderFrontMatter` | `MarkdownWordExportOptions.IncludeFrontMatter` |
+| `MarkdownWordExportOptions.ApplyDefaultTheme` | `MarkdownWordExportOptions.Theme` |
+| `MarkdownWordExportOptions.FailOnLoss` | `MarkdownWordExportOptions.LossPolicy` |
+
+```csharp
+// Before
+markdown.ToWord(new MarkdownWordExportOptions {
+    Template = document,
+    BookmarkName = "Body",
+    AllowLocalImages = true
+});
+
+// After
+document.AddMarkdown(markdown, new MarkdownWordExportOptions {
+    BookmarkName = "Body",
+    ImageSources = { IncludeLocalFiles = true }
+});
+```
+
+## Word to Markdown options
+
+- `WordMarkdownExportOptions` derives from `OfficeOutputOptions` and is sealed. `FileConflict` also covers the image files written beside the Markdown.
+- `ImageExportMode` uses `OfficeImageExportMode`. `Auto`, the default, writes image files when Markdown is saved to a path and embeds them otherwise; before, passing any options embedded them. Links to files in another folder now include the relative folder. Each image name starts with the name of the Markdown file, `report-logo.png` for `report.md`, so documents saved to one folder keep their own images.
+- `UnsupportedContentMode` → `UnsupportedContent`: `Keep` writes a placeholder paragraph and `Omit`, the default, leaves the content out. The HTML comment and warning-only modes are gone.
+- `OnWarning` is gone; every omission is in the report that `OnReport` receives from `ToMarkdown(options)` and that `ToMarkdownAsync` and `SaveAsMarkdown` return.
+- New `Output` takes the `MarkdownSaveOptions` for the written file.
+
+| Before | After |
+| --- | --- |
+| `WordMarkdownExportOptions.FontFamily` | `WordMarkdownExportOptions.CodeFontFamily` |
+| `WordMarkdownExportOptions.EnableUnderline` | `WordMarkdownExportOptions.IncludeUnderline` |
+| `WordMarkdownExportOptions.EnableHighlight` | `WordMarkdownExportOptions.IncludeHighlight` |
+| `WordMarkdownExportOptions.UnsupportedContentMode` | `WordMarkdownExportOptions.UnsupportedContent` |
+| `WordMarkdownExportOptions.FailOnLoss` | `WordMarkdownExportOptions.LossPolicy` |
+| `WordMarkdownImageExportMode.Base64` | `OfficeImageExportMode.Embedded` |
+| `WordMarkdownImageExportMode.File` | `OfficeImageExportMode.Files` |
+| `WordMarkdownUnsupportedContentMode.Placeholder` | `OfficeUnsupportedContentMode.Keep` |
+
+```csharp
+// Before
+document.SaveAsMarkdown("report.md", new WordMarkdownExportOptions {
+    ImageExportMode = WordMarkdownImageExportMode.File,
+    OnWarning = Console.WriteLine
+});
+
+// After
+OfficeConversionReport report = document.SaveAsMarkdown("report.md");
+foreach (OfficeDiagnostic diagnostic in report.Diagnostics) Console.WriteLine(diagnostic.Message);
+```
+
+## Legacy Word types move to `OfficeIMO.Word.Legacy`
+
+Add `using OfficeIMO.Word.Legacy;`. Types for the binary Word format start with `Doc`; the importer for older word processors such as WordPerfect and WordStar starts with `WordProcessor`. Members are unchanged.
+
+| Before | After |
+| --- | --- |
+| `LegacyWordFormat` | `WordProcessorFormat` |
+| `LegacyWordNoteKind` | `WordProcessorNoteKind` |
+| `LegacyWordRunContent` | `WordProcessorRunContent` |
+| `LegacyWordImageContent` | `WordProcessorImageContent` |
+| `LegacyWordStyleContent` | `WordProcessorStyleContent` |
+| `LegacyWordParagraphContent` | `WordProcessorParagraphContent` |
+| `LegacyWordNoteContent` | `WordProcessorNoteContent` |
+| `LegacyWordResourceReference` | `WordProcessorResourceReference` |
+| `LegacyWordContent` | `WordProcessorContent` |
+| `LegacyWordDetection` | `WordProcessorDetection` |
+| `LegacyWordImportOptions` | `WordProcessorImportOptions` |
+| `LegacyWordImportResult` | `WordProcessorImportResult` |
+| `LegacyWordImporter` | `WordProcessorImporter` |
+| `LegacyWordBlockContent` | `WordProcessorBlockContent` |
+| `LegacyWordTableContent` | `WordProcessorTableContent` |
+| `LegacyWordTableRowContent` | `WordProcessorTableRowContent` |
+| `LegacyWordTableCellContent` | `WordProcessorTableCellContent` |
+| `LegacyWordHeaderFooterOccurrence` | `WordProcessorHeaderFooterOccurrence` |
+| `LegacyWordHeaderFooterContent` | `WordProcessorHeaderFooterContent` |
+| `LegacyWordSectionContent` | `WordProcessorSectionContent` |
+| `LegacyDocDiagnosticSeverity` | `DocDiagnosticSeverity` |
+| `LegacyDocImportDiagnostic` | `DocImportDiagnostic` |
+| `LegacyDocCompoundFeature` | `DocCompoundFeature` |
+| `LegacyDocCompoundFeatureKind` | `DocCompoundFeatureKind` |
+| `LegacyDocPreservedFeature` | `DocPreservedFeature` |
+| `LegacyDocPreservedFeatureKind` | `DocPreservedFeatureKind` |
+| `LegacyDocUnsupportedFeature` | `DocUnsupportedFeature` |
+| `LegacyDocUnsupportedFeatureKind` | `DocUnsupportedFeatureKind` |
+| `LegacyDocWriteAssessment` | `DocWriteAssessment` |

@@ -39,21 +39,21 @@ public static partial class WordRtfConverterExtensions {
         int? width = ToInt32(checked((uint?)(source.PageSetup.Size.Width?.ToTwips())));
         int? height = ToInt32(checked((uint?)(source.PageSetup.Size.Height?.ToTwips())));
         if (width.HasValue && height.HasValue) {
-            destination.PageSetup.PaperSize(width.Value, height.Value);
+            destination.PageSetup.PaperSize(RtfNativeUnits.FromTwips(width.Value), RtfNativeUnits.FromTwips(height.Value));
         } else {
             destination.PageSetup.PaperWidthTwips = width;
             destination.PageSetup.PaperHeightTwips = height;
         }
 
         destination.PageSetup.Margins(
-            ToInt32(checked((uint)(source.PageSetup.Margins.Left.GetValueOrDefault().ToTwips()))),
-            ToInt32(checked((uint)(source.PageSetup.Margins.Right.GetValueOrDefault().ToTwips()))),
-            checked((int?)(source.PageSetup.Margins.Top?.ToTwips())),
-            checked((int?)(source.PageSetup.Margins.Bottom?.ToTwips())));
-        destination.PageSetup.Gutter(ToInt32(checked((uint)(source.PageSetup.Margins.Gutter.GetValueOrDefault().ToTwips()))), source.RtlGutter);
+            RtfNativeUnits.FromTwips(ToInt32(checked((uint)(source.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())))),
+            RtfNativeUnits.FromTwips(ToInt32(checked((uint)(source.PageSetup.Margins.Right.GetValueOrDefault().ToTwips())))),
+            RtfNativeUnits.FromTwips(checked((int?)(source.PageSetup.Margins.Top?.ToTwips()))),
+            RtfNativeUnits.FromTwips(checked((int?)(source.PageSetup.Margins.Bottom?.ToTwips()))));
+        destination.PageSetup.Gutter(RtfNativeUnits.FromTwips(ToInt32(checked((uint)(source.PageSetup.Margins.Gutter.GetValueOrDefault().ToTwips())))), source.RtlGutter);
         destination.PageSetup.HeaderFooterDistance(
-            ToInt32(checked((uint)(source.PageSetup.Margins.HeaderDistance.GetValueOrDefault().ToTwips()))),
-            ToInt32(checked((uint)(source.PageSetup.Margins.FooterDistance.GetValueOrDefault().ToTwips()))));
+            RtfNativeUnits.FromTwips(ToInt32(checked((uint)(source.PageSetup.Margins.HeaderDistance.GetValueOrDefault().ToTwips())))),
+            RtfNativeUnits.FromTwips(ToInt32(checked((uint)(source.PageSetup.Margins.FooterDistance.GetValueOrDefault().ToTwips())))));
         destination.PageSetup.Landscape(source.PageSetup.Orientation == OfficePageOrientation.Landscape);
         destination.PageSetup.DifferentFirstPageHeaderFooter(source.PageSetup.DifferentFirstPage);
         OfficeXmlNode sectionProperties = source.Node();
@@ -164,7 +164,7 @@ public static partial class WordRtfConverterExtensions {
         }
 
         foreach (OfficeXmlNode column in source.ModelChildren("col")) {
-            destination.AddColumn(ToInt32(column.WAttr("w")), ToInt32(column.WAttr("space")));
+            destination.AddColumn(RtfNativeUnits.FromTwips(ToInt32(column.WAttr("w"))), RtfNativeUnits.FromTwips(ToInt32(column.WAttr("space"))));
         }
 
         if (!destination.ColumnCount.HasValue && destination.Columns.Count > 0) {

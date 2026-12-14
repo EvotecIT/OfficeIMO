@@ -7,22 +7,22 @@ public static class MobiWriter {
     private const int MaximumChapters = 1000;
     /// <summary>Loads an EPUB with its spine markup and resources and writes a standalone AZW3 to a caller-owned stream.</summary>
     /// <exception cref="NotSupportedException">The EPUB requires decryption.</exception>
-    /// <exception cref="OfficeConversionException"><paramref name="failOnLoss"/> was true and the report contains loss.</exception>
+    /// <exception cref="OfficeConversionException"><paramref name="lossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the report contains loss.</exception>
     public static OfficeConversionReport WriteAzw3(Stream source, Stream destination, long maximumInputBytes = MobiReader.MaximumInputBytes,
-        long maximumOutputBytes = MobiReader.MaximumInputBytes, bool failOnLoss = false, CancellationToken cancellationToken = default) {
+        long maximumOutputBytes = MobiReader.MaximumInputBytes, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         if (maximumInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maximumInputBytes));
         EpubDocument book = EpubDocument.Load(source, new EpubLoadOptions {
             MaxPackageBytes = maximumInputBytes, IncludeRawHtml = true, IncludeResourceData = true,
             MaxTotalRawHtmlBytes = MobiHeader.MaximumExpandedText, MaxChapters = MaximumChapters, FallbackToHtmlScan = false
         }, cancellationToken);
-        return WriteAzw3(book, destination, maximumOutputBytes, failOnLoss, cancellationToken);
+        return WriteAzw3(book, destination, maximumOutputBytes, lossPolicy, cancellationToken);
     }
 
     /// <summary>Writes a standalone AZW3 from an EPUB document loaded with raw HTML and resource data.</summary>
     /// <remarks>The report counts chapters written and records limitations. Loss rejection occurs before writing any bytes.</remarks>
     public static OfficeConversionReport WriteAzw3(EpubDocument book, Stream destination,
-        long maximumOutputBytes = MobiReader.MaximumInputBytes, bool failOnLoss = false, CancellationToken cancellationToken = default) {
+        long maximumOutputBytes = MobiReader.MaximumInputBytes, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(destination));
@@ -39,6 +39,6 @@ public static class MobiWriter {
             throw new InvalidDataException("The EPUB chapter markup exceeds the AZW3 writer's 16 MiB text budget.");
         long outputLimit = Math.Min(maximumOutputBytes, MobiReader.MaximumInputBytes);
         var projection = new Kf8Publication(book, outputLimit, cancellationToken);
-        return projection.Write(destination, outputLimit, failOnLoss);
+        return projection.Write(destination, outputLimit, lossPolicy);
     }
 }

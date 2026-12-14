@@ -60,6 +60,62 @@ namespace OfficeIMO.Tests {
             Assert.Equal(original, stream.ToArray());
         }
 
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public async Task CopiesSavedToOtherStreamsDoNotChangeTheAssociatedPassword(bool encryptedSource, bool async) {
+            const string password = "synthetic-associated-password", copyPassword = "synthetic-copy-password";
+            var associated = new MemoryStream();
+            using (PowerPointDocument created = PowerPointDocument.Create(associated)) {
+                created.AddSlide();
+                created.Save(encryptedSource ? new PowerPointSaveOptions { Password = password } : null);
+            }
+            associated.Position = 0;
+            using (PowerPointDocument presentation = PowerPointDocument.Load(associated, encryptedSource ? new PowerPointLoadOptions { Password = password } : null)) {
+                var copyOptions = new PowerPointSaveOptions { Password = encryptedSource ? null : copyPassword };
+                using var copy = new MemoryStream();
+                if (async) await presentation.SaveAsync(copy, copyOptions);
+                else presentation.Save(copy, copyOptions);
+                presentation.AddSlide();
+                if (async) await presentation.SaveAsync();
+                else presentation.Save();
+            }
+
+            using var saved = new MemoryStream(associated.ToArray());
+            if (encryptedSource) {
+                Assert.Throws<OfficePasswordException>(() => PowerPointDocument.Load(saved));
+                saved.Position = 0;
+            }
+            using PowerPointDocument reopened = PowerPointDocument.Load(saved, encryptedSource ? new PowerPointLoadOptions { Password = password } : null);
+            Assert.Equal(2, reopened.Slides.Count);
+        }
+
+        [Fact]
+        public void ReadOnlyToBytesDeliversOneReportPerCall() {
+            byte[] source;
+            using (PowerPointDocument created = PowerPointDocument.Create()) {
+                created.AddSlide().AddRectangle(OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(100), OfficeLength.Points(50))
+                    .SetGlow(OfficeColor.Parse("4472C4"), OfficeLength.Points(4));
+                source = created.ToBytes();
+            }
+            using var input = new MemoryStream(source);
+            using PowerPointDocument readOnly = PowerPointDocument.Load(input, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            var reports = new List<OfficeConversionReport>();
+
+            readOnly.ToBytes(new PowerPointSaveOptions { OnReport = reports.Add });
+            Assert.False(Assert.Single(reports).HasLoss);
+
+            reports.Clear();
+            readOnly.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report, OnReport = reports.Add });
+            Assert.True(Assert.Single(reports).HasLoss);
+
+            reports.Clear();
+            Assert.Throws<OfficeConversionException>(() => readOnly.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, OnReport = reports.Add }));
+            Assert.True(Assert.Single(reports).HasLoss);
+        }
+
         [Fact]
         public async Task ReadOnlySnapshotsDoNotEnableSavingToFilesOrStreams() {
             const string password = "synthetic-readonly-snapshot-password";

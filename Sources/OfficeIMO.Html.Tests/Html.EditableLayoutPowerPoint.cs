@@ -117,7 +117,7 @@ public sealed class HtmlEditableLayoutPowerPointTests {
         HtmlToPowerPointResult result = HtmlConversionDocument.Parse(html)
             .ConvertToPowerPointWithEvidence(new HtmlPowerPointExportOptions {
                 Mode = HtmlImportMode.Generic,
-                ImportPictures = false
+                IncludeImages = false
             });
         using PowerPointDocument presentation = result.Value;
         PowerPointSlide slide = Assert.Single(presentation.Slides);

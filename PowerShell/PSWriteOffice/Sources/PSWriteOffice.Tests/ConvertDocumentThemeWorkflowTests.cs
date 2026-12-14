@@ -62,7 +62,7 @@ public sealed class ConvertDocumentThemeWorkflowTests : IDisposable {
         string output = Path.Combine(_root, "output", "source" + extension);
         var wordOptions = new MarkdownWordExportOptions { Theme = MarkdownVisualTheme.FromOfficeTheme(OfficeTheme.Modern) };
         var htmlOptions = new HtmlWordExportOptions { Theme = OfficeTheme.Modern };
-        var deckOptions = new MarkdownToPowerPointOptions { Theme = OfficeTheme.Modern };
+        var deckOptions = new MarkdownPowerPointExportOptions { Theme = OfficeTheme.Modern };
         object options = extension == ".pptx" ? deckOptions : from == "Html" ? htmlOptions : wordOptions;
         using var runspace = Open();
         using var shell = PowerShell.Create();

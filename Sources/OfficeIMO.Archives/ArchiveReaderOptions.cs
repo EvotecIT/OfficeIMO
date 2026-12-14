@@ -15,7 +15,7 @@ public class ArchiveReaderOptions {
     /// the UTF-8 flag always takes precedence. No host-locale inference occurs.</summary>
     public int? ZipLegacyCodePage { get; set; }
     /// <summary>Password for encrypted members and headers: ZIP ZipCrypto and WinZip AES, 7z AES and RAR5 AES-256, encoded as UTF-8.
-    /// Null means no password was supplied and encrypted members raise <see cref="ArchivePasswordException"/> when read;
+    /// Null means no password was supplied and encrypted members raise <see cref="OfficePasswordException"/> when read;
     /// an empty string is a supplied password.</summary>
     public string? Password { get; set; }
     /// <summary>Apply ZIP expansion limits to selected reads. By default the inventory also checks all declared

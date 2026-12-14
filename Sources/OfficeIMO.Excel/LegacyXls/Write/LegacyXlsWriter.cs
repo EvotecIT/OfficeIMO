@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.LegacyXls.Compound;
@@ -23,13 +24,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         /// <summary>
         /// Runs a complete XLS write. Without a smaller output limit set by the caller, the only limit a sub-writer can reach
-        /// is the in-memory one, so its output-limit error is reported as the BIFF8 size limit; a configured limit keeps its own error.
+        /// is the in-memory one, so its output-limit error is reported as the BIFF8 size limit; a configured limit is <see cref="ExcelSaveOptions.MaxInMemoryPackageBytes"/>.
         /// </summary>
         internal static T WithinWorkbookSizeLimit<T>(long maximumBytes, Func<T> write) {
             try {
                 return write();
-            } catch (InvalidDataException exception) when (maximumBytes >= int.MaxValue && OfficeOutputLimit.Is(exception)) {
-                throw CreateWorkbookTooLargeException(exception);
+            } catch (OfficeLimitExceededException exception) when (OfficeOutputLimit.Is(exception)) {
+                throw maximumBytes >= int.MaxValue ? CreateWorkbookTooLargeException(exception)
+                    : ExcelDocument.CreatePackageMaterializationLimitException(exception.Message, exception);
             }
         }
 
@@ -89,7 +91,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         /// them is limited to 2 GiB. A workbook built in memory is also limited to the largest byte array.
         /// </summary>
         internal static NotSupportedException CreateWorkbookTooLargeException(Exception? innerException = null) =>
-            new("The native XLS workbook stream exceeds the 2 GiB BIFF8 limit.", innerException);
+            OfficeBinaryWriteRefusal.Unwritable("The native XLS workbook stream exceeds the 2 GiB BIFF8 limit.", innerException);
 
         /// <summary>Writes a new compound file into one byte array, rejecting a workbook too large for it before writing.</summary>
         internal static byte[] WriteInMemoryCompoundFile(IReadOnlyList<OfficeCompoundStream> streams) {
@@ -203,7 +205,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             if (document.LegacyXlsSourceCompoundFile != null
                 && document.LegacyXlsCompoundFeatures.Any(feature =>
-                    feature.Kind == LegacyXlsCompoundFeatureRecordKind.VbaProject)) {
+                    feature.Kind == XlsCompoundFeatureRecordKind.VbaProject)) {
                 WriteRecord(stream, 0x00d3, Array.Empty<byte>());
             }
 
@@ -1977,7 +1979,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static void WriteRecord(Stream stream, ushort type, byte[] payload, int length) {
             if (length > BiffMaxRecordDataLength) {
-                throw new NotSupportedException($"Native XLS saving does not yet support BIFF record 0x{type:X4} payload lengths outside BIFF8 limits. Save as .xlsx or remove this feature before saving as .xls.");
+                throw OfficeBinaryWriteRefusal.Unwritable($"Native XLS saving does not yet support BIFF record 0x{type:X4} payload lengths outside BIFF8 limits. Save as .xlsx or remove this feature before saving as .xls.");
             }
 
             WriteUInt16(stream, type);

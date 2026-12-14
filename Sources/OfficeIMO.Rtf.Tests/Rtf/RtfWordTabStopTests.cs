@@ -16,11 +16,11 @@ public class RtfWordTabStopTests {
     [InlineData(true)]
     public void ReplacedAncestorStyleStopsAreClearedWithoutClearingActivePositions(bool samePosition) {
         RtfDocument source = RtfDocument.Create();
-        source.AddStyle(7, "Ancestor tabs").AddTabStop(4320, RtfTabAlignment.Right, RtfTabLeader.Dots);
+        source.AddStyle(7, "Ancestor tabs").AddTabStop(OfficeLength.Points(216), RtfTabAlignment.Right, RtfTabLeader.Dots);
         RtfStyle child = source.AddStyle(8, "Replacement tabs");
         child.BasedOnStyleId = 7;
         int activePosition = samePosition ? 4320 : 2880;
-        child.AddTabStop(activePosition);
+        child.AddTabStop(RtfNativeUnits.FromTwips(activePosition));
         RtfParagraph paragraph = source.AddParagraph("A\tB\tC").Style(8);
         AssertRtfTab(Assert.Single(source.ResolveParagraphFormatting(paragraph).TabStops),
             activePosition, RtfTabAlignment.Left, RtfTabLeader.None);
@@ -41,7 +41,7 @@ public class RtfWordTabStopTests {
     [Fact]
     public void DirectTabListKeepsLaterDefaultTabGeometryThroughWordConversion() {
         RtfDocument source = CreateDirectTabSource(out RtfParagraph paragraph, "body");
-        paragraph.AddText("A\tB\tC").FontSize(12);
+        paragraph.AddText("A\tB\tC").FontSize(OfficeLength.Points(12));
         using PdfPigDocument direct = PdfPigDocument.Open((source.ToPdf(new RtfPdfExportOptions {
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfCore.PdfTextFallbackFeatures.None }
         })).ToBytes());
@@ -97,10 +97,10 @@ public class RtfWordTabStopTests {
     [Fact]
     public void Rtf_Style_Tabs_Reach_Paragraphs_Cells_And_Notes_Without_Duplicating_Direct_Stops() {
         RtfDocument source = RtfDocument.Create();
-        source.AddStyle(7, "Tab parent").AddTabStop(4320, RtfTabAlignment.Right, RtfTabLeader.Dots);
+        source.AddStyle(7, "Tab parent").AddTabStop(OfficeLength.Points(216), RtfTabAlignment.Right, RtfTabLeader.Dots);
         source.AddStyle(8, "Inherited tabs").BasedOnStyleId = 7;
         source.AddParagraph("Styled\tBody").Style(8);
-        source.AddParagraph("Direct\tBody").Style(8).AddTabStop(2880, RtfTabAlignment.Decimal, RtfTabLeader.Hyphen);
+        source.AddParagraph("Direct\tBody").Style(8).AddTabStop(OfficeLength.Points(144), RtfTabAlignment.Decimal, RtfTabLeader.Hyphen);
         source.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Styled\tCell").Style(8);
         var note = new RtfNote(RtfNoteKind.Footnote);
         note.AddParagraph("Styled\tNote").Style(8);
@@ -166,8 +166,8 @@ public class RtfWordTabStopTests {
         RtfDocument source = RtfDocument.Create();
         source.Settings.DefaultFont(source.AddFont("Arial"));
         RtfStyle parent = source.AddStyle(7, "Tab parent");
-        parent.FontSize = 12;
-        parent.AddTabStop(4320, RtfTabAlignment.Right, RtfTabLeader.Dots);
+        parent.FontSize = OfficeLength.Points(12);
+        parent.AddTabStop(OfficeLength.Points(216), RtfTabAlignment.Right, RtfTabLeader.Dots);
         source.AddStyle(8, "Inherited tabs").BasedOnStyleId = parent.Id;
         switch (story) {
             case "table": paragraph = source.AddTable(1, 1).Rows[0].Cells[0].AddParagraph(); break;
@@ -181,7 +181,7 @@ public class RtfWordTabStopTests {
                 break;
             default: paragraph = source.AddParagraph(); break;
         }
-        paragraph.Style(8).AddTabStop(2880);
+        paragraph.Style(8).AddTabStop(OfficeLength.Points(144));
         return source;
     }
 

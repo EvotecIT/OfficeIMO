@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Wrapper-friendly validation result for checking whether a PDF can be read or safely rewritten by OfficeIMO.Pdf.
 /// </summary>
-public sealed class PdfValidationResult {
+internal sealed class PdfValidationResult {
     internal PdfValidationResult(PdfDocumentPreflight preflight) {
         Preflight = preflight;
     }

@@ -39,8 +39,7 @@ public static partial class PdfHtmlConverterExtensions {
         bool hasImportableImages = page.Images.Any(image => image.Placements.Any(placement =>
             PdfCore.PdfImagePlacementImportPolicy.Analyze(page, image, placement).CanImport));
         if (hasImportableImages &&
-            (!options.IncludeImagePlaceholders ||
-             options.ImageExportMode != PdfHtmlImageExportMode.EmbeddedDataUri)) return false;
+            !EmbedsImages(options)) return false;
         long pixelBudget = 100_000;
         foreach (var image in page.Images) {
             if (!image.Placements.Any(placement =>
@@ -63,10 +62,10 @@ public static partial class PdfHtmlConverterExtensions {
         long remaining = options.MaxOutputCharacters.HasValue
             ? options.MaxOutputCharacters.Value - (long)builder.Length
             : int.MaxValue;
-        if (remaining <= 0) throw new InvalidOperationException("Generated HTML exceeded its output limit.");
+        if (remaining <= 0) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Generated HTML exceeded its output limit.");
         long base64Capacity = remaining - PageAppearancePrefix.Length - PageAppearanceSuffix.Length;
         long maximumSvgBytes = base64Capacity >= 4L ? base64Capacity / 4L * 3L : 0L;
-        if (maximumSvgBytes <= 0L) throw new InvalidOperationException("Generated HTML exceeded its output limit.");
+        if (maximumSvgBytes <= 0L) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Generated HTML exceeded its output limit.");
         byte[] svg;
         try {
             svg = OfficeDrawingSvgExporter.ToSvgBytes(drawing, 1D, OfficeSvgSizeUnit.Point,

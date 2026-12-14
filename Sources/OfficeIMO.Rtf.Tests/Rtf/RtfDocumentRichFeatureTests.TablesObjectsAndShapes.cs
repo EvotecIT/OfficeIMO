@@ -6,20 +6,6 @@ namespace OfficeIMO.Tests.Rtf;
 
 public partial class RtfDocumentRichFeatureTests {
     [Fact]
-    public void Cell_PreferredWidthWithoutUnit_ClearsTheEarlierUnit() {
-        RtfDocument document = RtfDocument.Create();
-        RtfTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
-        cell.AddParagraph("Cell");
-
-        cell.PreferredWidth(50, RtfTableWidthUnit.Percent).PreferredWidth(2400);
-
-        Assert.Null(cell.PreferredWidthUnit);
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        Assert.Contains(@"\clwWidth2400", rtf, StringComparison.Ordinal);
-        Assert.DoesNotContain(@"\clftsWidth", rtf, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void Write_And_Read_Table_Block_With_Cell_Paragraphs() {
         RtfDocument document = RtfDocument.Create();
         RtfTable table = document.AddTable(2, 2);
@@ -49,8 +35,8 @@ public partial class RtfDocumentRichFeatureTests {
         int borderColor = document.AddColor(0x44, 0x72, 0xC4);
         int patternColor = document.AddColor(0x00, 0xAA, 0x55);
         RtfStyle resetStyle = document.AddStyle(9, "Border reset", RtfStyleKind.Table);
-        resetStyle.TableRowFormat.VerticalBorder.Width = 0;
-        resetStyle.TableRowFormat.AddCell().TopLeftToBottomRightBorder.Width = 0;
+        resetStyle.TableRowFormat.VerticalBorder.Width = OfficeLength.Points(0);
+        resetStyle.TableRowFormat.AddCell().TopLeftToBottomRightBorder.Width = OfficeLength.Points(0);
         RtfTable table = document.AddTable(1, 3);
         table.Rows[0].RepeatHeader = true;
         table.Rows[0].KeepTogether = true;
@@ -61,47 +47,46 @@ public partial class RtfDocumentRichFeatureTests {
         table.Rows[0].CellGapTwips = 240;
         table.Rows[0].LeftIndentTwips = 720;
         table.Rows[0].Alignment = RtfTableAlignment.Center;
-        table.Rows[0].PreferredWidthUnit = RtfTableWidthUnit.Percent;
-        table.Rows[0].PreferredWidth = 5000;
+        table.Rows[0].PreferredWidth = RtfTableWidth.Percent(100);
         table.Rows[0].Shading(shadeColor, foregroundColorIndex: patternColor, patternValue: 7, patternPercent: 6250, pattern: RtfShadingPattern.DiagonalCross);
-        table.Rows[0].Padding(topTwips: 120, leftTwips: 180, bottomTwips: 240, rightTwips: 300);
-        table.Rows[0].Spacing(topTwips: 20, leftTwips: 30, bottomTwips: 40, rightTwips: 50);
+        table.Rows[0].Padding(top: OfficeLength.Points(6), left: OfficeLength.Points(9), bottom: OfficeLength.Points(12), right: OfficeLength.Points(15));
+        table.Rows[0].Spacing(top: OfficeLength.Points(1), left: OfficeLength.Points(1.5), bottom: OfficeLength.Points(2), right: OfficeLength.Points(2.5));
         table.Rows[0].NoOverlap = true;
         table.Rows[0].PositionAnchors(RtfTableHorizontalAnchor.Margin, RtfTableVerticalAnchor.Page);
         table.Rows[0].Position(RtfTableHorizontalPosition.Center, verticalPosition: RtfTableVerticalPosition.Bottom);
-        table.Rows[0].TextWrapDistances(leftTwips: 187, rightTwips: 188, topTwips: 189, bottomTwips: 190);
+        table.Rows[0].TextWrapDistances(left: OfficeLength.Points(9.35), right: OfficeLength.Points(9.4), top: OfficeLength.Points(9.45), bottom: OfficeLength.Points(9.5));
         table.Rows[0].TopBorder.Style = RtfTableCellBorderStyle.Single;
-        table.Rows[0].TopBorder.Width = 16;
+        table.Rows[0].TopBorder.Width = OfficeLength.Points(0.8);
         table.Rows[0].TopBorder.ColorIndex = borderColor;
         table.Rows[0].LeftBorder.Style = RtfTableCellBorderStyle.Double;
-        table.Rows[0].LeftBorder.Width = 10;
+        table.Rows[0].LeftBorder.Width = OfficeLength.Points(0.5);
         table.Rows[0].BottomBorder.Style = RtfTableCellBorderStyle.Dotted;
         table.Rows[0].RightBorder.Style = RtfTableCellBorderStyle.Dashed;
         table.Rows[0].HorizontalBorder.Style = RtfTableCellBorderStyle.Single;
-        table.Rows[0].VerticalBorder.Width = 0;
+        table.Rows[0].VerticalBorder.Width = OfficeLength.Points(0);
         table.Rows[0].VerticalBorder.ColorIndex = borderColor;
         table.Rows[0].Cells[0].HorizontalMerge = RtfTableCellMerge.First;
         table.Rows[0].Cells[0].VerticalMerge = RtfTableCellMerge.First;
         table.Rows[0].Cells[0].Shading(shadeColor, foregroundColorIndex: patternColor, patternPercent: 3750, pattern: RtfShadingPattern.DarkForwardDiagonal);
         table.Rows[0].Cells[0].VerticalAlignment = RtfTableCellVerticalAlignment.Center;
         table.Rows[0].Cells[0].TextFlow = RtfTableCellTextFlow.TopToBottomRightToLeftVertical;
-        table.Rows[0].Cells[0].PreferredWidth(1800, RtfTableWidthUnit.Twips);
+        table.Rows[0].Cells[0].PreferredWidth(RtfTableWidth.Length(OfficeLength.Points(90)));
         table.Rows[0].Cells[0].HideCellMark();
         table.Rows[0].Cells[0].NoWrap();
         table.Rows[0].Cells[0].FitText();
-        table.Rows[0].Cells[0].Padding(topTwips: 120, leftTwips: 180, bottomTwips: 240, rightTwips: 300);
+        table.Rows[0].Cells[0].Padding(top: OfficeLength.Points(6), left: OfficeLength.Points(9), bottom: OfficeLength.Points(12), right: OfficeLength.Points(15));
         table.Rows[0].Cells[0].TopBorder.Style = RtfTableCellBorderStyle.Single;
-        table.Rows[0].Cells[0].TopBorder.Width = 12;
+        table.Rows[0].Cells[0].TopBorder.Width = OfficeLength.Points(0.6);
         table.Rows[0].Cells[0].TopBorder.ColorIndex = borderColor;
         table.Rows[0].Cells[0].LeftBorder.Style = RtfTableCellBorderStyle.Double;
-        table.Rows[0].Cells[0].LeftBorder.Width = 8;
+        table.Rows[0].Cells[0].LeftBorder.Width = OfficeLength.Points(0.4);
         table.Rows[0].Cells[0].BottomBorder.Style = RtfTableCellBorderStyle.Dotted;
         table.Rows[0].Cells[0].RightBorder.Style = RtfTableCellBorderStyle.Dashed;
         table.Rows[0].Cells[0].TopLeftToBottomRightBorder.Style = RtfTableCellBorderStyle.Dotted;
-        table.Rows[0].Cells[0].TopLeftToBottomRightBorder.Width = 6;
+        table.Rows[0].Cells[0].TopLeftToBottomRightBorder.Width = OfficeLength.Points(0.3);
         table.Rows[0].Cells[0].TopLeftToBottomRightBorder.ColorIndex = borderColor;
         table.Rows[0].Cells[0].TopRightToBottomLeftBorder.Style = RtfTableCellBorderStyle.Dashed;
-        table.Rows[0].Cells[0].TopRightToBottomLeftBorder.Width = 10;
+        table.Rows[0].Cells[0].TopRightToBottomLeftBorder.Width = OfficeLength.Points(0.5);
         table.Rows[0].Cells[0].AddParagraph("Merged");
         table.Rows[0].Cells[1].HorizontalMerge = RtfTableCellMerge.Continue;
         table.Rows[0].Cells[1].AddParagraph("Continue");
@@ -109,7 +94,7 @@ public partial class RtfDocumentRichFeatureTests {
         RtfTableCell resetCell = table.Rows[0].Cells[2];
         foreach (RtfTableCellBorder border in new[] { resetCell.TopBorder, resetCell.LeftBorder, resetCell.BottomBorder,
             resetCell.RightBorder, resetCell.TopLeftToBottomRightBorder, resetCell.TopRightToBottomLeftBorder }) {
-            border.Width = 0;
+            border.Width = OfficeLength.Points(0);
             border.ColorIndex = borderColor;
         }
         table.Rows[0].Cells[2].AddParagraph("Bottom");
@@ -129,7 +114,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(720, readRow.LeftIndentTwips);
         Assert.Equal(RtfTableAlignment.Center, readRow.Alignment);
         Assert.Equal(RtfTableWidthUnit.Percent, readRow.PreferredWidthUnit);
-        Assert.Equal(5000, readRow.PreferredWidth);
+        Assert.Equal(5000, readRow.PreferredWidthValue);
         Assert.Equal(shadeColor, readRow.BackgroundColorIndex);
         Assert.Equal(patternColor, readRow.ShadingForegroundColorIndex);
         Assert.Equal(7, readRow.ShadingPatternValue);
@@ -155,15 +140,15 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(189, readRow.TextWrapTopTwips);
         Assert.Equal(190, readRow.TextWrapBottomTwips);
         Assert.Equal(RtfTableCellBorderStyle.Single, readRow.TopBorder.Style);
-        Assert.Equal(16, readRow.TopBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.8), readRow.TopBorder.Width);
         Assert.Equal(borderColor, readRow.TopBorder.ColorIndex);
         Assert.Equal(RtfTableCellBorderStyle.Double, readRow.LeftBorder.Style);
-        Assert.Equal(10, readRow.LeftBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.5), readRow.LeftBorder.Width);
         Assert.Equal(RtfTableCellBorderStyle.Dotted, readRow.BottomBorder.Style);
         Assert.Equal(RtfTableCellBorderStyle.Dashed, readRow.RightBorder.Style);
         Assert.Equal(RtfTableCellBorderStyle.Single, readRow.HorizontalBorder.Style);
         Assert.Equal(RtfTableCellBorderStyle.None, readRow.VerticalBorder.Style);
-        Assert.Equal(0, readRow.VerticalBorder.Width);
+        Assert.Equal(OfficeLength.Points(0), readRow.VerticalBorder.Width);
         Assert.Null(readRow.VerticalBorder.ColorIndex);
         Assert.Equal(RtfTableCellMerge.First, readRow.Cells[0].HorizontalMerge);
         Assert.Equal(RtfTableCellMerge.Continue, readRow.Cells[1].HorizontalMerge);
@@ -175,7 +160,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(RtfTableCellVerticalAlignment.Center, readRow.Cells[0].VerticalAlignment);
         Assert.Equal(RtfTableCellTextFlow.TopToBottomRightToLeftVertical, readRow.Cells[0].TextFlow);
         Assert.Equal(RtfTableWidthUnit.Twips, readRow.Cells[0].PreferredWidthUnit);
-        Assert.Equal(1800, readRow.Cells[0].PreferredWidth);
+        Assert.Equal(1800, readRow.Cells[0].PreferredWidthValue);
         Assert.True(readRow.Cells[0].HideCellMark);
         Assert.True(readRow.Cells[0].NoWrap);
         Assert.True(readRow.Cells[0].FitText);
@@ -185,27 +170,27 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(240, readRow.Cells[0].PaddingBottomTwips);
         Assert.Equal(300, readRow.Cells[0].PaddingRightTwips);
         Assert.Equal(RtfTableCellBorderStyle.Single, readRow.Cells[0].TopBorder.Style);
-        Assert.Equal(12, readRow.Cells[0].TopBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.6), readRow.Cells[0].TopBorder.Width);
         Assert.Equal(borderColor, readRow.Cells[0].TopBorder.ColorIndex);
         Assert.Equal(RtfTableCellBorderStyle.Double, readRow.Cells[0].LeftBorder.Style);
-        Assert.Equal(8, readRow.Cells[0].LeftBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.4), readRow.Cells[0].LeftBorder.Width);
         Assert.Equal(RtfTableCellBorderStyle.Dotted, readRow.Cells[0].BottomBorder.Style);
         Assert.Equal(RtfTableCellBorderStyle.Dashed, readRow.Cells[0].RightBorder.Style);
         Assert.Equal(RtfTableCellBorderStyle.Dotted, readRow.Cells[0].TopLeftToBottomRightBorder.Style);
-        Assert.Equal(6, readRow.Cells[0].TopLeftToBottomRightBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.3), readRow.Cells[0].TopLeftToBottomRightBorder.Width);
         Assert.Equal(borderColor, readRow.Cells[0].TopLeftToBottomRightBorder.ColorIndex);
         Assert.Equal(RtfTableCellBorderStyle.Dashed, readRow.Cells[0].TopRightToBottomLeftBorder.Style);
-        Assert.Equal(10, readRow.Cells[0].TopRightToBottomLeftBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.5), readRow.Cells[0].TopRightToBottomLeftBorder.Width);
         RtfTableCell readResetCell = readRow.Cells[2];
         Assert.All(new[] { readResetCell.TopBorder, readResetCell.LeftBorder, readResetCell.BottomBorder,
             readResetCell.RightBorder, readResetCell.TopLeftToBottomRightBorder, readResetCell.TopRightToBottomLeftBorder }, border => {
                 Assert.Equal(RtfTableCellBorderStyle.None, border.Style);
-                Assert.Equal(0, border.Width);
+                Assert.Equal(OfficeLength.Points(0), border.Width);
                 Assert.Null(border.ColorIndex);
             });
         RtfTableRow resetStyleRow = read.Document.Styles.Single(style => style.Id == 9).TableRowFormat;
-        Assert.Equal(0, resetStyleRow.VerticalBorder.Width);
-        Assert.Equal(0, Assert.Single(resetStyleRow.Cells).TopLeftToBottomRightBorder.Width);
+        Assert.Equal(OfficeLength.Points(0), resetStyleRow.VerticalBorder.Width);
+        Assert.Equal(OfficeLength.Points(0), Assert.Single(resetStyleRow.Cells).TopLeftToBottomRightBorder.Width);
         Assert.Contains(@"\trhdr", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\trkeep", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\trkeepfollow", rtf, StringComparison.Ordinal);
@@ -352,8 +337,8 @@ public partial class RtfDocumentRichFeatureTests {
         RtfTable table = document.AddTable(1, 1);
         table.Rows[0].NoOverlap = true;
         table.Rows[0].PositionAnchors(RtfTableHorizontalAnchor.Page, RtfTableVerticalAnchor.Margin);
-        table.Rows[0].Position(RtfTableHorizontalPosition.Absolute, horizontalTwips: 720, verticalPosition: RtfTableVerticalPosition.Absolute, verticalTwips: 1440);
-        table.Rows[0].TextWrapDistances(leftTwips: 10, rightTwips: 20, topTwips: 30, bottomTwips: 40);
+        table.Rows[0].Position(RtfTableHorizontalPosition.Absolute, horizontalOffset: OfficeLength.Points(36), verticalPosition: RtfTableVerticalPosition.Absolute, verticalOffset: OfficeLength.Points(72));
+        table.Rows[0].TextWrapDistances(left: OfficeLength.Points(0.5), right: OfficeLength.Points(1), top: OfficeLength.Points(1.5), bottom: OfficeLength.Points(2));
         table.Rows[0].Cells[0].AddParagraph("Positioned");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
@@ -409,10 +394,10 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(rtf, read.ToRtfLossless());
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Document.Blocks));
         Assert.Equal(RtfTableWidthUnit.Percent, table.Rows[0].Cells[0].PreferredWidthUnit);
-        Assert.Equal(2500, table.Rows[0].Cells[0].PreferredWidth);
+        Assert.Equal(2500, table.Rows[0].Cells[0].PreferredWidthValue);
         Assert.False(table.Rows[0].Cells[0].HideCellMark);
         Assert.Equal(RtfTableWidthUnit.Twips, table.Rows[0].Cells[1].PreferredWidthUnit);
-        Assert.Equal(1440, table.Rows[0].Cells[1].PreferredWidth);
+        Assert.Equal(1440, table.Rows[0].Cells[1].PreferredWidthValue);
         Assert.True(table.Rows[0].Cells[1].HideCellMark);
     }
 
@@ -481,9 +466,9 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(rtf, read.ToRtfLossless());
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Document.Blocks));
         Assert.Equal(RtfTableWidthUnit.Percent, table.Rows[0].PreferredWidthUnit);
-        Assert.Equal(4250, table.Rows[0].PreferredWidth);
+        Assert.Equal(4250, table.Rows[0].PreferredWidthValue);
         Assert.Equal(RtfTableWidthUnit.Twips, table.Rows[1].PreferredWidthUnit);
-        Assert.Equal(7200, table.Rows[1].PreferredWidth);
+        Assert.Equal(7200, table.Rows[1].PreferredWidthValue);
     }
 
     [Fact]
@@ -496,10 +481,10 @@ public partial class RtfDocumentRichFeatureTests {
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Document.Blocks));
         RtfTableRow row = Assert.Single(table.Rows);
         Assert.Equal(RtfTableCellBorderStyle.Single, row.TopBorder.Style);
-        Assert.Equal(12, row.TopBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.6), row.TopBorder.Width);
         Assert.Equal(1, row.TopBorder.ColorIndex);
         Assert.Equal(RtfTableCellBorderStyle.Double, row.LeftBorder.Style);
-        Assert.Equal(8, row.LeftBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.4), row.LeftBorder.Width);
         Assert.Equal(RtfTableCellBorderStyle.Dotted, row.BottomBorder.Style);
         Assert.Equal(RtfTableCellBorderStyle.Dashed, row.RightBorder.Style);
         Assert.Equal(RtfTableCellBorderStyle.Single, row.HorizontalBorder.Style);
@@ -516,10 +501,10 @@ public partial class RtfDocumentRichFeatureTests {
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Document.Blocks));
         RtfTableCell cell = table.Rows[0].Cells[0];
         Assert.Equal(RtfTableCellBorderStyle.Single, cell.TopLeftToBottomRightBorder.Style);
-        Assert.Equal(12, cell.TopLeftToBottomRightBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.6), cell.TopLeftToBottomRightBorder.Width);
         Assert.Equal(1, cell.TopLeftToBottomRightBorder.ColorIndex);
         Assert.Equal(RtfTableCellBorderStyle.Double, cell.TopRightToBottomLeftBorder.Style);
-        Assert.Equal(8, cell.TopRightToBottomLeftBorder.Width);
+        Assert.Equal(OfficeLength.Points(0.4), cell.TopRightToBottomLeftBorder.Width);
     }
 
     [Fact]
@@ -600,8 +585,8 @@ public partial class RtfDocumentRichFeatureTests {
         RtfObject rtfObject = paragraph.AddObject(RtfObjectKind.Embedded, new byte[] { 1, 2, 3, 255 });
         rtfObject.ClassName = "Package";
         rtfObject.Name = "Attachment";
-        rtfObject.Width = 100;
-        rtfObject.Height = 200;
+        rtfObject.Width = OfficeLength.Points(5);
+        rtfObject.Height = OfficeLength.Points(10);
         rtfObject.ScaleX = 75;
         rtfObject.ScaleY = 80;
         rtfObject.Result.AddText("Display").Bold();
@@ -618,8 +603,8 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal("Package", readObject.ClassName);
         Assert.Equal("Attachment", readObject.Name);
         Assert.Equal(new byte[] { 1, 2, 3, 255 }, readObject.Data);
-        Assert.Equal(100, readObject.Width);
-        Assert.Equal(200, readObject.Height);
+        Assert.Equal(OfficeLength.Points(5), readObject.Width);
+        Assert.Equal(OfficeLength.Points(10), readObject.Height);
         Assert.Equal(75, readObject.ScaleX);
         Assert.Equal(80, readObject.ScaleY);
         Assert.Equal("Display", readObject.Result.ToPlainText());

@@ -267,13 +267,13 @@ internal static class IWorkDrawingReader {
             return new Dictionary<ulong, DataEntry>();
         }
         if (metadataEntryCount > source.Options.MaxImageMetadataEntries) {
-            throw new InvalidDataException(
-                $"iWork image metadata exceeds the configured catalog limit of {source.Options.MaxImageMetadataEntries} entries.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxImageMetadataEntries", source.Options.MaxImageMetadataEntries,
+                message: $"iWork image metadata exceeds the configured catalog limit of {source.Options.MaxImageMetadataEntries} entries.");
         }
         var result = new Dictionary<ulong, DataEntry>();
         IReadOnlyList<IWorkWireMessage> messages = IWorkProtobuf.ParseRepeatedMessages(
             metadata.Payload, 4, source.Options.MaxImageMetadataEntries,
-            source.Options, out bool malformedEntries);
+            nameof(IWorkLoadOptions.MaxImageMetadataEntries), source.Options, out bool malformedEntries);
         metadataComplete = !malformedEntries;
         foreach (IWorkWireMessage message in messages) {
             ulong? identifier = message.GetUnsigned(1);

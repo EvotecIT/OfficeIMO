@@ -54,6 +54,8 @@ Export-OfficeReport -Path ./RegionalSales.rdlc -OutputPath ./Sales.pdf -Data $sa
 
 The extension of `-OutputPath` selects the format: `pdf`, `xlsx`, `docx`, `html`, `rtf`, `csv`, `json` or `xml`. Use `-DataPath` to read the rows from a JSON file, and `-Parameter @{ Region = 'North' }` for report parameters.
 
+<figure class="imo-docs-result"><a href="/downloads/showcase/workflows/reporting-monthly-sales/preview.png" data-pf-media><img src="/downloads/showcase/workflows/reporting-monthly-sales/preview.png" alt="A sales report grouped by region, with units and revenue, subtotals and a grand total" width="1123" height="1057" loading="lazy" decoding="async" /></a><figcaption>An RDL report filled with rows and a month. The <a href="/showcase/reporting-monthly-sales/">monthly sales example</a> has the report file and the code in C# and PowerShell.</figcaption></figure>
+
 `Get-OfficeReportInfo` tells you which outputs a report supports without running it:
 
 ```powershell
@@ -62,7 +64,7 @@ Get-ChildItem ./Reports -Filter *.rdl | Get-OfficeReportInfo | Select-Object Pat
 
 ## Crystal reports and the format key
 
-Crystal Reports encrypts most of what a `.rpt` file contains, its definition and its saved rows, with a 16-byte key. The key belongs to the file format: it is the same for every report, and it isn't a password you chose. OfficeIMO doesn't include it, doesn't derive it and can't tell you what it is. You supply it as `FormatKey`, and OfficeIMO uses it only to decrypt the file in memory.
+Crystal Reports encrypts most of what a `.rpt` file contains, its definition and its saved rows, with a 16-byte key. Most Crystal files are encrypted, so without the key OfficeIMO can't open them. The key belongs to the file format: it is the same for every report, and it isn't a password you chose. OfficeIMO doesn't include it, doesn't derive it and can't tell you what it is. You supply it as `FormatKey`, and OfficeIMO uses it only to decrypt the file in memory.
 
 Without the key, loading an encrypted report stops with `CRYSTAL_FORMAT_KEY_REQUIRED`, and an inventory lists the file as `CRYSTAL_INVENTORY_PROTECTED_DEFINITION`. Reports that aren't encrypted load without it. Keep the key where you keep other secrets: out of source control, scripts and command history.
 

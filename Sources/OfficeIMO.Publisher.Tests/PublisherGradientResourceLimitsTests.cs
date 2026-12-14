@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 using OfficeIMO.Publisher.Internal;
 
 namespace OfficeIMO.Publisher.Tests;
@@ -16,14 +17,14 @@ public sealed class PublisherGradientResourceLimitsTests {
             Assert.Equal(new[] { 0D, .5D, 1D }, shape.Style.FillGradientStops.Select(stop => stop.Position));
         });
 
-        var error = Assert.Throws<InvalidDataException>(() => Read(bytes, 5));
+        var error = PublisherLimitAssert.Throws("MaxItems", () => Read(bytes, 5));
         Assert.Contains("gradient stop", error.Message);
     }
 
     private static PublisherEscherData Read(byte[] bytes, int maximumItems) =>
         new PublisherEscherReader(new PublisherBinaryData(bytes, "Escher/EscherStm"), null,
             new PublisherParseContext(new PublisherLoadOptions {
-                Limits = new OfficeLegacyImportLimits { MaxItems = maximumItems }
+                Limits = new LegacyImportLimits { MaxItems = maximumItems }
             }, default)).Read();
 
     private static byte[] Shapes(bool inherited) {

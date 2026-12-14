@@ -7,7 +7,7 @@ internal static partial class CsvWriter
 {
     // Reuses the canonical quoting/formatting code. Only one encoded record is
     // staged at a time, so asynchronous saving does not duplicate the whole file.
-    internal static async Task WriteAsync(TextWriter writer, CsvDocument document,
+    internal static async Task<long> WriteAsync(TextWriter writer, CsvDocument document,
         CsvSaveOptions options, CancellationToken cancellationToken, string? initialSeparator = null,
         Func<Task>? drainOutput = null)
     {
@@ -55,8 +55,10 @@ internal static partial class CsvWriter
                     CultureInfo.InvariantCulture, options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Header);
             await EmitAsync().ConfigureAwait(false);
         }
+        long rows = 0;
         foreach (var row in document.AsEnumerable())
         {
+            rows++;
             cancellationToken.ThrowIfCancellationRequested();
             if (defaultFormatting)
                 AppendRecordDefault(buffer, row.Values, delimiter[0], options.NewLine, options.ValueCulture);
@@ -81,5 +83,6 @@ internal static partial class CsvWriter
         cancellationToken.ThrowIfCancellationRequested();
         await writer.FlushAsync().ConfigureAwait(false);
 #endif
+        return rows;
     }
 }

@@ -53,7 +53,7 @@ public sealed class HtmlPdfNativeEffectsTests {
         Assert.InRange(image.Width, expectedWidth - 1, expectedWidth + 1);
 
         options.MaxRasterPixels = 1000L;
-        Assert.Throws<OfficeImageExportLimitException>(() => HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(options));
+        Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(options));
     }
 
     [Fact]

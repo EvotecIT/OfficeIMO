@@ -106,7 +106,7 @@ internal sealed partial class PstStoreReader {
             .Take(_options.MaxItemCount == int.MaxValue ? int.MaxValue : _options.MaxItemCount + 1)
             .ToList();
         if (selections.Count > _options.MaxItemCount) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxItemCount),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount),
                 selections.Count, _options.MaxItemCount);
         }
 
@@ -188,7 +188,7 @@ internal sealed partial class PstStoreReader {
             .Take(_options.MaxFolderCount + 1)
             .ToList();
         if (folderNodes.Count > _options.MaxFolderCount) {
-            throw new EmailStoreLimitExceededException(nameof(EmailStoreReaderOptions.MaxFolderCount),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount),
                 folderNodes.Count, _options.MaxFolderCount);
         }
 
@@ -468,7 +468,7 @@ internal sealed partial class PstStoreReader {
             rows = new PstTableContextReader(
                 heap, Ndb.IsUnicode, _options, _cancellationToken,
                 message => AddTableCellDiagnostic(message, location)).EnumerateRows().GetEnumerator();
-        } catch (EmailStoreLimitExceededException) {
+        } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
             throw;
         } catch (Exception exception) when (exception is InvalidDataException || exception is NotSupportedException) {
             AddTableDiagnostic(exception, location);
@@ -481,7 +481,7 @@ internal sealed partial class PstStoreReader {
                 Exception? failure = null;
                 try {
                     hasRow = rows.MoveNext();
-                } catch (EmailStoreLimitExceededException) {
+                } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
                     throw;
                 } catch (Exception exception) when (
                     exception is InvalidDataException || exception is NotSupportedException) {

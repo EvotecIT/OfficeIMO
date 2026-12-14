@@ -14,24 +14,21 @@ public class ConversionOptionsTests {
             FontFamily = "Calibri",
             MaxImageBytes = 1024,
             MaxTotalImageBytes = 4096,
-            MaxHtmlNodes = 1000,
-            MaxHtmlDepth = 64,
-            MaxCssBytes = 8192,
-            MaxTotalCssBytes = 16384,
+            Limits = { MaxHtmlNodes = 1000, MaxHtmlDepth = 64, MaxCssBytes = 8192, MaxTotalCssBytes = 16384 },
             MaxTableCells = 10000,
-            EnableAccessibilityDiagnostics = true
+            IncludeAccessibilityDiagnostics = true
         };
         Assert.Equal("Calibri", options.FontFamily);
         Assert.Equal(1024, options.MaxImageBytes);
         Assert.Equal(4096, options.MaxTotalImageBytes);
-        Assert.Equal(1000, options.MaxHtmlNodes);
-        Assert.Equal(64, options.MaxHtmlDepth);
-        Assert.Equal(8192, options.MaxCssBytes);
-        Assert.Equal(16384, options.MaxTotalCssBytes);
+        Assert.Equal(1000, options.Limits.MaxHtmlNodes);
+        Assert.Equal(64, options.Limits.MaxHtmlDepth);
+        Assert.Equal(8192, options.Limits.MaxCssBytes);
+        Assert.Equal(16384, options.Limits.MaxTotalCssBytes);
         Assert.Equal(10000, options.MaxTableCells);
         Assert.Equal(WordHtmlImageProcessingMode.EmbedDataUriOnly, options.ImageProcessing);
         Assert.Equal(32, options.MaxImageSourceCandidates);
-        Assert.False(options.AllowDocumentStylesheetLinks);
+        Assert.False(options.IncludeDocumentStylesheetLinks);
         Assert.True(options.ValidateImageContentTypes);
         Assert.Contains("image/png", options.AllowedImageContentTypes);
         Assert.Contains("https", options.AllowedImageUriSchemes);
@@ -43,7 +40,7 @@ public class ConversionOptionsTests {
         Assert.Contains("file", options.AllowedStylesheetUriSchemes);
         Assert.Empty(options.AllowedStylesheetHosts);
         Assert.Equal(10000, options.MaxTableCells);
-        Assert.True(options.EnableAccessibilityDiagnostics);
+        Assert.True(options.IncludeAccessibilityDiagnostics);
     }
 
     [Fact]
@@ -57,7 +54,7 @@ public class ConversionOptionsTests {
     [Fact]
     public void HtmlToWordOptions_CreateProfilesExposeExpectedPolicies() {
         var defaultProfile = HtmlWordExportOptions.CreateOfficeIMOProfile();
-        Assert.False(defaultProfile.AllowDocumentStylesheetLinks);
+        Assert.False(defaultProfile.IncludeDocumentStylesheetLinks);
         Assert.Equal(WordHtmlImageProcessingMode.Embed, defaultProfile.ImageProcessing);
         Assert.Contains("https", defaultProfile.AllowedImageUriSchemes);
         Assert.Contains("file", defaultProfile.AllowedImageUriSchemes);
@@ -65,24 +62,24 @@ public class ConversionOptionsTests {
         Assert.True(defaultProfile.HyperlinkUrlPolicy.DisallowScriptUrls);
         Assert.True(defaultProfile.HyperlinkUrlPolicy.DisallowFileUrls);
         Assert.False(defaultProfile.HyperlinkUrlPolicy.AllowDataUrls);
-        Assert.Null(defaultProfile.MaxHtmlNodes);
+        Assert.Null(defaultProfile.Limits.MaxHtmlNodes);
         Assert.Null(defaultProfile.MaxTableCells);
 
         var untrustedProfile = HtmlWordExportOptions.UntrustedDefaults;
-        Assert.False(untrustedProfile.AllowDocumentStylesheetLinks);
+        Assert.False(untrustedProfile.IncludeDocumentStylesheetLinks);
         Assert.Equal(WordHtmlImageProcessingMode.EmbedDataUriOnly, untrustedProfile.ImageProcessing);
         Assert.Equal(TimeSpan.FromSeconds(5), untrustedProfile.ResourceTimeout);
-        Assert.Equal(10000, untrustedProfile.MaxHtmlNodes);
-        Assert.Equal(64, untrustedProfile.MaxHtmlDepth);
-        Assert.Equal(256L * 1024L, untrustedProfile.MaxCssBytes);
-        Assert.Equal(512L * 1024L, untrustedProfile.MaxTotalCssBytes);
+        Assert.Equal(10000, untrustedProfile.Limits.MaxHtmlNodes);
+        Assert.Equal(64, untrustedProfile.Limits.MaxHtmlDepth);
+        Assert.Equal(256L * 1024L, untrustedProfile.Limits.MaxCssBytes);
+        Assert.Equal(512L * 1024L, untrustedProfile.Limits.MaxTotalCssBytes);
         Assert.Equal(50000, untrustedProfile.MaxTableCells);
         Assert.Equal(new[] { "data" }, untrustedProfile.AllowedImageUriSchemes);
         Assert.Empty(untrustedProfile.AllowedStylesheetUriSchemes);
-        Assert.True(untrustedProfile.EnableAccessibilityDiagnostics);
+        Assert.True(untrustedProfile.IncludeAccessibilityDiagnostics);
 
         var trustedProfile = HtmlWordExportOptions.CreateTrustedDocumentProfile();
-        Assert.True(trustedProfile.AllowDocumentStylesheetLinks);
+        Assert.True(trustedProfile.IncludeDocumentStylesheetLinks);
         Assert.Equal(WordHtmlImageProcessingMode.Embed, trustedProfile.ImageProcessing);
         Assert.Contains("file", trustedProfile.AllowedImageUriSchemes);
         Assert.True(trustedProfile.ValidateImageContentTypes);
@@ -118,18 +115,18 @@ public class ConversionOptionsTests {
         options.MaxImageSourceCandidates = 12;
         options.ValidateImageContentTypes = false;
         options.ValidateStylesheetContentTypes = false;
-        options.MaxHtmlNodes = 33;
-        options.MaxHtmlDepth = 44;
-        options.MaxCssBytes = 55;
-        options.MaxTotalCssBytes = 66;
+        options.Limits.MaxHtmlNodes = 33;
+        options.Limits.MaxHtmlDepth = 44;
+        options.Limits.MaxCssBytes = 55;
+        options.Limits.MaxTotalCssBytes = 66;
         options.MaxTableCells = 77;
         options.StyleMissingHandler = handler;
-        options.EnableAccessibilityDiagnostics = true;
+        options.IncludeAccessibilityDiagnostics = true;
         options.ImportHtmlComments = true;
         options.HtmlCommentAuthor = "HTML Reviewer";
         options.HtmlCommentInitials = "HR";
         options.UnsupportedCssHandling = WordHtmlUnsupportedCssHandling.Error;
-        options.RenderPreAsTable = true;
+        options.PreformattedTextAsTable = true;
         options.TableCaptionPosition = WordHtmlTableCaptionPosition.Below;
         options.SectionTagHandling = WordHtmlSectionTagHandling.Block;
         options.ClassStyles["lead"] = WordParagraphStyles.Heading2;
@@ -170,19 +167,19 @@ public class ConversionOptionsTests {
         Assert.Equal(options.MaxImageSourceCandidates, clone.MaxImageSourceCandidates);
         Assert.Equal(options.ValidateImageContentTypes, clone.ValidateImageContentTypes);
         Assert.Equal(options.ValidateStylesheetContentTypes, clone.ValidateStylesheetContentTypes);
-        Assert.Equal(options.MaxHtmlNodes, clone.MaxHtmlNodes);
-        Assert.Equal(options.MaxHtmlDepth, clone.MaxHtmlDepth);
-        Assert.Equal(options.MaxCssBytes, clone.MaxCssBytes);
-        Assert.Equal(options.MaxTotalCssBytes, clone.MaxTotalCssBytes);
+        Assert.Equal(options.Limits.MaxHtmlNodes, clone.Limits.MaxHtmlNodes);
+        Assert.Equal(options.Limits.MaxHtmlDepth, clone.Limits.MaxHtmlDepth);
+        Assert.Equal(options.Limits.MaxCssBytes, clone.Limits.MaxCssBytes);
+        Assert.Equal(options.Limits.MaxTotalCssBytes, clone.Limits.MaxTotalCssBytes);
         Assert.Equal(options.MaxTableCells, clone.MaxTableCells);
         Assert.Same(handler, clone.StyleMissingHandler);
-        Assert.Equal(options.EnableAccessibilityDiagnostics, clone.EnableAccessibilityDiagnostics);
+        Assert.Equal(options.IncludeAccessibilityDiagnostics, clone.IncludeAccessibilityDiagnostics);
         Assert.Equal(options.ImportHtmlComments, clone.ImportHtmlComments);
         Assert.Equal(options.HtmlCommentAuthor, clone.HtmlCommentAuthor);
         Assert.Equal(options.HtmlCommentInitials, clone.HtmlCommentInitials);
         Assert.Equal(options.UnsupportedCssHandling, clone.UnsupportedCssHandling);
-        Assert.Equal(options.AllowDocumentStylesheetLinks, clone.AllowDocumentStylesheetLinks);
-        Assert.Equal(options.RenderPreAsTable, clone.RenderPreAsTable);
+        Assert.Equal(options.IncludeDocumentStylesheetLinks, clone.IncludeDocumentStylesheetLinks);
+        Assert.Equal(options.PreformattedTextAsTable, clone.PreformattedTextAsTable);
         Assert.Equal(options.TableCaptionPosition, clone.TableCaptionPosition);
         Assert.Equal(options.SectionTagHandling, clone.SectionTagHandling);
         Assert.Equal(options.ClassStyles, clone.ClassStyles);
@@ -209,8 +206,8 @@ public class ConversionOptionsTests {
     public void MarkdownToWordOptions_EnableBoundedDataUriImagesByDefault() {
         var options = new MarkdownWordExportOptions();
 
-        Assert.True(options.AllowDataUriImages);
-        Assert.Equal(32L * 1024L * 1024L, options.MaxDataUriImageBytes);
+        Assert.True(options.ImageSources.IncludeDataUris);
+        Assert.Equal(32L * 1024L * 1024L, options.ImageSources.MaxDataUriBytes);
     }
 
 }

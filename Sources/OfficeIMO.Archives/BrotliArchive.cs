@@ -40,8 +40,8 @@ internal static class BrotliArchive {
     /// <remarks>Input begins at the source's current position. Seekable input is bounded to its initial length.
     /// Nonseekable input is captured under the input limit before decoding. The destination can contain partial output
     /// on failure. Brotli framing has no checksum. Padding and exact EOF are checked.</remarks>
-    /// <exception cref="ArchiveCorruptionException">The input is malformed, truncated or followed by trailing data.</exception>
-    /// <exception cref="OfficeInspectionResourceLimitException">A configured resource limit is exceeded.</exception>
+    /// <exception cref="OfficeInvalidFileException">The input is malformed, truncated or followed by trailing data.</exception>
+    /// <exception cref="OfficeLimitExceededException">A configured resource limit is exceeded.</exception>
     /// <exception cref="NotSupportedException">The input uses large-window Brotli, outside RFC 7932.</exception>
     public static long Decompress(Stream source, Stream destination, ArchiveDecompressionOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -73,9 +73,9 @@ internal static class BrotliArchive {
                 destination.Write(buffer, 0, read);
             }
         } catch (ManagedBrotliFormatException error) {
-            throw new ArchiveCorruptionException(FormatName, error.Offset, error.Expected, error);
-        } catch (OfficeInspectionResourceLimitException error) when (error.Owner == FormatName) {
-            throw ArchiveLimits.Exceeded(error.LimitName == ManagedBrotliReadStream.OutputLimitName ? outputLimit : nameof(ArchiveDecompressionOptions.MaxWindowBytes), error.Maximum);
+            throw ArchiveCorruption.Create(FormatName, error.Offset, error.Expected, error);
+        } catch (OfficeLimitExceededException error) when (error.Owner == FormatName) {
+            throw ArchiveLimits.Exceeded(error.LimitName == ManagedBrotliReadStream.OutputLimitName ? outputLimit : nameof(ArchiveDecompressionOptions.MaxWindowBytes), error.Limit);
         }
         token.ThrowIfCancellationRequested();
         return budget.Expanded;

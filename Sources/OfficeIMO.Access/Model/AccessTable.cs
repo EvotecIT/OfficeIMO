@@ -46,7 +46,7 @@ namespace OfficeIMO.Access {
     }
 
     /// <summary>A typed table in a document model.</summary>
-    public sealed class AccessTable : AccessNamedObject {
+    public sealed partial class AccessTable : AccessNamedObject {
         internal readonly List<Dictionary<string, object?>> Rows = new List<Dictionary<string, object?>>();
         internal int? NativeDefinitionPage;
         internal AccessTable(AccessDocument document, string name) : base(document, name) {
@@ -99,6 +99,22 @@ namespace OfficeIMO.Access {
             EnsureAttached();
             Document.EditRows(this, edits, cancellationToken);
         }
+        /// <summary>Reads rows in storage order as name/value pairs, for example for a form preview or a report. Null values are null, not DBNull.</summary>
+        /// <remarks>Rows are read while you enumerate them. Finish or stop enumerating before changing the document.</remarks>
+        public IEnumerable<IReadOnlyDictionary<string, object?>> ReadRows(CancellationToken cancellationToken = default) {
+            EnsureAttached();
+            return Read();
+
+            IEnumerable<IReadOnlyDictionary<string, object?>> Read() {
+                using var reader = OpenDataReader(cancellationToken);
+                while (reader.Read()) {
+                    var row = new AccessRowValues();
+                    for (int i = 0; i < reader.FieldCount; i++) row.Add(reader.GetName(i), reader.IsDBNull(i) ? null : reader.GetValue(i));
+                    yield return row;
+                }
+            }
+        }
+
         /// <summary>Opens a forward-only reader over modeled rows. Its lease blocks edits until disposal.</summary>
         public AccessDataReader OpenDataReader(CancellationToken cancellationToken = default) {
             EnsureAttached(); cancellationToken.ThrowIfCancellationRequested();
@@ -133,6 +149,7 @@ namespace OfficeIMO.Access {
             if (Document.Queries.Any(q => q.Model?.Shadows(_table, name) == true))
                 throw new ArgumentException("This field would shadow a query parameter or output alias.", nameof(name));
             AccessColumn column = new AccessColumn(_table, name, type, maxLength);
+            column.HasGeneralLegacySort = type == AccessDataType.ShortText; // New fields are written with this collation.
             if (_table.NativeDefinitionPage != null) Document.AddNativeColumn(column);
             else {
                 AddItem(column, _table);

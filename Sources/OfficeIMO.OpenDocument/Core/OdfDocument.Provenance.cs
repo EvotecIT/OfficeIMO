@@ -246,7 +246,7 @@ public abstract partial class OdfDocument {
             string? path = (string?)entry.Attribute(manifestNamespace + "full-path");
             if (path != null && shouldRemove(path)) entry.Remove();
         }
-        using var output = new OfficeProvenanceBoundedMemoryStream(limits.MaxAssetBytes);
+        using var output = new OfficeProvenanceBoundedMemoryStream(limits.MaxAssetBytes, forAsset: true);
         using (XmlWriter writer = XmlWriter.Create(output, new XmlWriterSettings {
             Encoding = new System.Text.UTF8Encoding(false),
             Indent = false,

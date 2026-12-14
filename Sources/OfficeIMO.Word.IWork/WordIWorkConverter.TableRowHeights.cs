@@ -8,7 +8,7 @@ public static partial class WordIWorkConverter {
         var heights = new int?[source.RowCount];
         for (int row = 1; row <= source.RowCount; row++) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (source.GetRowHeight(row) is double height) heights[row - 1] = ToSignedTwips(height);
+            if (source.GetRowHeightPoints(row) is double height) heights[row - 1] = ToSignedTwips(height);
         }
         // Automatic rows retain their separately qualified minimum-height contract.
         if (source.AutoResizeRows == true) return heights;

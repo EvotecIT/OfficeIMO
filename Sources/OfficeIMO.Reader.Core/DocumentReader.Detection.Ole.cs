@@ -43,9 +43,9 @@ internal static partial class DocumentReaderEngine {
         }
     }
 
-    private static ReaderResourceLimitException CompoundDetectionLimit(
+    private static OfficeLimitExceededException CompoundDetectionLimit(
         OfficeCompoundStreamLimitExceededException exception) =>
-        new ReaderResourceLimitException("Detection." + exception.LimitName,
+        ReaderLimit.Exceeded("Detection." + exception.LimitName,
             exception.MaximumValue, exception);
 
     private static DetectionCandidate InspectOfficeCompoundStream(

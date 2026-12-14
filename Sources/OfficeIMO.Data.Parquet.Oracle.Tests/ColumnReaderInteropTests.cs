@@ -41,12 +41,12 @@ public sealed class ColumnReaderInteropTests {
         using var columns = ParquetDocument.OpenColumns(file);
         Assert.Equal(groups.Count, columns.RowGroupCount);
         for (int g = 0; g < groups.Count; g++) {
-            Assert.Equal(groups[g].Ids, columns.ReadColumn<long>(g, "id").Values);
+            Assert.Equal(groups[g].Ids, columns.ReadColumn<long>(g, "id").Values.ToArray());
             Assert.Equal(groups[g].Counts, Nullable(columns.ReadColumn<int>(g, "count")));
             Assert.Equal(groups[g].Scores, Nullable(columns.ReadColumn<double>(g, "score")));
-            Assert.Equal(groups[g].Flags, columns.ReadColumn<bool>(g, "flag").Values);
+            Assert.Equal(groups[g].Flags, columns.ReadColumn<bool>(g, "flag").Values.ToArray());
             var text = columns.ReadColumn<string>(g, "label");
-            Assert.Equal(groups[g].Labels, text.Values.Select((value, i) => text.IsNull(i) ? null : value));
+            Assert.Equal(groups[g].Labels, text.Values.ToArray().Select((value, i) => text.IsNull(i) ? null : value));
         }
     }
 
@@ -119,5 +119,5 @@ public sealed class ColumnReaderInteropTests {
         writer.WriteColumn(values.Select(value => value.GetValueOrDefault()).ToArray(), values.Select(value => value.HasValue).ToArray());
 
     private static T?[] Nullable<T>(ParquetColumn<T> column) where T : struct =>
-        column.Values.Select((value, i) => column.IsNull(i) ? (T?)null : value).ToArray();
+        column.Values.ToArray().Select((value, i) => column.IsNull(i) ? (T?)null : value).ToArray();
 }

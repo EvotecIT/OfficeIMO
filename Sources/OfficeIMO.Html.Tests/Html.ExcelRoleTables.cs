@@ -101,7 +101,7 @@ public partial class HtmlOfficeAdapters {
             + "<tr><td>Safely managed water service level</td><td>Omitted definition</td></tr></table>";
 
         HtmlToExcelResult result = HtmlConversionDocument.Parse(html).ConvertToExcelWithEvidence(
-            new HtmlExcelExportOptions { Mode = HtmlImportMode.Generic, MaxTableCells = 3 });
+            new HtmlExcelExportOptions { Mode = HtmlImportMode.Generic, Limits = { MaxTableCells = 3 } });
         using ExcelDocument workbook = result.RequireValue();
         using MemoryStream artifact = new System.IO.MemoryStream(workbook.ToBytes());
         using SpreadsheetDocument package = SpreadsheetDocument.Open(artifact, false);

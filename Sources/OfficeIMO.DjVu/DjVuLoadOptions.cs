@@ -83,11 +83,3 @@ public sealed class DjVuLoadOptions {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxIw44CoefficientSamples);
     }
 }
-
-/// <summary>A document or decoded representation exceeds an explicit operation limit.</summary>
-public sealed class DjVuResourceLimitException : IOException {
-    /// <summary>Creates a resource-limit failure.</summary>
-    public DjVuResourceLimitException(string limitName) : base("DjVu input exceeds " + limitName + ".") => LimitName = limitName;
-    /// <summary>Name of the limit that was exceeded.</summary>
-    public string LimitName { get; }
-}

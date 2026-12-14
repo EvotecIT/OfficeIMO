@@ -9,3 +9,11 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.ChartForgeX`, `OfficeIMO.ChartForgeX
 Update the ChartForgeX packages in an application that uses `OfficeIMO.ChartForgeX` or `OfficeIMO.ChartForgeX.Markdown` to the same 5.x version and rebuild. `OfficeVisualDocumentStyle.CreateContext` now takes `ChartForgeX.ThemeMode`. Replace `VisualThemeMode.Light` and `VisualThemeMode.Dark` with `ThemeMode.Light` and `ThemeMode.Dark`. The default remains `Light`. The [ChartForgeX migration guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md) covers the related model and fluent API changes.
 
 Visio Shape Data for ChartForgeX flow diagrams uses the 5.x tone names in the `CFX.Status` field. Update matching rules for values such as `Warning` to `warning` and `Positive` to `success`.
+
+## `ToOfficeDrawing` with a report is removed
+
+`ToOfficeVisual(options)` returns the drawing and the report of the conversion in its `Drawing` and `Report` properties.
+
+## `AddVisualArtifact` overloads with an `out` conversion are removed
+
+Set `OnReport` on `OfficeVisualConversionOptions` to receive the report when inserting an artifact. To keep the conversion itself, call `artifact.ToOfficeVisual(options)` and pass the result to `AddVisualArtifact`, which places it without rendering again. Word narrows a visual to the paragraph's width only when you insert the artifact; for a prepared conversion, call `WithSize(width)` first.

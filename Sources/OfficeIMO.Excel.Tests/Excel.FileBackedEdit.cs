@@ -36,8 +36,8 @@ namespace OfficeIMO.Tests {
                 created.Save(path);
             }
 
-            Assert.Throws<InvalidDataException>(() => ExcelDocument.OpenFileBacked(path,
-                new ExcelLoadOptions { MaxInputBytes = 1 }));
+            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.OpenFileBacked(path,
+                new ExcelLoadOptions { MaxInputBytes = 1 })).LimitName);
 
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
@@ -74,10 +74,10 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.OpenFileBacked(path)) {
                 document.Sheets[0].Cell(1, 1).Value("after");
-                Assert.Throws<IOException>(() => document.Save(new ExcelSaveOptions {
+                Assert.Equal("MaxTemporaryPackageBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(new ExcelSaveOptions {
                     MaxInMemoryPackageBytes = null,
                     MaxTemporaryPackageBytes = 1
-                }));
+                })).LimitName);
 
                 document.Save(new ExcelSaveOptions {
                     MaxInMemoryPackageBytes = 1,

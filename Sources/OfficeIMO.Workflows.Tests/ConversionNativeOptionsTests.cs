@@ -67,7 +67,7 @@ public sealed class ConversionNativeOptionsTests {
         using var output = new MemoryStream();
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() =>
             OfficeConverter.ConvertAsync(input, OfficeDocumentFormat.Pdf, output, OfficeDocumentFormat.Markdown,
-                new OfficeConversionOptions { FailOnLoss = true }));
+                new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
         Assert.True(error.Report.HasLoss);
         Assert.Contains(error.Report.Diagnostics, finding => finding.Code == "PDF_MARKDOWN_LOGICAL_PROJECTION");
         Assert.Equal(0, output.Length);
@@ -102,7 +102,7 @@ public sealed class ConversionNativeOptionsTests {
             using RtfDocument document = RtfDocument.Load(output).Document;
             Assert.Contains(document.Fonts, font => font.Name == "Courier New");
             Assert.Contains(document.Colors, color => color.Red == 0x12 && color.Green == 0x34 && color.Blue == 0x56);
-            Assert.Contains(document.Paragraphs.SelectMany(paragraph => paragraph.Runs), run => run.FontSize == 17);
+            Assert.Contains(document.Paragraphs.SelectMany(paragraph => paragraph.Runs), run => run.FontSize == OfficeLength.Points(17));
             Assert.Contains(document.Paragraphs, paragraph => paragraph.ToPlainText().Contains("Import marker", StringComparison.Ordinal));
             Assert.Equal("Html", report.Source, ignoreCase: true);
         } finally { Directory.Delete(directory, recursive: true); }
@@ -117,7 +117,7 @@ public sealed class ConversionNativeOptionsTests {
         using var output = new MemoryStream();
         await OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Markdown, output, OfficeDocumentFormat.PowerPoint,
             new OfficeConversionOptions { RouteOptions = new OfficeWorkflowRouteOptions {
-                MarkdownPowerPoint = new MarkdownToPowerPointOptions { SlideBreak = split,
+                MarkdownPowerPoint = new MarkdownPowerPointExportOptions { SlideBreak = split,
                     SlideSize = PowerPointSlideSizePreset.Screen4x3 }
             } });
         output.Position = 0;
@@ -134,7 +134,7 @@ public sealed class ConversionNativeOptionsTests {
     [Fact]
     public async Task MarkdownDeckCanKeepQuotesVisibleAndOmitFrontMatterWithAnotherTitleLevel() {
         using MarkdownDocument source = MarkdownDocument.Parse("---\ntitle: Omitted cover\n---\n\n# Body heading\n\n> Visible quote marker\n\n## Slide title marker\n\nContent marker");
-        var converted = await source.ToPowerPointAsync(new MarkdownToPowerPointOptions { RenderFrontMatter = false,
+        var converted = await source.ToPowerPointAsync(new MarkdownPowerPointExportOptions { IncludeFrontMatter = false,
             BlockquotesAsNotes = false, TitleHeadingLevel = 2, SlideBreak = MarkdownSlideBreak.Heading });
         using PowerPointDocument presentation = converted.Value;
         Assert.Equal(2, presentation.Slides.Count);
@@ -142,6 +142,29 @@ public sealed class ConversionNativeOptionsTests {
         Assert.DoesNotContain("Omitted cover", visible, StringComparison.Ordinal);
         Assert.Contains("Visible quote marker", visible, StringComparison.Ordinal);
         Assert.All(presentation.Slides, slide => Assert.True(string.IsNullOrEmpty(slide.Notes.Text)));
+    }
+
+    [Fact]
+    public async Task MarkdownDeckAppliesTheOutputLimitAndConflictPolicy() {
+        string directory = Directory.CreateTempSubdirectory("officeimo-markdown-deck-").FullName;
+        try {
+            string path = Path.Combine(directory, "deck.pptx");
+            using MarkdownDocument source = MarkdownDocument.Parse("# Title\n\nBody");
+            var limited = new MarkdownPowerPointExportOptions { MaxOutputBytes = 1000 };
+            using var output = new MemoryStream();
+            await Assert.ThrowsAsync<OfficeConversionException>(() => source.SaveAsPowerPointAsync(output, limited));
+            await Assert.ThrowsAsync<OfficeConversionException>(() => source.SaveAsPowerPointAsync(path, limited));
+            Assert.Equal(0, output.Length);
+            Assert.False(File.Exists(path));
+
+            await source.SaveAsPowerPointAsync(path);
+            byte[] first = File.ReadAllBytes(path);
+            await Assert.ThrowsAsync<OfficeConversionException>(() => source.SaveAsPowerPointAsync(path, new MarkdownPowerPointExportOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
+            Assert.Equal(first, File.ReadAllBytes(path));
+            OfficeConversionReport renamed = await source.SaveAsPowerPointAsync(path, new MarkdownPowerPointExportOptions { FileConflict = OfficeFileConflictPolicy.Rename });
+            Assert.NotEqual(path, renamed.OutputPath);
+            Assert.True(File.Exists(renamed.OutputPath));
+        } finally { Directory.Delete(directory, recursive: true); }
     }
 
     [Fact]
@@ -153,7 +176,7 @@ public sealed class ConversionNativeOptionsTests {
             using MarkdownDocument source = MarkdownDocument.Parse($"![Local marker]({path.Replace('\\', '/')})");
             using var output = new MemoryStream();
             OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() => source.SaveAsPowerPointAsync(output,
-                new MarkdownToPowerPointOptions { FailOnLoss = true }));
+                new MarkdownPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
             Assert.Contains(error.Report.Diagnostics, finding => finding.Code == OfficeDiagnosticCodes.ImageSkippedByPolicy);
             Assert.Equal(0, output.Length);
             Assert.True(File.Exists(path));

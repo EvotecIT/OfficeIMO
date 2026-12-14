@@ -57,8 +57,8 @@ public sealed class NewOfficeRtfPdfOptionsCommand : PSCmdlet {
         var options = new RtfPdfExportOptions();
         if (PdfOptions != null) options.PdfOptions = PdfOptions.Clone();
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Content))) options.Content = Content;
-        if (DefaultImageWidth.HasValue) options.DefaultImageWidth = DefaultImageWidth.Value.ToPoints();
-        if (DefaultImageHeight.HasValue) options.DefaultImageHeight = DefaultImageHeight.Value.ToPoints();
+        if (DefaultImageWidth.HasValue) options.DefaultImageWidth = DefaultImageWidth.Value;
+        if (DefaultImageHeight.HasValue) options.DefaultImageHeight = DefaultImageHeight.Value;
         if (MaximumSystemFontFamilies.HasValue) options.MaxSystemFontFamilies = MaximumSystemFontFamilies.Value;
         SetBoundSwitch(nameof(AllowSystemFontEmbedding), AllowSystemFontEmbedding, value => options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding = value);
         SetBoundSwitch(nameof(AllowDocumentFontEmbedding), AllowDocumentFontEmbedding, value => options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding = value);

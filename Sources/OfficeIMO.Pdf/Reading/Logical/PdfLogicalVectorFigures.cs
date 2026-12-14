@@ -65,7 +65,7 @@ internal static partial class PdfLogicalVectorFigureAnalysis {
         IReadOnlyList<PdfPageVisualPrimitive> primitives;
         try {
             primitives = page.GetIdentityVisualPrimitives(cancellationToken);
-        } catch (Exception exception) when (exception is not OperationCanceledException && exception is not PdfReadLimitException) {
+        } catch (Exception exception) when (exception is not OperationCanceledException && exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
             return Array.Empty<PdfLogicalVectorFigure>();
         }
         if (primitives.Count < MinimumPrimitives || primitives.Count > MaximumPrimitives) return Array.Empty<PdfLogicalVectorFigure>();

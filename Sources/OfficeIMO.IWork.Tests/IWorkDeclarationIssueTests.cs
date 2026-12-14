@@ -64,7 +64,9 @@ public sealed partial class IWorkBoundaryTests {
         var options = new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 };
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind, options);
         options.MaxSourceDeclarationIssues = 10;
-        Assert.Contains("declaration issues", Assert.Throws<InvalidDataException>(() => ReadSelectedRichTable(source, kind)).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => ReadSelectedRichTable(source, kind));
+        Assert.Equal("MaxSourceDeclarationIssues", error.LimitName);
+        Assert.Contains("declaration issues", error.Message);
     }
 
     public static IEnumerable<object[]> UnreadableTableCases() {
@@ -161,7 +163,7 @@ public sealed partial class IWorkBoundaryTests {
             AttributeTable(8, Enumerable.Range(0, 9).Select(_ => AttributeEntry(0, Message())).ToArray()));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind,
             new IWorkLoadOptions { MaxProtobufFieldCount = 8 });
-        Assert.Contains("field limit", Assert.Throws<InvalidDataException>(() => ReadSelectedRichTable(source, kind)).Message);
+        Assert.Contains("field limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => ReadSelectedRichTable(source, kind)).Message);
     }
 
     [Theory]
@@ -204,7 +206,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = SelectedRichTextPackage(kind, AttributeTable(8, entry));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind,
             new IWorkLoadOptions { MaxProtobufFieldCount = 8 });
-        Assert.Contains("field limit", Assert.Throws<InvalidDataException>(() => ReadSelectedRichTable(source, kind)).Message);
+        Assert.Contains("field limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => ReadSelectedRichTable(source, kind)).Message);
     }
 
     [Theory]
@@ -215,7 +217,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = SelectedRichTextPackage(kind, AttributeTable(8, AttributeEntry(0, Message())));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind,
             new IWorkLoadOptions { MaxProtobufDepth = 1 });
-        Assert.Contains("depth", Assert.Throws<InvalidDataException>(() => ReadSelectedRichTable(source, kind)).Message);
+        Assert.Contains("depth", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufDepth), () => ReadSelectedRichTable(source, kind)).Message);
     }
 
     [Fact]
@@ -224,7 +226,8 @@ public sealed partial class IWorkBoundaryTests {
             sheetNameBytes: Array.Empty<byte>());
         IWorkSourceDocument source = IWorkSourceDocument.Load(package,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 4 });
-        Assert.Throws<InvalidDataException>(() => source.ReadNumbers());
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+        Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
     }
 
     [Theory]
@@ -237,7 +240,7 @@ public sealed partial class IWorkBoundaryTests {
             additionalRecords: ArchiveRecord(19, 2023, Message(BytesField(11, Enumerable.Repeat((byte)2, 9).ToArray()))));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind,
             new IWorkLoadOptions { MaxProtobufFieldCount = 8 });
-        Assert.Contains("value", Assert.Throws<InvalidDataException>(() => ReadSelectedRichTable(source, kind)).Message);
+        Assert.Contains("value", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => ReadSelectedRichTable(source, kind)).Message);
     }
 
     [Fact]
@@ -253,6 +256,6 @@ public sealed partial class IWorkBoundaryTests {
             ("Data/image.png", ValidPreviewPng()));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProtobufFieldCount = 8 });
-        Assert.Contains("field limit", Assert.Throws<InvalidDataException>(() => source.ReadPages()).Message);
+        Assert.Contains("field limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => source.ReadPages()).Message);
     }
 }

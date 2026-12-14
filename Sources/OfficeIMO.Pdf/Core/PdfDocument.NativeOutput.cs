@@ -4,93 +4,95 @@ namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfDocument {
     // Writes to a seekable staging or temporary file, so the output limit is checked on its length before anything is committed.
-    private void WriteNativeWithLossCheck(Stream destination, PdfSaveOptions options, CancellationToken token) {
-        WriteNativeWithLossCheckCore(destination, options, token);
+    private OfficeConversionReport WriteNativeWithLossCheck(Stream destination, PdfSaveOptions options, CancellationToken token) {
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        PdfConversionReport? diagnostics = WriteNativeWithLossCheckCore(destination, options, token, out int? pageCount);
         if (destination.CanSeek) options.EnsureWithinOutputLimit(destination.Length);
+        return NativeReport(diagnostics, pageCount, timer);
     }
 
-    private void WriteNativeWithLossCheckCore(Stream destination, PdfSaveOptions options, CancellationToken token) {
+    private static OfficeConversionReport NativeReport(PdfConversionReport? diagnostics, int? pageCount, System.Diagnostics.Stopwatch timer) =>
+        PdfConversionEvidence.CreateReport("Pdf", diagnostics == null ? Array.Empty<OfficeConversionReport>() : new OfficeConversionReport[] { diagnostics },
+            elapsed: timer.Elapsed, itemsWritten: pageCount ?? 0);
+
+    private PdfConversionReport? WriteNativeWithLossCheckCore(Stream destination, PdfSaveOptions options, CancellationToken token, out int? pageCount) {
         token.ThrowIfCancellationRequested();
-        if (TryPublishCompletedOutput(options, out byte[] completed)) {
+        if (TryPublishCompletedOutput(options, out byte[] completed, out PdfConversionReport? diagnostics, out pageCount)) {
             options.EnsureWithinOutputLimit(completed.Length);
             destination.Write(completed, 0, completed.Length);
-            return;
+            return diagnostics;
         }
         ThrowIfTextEncodingPreflightFails(token);
         if (options.Encryption != null) {
-            byte[] bytes = ToBytes(options, token);
+            byte[] bytes = ToBytesCore(options, collect: true, token, out diagnostics, out pageCount);
+            options.EnsureWithinOutputLimit(bytes.Length);
             token.ThrowIfCancellationRequested();
             destination.Write(bytes, 0, bytes.Length);
             token.ThrowIfCancellationRequested();
-            return;
+            return diagnostics;
         }
         using var scope = new PdfOutputDiagnosticScope();
-        WritePdfCore(destination, token);
+        pageCount = WritePdfCore(destination, token).PageCount;
         if (!options.AcceptsLoss) PdfConversionEvidence.CreateReport("Pdf", new[] { scope.Report }).ThrowIfLoss();
+        return scope.Report;
     }
 
-    private void SaveNativeStream(Stream destination, PdfSaveOptions options, CancellationToken token) {
+    private OfficeConversionReport SaveNativeStream(Stream destination, PdfSaveOptions options, CancellationToken token) {
         if (options.Encryption == null && (_source != null || options.AcceptsLoss)) {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            PdfSaveResult? saved = null;
+            using var scope = new PdfOutputDiagnosticScope();
             if (destination.CanSeek) {
                 OfficeStreamWriter.Write(destination, output => {
                     using var bounded = new PdfBoundedWriteStream(output, options.MaxOutputBytes, "The PDF output is larger than MaxOutputBytes allows.");
-                    _ = SaveWithEvidence(bounded, token);
-                });
+                    saved = SaveWithEvidence(bounded, token);
+                }, token);
             } else {
                 using var bounded = new PdfBoundedWriteStream(destination, options.MaxOutputBytes, "The PDF output is larger than MaxOutputBytes allows.");
-                _ = SaveWithEvidence(bounded, token);
+                saved = SaveWithEvidence(bounded, token);
             }
-            return;
+            return NativeReport(scope.Report, saved!.Serialization?.PageCount, timer);
         }
         token.ThrowIfCancellationRequested();
         string directory = OfficeTemporaryDirectory.Create("officeimo-pdf-output-");
         try {
             using var staged = new FileStream(System.IO.Path.Combine(directory, "document.pdf"), FileMode.CreateNew,
                 FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.SequentialScan);
-            WriteNativeWithLossCheck(staged, options, token);
+            OfficeConversionReport report = WriteNativeWithLossCheck(staged, options, token);
             staged.Position = 0;
-            OfficeStreamWriter.Write(destination, output => CopyValidatedOutput(staged, output, token));
+            OfficeStreamWriter.WriteAll(destination, staged, token);
+            return report;
         } finally { Directory.Delete(directory, recursive: true); }
     }
 
-    private async Task SaveNativeStreamAsync(Stream destination, PdfSaveOptions options, CancellationToken token) {
+    private async Task<OfficeConversionReport> SaveNativeStreamAsync(Stream destination, PdfSaveOptions options, CancellationToken token) {
         if (options.Encryption == null && (_source != null || options.AcceptsLoss)) {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            PdfSaveResult? saved = null;
+            using var scope = new PdfOutputDiagnosticScope();
             if (destination.CanSeek) {
                 await OfficeStreamWriter.WriteAsync(destination, async (output, cancellation) => {
                     using var bounded = new PdfBoundedWriteStream(output, options.MaxOutputBytes, "The PDF output is larger than MaxOutputBytes allows.");
-                    _ = await SaveWithEvidenceAsync(bounded, cancellation).ConfigureAwait(false);
+                    saved = await SaveWithEvidenceAsync(bounded, cancellation).ConfigureAwait(false);
                 }, token).ConfigureAwait(false);
             } else {
                 using var bounded = new PdfBoundedWriteStream(destination, options.MaxOutputBytes, "The PDF output is larger than MaxOutputBytes allows.");
-                _ = await SaveWithEvidenceAsync(bounded, token).ConfigureAwait(false);
+                saved = await SaveWithEvidenceAsync(bounded, token).ConfigureAwait(false);
             }
-            return;
+            return NativeReport(scope.Report, saved!.Serialization?.PageCount, timer);
         }
         token.ThrowIfCancellationRequested();
         string directory = OfficeTemporaryDirectory.Create("officeimo-pdf-output-");
         try {
             using var staged = new FileStream(System.IO.Path.Combine(directory, "document.pdf"), FileMode.CreateNew,
                 FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
-            WriteNativeWithLossCheck(staged, options, token);
+            OfficeConversionReport report = WriteNativeWithLossCheck(staged, options, token);
             staged.Position = 0;
-            if (PdfComplianceValidator.RequiresExactArtifactValidation(_options)) {
-                await OfficeStreamWriter.WriteAsync(destination,
-                    output => CopyValidatedOutput(staged, output, CancellationToken.None), token,
-                    commitIsNonCancellable: true).ConfigureAwait(false);
-            } else {
-                await OfficeStreamWriter.WriteAsync(destination,
-                    (output, cancellation) => staged.CopyToAsync(output, 81920, cancellation), token).ConfigureAwait(false);
-            }
+            // A compliant file is valid only as a whole, so it is always finished.
+            token.ThrowIfCancellationRequested();
+            await OfficeStreamWriter.WriteAllAsync(destination, staged,
+                PdfComplianceValidator.RequiresExactArtifactValidation(_options) ? CancellationToken.None : token).ConfigureAwait(false);
+            return report;
         } finally { Directory.Delete(directory, recursive: true); }
-    }
-
-    private static void CopyValidatedOutput(Stream source, Stream destination, CancellationToken token) {
-        byte[] buffer = new byte[81920];
-        int count;
-        while ((count = source.Read(buffer, 0, buffer.Length)) != 0) {
-            token.ThrowIfCancellationRequested();
-            destination.Write(buffer, 0, count);
-            token.ThrowIfCancellationRequested();
-        }
     }
 }

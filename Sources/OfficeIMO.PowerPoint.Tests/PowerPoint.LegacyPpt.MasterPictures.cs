@@ -2,9 +2,9 @@ using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing.Binary;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using OfficeIMO.PowerPoint.LegacyPpt.Write;
 using OfficeIMO.Tests.Pdf;
@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
                     imageBytes, 102U, 600000L);
             });
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -86,11 +86,11 @@ namespace OfficeIMO.Tests {
             masterPart.Root.Child(p, "cSld").Child(p, "spTree").Append(masterTable);
             masterPart.MarkEdited();
 
-            LegacyPptWriteFinding finding = Assert.Single(presentation
+            PptWriteFinding finding = Assert.Single(presentation
                 .AnalyzeLegacyPptWrite().Findings, item =>
                     item.Code == "ppt-write-master-table");
-            Assert.Equal(LegacyPptFeature.Tables, finding.Feature);
-            Assert.Throws<NotSupportedException>(() => presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+            Assert.Equal(PptFeature.Tables, finding.Feature);
+            Assert.Throws<OfficeConversionException>(() => presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
 
             byte[] bytes = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                     LossPolicy = OfficeLossPolicy.Report
@@ -126,7 +126,7 @@ namespace OfficeIMO.Tests {
                     imageBytes, 100U, 350000L);
             });
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -178,7 +178,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(picture.Hidden);
                 picture.Hidden = false;
 
-                LegacyPptWritePreflightReport preflight = imported
+                PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -225,14 +225,14 @@ namespace OfficeIMO.Tests {
                     imageBytes, 100U, 350000L);
             });
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
-            LegacyPptWriteFinding finding = Assert.Single(
+            PptWriteFinding finding = Assert.Single(
                 preflight.Findings, item =>
                     item.Code == "ppt-write-layout-picture");
-            Assert.Equal(LegacyPptFeature.Layouts, finding.Feature);
+            Assert.Equal(PptFeature.Layouts, finding.Feature);
             Assert.Contains("does not materialize into any owning slide",
                 finding.Description);
         }
@@ -255,7 +255,7 @@ namespace OfficeIMO.Tests {
                 package.PresentationPart!.SlideParts.Single().Slide.ShowMasterShapes = false;
             });
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
@@ -286,7 +286,7 @@ namespace OfficeIMO.Tests {
                 AddPicturePlaceholder(slidePicture, 7U);
             });
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
@@ -310,7 +310,7 @@ namespace OfficeIMO.Tests {
                     .Append(new A.AudioFromFile { Link = "rIdMissingAudio" });
             });
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
@@ -334,7 +334,7 @@ namespace OfficeIMO.Tests {
                     .GetFirstChild<A.PictureLocks>()!.NoResize = true;
             });
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);

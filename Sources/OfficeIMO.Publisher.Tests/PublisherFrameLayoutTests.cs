@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 using OfficeIMO.Pdf;
 using OfficeIMO.Publisher.Pdf;
 
@@ -201,17 +202,17 @@ public sealed class PublisherFrameLayoutTests {
         Assert.Throws<OperationCanceledException>(() => document.SetTextFrameLayout(frame.Id, 1, OfficeLength.Points(0), OfficeTextPadding.Empty, OfficeTextVerticalAlignment.Top, new CancellationToken(true)));
         Assert.Same(pages, document.Pages); Assert.Same(stories, document.TextStories); Assert.Same(report, document.ReadReport); Assert.Equal(svg, document.ToSvg());
 
-        PublisherDocument bounded = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), new PublisherCreateOptions { Limits = new OfficeLegacyImportLimits { MaxTextCharacters = 512 } });
+        PublisherDocument bounded = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), new PublisherCreateOptions { Limits = new LegacyImportLimits { MaxTextCharacters = 512 } });
         string body = string.Concat(Enumerable.Repeat("Bounded continuation text. ", 16));
         PublisherTextFrame narrow = bounded.AddTextFrame(bounded.Pages[0].Id, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(40), OfficeLength.Points(32), PublisherAuthoringTests.Paragraphs(body));
         var boundedPages = bounded.Pages; var boundedReport = bounded.ReadReport; string before = bounded.ToSvg();
-        InvalidDataException failure = Assert.Throws<InvalidDataException>(() => bounded.SetTextFrameLayout(narrow.Id, 2, OfficeLength.Points(0), OfficeTextPadding.Empty, OfficeTextVerticalAlignment.Top));
+        OfficeLimitExceededException failure = PublisherLimitAssert.Throws("MaxTextCharacters", () => bounded.SetTextFrameLayout(narrow.Id, 2, OfficeLength.Points(0), OfficeTextPadding.Empty, OfficeTextVerticalAlignment.Top));
         Assert.Contains("text layout character work limit", failure.Message);
         Assert.Same(boundedPages, bounded.Pages); Assert.Same(boundedReport, bounded.ReadReport); Assert.Equal(before, bounded.ToSvg());
         bounded.SetTextFrameLayout(narrow.Id, 1, OfficeLength.Points(0), new OfficeTextPadding(2, 2, 2, 2), OfficeTextVerticalAlignment.Top);
         Assert.Equal(1, Assert.Single(bounded.Pages[0].TextFrames).ColumnCount);
 
-        PublisherDocument items = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), new PublisherCreateOptions { Limits = new OfficeLegacyImportLimits { MaxItems = 2 } });
+        PublisherDocument items = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), new PublisherCreateOptions { Limits = new LegacyImportLimits { MaxItems = 2 } });
         PublisherTextFrame empty = items.AddTextFrame(items.Pages[0].Id, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(200), OfficeLength.Points(100), Array.Empty<OfficeRichTextParagraph>());
         var itemPages = items.Pages;
         Assert.Throws<InvalidDataException>(() => items.SetTextFrameLayout(empty.Id, 3, OfficeLength.Points(0), OfficeTextPadding.Empty, OfficeTextVerticalAlignment.Top));

@@ -194,7 +194,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 }
 
                 IReadOnlyList<double>? scatterDomain = null;
-                if (chartType == "SCATTER" && !TryGetScatterDomain(snapshot.Data, out scatterDomain)) {
+                if (chartType == "SCATTER" && !TryGetScatterDomain(snapshot.SourceData, out scatterDomain)) {
                     HandleAdvancedUnsupported(
                         report,
                         "Charts",
@@ -204,8 +204,8 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     continue;
                 }
 
-                int dataRowCount = scatterDomain?.Count ?? snapshot.Data.Categories.Count;
-                if (!HasAlignedChartSeries(snapshot.Data, dataRowCount)) {
+                int dataRowCount = scatterDomain?.Count ?? snapshot.SourceData.Categories.Count;
+                if (!HasAlignedChartSeries(snapshot.SourceData, dataRowCount)) {
                     HandleAdvancedUnsupported(
                         report,
                         "Charts",
@@ -218,19 +218,19 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 GoogleSheetsUpdateCellsRequest data = GetOrCreateChartDataRequest(batch, out string chartDataSheetName);
                 int startRow = data.Cells.Count == 0 ? 0 : data.Cells.Max(cell => cell.RowIndex) + 2;
                 data.AddCell(new GoogleSheetsCellData { RowIndex = startRow, ColumnIndex = 0, Value = GoogleSheetsCellValue.String(scatterDomain == null ? "Category" : "X") });
-                for (int seriesIndex = 0; seriesIndex < snapshot.Data.Series.Count; seriesIndex++) {
-                    data.AddCell(new GoogleSheetsCellData { RowIndex = startRow, ColumnIndex = seriesIndex + 1, Value = GoogleSheetsCellValue.String(snapshot.Data.Series[seriesIndex].Name) });
+                for (int seriesIndex = 0; seriesIndex < snapshot.SourceData.Series.Count; seriesIndex++) {
+                    data.AddCell(new GoogleSheetsCellData { RowIndex = startRow, ColumnIndex = seriesIndex + 1, Value = GoogleSheetsCellValue.String(snapshot.SourceData.Series[seriesIndex].Name) });
                 }
                 for (int row = 0; row < dataRowCount; row++) {
                     data.AddCell(new GoogleSheetsCellData {
                         RowIndex = startRow + row + 1,
                         ColumnIndex = 0,
                         Value = scatterDomain == null
-                            ? GoogleSheetsCellValue.String(snapshot.Data.Categories[row])
+                            ? GoogleSheetsCellValue.String(snapshot.SourceData.Categories[row])
                             : GoogleSheetsCellValue.Number(scatterDomain[row]),
                     });
-                    for (int seriesIndex = 0; seriesIndex < snapshot.Data.Series.Count; seriesIndex++) {
-                        data.AddCell(new GoogleSheetsCellData { RowIndex = startRow + row + 1, ColumnIndex = seriesIndex + 1, Value = GoogleSheetsCellValue.Number(snapshot.Data.Series[seriesIndex].Values[row]) });
+                    for (int seriesIndex = 0; seriesIndex < snapshot.SourceData.Series.Count; seriesIndex++) {
+                        data.AddCell(new GoogleSheetsCellData { RowIndex = startRow + row + 1, ColumnIndex = seriesIndex + 1, Value = GoogleSheetsCellValue.Number(snapshot.SourceData.Series[seriesIndex].Values[row]) });
                     }
                 }
                 ResizeChartDataSheet(batch, chartDataSheetName, data);
@@ -242,7 +242,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     DataSheetName = chartDataSheetName,
                     DataStartRowIndex = startRow,
                     DataRowCount = dataRowCount + 1,
-                    SeriesCount = snapshot.Data.Series.Count,
+                    SeriesCount = snapshot.SourceData.Series.Count,
                     AnchorRowIndex = Math.Max(0, snapshot.RowIndex - 1),
                     AnchorColumnIndex = Math.Max(0, snapshot.ColumnIndex - 1),
                 });

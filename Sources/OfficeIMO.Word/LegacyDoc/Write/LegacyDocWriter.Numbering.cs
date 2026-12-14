@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Word.LegacyDoc.Model;
 using System.Text;
 
@@ -199,7 +200,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             byte[] upx = LegacyDocParagraphFormattingWriter.CreateStyleParagraphUpx(paragraphFormat);
             byte[] papx = upx.Length < 2 ? Array.Empty<byte>() : upx.Skip(2).ToArray();
             byte[] chpx = CreateCharacterGrpprl(ReadSupportedRunFormatting(level.Child("rPr")), fonts).ToArray();
-            if (papx.Length > byte.MaxValue || chpx.Length > byte.MaxValue) throw new NotSupportedException("Native DOC list level formatting is too large.");
+            if (papx.Length > byte.MaxValue || chpx.Length > byte.MaxValue) throw OfficeBinaryWriteRefusal.Unwritable("Native DOC list level formatting is too large.");
             WriteInt32(stream, start); stream.WriteByte(nfc.Value); stream.WriteByte(flags);
             for (int position = 0; position < 9; position++) stream.WriteByte(position < placeholders.Count ? placeholders[position] : (byte)0);
             stream.WriteByte(follow); WriteInt32(stream, 0); WriteInt32(stream, 0);

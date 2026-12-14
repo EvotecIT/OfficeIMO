@@ -35,7 +35,8 @@ internal sealed class PdfWorkflowArguments {
             string option = args[index];
             if (IsHelp(option)) { result.Help = true; return result; }
             switch (option) {
-                case "--output": result.Output = Value(args, ref index, option); break;
+                case "--output": if (result.Operation is "extract-assets" or "split") throw new AgentUsageException(result.Operation + " writes a folder: use --output-directory <new-folder>."); result.Output = Value(args, ref index, option); break;
+                case "--output-directory": Only(result.Operation, option, "extract-assets", "split"); result.Output = Value(args, ref index, option); break;
                 case "--pages": Only(result.Operation, option, "extract", "flatten", "ocr"); pages = Value(args, ref index, option); break;
                 case "--pages-per-document": Only(result.Operation, option, "split"); result.PagesPerDocument = Integer(Value(args, ref index, option), option); break;
                 case "--maximum-pages": maximumPages = Integer(Value(args, ref index, option), option); break;
@@ -87,7 +88,9 @@ internal sealed class PdfWorkflowArguments {
                 throw new AgentUsageException("providers accepts only --ocr-provider-assembly options.");
             return result;
         }
-        if (result.Input is null || result.Output is null) throw new AgentUsageException("PDF workflows require one input and --output <new-path>.");
+        if (result.Input is null || result.Output is null) throw new AgentUsageException(result.Operation is "extract-assets" or "split"
+            ? result.Operation + " requires one input and --output-directory <new-folder>."
+            : "PDF workflows require one input and --output <new-path>.");
         if (result.Operation == "extract-assets" && force) throw new AgentUsageException("extract-assets requires a new folder.");
         if (result.Operation == "ocr" && result.Provider is null) throw new AgentUsageException("ocr requires --ocr-provider <registered-id>.");
         return result;

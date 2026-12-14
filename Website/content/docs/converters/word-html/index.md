@@ -60,26 +60,26 @@ officeimo convert report.docx report.html
 ### C#
 
 ```csharp
+using OfficeIMO;
+using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
 
 using WordDocument document = WordDocument.Load("report.docx");
 
-var options = new WordHtmlExportOptions {
-    IncludeFontStyles = true,
-    IncludeListStyles = true,
-    EmbedImagesAsBase64 = true,
-    IncludeDefaultCss = true
-};
-
-string html = document.ToHtml(options);
-File.WriteAllText("report.html", html);
+document.SaveAsHtml("report.html", new WordHtmlExportOptions {
+    DocumentOutput = { Title = "Quarterly report" },
+    Style = OfficeVisualThemeKind.Report,
+    ImageExportMode = OfficeImageExportMode.Files
+});
 ```
+
+The page is complete and styled by default, with the document's fonts, lists and spacing, and images embedded. `OfficeImageExportMode.Files` writes the images to `report.assets` beside the page instead.
 
 ### PowerShell
 
 ```powershell
-$options = New-OfficeWordHtmlOptions -IncludeFontStyles -IncludeListStyles -IncludeDefaultCss
+$options = New-OfficeWordHtmlOptions -Style Report -ImageExportMode Files
 Convert-OfficeDocument -Path .\report.docx -To Html -OutputPath .\report.html -Options $options
 ```
 

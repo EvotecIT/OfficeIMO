@@ -116,8 +116,8 @@ public sealed class ReaderOneNoteModularTests {
             AltText = "Unavailable",
             FileName = "unresolved.png",
             MediaType = "image/png",
-            WidthHalfInches = 2.5,
-            HeightHalfInches = 1.5
+            Width = OfficeLength.Inches(1.25),
+            Height = OfficeLength.Inches(0.75)
         });
         page.DirectContent.Add(new OneNoteImage {
             AltText = "Available",

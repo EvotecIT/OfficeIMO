@@ -127,7 +127,8 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
             physical.Add(piece, ReadPartBytes(piece));
             remaining -= length;
         }
-        Dictionary<string, byte[]> logical = OfficeOpcPieceAssembler.Assemble(physical, checked((int)policy.MaxPartUncompressedBytes), cancellationToken);
+        Dictionary<string, byte[]> logical = OfficeOpcPieceAssembler.Assemble(physical, checked((int)policy.MaxPartUncompressedBytes),
+            nameof(OfficePackageSecurityOptions.MaxPartUncompressedBytes), cancellationToken);
         var identities = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
         foreach (string name in logical.Keys) {
             if (!identities.Add(OfficeOpcPackage.GetPartIdentity(name))) throw new InvalidDataException("OPC part is stored as more than one set of pieces.");

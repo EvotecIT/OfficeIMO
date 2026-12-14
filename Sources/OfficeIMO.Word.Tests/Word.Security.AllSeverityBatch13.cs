@@ -71,7 +71,7 @@ public sealed class WordAllSeverityBatch13SecurityTests {
             images[1].FileName = "../b/logo.jpg";
 
             string markdown = ((document.ToMarkdown(new WordMarkdownExportOptions {
-                ImageExportMode = WordMarkdownImageExportMode.File,
+                ImageExportMode = OfficeImageExportMode.Files,
                 ImageDirectory = output
             }).ToMarkdown()));
 
@@ -98,10 +98,10 @@ public sealed class WordAllSeverityBatch13SecurityTests {
         source.AddParagraph().AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToMarkdown(new WordMarkdownExportOptions { MaxEmbeddedImageBytes = 1 }));
 
-        Assert.Contains("embedded image", exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("MaxEmbeddedImageBytes", exception.LimitName);
     }
 
     [Fact]

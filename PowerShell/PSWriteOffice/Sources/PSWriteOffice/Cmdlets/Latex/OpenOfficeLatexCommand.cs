@@ -29,7 +29,7 @@ public sealed class OpenOfficeLatexCommand : PSCmdlet
 
     /// <summary>Optional parser settings.</summary>
     [Parameter]
-    public LatexParseOptions? Options { get; set; }
+    public LatexLoadOptions? LoadOptions { get; set; }
 
     /// <summary>Return the parse result with diagnostics instead of only the document.</summary>
     [Parameter]
@@ -46,11 +46,11 @@ public sealed class OpenOfficeLatexCommand : PSCmdlet
         {
             var path = inputPath!;
             if (!File.Exists(path)) throw new FileNotFoundException($"File '{path}' was not found.", path);
-            result = LatexDocument.Load(path, Options);
+            result = LatexDocument.Load(path, LoadOptions);
         }
         else
         {
-            result = LatexDocument.Parse(Text ?? string.Empty, Options);
+            result = LatexDocument.Parse(Text ?? string.Empty, LoadOptions);
         }
         WriteObject(AsResult.IsPresent ? result : result.Document);
     }

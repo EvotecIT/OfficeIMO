@@ -107,7 +107,7 @@ public class EmailMimeWriteBenchmarks {
     /// <summary>Serializes the prepared model through OfficeIMO.</summary>
     [Benchmark(Baseline = true, Description = "OfficeIMO")]
     [BenchmarkCategory("library:OfficeIMO", "case:Default")]
-    public byte[] OfficeIMO() => _officeDocument.ToBytes(EmailFileFormat.Eml);
+    public byte[] OfficeIMO() => _officeDocument.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml });
 
     /// <summary>Serializes the equivalent prepared model through MimeKit.</summary>
     [Benchmark(Description = "MimeKit")]

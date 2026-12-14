@@ -29,17 +29,18 @@ public sealed class RtfNativeStyleWritingTests {
     }
 
     [Fact]
-    public void MaterializedOutputWritesEffectiveFormattingAndReportsLostInheritanceWithoutMutatingSource() {
+    public void MaterializedOutputWritesEffectiveFormattingAndKeepsStylesWithoutMutatingSource() {
         const string input = @"{\rtf1\ansi{\stylesheet{\s0 Normal;}{\s1\b\v\qc\li720 Styled;}}
 \pard\s1 Inherited {\b0\v0 Visible} {\plain Plain}\par}";
         RtfDocument source = RtfDocument.Parse(input).Document;
         var result = source.ToRtf();
-        RtfConversionDiagnostic loss = Assert.Single(result.Report.NativeDiagnostics);
-        Assert.Equal("RtfNormalizationFormattingInheritanceMaterialized", loss.Code);
-        Assert.Equal(RtfConversionAction.Flattened, loss.Action);
-        Assert.Equal("Paragraphs=1;Runs=3", loss.Detail);
-        Assert.Equal(4, loss.Count);
-        Assert.Throws<RtfConversionLossException>(() => result.ThrowIfLoss());
+        RtfConversionDiagnostic finding = Assert.Single(result.Report.NativeDiagnostics);
+        Assert.Equal("RtfNormalizationFormattingInheritanceMaterialized", finding.Code);
+        Assert.Equal(RtfConversionAction.Preserved, finding.Action);
+        Assert.Equal("Paragraphs=1;Runs=3", finding.Detail);
+        Assert.Equal(4, finding.Count);
+        result.ThrowIfLoss();
+        Assert.Equal(1, RtfDocument.Parse(result.Value).Document.Paragraphs[0].StyleId);
 
         RtfParagraph original = source.Paragraphs[0];
         Assert.Null(original.DirectAlignment);

@@ -68,7 +68,7 @@ public sealed class Rar5AesTests {
 
     [Fact]
     public void RejectsADamagedPasswordVerifierBeforeRequiringACredential() {
-        var failure = Assert.Throws<ArchiveCorruptionException>(() =>
+        var failure = Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveFormatReader.ReadRar5(Fixture("control-data-bad-check-digest.rar")));
 
         Assert.Contains("verifier", failure.Message, StringComparison.OrdinalIgnoreCase);
@@ -79,7 +79,7 @@ public sealed class Rar5AesTests {
     [InlineData("control-data-truncated-ciphertext")]
     public void RejectsCiphertextOutsideTheExactPayloadExtent(string archive) {
         var options = new ArchiveMemberReadOptions { Password = UnicodePassword };
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadRar5(Fixture(archive + ".rar"), options));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadRar5(Fixture(archive + ".rar"), options));
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class Rar5AesTests {
         using var source = new MemoryStream(Fixture("control-header-damaged-iv.rar"), writable: false);
         var options = new ArchiveMemberReadOptions { Password = Password };
 
-        var failure = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ListRar5(source, options));
+        var failure = Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ListRar5(source, options));
         Assert.Contains("byte offset", failure.Message, StringComparison.Ordinal);
     }
 
@@ -108,7 +108,7 @@ public sealed class Rar5AesTests {
         });
         var entry = Assert.Single(inspection.Entries);
 
-        var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.Verify(new[] { entry.Ordinal }));
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => inspection.Verify(new[] { entry.Ordinal }));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), failure.LimitName);
     }
 
@@ -135,7 +135,7 @@ public sealed class Rar5AesTests {
         using var output = new ArchiveFixtures();
         var options = new ArchiveExtractionOptions { Password = UnicodePassword };
 
-        Assert.Throws<ArchiveCorruptionException>(() =>
+        Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveReader.Extract(output.Package(Fixture("control-data-damaged-ciphertext.rar")), output.Destination, options));
         Assert.False(Directory.Exists(output.Destination));
         Assert.Empty(Directory.GetDirectories(output.Root, ".officeimo-archive-*"));

@@ -1,5 +1,5 @@
 using System.Collections.ObjectModel;
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 
@@ -33,7 +33,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                         || _linkedOleObjectsById.ContainsKey(control.Id)
                         || _activeXControlsById.ContainsKey(control.Id)) {
                         AddDiagnostic("ppt-activex-id-duplicate",
-                            LegacyPptDiagnosticSeverity.Warning,
+                            PptDiagnosticSeverity.Warning,
                             $"ActiveX identifier {control.Id} occurs more than once or collides with another object; later controls remain preserve-only.",
                             container.Offset);
                         continue;
@@ -49,7 +49,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             LegacyPptImportOptions options) {
             if (container.Version != 0x0F || container.Instance != 0) {
                 AddDiagnostic("ppt-activex-container",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "An ExControlContainer has an invalid record header and remains preserve-only.",
                     container.Offset);
                 return null;
@@ -68,7 +68,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 || objects[0].PayloadLength != 24
                 || metafiles.Length > 1) {
                 AddDiagnostic("ppt-activex-atom",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "An ActiveX control has malformed identifying records and remains preserve-only.",
                     container.Offset);
                 return null;
@@ -83,7 +83,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (type != 2 || id == 0 || persistId == 0
                 || !IsOleDrawAspect(drawAspectValue)) {
                 AddDiagnostic("ppt-activex-identity",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "An ActiveX control uses an invalid type, identifier, persist reference, or view aspect.",
                     obj.Offset);
                 return null;
@@ -93,7 +93,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 || !TryReadOleString(container, 3,
                     out string? clipboardName)) {
                 AddDiagnostic("ppt-activex-string",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"ActiveX identifier {id} has duplicate or malformed names and remains preserve-only.",
                     container.Offset);
                 return null;

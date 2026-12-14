@@ -13,20 +13,20 @@ otherwise unstyled tables during conversion.
 
 ## Legacy DOC to PDF
 
-Load binary DOC with the normal Word lifecycle, then convert the source document. Set `FailOnLoss` on the load options to reject known import loss before PDF rendering:
+Load binary DOC with the normal Word lifecycle, then convert the source document. Set `LossPolicy = OfficeLossPolicy.Fail` on the load options to reject known import loss before PDF rendering:
 
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 
-using var document = WordDocument.Load("archive.doc", new WordLoadOptions { FailOnLoss = true });
+using var document = WordDocument.Load("archive.doc", new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail });
 OfficeConversionReport report = document.SaveAsPdf("archive.pdf");
 foreach (OfficeDiagnostic finding in report.Diagnostics)
     Console.WriteLine($"{finding.Code}: {finding.Message}");
 ```
 
-`OfficeConverter.Convert` combines source-load and PDF findings in one report. Its `FailOnLoss` conversion option rejects either stage before publication. Catch `OfficeConversionException` to inspect a rejected conversion's report.
+`OfficeConverter.Convert` combines source-load and PDF findings in one report. `LossPolicy = OfficeLossPolicy.Fail` in its conversion options rejects either stage before publication. Catch `OfficeConversionException` to inspect a rejected conversion's report.
 
 ## Install
 
@@ -259,12 +259,13 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word.Pdf;
 
-using var conversion = document.ToPdf(options: null, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+using var conversion = document.ToPdf(new() { OnReport = r => report = r });
 conversion.Save("document.pdf", new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 conversion.SaveAsImages("pages", new PdfImageExportOptions { Scale = 1.5 });
 ```
 
-Set `PdfImageExportOptions.Format` to select JPEG or SVG, or call `conversion.ToImages(options, out imageReport)` for in-memory `OfficeImageExportResult` pages and rendering findings; each page exposes its encoded payload through `Bytes`. The shared PDF renderer projects the laid-out pages into Drawing scenes and reports rendering diagnostics; the earlier conversion report describes Word-to-PDF findings. It does not lay out the Word document again or shorten paragraphs with an ellipsis. Managed PDF rendering still has the [PDF renderer's supported-feature limits](../OfficeIMO.Pdf/README.md).
+Set `PdfImageExportOptions.Format` to select JPEG or SVG, or call `conversion.ToImages(options)` for in-memory `OfficeImageExportResult` pages, with the rendering findings passed to `OnReport`; each page exposes its encoded payload through `Bytes`. The shared PDF renderer projects the laid-out pages into Drawing scenes and reports rendering diagnostics; the earlier conversion report describes Word-to-PDF findings. It does not lay out the Word document again or shorten paragraphs with an ellipsis. Managed PDF rendering still has the [PDF renderer's supported-feature limits](../OfficeIMO.Pdf/README.md).
 
 High-resolution nearest-neighbour pictures can exceed the SVG rectangle-vectorization budget. Use PNG or JPEG for those pages until bounded SVG image fallback is supported.
 
@@ -472,7 +473,7 @@ The existing `PreserveTextWhitespace = true` setting selects `Preformatted` and
 an explicit `false` selects `Collapse`. Options are cloned before export, so the
 converter does not change the caller's settings.
 
-Use `WordPdfExportOptions` when callers need to override page geometry, metadata, page-number behavior, font family, table-border fallback, profile presets, or text fallback policy. `PdfOptions.TextFallbacks` uses the shared `PdfTextFallbackFeatures` enum. The balanced resource default enables installed fonts but denies arbitrary local and remote reads; use `PdfResourcePolicy.CreatePortableDeterministic()` for reproducible or untrusted conversion and `CreateTrustedHost()` only when local or remote resource access is intentional. Profiles do not inject page numbers; set `IncludePageNumbers = true` explicitly when generated numbering is desired. Use `ToPdf(options, out report)` or the report returned by `SaveAsPdf()` when diagnostics matter; unsupported Word features and preserved header/footer overflow become actionable operation results instead of mutable option state. Available embeddable Word families use shared named PDF resources and are not limited to three compatibility slots. Unavailable or non-embeddable families fall back to a mapped PDF font with an explicit warning.
+Use `WordPdfExportOptions` when callers need to override page geometry, metadata, page-number behavior, font family, table-border fallback, profile presets, or text fallback policy. `PdfOptions.TextFallbacks` uses the shared `PdfTextFallbackFeatures` enum. The balanced resource default enables installed fonts but denies arbitrary local and remote reads; use `PdfResourcePolicy.CreatePortableDeterministic()` for reproducible or untrusted conversion and `CreateTrustedHost()` only when local or remote resource access is intentional. Profiles do not inject page numbers; set `IncludePageNumbers = true` explicitly when generated numbering is desired. Use `ToPdf(options)` or the report returned by `SaveAsPdf()` when diagnostics matter; unsupported Word features and preserved header/footer overflow become actionable operation results instead of mutable option state. Available embeddable Word families use shared named PDF resources and are not limited to three compatibility slots. Unavailable or non-embeddable families fall back to a mapped PDF font with an explicit warning.
 
 ## Current limits
 

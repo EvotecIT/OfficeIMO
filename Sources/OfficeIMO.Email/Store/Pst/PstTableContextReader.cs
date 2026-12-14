@@ -189,7 +189,7 @@ internal sealed class PstTableContextReader {
                 }
                 decodedBytes = checked(decodedBytes + rawData.Length);
                 if (decodedBytes > _maximumDecodedPropertyBytes) {
-                    throw new EmailStoreLimitExceededException(
+                    throw EmailStoreLimit.Exceeded(
                         nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), decodedBytes,
                         _maximumDecodedPropertyBytes);
                 }

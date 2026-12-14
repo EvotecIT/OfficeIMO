@@ -5,29 +5,6 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Word.Html {
     internal partial class WordToHtmlConverter {
         private static ExportInspection InspectExport(WordDocument document, WordHtmlExportOptions options) {
-            HtmlConversionProfileContracts.Get(options.SharedProfile);
-            options.DocumentOutput.Validate();
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxDocumentElements, nameof(options.MaxDocumentElements));
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxEmbeddedImageBytes, nameof(options.MaxEmbeddedImageBytes));
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxTotalEmbeddedImageBytes, nameof(options.MaxTotalEmbeddedImageBytes));
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxOutputCharacters, nameof(options.MaxOutputCharacters));
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxEquationNestingDepth, nameof(options.MaxEquationNestingDepth));
-            if (options.MaxEquationNestingDepth > WordMath.DefaultMaximumProjectionDepth) {
-                throw new ArgumentOutOfRangeException(
-                    nameof(options.MaxEquationNestingDepth),
-                    "MaxEquationNestingDepth cannot exceed the supported OMML projection depth of " +
-                    WordMath.DefaultMaximumProjectionDepth + ".");
-            }
-            if (!Enum.IsDefined(typeof(WordTrackedChangeExportPolicy), options.TrackedChangePolicy)) {
-                throw new ArgumentOutOfRangeException(nameof(options.TrackedChangePolicy));
-            }
-            if (!Enum.IsDefined(typeof(WordFieldExportPolicy), options.FieldPolicy)) {
-                throw new ArgumentOutOfRangeException(nameof(options.FieldPolicy));
-            }
-            if (!Enum.IsDefined(typeof(WordContentControlExportPolicy), options.ContentControlPolicy)) {
-                throw new ArgumentOutOfRangeException(nameof(options.ContentControlPolicy));
-            }
-
             long elements = 0;
             bool hasFields = false;
             bool hasRevisions = false;
@@ -187,17 +164,17 @@ namespace OfficeIMO.Word.Html {
         private static bool IsSelectedStoryRoot(OfficeXmlNode root, WordHtmlExportOptions options) =>
             root.NamespaceId == WordXml.W && root.LocalName switch {
                 "body" => true,
-                "hdr" or "ftr" => options.ExportHeadersAndFooters,
-                "footnotes" => options.ExportFootnotes,
-                "endnotes" => options.ExportEndnotes,
-                "comments" => options.ExportComments,
+                "hdr" or "ftr" => options.IncludeHeadersAndFooters,
+                "footnotes" => options.IncludeFootnotes,
+                "endnotes" => options.IncludeEndnotes,
+                "comments" => options.IncludeComments,
                 _ => false
             };
 
         private static void ReportKnownExportLimitations(WordDocument document, WordHtmlExportOptions options, ExportInspection inspection) {
             Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> resolvedMarkers =
                 WordDocumentTraversal.BuildResolvedListMarkers(document);
-            IEnumerable<WordDocumentTraversal.ResolvedListMarker> renderedMarkers = options.ExportHeadersAndFooters
+            IEnumerable<WordDocumentTraversal.ResolvedListMarker> renderedMarkers = options.IncludeHeadersAndFooters
                 ? resolvedMarkers.Values
                 : resolvedMarkers.Where(pair => pair.Key.Node().Ancestors().Any(ancestor => ancestor.IsW("body"))).Select(pair => pair.Value);
             foreach (int pictureBulletId in WordDocumentTraversal.GetPictureBulletFallbackIds(renderedMarkers)) {
@@ -205,7 +182,7 @@ namespace OfficeIMO.Word.Html {
                     "Picture bullet " + pictureBulletId + " is represented by a text bullet in HTML output.",
                     OfficeConversionLossKind.Approximation);
             }
-            if (!options.EmitDocumentShell &&
+            if (options.DocumentOutput.Shell == OfficeHtmlShell.Fragment &&
                 (options.IncludeCustomProperties || options.AdditionalMetaTags.Count > 0 || options.AdditionalLinkTags.Count > 0)) {
                 AddExportDiagnostic(options, "document-head-metadata-omitted-for-fragment",
                     "Document-head metadata and links were omitted because fragment output was requested.",
@@ -217,8 +194,8 @@ namespace OfficeIMO.Word.Html {
                     "Tracked revisions were projected through the explicit " + policy + " static HTML policy; live accept/reject behavior remains in Word.",
                     OfficeConversionLossKind.Approximation);
             }
-            if (inspection.HasComments && !options.ExportComments) {
-                AddExportDiagnostic(options, "comments-omitted", "Word comments were omitted because ExportComments is false.", OfficeConversionLossKind.Omission);
+            if (inspection.HasComments && !options.IncludeComments) {
+                AddExportDiagnostic(options, "comments-omitted", "Word comments were omitted because IncludeComments is false.", OfficeConversionLossKind.Omission);
             }
             if (inspection.HasFields) {
                 AddExportDiagnostic(options, "field-instructions-flattened",
@@ -234,16 +211,16 @@ namespace OfficeIMO.Word.Html {
                 document.ApplicationProperties.HasDigitalSignatureMetadata) {
                 AddExportDiagnostic(options, "package-signatures-omitted", "OPC package signature metadata is not represented in HTML.", OfficeConversionLossKind.Omission);
             }
-            if (!options.ExportHeadersAndFooters && document.Sections.Any(section =>
+            if (!options.IncludeHeadersAndFooters && document.Sections.Any(section =>
                 section.PageSetup.GetHeader(WordHeaderFooterType.Default) != null || section.PageSetup.GetHeader(WordHeaderFooterType.Even) != null || section.PageSetup.GetHeader(WordHeaderFooterType.First) != null ||
                 section.PageSetup.GetFooter(WordHeaderFooterType.Default) != null || section.PageSetup.GetFooter(WordHeaderFooterType.Even) != null || section.PageSetup.GetFooter(WordHeaderFooterType.First) != null)) {
-                AddExportDiagnostic(options, "headers-footers-omitted", "Section headers or footers were omitted because ExportHeadersAndFooters is false.", OfficeConversionLossKind.Omission);
+                AddExportDiagnostic(options, "headers-footers-omitted", "Section headers or footers were omitted because IncludeHeadersAndFooters is false.", OfficeConversionLossKind.Omission);
             }
-            if (!options.ExportFootnotes && document.FootNotes.Count > 0) {
-                AddExportDiagnostic(options, "footnotes-omitted", "Footnotes were omitted because ExportFootnotes is false.", OfficeConversionLossKind.Omission);
+            if (!options.IncludeFootnotes && document.FootNotes.Count > 0) {
+                AddExportDiagnostic(options, "footnotes-omitted", "Footnotes were omitted because IncludeFootnotes is false.", OfficeConversionLossKind.Omission);
             }
-            if (!options.ExportEndnotes && document.EndNotes.Count > 0) {
-                AddExportDiagnostic(options, "endnotes-omitted", "Endnotes were omitted because ExportEndnotes is false.", OfficeConversionLossKind.Omission);
+            if (!options.IncludeEndnotes && document.EndNotes.Count > 0) {
+                AddExportDiagnostic(options, "endnotes-omitted", "Endnotes were omitted because IncludeEndnotes is false.", OfficeConversionLossKind.Omission);
             }
             if (!options.IncludeSectionMetadata &&
                 (document.Sections.Count > 1 || document.Sections.Any(section => HasNonDefaultPageGeometry(section.Node())))) {
@@ -363,7 +340,7 @@ namespace OfficeIMO.Word.Html {
             string code,
             string message,
             string source,
-            long actual,
+            long? actual,
             long limit) {
             string detail = "Actual=" + actual + "; Limit=" + limit;
             options.ConversionReport.Add(
@@ -374,7 +351,7 @@ namespace OfficeIMO.Word.Html {
                 source,
                 detail,
                 OfficeConversionLossKind.Failure);
-            throw new HtmlConversionLimitException(code, message, source, actual, limit, detail);
+            throw HtmlWordLimit.Exceeded(code, message, source, actual, limit, detail);
         }
 
         private sealed class BoundedHtmlWriter : TextWriter {

@@ -253,7 +253,7 @@ public static partial class ReportExcelExtensions {
                 ContentType = info.MimeType,
                 Deduplicate = true
             });
-            if (image.Hyperlink is { } target) picture.SetHyperlink(new Uri(target, UriKind.Absolute), image.ToolTip);
+            if (image.Hyperlink is { } target) picture.Hyperlink(new Uri(target, UriKind.Absolute), image.ToolTip);
         } catch (ArgumentException ex) {
             throw new ReportException("REPORT_XLSX_LAYOUT", location, "The picture cannot be represented in the worksheet drawing format.", ex);
         }

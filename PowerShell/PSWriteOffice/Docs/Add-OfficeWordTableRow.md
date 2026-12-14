@@ -34,7 +34,7 @@ Adds one table row and writes the supplied values into its cells.
 ### EXAMPLE 2
 ```powershell
 PS> $doc = Open-OfficeWord -Path .\Report.docx
-$table = Find-OfficeWordTable -Document $doc -Text 'Risk marker' | Select-Object -First 1
+$table = Get-OfficeWordTable -Document $doc -Pattern 'Risk marker' -SimpleMatch | Select-Object -First 1
 $table | Add-OfficeWordTableRow -InputObject ([ordered]@{
     Item  = 'Mitigation plan'
     Owner = 'Service Desk'
@@ -80,7 +80,7 @@ Accept wildcard characters: False
 ```
 
 ### -Table
-Existing Word table to append to, usually from Get-OfficeWordTable or Find-OfficeWordTable.
+Existing Word table to append to, usually from Get-OfficeWordTable.
 
 ```yaml
 Type: WordTable

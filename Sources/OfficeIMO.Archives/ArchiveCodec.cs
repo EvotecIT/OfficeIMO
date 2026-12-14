@@ -109,8 +109,8 @@ public static class ArchiveCodec {
     /// <param name="destination">Receives the decompressed bytes.</param>
     /// <param name="options">The method (detected when not set), limits, a Zstandard dictionary and progress.</param>
     /// <param name="cancellationToken">Cancels decompression.</param>
-    /// <exception cref="ArchiveCorruptionException">The input is truncated, malformed or fails a check.</exception>
-    /// <exception cref="OfficeInspectionResourceLimitException">A configured limit is exceeded.</exception>
+    /// <exception cref="OfficeInvalidFileException">The input is truncated, malformed or fails a check.</exception>
+    /// <exception cref="OfficeLimitExceededException">A configured limit is exceeded.</exception>
     /// <exception cref="NotSupportedException">The method is not a single-stream method, cannot be detected, or the
     /// stream uses a feature the decoder does not support.</exception>
     public static ArchiveDecompressionResult Decompress(Stream source, Stream destination, ArchiveDecompressionOptions? options = null,

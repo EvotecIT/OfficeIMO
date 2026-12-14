@@ -1,6 +1,6 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Biff;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using System.Data.Common;
 using System.Runtime.CompilerServices;
 
@@ -88,8 +88,8 @@ namespace OfficeIMO.Excel.LegacyXls.Read {
                 1,
                 FileOptions.RandomAccess);
             if (source.Length > options.MaxInputBytes) {
-                throw new InvalidDataException(
-                    $"Workbook input contains {source.Length} bytes, exceeding the configured limit of {options.MaxInputBytes} bytes.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxInputBytes", options.MaxInputBytes,
+                    message: $"Workbook input contains {source.Length} bytes, exceeding the configured limit of {options.MaxInputBytes} bytes.");
             }
 
             using Stream workbookStream = OpenWorkbookStream(source, options, cancellationToken);
@@ -106,8 +106,8 @@ namespace OfficeIMO.Excel.LegacyXls.Read {
             try {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (source.Length > options.MaxInputBytes) {
-                    throw new InvalidDataException(
-                        $"Workbook input contains {source.Length} bytes, exceeding the configured limit of {options.MaxInputBytes} bytes.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxInputBytes", options.MaxInputBytes,
+                        message: $"Workbook input contains {source.Length} bytes, exceeding the configured limit of {options.MaxInputBytes} bytes.");
                 }
                 Stream workbookStream = OpenWorkbookStream(source, options, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
@@ -208,7 +208,7 @@ namespace OfficeIMO.Excel.LegacyXls.Read {
                     static (name, _) => IsWorkbookStreamName(name), leaveOpen: false,
                     cancellationToken, out workbookStream, out error);
             } catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw new OfficeInspectionResourceLimitException("excel", exception.LimitName, exception.MaximumValue, exception);
+                throw OfficeInspectionLimit.Exceeded("excel", exception.LimitName, exception.MaximumValue, exception);
             }
             if (!read) {
                 throw new InvalidDataException(error ?? "The input is not a supported OLE compound XLS file.");
@@ -234,7 +234,7 @@ namespace OfficeIMO.Excel.LegacyXls.Read {
             var parsedSheets = new List<SheetInfo>();
             var cellFormats = new List<XfInfo>();
             var customNumberFormats = new Dictionary<ushort, string>();
-            var diagnostics = new List<LegacyXlsImportDiagnostic>();
+            var diagnostics = new List<XlsImportDiagnostic>();
             List<string>? parsedSharedStrings = null;
             int offset = 0;
             bool sawBof = false;
@@ -259,8 +259,8 @@ namespace OfficeIMO.Excel.LegacyXls.Read {
                 switch ((BiffRecordType)record.Type) {
                     case BiffRecordType.BoundSheet8:
                         if (parsedSheets.Count >= options.MaxWorksheets) {
-                            throw new InvalidDataException(
-                                $"The XLS workbook contains more than the configured {options.MaxWorksheets} worksheet definitions.");
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxWorksheets", options.MaxWorksheets,
+                                message: $"The XLS workbook contains more than the configured {options.MaxWorksheets} worksheet definitions.");
                         }
                         parsedSheets.Add(ReadBoundSheet(bytes, record));
                         break;
@@ -350,8 +350,8 @@ namespace OfficeIMO.Excel.LegacyXls.Read {
                 switch ((BiffRecordType)record.Type) {
                     case BiffRecordType.BoundSheet8:
                         if (sheetDefinitionCount >= options.MaxWorksheets) {
-                            throw new InvalidDataException(
-                                $"The XLS workbook contains more than the configured {options.MaxWorksheets} worksheet definitions.");
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxWorksheets", options.MaxWorksheets,
+                                message: $"The XLS workbook contains more than the configured {options.MaxWorksheets} worksheet definitions.");
                         }
                         sheetDefinitionCount++;
                         boundSheetRecords.Add(record);
@@ -448,7 +448,7 @@ namespace OfficeIMO.Excel.LegacyXls.Read {
             RecordSlice first,
             ref int offset,
             ExcelReaderOptions options,
-            List<LegacyXlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics) {
             var payloads = new List<byte[]> { CopyPayload(bytes, first) };
             int lookahead = offset;
             while (TryReadRecord(bytes, ref lookahead, out RecordSlice continuation)
@@ -468,19 +468,19 @@ namespace OfficeIMO.Excel.LegacyXls.Read {
                 throw new InvalidDataException(diagnostics[diagnostics.Count - 1].Message);
             }
             if (values.Count > options.MaxSharedStringItems) {
-                throw new InvalidDataException(
-                    $"XLS shared-string count {values.Count} exceeds the configured limit of {options.MaxSharedStringItems}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxSharedStringItems", options.MaxSharedStringItems,
+                    message: $"XLS shared-string count {values.Count} exceeds the configured limit of {options.MaxSharedStringItems}.");
             }
             long characters = 0;
             foreach (string value in values) {
                 if (value.Length > options.MaxSharedStringItemCharacters) {
-                    throw new InvalidDataException(
-                        $"An XLS shared string contains {value.Length} characters, exceeding the configured limit of {options.MaxSharedStringItemCharacters}.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxSharedStringItemCharacters", options.MaxSharedStringItemCharacters,
+                        message: $"An XLS shared string contains {value.Length} characters, exceeding the configured limit of {options.MaxSharedStringItemCharacters}.");
                 }
                 characters = checked(characters + value.Length);
                 if (characters > options.MaxSharedStringCharacters) {
-                    throw new InvalidDataException(
-                        $"XLS shared strings contain more than the configured {options.MaxSharedStringCharacters} characters.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxSharedStringCharacters", options.MaxSharedStringCharacters,
+                        message: $"XLS shared strings contain more than the configured {options.MaxSharedStringCharacters} characters.");
                 }
             }
             return values;

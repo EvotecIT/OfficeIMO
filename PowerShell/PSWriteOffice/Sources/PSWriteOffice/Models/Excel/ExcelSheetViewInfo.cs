@@ -4,8 +4,8 @@ namespace PSWriteOffice.Models.Excel;
 
 /// <summary>A worksheet view snapshot with its workbook path and sheet name.</summary>
 public sealed class ExcelSheetViewInfo {
-    internal ExcelSheetViewInfo(string sheetName, ExcelWorksheetViewInfo view, string? path) {
-        SheetName = sheetName;
+    internal ExcelSheetViewInfo(string sheet, ExcelWorksheetViewInfo view, string? path) {
+        Sheet = sheet;
         Path = path;
         HasPane = view.HasPane;
         PaneState = view.PaneState;
@@ -22,9 +22,7 @@ public sealed class ExcelSheetViewInfo {
         ZoomScaleNormal = view.ZoomScaleNormal;
     }
     /// <summary>Gets the worksheet name.</summary>
-    public string SheetName { get; }
-    /// <summary>Gets the worksheet name for sheet-based pipeline consumers.</summary>
-    public string Sheet => SheetName;
+    public string Sheet { get; }
     /// <summary>Gets the inspected file path, or null for a live workbook.</summary>
     public string? Path { get; }
     /// <summary>Gets whether the worksheet contains a pane.</summary>

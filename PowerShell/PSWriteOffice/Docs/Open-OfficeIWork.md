@@ -11,12 +11,12 @@ Reads a supported Apple Pages, Numbers, or Keynote package without launching iWo
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeIWork [-Path] <string> [-Kind <IWorkDocumentKind>] [-Options <IWorkLoadOptions>] [<CommonParameters>]
+Open-OfficeIWork [-Path] <string> [-Kind <IWorkDocumentKind>] [-LoadOptions <IWorkLoadOptions>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeIWork -LiteralPath <string> [-Kind <IWorkDocumentKind>] [-Options <IWorkLoadOptions>] [<CommonParameters>]
+Open-OfficeIWork -LiteralPath <string> [-Kind <IWorkDocumentKind>] [-LoadOptions <IWorkLoadOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -67,7 +67,7 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -Options
+### -LoadOptions
 Bounded OfficeIMO iWork read options.
 
 ```yaml

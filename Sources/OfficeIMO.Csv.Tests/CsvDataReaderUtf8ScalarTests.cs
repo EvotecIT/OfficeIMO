@@ -210,7 +210,7 @@ public sealed class CsvDataReaderUtf8ScalarTests {
         CsvSchema schema = new CsvSchemaBuilder()
             .Column("Id").AsType(typeof(long)).ConvertUsing(value => long.Parse((string)value!, CultureInfo.InvariantCulture) + 40)
             .Column("Amount").AsType(typeof(double)).ConvertUsing(value => double.Parse((string)value!, CultureInfo.InvariantCulture) * 2)
-            .Column("Optional").AsType(typeof(long)).WithDefault(7L)
+            .Column("Optional").AsType(typeof(long)).Default(7L)
             .Done().Build();
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Id,Amount,Optional\n2,1.5,NULL\n"));
         using var reader = CsvDocument.OpenReader(stream,

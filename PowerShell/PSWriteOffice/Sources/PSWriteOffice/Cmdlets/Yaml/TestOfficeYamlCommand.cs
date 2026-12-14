@@ -40,7 +40,7 @@ public sealed class TestOfficeYamlCommand : OfficeCmdlet {
     public string Text { get; set; } = string.Empty;
     /// <summary>Native load options or a hashtable of their properties.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(YamlLoadOptions)), ValidateNotNull]
-    public YamlLoadOptions? Options { get; set; }
+    public YamlLoadOptions? LoadOptions { get; set; }
     /// <summary>Caps every limit at the engine's untrusted defaults.</summary>
     [Parameter]
     public SwitchParameter Untrusted { get; set; }
@@ -62,7 +62,7 @@ public sealed class TestOfficeYamlCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        YamlLoadOptions options = OfficeYamlDocuments.BuildLoadOptions(Options, Untrusted.IsPresent, BoundSwitch(nameof(Strict)), Schema);
+        YamlLoadOptions options = OfficeYamlDocuments.BuildLoadOptions(LoadOptions, Untrusted.IsPresent, BoundSwitch(nameof(Strict)), Schema);
         if (ParameterSetName == "Text") {
             Write(null, () => YamlDocument.Parse(Text, options));
             return;
@@ -82,7 +82,9 @@ public sealed class TestOfficeYamlCommand : OfficeCmdlet {
                 : OfficeConfigurationValidation.Validate(document, _jsonSchema);
             result = new OfficeYamlTestResult(path, document.Diagnostics, schemaValidation: schemaValidation);
         } catch (YamlException error) {
-            result = new OfficeYamlTestResult(path, Array.Empty<OfficeDiagnostic>(), error);
+            result = new OfficeYamlTestResult(path, Array.Empty<OfficeDiagnostic>(), error.ToDiagnostic(), error.Position);
+        } catch (OfficeLimitExceededException error) when (error.Owner == OfficeLimitOwners.Yaml) {
+            result = new OfficeYamlTestResult(path, Array.Empty<OfficeDiagnostic>(), error.ToDiagnostic(), error.Position ?? default);
         } catch (Exception error) when (error is IOException or UnauthorizedAccessException) {
             // A file that cannot be read is not a verdict on its YAML; report it and test the rest.
             WriteError(OfficeYamlDocuments.Error(error, path));

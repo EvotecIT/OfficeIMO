@@ -1,4 +1,5 @@
 using HtmlTinkerX;
+using OfficeIMO;
 using OfficeIMO.Html.Pdf.Browser;
 using OfficeIMO.Pdf;
 
@@ -54,8 +55,9 @@ if (args.Length == 2) {
             </body></html>
             """),
         pdfOptions: new HtmlBrowserPdfOptions(tagged: true));
-    PdfDocumentConversionResult result = await renderer.ToPdfAsync(request);
-    byte[] pdf = result.ToBytes();
+    OfficeConversionResult<PdfDocument, HtmlBrowserPdfCaptureReport> result = await renderer.ToPdfAsync(request);
+    if (!result.Report.Tagged) throw new InvalidOperationException("The capture report lost the tagged PDF evidence.");
+    byte[] pdf = result.Value.ToBytes();
     using var pdfInput = new MemoryStream(pdf);
     using var inspected = PdfDocument.Load(pdfInput);
     if (!inspected.HasTaggedContent ||

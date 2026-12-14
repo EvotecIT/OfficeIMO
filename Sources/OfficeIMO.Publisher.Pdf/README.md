@@ -11,6 +11,7 @@ dotnet add package OfficeIMO.Publisher.Pdf
 ```
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Publisher;
 using OfficeIMO.Publisher.Pdf;
 
@@ -52,7 +53,7 @@ saving does not imply native fidelity. Set `LossPolicy = OfficeLossPolicy.Fail` 
 `PublisherPdfExportOptions` to make reported loss an `OfficeConversionException`
 before anything is written.
 
-`ToPdf(options, out report)` returns the PDF model, `ToPdfAsync` returns it with
+`ToPdf(options)` returns the PDF model, `ToPdfAsync` returns it with
 the report, and `SaveAsPdf`/`SaveAsPdfAsync` write a path or a caller-owned
 stream, which stays open. All routes accept cancellation; the options and their
 `PdfCreateOptions` are cloned for the operation. The async forms run the

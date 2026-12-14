@@ -115,7 +115,7 @@ internal static class PdfPageContentIsolation {
         try {
             joined = Scan(decodedEntries, separator: false, resources, objects, cancellationToken);
             separated = entries.Count > 1 ? Scan(decodedEntries, separator: true, resources, objects, cancellationToken) : joined;
-        } catch (Exception exception) when (exception is InvalidDataException or PdfReadLimitException or FormatException) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } or FormatException) {
             return new Wrapping(entries, 1);
         }
 

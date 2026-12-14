@@ -1,0 +1,67 @@
+using System.Security.Cryptography;
+using System.Xml;
+
+namespace OfficeIMO.Core.Internal;
+
+/// <summary>
+/// Turns the errors parsers use for damaged content into <see cref="OfficeInvalidFileException"/> where a document is loaded.
+/// Parsers keep throwing <see cref="InvalidDataException"/> and <see cref="XmlException"/>, so shared parsing code does not need
+/// to know which format it reads for.
+/// </summary>
+internal static class OfficeInvalidFile {
+    /// <summary>Runs a load and reports damaged content as <paramref name="owner"/>'s.</summary>
+    internal static T Read<T>(string owner, Func<T> read) {
+        try {
+            return read();
+        } catch (Exception exception) when (IsContentFailure(exception)) {
+            throw Translate(owner, exception);
+        }
+    }
+
+    /// <inheritdoc cref="Read{T}"/>
+    internal static async Task<T> ReadAsync<T>(string owner, Func<Task<T>> read) {
+        try {
+            return await read().ConfigureAwait(false);
+        } catch (Exception exception) when (IsContentFailure(exception)) {
+            throw Translate(owner, exception);
+        }
+    }
+
+    /// <summary>
+    /// Whether the content caused the failure. A wrong password has its own exception, so a <see cref="CryptographicException"/>
+    /// here is encrypted content that does not match its own checksum.
+    /// </summary>
+    internal static bool IsContentFailure(Exception exception) =>
+        exception is InvalidDataException or XmlException or EndOfStreamException or CryptographicException
+        // Shared package and archive code does not know the format it reads for, so the loader puts its own name on the failure.
+        || exception is OfficeInvalidFileException { Owner: OfficeLimitOwners.Office or OfficeLimitOwners.Archives }
+        || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Office };
+
+    /// <summary>Whether the XML reader stopped at its character limit. It names its own setting in the message, in every language.</summary>
+    internal static bool IsXmlCharacterLimit(XmlException exception) =>
+        exception.Message.IndexOf(nameof(XmlReaderSettings.MaxCharactersInDocument), StringComparison.Ordinal) >= 0;
+
+    // Open XML formats limit each part through OfficeOpenXmlPackageOptions.MaxCharactersInPart; other formats through the reader setting.
+    private static string XmlCharacterLimitName(string owner) => owner switch {
+        OfficeLimitOwners.Office or OfficeLimitOwners.Word or OfficeLimitOwners.Excel or OfficeLimitOwners.PowerPoint
+            or OfficeLimitOwners.Visio => "MaxCharactersInPart",
+        _ => nameof(XmlReaderSettings.MaxCharactersInDocument)
+    };
+
+    /// <summary>Creates the exception for an Office package that is damaged or is not the expected kind of document.</summary>
+    internal static OfficeInvalidFileException Package(string message, Exception? innerException = null, string? partName = null) =>
+        new(OfficeLimitOwners.Office, message, innerException, item: partName);
+
+    /// <summary>Creates the exception a load throws for <paramref name="exception"/>.</summary>
+    internal static IOException Translate(string owner, Exception exception) {
+        if (exception is OfficeLimitExceededException limit) return limit.WithOwner(owner);
+        if (exception is OfficeInvalidFileException shared)
+            return new OfficeInvalidFileException(owner, shared.Message, shared, shared.Code, shared.Offset, shared.Item);
+        if (exception is InvalidDataException invalid && OfficeStreamReader.GetExceededSizeLimit(invalid) is long inputLimit)
+            return new OfficeLimitExceededException(owner, "MaxInputBytes", inputLimit, message: invalid.Message, innerException: invalid);
+        if (exception is XmlException xml && IsXmlCharacterLimit(xml))
+            return new OfficeLimitExceededException(owner, XmlCharacterLimitName(owner), null, message: xml.Message, innerException: xml);
+        long? offset = exception.Data[OfficeCorruptData.OffsetKey] is long position ? position : null;
+        return new OfficeInvalidFileException(owner, exception.Message, exception, offset: offset);
+    }
+}

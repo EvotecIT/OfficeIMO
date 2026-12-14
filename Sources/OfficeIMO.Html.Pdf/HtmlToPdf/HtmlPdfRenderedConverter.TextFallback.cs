@@ -69,18 +69,15 @@ internal static partial class HtmlPdfRenderedConverter {
                 retained.Append(element);
                 continue;
             }
-            // A base character without its emoji modifiers still says more than a box.
-            string baseScalar = element.Substring(0, ScalarLength(element, 0));
-            string replacement = new[] { baseScalar }.Concat(UnpaintableTextReplacements)
-                .First(candidate => IsPaintable(candidate, visual, webFonts, createRuns));
+            string replacement = PdfCore.PdfUncoveredText.ChooseReplacement(element,
+                candidate => IsPaintable(candidate, visual, webFonts, createRuns));
             retained.Append(replacement);
-            string codePoints = string.Join(" ", ScalarNames(element));
             string family = visual.Font.FamilyName ?? string.Empty;
-            if (webFonts.ReportedUnpaintableText.Add(family + "\0" + codePoints)) {
+            if (webFonts.ReportedUnpaintableText.Add(family + "\0" + element)) {
                 webFonts.Diagnostics.Add(
                     "OfficeIMO.Html.Pdf",
-                    HtmlPdfDiagnosticCodes.UnavailableTextGlyphReplaced,
-                    "No available font can paint " + codePoints + "; a simpler or replacement glyph was painted and the source text kept for extraction.",
+                    OfficeDiagnosticCodes.TextGlyphReplaced,
+                    PdfCore.PdfUncoveredText.DescribeReplacement(element),
                     HtmlDiagnosticSeverity.Warning,
                     visual.Source ?? "html-text",
                     family,
@@ -89,8 +86,6 @@ internal static partial class HtmlPdfRenderedConverter {
         }
         return retained.ToString();
     }
-
-    private static readonly string[] UnpaintableTextReplacements = { "\u25A1", "\uFFFD", "?" };
 
     private static bool IsPaintable(
         string text,
@@ -108,12 +103,6 @@ internal static partial class HtmlPdfRenderedConverter {
         }
         return PdfCore.PdfTextDiagnostics.AnalyzeGeneratedTextRuns(
             createRuns(text), webFonts.Options, PdfCore.PdfStandardFont.Helvetica).Count == 0;
-    }
-
-    private static IEnumerable<string> ScalarNames(string text) {
-        for (int index = 0; index < text.Length; index += ScalarLength(text, index)) {
-            yield return "U+" + char.ConvertToUtf32(text, index).ToString("X4", CultureInfo.InvariantCulture);
-        }
     }
 
     private static string? FilterLogicalPrivateUseGlyphs(

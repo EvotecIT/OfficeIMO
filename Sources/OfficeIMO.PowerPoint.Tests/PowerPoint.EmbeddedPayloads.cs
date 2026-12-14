@@ -194,7 +194,7 @@ public sealed class PowerPointEmbeddedPayloadTests {
         Assert.Equal(0, bounded.ReadBytes);
 
         source.BytesRead = 0;
-        OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() => bounded.OpenRead(0));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => bounded.OpenRead(0));
         Assert.Equal("MaxReadBytes", exception.LimitName);
         Assert.Equal(65, bounded.ReadBytes);
         Assert.InRange(source.BytesRead, 1, 64 * 1024);

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Reporting.Crystal;
 
@@ -29,13 +30,13 @@ internal class CrystalDatabaseField {
         _ => throw new NotSupportedException($"Crystal database field type {(int)Type} is unsupported.")
     };
 
-    internal static IReadOnlyList<CrystalDatabaseField> ReadDeclarations(byte[] definition, OfficeLegacyImportLimits limits,
+    internal static IReadOnlyList<CrystalDatabaseField> ReadDeclarations(byte[] definition, LegacyImportLimits limits,
         CancellationToken token) {
         int remainingCharacters = limits.MaxTextCharacters;
         return ReadDeclarations(definition, limits, token, ref remainingCharacters);
     }
 
-    internal static IReadOnlyList<CrystalDatabaseField> ReadDeclarations(byte[] definition, OfficeLegacyImportLimits limits,
+    internal static IReadOnlyList<CrystalDatabaseField> ReadDeclarations(byte[] definition, LegacyImportLimits limits,
         CancellationToken token, ref int remainingCharacters) {
         var fields = new List<CrystalDatabaseField>();
         var records = new CrystalRecordReader(definition);
@@ -68,7 +69,7 @@ internal class CrystalDatabaseField {
         return characters == 255 && bytes is 512 or 1002 or 1602 or 10002 ? (512, true) : (0, false);
     }
 
-    internal static IReadOnlyList<CrystalDatabaseField> ReadPushedFields(byte[] definition, OfficeLegacyImportLimits limits,
+    internal static IReadOnlyList<CrystalDatabaseField> ReadPushedFields(byte[] definition, LegacyImportLimits limits,
         CancellationToken token, Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations = null) {
         var declared = ReadDeclarations(definition, limits, token);
         var names = new string?[declared.Count];

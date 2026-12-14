@@ -14,7 +14,7 @@ This matrix describes the `OfficeIMO.Project` file API. Microsoft Project 2024 b
 | Edited save | Preserve unknown elements/attributes and update changed modeled fields | Producer fixture tests, extension-node tests, Microsoft Project semantic readback |
 | Schema validation | New authored subset checked against the Project 2013 client schema | The SDK schema declares `/project/2007`; the verifier explicitly aliases it to the application's `/project` namespace without changing element rules |
 | Calculation | Explicit date/float calculation and revision-bound application | See the scheduling profile below; ordinary load/save never recalculates |
-| Format conversion | MPP/MPT 8, 9, 12, 14 and MPX 4 through the typed model with pre-write loss assessment | Extensions and values outside the target writer profile require explicit loss permission; portable report output is a separate projection |
+| Format conversion | MPP/MPT 8, 9, 12, 14 and MPX 4 through the typed model with pre-write loss assessment | Extensions and values outside the target writer profile stop `ProjectDocument.Save` unless `LossPolicy` is `Report`. File conversions report them by default, and refuse them with `LossPolicy = Fail`; portable report output is a separate projection |
 
 The reader accepts `http://schemas.microsoft.com/project` and `http://schemas.microsoft.com/project/2007`. It retains the source namespace. Acceptance of a namespace does not qualify every producer or schema version. Project 2024 exports include extensions and ordering differences outside the older SDK schema; retained source XML is not automatically rewritten into that older profile.
 

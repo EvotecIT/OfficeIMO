@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Serialization;
 using OfficeIMO.Reporting.Model;
 
@@ -12,7 +13,7 @@ namespace OfficeIMO.Reporting.Crystal;
 public static partial class CrystalReport {
     /// <summary>Inspects the compound container of a Crystal report candidate.</summary>
     /// <remarks>This operation reads directory metadata and the plaintext definition header.</remarks>
-    internal static CrystalReportContainer InspectContainer(string path, OfficeLegacyImportLimits? limits = null,
+    internal static CrystalReportContainer InspectContainer(string path, LegacyImportLimits? limits = null,
         CancellationToken cancellationToken = default) {
         using var source = File.OpenRead(path);
         return InspectContainer(source, limits, cancellationToken);
@@ -20,9 +21,9 @@ public static partial class CrystalReport {
 
     /// <summary>Inspects from the stream's current position and leaves the caller's stream open.</summary>
     /// <exception cref="ReportException">The input is not a readable compound report container (<c>CRYSTAL_CONTAINER_INVALID</c>).</exception>
-    internal static CrystalReportContainer InspectContainer(Stream source, OfficeLegacyImportLimits? limits = null,
+    internal static CrystalReportContainer InspectContainer(Stream source, LegacyImportLimits? limits = null,
         CancellationToken cancellationToken = default) {
-        OfficeLegacyImportLimits settings = limits?.Clone() ?? new OfficeLegacyImportLimits();
+        LegacyImportLimits settings = limits?.Clone() ?? new LegacyImportLimits();
         byte[] bytes = OfficeLegacyImportBuffer.ReadAll(source, settings, cancellationToken);
         using var container = new MemoryStream(bytes, writable: false);
         try {
@@ -39,7 +40,7 @@ public static partial class CrystalReport {
             cancellationToken.ThrowIfCancellationRequested();
             return new CrystalReportContainer(GetSha256(bytes), streams, envelope);
         } catch (OfficeCompoundStreamLimitExceededException exception) {
-            throw new OfficeInspectionResourceLimitException("crystal-report-container", exception.LimitName,
+            throw OfficeInspectionLimit.Exceeded("crystal-report-container", exception.LimitName,
                 exception.MaximumValue, exception);
         } catch (InvalidDataException exception) {
             throw new ReportException("CRYSTAL_CONTAINER_INVALID", "Container", exception.Message, exception);
@@ -47,7 +48,7 @@ public static partial class CrystalReport {
     }
 
     internal static byte[] ReadDefinitionPayload(Stream source, byte[]? formatKey,
-        OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default) =>
+        LegacyImportLimits? limits = null, CancellationToken cancellationToken = default) =>
         ReadFromCompound(source, limits, "crystal-report-definition", cancellationToken, (compound, settings) => {
             using Stream definition = OpenRootStream(compound, "Contents");
             int inspectedRecords = 0;
@@ -55,25 +56,25 @@ public static partial class CrystalReport {
         });
 
     internal static DataTable ReadSavedData(Stream source, byte[]? formatKey,
-        OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default) =>
+        LegacyImportLimits? limits = null, CancellationToken cancellationToken = default) =>
         ReadFromCompound(source, limits, "crystal-saved-data", cancellationToken, (compound, settings) => {
             var input = ReadDefinitionAndCatalog(compound, formatKey, settings, cancellationToken);
             return ReadIndex(compound, input.Catalog, input.DecodedBytes, formatKey, settings, cancellationToken);
         });
 
     internal static IReadOnlyList<CrystalSubreportInvocation> ReadSubreportLinks(Stream source, byte[] formatKey,
-        OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default) =>
+        LegacyImportLimits? limits = null, CancellationToken cancellationToken = default) =>
         ReadSubreports(source, formatKey, limits, cancellationToken, CrystalSubreportReader.Read);
 
     internal static ReportLinkedDataPlan ReadLinkedDataPlan(Stream source, byte[] formatKey,
-        OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default) =>
+        LegacyImportLimits? limits = null, CancellationToken cancellationToken = default) =>
         ReadSubreports(source, formatKey, limits, cancellationToken, CrystalSubreportReader.ReadLinkedData);
 
     internal static ReportLinkedDataPlan ReadLinkedDataExchange(string document) =>
         ReportLinkedDataSerializer.ReadWithExpressions(document, CrystalLinkedRowExpression.ReadExchange);
 
-    private static TResult ReadSubreports<TResult>(Stream source, byte[] formatKey, OfficeLegacyImportLimits? limits,
-        CancellationToken cancellationToken, Func<byte[], Func<int, byte[]>, OfficeLegacyImportLimits, CancellationToken, TResult> read) =>
+    private static TResult ReadSubreports<TResult>(Stream source, byte[] formatKey, LegacyImportLimits? limits,
+        CancellationToken cancellationToken, Func<byte[], Func<int, byte[]>, LegacyImportLimits, CancellationToken, TResult> read) =>
         ReadFromCompound(source, limits, "crystal-subreport-links", cancellationToken, (compound, settings) => {
             int inspectedRecords = 0;
             using Stream contents = OpenRootStream(compound, "Contents");
@@ -90,7 +91,7 @@ public static partial class CrystalReport {
         });
 
     internal static (ReportDocument Definition, DataTable? SavedData) LoadReport(Stream source, byte[]? formatKey,
-        bool useSavedData, int defaultPrintMarginTwips, OfficeLegacyImportLimits? limits = null,
+        bool useSavedData, int defaultPrintMarginTwips, LegacyImportLimits? limits = null,
         CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false,
         (int Width, int Height)? defaultPaperTwips = null) =>
         ReadFromCompound(source, limits, "crystal-report-definition", cancellationToken, (compound, settings) => {
@@ -106,7 +107,7 @@ public static partial class CrystalReport {
 
     private static (CrystalSavedIndexCatalog? Catalog, int DecodedBytes, ReportException? Diagnostic) ReadSavedCatalog(
         OfficeCompoundFileReader.ReadSession compound, byte[] data, ref int inspectedRecords, byte[]? formatKey,
-        OfficeLegacyImportLimits settings, CancellationToken cancellationToken, bool allowUnsupportedLayout = false,
+        LegacyImportLimits settings, CancellationToken cancellationToken, bool allowUnsupportedLayout = false,
         string prefix = "", int? bytesAlreadyDecoded = null) {
         int decodedBytes = bytesAlreadyDecoded ?? data.Length;
         using Stream? manager = TryOpenDefinitionStream(compound, "DataSourceManager", indexed: true, prefix: prefix);
@@ -127,7 +128,7 @@ public static partial class CrystalReport {
 
     private static CrystalReportCompilation CompileReport(OfficeCompoundFileReader.ReadSession compound, byte[] data,
         CrystalSavedIndexCatalog? catalog, int decodedBytes, int inspectedRecords, byte[]? formatKey, bool useSavedData, int defaultPrintMarginTwips,
-        OfficeLegacyImportLimits settings, CancellationToken cancellationToken, bool usePortablePrinterFonts,
+        LegacyImportLimits settings, CancellationToken cancellationToken, bool usePortablePrinterFonts,
         CrystalSubreportInvocation? invocation = null, ReportDataset? childInput = null, bool embeddedPlacement = false,
         (int Width, int Height)? defaultPaperTwips = null, CrystalPrintResources.PixelBudget? pixels = null) {
         string prefix = invocation is null ? string.Empty : ChildStreamPrefix(invocation.Subdocument);
@@ -218,12 +219,12 @@ public static partial class CrystalReport {
                 embeddedBand: embeddedPlacement ? invocation!.Site.Band : null, defaultPaperTwips: defaultPaperTwips);
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException
             or ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" or "CRYSTAL_PRINT_INVALID" or "CRYSTAL_PRINT_LIMIT" }
-            or OfficeInspectionResourceLimitException { LimitName: nameof(OfficeLegacyImportLimits.MaxTextCharacters) }
-            || (hasChildren && exception is OfficeInspectionResourceLimitException)) {
+            or OfficeLimitExceededException { LimitName: nameof(LegacyImportLimits.MaxTextCharacters) }
+            || (hasChildren && exception is OfficeLimitExceededException)) {
             DisposeSavedChildren();
             string code = exception switch {
                 InvalidDataException => "CRYSTAL_PRINT_INVALID",
-                OfficeInspectionResourceLimitException => "CRYSTAL_PRINT_LIMIT",
+                OfficeLimitExceededException => "CRYSTAL_PRINT_LIMIT",
                 ReportException report => report.Code,
                 _ => "CRYSTAL_PRINT_UNSUPPORTED"
             };
@@ -305,7 +306,7 @@ public static partial class CrystalReport {
                 }
                 return (result.Definition, result.LinkedSumField);
             } catch (OfficeDecompressionSizeLimitException exception) {
-                throw new OfficeInspectionResourceLimitException("crystal-subreport-definition",
+                throw OfficeInspectionLimit.Exceeded("crystal-subreport-definition",
                     nameof(settings.MaxResourceBytes), settings.MaxResourceBytes, exception);
             } catch (ReportException exception) when (exception.Code != CrystalDefinitionPayload.FormatKeyRequiredCode) {
                 string code = exception.Code is "CRYSTAL_PRINT_INVALID" or "CRYSTAL_PRINT_LIMIT" ? exception.Code : "CRYSTAL_PRINT_UNSUPPORTED";
@@ -319,7 +320,7 @@ public static partial class CrystalReport {
 
     private static (IReadOnlyList<ReportParameter> Parameters, int Length) ReadCapturedParameters(
         OfficeCompoundFileReader.ReadSession compound, CrystalCompiledDefinition compiled, byte[]? formatKey,
-        OfficeLegacyImportLimits settings, int savedRowsId, ref int inspectedRecords, int decodedBytes, CancellationToken token,
+        LegacyImportLimits settings, int savedRowsId, ref int inspectedRecords, int decodedBytes, CancellationToken token,
         IReadOnlyList<CrystalSubreportInvocation>? rootInvocations, bool displayPair) {
         try {
             string? catalog = FindDefinitionStreamPath(compound, "DataSourceManager", indexed: true);
@@ -352,7 +353,7 @@ public static partial class CrystalReport {
             StringComparison.OrdinalIgnoreCase);
 
     private static (byte[] Definition, CrystalSavedIndexCatalog Catalog, int DecodedBytes) ReadDefinitionAndCatalog(
-        OfficeCompoundFileReader.ReadSession compound, byte[]? formatKey, OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {
+        OfficeCompoundFileReader.ReadSession compound, byte[]? formatKey, LegacyImportLimits settings, CancellationToken cancellationToken) {
         using Stream contents = OpenRootStream(compound, "Contents");
         int inspectedRecords = 0;
         byte[] definition = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
@@ -362,7 +363,7 @@ public static partial class CrystalReport {
     }
 
     private static DataTable ReadIndex(OfficeCompoundFileReader.ReadSession compound, CrystalSavedIndexCatalog catalog,
-        int decodedBytes, byte[]? formatKey, OfficeLegacyImportLimits settings, CancellationToken cancellationToken, string prefix = "") {
+        int decodedBytes, byte[]? formatKey, LegacyImportLimits settings, CancellationToken cancellationToken, string prefix = "") {
         // A separate cache must own its allocation, including when a second directory entry could alias it.
         if (catalog.FormulaCache is not null || catalog.Memo is not null) compound.ValidateAllocation();
         string indexName = "SavedRecordsStream " + catalog.StreamId.ToString(CultureInfo.InvariantCulture) + "l";
@@ -376,15 +377,15 @@ public static partial class CrystalReport {
         return CrystalSavedIndex.Read(rows, catalog, formatKey, settings, decodedBytes, cancellationToken, formulas, memos);
     }
 
-    private static TResult ReadFromCompound<TResult>(Stream source, OfficeLegacyImportLimits? limits, string resource,
-        CancellationToken cancellationToken, Func<OfficeCompoundFileReader.ReadSession, OfficeLegacyImportLimits, TResult> read) {
-        OfficeLegacyImportLimits settings = limits?.Clone() ?? new OfficeLegacyImportLimits();
+    private static TResult ReadFromCompound<TResult>(Stream source, LegacyImportLimits? limits, string resource,
+        CancellationToken cancellationToken, Func<OfficeCompoundFileReader.ReadSession, LegacyImportLimits, TResult> read) {
+        LegacyImportLimits settings = limits?.Clone() ?? new LegacyImportLimits();
         byte[] bytes = OfficeLegacyImportBuffer.ReadAll(source, settings, cancellationToken);
         return ReadFromCompound(bytes, settings, resource, cancellationToken, read);
     }
 
-    private static TResult ReadFromCompound<TResult>(byte[] bytes, OfficeLegacyImportLimits settings, string resource,
-        CancellationToken cancellationToken, Func<OfficeCompoundFileReader.ReadSession, OfficeLegacyImportLimits, TResult> read) {
+    private static TResult ReadFromCompound<TResult>(byte[] bytes, LegacyImportLimits settings, string resource,
+        CancellationToken cancellationToken, Func<OfficeCompoundFileReader.ReadSession, LegacyImportLimits, TResult> read) {
         using var container = new MemoryStream(bytes, writable: false);
         try {
             using var compound = new OfficeCompoundFileReader.ReadSession(container, CompoundOptions(settings),
@@ -396,9 +397,9 @@ public static partial class CrystalReport {
             }
             return read(compound, settings);
         } catch (OfficeCompoundStreamLimitExceededException exception) {
-            throw new OfficeInspectionResourceLimitException("crystal-report-container", exception.LimitName, exception.MaximumValue, exception);
+            throw OfficeInspectionLimit.Exceeded("crystal-report-container", exception.LimitName, exception.MaximumValue, exception);
         } catch (OfficeDecompressionSizeLimitException exception) {
-            throw new OfficeInspectionResourceLimitException(resource, nameof(settings.MaxResourceBytes), settings.MaxResourceBytes, exception);
+            throw OfficeInspectionLimit.Exceeded(resource, nameof(settings.MaxResourceBytes), settings.MaxResourceBytes, exception);
         }
     }
 
@@ -428,7 +429,7 @@ public static partial class CrystalReport {
     }
 
     private static CrystalDefinitionEnvelope? ReadDefinitionEnvelope(Stream container, CrystalContainerStream contents,
-        OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {
+        LegacyImportLimits settings, CancellationToken cancellationToken) {
         container.Position = 0;
         if (!OfficeCompoundFileReader.TryOpenStream(container, CompoundOptions(settings),
                 (path, _) => string.Equals(path, contents.Path, StringComparison.OrdinalIgnoreCase),
@@ -443,7 +444,7 @@ public static partial class CrystalReport {
         }
     }
 
-    private static OfficeCompoundReadOptions CompoundOptions(OfficeLegacyImportLimits settings) => new(
+    private static OfficeCompoundReadOptions CompoundOptions(LegacyImportLimits settings) => new(
         maxDirectoryEntries: settings.MaxCompoundStreams, maxStreamCount: settings.MaxCompoundStreams,
         maxStreamBytes: settings.MaxInputBytes, maxTotalStreamBytes: settings.MaxInputBytes, preserveResourceLimits: true);
 

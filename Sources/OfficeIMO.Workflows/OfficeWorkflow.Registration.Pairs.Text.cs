@@ -19,11 +19,11 @@ public static partial class OfficeWorkflow {
                         "AsciiDoc", LossKind((int)diagnostic.Severity))));
                 if (Id == "asciidoc-pdf") {
                     AsciiDocPdfExportOptions conversion = settings.AsciiDocPdf ?? new();
-                    if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
+                    if (options.LossPolicy == OfficeLossPolicy.Fail) conversion.LossPolicy = OfficeLossPolicy.Fail;
                     return await RetainSourceAsync(source, () => read.Document.SaveAsPdfAsync(output, conversion, token), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
                 }
                 AsciiDocMarkdownExportOptions projection = settings.AsciiDocMarkdown ?? new();
-                if (options.FailOnLoss) projection.LossPolicy = OfficeLossPolicy.Fail;
+                if (options.LossPolicy == OfficeLossPolicy.Fail) projection.LossPolicy = OfficeLossPolicy.Fail;
                 return await RetainSourceAsync(source, () => read.Document.SaveAsMarkdownAsync(output, projection, token), projection.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
             }
             if (Id.StartsWith("latex-", StringComparison.Ordinal)) {
@@ -33,22 +33,22 @@ public static partial class OfficeWorkflow {
                         "LaTeX", LossKind((int)diagnostic.Severity))));
                 if (Id == "latex-pdf") {
                     LatexPdfExportOptions conversion = settings.LatexPdf ?? new();
-                    if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
+                    if (options.LossPolicy == OfficeLossPolicy.Fail) conversion.LossPolicy = OfficeLossPolicy.Fail;
                     return await RetainSourceAsync(source, () => read.Document.SaveAsPdfAsync(output, conversion, token), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
                 }
                 LatexMarkdownExportOptions projection = settings.LatexMarkdown ?? new();
-                if (options.FailOnLoss) projection.LossPolicy = OfficeLossPolicy.Fail;
+                if (options.LossPolicy == OfficeLossPolicy.Fail) projection.LossPolicy = OfficeLossPolicy.Fail;
                 return await RetainSourceAsync(source, () => read.Document.SaveAsMarkdownAsync(output, projection, token), projection.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
             }
             // AsciiDoc and LaTeX diagnostics locate Markdown losses by their source spans.
             using MarkdownDocument document = await LoadMarkdownAsync(input, options, settings, token, captureSyntaxTree: true).ConfigureAwait(false);
             if (Id == "markdown-asciidoc") {
                 MarkdownAsciiDocExportOptions conversion = settings.MarkdownAsciiDoc ?? new();
-                if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
+                if (options.LossPolicy == OfficeLossPolicy.Fail) conversion.LossPolicy = OfficeLossPolicy.Fail;
                 return await document.SaveAsAsciiDocAsync(output, conversion, token).ConfigureAwait(false);
             }
             MarkdownLatexExportOptions latex = settings.MarkdownLatex ?? new();
-            if (options.FailOnLoss) latex.LossPolicy = OfficeLossPolicy.Fail;
+            if (options.LossPolicy == OfficeLossPolicy.Fail) latex.LossPolicy = OfficeLossPolicy.Fail;
             return await document.SaveAsLatexAsync(output, latex, token).ConfigureAwait(false);
         }
 
@@ -56,7 +56,7 @@ public static partial class OfficeWorkflow {
             OfficeWorkflowRouteOptions settings, CancellationToken token, bool captureSyntaxTree = false) {
             // The document is converted and disposed; reader options the caller passed keep their own setting.
             MarkdownLoadOptions load = settings.MarkdownLoad ?? new() { CaptureSyntaxTree = captureSyntaxTree };
-            load.MaxInputBytes = Math.Min(load.MaxInputBytes ?? options.MaximumInputBytes, options.MaximumInputBytes);
+            load.MaxInputBytes = Math.Min(load.MaxInputBytes ?? options.MaxInputBytes, options.MaxInputBytes);
             return MarkdownDocument.LoadAsync(input, load, token);
         }
 

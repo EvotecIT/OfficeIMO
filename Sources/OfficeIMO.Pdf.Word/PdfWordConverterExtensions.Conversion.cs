@@ -7,10 +7,11 @@ namespace OfficeIMO.Pdf.Word;
 public static partial class PdfWordConverterExtensions {
     /// <summary>Reconstructs a Word document from the source PDF.</summary>
     public static WordDocument ToWord(this PdfDocument document, PdfWordExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToWord(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToWord(options, out report, cancellationToken));
 
     /// <summary>Reconstructs a Word document and returns its fidelity report.</summary>
-    public static WordDocument ToWord(this PdfDocument document, PdfWordExportOptions? options,
+    internal static WordDocument ToWord(this PdfDocument document, PdfWordExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
         Convert(document, PdfWordExportOptions.CreateEffective(options), out report, cancellationToken);
 
@@ -59,7 +60,7 @@ public static partial class PdfWordConverterExtensions {
         var timer = Stopwatch.StartNew();
         using WordDocument value = Convert(document, effective, out OfficeConversionReport report, cancellationToken);
         await OfficeConversionFailures.RunAsync(report,
-            () => OfficeBoundedDocumentSave.ToStagedPathAsync(path, staged => value.SaveAsync(staged, cancellationToken), effective, cancellationToken)).ConfigureAwait(false);
+            () => OfficeBoundedDocumentSave.ToStagedPathAsync(path, staged => value.SaveAsync(staged, cancellationToken: cancellationToken), effective, cancellationToken)).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Word", Path.GetFullPath(path),
             report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }

@@ -130,7 +130,8 @@ namespace OfficeIMO.Tests {
             byte[] package = CreateWorkbook("""<row r="1"><c r="A1"><v>7</v></c></row>""",
                 worksheetContentType: "application/xml");
             using var reader = ExcelDocumentReader.Open(package);
-            IOException error = Assert.Throws<IOException>(() => reader.GetValidatedWorksheetNames());
+            OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => reader.GetValidatedWorksheetNames());
+            Assert.Equal(OfficeLimitOwners.Excel, error.Owner);
             Assert.IsType<InvalidDataException>(error.InnerException);
         }
 

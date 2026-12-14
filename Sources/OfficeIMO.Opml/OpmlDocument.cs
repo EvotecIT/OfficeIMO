@@ -68,7 +68,10 @@ public sealed partial class OpmlDocument {
         ArgumentNullException.ThrowIfNull(text);
         options ??= new OpmlLoadOptions();
         options.Validate();
-        if (text.Length > options.MaxCharacters) throw new InvalidDataException("OPML input exceeds MaxCharacters.");
+        if (text.Length > options.MaxCharacters) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Opml, nameof(OpmlLoadOptions.MaxCharacters), options.MaxCharacters,
+                text.Length, "OPML input exceeds MaxCharacters.");
+        }
         cancellationToken.ThrowIfCancellationRequested();
         XDocument xml = ParseXml(new StringReader(text), options, cancellationToken);
         ValidateShapeAndLimits(xml, options, cancellationToken);
@@ -86,21 +89,21 @@ public sealed partial class OpmlDocument {
     }
 
     /// <summary>Loads OPML from a caller-owned stream without changing a seekable stream's position.</summary>
-    public static OpmlDocument Load(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static OpmlDocument Load(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Opml, () => {
         options ??= new OpmlLoadOptions();
         options.Validate();
         byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes);
         return ParseBytes(bytes, options, cancellationToken);
-    }
+    });
 
     /// <summary>Loads OPML asynchronously from a caller-owned stream.</summary>
-    public static async Task<OpmlDocument> LoadAsync(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static Task<OpmlDocument> LoadAsync(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Opml, async () => {
         options ??= new OpmlLoadOptions();
         options.Validate();
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return ParseBytes(bytes, options, cancellationToken);
-    }
+    });
 
     /// <summary>Adds a top-level outline.</summary>
     public OpmlOutline AddOutline(string text) {
@@ -267,8 +270,10 @@ public sealed partial class OpmlDocument {
         (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps) && address.Host.Length > 0;
 
     /// <summary>Returns OPML text, preserving the exact input while unchanged by default.</summary>
-    public string ToOpml(OpmlSaveOptions? options = null) {
-        options = OpmlSaveOptions.Snapshot(options);
+    public string ToOpml(OpmlSaveOptions? options = null) =>
+        OfficeReportDelivery.Complete(options, "OPML", () => WriteText(OpmlSaveOptions.Snapshot(options)));
+
+    private string WriteText(OpmlSaveOptions options) {
         if (!HasChanges && options.PreserveUnchangedSource) {
             if (_originalText != null) return OfficeOutputBytes.Check(_originalText, null, options);
             if (_originalBytes != null) return OfficeXmlTextEncoding.Decode(OfficeOutputBytes.Check(_originalBytes, options), _xml.Declaration?.Encoding);
@@ -276,53 +281,78 @@ public sealed partial class OpmlDocument {
         return Encoding.UTF8.GetString(OfficeOutputBytes.Check(Serialize(options), options));
     }
 
-    /// <summary>Writes OPML to a caller-owned stream and rewinds a seekable destination.</summary>
-    public void Save(Stream destination, OpmlSaveOptions? options = null) {
+    /// <summary>Saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(_filePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(string path, OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         options = OpmlSaveOptions.Snapshot(options);
-        OfficeOutputBytes.ToStream(destination, Encode(options), options);
+        OfficeConversionReport report = OfficeOutputBytes.SaveToPath("OPML", path, options, BodyElement.Descendants("outline").Count(), saved => Encode(options), cancellationToken);
+        _filePath = report.OutputPath;
+        return report;
     }
 
-    /// <summary>Writes OPML asynchronously to a caller-owned stream.</summary>
-    public Task SaveAsync(Stream destination, OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public OfficeConversionReport Save(Stream stream, OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         options = OpmlSaveOptions.Snapshot(options);
-        return OfficeOutputBytes.ToStreamAsync(destination, Encode(options), options, cancellationToken);
+        return OfficeOutputBytes.SaveToStream("OPML", stream, options, BodyElement.Descendants("outline").Count(), saved => Encode(options), cancellationToken);
     }
 
-    /// <summary>Saves to the associated path, failing when no destination is associated.</summary>
-    public void Save(OpmlSaveOptions? options = null) =>
-        Save(_filePath ?? throw new InvalidOperationException("The document has no associated path."), options);
+    /// <summary>Asynchronously saves the document back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
 
-    /// <summary>Atomically saves native output and associates the successfully written path.</summary>
-    public void Save(string path, OpmlSaveOptions? options = null) {
-        string fullPath = Path.GetFullPath(path);
+    /// <summary>Asynchronously saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         options = OpmlSaveOptions.Snapshot(options);
-        OfficeOutputBytes.ToPath(fullPath, Encode(options), options);
-        _filePath = fullPath;
+        OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("OPML", path, options, BodyElement.Descendants("outline").Count(), saved => Encode(options), cancellationToken).ConfigureAwait(false);
+        _filePath = report.OutputPath;
+        return report;
     }
 
-    /// <summary>Asynchronously saves to the associated path.</summary>
-    public Task SaveAsync(OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated path."), options, cancellationToken);
+    /// <summary>Asynchronously saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public Task<OfficeConversionReport> SaveAsync(Stream stream, OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = OpmlSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStreamAsync("OPML", stream, options, BodyElement.Descendants("outline").Count(), saved => Encode(options), cancellationToken);
+    }
 
-    /// <summary>Atomically saves native output asynchronously and associates the successfully written path.</summary>
-    public async Task SaveAsync(string path, OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        string fullPath = Path.GetFullPath(path);
+    /// <summary>Returns the document as encoded bytes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         options = OpmlSaveOptions.Snapshot(options);
-        await OfficeOutputBytes.ToPathAsync(fullPath, Encode(options), options, cancellationToken).ConfigureAwait(false);
-        _filePath = fullPath;
+        return OfficeOutputBytes.Check(Encode(options), options);
     }
 
     internal void MarkModified() => _modified = true;
 
     internal IEnumerable<OpmlOutline> Descendants() =>
         BodyElement.Descendants("outline").Select(e => new OpmlOutline(this, e));
-
-    /// <summary>Serializes native bytes, preserving an unchanged source when requested.</summary>
-    public byte[] ToBytes(OpmlSaveOptions? options = null) {
-        options = OpmlSaveOptions.Snapshot(options);
-        return OfficeOutputBytes.Check(Encode(options), options);
-    }
 
     private byte[] Encode(OpmlSaveOptions options) =>
         !HasChanges && options.PreserveUnchangedSource && _originalBytes != null ? (byte[])_originalBytes.Clone() : Serialize(options);
@@ -351,10 +381,18 @@ public sealed partial class OpmlDocument {
     }
 
     private static XDocument ParseXml(TextReader source, OpmlLoadOptions options, CancellationToken cancellationToken) {
-        using var reader = CreateLimitingReader(XmlReader.Create(source, CreateSettings(options)), options, cancellationToken);
-        XDocument result = XDocument.Load(reader, LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo);
-        cancellationToken.ThrowIfCancellationRequested();
-        return result;
+        try {
+            using var reader = CreateLimitingReader(XmlReader.Create(source, CreateSettings(options)), options, cancellationToken);
+            XDocument result = XDocument.Load(reader, LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo);
+            cancellationToken.ThrowIfCancellationRequested();
+            return result;
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Office) {
+            // Parse(string) has no load wrapper, so the shared XML reader's limits are re-owned here.
+            throw exception.WithOwner(OfficeLimitOwners.Opml);
+        } catch (XmlException exception) when (OfficeInvalidFile.IsXmlCharacterLimit(exception)) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Opml, nameof(OpmlLoadOptions.MaxCharacters), options.MaxCharacters,
+                message: exception.Message, innerException: exception);
+        }
     }
 
     private static XmlReaderSettings CreateSettings(OpmlLoadOptions options) => new XmlReaderSettings {
@@ -388,14 +426,17 @@ public sealed partial class OpmlDocument {
         while (stack.Count > 0) {
             cancellationToken.ThrowIfCancellationRequested();
             Tuple<XElement, int> entry = stack.Pop();
-            if (entry.Item2 > options.MaxDepth) throw new InvalidDataException("OPML input exceeds MaxDepth.");
-            if (++elements > options.MaxElements) throw new InvalidDataException("OPML input exceeds MaxElements.");
+            if (entry.Item2 > options.MaxDepth) throw Limit(nameof(OpmlLoadOptions.MaxDepth), options.MaxDepth);
+            if (++elements > options.MaxElements) throw Limit(nameof(OpmlLoadOptions.MaxElements), options.MaxElements);
             attributes = checked(attributes + entry.Item1.Attributes().Count());
-            if (attributes > options.MaxAttributes) throw new InvalidDataException("OPML input exceeds MaxAttributes.");
-            if (entry.Item1.Name == "outline" && ++outlines > options.MaxOutlines) throw new InvalidDataException("OPML input exceeds MaxOutlines.");
+            if (attributes > options.MaxAttributes) throw Limit(nameof(OpmlLoadOptions.MaxAttributes), options.MaxAttributes);
+            if (entry.Item1.Name == "outline" && ++outlines > options.MaxOutlines) throw Limit(nameof(OpmlLoadOptions.MaxOutlines), options.MaxOutlines);
             foreach (XElement child in entry.Item1.Elements().Reverse()) stack.Push(Tuple.Create(child, entry.Item2 + 1));
         }
     }
+
+    private static OfficeLimitExceededException Limit(string limitName, long limit) =>
+        new(OfficeLimitOwners.Opml, limitName, limit, message: "OPML input exceeds " + limitName + ".");
 
     private bool HasChanges => _modified || !string.Equals(_originalXmlFingerprint, GetXmlFingerprint(_xml), StringComparison.Ordinal);
 

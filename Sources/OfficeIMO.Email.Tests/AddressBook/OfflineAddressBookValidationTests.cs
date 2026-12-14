@@ -80,7 +80,7 @@ public sealed class OfflineAddressBookValidationTests {
             Assert.False(result.FramingComplete);
             Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "OAB_VALIDATION_ENTRY_LIMIT");
 
-            Assert.Throws<OfflineAddressBookLimitExceededException>(() => session.Validate(
+            Assert.Throws<OfficeLimitExceededException>(() => session.Validate(
                 new OfflineAddressBookValidationOptions(maxChecksumBytesPerFile: 1)));
         }
     }

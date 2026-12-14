@@ -19,7 +19,7 @@ public sealed class HtmlPdfListTests {
         document.AddNumberedList(new[] { "Add alert", "Rehearse" }, startNumber: 3);
 
         string html = PdfCore.PdfDocumentReadResult.Load(document.ToBytes(), new PdfCore.PdfTextLayoutOptions { ForceSingleColumn = true })
-            .ToHtml(PdfHtmlExportOptions.CreateSemanticProfile());
+            .ToHtml(new PdfHtmlExportOptions());
 
         Assert.Contains("<ul><li>Reduce backlog<ul><li>Archive exports</li><li>Notify owners</li></ul></li><li>Expand coverage</li></ul>", html, StringComparison.Ordinal);
         Assert.Contains("<ol><li>Collect requirements</li><li>Agree on scope</li></ol>", html, StringComparison.Ordinal);

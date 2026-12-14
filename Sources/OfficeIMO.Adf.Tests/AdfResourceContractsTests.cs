@@ -11,7 +11,7 @@ public sealed class AdfResourceContractsTests {
         var strict = new AdfConversionOptions { LossPolicy = OfficeLossPolicy.Fail };
         Assert.False(AdfConverter.ToMarkdown(document, strict).HasLoss);
         Assert.Throws<OfficeConversionException>(() => AdfConverter.ToHtml(document, options: strict));
-        Assert.Throws<InvalidDataException>(() => AdfConverter.ToMarkdown(document, new AdfConversionOptions { MaxOutputBytes = 6 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => AdfConverter.ToMarkdown(document, new AdfConversionOptions { MaxOutputBytes = 6 })).LimitName);
     }
 
     [Fact]
@@ -64,7 +64,8 @@ public sealed class AdfResourceContractsTests {
     [Fact]
     public void OutputLimitsRejectRatherThanTruncateResults() {
         var document = new AdfDocument(new[] { new AdfNode("paragraph") { Content = { AdfNode.TextNode("abc") } } });
-        Assert.Throws<InvalidDataException>(() => document.ToJson(new AdfProcessingOptions { MaxOutputBytes = 20 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToJson(new AdfProcessingOptions { MaxOutputBytes = 20 })).LimitName);
+        Assert.Equal("ADF_OUTPUT_LIMIT_EXCEEDED", Assert.Single(document.Validate(new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema, MaxOutputBytes = 20 }).Issues).Code);
         Assert.Throws<InvalidDataException>(() => AdfConverter.ToMarkdown(document, new AdfConversionOptions { Limits = { MaxOutputCharacters = 2 } }));
         Assert.Throws<InvalidDataException>(() => AdfConverter.FromMarkdown("abcd", new AdfConversionOptions { Limits = { MaxInputBytes = 3 } }));
     }

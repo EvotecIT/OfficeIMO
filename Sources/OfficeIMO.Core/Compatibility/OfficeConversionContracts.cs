@@ -10,7 +10,7 @@ public enum OfficeConversionLossPolicy {
 }
 
 /// <summary>Identifies the purpose of a conversion diagnostic.</summary>
-public enum OfficeConversionDiagnosticCategory {
+internal enum OfficeConversionDiagnosticCategory {
     /// <summary>Source format detection or extension findings.</summary>
     SourceFormat,
 
@@ -22,7 +22,7 @@ public enum OfficeConversionDiagnosticCategory {
 }
 
 /// <summary>Identifies the severity of a conversion diagnostic.</summary>
-public enum OfficeConversionDiagnosticSeverity {
+internal enum OfficeConversionDiagnosticSeverity {
     /// <summary>Informational finding.</summary>
     Information,
 
@@ -34,7 +34,7 @@ public enum OfficeConversionDiagnosticSeverity {
 }
 
 /// <summary>Identifies why a validated document conversion was rejected.</summary>
-public enum OfficeConversionFailureReason {
+internal enum OfficeConversionFailureReason {
     /// <summary>Source and destination physical formats are identical.</summary>
     SameFormat,
 
@@ -49,7 +49,7 @@ public enum OfficeConversionFailureReason {
 }
 
 /// <summary>Describes a structured document-conversion finding.</summary>
-public sealed class OfficeConversionDiagnostic {
+internal sealed class OfficeConversionDiagnostic {
     internal OfficeConversionDiagnostic(
         string code,
         OfficeConversionDiagnosticCategory category,

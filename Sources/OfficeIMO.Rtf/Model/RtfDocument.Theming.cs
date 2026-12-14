@@ -133,7 +133,7 @@ public sealed partial class RtfDocument {
             int? appliedFont = null;
             if (semanticFont && !ownsFont) run.FontId = fontId;
             else run.FontId = appliedFont = !tableHeader.HasValue && heading > 0 ? _headingFont : _bodyFont;
-            run.FontSize = tableHeader.HasValue ? Math.Max(1D, _theme.TypeScale.Body.ToPoints() - 1D) : HeadingSize(heading);
+            run.FontSizePoints = tableHeader.HasValue ? Math.Max(1D, _theme.TypeScale.Body.ToPoints() - 1D) : HeadingSize(heading);
             run.ForegroundColorIndex = Color(hyperlink ? _theme.TextStyle.LinkColor : tableHeader == true
                 ? _theme.TableStyle.HeaderText : heading > 0 ? PageColor(_theme.TextStyle.HeadingColor) : PageText());
 
@@ -201,7 +201,7 @@ public sealed partial class RtfDocument {
                     style.FontId = heading > 0 ? _headingFont : _bodyFont;
                     AppliedStyleFonts[style] = style.FontId.Value;
                 }
-                style.FontSize = HeadingSize(heading);
+                style.FontSizePoints = HeadingSize(heading);
                 style.ForegroundColorIndex = Color(heading > 0 ? PageColor(_theme.TextStyle.HeadingColor) : PageText());
             }
         }
@@ -264,13 +264,13 @@ public sealed partial class RtfDocument {
 
         private void SetBorder(RtfTableCellBorder border, bool visible, int width, OfficeColor color) {
             border.Style = visible && width > 0 ? RtfTableCellBorderStyle.Single : RtfTableCellBorderStyle.None;
-            border.Width = visible ? width : 0;
+            border.WidthTwips = visible ? width : 0;
             border.ColorIndex = visible ? Color(color) : (int?)null;
         }
 
         private static void ClearBorder(RtfTableRowBorder border) {
             border.Style = RtfTableCellBorderStyle.None;
-            border.Width = 0;
+            border.WidthTwips = 0;
             border.ColorIndex = null;
         }
     }

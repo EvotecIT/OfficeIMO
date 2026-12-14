@@ -235,7 +235,7 @@ public sealed class HtmlOfficeAdapterLimitTests {
             diagnostic => diagnostic.Code == HtmlConversionDiagnosticCodes.SemanticRestorationTrustRequired);
 
         HtmlToExcelResult optedIn = HtmlConversionDocument.Parse(html).ConvertToExcelWithEvidence(
-            new HtmlExcelExportOptions { AllowUntrustedFormulas = true });
+            new HtmlExcelExportOptions { ImportUntrustedFormulas = true });
         using ExcelDocument optedInWorkbook = optedIn.Value;
 
         Assert.Equal(1, optedIn.Formulas);
@@ -632,11 +632,11 @@ public sealed class HtmlOfficeAdapterLimitTests {
         });
         HtmlWordExportOptions permissiveOptions = HtmlWordExportOptions.CreateTrustedDocumentProfile();
 
-        HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => source.ConvertToWordWithEvidence(permissiveOptions));
 
         Assert.Equal(expectedCode, exception.Code);
-        Assert.Equal(expectedSource, exception.LimitSource);
+        Assert.Equal(expectedSource, HtmlWordLimitSource.Of(exception));
     }
 
     [Fact]

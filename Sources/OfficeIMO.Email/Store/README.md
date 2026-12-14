@@ -374,8 +374,8 @@ them with a worker-thread wrapper. Use `Commit()` when a fully synchronous workf
 This is a verified semantic rewrite, not in-place NDB allocation-map editing. PST folder and item identifiers change,
 so the report returns old/transaction-local to rewritten ID mappings. ANSI PST and OST inputs are rejected. Mandatory
 folders cannot be renamed, moved, or deleted. Dynamic search-folder definitions cannot be regenerated; unsupported
-search or writer fidelity is a blocking diagnostic while `failOnLoss` remains at its safe default. Applications
-may opt into a known lossy static projection with `failOnLoss: false`, but verification of the resulting semantic
+search or writer fidelity is a blocking diagnostic while `lossPolicy` remains at its safe default, `OfficeLossPolicy.Fail`. Applications
+may opt into a known lossy static projection with `lossPolicy: OfficeLossPolicy.Report`, but verification of the resulting semantic
 contents remains enabled unless explicitly disabled. Standard source-identified default-folder roles are rewritten
 and verified as EntryID-backed roles, not merely as matching names. Items cannot be added or moved into the
 writer-owned search folder because its contents are computed rather than authored as ordinary rows. Verification also

@@ -22,7 +22,7 @@ internal static class AccessReaderAdapter {
         var chunks = new List<ReaderChunk>();
         var diagnostics = new List<OfficeDocumentDiagnostic>();
         var budget = new ProjectionBudget(reader, options);
-        var inventory = AccessAudit.Inspect(document, token);
+        var inventory = document.Audit(token);
         foreach (string code in inventory.DiagnosticCodes)
             Warn(code, "Access inspection reported a limitation. Inspect the database for details.");
         if (document.CatalogStatus != AccessCatalogStatus.Decoded) {
@@ -142,13 +142,13 @@ internal static class AccessReaderAdapter {
             _rows = options.MaxRows;
         }
         internal void CheckChunks(int count) {
-            if (count > _chunks) throw new ReaderResourceLimitException("MaxChunks", _chunks);
+            if (count > _chunks) throw ReaderLimit.Exceeded("MaxChunks", _chunks);
         }
         internal void TakeRow() {
-            if (++_read > _rows) throw new ReaderResourceLimitException("MaxRows", _rows);
+            if (++_read > _rows) throw ReaderLimit.Exceeded("MaxRows", _rows);
         }
         internal void Reserve(long amount) {
-            if ((_used += amount) > _characters) throw new ReaderResourceLimitException("MaxChunkCharacters", _characters);
+            if ((_used += amount) > _characters) throw ReaderLimit.Exceeded("MaxChunkCharacters", _characters);
         }
     }
 }

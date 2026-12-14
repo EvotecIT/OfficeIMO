@@ -5,8 +5,8 @@ public sealed partial class TomlDocument {
     private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     /// <summary>
-    /// Loads a TOML file. TOML is UTF-8; a UTF-8 byte-order mark is accepted and recorded so <see cref="Save()"/> writes
-    /// it back. The path is remembered for <see cref="Save()"/>.
+    /// Loads a TOML file. TOML is UTF-8; a UTF-8 byte-order mark is accepted and recorded so <see cref="Save(TomlSaveOptions?, System.Threading.CancellationToken)"/> writes
+    /// it back. The path is remembered for <see cref="Save(TomlSaveOptions?, System.Threading.CancellationToken)"/>.
     /// </summary>
     /// <param name="path">The file to read.</param>
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
@@ -93,7 +93,7 @@ public sealed partial class TomlDocument {
 
     /// <summary>
     /// Parses TOML text. The text is retained as is, so <see cref="ToString"/> returns it unchanged and
-    /// <see cref="Save(Stream)"/> writes it as UTF-8 without a byte-order mark.
+    /// <see cref="Save(Stream, TomlSaveOptions?, System.Threading.CancellationToken)"/> writes it as UTF-8 without a byte-order mark.
     /// </summary>
     /// <param name="toml">The TOML text.</param>
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
@@ -102,7 +102,7 @@ public sealed partial class TomlDocument {
         if (toml is null) throw new ArgumentNullException(nameof(toml));
         options ??= TomlLoadOptions.Default;
         if (options.MaxInputBytes is long max && toml.Length > max) {
-            throw new TomlLimitExceededException(nameof(TomlLoadOptions.MaxInputBytes), max, default);
+            throw TomlLimit.Exceeded(nameof(TomlLoadOptions.MaxInputBytes), max, default);
         }
         return Build(toml, byteOrderMark: false, options, CancellationToken.None);
     }
@@ -229,7 +229,7 @@ public sealed partial class TomlDocument {
     }
 
     private static byte[] Grow(byte[] buffer, int count) {
-        if (count >= int.MaxValue - 64) throw new TomlLimitExceededException("MaxInputLength", int.MaxValue - 64, new OfficeTextPosition(count, 0, 0));
+        if (count >= int.MaxValue - 64) throw TomlLimit.Exceeded("MaxInputLength", int.MaxValue - 64, new OfficeTextPosition(count, 0, 0));
         byte[] larger = ArrayPool<byte>.Shared.Rent((int)Math.Min((long)buffer.Length * 2, int.MaxValue - 64));
         Buffer.BlockCopy(buffer, 0, larger, 0, count);
         ArrayPool<byte>.Shared.Return(buffer);
@@ -238,7 +238,7 @@ public sealed partial class TomlDocument {
 
     private static void CheckInputSize(int count, TomlLoadOptions options) {
         if (options.MaxInputBytes is long max && count > max) {
-            throw new TomlLimitExceededException(nameof(TomlLoadOptions.MaxInputBytes), max, new OfficeTextPosition(max, 0, 0));
+            throw TomlLimit.Exceeded(nameof(TomlLoadOptions.MaxInputBytes), max, new OfficeTextPosition(max, 0, 0));
         }
     }
 }

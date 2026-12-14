@@ -37,7 +37,7 @@ public sealed class EmailStoreNativeDirectoryExportOptions : OfficeOutputOptions
     /// Settings for each message. The export's own loss policy, file conflict and progress settings replace the ones here, and
     /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> here limits one message.
     /// </summary>
-    public EmailWriterOptions MessageOptions { get; set; } = new EmailWriterOptions();
+    public EmailSaveOptions MessageOptions { get; set; } = new EmailSaveOptions();
 
     /// <summary>Whether EMLX files carry an Apple property-list metadata trailer. Defaults to true; Maildir has no such trailer.</summary>
     public bool IncludeEmlxMetadata { get; set; } = true;

@@ -175,9 +175,9 @@ public partial class Excel {
     public void OpenDataReader_WindowRequiresCapacityForOneProjectedRow() {
         string path = CreateWindowedIndexWorkbook(WindowedIndexWorksheet(WindowedIndexHeader, "A1:D1"));
         try {
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => { using var reader = ExcelDocument.OpenReader(path,
+            var error = Assert.Throws<OfficeLimitExceededException>(() => { using var reader = ExcelDocument.OpenReader(path,
                 new ExcelReaderOptions { MaxDataReaderBufferedCells = 3 }); _ = reader.FieldCount; });
-            Assert.Equal("excel", error.Owner); Assert.Equal(3, error.Maximum);
+            Assert.Equal("excel", error.Owner); Assert.Equal(3, error.Limit);
             Assert.Equal(nameof(ExcelReaderOptions.MaxDataReaderBufferedCells), error.LimitName);
         } finally {
             File.Delete(path);

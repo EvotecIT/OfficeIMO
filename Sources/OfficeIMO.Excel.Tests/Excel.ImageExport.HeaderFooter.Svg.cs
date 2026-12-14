@@ -74,7 +74,7 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
         sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png));
         sheet.PageSetup.Footer.Center.Image(svg, "image/svg+xml", width: OfficeLength.Points(36), height: OfficeLength.Points(36));
 
-        Assert.Throws<OfficeImageExportLimitException>(() => sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png)));
+        Assert.Throws<OfficeLimitExceededException>(() => sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png)));
     }
 
     [Fact]

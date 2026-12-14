@@ -58,12 +58,12 @@ public sealed class RarLegacyLiteralTests {
 
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
-        var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(0, destination));
         Assert.Contains(reason, error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
 
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(path, output.Destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(path, output.Destination));
         Assert.False(Directory.Exists(output.Destination));
     }
 
@@ -83,7 +83,7 @@ public sealed class RarLegacyLiteralTests {
         var options = new ArchiveReaderOptions { MaxDecompressionWorkBytes = probeWork + plan.DecompressionWorkBytes - 1 };
         using var limited = ArchiveReader.Open(Fixture(LiteralReference), options);
         using var destination = new MemoryStream();
-        var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => limited.CopyTo(0, destination));
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => limited.CopyTo(0, destination));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), failure.LimitName);
         Assert.Equal(0, destination.Length);
 

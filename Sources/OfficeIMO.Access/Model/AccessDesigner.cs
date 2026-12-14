@@ -1,9 +1,12 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Access {
     /// <summary>An inert form or report with editable designer properties and code-behind.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed partial class AccessDesigner : AccessApplicationObject {
         internal AccessDesigner(AccessDocument document, AccessCatalogEntry catalog, string? storagePath)
             : base(document, catalog.Name, catalog, storagePath) { }
+
 
         internal string VbaClassName => (CatalogEntry.NativeType == -32768 ? "Form_" : "Report_") + Name;
 
@@ -77,24 +80,24 @@ namespace OfficeIMO.Access {
         public AccessFormView? DefaultView => Definition?.FormView;
 
         /// <summary>Validates an inert report layout and captures a reusable plan for explicitly supplied rows.</summary>
-        /// <remarks>StoredLayout accepts qualified bindings and ignores their effects. No mode invokes events.</remarks>
-        public AccessReportPlan PrepareReport(AccessPreviewMode mode = AccessPreviewMode.RequireEventFree,
-            CancellationToken cancellationToken = default) {
+        /// <remarks>No mode invokes events or reads records.</remarks>
+        public AccessReportPlan PrepareReport(AccessPreviewOptions? options = null, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             EnsureAttached();
             if (!Document.Reports.Contains(this)) throw new InvalidOperationException("Select a report.");
             if (Document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
                 throw new NotSupportedException("Report preparation requires Jet 4 or ACE 12.");
-            return new AccessReportPlan(this, mode, cancellationToken);
+            return new AccessReportPlan(this, AccessPreviewOptions.ForReport(options), cancellationToken);
         }
 
-        /// <summary>Apply the report's saved margins to a caller-supplied, oriented paper size in twips.</summary>
+        /// <summary>Applies the report's saved margins to a sheet size, already oriented.</summary>
         /// <remarks>Reads only the margin record. This does not select a printer or qualify the report for layout.</remarks>
         /// <exception cref="NotSupportedException">The report has no qualified margin record or has unapplied designer changes.</exception>
-        public AccessReportPageSettings ReadPageSettings(int width, int height) =>
-            AccessNativeReportSettings.Read(ReportForPrintSettings(), (width, height));
+        public AccessReportPageSettings ReadPageSettings(OfficePageSize pageSize) =>
+            AccessNativeReportSettings.Read(ReportForPrintSettings(),
+                (AccessTwips.Positive(pageSize.Width, nameof(pageSize)), AccessTwips.Positive(pageSize.Height, nameof(pageSize))));
 
-        /// <summary>Reads the oriented paper size, margins and Detail column settings in twips without consulting a printer.</summary>
+        /// <summary>Reads the oriented paper size, margins and Detail column settings without consulting a printer.</summary>
         /// <remarks>Supports standard A2 through A6, common US paper sizes and paired metric dimensions. Driver scaling is not applied.</remarks>
         /// <exception cref="NotSupportedException">The report lacks a qualified margin, paper size or orientation record.</exception>
         /// <exception cref="InvalidDataException">The saved print records are inconsistent or leave no printable area.</exception>
@@ -103,7 +106,7 @@ namespace OfficeIMO.Access {
 
         /// <summary>Updates the saved margins and Detail column layout on a qualified native report.</summary>
         /// <remarks>Retains the saved paper size, orientation and printer. Omit columns to restore single-column printing.</remarks>
-        public void SetPageSettings(AccessReportPageSettings settings, CancellationToken cancellationToken = default) {
+        public void PageSettings(AccessReportPageSettings settings, CancellationToken cancellationToken = default) {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             var report = ReportForPrintSettings();
             Document.EditGeometry(this, "designer.page-settings", (bytes, _, limit) =>
@@ -113,7 +116,7 @@ namespace OfficeIMO.Access {
 
         /// <summary>Changes the sheet orientation of a supported desktop report.</summary>
         /// <remarks>Preserves the paper code, margins, grid and printer-specific data. The layout must fit the new sheet.</remarks>
-        public void SetPageOrientation(OfficePageOrientation orientation, CancellationToken cancellationToken = default) {
+        public void PageOrientation(OfficePageOrientation orientation, CancellationToken cancellationToken = default) {
             if (orientation is not (OfficePageOrientation.Portrait or OfficePageOrientation.Landscape))
                 throw new ArgumentOutOfRangeException(nameof(orientation));
             EditReportModes("designer.page-orientation", (blob, delta, report) =>
@@ -123,7 +126,7 @@ namespace OfficeIMO.Access {
         /// <summary>Changes the standard paper size of a qualified desktop report.</summary>
         /// <remarks>Retains the orientation, margins and column layout. The report must fit the new sheet.
         /// Explicit paper dimensions and nonstandard printer form names are unsupported.</remarks>
-        public void SetPaperSize(AccessPaperSize size, CancellationToken cancellationToken = default) {
+        public void PaperSize(AccessPaperSize size, CancellationToken cancellationToken = default) {
             if (!Enum.IsDefined(typeof(AccessPaperSize), size)) throw new ArgumentOutOfRangeException(nameof(size));
             EditReportModes("designer.paper-size", (blob, delta, report) =>
                 AccessNativeReportSettings.SetPaperSize(blob, delta, report, size), cancellationToken);
@@ -158,8 +161,10 @@ namespace OfficeIMO.Access {
         /// <summary>Qualified designer property tree; null means the definition remains opaque.</summary>
         public AccessDesignerNode? Definition { get; internal set; }
 
-        /// <summary>Edits controls and adds sections on a simple inert layout. Qualified desktop Jet layouts support static label edits and insertion, removal or replacement of multiple Detail text boxes and trailing combo boxes. Controls with events cannot be removed or replaced. The callback receives a detached layout snapshot.</summary>
-        /// <remarks>With bound designer classes containing only supported event procedures (optional Option Compare Database and Option Explicit, comments and at most one literal assignment to Cancel, KeyCode, KeyAscii or Response per handler), keep event targets intact. Map each referenced field explicitly when changing tables.</remarks>
+        /// <summary>Adds or removes controls and sections and changes the record source, grouping or tab order.</summary>
+        /// <remarks>The callback receives a detached copy of the layout. Use Controls and Sections to change existing captions, positions, bindings and sizes.
+        /// Qualified desktop Jet layouts support static labels, Detail text boxes and trailing combo boxes. Controls with events cannot be removed or replaced, and event procedures must keep their targets.</remarks>
+        /// <exception cref="NotSupportedException">The stored layout contains settings that cannot be rewritten without loss.</exception>
         public void EditLayout(Action<AccessDesign> edit, CancellationToken cancellationToken = default) =>
             Document.EditLayout(this, edit, cancellationToken);
 
@@ -184,11 +189,26 @@ namespace OfficeIMO.Access {
             return Array.AsReadOnly(inputs.Select(input => input.Name!).ToArray());
         }
 
-        /// <summary>Changes the explicit caption of this form, report or a named label or button in its designer.</summary>
-        public void SetCaption(string caption, string? controlName = null, CancellationToken cancellationToken = default) =>
-            Document.EditCaption(this, controlName, caption, cancellationToken);
+        /// <summary>Title of the form or report, or null when the designer stores none.</summary>
+        /// <remarks>Set it only on a designer that already stores a caption.</remarks>
+        public string? Caption {
+            get => Definition?.Caption;
+            set => Document.EditCaption(this, null, value ?? throw new ArgumentNullException(nameof(value)), default);
+        }
 
-        private AccessNativeDatabase.CompactEdit GeometryEdit => Definition switch {
+        /// <summary>Width of the form or report, or null when the designer stores none. All controls must fit within a new width.</summary>
+        public OfficeLength? Width {
+            get => Definition?.Width;
+            set => Resize(null, AccessTwips.Positive(value ?? throw new ArgumentNullException(nameof(value)), nameof(value)));
+        }
+
+        /// <summary>Sections of the form or report, in stored order.</summary>
+        public AccessDesignerSectionCollection Sections => new(this);
+
+        /// <summary>Named controls in all sections, in stored order.</summary>
+        public AccessDesignerControlCollection Controls => new(this);
+
+        internal AccessNativeDatabase.CompactEdit GeometryEdit => Definition switch {
             { NativeKind: 151, RecordSource: null } root when root.Children.FirstOrDefault()?.NativeKind == 100 =>
                 AccessNativeDatabase.CompactEdit.DesktopReportGeometry,
             { } root when AccessNativeDesigner.HasReportTextBoxTemplate(root) =>
@@ -196,62 +216,12 @@ namespace OfficeIMO.Access {
             _ => AccessNativeDatabase.CompactEdit.Property
         };
 
-        private void Resize(AccessSection? section, int size, CancellationToken cancellationToken) {
+        internal void Resize(AccessSection? section, int size, CancellationToken cancellationToken = default) {
             var edit = Definition is { NativeKind: 150, RecordSource: null } root &&
                 root.Properties.Any(p => p.NativeCode == 377) && root.Children.Count == 1
                 ? AccessNativeDatabase.CompactEdit.EmptyFormSize : GeometryEdit;
             Document.EditGeometry(this, section.HasValue ? "designer.height" : "designer.width", (bytes, _, limit) =>
                 AccessNativeDesigner.Resize(bytes, section, size, limit, cancellationToken, edit, Document.Profile), cancellationToken, edit);
         }
-
-        /// <summary>Sets the form or report width in twips. All controls must fit within the new width.</summary>
-        public void SetWidth(int width, CancellationToken cancellationToken = default) =>
-            Resize(null, width, cancellationToken);
-
-        /// <summary>Sets the height of an existing section in twips without moving or clipping its controls.</summary>
-        public void SetSectionHeight(AccessSection section, int height, CancellationToken cancellationToken = default) =>
-            Resize(section, height, cancellationToken);
-
-        /// <summary>Moves and resizes a label, text box, check box, button or qualified compact combo box within its section. ACE 12 embedded images can move at their original size. All dimensions are in twips.</summary>
-        public void SetControlBounds(string controlName, int left, int top, int width, int height, CancellationToken cancellationToken = default) {
-            var edit = GeometryEdit;
-            Document.EditGeometry(this, "designer.bounds", (bytes, delta, limit) =>
-                AccessNativeDesigner.SetControlBounds(bytes, controlName, left, top, width, height, limit, cancellationToken,
-                    edit, delta, Document.Profile), cancellationToken, edit);
-        }
-
-        /// <summary>Sets a calculation in Detail, a form or page section, or an aggregate in a report or group footer.</summary>
-        public void SetTextBoxExpression(string controlName, AccessExpression expression, CancellationToken cancellationToken = default) {
-            if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a text box name.", nameof(controlName));
-            if (expression == null) throw new ArgumentNullException(nameof(expression));
-            Document.EditTextBoxExpression(this, controlName, expression, cancellationToken);
-        }
-
-        /// <summary>Changes the two-column lookup of a table-bound form combo box without changing its bound field.</summary>
-        /// <remarks>Choose a local Int32 or AutoNumber key and a Short Text display field from the same table.
-        /// The row source is stored without running a query.</remarks>
-        public void SetComboBoxRowSource(string controlName, AccessColumn valueField, AccessColumn displayField,
-            CancellationToken cancellationToken = default) {
-            if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a combo box name.", nameof(controlName));
-            if (valueField == null) throw new ArgumentNullException(nameof(valueField));
-            if (displayField == null) throw new ArgumentNullException(nameof(displayField));
-            Document.EditComboBoxRowSource(this, controlName, valueField, displayField, cancellationToken);
-        }
-
-#pragma warning disable RS0026 // The required binding is a table column or a query output name.
-        /// <summary>Binds an existing text box to a field of the form or report's local record source. Desktop Jet forms with control defaults require an absent NameMap.</summary>
-        public void BindTextBox(string controlName, AccessColumn field, CancellationToken cancellationToken = default) {
-            if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a text box name.", nameof(controlName));
-            if (field == null) throw new ArgumentNullException(nameof(field));
-            Document.BindTextBox(this, controlName, field, null, cancellationToken);
-        }
-
-        /// <summary>Rebinds an existing text box to a named output of its saved query, including repeated aggregate inputs.</summary>
-        public void BindTextBox(string controlName, string outputName, CancellationToken cancellationToken = default) {
-            if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a text box name.", nameof(controlName));
-            if (string.IsNullOrWhiteSpace(outputName)) throw new ArgumentException("Supply the saved query output name.", nameof(outputName));
-            Document.BindTextBox(this, controlName, null, outputName, cancellationToken);
-        }
-#pragma warning restore RS0026
     }
 }

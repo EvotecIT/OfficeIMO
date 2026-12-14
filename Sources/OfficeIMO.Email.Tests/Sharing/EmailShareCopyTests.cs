@@ -33,11 +33,11 @@ public sealed class EmailShareCopyTests {
         var options = new EmailShareCopyOptions { MaxAttachmentBytes = 4, MaxTotalAttachmentBytes = 7 };
         options.AttachmentIndexes.Add(0);
         options.AttachmentIndexes.Add(1);
-        Assert.Throws<EmailLimitExceededException>(() => EmailShareCopy.Create(source, options));
+        Assert.Throws<OfficeLimitExceededException>(() => EmailShareCopy.Create(source, options));
         options.AttachmentIndexes.Clear();
         options.RetainedFields = EmailShareFields.Author;
         options.MaxTextChars = 5;
-        Assert.Throws<EmailLimitExceededException>(() => EmailShareCopy.Create(source, options));
+        Assert.Throws<OfficeLimitExceededException>(() => EmailShareCopy.Create(source, options));
         options.AddressReplacements.Add("long-address@example.test", "a@b.c");
         Assert.Equal("a@b.c", EmailShareCopy.Create(source, options).Document.From!.Address);
     }
@@ -48,7 +48,7 @@ public sealed class EmailShareCopyTests {
         source.Attachments.Add(new EmailAttachment { ContentSource = content });
         var options = new EmailShareCopyOptions { MaxAttachmentBytes = 10 };
         options.AttachmentIndexes.Add(0);
-        Assert.Throws<EmailLimitExceededException>(() => EmailShareCopy.Create(source, options));
+        Assert.Throws<OfficeLimitExceededException>(() => EmailShareCopy.Create(source, options));
         Assert.Equal(11, content.Stream!.BytesRead);
         Assert.True(content.Stream.Disposed);
         using var cancellation = new CancellationTokenSource();
@@ -150,7 +150,7 @@ public sealed class EmailShareCopyTests {
         options.AttachmentIndexes.Clear(); options.AttachmentIndexes.Add(1);
         Assert.Throws<ArgumentException>(() => EmailShareCopy.Create(source, options));
         options.AttachmentIndexes.Clear(); options.AttachmentIndexes.Add(2);
-        Assert.Throws<EmailLimitExceededException>(() => EmailShareCopy.Create(source, options));
+        Assert.Throws<OfficeLimitExceededException>(() => EmailShareCopy.Create(source, options));
     }
 
     [Fact]

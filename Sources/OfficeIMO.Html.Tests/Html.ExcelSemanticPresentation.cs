@@ -93,17 +93,18 @@ public class HtmlExcelSemanticPresentation {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ExplicitFontsSurviveWhileSelectedThemesCanSupplyImplicitFonts(bool themed) {
+    public void ExplicitFontsSurviveWhileTheDefaultStylesSupplyImplicitFonts(bool styled) {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Fonts");
         sheet.Cell(1, 1).Value("Workbook default");
         sheet.Cell(2, 1).Value("Authored serif").FontFamily("Georgia");
-        var options = themed ? ExcelHtmlExportOptions.CreateSemanticTablesProfile() : new ExcelHtmlExportOptions();
+        var options = new ExcelHtmlExportOptions();
+        if (!styled) options.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.None;
 
         var html = new HtmlParser().ParseDocument(workbook.ToHtml(options));
         string defaultStyle = html.QuerySelector("[data-officeimo-cell=A1]")!.GetAttribute("style")!;
         string explicitStyle = html.QuerySelector("[data-officeimo-cell=A2]")!.GetAttribute("style")!;
-        if (themed) Assert.DoesNotContain("font-family:", defaultStyle, StringComparison.Ordinal);
+        if (styled) Assert.DoesNotContain("font-family:", defaultStyle, StringComparison.Ordinal);
         else Assert.Contains("font-family:'Aptos'", defaultStyle, StringComparison.Ordinal);
         Assert.Contains("font-family:'Georgia'", explicitStyle, StringComparison.Ordinal);
         Assert.Contains(",serif", explicitStyle, StringComparison.Ordinal);
@@ -112,7 +113,7 @@ public class HtmlExcelSemanticPresentation {
     [Fact]
     public void SemanticTablesCanKeepRawCellText() {
         using ExcelDocument workbook = CreateReportWorkbook();
-        string html = workbook.ToHtml(new ExcelHtmlExportOptions { ApplyCellPresentation = false });
+        string html = workbook.ToHtml(new ExcelHtmlExportOptions { IncludeCellPresentation = false });
 
         Assert.DoesNotContain("background-color:#17365D", html, StringComparison.Ordinal);
         Assert.DoesNotContain(">37.6%<", html, StringComparison.Ordinal);

@@ -84,7 +84,7 @@ public sealed class WordSharedPageLayoutTests {
         Assert.Throws<ArgumentException>(() => document.ToImage(batchOptions));
         Assert.Throws<ArgumentException>(() => document.CreateVisualSnapshot(batchOptions));
         batchOptions.MaxOutputs = 2;
-        Assert.Throws<OfficeImageExportBatchLimitException>(() => document.ToImages(batchOptions));
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToImages(batchOptions));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.ToImage(new WordImageExportOptions { PageSelector = OfficePageSelector.Parse("999") }).Bytes);
     }
 
@@ -161,8 +161,8 @@ public sealed class WordSharedPageLayoutTests {
         Assert.Throws<OperationCanceledException>(() => document.ToImage(cancellationToken: new CancellationToken(true)));
         Assert.Throws<OfficeImageExportTimeoutException>(() => document.ToImage(
             new WordImageExportOptions { Format = OfficeImageExportFormat.Svg, RenderTimeout = TimeSpan.FromTicks(1) }));
-        Assert.Throws<OfficeImageExportBatchLimitException>(() => document.ToImages(new WordImageExportOptions { MaxOutputs = 1 }));
-        Assert.Throws<OfficeImageExportBatchLimitException>(() => document.ToImage(new WordImageExportOptions { MaxOutputBytes = 8 }));
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToImages(new WordImageExportOptions { MaxOutputs = 1 }));
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToImage(new WordImageExportOptions { MaxOutputBytes = 8 }));
         Assert.Throws<OperationCanceledException>(() => document.CreateVisualSnapshots(null, new CancellationToken(true)));
     }
 

@@ -3,7 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Workflows;
 
 /// <summary>Project report image settings. Report pages are measured in points; <see cref="OfficeImageExportOptions.Scale"/> 1 is 96 DPI.</summary>
-/// <remarks>Use <see cref="OfficeImageExportQualityExtensions.UseQuality{T}"/> with <see cref="OfficeImageExportQuality.Print"/> for 300 DPI report images.
+/// <remarks>Use <see cref="OfficeImageExportQualityExtensions.Quality{T}"/> with <see cref="OfficeImageExportQuality.Print"/> for 300 DPI report images.
 /// When <see cref="OfficeImageExportOptions.TextShapingProvider"/> is null, report text uses OfficeIMO's managed shaper.</remarks>
 public sealed class ProjectImageExportOptions : OfficeImageExportOptions {
     /// <summary>Creates report image options with the shared defaults.</summary>

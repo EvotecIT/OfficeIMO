@@ -8,7 +8,7 @@ public static partial class OfficeWorkflow {
     // TOC streams intentionally expose metadata only. Capture the native reader's referenced local files before projection.
     private sealed class OneNoteNotebookCapture : IDisposable {
         // Captured files are opened against their physical folder, and the temporary folder can sit behind a link, as on macOS.
-        private readonly string temporaryRoot = OfficePathIdentity.ResolvePhysicalPath(OfficeTemporaryDirectory.Create("officeimo-notebook-"));
+        private readonly string temporaryRoot = CreateTemporaryRoot();
         private readonly OneNoteNotebookReaderOptions options;
         private readonly long maximumBytes;
         private long bytes;
@@ -21,6 +21,16 @@ public static partial class OfficeWorkflow {
             this.options = options;
             this.maximumBytes = Math.Min(maximumBytes, options.MaxPackageExpandedBytes);
             Guard = new OneNoteNotebookGuard(Path.GetDirectoryName(source)!, this.maximumBytes);
+        }
+
+        private static string CreateTemporaryRoot() {
+            string created = OfficeTemporaryDirectory.Create("officeimo-notebook-");
+            try {
+                return OfficePathIdentity.ResolvePhysicalPath(created);
+            } catch {
+                Directory.Delete(created);
+                throw;
+            }
         }
 
         internal static async Task<OneNoteNotebookCapture> CreateAsync(Stream input, string source,

@@ -7,12 +7,12 @@ public sealed partial class OfficeVbaProject {
 
     /// <summary>Produces a bounded complete project; unchanged projects retain their original bytes and signatures.</summary>
     /// <remarks>Edits emit source-only changed module streams, normalize existing raw source chunks, and invalidate project/compiled caches. No source is executed.</remarks>
-    public OfficeVbaWriteResult Write(OfficeVbaWriteOptions? options = null) {
-        options ??= new OfficeVbaWriteOptions();
-        ValidateLimits(options.MaximumProjectBytes, options.MaximumExpandedBytes);
+    public OfficeVbaWriteResult Write(OfficeVbaEditOptions? options = null) {
+        options ??= new OfficeVbaEditOptions();
+        ValidateLimits(options.MaxProjectBytes, options.MaxExpandedBytes);
         if (!HasChanges) {
-            if (_originalBytes.Length > options.MaximumProjectBytes) throw new InvalidDataException("The VBA project exceeds the configured output byte limit.");
-            if (_originalExpandedBytes > options.MaximumExpandedBytes) throw new InvalidDataException("The VBA directory and source exceed the configured aggregate expanded byte limit.");
+            if (_originalBytes.Length > options.MaxProjectBytes) throw new InvalidDataException("The VBA project exceeds the configured output byte limit.");
+            if (_originalExpandedBytes > options.MaxExpandedBytes) throw new InvalidDataException("The VBA directory and source exceed the configured aggregate expanded byte limit.");
             return new OfficeVbaWriteResult((byte[])_originalBytes.Clone(), false, Array.Empty<string>());
         }
         EnsureEditable();
@@ -28,7 +28,7 @@ public sealed partial class OfficeVbaProject {
             if (current == null || current.Name != current.OriginalName) removals.Add("VBA/" + oldModule.StreamName);
         }
         byte[] directory = OfficeVbaDirectoryWriter.SerializeDirectory(_directory, _modules, _references, CodePage);
-        int remaining = options.MaximumExpandedBytes - directory.Length;
+        int remaining = options.MaxExpandedBytes - directory.Length;
         if (remaining < 0) throw new InvalidDataException("The VBA directory exceeds the aggregate expanded byte limit.");
         var changed = new List<string>(_deletedModules);
         foreach (OfficeVbaModule module in _modules) {
@@ -62,9 +62,10 @@ public sealed partial class OfficeVbaProject {
         replacements["VBA/_VBA_PROJECT"] = new byte[] { 0xcc, 0x61, 0xff, 0xff, 0, 1, 0 };
         replacements["PROJECT"] = OfficeVbaText.Encode(OfficeVbaProjectText.Update(_projectText, _modules, _deletedModules), CodePage);
         replacements["PROJECTwm"] = OfficeVbaDirectoryWriter.ProjectNames(_modules, CodePage);
-        byte[] bytes = OfficeCompoundFileWriter.Rewrite(_compound, replacements, removals, options.MaximumProjectBytes);
+        byte[] bytes = OfficeIMO.Core.Internal.OfficeOutputLimit.ForContent("The VBA project exceeds the configured output byte limit.",
+            () => OfficeCompoundFileWriter.Rewrite(_compound, replacements, removals, options.MaxProjectBytes));
         // Validate the exact produced artifact through the common parser before exposing it to a document adapter.
-        Load(bytes, new OfficeVbaReadOptions { MaximumProjectBytes = options.MaximumProjectBytes, MaximumExpandedBytes = options.MaximumExpandedBytes });
+        Load(bytes, new OfficeVbaReadOptions { MaxProjectBytes = options.MaxProjectBytes, MaxExpandedBytes = options.MaxExpandedBytes });
         return new OfficeVbaWriteResult(bytes, true, changed.AsReadOnly());
     }
 }

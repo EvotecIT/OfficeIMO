@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests {
             const string md = "Before <ins>inserted</ins> after";
 
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions { FontFamily = "Calibri" });
-            string roundTrip = doc.ToMarkdown(new WordMarkdownExportOptions { EnableUnderline = true }).ToMarkdown();
+            string roundTrip = doc.ToMarkdown(new WordMarkdownExportOptions { IncludeUnderline = true }).ToMarkdown();
 
             Assert.Contains("Before", roundTrip, StringComparison.Ordinal);
             Assert.Contains("<u>inserted</u>", roundTrip, StringComparison.Ordinal);
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
             const string md = "Before <q>quoted</q> after";
 
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions { FontFamily = "Calibri" });
-            string roundTrip = doc.ToMarkdown(new WordMarkdownExportOptions { EnableUnderline = true }).ToMarkdown();
+            string roundTrip = doc.ToMarkdown(new WordMarkdownExportOptions { IncludeUnderline = true }).ToMarkdown();
 
             Assert.Contains("Before \"quoted\" after", roundTrip, StringComparison.Ordinal);
             Assert.DoesNotContain("<q>", roundTrip, StringComparison.Ordinal);

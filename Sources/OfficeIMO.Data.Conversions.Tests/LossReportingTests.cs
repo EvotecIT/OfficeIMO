@@ -3,7 +3,7 @@ using Xunit;
 
 namespace OfficeIMO.Data.Conversions.Tests;
 
-// One row per entry of the design's loss table: the converter boundary emits the documented code, and FailOnLoss turns
+// One row per entry of the design's loss table: the converter boundary emits the documented code, and the Fail policy turns
 // a loss into an exception while an informational finding does not.
 public class LossReportingTests {
     public static TheoryData<string, string, string, string> Cases() => new() {
@@ -43,8 +43,8 @@ public class LossReportingTests {
     }
 
     [Fact]
-    public void FailOnLossRejectsLossButNotInformation() {
-        var strict = new DataConversionOptions { FailOnLoss = true };
+    public void FailPolicy_RejectsLossButNotInformation() {
+        var strict = new DataConversionOptions { LossPolicy = OfficeLossPolicy.Fail };
         Assert.Throws<OfficeConversionException>(() => Convert.Run("# note\na: 1\n", DataFormat.Yaml, DataFormat.Json, strict));
         (string json, OfficeConversionReport report) = Convert.Run("a: &x 1\nb: *x\n", DataFormat.Yaml, DataFormat.Json, strict);
         Assert.False(report.HasLoss);
@@ -70,6 +70,6 @@ public class LossReportingTests {
         var join = new DataConversionOptions { ArrayColumns = DataArrayColumns.Join };
         (string csv, OfficeConversionReport report) = Convert.Run("[{\"tags\":[\"a\",\"b\"]}]", DataFormat.Json, DataFormat.Csv, join);
         Assert.Contains(OfficeDiagnosticCodes.ArrayJoined, Convert.Codes(report));
-        Assert.Equal("tags\n\"a, b\"\n", csv);
+        Assert.Equal("tags\r\n\"a, b\"\r\n", csv);
     }
 }

@@ -121,13 +121,11 @@ internal sealed class JupyterBenchmarkWorker : IDisposable {
             return _document;
         }
         if (_operation == "Html") {
-            string html = _document!.ToHtml(null, out OfficeConversionReport report);
-            _report = report;
+            string html = _document!.ToHtml(new() { OnReport = r => _report = r });
             return Encoding.UTF8.GetBytes(html);
         }
         if (_operation == "Markdown") {
-            using MarkdownDocument projected = _document!.ToMarkdown(null, out OfficeConversionReport report);
-            _report = report;
+            using MarkdownDocument projected = _document!.ToMarkdown(new() { OnReport = r => _report = r });
             return Encoding.UTF8.GetBytes(projected.ToMarkdown());
         }
 

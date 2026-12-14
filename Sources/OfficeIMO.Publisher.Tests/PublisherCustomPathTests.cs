@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 using OfficeIMO.Publisher.Pdf;
 using OfficeIMO.Pdf;
 using OfficeIMO.Publisher.Internal;
@@ -123,7 +124,8 @@ public sealed class PublisherCustomPathTests {
         Assert.Contains(svgReport.Diagnostics, item => item.Code == "PUB_CUSTOM_PATH_RENDERING_UNQUALIFIED"
             && item.Location == "Contents/object/293");
         Assert.Contains("linearGradient", svg);
-        var pdf = publication.ToPdf(null, out OfficeConversionReport pdfReport);
+        OfficeConversionReport pdfReport = null!;
+        var pdf = publication.ToPdf(new() { OnReport = r => pdfReport = r });
         Assert.All(publication.ReadReport.Diagnostics, source => Assert.Contains(pdfReport.Diagnostics, item => item.Code == source.Code));
         Assert.Equal(publication.Pages.Count, PdfDocument.Load(new System.IO.MemoryStream(pdf.ToBytes())).Pages.Count);
         Assert.Throws<OfficeConversionException>(() => svgReport.ThrowIfLoss());
@@ -167,8 +169,8 @@ public sealed class PublisherCustomPathTests {
     [Fact]
     public void Native_path_expansion_obeys_cumulative_item_work_limits() {
         byte[] input = Input(1, Enumerable.Range(0, 80).Select(index => (index + 10, index - 20)).ToArray());
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => PublisherDocument.Load(input,
-            new PublisherLoadOptions { Limits = new OfficeLegacyImportLimits { MaxItems = 100 } }));
+        OfficeLimitExceededException error = PublisherLimitAssert.Throws("MaxItems", () => PublisherDocument.Load(input,
+            new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxItems = 100 } }));
         Assert.Contains("custom path item work limit", error.Message);
     }
 
@@ -195,10 +197,10 @@ public sealed class PublisherCustomPathTests {
         var inner = new OfficeDrawing(100, 100).AddShape(OfficeShape.Path(100, 100, commands), 0, 0);
         var drawing = new OfficeDrawing(100, 100).AddClippedDrawing(inner, 0, 0, OfficeClipPath.Path(100, 100, commands));
         var context = new PublisherParseContext(new PublisherLoadOptions {
-            Limits = new OfficeLegacyImportLimits { MaxItems = 30 }
+            Limits = new LegacyImportLimits { MaxItems = 30 }
         }, default);
         context.AccountProjection(drawing);
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => context.AccountProjection(drawing));
+        OfficeLimitExceededException error = PublisherLimitAssert.Throws("MaxItems", () => context.AccountProjection(drawing));
         Assert.Contains("projected path command work limit", error.Message);
     }
 

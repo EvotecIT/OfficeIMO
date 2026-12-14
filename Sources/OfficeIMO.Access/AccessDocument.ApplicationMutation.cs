@@ -62,7 +62,7 @@ namespace OfficeIMO.Access {
                 };
                 T item = create(added, catalog);
                 item.Streams = added.Streams;
-                item.Diagnostics = Array.AsReadOnly(added.Diagnostics.Select(x => new AccessDiagnostic(x.Code, x.Message, item.Id)).ToArray());
+                item.Diagnostics = Array.AsReadOnly(added.Diagnostics.Select(x => AccessDiagnostics.Relocate(x, item.Id)).ToArray());
                 created = item;
                 applyCollectionChange = () => {
                     current.Items.Add(item);

@@ -10,12 +10,11 @@ Each target calls the public load path for one format and lets the reader do its
 text extraction, rendering the first page, reading every archive member or mail item). Malformed input may be
 rejected with:
 
-- `InvalidDataException`;
-- `XmlException` for malformed XML in XML-based formats;
+- `OfficeInvalidFileException` for a damaged file or another format;
+- `InvalidDataException` or `XmlException` from parsers below the load methods;
 - `NotSupportedException` for a feature or variant the reader does not support;
-- an exception type declared by OfficeIMO (corruption, format, limit and password exceptions);
-- `CryptographicException` when an encrypted legacy file is opened without the right password;
-- an `IOException` that only wraps one of the above with context (the Excel package loader does this).
+- another exception type declared by OfficeIMO, such as the limit and password exceptions;
+- `CryptographicException` when encrypted content is damaged or was changed.
 
 Anything else is a defect: `NullReferenceException`, `IndexOutOfRangeException`, `ArgumentException`,
 `OverflowException`, `KeyNotFoundException`, a bare `InvalidOperationException`, a hang past the time limit, running
@@ -135,7 +134,7 @@ test files, kept as test input only:
   the last list with an id wins, as it already did for list lookups.
 - **PPTX slides.** An empty slide part raised `InvalidOperationException`; it is now rejected as invalid data.
 - **OneNote.** A root object reference larger than its limit raised a bare `IOException`; it is now a
-  `OneNoteFormatException` like the reader's other format errors.
+  `OfficeInvalidFileException` like the reader's other format errors.
 
 No defects were found in the archive and decoder targets, HTML, Markdown, EPUB or OpenDocument within these budgets.
 One `xlsx` input that ran out of memory on the first pass is now rejected by the package loader's limits.

@@ -26,9 +26,9 @@ internal static partial class OneNotePageRenderer {
                 }
                 return ResolveImageHeight(image, null, width);
             }
-            if (element.Layout?.Height.HasValue == true) {
+            if (element.Layout?.HeightHalfInches.HasValue == true) {
                 AdvanceListNumberingForElement(element);
-                return Math.Max(1D, element.Layout.Height.Value * PointsPerHalfInch);
+                return Math.Max(1D, element.Layout.HeightHalfInches.Value * PointsPerHalfInch);
             }
             if (element is OneNoteParagraph paragraph) return MeasureParagraphHeight(paragraph, width);
             if (element is OneNoteOutline outline) {
@@ -63,10 +63,10 @@ internal static partial class OneNotePageRenderer {
             double cursor = 0D;
             double pendingSpace = 0D;
             foreach (OneNoteElement element in elements) {
-                bool participatesInFlow = element.Layout?.Y.HasValue != true;
-                double elementX = element.Layout?.X.HasValue == true ? element.Layout.X.Value * PointsPerHalfInch : 0D;
-                double elementY = element.Layout?.Y.HasValue == true
-                    ? element.Layout.Y.Value * PointsPerHalfInch
+                bool participatesInFlow = element.Layout?.YHalfInches.HasValue != true;
+                double elementX = element.Layout?.XHalfInches.HasValue == true ? element.Layout.XHalfInches.Value * PointsPerHalfInch : 0D;
+                double elementY = element.Layout?.YHalfInches.HasValue == true
+                    ? element.Layout.YHalfInches.Value * PointsPerHalfInch
                     : cursor + Math.Max(pendingSpace, ParagraphSpaceBefore(element));
                 double remainingWidth = Math.Max(1D, width - Math.Max(0D, elementX));
                 double elementWidth = ResolveEstimatedWidth(element, remainingWidth, _options);
@@ -97,14 +97,14 @@ internal static partial class OneNotePageRenderer {
                 textHeight = DefaultParagraphHeight;
             } else if (paragraph.Runs.Any(run => run.MathExpression != null)) {
                 IReadOnlyList<InlineMathLine> lines = CreateInlineMathLines(paragraph, prefix, width);
-                double exactLineHeight = ParagraphDistance(paragraph.Style.ExactLineSpacing);
+                double exactLineHeight = ParagraphDistance(paragraph.Style.ExactLineSpacingHalfInches);
                 double height = lines.Sum(line => Math.Max(line.Height + 3D, exactLineHeight)) - 3D;
                 textHeight = Math.Max(DefaultParagraphHeight, height);
             } else {
                 IReadOnlyList<OfficeRichTextRun> runs = CreateParagraphRichTextRuns(paragraph, prefix);
                 double fontSize = paragraph.Runs.Count == 0
                     ? _options.DefaultFont.Size
-                    : paragraph.Runs.Max(run => run.Style.FontSize ?? _options.DefaultFont.Size);
+                    : paragraph.Runs.Max(run => run.Style.FontSizePoints ?? _options.DefaultFont.Size);
                 double lineHeight = ResolveParagraphLineHeight(paragraph, fontSize);
                 textHeight = MeasureRichTextHeight(runs, width, lineHeight, CreateParagraphIndent(paragraph));
             }
@@ -112,10 +112,10 @@ internal static partial class OneNotePageRenderer {
             double bottom = textHeight;
             double pendingSpace = 0D;
             foreach (OneNoteElement child in paragraph.Children) {
-                bool participatesInFlow = child.Layout?.Y.HasValue != true;
-                double childX = child.Layout?.X.HasValue == true ? child.Layout.X.Value * PointsPerHalfInch : 0D;
-                double childY = child.Layout?.Y.HasValue == true
-                    ? child.Layout.Y.Value * PointsPerHalfInch
+                bool participatesInFlow = child.Layout?.YHalfInches.HasValue != true;
+                double childX = child.Layout?.XHalfInches.HasValue == true ? child.Layout.XHalfInches.Value * PointsPerHalfInch : 0D;
+                double childY = child.Layout?.YHalfInches.HasValue == true
+                    ? child.Layout.YHalfInches.Value * PointsPerHalfInch
                     : cursor + Math.Max(pendingSpace, ParagraphSpaceBefore(child));
                 double childWidth = ResolveEstimatedWidth(
                     child,
@@ -132,7 +132,7 @@ internal static partial class OneNotePageRenderer {
         }
 
         private double MeasureTableHeight(OneNoteTable table, double width) {
-            int columns = Math.Max(table.ColumnWidths.Count, table.Rows.Count == 0 ? 0 : table.Rows.Max(row => row.Cells.Count));
+            int columns = Math.Max(table.ColumnWidthsHalfInches.Count, table.Rows.Count == 0 ? 0 : table.Rows.Max(row => row.Cells.Count));
             if (columns == 0) return DefaultParagraphHeight;
             double[] columnWidths = ResolveTableColumns(table, columns, width);
             double height = 0D;

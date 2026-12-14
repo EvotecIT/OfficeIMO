@@ -80,7 +80,7 @@ public sealed class DrawPdfConversionTests {
         var vertical = new OfficeDrawing(100, 100).AddVerticalText("Vertical", 0, 0, 100, 100);
         conversion.Value.Compose(builder => builder.Page(page => page.Canvas(canvas => canvas.Drawing(vertical, global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)))));
         using var output = new MemoryStream();
-        PdfSaveResult saved = await conversion.SaveAsync(output);
+        var saved = await conversion.SaveAsync(output);
         saved.RequireSuccess();
         Assert.Equal(2, saved.ConversionReports.Count);
         Assert.True(saved.HasLoss);

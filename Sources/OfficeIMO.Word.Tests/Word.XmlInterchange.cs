@@ -74,7 +74,7 @@ public sealed class WordXmlInterchangeTests {
             finding.Location?.EndsWith("}docSuppData", StringComparison.Ordinal) == true);
         Assert.Equal("Inert migration source", document.Paragraphs.Single().Text);
         input.Position = 0;
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(input, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public sealed class WordXmlInterchangeTests {
         document.AddParagraph("Limited export");
         int length = document.ExportFlatOpc().Length;
 
-        Assert.Throws<IOException>(() => document.ExportFlatOpc(new WordSaveOptions { MaxOutputBytes = length - 1 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ExportFlatOpc(new WordSaveOptions { MaxOutputBytes = length - 1 })).LimitName);
         Assert.Equal(length, document.ExportFlatOpc(new WordSaveOptions { MaxOutputBytes = length }).Length);
         Assert.Throws<ArgumentException>(() => document.ExportFlatOpc(new WordSaveOptions { Culture = System.Globalization.CultureInfo.InvariantCulture }));
     }
@@ -148,7 +148,7 @@ public sealed class WordXmlInterchangeTests {
         byte[] bytes = Encoding.UTF8.GetBytes(xml);
         using var source = new MemoryStream(bytes);
         using WordDocument document = WordDocument.Load(source, new WordLoadOptions {
-            FailOnLoss = true,
+            LossPolicy = OfficeLossPolicy.Fail,
             MaxInputBytes = bytes.Length,
             PackageSecurity = new OfficePackageSecurityOptions { MaxPackageBytes = bytes.Length }
         });
@@ -196,7 +196,7 @@ public sealed class WordXmlInterchangeTests {
 
         using var strictSource = new MemoryStream(input);
         Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strictSource,
-            new WordLoadOptions { FailOnLoss = true, ReportUnsupportedContent = false }));
+            new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail, ReportUnsupportedContent = false }));
 
         string inputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
         string outputPath = Path.ChangeExtension(inputPath, ".doc");
@@ -262,14 +262,19 @@ public sealed class WordXmlInterchangeTests {
                 string.Concat(Enumerable.Repeat("</nested>", 130)))
         };
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(xml));
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(source));
+        if (boundary == "depth") {
+            OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() => WordDocument.Load(source));
+            Assert.Equal("MaxDepth", limit.LimitName);
+            return;
+        }
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(source));
+        Assert.Equal(OfficeLimitOwners.Word, error.Owner);
         Assert.Contains(boundary switch {
             "duplicate" => "duplicate",
             "spreadsheet" => "Word main document part",
             "part-uri" => "part name",
             "relationship-uri" => "Word main",
-            "content-type" => "content type",
-            _ => "MaxDepth"
+            _ => "content type"
         }, error.Message);
     }
 
@@ -289,22 +294,26 @@ public sealed class WordXmlInterchangeTests {
         byte[] bytes = Encoding.UTF8.GetBytes(xml);
 
         using var source = new MemoryStream(bytes);
-        InvalidDataException streamError = Assert.Throws<InvalidDataException>(() => WordDocument.Load(source));
-        Assert.IsType<XmlException>(streamError.InnerException);
+        OfficeInvalidFileException streamError = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(source));
+        Assert.Equal(OfficeLimitOwners.Word, streamError.Owner);
+        Assert.IsType<XmlException>(streamError.GetBaseException());
         Assert.True(source.CanRead);
 
         using var asyncSource = new MemoryStream(bytes);
-        InvalidDataException asyncStreamError = await Assert.ThrowsAsync<InvalidDataException>(() => WordDocument.LoadAsync(asyncSource));
-        Assert.IsType<XmlException>(asyncStreamError.InnerException);
+        OfficeInvalidFileException asyncStreamError = await Assert.ThrowsAsync<OfficeInvalidFileException>(() => WordDocument.LoadAsync(asyncSource));
+        Assert.Equal(OfficeLimitOwners.Word, asyncStreamError.Owner);
+        Assert.IsType<XmlException>(asyncStreamError.GetBaseException());
         Assert.True(asyncSource.CanRead);
 
         string path = Path.Combine(Path.GetTempPath(), "officeimo-invalid-word-xml-" + Guid.NewGuid().ToString("N") + ".xml");
         File.WriteAllBytes(path, bytes);
         try {
-            InvalidDataException fileError = Assert.Throws<InvalidDataException>(() => WordDocument.Load(path));
-            Assert.IsType<XmlException>(fileError.InnerException);
-            InvalidDataException asyncFileError = await Assert.ThrowsAsync<InvalidDataException>(() => WordDocument.LoadAsync(path));
-            Assert.IsType<XmlException>(asyncFileError.InnerException);
+            OfficeInvalidFileException fileError = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(path));
+            Assert.Equal(OfficeLimitOwners.Word, fileError.Owner);
+            Assert.IsType<XmlException>(fileError.GetBaseException());
+            OfficeInvalidFileException asyncFileError = await Assert.ThrowsAsync<OfficeInvalidFileException>(() => WordDocument.LoadAsync(path));
+            Assert.Equal(OfficeLimitOwners.Word, asyncFileError.Owner);
+            Assert.IsType<XmlException>(asyncFileError.GetBaseException());
         } finally {
             File.Delete(path);
         }
@@ -322,9 +331,11 @@ public sealed class WordXmlInterchangeTests {
         };
         byte[] bytes = Encoding.UTF8.GetBytes(xml);
         using var source = new MemoryStream(bytes);
-        Assert.Throws<OfficePackageSecurityException>(() => WordDocument.Load(source));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(source));
+        Assert.Equal(OfficeLimitOwners.Word, error.Owner);
         using var asyncSource = new MemoryStream(bytes);
-        await Assert.ThrowsAsync<OfficePackageSecurityException>(() => WordDocument.LoadAsync(asyncSource));
+        OfficeInvalidFileException asyncError = await Assert.ThrowsAsync<OfficeInvalidFileException>(() => WordDocument.LoadAsync(asyncSource));
+        Assert.Equal(OfficeLimitOwners.Word, asyncError.Owner);
     }
 
     [Theory]
@@ -346,14 +357,15 @@ public sealed class WordXmlInterchangeTests {
           """ + payload + "</pkg:binaryData></pkg:part></pkg:package>");
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(xml));
         if (expected == null) {
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => WordDocument.Load(source));
+            OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(source));
+            Assert.Equal(OfficeLimitOwners.Word, error.Owner);
             Assert.Contains("base64", error.Message);
-            Assert.IsType<FormatException>(error.InnerException);
+            Assert.IsType<FormatException>(error.GetBaseException());
             Assert.True(source.CanRead);
             return;
         }
 
-        using WordDocument document = WordDocument.Load(source, new WordLoadOptions { FailOnLoss = true }, out OfficeConversionReport report);
+        using WordDocument document = WordDocument.Load(source, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }, out OfficeConversionReport report);
         Assert.False(report.HasLoss);
         using var bytes = new MemoryStream(document.ToBytes());
         using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
@@ -378,7 +390,7 @@ public sealed class WordXmlInterchangeTests {
         using WordDocument document = WordDocument.Load(source, new WordLoadOptions(), out OfficeConversionReport report);
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission &&
             diagnostic.Location?.EndsWith("}sectPr", StringComparison.Ordinal) == true);
-        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(source, new WordLoadOptions { FailOnLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => WordDocument.Load(source, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]

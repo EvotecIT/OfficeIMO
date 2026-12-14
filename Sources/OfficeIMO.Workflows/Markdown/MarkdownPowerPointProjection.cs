@@ -6,13 +6,13 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Workflows;
 
 internal static partial class MarkdownPowerPointProjection {
-    internal static OfficeMarkupDocument Build(MarkdownDocument source, MarkdownToPowerPointOptions options,
+    internal static OfficeMarkupDocument Build(MarkdownDocument source, MarkdownPowerPointExportOptions options,
         List<OfficeDiagnostic> findings, CancellationToken token) {
         var target = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
         var current = new OfficeMarkupSlideBlock();
         bool HasContent() => current.Title != null || current.Blocks.Count > 0 || !string.IsNullOrEmpty(current.Notes);
         void Finish() { if (HasContent()) target.Blocks.Add(current); current = new OfficeMarkupSlideBlock(); }
-        if (options.RenderFrontMatter) {
+        if (options.IncludeFrontMatter) {
             string? title = MarkdownFrontMatterText.Get(source, "title");
             string? subtitle = MarkdownFrontMatterText.Get(source, "subtitle");
             string? author = MarkdownFrontMatterText.Get(source, "author");
@@ -41,7 +41,7 @@ internal static partial class MarkdownPowerPointProjection {
                 current.Notes = string.IsNullOrEmpty(current.Notes) ? notes : current.Notes + "\n\n" + notes;
                 continue;
             }
-            MarkdownLoadOptions reading = options.ReaderOptions?.Clone() ?? MarkdownLoadOptions.CreateOfficeIMOProfile();
+            MarkdownLoadOptions reading = options.ReaderOptions.Clone();
             var diagnostics = new List<OfficeMarkupDiagnostic>();
             MapVisibleBlocks(new[] { block }, current.Blocks, diagnostics, reading, findings, token);
             findings.AddRange(new OfficeMarkupConversionReport(diagnostics).Diagnostics);
@@ -177,9 +177,9 @@ internal static partial class MarkdownPowerPointProjection {
         };
     }
 
-    internal static MarkupPowerPointExportOptions ExportOptions(MarkdownToPowerPointOptions options, string root) {
+    internal static MarkupPowerPointExportOptions ExportOptions(MarkdownPowerPointExportOptions options, string root) {
         var output = new MarkupPowerPointExportOptions { BaseDirectory = root, IncludeImagesOutsideBaseDirectory = false,
-            IncludeDataUriImages = options.AllowDataUriImages, MaxDataUriImageBytes = options.MaximumDataUriImageBytes,
+            IncludeDataUriImages = options.ImageSources.IncludeDataUris, MaxDataUriImageBytes = options.ImageSources.MaxDataUriBytes,
             // Keep diagram source and native loss diagnostics without invoking an external renderer.
             MermaidDiagramsAsImages = false };
         if (options.SlideSize is { } size) {

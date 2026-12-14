@@ -16,7 +16,7 @@ namespace OfficeIMO.Examples.Html {
             doc.Save(docxPath);
 
             string htmlOut = Path.Combine(folderPath, "Html05_TablesComplex.roundtrip.html");
-            File.WriteAllText(htmlOut, doc.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = true }));
+            File.WriteAllText(htmlOut, doc.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.Inline } }));
 
             Console.WriteLine($"✓ Created: {docxPath}");
             Console.WriteLine($"✓ Round-trip HTML: {htmlOut}");

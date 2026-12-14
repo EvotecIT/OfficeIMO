@@ -9,7 +9,7 @@ public sealed class BibliographyReviewWave28RegressionTests {
         cancellation.Cancel();
 
         Assert.Throws<OperationCanceledException>(() =>
-            EndNoteXmlCodec.Write(document, new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical }, new BibliographyConversionReport(), cancellation.Token));
+            EndNoteXmlCodec.Write(document, new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical }, new BibliographyConversionReport(), cancellation.Token));
     }
 
     [Theory]
@@ -33,7 +33,7 @@ public sealed class BibliographyReviewWave28RegressionTests {
         document.Items.Add(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
-            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
+            document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
         Assert.Contains(exception.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV203" && diagnostic.Field == field);
     }
@@ -52,7 +52,7 @@ public sealed class BibliographyReviewWave28RegressionTests {
         Assert.Contains(item.NativeFields, field => field.Format == BibliographyFormat.EndNoteXml && field.Name == container && field.RawValue!.Contains(marker, StringComparison.Ordinal));
         item.Title = "After";
 
-        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
+        BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
 
         AssertUnsupportedOwnerIsEmpty(reopened, container);

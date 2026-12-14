@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_DefaultsToTrackedChangeMarkup() {
             Assert.Equal(WordTrackedChangeExportPolicy.Markup, new WordHtmlExportOptions().TrackedChangePolicy);
-            Assert.Equal(WordTrackedChangeExportPolicy.Markup, WordHtmlExportOptions.CreateSemanticDocumentProfile().TrackedChangePolicy);
+            Assert.Equal(WordTrackedChangeExportPolicy.Markup, new WordHtmlExportOptions().TrackedChangePolicy);
             Assert.Equal(WordTrackedChangeExportPolicy.Markup, WordHtmlExportOptions.CreatePrintReviewProfile().TrackedChangePolicy);
         }
 
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
             doc.Settings.FontFamily = "Calibri";
             doc.AddParagraph("Body");
 
-            string html = doc.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = true });
+            string html = doc.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.Inline } });
 
             Assert.Contains("body{font-family:\"Calibri\", sans-serif}", html, StringComparison.Ordinal);
         }

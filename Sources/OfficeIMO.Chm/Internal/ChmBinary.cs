@@ -2,7 +2,11 @@ namespace OfficeIMO.Chm;
 
 // All offsets are checked as unsigned values before converting to array indexes.
 internal static class ChmBinary {
-    internal static ChmReadException Error(string code, string message) => new ChmReadException("CHM_" + code, message);
+    internal static OfficeInvalidFileException Error(string code, string message, Exception? innerException = null) =>
+        new(OfficeLimitOwners.Chm, message, innerException, "CHM_" + code);
+    internal static OfficeLimitExceededException Limit(string code, string limitName, long limit, string message, Exception? innerException = null) =>
+        new(OfficeLimitOwners.Chm, limitName, limit, message: message, innerException: innerException, code: "CHM_" + code);
+    internal static NotSupportedException Unsupported(string code, string message) => new($"{message} (CHM_{code})");
     internal static void Range(byte[] data, long offset, long length) {
         if (offset < 0 || length < 0 || offset > data.LongLength || length > data.LongLength - offset)
             throw Error("TRUNCATED", "A CHM structure or entry extends beyond its containing stream.");

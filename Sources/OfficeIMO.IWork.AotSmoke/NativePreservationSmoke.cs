@@ -13,7 +13,7 @@ internal static class NativePreservationSmoke {
             byte[] input = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, name));
             Require(Convert.ToHexString(SHA256.HashData(input)) == hash, "Native preservation fixture changed.");
             var source = IWorkSourceDocument.Load(input); var session = source.BeginEdit();
-            byte[] output = session.ToBytes(out var report); var reopened = IWorkSourceDocument.Load(output);
+            byte[] output = session.SaveWithReport(out var report); var reopened = IWorkSourceDocument.Load(output);
             Require(report.SourcePackageContentHash == report.OutputPackageContentHash
                 && report.UpdatedRecords.Count == 0 && source.Records.Count == reopened.Records.Count,
                 "Unchanged native save lost source content or record membership.");
@@ -27,17 +27,17 @@ internal static class NativePreservationSmoke {
         }
         var keynote = IWorkSourceDocument.Load(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "preservation.key")));
         var image = Jpeg(keynote); var edit = keynote.BeginEdit();
-        edit.MoveKeynoteImage(image.SourceIdentity!, 100, 130);
+        edit.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points(100), OfficeLength.Points(130));
         try { edit.ToBytes(); throw new InvalidOperationException("Edited save accepted unassessed native visual caches implicitly."); }
         catch (InvalidOperationException ex) when (ex.Message.Contains("LossPolicy", StringComparison.Ordinal)) { }
-        byte[] translated = edit.ToBytes(out var translatedReport, new() { LossPolicy = OfficeLossPolicy.Report });
+        byte[] translated = edit.SaveWithReport(out var translatedReport, new() { LossPolicy = OfficeLossPolicy.Report });
         Require(Convert.ToHexString(SHA256.HashData(translated)) == "D9F69DD9C3511CC34AA9B9766061308F29DC7871DB8F8F1FA23036A8122A800F",
             "NativeAOT image translation differs from the independently decoded Apple-accepted package.");
         var moved = Jpeg(IWorkSourceDocument.Load(translated));
-        Require(moved.Geometry!.LeftPoints == 100 && moved.Geometry.TopPoints == 130 && moved.GetBytes().SequenceEqual(image.GetBytes())
-            && image.Geometry!.LeftPoints == 80 && translatedReport.UpdatedRecords.Count == 1,
+        Require(moved.Geometry!.Left.ToPoints() == 100 && moved.Geometry.Top.ToPoints() == 130 && moved.GetBytes().SequenceEqual(image.GetBytes())
+            && image.Geometry!.Left.ToPoints() == 80 && translatedReport.UpdatedRecords.Count == 1,
             "Image translation lost geometry, image bytes, immutable source or edit reporting.");
-        using var conversion = IWorkSourceDocument.Load(new MemoryStream(translated), IWorkDocumentKind.Keynote).ToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var conversion = IWorkSourceDocument.Load(new MemoryStream(translated), new() { ExpectedKind = IWorkDocumentKind.Keynote }).ToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
         conversion.RequireCompleteEditableReconstruction(); using var saved = new MemoryStream(); conversion.Value.Save(saved); saved.Position = 0;
         using var presentation = PowerPointDocument.Load(saved);
         Require(presentation.Slides.Count == 3 && !presentation.ValidateDocument().Any(), "Translated source failed saved PowerPoint reconstruction.");
@@ -52,10 +52,10 @@ internal static class NativePreservationSmoke {
             MaxIwaBytes = 32_768, MaxDecompressedIwaBytes = 32_768, MaxSnappyChunkBytes = 32_768,
             MaxTotalDecompressedIwaBytes = 50_000, MaxRecordCount = 205
         });
-        _ = tight.BeginEdit().ToBytes(out var tightReport);
+        _ = tight.BeginEdit().SaveWithReport(out var tightReport);
         Require(tightReport.OutputPackageContentHash == tight.ComputePackageContentHash(),
             "Valid tight read bounds prevented unchanged preservation.");
-        var tightEdit = tight.BeginEdit(); tightEdit.MoveKeynoteImage(Jpeg(tight).SourceIdentity!, 100, 130);
+        var tightEdit = tight.BeginEdit(); tightEdit.MoveKeynoteImage(Jpeg(tight).SourceIdentity!, OfficeLength.Points(100), OfficeLength.Points(130));
         Require(tightEdit.ToBytes(new() { LossPolicy = OfficeLossPolicy.Report }).SequenceEqual(translated),
             "Valid tight read bounds prevented a bounded image translation or changed its bytes.");
         Console.WriteLine("PASS | native preservation tight source bounds | unchanged/translated saves, expanded carrier and aggregate entries, retained 32KiB decompression and 205-record limits");

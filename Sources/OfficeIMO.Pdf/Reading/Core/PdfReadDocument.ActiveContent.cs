@@ -39,7 +39,7 @@ internal sealed partial class PdfReadDocument {
         while (pending.Count > 0) {
             (PdfObject current, int depth, bool formRoot) = pending.Pop();
             if (depth > _options.Limits.MaxObjectNestingDepth) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.ObjectNestingDepth, _options.Limits.MaxObjectNestingDepth, depth);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectNestingDepth, _options.Limits.MaxObjectNestingDepth, depth);
             }
 
             if (current is PdfReference reference) {

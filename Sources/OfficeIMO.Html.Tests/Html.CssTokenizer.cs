@@ -1,3 +1,4 @@
+using OfficeIMO.Html;
 using OfficeIMO.Html.Css;
 using Xunit;
 
@@ -68,8 +69,8 @@ public sealed class HtmlCssTokenizerTests {
 
     [Fact]
     public void EnforcesStandaloneLimitsAndCancellationWithoutPartialResults() {
-        Assert.Equal("MaxInputCharacters", Assert.Throws<HtmlCssTokenizationLimitException>(() => HtmlCssTokenizer.Tokenize("abc", new HtmlCssTokenizationOptions { MaxInputCharacters = 2 })).LimitName);
-        var failure = Assert.Throws<HtmlCssTokenizationLimitException>(() => HtmlCssTokenizer.Tokenize("a:b", new HtmlCssTokenizationOptions { MaxTokens = 2 }));
+        Assert.Equal("MaxInputCharacters", Assert.Throws<HtmlLimitExceededException>(() => HtmlCssTokenizer.Tokenize("abc", new HtmlCssTokenizationOptions { MaxInputCharacters = 2 })).LimitName);
+        var failure = Assert.Throws<HtmlLimitExceededException>(() => HtmlCssTokenizer.Tokenize("a:b", new HtmlCssTokenizationOptions { MaxTokens = 2 }));
         Assert.Equal("MaxTokens", failure.LimitName);
         Assert.Equal(3, failure.Actual);
         Assert.Equal(4, HtmlCssTokenizer.Tokenize("a:b", new HtmlCssTokenizationOptions { MaxTokens = 3 }).Count);

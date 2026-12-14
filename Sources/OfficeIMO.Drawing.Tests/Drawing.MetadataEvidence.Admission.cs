@@ -16,9 +16,9 @@ public sealed partial class ImageMetadataEvidenceTests {
         }
 
         Assert.NotNull(Read(bytes.Length));
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => Read(bytes.Length - 1));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => Read(bytes.Length - 1));
         Assert.Equal("image-metadata", error.Owner);
         Assert.Equal(nameof(OfficeImageMetadataInspectionOptions.MaximumInputBytes), error.LimitName);
-        Assert.Equal(bytes.Length - 1, error.Maximum);
+        Assert.Equal(bytes.Length - 1, error.Limit);
     }
 }

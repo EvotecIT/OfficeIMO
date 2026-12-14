@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Excel.Legacy;
 
@@ -23,7 +24,7 @@ internal static partial class WkFormulaDecoder {
     };
 
     internal static bool TryDecode(byte[] data, int offset, int length, int currentRowZeroBased, int currentColumnZeroBased,
-        OfficeLegacyImportLimits limits, int maxTextCharacters, CancellationToken cancellationToken, out string? formula, out string error,
+        LegacyImportLimits limits, int maxTextCharacters, CancellationToken cancellationToken, out string? formula, out string error,
         LaterFormulaContext? context = null) {
         formula = null;
         error = string.Empty;

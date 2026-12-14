@@ -15,7 +15,7 @@ public sealed partial class HtmlRenderingTests {
         string html = "<p>Before image</p><img src='data:image/gif;base64," + data
             + "' alt='Unpreparable thumbnail'><p>After image</p>";
 
-        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(
+        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
         byte[] pdf = result.ToBytes();
 
@@ -33,7 +33,7 @@ public sealed partial class HtmlRenderingTests {
         string data = Convert.ToBase64String(Encoding.ASCII.GetBytes("GIF89a"));
         string html = "<a href='#target'></a><p id='target'><img style='" + imageStyle
             + "' src='data:image/gif;base64," + data + "' alt=''></p>";
-        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(
+        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
         byte[] pdf = result.ToBytes();
 
@@ -56,7 +56,7 @@ public sealed partial class HtmlRenderingTests {
         string html = "<p>Before image</p><img src='data:image/png;base64,"
             + Convert.ToBase64String(invalidPng) + "' alt='Broken thumbnail'><p>After image</p>";
 
-        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(
+        HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).RenderPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
         byte[] pdf = result.ToBytes();
 
@@ -787,10 +787,10 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), options);
         Assert.Contains(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.SvgRasterFallback);
 
-        OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse(html).ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
-        Assert.Equal(16, exception.Maximum);
+        Assert.Equal(16, exception.Limit);
     }
 
     [Fact]

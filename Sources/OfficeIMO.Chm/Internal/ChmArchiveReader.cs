@@ -11,11 +11,11 @@ internal static class ChmArchiveReader {
 
     internal static ChmDocument Read(byte[] archive, ChmLoadOptions options, CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        if (archive.LongLength > options.MaxInputBytes) throw ChmBinary.Error("INPUT_LIMIT", "The CHM archive exceeds MaxInputBytes.");
+        if (archive.LongLength > options.MaxInputBytes) throw ChmBinary.Limit("INPUT_LIMIT", nameof(ChmLoadOptions.MaxInputBytes), options.MaxInputBytes, "The CHM archive exceeds MaxInputBytes.");
         ChmBinary.Range(archive, 0, 88);
         if (!ChmBinary.Signature(archive, 0, "ITSF")) throw ChmBinary.Error("SIGNATURE", "The input is not an ITSF compiled HTML help archive.");
         uint version = ChmBinary.U32(archive, 4);
-        if (version != 2 && version != 3) throw ChmBinary.Error("VERSION", "Only ITSF versions 2 and 3 are supported.");
+        if (version != 2 && version != 3) throw ChmBinary.Unsupported("VERSION", "Only ITSF versions 2 and 3 are supported.");
         int headerLength = ChmBinary.Index(ChmBinary.U32(archive, 8));
         if (headerLength < (version == 3 ? 96 : 88)) throw ChmBinary.Error("HEADER", "The ITSF header is incomplete.");
         ChmBinary.Range(archive, 0, headerLength);
@@ -75,18 +75,18 @@ internal static class ChmArchiveReader {
             int blockEntries = 0;
             while (position < end) {
                 token.ThrowIfCancellationRequested();
-                if (result.Count >= options.MaxEntries) throw ChmBinary.Error("ENTRY_LIMIT", "The CHM directory exceeds MaxEntries.");
+                if (result.Count >= options.MaxEntries) throw ChmBinary.Limit("ENTRY_LIMIT", nameof(ChmLoadOptions.MaxEntries), options.MaxEntries, "The CHM directory exceeds MaxEntries.");
                 int nameLength = ChmBinary.Index(ChmBinary.EncInt(archive, ref position, end));
                 if (nameLength < 1 || nameLength > options.MaxPathLength || nameLength > end - position)
                     throw ChmBinary.Error("DIRECTORY", "A CHM entry name is empty, truncated, or too long.");
                 string name;
                 try { name = utf8.GetString(archive, position, nameLength); }
-                catch (DecoderFallbackException exception) { throw new ChmReadException("CHM_DIRECTORY", "An entry name is not valid UTF-8.", exception); }
+                catch (DecoderFallbackException exception) { throw ChmBinary.Error("DIRECTORY", "An entry name is not valid UTF-8.", exception); }
                 position += nameLength;
                 int section = ChmBinary.Index(ChmBinary.EncInt(archive, ref position, end));
                 int entryOffset = ChmBinary.Index(ChmBinary.EncInt(archive, ref position, end));
                 int entryLength = ChmBinary.Index(ChmBinary.EncInt(archive, ref position, end));
-                if (section != 0 && section != 1) throw ChmBinary.Error("SECTION_UNSUPPORTED", "The CHM uses an unsupported storage section.");
+                if (section != 0 && section != 1) throw ChmBinary.Unsupported("SECTION_UNSUPPORTED", "The CHM uses an unsupported storage section.");
                 if (entryLength > options.MaxEntryBytes) throw ChmBinary.Error("ENTRY_LIMIT", "An entry exceeds MaxEntryBytes: " + name);
                 string path = ChmPaths.DirectoryPath(name);
                 if (!paths.Add(path)) throw ChmBinary.Error("DUPLICATE_PATH", "Ambiguous case-insensitive CHM entry path: " + name);
@@ -112,7 +112,7 @@ internal static class ChmArchiveReader {
         ChmBinary.Range(control, 0, 24);
         uint version = ChmBinary.U32(control, 8);
         if (!ChmBinary.Signature(control, 4, "LZXC") || (version != 1 && version != 2))
-            throw ChmBinary.Error("COMPRESSION_UNSUPPORTED", "Only LZXC control versions 1 and 2 are supported.");
+            throw ChmBinary.Unsupported("COMPRESSION_UNSUPPORTED", "Only LZXC control versions 1 and 2 are supported.");
         ulong scale = version == 2 ? 32768UL : 1;
         ulong resetInterval = ChmBinary.U32(control, 12) * scale;
         ulong window = ChmBinary.U32(control, 16) * scale;
@@ -129,16 +129,16 @@ internal static class ChmArchiveReader {
         byte[] table = Require("Transform/{7FC28940-9D31-11D0-9B27-00A0C91E9C7C}/InstanceData/ResetTable").GetBytes();
         ChmBinary.Range(table, 0, 40);
         if (ChmBinary.U32(table, 0) != 2 || ChmBinary.U32(table, 8) != 8 || ChmBinary.U64(table, 32) != 32768)
-            throw ChmBinary.Error("COMPRESSION_UNSUPPORTED", "The CHM reset table uses an unsupported layout or frame size.");
+            throw ChmBinary.Unsupported("COMPRESSION_UNSUPPORTED", "The CHM reset table uses an unsupported layout or frame size.");
         int frames = ChmBinary.Index(ChmBinary.U32(table, 4));
         int tableStart = ChmBinary.Index(ChmBinary.U32(table, 12));
         ulong declared = ChmBinary.U64(table, 16);
         ulong compressedLength = ChmBinary.U64(table, 24);
         if (declared > (ulong)options.MaxExpandedBytes)
-            throw ChmBinary.Error("EXPANDED_LIMIT", "The LZX section exceeds MaxExpandedBytes.");
+            throw ChmBinary.Limit("EXPANDED_LIMIT", nameof(ChmLoadOptions.MaxExpandedBytes), options.MaxExpandedBytes, "The LZX section exceeds MaxExpandedBytes.");
         ulong padded = ((declared + 32767) / 32768) * 32768;
         if (declared > (ulong)options.MaxExpandedBytes || padded > (ulong)options.MaxExpandedBytes)
-            throw ChmBinary.Error("EXPANDED_LIMIT", "The LZX section exceeds MaxExpandedBytes.");
+            throw ChmBinary.Limit("EXPANDED_LIMIT", nameof(ChmLoadOptions.MaxExpandedBytes), options.MaxExpandedBytes, "The LZX section exceeds MaxExpandedBytes.");
         if (tableStart < 40 || frames != (int)(padded / 32768)) throw ChmBinary.Error("COMPRESSION_METADATA", "The LZX frame count does not match its expanded length.");
         ChmBinary.Range(table, tableStart, (long)frames * 8);
         byte[] span = Require("SpanInfo").GetBytes();
@@ -170,7 +170,7 @@ internal static class ChmArchiveReader {
             }
             byte[] decoded;
             try { decoded = OfficeLzxDecoder.Decompress(chunks, sizes, windowBits, options.MaxExpandedBytes, token, requireCompleteBlocks: false); }
-            catch (OfficeLzxException exception) { throw new ChmReadException("CHM_" + exception.Code, exception.Message, exception); }
+            catch (OfficeLzxException exception) { throw ChmBinary.Error(exception.Code, exception.Message, exception); }
             Buffer.BlockCopy(decoded, 0, result, first * 32768, decoded.Length);
             first += count;
         }

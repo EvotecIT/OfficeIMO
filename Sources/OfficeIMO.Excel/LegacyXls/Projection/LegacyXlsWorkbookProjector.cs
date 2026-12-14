@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.OpenXml;
@@ -110,7 +111,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 sheets.Add(new LegacyXlsSheetProjectionEntry(worksheet.StreamOffset, worksheet, null));
             }
 
-            foreach (LegacyXlsChartSheet chartSheet in workbook.ChartSheets) {
+            foreach (XlsChartSheet chartSheet in workbook.ChartSheets) {
                 cancellationToken.ThrowIfCancellationRequested();
                 sheets.Add(new LegacyXlsSheetProjectionEntry(chartSheet.StreamOffset, null, chartSheet));
             }
@@ -124,7 +125,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
         }
 
         private readonly struct LegacyXlsSheetProjectionEntry {
-            internal LegacyXlsSheetProjectionEntry(int streamOffset, LegacyXlsWorksheet? worksheet, LegacyXlsChartSheet? chartSheet) {
+            internal LegacyXlsSheetProjectionEntry(int streamOffset, LegacyXlsWorksheet? worksheet, XlsChartSheet? chartSheet) {
                 StreamOffset = streamOffset;
                 Worksheet = worksheet;
                 ChartSheet = chartSheet;
@@ -134,7 +135,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
             internal LegacyXlsWorksheet? Worksheet { get; }
 
-            internal LegacyXlsChartSheet? ChartSheet { get; }
+            internal XlsChartSheet? ChartSheet { get; }
         }
 
         private static void ProjectWorkbookTheme(

@@ -1,5 +1,5 @@
 using System.Buffers;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -138,11 +138,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return value;
         }
 
-        internal static List<string> ReadSharedStrings(byte[] payload, List<LegacyXlsImportDiagnostic> diagnostics, int recordOffset) {
+        internal static List<string> ReadSharedStrings(byte[] payload, List<XlsImportDiagnostic> diagnostics, int recordOffset) {
             return ReadSharedStrings(new[] { payload }, diagnostics, recordOffset);
         }
 
-        internal static List<string> ReadSharedStrings(IReadOnlyList<byte[]> payloads, List<LegacyXlsImportDiagnostic> diagnostics, int recordOffset) {
+        internal static List<string> ReadSharedStrings(IReadOnlyList<byte[]> payloads, List<XlsImportDiagnostic> diagnostics, int recordOffset) {
             return ReadSharedStringValues(payloads, diagnostics, recordOffset)
                 .Select(value => value.Text)
                 .ToList();
@@ -155,15 +155,15 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         /// </summary>
         internal static List<string> ReadSharedStringTexts(
             IReadOnlyList<byte[]> payloads,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             int recordOffset,
             int maxItems,
             int maxItemCharacters,
             long maxCharacters) {
             var strings = new List<string>();
             if (payloads.Count == 0 || payloads[0].Length < 8) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-sst-short",
                     "The shared string table record is too short.",
                     recordOffset: recordOffset,
@@ -185,8 +185,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 try {
                     characterCount = reader.ReadUInt16Raw();
                 } catch (InvalidDataException ex) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-sst-string-invalid",
                         FormattableString.Invariant($"Shared string index {index} could not be read. {ex.Message}"),
                         recordOffset: recordOffset,
@@ -205,8 +205,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 try {
                     strings.Add(ReadSegmentedUnicodeTextBody(reader, characterCount));
                 } catch (InvalidDataException ex) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-sst-string-invalid",
                         FormattableString.Invariant($"Shared string index {index} could not be read. {ex.Message}"),
                         recordOffset: recordOffset,
@@ -215,8 +215,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 }
             }
             if ((uint)strings.Count != uniqueCount && diagnostics.Count == 0) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-sst-string-invalid",
                     FormattableString.Invariant(
                         $"The shared string table ended after {strings.Count} of {uniqueCount} declared unique strings."),
@@ -226,11 +226,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return strings;
         }
 
-        internal static List<BiffStringValue> ReadSharedStringValues(IReadOnlyList<byte[]> payloads, List<LegacyXlsImportDiagnostic> diagnostics, int recordOffset, ICollection<(int SegmentIndex, int Offset)>? locations = null, System.Threading.CancellationToken cancellationToken = default) {
+        internal static List<BiffStringValue> ReadSharedStringValues(IReadOnlyList<byte[]> payloads, List<XlsImportDiagnostic> diagnostics, int recordOffset, ICollection<(int SegmentIndex, int Offset)>? locations = null, System.Threading.CancellationToken cancellationToken = default) {
             var strings = new List<BiffStringValue>();
             if (payloads.Count == 0 || payloads[0].Length < 8) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-sst-short",
                     "The shared string table record is too short.",
                     recordOffset: recordOffset,
@@ -248,8 +248,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     strings.Add(ReadSegmentedUnicodeStringValue(reader));
                     locations?.Add(location);
                 } catch (InvalidDataException ex) {
-                    diagnostics.Add(new LegacyXlsImportDiagnostic(
-                        LegacyXlsDiagnosticSeverity.Warning,
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        XlsDiagnosticSeverity.Warning,
                         "xls-biff-sst-string-invalid",
                         FormattableString.Invariant($"Shared string index {i} could not be read. {ex.Message}"),
                         recordOffset: recordOffset,

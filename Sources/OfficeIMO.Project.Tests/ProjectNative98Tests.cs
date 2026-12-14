@@ -102,7 +102,7 @@ public sealed class ProjectNative98Tests {
         Buffer.BlockCopy(BitConverter.GetBytes(4), 0, stream, 4, 4);
         Buffer.BlockCopy(BitConverter.GetBytes(64), 0, stream, 8, 4);
         byte[] corrupt = OfficeCompoundFileWriter.Rewrite(file, new Dictionary<string, byte[]> { [path] = stream });
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(new MemoryStream(corrupt)));
+        Assert.Equal(OfficeLimitOwners.Project, Assert.Throws<OfficeInvalidFileException>(() => ProjectDocument.Load(new MemoryStream(corrupt))).Owner);
     }
 
     [Fact]

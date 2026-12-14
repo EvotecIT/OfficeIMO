@@ -1,0 +1,13 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Mhtml.Pdf"
+  ],
+  "description": "`RenderPdf` and `RenderPdfAsync` write a PDF from an explicit `HtmlRenderRequest`, so `html.ToPdf(null)` compiles again. The result carries the finished document and its conversion report next to the retained surfaces.",
+  "breaking": [
+    "html/html-to-pdf-with-a-render-request"
+  ]
+}

@@ -21,13 +21,13 @@ To keep a dependency small, reference the individual [format packages](https://g
 using OfficeIMO;
 
 OfficeConversionReport report = OfficeConverter.Convert("Sales.docx", "Sales.md",
-    new OfficeConversionOptions { FileConflict = OfficeFileConflictPolicy.Replace, FailOnLoss = false });
+    new OfficeConversionOptions { FileConflict = OfficeFileConflictPolicy.Replace });
 foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Severity} {diagnostic.Code}: {diagnostic.Message}");
 }
 ```
 
-By default an existing output is not replaced; `FileConflict` changes that. `FailOnLoss = true` stops a conversion before it writes anything the target cannot carry. `OfficeConversionOptions.WordSave`, `ExcelSave` and `PowerPointSave` set native save options, such as passwords, on the output.
+By default an existing output is not replaced; `FileConflict` changes that. `LossPolicy = OfficeLossPolicy.Fail` stops a conversion before it writes anything the target cannot carry. `OfficeConversionOptions.WordSave`, `ExcelSave`, `PowerPointSave` and `EpubSave` set native save options, such as passwords or an EPUB reader profile, on the output.
 
 Conversion preserves the source appearance by default. To give a plain document a selected appearance, pass an explicit theme:
 
@@ -44,11 +44,9 @@ The common `Theme` option supports Word to PDF, HTML and native Word formats; Wo
 ```csharp
 using OfficeIMO;
 
-OfficeBatchReport batch = await OfficeConverter.ConvertAsync(
-    Directory.EnumerateFiles("Reports", "*.docx"),
-    outputDirectory: "Pdf",
-    target: OfficeDocumentFormat.Pdf,
-    new OfficeBatchOptions { MaxParallelism = 4, ResumeFrom = "Pdf/.officeimo-batch.json" });
+OfficeBatchReport batch = await OfficeConverter.ConvertBatchAsync(
+    OfficeBatchOptions.ForFiles(Directory.EnumerateFiles("Reports", "*.docx"), "Pdf", OfficeDocumentFormat.Pdf)
+        with { MaxParallelism = 4, ResumeFrom = "Pdf/.officeimo-batch.json" });
 
 Console.WriteLine($"{batch.Summary.Completed} converted, {batch.Summary.Reused} already done, {batch.Summary.Failed} failed");
 foreach (OfficeBatchItemReport item in batch.Items) {
@@ -61,6 +59,7 @@ With `ResumeFrom`, a rerun reuses verified outputs from the checkpoint and conve
 ## Create documents and save them as PDF
 
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Pdf;
@@ -72,7 +71,7 @@ Sale[] sales = [new("North", 182_400m), new("South", 141_900m), new("West", 97_3
 using (var report = WordDocument.Create("Sales.docx")) {
     report.AddHeading("Quarterly sales", level: 1);
     report.AddTable(sales);
-    report.AddChart(OfficeChartType.Column, sales, nameof(Sale.Region), nameof(Sale.Revenue));
+    report.AddChart(OfficeChartType.Column, OfficeChartData.From(sales, nameof(Sale.Region), nameof(Sale.Revenue)));
     report.Save();
     report.SaveAsPdf("Sales.pdf");
 }

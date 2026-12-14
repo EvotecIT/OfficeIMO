@@ -5,7 +5,7 @@ namespace OfficeIMO.Reader.Json;
 /// </summary>
 /// <remarks>
 /// The adapter checks the limits in one pass over the input before it builds the document or emits chunks.
-/// Exceeding a limit throws <see cref="ReaderResourceLimitException"/> named after the property.
+/// Exceeding a limit throws <see cref="OfficeLimitExceededException"/> named after the property.
 /// </remarks>
 public sealed class ReaderJsonOptions {
     /// <summary>

@@ -1,10 +1,10 @@
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using Xunit;
 using P = DocumentFormat.OpenXml.Presentation;
 
@@ -27,11 +27,11 @@ namespace OfficeIMO.Tests {
             presentation.EditablePackage.AddRelationship(main.Name, "urn:officeimo:test:external",
                 "https://example.invalid/data", external: true);
 
-            LegacyPptWritePreflightReport report =
+            PptWritePreflightReport report =
                 presentation.AnalyzeLegacyPptWrite();
 
             Assert.Contains(report.Findings, finding =>
-                finding.Feature == LegacyPptFeature.CustomXml
+                finding.Feature == PptFeature.CustomXml
                 && finding.Code == "ppt-write-custom-xml");
             Assert.Contains(report.Findings, finding =>
                 finding.Code == "ppt-write-extended-part");
@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
                 finding.Code == "ppt-write-embedded-package");
             Assert.Contains(report.Findings, finding =>
                 finding.Code == "ppt-write-external-relationship");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 
@@ -57,12 +57,12 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(input);
             AddFixtureCustomXml(imported, "<imported />");
 
-            LegacyPptWritePreflightReport report =
+            PptWritePreflightReport report =
                 imported.AnalyzeLegacyPptWrite();
 
             Assert.Contains(report.Findings, finding =>
                 finding.Code == "ppt-write-custom-xml");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 
@@ -81,17 +81,17 @@ namespace OfficeIMO.Tests {
             presentation.EditablePackage.AddRelationship(main.Name,
                 "urn:officeimo:test:opaque-vba", "/ppt/test/opaque-vba.bin");
 
-            LegacyPptWritePreflightReport report =
+            PptWritePreflightReport report =
                 presentation.AnalyzeLegacyPptWrite();
 
             Assert.Contains(report.Findings, finding =>
-                finding.Feature == LegacyPptFeature.ActiveX
+                finding.Feature == PptFeature.ActiveX
                 && finding.Code == "ppt-write-activex");
             Assert.Contains(report.Findings, finding =>
-                finding.Feature == LegacyPptFeature.UnknownRecordsAndStreams
+                finding.Feature == PptFeature.UnknownRecordsAndStreams
                 && finding.Code == "ppt-write-web-extension");
             Assert.Contains(report.Findings, finding =>
-                finding.Feature == LegacyPptFeature.VbaProjects
+                finding.Feature == PptFeature.VbaProjects
                 && finding.Code == "ppt-write-vba-extended-part");
             Assert.DoesNotContain(report.Findings, finding =>
                 finding.Code == "ppt-write-extended-part");
@@ -111,14 +111,14 @@ namespace OfficeIMO.Tests {
             presentation.EditablePackage.AddRelationship(null, "urn:officeimo:test:package-external",
                 "https://example.invalid/package-data", external: true);
 
-            LegacyPptWritePreflightReport report =
+            PptWritePreflightReport report =
                 presentation.AnalyzeLegacyPptWrite();
 
             Assert.Contains(report.Findings, finding =>
                 finding.Code == "ppt-write-package-part");
             Assert.Contains(report.Findings, finding =>
                 finding.Code == "ppt-write-external-relationship");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 
@@ -137,7 +137,7 @@ namespace OfficeIMO.Tests {
             slide.GroupShapes(new PowerPointShape[] { ole, marker },
                 "Grouped OLE");
 
-            LegacyPptWritePreflightReport report =
+            PptWritePreflightReport report =
                 presentation.AnalyzeLegacyPptWrite();
 
             Assert.DoesNotContain(report.Findings, finding =>
@@ -240,11 +240,11 @@ namespace OfficeIMO.Tests {
             input.Position = 0;
             using var presentation = PowerPointDocument.Load(input);
 
-            LegacyPptWritePreflightReport report =
+            PptWritePreflightReport report =
                 presentation.AnalyzeLegacyPptWrite();
 
             Assert.Contains(report.Findings, finding =>
-                finding.Feature == LegacyPptFeature.DigitalSignatures
+                finding.Feature == PptFeature.DigitalSignatures
                 && finding.Code == "ppt-write-openxml-signature");
             Assert.Throws<PowerPointSignedDocumentMutationException>(() =>
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));

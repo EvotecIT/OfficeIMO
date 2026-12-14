@@ -8,7 +8,7 @@ internal static partial class VisioPdfConversionEngine {
         VisioDrawingOptions drawingOptions = options.DrawingOptions.Clone();
         if (options.SourceName != null) drawingOptions.SourceName = options.SourceName;
         // LossPolicy.Fail stops in the drawing projection, so the failure carries the located Visio source report.
-        drawingOptions.FailOnLoss = options.LossPolicy == OfficeLossPolicy.Fail;
+        drawingOptions.LossPolicy = options.LossPolicy;
         var report = new PdfConversionReport();
         PdfCreateOptions pdfOptions = options.CreatePdfSnapshot();
         pdfOptions.ReportDiagnosticsTo(report, "OfficeIMO.Visio.Pdf");

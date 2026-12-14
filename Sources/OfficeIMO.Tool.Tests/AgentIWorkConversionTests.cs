@@ -139,8 +139,8 @@ public sealed partial class AgentIWorkConversionTests {
                 : Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "nim-iwork", "simple." + kind);
             if (noteFreeKeynote) {
                 IWorkKeynoteDocument source = IWorkKeynoteDocument.Create();
-                source.AddSlide().AddText("hello keynote", 40, 40, 600, 180, fontSizePoints: 24);
-                source.AddSlide().AddText("Second slide", 40, 40, 600, 180, fontSizePoints: 24);
+                source.AddSlide().AddText("hello keynote", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(600), OfficeLength.Points(180), fontSize: OfficeLength.Points(24));
+                source.AddSlide().AddText("Second slide", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(600), OfficeLength.Points(180), fontSize: OfficeLength.Points(24));
                 if (directoryPackage) {
                     using var bytes = new MemoryStream(source.ToBytes(), writable: false);
                     using var archive = new ZipArchive(bytes, ZipArchiveMode.Read);

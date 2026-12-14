@@ -156,7 +156,7 @@ internal static class DjVuReaderAdapter {
                     remaining = readerBytes - assetBytes;
                     byteLimitName = nameof(ReaderResourceLimits.MaxAssetBytes); byteLimit = readerBytes;
                 }
-                if (remaining <= 0) throw new ReaderResourceLimitException(byteLimitName, byteLimit);
+                if (remaining <= 0) throw ReaderLimit.Exceeded(byteLimitName, byteLimit);
                 if (options.MaxPageImageBytes < remaining) {
                     remaining = options.MaxPageImageBytes;
                     byteLimitName = nameof(ReaderDjVuOptions.MaxPageImageBytes); byteLimit = options.MaxPageImageBytes;
@@ -164,7 +164,7 @@ internal static class DjVuReaderAdapter {
                 var rendered = RenderPage(page, options.RenderOptions, pageImageTime, token);
                 byte[] payload;
                 try { payload = EncodePage(rendered.Image, remaining, pageImageTime, token); }
-                catch (OfficeImageExportBatchLimitException) { throw new ReaderResourceLimitException(byteLimitName, byteLimit); }
+                catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.ImageExportBatch) { throw ReaderLimit.Exceeded(byteLimitName, byteLimit); }
                 assetBytes += payload.LongLength;
                 asset = new OfficeDocumentAsset { Id = "djvu-page-" + page.Number + "-image", Kind = "image", MediaType = "image/png", Extension = ".png",
                     FileName = "page-" + page.Number.ToString(CultureInfo.InvariantCulture) + ".png", SourceObjectId = page.Id,
@@ -219,6 +219,6 @@ internal static class DjVuReaderAdapter {
     private static OfficeDocumentRegion Points(DjVuRectangle bounds, int dpi) => new OfficeDocumentRegion {
         X = bounds.X * 72.0 / dpi, Y = bounds.Y * 72.0 / dpi, Width = bounds.Width * 72.0 / dpi, Height = bounds.Height * 72.0 / dpi };
     private static void Check(long value, long? maximum, string name) {
-        if (maximum.HasValue && value > maximum.Value) throw new ReaderResourceLimitException(name, maximum.Value);
+        if (maximum.HasValue && value > maximum.Value) throw ReaderLimit.Exceeded(name, maximum.Value);
     }
 }

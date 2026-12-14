@@ -25,7 +25,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             string macroPath = Path.Combine(directory, "with.docm");
             string documentPath = Path.Combine(directory, "without.docx");
             document.SaveCopy(macroPath);
-            document.SaveCopy(documentPath);
+            document.SaveCopy(documentPath, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             Assert.Equal(binary, project.ToBytes());
             using WordDocument withMacros = WordDocument.Load(macroPath);
             Assert.NotNull(digest);
@@ -54,19 +54,42 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             document.AddParagraph("Type change");
             if (macros) document.AddMacro(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "vbaProject.bin")));
             document.SaveCopy(sourcePath);
-            document.SaveCopy(target);
+            document.SaveCopy(target, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             long written = new FileInfo(target).Length;
             // Macros leave with the type change, so a limit below the macro document's size still fits the saved DOCX.
             if (macros) Assert.True(new FileInfo(sourcePath).Length > written + 128);
 
             document.AddParagraph("Edited");
-            document.SaveCopy(target, new WordSaveOptions { MaxOutputBytes = written + 128 });
+            document.SaveCopy(target, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report, MaxOutputBytes = written + 128 });
             byte[] kept = File.ReadAllBytes(target);
-            Assert.Throws<IOException>(() => document.SaveCopy(target, new WordSaveOptions { MaxOutputBytes = written / 2 }));
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.SaveCopy(target, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report, MaxOutputBytes = written / 2 })).LimitName);
 
             Assert.Equal(kept, File.ReadAllBytes(target));
             using WordDocument reopened = WordDocument.Load(target);
             Assert.False(reopened.HasMacros);
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ATemplateWithManyImagesSavesWhenTheLimitIsItsExactSize() {
+        string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO-type-limit-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string path = Path.Combine(directory, "images.dotx");
+            byte[] image = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Images", "EvotecLogo.png"));
+            using WordDocument document = WordDocument.Create();
+            for (int i = 0; i < 100; i++) {
+                using var stream = new MemoryStream(image);
+                document.AddParagraph().AddImage(stream, i + ".png", OfficeLength.Points(20), OfficeLength.Points(20));
+            }
+            document.SaveCopy(path);
+            long written = new FileInfo(path).Length;
+
+            document.SaveCopy(path, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report, MaxOutputBytes = written });
+
+            Assert.Equal(written, new FileInfo(path).Length);
         } finally {
             Directory.Delete(directory, recursive: true);
         }
@@ -103,7 +126,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Equal(new byte[] { 11 }, document.ExtractMacros());
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-owned-vba-" + Guid.NewGuid().ToString("N") + ".docx");
         try {
-            document.SaveCopy(path);
+            document.SaveCopy(path, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             using var downgraded = ZipFile.OpenRead(path);
             Assert.Null(downgraded.GetEntry("word/" + projectName));
             using Stream opaque = downgraded.GetEntry("word/" + opaqueName)!.Open();
@@ -152,9 +175,9 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Throws<InvalidOperationException>(() => document.VbaProject(edited));
         Assert.Equal(original, document.ExtractMacros());
         Assert.Throws<InvalidDataException>(() => document.VbaProject(edited,
-            new OfficeVbaWriteOptions { AllowSignatureRemoval = true, MaximumRecoveryBytes = 1 }));
+            new OfficeVbaEditOptions { RemoveSignatures = true, MaxRecoveryBytes = 1 }));
         Assert.True(document.InspectVbaProjectMetadata()?.HasSignature);
-        document.VbaProject(edited, new OfficeVbaWriteOptions { AllowSignatureRemoval = true });
+        document.VbaProject(edited, new OfficeVbaEditOptions { RemoveSignatures = true });
         byte[] bytes = document.ToBytes();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.False(reopened.InspectVbaProjectMetadata()?.HasSignature);

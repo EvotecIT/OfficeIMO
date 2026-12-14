@@ -188,7 +188,7 @@ public sealed class AttachmentTests {
             Assert.Single(Directory.GetFiles(folder));
 
             Func<OneNoteBinaryElement, string?> resolver = OneNoteFileExtractor.CreateAssetResolver(folder, "files/");
-            string html = section.ToHtml(new OneNoteHtmlExportOptions { Fragment = true, ProjectionOptions = new OneNoteMarkdownExportOptions { AssetUriResolver = resolver } });
+            string html = section.ToHtml(new OneNoteHtmlExportOptions { HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }, ProjectionOptions = { AssetUriResolver = resolver } });
             string markdown = section.ToMarkdown(new OneNoteMarkdownExportOptions { AssetUriResolver = resolver }).ToMarkdown();
             Assert.Contains("<a class=\"officeimo-onenote-attachment\" href=\"files/" + file.OutputName + "\" download=\"" + file.FileName + "\">", html);
             Assert.Contains("](files/" + file.OutputName + ")", markdown);

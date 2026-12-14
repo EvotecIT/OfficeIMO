@@ -141,17 +141,17 @@ internal sealed partial class JupyterMarkdownProjection {
         settings.ResourceUrlPolicy = resourcePolicy;
         try {
             HtmlConversionDocument html = HtmlConversionDocument.Parse(value, settings, _cancellationToken);
+            OfficeConversionReport report = null!;
             using MarkdownDocument converted = html.ToMarkdown(new HtmlMarkdownExportOptions {
                 RemoveScriptsAndStyles = true,
-                PreserveUnsupportedBlocks = false,
-                PreserveUnsupportedInlineHtml = false,
                 UnknownBlockHandling = MarkdownHtmlUnknownTagHandling.Bypass,
                 UnknownInlineHandling = MarkdownHtmlUnknownTagHandling.Bypass,
                 UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
                 ResourceUrlPolicy = resourcePolicy,
                 MaxInputCharacters = MaxHtmlOutputCharacters,
-                MaxTableExpandedColumns = 256
-            }, out OfficeConversionReport report, _cancellationToken);
+                MaxTableExpandedColumns = 256,
+                OnReport = r => report = r
+            }, _cancellationToken);
             if (!converted.HasDescendantOfType<TableBlock>()) return false;
             foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
                 _diagnostics.Add(new OfficeDiagnostic(diagnostic.Code, diagnostic.Severity, diagnostic.Message,
@@ -159,7 +159,7 @@ internal sealed partial class JupyterMarkdownProjection {
             }
             _blocks.AddRange(converted.Blocks);
             return true;
-        } catch (HtmlDomLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
             return false;
         }
     }

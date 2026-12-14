@@ -61,35 +61,90 @@ public sealed partial class XpsDocument {
     }
     /// <summary>Returns a copy of a retained package resource.</summary>
     public byte[] GetPartBytes(string partName) => (byte[])Part(XpsPackage.PartName(partName)).Clone();
-    /// <summary>Serializes the same dialect. Unknown native parts are retained; signed packages cannot be rewritten.</summary>
-    public byte[] ToBytes(CancellationToken cancellationToken = default) {
-        using var stream = new MemoryStream(); Save(stream, cancellationToken); return stream.ToArray();
+    /// <summary>Saves the document back to its associated file.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A save keeps every package part.</returns>
+    public OfficeConversionReport Save(XpsSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(_filePath ?? throw new InvalidOperationException("The document has no associated path."), options, cancellationToken);
+
+    /// <summary>Saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A save keeps every package part.</returns>
+    public OfficeConversionReport Save(string path, XpsSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = XpsSaveOptions.Snapshot(options);
+        OfficeConversionReport report = OfficeOutputBytes.SaveToPath("XPS", path, options, _pages.Count, saved => Encode(cancellationToken), cancellationToken, requireAtomicReplacement: true);
+        _filePath = report.OutputPath;
+        return report;
     }
-    /// <summary>Atomically replaces a file only after successful serialization.</summary>
-    public void Save(string path, CancellationToken cancellationToken = default) {
-        string fullPath = Path.GetFullPath(path);
-        OfficeFileCommit.WriteAtomically(fullPath, s => Save(s, cancellationToken), cancellationToken);
-        _filePath = fullPath;
+
+    /// <summary>Saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A save keeps every package part.</returns>
+    public OfficeConversionReport Save(Stream stream, XpsSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = XpsSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStream("XPS", stream, options, _pages.Count, saved => Encode(cancellationToken), cancellationToken);
     }
-    /// <summary>Saves to the associated path, failing when no destination is associated.</summary>
-    public void Save(CancellationToken cancellationToken = default) =>
-        Save(_filePath ?? throw new InvalidOperationException("The document has no associated path."), cancellationToken);
-    /// <summary>Writes a ZIP package to a writable stream, leaving it open. Use a fresh/empty stream.</summary>
-    public void Save(Stream stream, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(stream);
+
+    /// <summary>Asynchronously saves the document back to its associated file.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A save keeps every package part.</returns>
+    public Task<OfficeConversionReport> SaveAsync(XpsSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated path."), options, cancellationToken);
+
+    /// <summary>Asynchronously saves the document to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A save keeps every package part.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, XpsSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = XpsSaveOptions.Snapshot(options);
+        OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("XPS", path, options, _pages.Count, saved => Encode(cancellationToken), cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
+        _filePath = report.OutputPath;
+        return report;
+    }
+
+    /// <summary>Asynchronously saves the document to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A save keeps every package part.</returns>
+    public Task<OfficeConversionReport> SaveAsync(Stream stream, XpsSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = XpsSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStreamAsync("XPS", stream, options, _pages.Count, saved => Encode(cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Returns the document as encoded bytes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(XpsSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
+        options = XpsSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.Check(Encode(cancellationToken), options);
+    }
+
+    private byte[] Encode(CancellationToken cancellationToken) {
         // Rewriting signed XML/ZIP bytes must never imply that signatures remain valid.
         if (_parts.Keys.Any(p => p.StartsWith("_xmlsignatures/", StringComparison.OrdinalIgnoreCase)) ||
             _types.Values.Any(t => t.IndexOf("digital-signature", StringComparison.OrdinalIgnoreCase) >= 0))
             throw new NotSupportedException("Saving digitally signed XPS packages is not supported; retain the original signed bytes.");
         var output = PrepareOutput(cancellationToken);
-        using var zip = new ZipArchive(stream, ZipArchiveMode.Create, true);
-        foreach (var item in output.OrderBy(p => p.Key, StringComparer.Ordinal)) {
-            cancellationToken.ThrowIfCancellationRequested();
-            var archiveEntry = zip.CreateEntry(item.Key, CompressionLevel.Optimal);
-            archiveEntry.LastWriteTime = new DateTimeOffset(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
-            using var entry = archiveEntry.Open(); entry.Write(item.Value, 0, item.Value.Length);
+        using var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, true)) {
+            foreach (var item in output.OrderBy(p => p.Key, StringComparer.Ordinal)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                var archiveEntry = zip.CreateEntry(item.Key, CompressionLevel.Optimal);
+                archiveEntry.LastWriteTime = new DateTimeOffset(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
+                using var entry = archiveEntry.Open(); entry.Write(item.Value, 0, item.Value.Length);
+            }
         }
+        return stream.ToArray();
     }
     // The same prospective output is used by Save and bounded mutations, including generated OPC metadata.
     private Dictionary<string, byte[]> PrepareOutput(CancellationToken cancellationToken,

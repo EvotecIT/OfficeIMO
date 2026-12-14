@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Legacy;
 using OfficeIMO.Word;
 
 namespace OfficeIMO.Word.Legacy;
@@ -13,14 +14,14 @@ internal sealed class AmiProSamParser {
     private const uint SupportedStyleSpacingMask = 0x000F;
     private const uint SupportedStyleBreakMask = 0x0015;
     private readonly string[] _lines;
-    private readonly OfficeLegacyImportLimits _limits;
+    private readonly LegacyImportLimits _limits;
     private readonly CancellationToken _cancellationToken;
     private readonly Dictionary<string, AmiStyle> _styles = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _styleModelIndexes = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _unknownTags = new(StringComparer.Ordinal);
     private readonly HashSet<string> _unsupportedSections = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _missingStyles = new(StringComparer.OrdinalIgnoreCase);
-    private readonly LegacyWordModel _model = new() { Quality = OfficeLegacyImportQuality.Structured };
+    private readonly LegacyWordModel _model = new() { Quality = LegacyImportQuality.Structured };
     private int _characterCount;
     private int _itemCount;
     private int _inferredListCount;
@@ -36,7 +37,7 @@ internal sealed class AmiProSamParser {
     private uint _unsupportedStyleSpacingFlags;
     private uint _unsupportedStyleBreakFlags;
 
-    internal AmiProSamParser(byte[] data, OfficeLegacyImportLimits limits, CancellationToken cancellationToken) {
+    internal AmiProSamParser(byte[] data, LegacyImportLimits limits, CancellationToken cancellationToken) {
         _limits = limits;
         _cancellationToken = cancellationToken;
         ValidateRecordCountAndEncoding(data);
@@ -474,7 +475,7 @@ internal sealed class AmiProSamParser {
         if (!_unsupportedSections.Add(section)) return;
         ConsumeItem("section kind");
         if (section.Equals("frm", StringComparison.OrdinalIgnoreCase) || section.IndexOf("obj", StringComparison.OrdinalIgnoreCase) >= 0) {
-            _model.InertContent |= OfficeLegacyInertContentKind.EmbeddedObjects;
+            _model.InertContent |= LegacyInertContentKind.EmbeddedObjects;
             if (++_embeddedSectionCount == 1) {
                 _model.Findings.Add(LegacyWordAdapterBase.InertFinding("amipro-embedded-object-inert", "EmbeddedObjects", "One or more Ami Pro embedded-object sections were kept inert; the distinct total is available in metadata."));
             }

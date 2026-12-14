@@ -76,7 +76,7 @@ public sealed partial class IWorkBoundaryTests {
             ArchiveRecord(sheetId, 2, Message(StringField(1, "Sheet"), VarintField(3, 1))));
         using MemoryStream package = CreatePackage(
             ("Index/Document.iwa", FrameIwa(records)));
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => {
+        OfficeLimitExceededException exception = IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => {
             IWorkSourceDocument source = IWorkSourceDocument.Load(package,
                 IWorkDocumentKind.Numbers,
                 new IWorkLoadOptions { MaxProtobufFieldCount = 1 });

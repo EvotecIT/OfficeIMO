@@ -265,7 +265,7 @@ public sealed partial class PdfReadPage {
                 validatedGroups[cacheKey] = groupNestingDepth.Maximum - contentNestingDepth;
             }
             return supported;
-        } catch (PdfReadLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf) {
             throw;
         } catch (IOException) {
             return false;
@@ -967,7 +967,7 @@ public sealed partial class PdfReadPage {
                     inherited,
                     formOrderPrefix?.Append(int.MaxValue),
                     contentNestingDepth));
-            } catch (PdfReadLimitException exception) when (exception.IsCallStackExhaustion && pageContentBudget.SkipsFormsBeyondStack) {
+            } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsCallStackExhaustion(exception) && pageContentBudget.SkipsFormsBeyondStack) {
                 // The drawing walker skips this form for the same reason, so it has no effects to resolve.
             } finally {
                 activeForms.Remove(formStream);
@@ -1059,7 +1059,7 @@ public sealed partial class PdfReadPage {
         }
         try {
             if (active.Count > _limits.MaxContentNestingDepth)
-                throw PdfReadLimitException.Create(PdfReadLimitKind.ContentNestingDepth, _limits.MaxContentNestingDepth, active.Count);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.ContentNestingDepth, _limits.MaxContentNestingDepth, active.Count);
             OfficeDrawing drawing = CreateFormDrawing(resource.Group, resource.ParentResources, width, height, pageTransform, renderingIntent, cache, active, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, cancellationToken: cancellationToken);
             var mask = OfficeDrawingSoftMask.CreateWithLuminosityStandard(
                 drawing,

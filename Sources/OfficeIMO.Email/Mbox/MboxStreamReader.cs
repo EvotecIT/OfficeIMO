@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 internal static class MboxStreamReader {
-    internal static IEnumerable<EmailMailboxEntryReadResult> Read(Stream stream, EmailMailboxReaderOptions options,
+    internal static IEnumerable<EmailMailboxEntryReadResult> Read(Stream stream, EmailMailboxLoadOptions options,
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("The stream must be readable.", nameof(stream));
@@ -9,7 +9,7 @@ internal static class MboxStreamReader {
     }
 
     private static IEnumerable<EmailMailboxEntryReadResult> Enumerate(Stream stream,
-        EmailMailboxReaderOptions options, CancellationToken cancellationToken) {
+        EmailMailboxLoadOptions options, CancellationToken cancellationToken) {
         long originalPosition = stream.CanSeek ? stream.Position : 0;
         if (stream.CanSeek) stream.Position = 0;
         long totalBytes = 0;
@@ -24,7 +24,7 @@ internal static class MboxStreamReader {
                 long lineBytes = checked(line.LongLength + ending.LongLength);
                 totalBytes = checked(totalBytes + lineBytes);
                 if (totalBytes > options.MaxMailboxBytes) {
-                    throw new EmailLimitExceededException(nameof(EmailMailboxReaderOptions.MaxMailboxBytes),
+                    throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxMailboxBytes),
                         totalBytes, options.MaxMailboxBytes);
                 }
 
@@ -43,7 +43,7 @@ internal static class MboxStreamReader {
 
                     messageCount++;
                     if (messageCount > options.MaxMessageCount) {
-                        throw new EmailLimitExceededException(nameof(EmailMailboxReaderOptions.MaxMessageCount),
+                        throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxMessageCount),
                             messageCount, options.MaxMessageCount);
                     }
                     string rawLine = Encoding.ASCII.GetString(envelopeLine);
@@ -59,7 +59,7 @@ internal static class MboxStreamReader {
                 }
                 long messageLength = checked(message.Length + lineBytes);
                 if (messageLength > options.MessageOptions.MaxInputBytes) {
-                    throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), messageLength,
+                    throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), messageLength,
                         options.MessageOptions.MaxInputBytes);
                 }
                 message.Write(line, 0, line.Length);
@@ -80,7 +80,7 @@ internal static class MboxStreamReader {
     }
 
     private static EmailMailboxEntryReadResult ParseEntry(byte[] messageBytes, Envelope envelope, long bytesRead,
-        EmailMailboxReaderOptions options, CancellationToken cancellationToken) {
+        EmailMailboxLoadOptions options, CancellationToken cancellationToken) {
         MboxVariant variant = options.Variant == MboxVariant.Auto
             ? EmailMailboxReader.DetectVariant(messageBytes, cancellationToken)
             : options.Variant;
@@ -97,7 +97,7 @@ internal static class MboxStreamReader {
     }
 
     private static bool TryReadLine(Stream stream, CancellationToken cancellationToken, ref int pendingByte,
-        long totalBytes, long messageBytes, bool hasEnvelope, EmailMailboxReaderOptions options,
+        long totalBytes, long messageBytes, bool hasEnvelope, EmailMailboxLoadOptions options,
         out byte[] line, out byte[] ending) {
         using (var content = new MemoryStream()) {
             int current = pendingByte;
@@ -155,15 +155,15 @@ internal static class MboxStreamReader {
     }
 
     private static void EnsureLineWithinLimits(long lineBytes, bool couldBeEnvelope, long totalBytes,
-        long messageBytes, bool hasEnvelope, EmailMailboxReaderOptions options) {
+        long messageBytes, bool hasEnvelope, EmailMailboxLoadOptions options) {
         long aggregateLength = checked(totalBytes + lineBytes);
         if (aggregateLength > options.MaxMailboxBytes) {
-            throw new EmailLimitExceededException(nameof(EmailMailboxReaderOptions.MaxMailboxBytes),
+            throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxMailboxBytes),
                 aggregateLength, options.MaxMailboxBytes);
         }
         if (couldBeEnvelope) {
             if (lineBytes > options.MessageOptions.MaxInputBytes) {
-                throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), lineBytes,
+                throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), lineBytes,
                     options.MessageOptions.MaxInputBytes);
             }
             return;
@@ -171,7 +171,7 @@ internal static class MboxStreamReader {
         if (!hasEnvelope) return;
         long messageLength = checked(messageBytes + lineBytes);
         if (messageLength > options.MessageOptions.MaxInputBytes) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), messageLength,
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), messageLength,
                 options.MessageOptions.MaxInputBytes);
         }
     }

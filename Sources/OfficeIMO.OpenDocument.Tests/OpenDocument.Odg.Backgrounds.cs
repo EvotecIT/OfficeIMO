@@ -59,7 +59,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
     public void IndependentMasterBitmapSurvivesRemovingThePageGradientAndBothContainerSaves() {
         var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-master-artwork.odg"));
         // The producer file remains intact; this edit exposes its existing master bitmap.
-        document.Pages[0].Background.UseNoFill();
+        document.Pages[0].Background.NoFill();
         var definition = document.GetXml("styles.xml").Descendants(OdfNamespaces.Draw + "fill-image")
             .Single(element => (string?)element.Attribute(OdfNamespaces.Draw + "name") == "background");
         byte[] expected = document.GetPackageEntryBytes((string)definition.Attribute(OdfNamespaces.XLink + "href")!);

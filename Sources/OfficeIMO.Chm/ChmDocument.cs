@@ -50,23 +50,23 @@ public sealed partial class ChmDocument {
         return Load(stream, options, cancellationToken);
     }
     /// <summary>Loads caller-owned input. Seekable input is rewound and its original position restored; forward-only input is read from its current position.</summary>
-    public static ChmDocument Load(Stream stream, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static ChmDocument Load(Stream stream, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Chm, () => {
         ChmLoadOptions configured = Configure(options);
         byte[] bytes;
         try { bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, configured.MaxInputBytes); }
         catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw new ChmReadException("CHM_INPUT_LIMIT", "The CHM archive exceeds MaxInputBytes.", exception);
+            throw ChmBinary.Limit("INPUT_LIMIT", nameof(ChmLoadOptions.MaxInputBytes), configured.MaxInputBytes, "The CHM archive exceeds MaxInputBytes.", exception);
         }
         return ChmArchiveReader.Read(bytes, configured, cancellationToken);
-    }
+    });
     /// <summary>Loads an independent snapshot of the supplied archive bytes.</summary>
-    public static ChmDocument Load(byte[] bytes, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static ChmDocument Load(byte[] bytes, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Chm, () => {
         ArgumentNullException.ThrowIfNull(bytes);
         ChmLoadOptions configured = Configure(options);
         cancellationToken.ThrowIfCancellationRequested();
-        if (bytes.LongLength > configured.MaxInputBytes) throw ChmBinary.Error("INPUT_LIMIT", "The CHM archive exceeds MaxInputBytes.");
+        if (bytes.LongLength > configured.MaxInputBytes) throw ChmBinary.Limit("INPUT_LIMIT", nameof(ChmLoadOptions.MaxInputBytes), configured.MaxInputBytes, "The CHM archive exceeds MaxInputBytes.");
         return ChmArchiveReader.Read((byte[])bytes.Clone(), configured, cancellationToken);
-    }
+    });
     /// <summary>Asynchronously snapshots a file and parses it with cooperative cancellation.</summary>
     public static async Task<ChmDocument> LoadAsync(string path, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -74,15 +74,15 @@ public sealed partial class ChmDocument {
         return await LoadAsync(stream, options, cancellationToken).ConfigureAwait(false);
     }
     /// <summary>Asynchronously snapshots caller-owned input; parsing and LZX decoding observe the same cancellation token.</summary>
-    public static async Task<ChmDocument> LoadAsync(Stream stream, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static Task<ChmDocument> LoadAsync(Stream stream, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Chm, async () => {
         ChmLoadOptions configured = Configure(options);
         byte[] bytes;
         try { bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, configured.MaxInputBytes).ConfigureAwait(false); }
         catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw new ChmReadException("CHM_INPUT_LIMIT", "The CHM archive exceeds MaxInputBytes.", exception);
+            throw ChmBinary.Limit("INPUT_LIMIT", nameof(ChmLoadOptions.MaxInputBytes), configured.MaxInputBytes, "The CHM archive exceeds MaxInputBytes.", exception);
         }
         return ChmArchiveReader.Read(bytes, configured, cancellationToken);
-    }
+    });
 
     /// <summary>ITSF container version.</summary>
     public uint Version { get; }
@@ -144,7 +144,7 @@ public sealed partial class ChmDocument {
         options.ResourceUrlPolicy.AllowedUrlSchemes.Add("chm");
         return options;
     }
-    internal HtmlDocument ParseSitemap(ChmEntry entry, CancellationToken token) => _options.ParserProvider.ParseDocument(ReadHtml(entry, token),
+    internal HtmlDocument ParseSitemap(ChmEntry entry, CancellationToken token) => new HtmlDocumentEngine(_options.ParserProvider).ParseDocument(ReadHtml(entry, token),
         new HtmlParseOptions { MaxInputCharacters = _options.MaxEntryBytes, MaxNodes = _options.MaxHtmlNodes, MaxDepth = _options.MaxHtmlDepth }, token);
     internal void Diagnostic(string code, string message, string? path = null) => _diagnostics.Add(new ChmDiagnostic(code, message, path));
     internal static bool IsTopic(ChmEntry entry) => !entry.IsSystem &&

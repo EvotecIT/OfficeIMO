@@ -1,19 +1,10 @@
 using System.Globalization;
 using System.Text;
 
-#if OFFICEIMO_READER_CORE
-namespace OfficeIMO.Reader.Internal.TextAnalysis;
-#else
 namespace OfficeIMO.TextAnalysis;
-#endif
 
 /// <summary>Unicode normalization applied to each token before folding.</summary>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-enum OfficeTextNormalization {
+public enum OfficeTextNormalization {
     /// <summary>Tokens keep their source code points.</summary>
     None,
     /// <summary>Canonical composition (NFC).</summary>
@@ -23,12 +14,7 @@ enum OfficeTextNormalization {
 }
 
 /// <summary>Controls how <see cref="OfficeTextAnalyzer"/> turns text into index terms.</summary>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-sealed class OfficeTextAnalyzerOptions {
+public sealed class OfficeTextAnalyzerOptions {
     /// <summary>Unicode normalization of each token. Default: <see cref="OfficeTextNormalization.Nfkc"/>.</summary>
     public OfficeTextNormalization Normalization { get; set; } = OfficeTextNormalization.Nfkc;
 
@@ -50,12 +36,7 @@ sealed class OfficeTextAnalyzerOptions {
 }
 
 /// <summary>One analysed token with its term and its location in the source text.</summary>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-readonly struct OfficeTextToken {
+public readonly struct OfficeTextToken {
     /// <summary>Creates a token.</summary>
     public OfficeTextToken(string term, int start, int length, int position) {
         Term = term ?? throw new ArgumentNullException(nameof(term));
@@ -84,12 +65,7 @@ readonly struct OfficeTextToken {
 /// Splits text into UAX #29 word tokens and normalizes them into index terms: Unicode normalization, case folding
 /// and optional accent folding. Punctuation, whitespace, symbols and emoji are not tokens.
 /// </summary>
-#if OFFICEIMO_READER_CORE
-internal
-#else
-public
-#endif
-sealed class OfficeTextAnalyzer {
+public sealed class OfficeTextAnalyzer {
     private readonly OfficeTextAnalyzerOptions _options;
 
     /// <summary>Creates an analyser. The options are copied.</summary>

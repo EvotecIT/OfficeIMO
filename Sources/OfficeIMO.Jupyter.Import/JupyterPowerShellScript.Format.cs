@@ -23,7 +23,7 @@ public static partial class JupyterPowerShellScript {
         }
         if (!line.StartsWith(Header.AsSpan(), StringComparison.Ordinal) ||
             !TryReadNumber(line.Slice(Header.Length), out int salt)) {
-            throw new FormatException("The PowerShell notebook header has an unsupported version or invalid boundary number.");
+            throw new InvalidDataException("The PowerShell notebook header has an unsupported version or invalid boundary number.");
         }
 
         string marker = CellMarker(salt);
@@ -36,7 +36,7 @@ public static partial class JupyterPowerShellScript {
             int lineStart = cursor;
             line = ReadLine(text.AsSpan(), ref cursor);
             if (!line.StartsWith(marker.AsSpan(), StringComparison.Ordinal)) {
-                if (cellId == null) throw new FormatException("The PowerShell notebook header must be followed by a cell boundary.");
+                if (cellId == null) throw new InvalidDataException("The PowerShell notebook header must be followed by a cell boundary.");
                 continue;
             }
 
@@ -51,7 +51,7 @@ public static partial class JupyterPowerShellScript {
     private static void AddCell(JupyterImportContext context, ReadOnlySpan<char> text, string lineEnding,
         JupyterCellKind kind, string cellId) {
         if (!text.EndsWith(lineEnding.AsSpan(), StringComparison.Ordinal)) {
-            throw new FormatException("A PowerShell notebook cell is missing its framing line ending.");
+            throw new InvalidDataException("A PowerShell notebook cell is missing its framing line ending.");
         }
         text = text.Slice(0, text.Length - lineEnding.Length);
         bool isMarkdown = kind == JupyterCellKind.Markdown;
@@ -61,14 +61,14 @@ public static partial class JupyterPowerShellScript {
 
     private static (JupyterCellKind Kind, string Id) CellDescriptor(ReadOnlySpan<char> descriptor) {
         int separator = descriptor.IndexOf(' ');
-        if (separator < 0) throw new FormatException("A PowerShell notebook boundary must specify a cell kind and ID.");
+        if (separator < 0) throw new InvalidDataException("A PowerShell notebook boundary must specify a cell kind and ID.");
         ReadOnlySpan<char> kind = descriptor.Slice(0, separator);
         JupyterCellKind cellKind;
         if (kind.SequenceEqual("code".AsSpan())) cellKind = JupyterCellKind.Code;
         else if (kind.SequenceEqual("markdown".AsSpan())) cellKind = JupyterCellKind.Markdown;
-        else throw new FormatException("A PowerShell notebook cell kind is unsupported.");
+        else throw new InvalidDataException("A PowerShell notebook cell kind is unsupported.");
         string id = descriptor.Slice(separator + 1).ToString();
-        if (!JupyterParser.IsValidId(id)) throw new FormatException("A PowerShell notebook cell ID is invalid.");
+        if (!JupyterParser.IsValidId(id)) throw new InvalidDataException("A PowerShell notebook cell ID is invalid.");
         return (cellKind, id);
     }
 
@@ -79,7 +79,7 @@ public static partial class JupyterPowerShellScript {
             cancellationToken.ThrowIfCancellationRequested();
             int start = cursor;
             if (!ReadLine(text, ref cursor).StartsWith(MarkdownPrefix.AsSpan(), StringComparison.Ordinal)) {
-                throw new FormatException("A PowerShell notebook Markdown line must begin with '# '.");
+                throw new InvalidDataException("A PowerShell notebook Markdown line must begin with '# '.");
             }
             int contentStart = start + MarkdownPrefix.Length;
             int length = cursor - contentStart;
@@ -149,7 +149,7 @@ public static partial class JupyterPowerShellScript {
             : prefix[0] == 0xFE && prefix[1] == 0xFF ? Utf16BigEndian : null;
         if (encoding == null) return JupyterImportContext.DecodeUtf8(input);
         if (prefix.Length >= 4 && (prefix[0] == 0xFF && prefix[2] == 0 && prefix[3] == 0)) {
-            throw new FormatException("UTF-32 PowerShell scripts are unsupported. Use UTF-8 or BOM-marked UTF-16.");
+            throw new InvalidDataException("UTF-32 PowerShell scripts are unsupported. Use UTF-8 or BOM-marked UTF-16.");
         }
 
         try {
@@ -162,7 +162,7 @@ public static partial class JupyterPowerShellScript {
             return encoding.GetString(input.Slice(2).ToArray());
 #endif
         } catch (DecoderFallbackException error) {
-            throw new FormatException("The PowerShell script contains invalid UTF-16.", error);
+            throw new InvalidDataException("The PowerShell script contains invalid UTF-16.", error);
         }
     }
 }

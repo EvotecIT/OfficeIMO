@@ -15,7 +15,7 @@ internal sealed class PdfSeekableInput : IDisposable {
         Guard.NotNull(limits, nameof(limits));
         limits.Validate();
         long limit = Math.Min(limits.MaxInputBytes, int.MaxValue);
-        if (length > limit) throw PdfReadLimitException.InputTooLarge(limit, length);
+        if (length > limit) throw PdfReadLimit.InputTooLarge(limit, length);
         _window = new SeekableReadWindowStream(source, offset, length, preserveSourcePosition: true);
         _source = source;
         _ownsSource = ownsSource;

@@ -21,7 +21,7 @@ public sealed class PdfReadScanOptimizationTests {
         byte[] source = CreatePage("q Q q Q q Q q Q");
         PdfReadPage page = Assert.Single(PdfReadDocument.Open(source,
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperations = 3 } }).Pages);
-        Assert.Throws<PdfReadLimitException>(() => page.GetImagePlacements());
+        Assert.Throws<OfficeLimitExceededException>(() => page.GetImagePlacements());
     }
 
     [Fact]
@@ -53,12 +53,12 @@ public sealed class PdfReadScanOptimizationTests {
         PdfReadPage page = CreatePageWithFontAliases();
         Assert.Empty(page.GetImagePlacements()); // Prime the content summary.
         long consumed = 0;
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             page.GetImagePlacements(1, 1, units => {
                 consumed += units;
-                if (consumed > 1) throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingWork, 1, consumed);
+                if (consumed > 1) throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingWork, 1, consumed);
             }, static () => { }));
-        Assert.Equal(PdfReadLimitKind.UnderstandingWork, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), error.LimitName);
         Assert.True(error.Actual > error.Limit);
     }
 

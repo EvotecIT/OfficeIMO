@@ -7,6 +7,43 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
+        public void NullableValuesAreStoredLikeTheirPlainValuesAndNullClearsTheCell() {
+            int? number = 42;
+            decimal? amount = 12.5m;
+            bool? flag = true;
+            DateTime? date = new DateTime(2024, 1, 2, 3, 4, 5);
+            DateTime? missing = null;
+            using var stream = new MemoryStream();
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Data");
+                sheet.Cell(1, 1).Value(number);
+                sheet.Cell(1, 2).Value(number.Value);
+                sheet.Cell(2, 1).Value(amount);
+                sheet.Cell(2, 2).Value(amount.Value);
+                sheet.Cell(3, 1).Value(flag);
+                sheet.Cell(3, 2).Value(flag.Value);
+                sheet.Cell(4, 1).Value(date);
+                sheet.Cell(4, 2).Value(date.Value);
+                sheet.Cell(5, 1).Value("old").Value(missing);
+                document.Save(stream);
+            }
+
+            stream.Position = 0;
+            using SpreadsheetDocument package = SpreadsheetDocument.Open(stream, false);
+            Dictionary<string, Cell> cells = package.WorkbookPart!.WorksheetParts.Single().Worksheet.Descendants<Cell>()
+                .ToDictionary(cell => cell.CellReference!.Value!);
+            for (int row = 1; row <= 4; row++) {
+                Cell nullable = cells["A" + row];
+                Cell plain = cells["B" + row];
+                Assert.False(string.IsNullOrEmpty(plain.CellValue?.Text));
+                Assert.Equal(plain.CellValue!.Text, nullable.CellValue?.Text);
+                Assert.Equal(plain.DataType?.InnerText, nullable.DataType?.InnerText);
+                Assert.Equal(plain.StyleIndex?.Value, nullable.StyleIndex?.Value);
+            }
+            Assert.True(!cells.TryGetValue("A5", out Cell? cleared) || string.IsNullOrEmpty(cleared.InnerText));
+        }
+
+        [Fact]
         public void Test_CellValues_AdditionalTypes() {
             string filePath = Path.Combine(_directoryWithFiles, "CellValuesAdditional.xlsx");
             var dateOffset = new DateTimeOffset(2024, 1, 2, 3, 4, 5, TimeSpan.Zero);
@@ -35,12 +72,12 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(4, 1).Value(ul);
                 sheet.Cell(5, 1).Value(us);
                 sheet.Cell(6, 1).Value(by);
-                sheet.Cell(7, 1).SetValue(nullableInt);
+                sheet.Cell(7, 1).Value(nullableInt);
                 sheet.Cell(7, 1).NumberFormat("0");
-                sheet.Cell(8, 1).SetValue(nullableNull);
-                sheet.Cell(9, 1).SetValue(nullableDto);
+                sheet.Cell(8, 1).Value(nullableNull);
+                sheet.Cell(9, 1).Value(nullableDto);
                 sheet.Cell(9, 1).NumberFormat("yyyy-mm-dd hh:mm");
-                sheet.Cell(10, 1).SetValue(nullableTs);
+                sheet.Cell(10, 1).Value(nullableTs);
                 sheet.Cell(10, 1).NumberFormat("hh:mm:ss");
 #if NET6_0_OR_GREATER
                 sheet.Cell(11, 1).Value(dateOnly);

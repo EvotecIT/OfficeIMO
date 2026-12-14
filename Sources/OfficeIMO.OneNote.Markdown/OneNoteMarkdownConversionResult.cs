@@ -30,7 +30,7 @@ public sealed class OneNoteMarkdownDiagnostic {
 }
 
 /// <summary>A Markdown document paired with explicit semantic-projection diagnostics.</summary>
-public sealed class OneNoteMarkdownConversionResult : OfficeConversionResult<MarkdownDocument> {
+internal sealed class OneNoteMarkdownConversionResult : OfficeConversionResult<MarkdownDocument> {
     /// <summary>Gets the typed conversion report.</summary>
     public new OneNoteMarkdownConversionReport Report => (OneNoteMarkdownConversionReport)base.Report;
 

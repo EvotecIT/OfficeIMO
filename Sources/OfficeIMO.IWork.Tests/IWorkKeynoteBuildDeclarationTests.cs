@@ -55,7 +55,8 @@ public sealed partial class IWorkBoundaryTests {
             Message(BytesField(2, Message()), BytesField(3, Message())));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote,
             new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 });
-        Assert.Throws<InvalidDataException>(() => source.ReadKeynote());
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadKeynote());
+        Assert.Equal("MaxSourceDeclarationIssues", error.LimitName);
     }
 
     private static MemoryStream KeynoteWithBuildDeclarations(byte[] buildFields, params byte[][] extra) =>

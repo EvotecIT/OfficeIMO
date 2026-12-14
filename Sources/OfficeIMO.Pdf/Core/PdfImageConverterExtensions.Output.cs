@@ -4,13 +4,13 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>Converts ordered image sources into PDF pages.</summary>
 public static partial class PdfImageConverterExtensions {
-    private static PdfDocument CompleteImageModel(Func<PdfDocument> create, PdfImageImportOptions options,
+    private static PdfDocument CompleteImageModel(Func<PdfDocument> create, ImagePdfExportOptions options,
         CancellationToken token, out OfficeConversionReport report) {
         token.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         using var scope = new PdfOutputDiagnosticScope();
         var conversion = new PdfDocumentConversionResult(create(), scope.Report);
-        return PdfConversionEvidence.CompleteModel(conversion, "Image", options.FailOnLoss, timer, token, out report);
+        return PdfConversionEvidence.CompleteModel(conversion, "Image", options, timer, token, out report);
     }
 
     private static OfficeConversionReport SaveImages(Func<PdfDocument> create,

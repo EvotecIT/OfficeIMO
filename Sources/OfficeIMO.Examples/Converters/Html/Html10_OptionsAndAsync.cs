@@ -20,7 +20,7 @@ namespace OfficeIMO.Examples.Html {
             options.AdditionalMetaTags.Add(("x-example", "demo"));
             // Example link tag
             options.AdditionalLinkTags.Add(("stylesheet", "/css/site.css"));
-            options.IncludeDefaultCss = true;
+            options.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.Inline;
             doc.SaveAsHtml(syncPath, options);
 
             // Also generate HTML asynchronously
@@ -28,7 +28,7 @@ namespace OfficeIMO.Examples.Html {
             await doc.SaveAsHtmlAsync(asyncPath);
 
             // Round-trip both sync and async html strings
-            string htmlSync = doc.ToHtml(new WordHtmlExportOptions { IncludeFontStyles = true, IncludeDefaultCss = true });
+            string htmlSync = doc.ToHtml(new WordHtmlExportOptions { IncludeFontStyles = true, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.Inline } });
             using var roundTripSync = OfficeIMO.Html.HtmlConversionDocument.Parse(htmlSync).ToWord(new HtmlWordExportOptions { FontFamily = "Calibri" });
 
             string htmlForAsyncImport = doc.ToHtml();

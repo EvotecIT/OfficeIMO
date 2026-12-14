@@ -73,7 +73,8 @@ namespace OfficeIMO.Access.Tests {
             using AccessDocument document = AccessDocument.Load(new MemoryStream(input), new AccessLoadOptions { MaxMetadataBytes = minimum + (file.EndsWith("accdb") ? 4096 : 1024) });
             OfficeVbaProject renamed = document.GetVbaProject(); string name = Assert.Single(renamed.Modules).Name;
             renamed.RenameModule(name, new string('X', name.Length));
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => document.SetVbaProject(renamed));
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => document.SetVbaProject(renamed));
+            Assert.Equal("MaxMetadataBytes", error.LimitName);
             Assert.True(error.Message.Contains("aggregate metadata"), error.ToString()); Assert.Equal(input, Save(document)); Assert.False(document.IsModified);
             OfficeVbaProject source = document.GetVbaProject(); source.SetModuleSource(name, source.GetModule(name).Source.Replace("Value = 42", "Value = 43")); document.SetVbaProject(source);
             Assert.Contains("Value = 43", document.GetVbaProject().GetModule(name).Source);
@@ -100,7 +101,8 @@ namespace OfficeIMO.Access.Tests {
             AccessCatalogEntry[] catalog = document.Catalog.ToArray(); OfficeVbaProject project = document.GetVbaProject(); string name = project.Modules[0].Name;
             if (operation == "Add") project.AddModule("BudgetAddedModule", "Public Const Inert As Long = 1\r\n");
             else project.RenameModule(name, new string('X', name.Length));
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() => document.SetVbaProject(project));
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => document.SetVbaProject(project));
+            Assert.Equal("MaxMetadataBytes", error.LimitName);
             Assert.True(error.Message.Contains("metadata"), error.ToString()); Assert.Equal(input, Save(document)); Assert.False(document.IsModified);
             Assert.Equal(catalog, document.Catalog.ToArray()); Assert.Contains(document.GetVbaProject().Modules, x => x.Name == name);
             OfficeVbaProject retry = document.GetVbaProject(); retry.SetModuleSource(name, retry.GetModule(name).Source.Replace("Value = 42", "Value = 43")); document.SetVbaProject(retry);
@@ -112,7 +114,7 @@ namespace OfficeIMO.Access.Tests {
             while (low < high) {
                 int midpoint = low + (high - low) / 2; bool decoded;
                 try { using AccessDocument probe = AccessDocument.Load(new MemoryStream(input), new AccessLoadOptions { MaxMetadataBytes = midpoint }); decoded = probe.VbaProject.CatalogStatus == AccessCatalogStatus.Decoded; }
-                catch (InvalidDataException) { decoded = false; }
+                catch (OfficeLimitExceededException) { decoded = false; }
                 if (decoded) high = midpoint; else low = midpoint + 1;
             }
             return low;

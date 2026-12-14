@@ -150,8 +150,8 @@ internal static class RtfPdfMapping {
 
         PdfCore.PdfPageBorder border = new PdfCore.PdfPageBorder {
             DashStyle = ToPdfDashStyle(source.Style),
-            Width = global::OfficeIMO.OfficeLength.Points(source.Width.HasValue && source.Width.Value > 0 ? TwipsToPoints(source.Width.Value) : 1D),
-            Inset = global::OfficeIMO.OfficeLength.Points(source.Space.HasValue && source.Space.Value >= 0 ? source.Space.Value : 36D)
+            Width = global::OfficeIMO.OfficeLength.Points(source.WidthTwips.HasValue && source.WidthTwips.Value > 0 ? TwipsToPoints(source.WidthTwips.Value) : 1D),
+            Inset = global::OfficeIMO.OfficeLength.Points(source.SpacePoints.HasValue && source.SpacePoints.Value >= 0 ? source.SpacePoints.Value : 36D)
         };
 
         global::OfficeIMO.OfficeColor? color = ToPdfColor(document, source.ColorIndex);
@@ -332,7 +332,7 @@ internal static class RtfPdfMapping {
             return null;
         }
 
-        int? width = cellBorder.HasAnyValue ? cellBorder.Width : rowBorder?.Width;
+        int? width = cellBorder.HasAnyValue ? cellBorder.WidthTwips : rowBorder?.WidthTwips;
         int? colorIndex = cellBorder.HasAnyValue ? cellBorder.ColorIndex : rowBorder?.ColorIndex;
         return CreatePdfCellBorderSide(document, style, width, colorIndex);
     }
@@ -342,7 +342,7 @@ internal static class RtfPdfMapping {
             return null;
         }
 
-        return CreatePdfCellBorderSide(document, cellBorder.Style, cellBorder.Width, cellBorder.ColorIndex);
+        return CreatePdfCellBorderSide(document, cellBorder.Style, cellBorder.WidthTwips, cellBorder.ColorIndex);
     }
 
     private static PdfCore.PdfCellBorderSide CreatePdfCellBorderSide(RtfDocument document, RtfTableCellBorderStyle style, int? width, int? colorIndex) {

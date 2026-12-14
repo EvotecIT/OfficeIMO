@@ -29,7 +29,7 @@ namespace OfficeIMO.Archives {
                     using Stream spool = SpoolMember(entry, cancellationToken);
                     Copy(spool, destination, cancellationToken);
                 }
-            } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+            } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
         }
 
         /// <summary>Copies one complete verified member to a caller-owned stream, writing it asynchronously. The member is
@@ -53,7 +53,7 @@ namespace OfficeIMO.Archives {
                         throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
                     spool = SpoolMember(entry, cancellationToken);
                 }
-            } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+            } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
             using (spool) await spool.CopyToAsync(destination, 81920, cancellationToken).ConfigureAwait(false);
         }
 
@@ -70,7 +70,7 @@ namespace OfficeIMO.Archives {
             Stream spool = ArchiveTemporaryFile.Create();
             try {
                 CopyMemberToPrivateSink(entry, entry.Length, spool, token, reserved);
-                if (spool.Length != entry.Length) throw new ArchiveCorruptionException("Member length differs from its declared complete size.");
+                if (spool.Length != entry.Length) throw ArchiveCorruption.Create("Member length differs from its declared complete size.");
                 spool.Position = 0;
                 return spool;
             } catch { spool.Dispose(); throw; }

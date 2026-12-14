@@ -29,7 +29,7 @@ internal sealed class MsgAttachmentWriteLane : ScalingLane {
     public override string Name => "Msg.Write";
     public override string Unit => "attachment";
     protected override void Prepare(int units) => _message = EmailFixtures.WithAttachments(units);
-    public override object? Run() => _message.ToBytes(EmailFileFormat.OutlookMsg);
+    public override object? Run() => _message.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
 
     public override void Validate(object? result) =>
         Require(EmailDocument.Load((byte[])result!).Attachments.Count == Units, "attachment count");
@@ -39,7 +39,7 @@ internal abstract class EmailAttachmentReadLane : ScalingLane {
     private byte[] _bytes = [];
     protected abstract EmailFileFormat Format { get; }
     public override string Unit => "attachment";
-    protected override void Prepare(int units) => _bytes = EmailFixtures.WithAttachments(units).ToBytes(Format);
+    protected override void Prepare(int units) => _bytes = EmailFixtures.WithAttachments(units).ToBytes(new EmailSaveOptions { Format = Format });
     public override object? Run() => EmailDocument.Load(_bytes).Attachments.Count;
     public override void Validate(object? result) => Require((int)result! == Units, "attachment count");
 }
@@ -71,7 +71,7 @@ internal sealed class MsgRecipientWriteLane : ScalingLane {
         }
     }
 
-    public override object? Run() => _message.ToBytes(EmailFileFormat.OutlookMsg);
+    public override object? Run() => _message.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
 
     public override void Validate(object? result) =>
         Require(EmailDocument.Load((byte[])result!).Recipients.Count == Units, "recipient count");

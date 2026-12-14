@@ -63,7 +63,7 @@ public sealed class EmailContentSafetyRegressionTests {
         var parent = new EmailDocument { Subject = "Parent" };
         parent.Body.Text = "Parent visible";
         parent.Attachments.Add(new EmailAttachment { FileName = "child.eml", EmbeddedDocument = child });
-        byte[] bytes = parent.ToBytes(kind == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Eml);
+        byte[] bytes = parent.ToBytes(new EmailSaveOptions { Format = kind == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Eml });
         if (kind == "mbox") bytes = Encoding.ASCII.GetBytes("From sender@example.test Wed Sep 30 12:00:00 2026\r\n").Concat(bytes).ToArray();
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandler(new ReaderEmailOptions {
             ConcealedTextPolicy = EmailConcealedTextPolicy.ExcludeRemovable

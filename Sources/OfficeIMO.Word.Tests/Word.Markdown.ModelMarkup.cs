@@ -100,14 +100,12 @@ public sealed class WordMarkdownModelMarkupTests {
     }
 
     private static void Import(WordDocument document, string markdown, MarkdownWordExportOptions options) {
-        options.Template = document;
-        OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options.CreateReaderOptions()).ToWord(options);
+        document.AddMarkdown(OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options.CreateReaderOptions()), options);
     }
 
     private static List<string> Warnings(WordDocument document) {
-        var warnings = new List<string>();
-        document.ToMarkdown(new WordMarkdownExportOptions { OnWarning = warnings.Add });
-        return warnings;
+        document.ToMarkdown(null, out OfficeConversionReport report);
+        return report.Diagnostics.Select(diagnostic => diagnostic.Message).ToList();
     }
 
     // Parsed inside a wrapper the package doesn't know, the way it holds such markup when loaded, then detached.

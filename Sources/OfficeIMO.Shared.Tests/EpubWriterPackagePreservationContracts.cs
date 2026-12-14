@@ -24,8 +24,8 @@ public sealed class EpubWriterPackagePreservationContracts {
             using EpubPublication book = asynchronous ? await EpubPublication.LoadAsync(sourcePath) : EpubPublication.Load(sourcePath);
             Assert.Equal(sourcePath, book.FilePath);
             var limits = new EpubSaveOptions { MaxOutputBytes = 1 };
-            if (asynchronous) await Assert.ThrowsAsync<InvalidDataException>(() => book.SaveAsync(destination, limits));
-            else Assert.Throws<InvalidDataException>(() => book.Save(destination, limits));
+            if (asynchronous) Assert.Equal("MaxOutputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() => book.SaveAsync(destination, limits))).LimitName);
+            else Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => book.Save(destination, limits)).LimitName);
             Assert.Equal(sourcePath, book.FilePath);
             Assert.Equal(original, File.ReadAllBytes(sourcePath));
             Assert.False(File.Exists(destination));
@@ -53,8 +53,8 @@ public sealed class EpubWriterPackagePreservationContracts {
         Assert.Equal(source, book.Write(new EpubSaveOptions { MaxEntries = archive.Entries.Count }).Bytes);
         var limits = new EpubSaveOptions { MaxEntries = archive.Entries.Count - 1 };
         using var destination = new MemoryStream(new byte[] { 1, 2, 3 }, true);
-        Assert.Throws<InvalidDataException>(() => book.Save(destination, limits));
-        await Assert.ThrowsAsync<InvalidDataException>(() => book.SaveAsync(destination, limits));
+        Assert.Equal("MaxEntries", Assert.Throws<OfficeLimitExceededException>(() => book.Save(destination, limits)).LimitName);
+        Assert.Equal("MaxEntries", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() => book.SaveAsync(destination, limits))).LimitName);
         Assert.Equal(new byte[] { 1, 2, 3 }, destination.ToArray());
         Assert.True(book.Write(new EpubSaveOptions { MaxEntries = archive.Entries.Count - 2, CompressEntries = false }).Bytes.Length > 0);
     }
@@ -162,7 +162,7 @@ public sealed class EpubWriterPackagePreservationContracts {
         using var archive = new ZipArchive(new MemoryStream(result.Bytes));
         Assert.Null(archive.GetEntry("META-INF/signatures.xml"));
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "EPUB_WRITE_SIGNATURE_REMOVED");
-        Assert.True(result.HasLoss);
+        Assert.False(result.HasLoss);
     }
 
     [Theory]

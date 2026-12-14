@@ -13,7 +13,7 @@ public sealed class MalformedArchiveTests {
         byte[] bytes = File.ReadAllBytes(ChmFixture.NativePath);
         Assert.Equal("LZXC", Encoding.ASCII.GetString(bytes, 12598 + 4, 4));
         SetUInt32(bytes, offset, value);
-        Assert.Equal(code, Assert.Throws<ChmReadException>(() => ChmDocument.Load(bytes)).Code);
+        Assert.Equal(code, Assert.Throws<OfficeInvalidFileException>(() => ChmDocument.Load(bytes)).Code);
     }
 
     [Theory]
@@ -29,7 +29,7 @@ public sealed class MalformedArchiveTests {
         if (fault == "cycle") SetUInt32(contents, first + 16, (uint)first);
         if (fault == "bounds") SetUInt32(contents, 0, (uint)contents.Length);
         if (fault == "topic") { SetUInt32(contents, first + 4, 8); SetUInt32(contents, first + 8, uint.MaxValue); }
-        Assert.Equal(code, Assert.Throws<ChmReadException>(() => ChmDocument.Load(ChmFixture.Archive(entries))).Code);
+        Assert.Equal(code, Assert.Throws<OfficeInvalidFileException>(() => ChmDocument.Load(ChmFixture.Archive(entries))).Code);
     }
 
     [Theory]
@@ -55,10 +55,10 @@ public sealed class MalformedArchiveTests {
         ChmDocument source = ChmDocument.Load(ChmFixture.NativePath);
         var entries = new[] { "/#TOPICS", "/#STRINGS", "/#URLTBL", "/#URLSTR" }
             .ToDictionary(path => path, path => source.FindEntry(path)!.GetBytes());
-        Assert.Equal("CHM_NAVIGATION_LIMIT", Assert.Throws<ChmReadException>(() => ChmDocument.Load(ChmFixture.Archive(entries),
+        Assert.Equal("CHM_NAVIGATION_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => ChmDocument.Load(ChmFixture.Archive(entries),
             new ChmLoadOptions { MaxNavigationItems = 10 })).Code);
         entries["/#STRINGS"] = Encoding.ASCII.GetBytes(new string('X', 5000) + '\0');
         SetUInt32(entries["/#TOPICS"], 4, 0);
-        Assert.Throws<ChmReadException>(() => ChmDocument.Load(ChmFixture.Archive(entries)));
+        Assert.Throws<OfficeInvalidFileException>(() => ChmDocument.Load(ChmFixture.Archive(entries)));
     }
 }

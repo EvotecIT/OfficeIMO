@@ -147,7 +147,7 @@ Accept wildcard characters: False
 ```
 
 ### -Encoding
-Encoding used when writing files.
+Encoding used when writing files: a name such as utf8 or unicode, a code page number or an Encoding object.
 
 ```yaml
 Type: Encoding

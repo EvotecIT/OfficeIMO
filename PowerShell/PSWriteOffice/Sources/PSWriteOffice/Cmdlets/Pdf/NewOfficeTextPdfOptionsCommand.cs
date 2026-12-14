@@ -1,5 +1,7 @@
 using System.Management.Automation;
+using System.Text;
 using OfficeIMO.Pdf;
+using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
@@ -11,8 +13,8 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [Cmdlet(VerbsCommon.New, "OfficeTextPdfOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PdfTextImportOptions))]
 public sealed class NewOfficeTextPdfOptionsCommand : PSCmdlet {
-    /// <summary>Explicit encoding; otherwise use a Unicode BOM or strict UTF-8.</summary>
-    [Parameter(ParameterSetName = "Default")] public string? Encoding { get; set; }
+    /// <summary>Encoding of the text: a name such as utf8 or unicode, a code page number or an Encoding object. Otherwise use a Unicode BOM or strict UTF-8.</summary>
+    [Parameter(ParameterSetName = "Default")] [OfficeEncodingTransformation] public Encoding? Encoding { get; set; }
     /// <summary>Source columns per tab stop.</summary>
     [Parameter] [ValidateRange(1, 32)] public int TabSize { get; set; } = 8;
     /// <summary>Maximum decoded and expanded characters.</summary>
@@ -23,7 +25,7 @@ public sealed class NewOfficeTextPdfOptionsCommand : PSCmdlet {
     [Parameter] public PdfCreateOptions? PdfOptions { get; set; }
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var options = new PdfTextImportOptions { EncodingName = Encoding, TabSize = TabSize,
+        var options = new PdfTextImportOptions { EncodingName = Encoding?.WebName, TabSize = TabSize,
             MaxCharacters = MaximumCharacters, MaxPages = MaximumPages };
         if (PdfOptions != null) options.PdfOptions = PdfOptions.Clone();
         WriteObject(options.Clone());

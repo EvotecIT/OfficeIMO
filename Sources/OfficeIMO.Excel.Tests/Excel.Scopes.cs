@@ -59,6 +59,23 @@ public partial class Excel {
     }
 
     [Fact]
+    public void Scope_ChartAtCellAndFrozenRows_MatchOptionsAndView() {
+        OfficeChartData revenue = OfficeChartData.From(ScopeOrders, order => order.Customer, OfficeSeries.From(ScopeOrders, order => order.Total, "Revenue"));
+        using var plain = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "ScopeAtPlain.xlsx"));
+        ExcelSheet sheet = plain.AddSheet("Orders");
+        sheet.AddChart(OfficeChartType.Column, revenue, new ExcelChartOptions { Row = 2, Column = 7 });
+        sheet.View.Freeze(topRows: 1);
+
+        using var scoped = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "ScopeAtDsl.xlsx"), b => b
+            .Sheet("Orders", s => s
+                .Chart(OfficeChartType.Column, revenue, configure: c => c.At("G2"))
+                .FreezeRows(1)));
+
+        AssertSameWorkbook(plain, scoped);
+        Assert.Throws<ArgumentException>(() => scoped.Sheets[0].Charts.Single().At("2G"));
+    }
+
+    [Fact]
     public void Scope_CreateWithCompose_LeavesSavingToTheCaller() {
         string filePath = Path.Combine(_directoryWithFiles, "ScopeNotSaved.xlsx");
         File.Delete(filePath);

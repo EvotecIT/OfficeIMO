@@ -13,17 +13,17 @@ namespace OfficeIMO.Access {
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var section in bands) {
                 RequireReportProperties(section);
-                if (section.Height is not int height || height is <= 0 or > 31680)
+                if (section.HeightTwips is not int height || height is <= 0 or > 31680)
                     throw new NotSupportedException("Expected an explicit desktop section height.");
                 sections.Add(DesktopSection(section), section);
                 foreach (var label in section.Children) {
                     if (label.NativeKind != 100 || label.Children.Count != 0 || label.Name is not string name ||
                         !names.Add(name) || names.Count > 754 || label.Caption == null ||
-                        label.Left is not int x || label.Top is not int y ||
-                        label.Width is not int width || label.Height is not int h ||
+                        label.LeftTwips is not int x || label.TopTwips is not int y ||
+                        label.WidthTwips is not int width || label.HeightTwips is not int h ||
                         !label.Properties.Select(p => p.NativeCode).SequenceEqual(labelCodes))
                         throw new NotSupportedException("Expected a named static label with explicit bounds.");
-                    AccessDesign.ValidateBounds(root.Width!.Value, height, x, y, width, h);
+                    AccessDesign.ValidateBounds(root.WidthTwips!.Value, height, x, y, width, h);
                     if (!boundCompact) RequireLabelBounds(label, x, y, width, h);
                 }
             }

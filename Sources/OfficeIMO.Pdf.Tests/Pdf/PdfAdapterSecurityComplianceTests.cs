@@ -105,9 +105,9 @@ public class PdfAdapterSecurityComplianceTests {
         Assert.True(probe.HasEncryption);
         Assert.Equal(6, probe.Security.EncryptionRevision);
         Assert.Equal(256, probe.Security.EncryptionLengthBits);
-        Assert.Throws<PdfCore.PdfPasswordRequiredException>(() => PdfCore.PdfReadDocument.Open(pdf));
-        Assert.Throws<PdfCore.PdfInvalidPasswordException>(() =>
-            PdfCore.PdfReadDocument.Open(pdf, new PdfCore.PdfLoadOptions { Password = "wrong" }));
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfCore.PdfReadDocument.Open(pdf)).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() =>
+            PdfCore.PdfReadDocument.Open(pdf, new PdfCore.PdfLoadOptions { Password = "wrong" })).Reason);
         Assert.Contains(
             Marker(route),
             PdfCore.PdfReadDocument.Open(pdf, new PdfCore.PdfLoadOptions { Password = "open" }).ExtractText(),

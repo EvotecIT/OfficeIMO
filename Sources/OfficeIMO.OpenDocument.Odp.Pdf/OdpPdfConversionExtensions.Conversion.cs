@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using OfficeIMO.Pdf;
 using PdfPowerPoint = OfficeIMO.Pdf.PowerPoint;
@@ -19,10 +20,10 @@ public static partial class OdpPdfConversionExtensions {
     /// <summary>Converts the OpenDocument presentation to a PDF model.</summary>
     public static PdfDocument ToPdf(this OdpPresentation source, OdpPdfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        source.ToPdf(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToPdf(options, out report, cancellationToken));
 
     /// <summary>Converts the OpenDocument presentation and returns its completed conversion findings.</summary>
-    public static PdfDocument ToPdf(this OdpPresentation source, OdpPdfExportOptions? options,
+    internal static PdfDocument ToPdf(this OdpPresentation source, OdpPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
@@ -102,11 +103,11 @@ public static partial class OdpPdfConversionExtensions {
     /// <summary>Reconstructs an Odp document from an opened PDF.</summary>
     public static OdpPresentation ToOdp(this PdfCore.PdfDocument source, PdfOdpExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        source.ToOdp(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToOdp(options, out report, cancellationToken));
 
     /// <summary>Reconstructs an Odp document from an opened PDF and returns the report of both stages.</summary>
     /// <remarks>The report is a <see cref="PdfOdpConversionReport"/> with the PDF and OpenDocument stage reports.</remarks>
-    public static OdpPresentation ToOdp(this PdfCore.PdfDocument source, PdfOdpExportOptions? options,
+    internal static OdpPresentation ToOdp(this PdfCore.PdfDocument source, PdfOdpExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         PdfOdpExportOptions effective = PdfOdpExportOptions.CreateEffective(options);
         PdfOdpConversionResult result = source.ConvertToOdpWithEvidence(effective, cancellationToken);
@@ -135,19 +136,12 @@ public static partial class OdpPdfConversionExtensions {
         PdfOdpExportOptions settings = options ?? new PdfOdpExportOptions();
         OfficeFileConflictPolicy conflict = settings.FileConflict;
         PdfConversionEvidence.ValidateDestination(path, conflict);
-        string fullPath = Path.GetFullPath(path);
         var timer = Stopwatch.StartNew();
         using OdpPresentation value = source.ToOdp(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        string written = fullPath;
-        // The file is built in memory first so FileConflict decides what happens to an existing file.
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => {
-            using var staged = new MemoryStream();
-            value.Save(staged);
-            EnsureWithinOutputLimit(staged, settings.MaxOutputBytes);
-            written = global::OfficeIMO.Drawing.OfficeImageExportPath.CommitAllBytes(fullPath, staged.ToArray(), conflict);
-        });
-        return new OfficeConversionReport("Pdf", "Odp", written, 0, timer.Elapsed, report.Diagnostics);
+        byte[] bytes = Encode(value, ref report, settings, cancellationToken);
+        report = global::OfficeIMO.Core.Internal.OfficeConversionOutput.Save(report, path, bytes, settings, cancellationToken);
+        return new OfficeConversionReport("Pdf", "Odp", report.OutputPath, 0, timer.Elapsed, report.Diagnostics);
     }
 
     /// <summary>Reconstructs an Odp document from an opened PDF into a caller-owned stream.</summary>
@@ -156,7 +150,9 @@ public static partial class OdpPdfConversionExtensions {
         var timer = Stopwatch.StartNew();
         using OdpPresentation value = source.ToOdp(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => SaveWithinLimit(value, stream, (options ?? new PdfOdpExportOptions()).MaxOutputBytes));
+        PdfOdpExportOptions settings = options ?? new PdfOdpExportOptions();
+        byte[] bytes = Encode(value, ref report, settings, cancellationToken);
+        global::OfficeIMO.Core.Internal.OfficeConversionOutput.Save(report, stream, bytes, settings, cancellationToken);
         return new OfficeConversionReport("Pdf", "Odp", elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
     }
 
@@ -167,18 +163,13 @@ public static partial class OdpPdfConversionExtensions {
         PdfOdpExportOptions settings = options ?? new PdfOdpExportOptions();
         OfficeFileConflictPolicy conflict = settings.FileConflict;
         PdfConversionEvidence.ValidateDestination(path, conflict);
-        string fullPath = Path.GetFullPath(path);
         var timer = Stopwatch.StartNew();
         OfficeConversionResult<OdpPresentation> converted = await source.ToOdpAsync(options, cancellationToken).ConfigureAwait(false);
         using OdpPresentation value = converted.Value;
-        string written = fullPath;
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(converted.Report, async () => {
-            using var staged = new MemoryStream();
-            await value.SaveAsync(staged, cancellationToken: cancellationToken).ConfigureAwait(false);
-            EnsureWithinOutputLimit(staged, settings.MaxOutputBytes);
-            written = await global::OfficeIMO.Drawing.OfficeImageExportPath.CommitAllBytesAsync(fullPath, staged.ToArray(), conflict, cancellationToken).ConfigureAwait(false);
-        }).ConfigureAwait(false);
-        return new OfficeConversionReport("Pdf", "Odp", written, 0, timer.Elapsed, converted.Report.Diagnostics);
+        OfficeConversionReport report = converted.Report;
+        byte[] bytes = Encode(value, ref report, settings, cancellationToken);
+        report = await global::OfficeIMO.Core.Internal.OfficeConversionOutput.SaveAsync(report, path, bytes, settings, cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionReport("Pdf", "Odp", report.OutputPath, 0, timer.Elapsed, report.Diagnostics);
     }
 
     /// <summary>Asynchronously reconstructs an Odp document from an opened PDF into a caller-owned stream.</summary>
@@ -188,9 +179,11 @@ public static partial class OdpPdfConversionExtensions {
         var timer = Stopwatch.StartNew();
         OfficeConversionResult<OdpPresentation> converted = await source.ToOdpAsync(options, cancellationToken).ConfigureAwait(false);
         using OdpPresentation value = converted.Value;
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(converted.Report,
-            () => SaveWithinLimitAsync(value, stream, (options ?? new PdfOdpExportOptions()).MaxOutputBytes, cancellationToken)).ConfigureAwait(false);
-        return new OfficeConversionReport("Pdf", "Odp", elapsed: timer.Elapsed, diagnostics: converted.Report.Diagnostics);
+        PdfOdpExportOptions settings = options ?? new PdfOdpExportOptions();
+        OfficeConversionReport report = converted.Report;
+        byte[] bytes = Encode(value, ref report, settings, cancellationToken);
+        await global::OfficeIMO.Core.Internal.OfficeConversionOutput.SaveAsync(report, stream, bytes, settings, cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionReport("Pdf", "Odp", elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
     }
 
     internal static PdfOdpConversionResult ConvertToOdpWithEvidence(this PdfCore.PdfDocumentReadResult source, PdfOdpExportOptions? options,
@@ -202,11 +195,11 @@ public static partial class OdpPdfConversionExtensions {
     /// <summary>Reconstructs an Odp document from a logical PDF model.</summary>
     public static OdpPresentation ToOdp(this PdfCore.PdfDocumentReadResult source, PdfOdpExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        source.ToOdp(options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToOdp(options, out report, cancellationToken));
 
     /// <summary>Reconstructs an Odp document from a logical PDF model and returns the report of both stages.</summary>
     /// <remarks>The report is a <see cref="PdfOdpConversionReport"/> with the PDF and OpenDocument stage reports.</remarks>
-    public static OdpPresentation ToOdp(this PdfCore.PdfDocumentReadResult source, PdfOdpExportOptions? options,
+    internal static OdpPresentation ToOdp(this PdfCore.PdfDocumentReadResult source, PdfOdpExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         PdfOdpExportOptions effective = PdfOdpExportOptions.CreateEffective(options);
         PdfOdpConversionResult result = source.ConvertToOdpWithEvidence(effective, cancellationToken);
@@ -235,19 +228,12 @@ public static partial class OdpPdfConversionExtensions {
         PdfOdpExportOptions settings = options ?? new PdfOdpExportOptions();
         OfficeFileConflictPolicy conflict = settings.FileConflict;
         PdfConversionEvidence.ValidateDestination(path, conflict);
-        string fullPath = Path.GetFullPath(path);
         var timer = Stopwatch.StartNew();
         using OdpPresentation value = source.ToOdp(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        string written = fullPath;
-        // The file is built in memory first so FileConflict decides what happens to an existing file.
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => {
-            using var staged = new MemoryStream();
-            value.Save(staged);
-            EnsureWithinOutputLimit(staged, settings.MaxOutputBytes);
-            written = global::OfficeIMO.Drawing.OfficeImageExportPath.CommitAllBytes(fullPath, staged.ToArray(), conflict);
-        });
-        return new OfficeConversionReport("Pdf", "Odp", written, 0, timer.Elapsed, report.Diagnostics);
+        byte[] bytes = Encode(value, ref report, settings, cancellationToken);
+        report = global::OfficeIMO.Core.Internal.OfficeConversionOutput.Save(report, path, bytes, settings, cancellationToken);
+        return new OfficeConversionReport("Pdf", "Odp", report.OutputPath, 0, timer.Elapsed, report.Diagnostics);
     }
 
     /// <summary>Reconstructs an Odp document from a logical PDF model into a caller-owned stream.</summary>
@@ -256,7 +242,9 @@ public static partial class OdpPdfConversionExtensions {
         var timer = Stopwatch.StartNew();
         using OdpPresentation value = source.ToOdp(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => SaveWithinLimit(value, stream, (options ?? new PdfOdpExportOptions()).MaxOutputBytes));
+        PdfOdpExportOptions settings = options ?? new PdfOdpExportOptions();
+        byte[] bytes = Encode(value, ref report, settings, cancellationToken);
+        global::OfficeIMO.Core.Internal.OfficeConversionOutput.Save(report, stream, bytes, settings, cancellationToken);
         return new OfficeConversionReport("Pdf", "Odp", elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
     }
 
@@ -267,18 +255,13 @@ public static partial class OdpPdfConversionExtensions {
         PdfOdpExportOptions settings = options ?? new PdfOdpExportOptions();
         OfficeFileConflictPolicy conflict = settings.FileConflict;
         PdfConversionEvidence.ValidateDestination(path, conflict);
-        string fullPath = Path.GetFullPath(path);
         var timer = Stopwatch.StartNew();
         OfficeConversionResult<OdpPresentation> converted = await source.ToOdpAsync(options, cancellationToken).ConfigureAwait(false);
         using OdpPresentation value = converted.Value;
-        string written = fullPath;
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(converted.Report, async () => {
-            using var staged = new MemoryStream();
-            await value.SaveAsync(staged, cancellationToken: cancellationToken).ConfigureAwait(false);
-            EnsureWithinOutputLimit(staged, settings.MaxOutputBytes);
-            written = await global::OfficeIMO.Drawing.OfficeImageExportPath.CommitAllBytesAsync(fullPath, staged.ToArray(), conflict, cancellationToken).ConfigureAwait(false);
-        }).ConfigureAwait(false);
-        return new OfficeConversionReport("Pdf", "Odp", written, 0, timer.Elapsed, converted.Report.Diagnostics);
+        OfficeConversionReport report = converted.Report;
+        byte[] bytes = Encode(value, ref report, settings, cancellationToken);
+        report = await global::OfficeIMO.Core.Internal.OfficeConversionOutput.SaveAsync(report, path, bytes, settings, cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionReport("Pdf", "Odp", report.OutputPath, 0, timer.Elapsed, report.Diagnostics);
     }
 
     /// <summary>Asynchronously reconstructs an Odp document from a logical PDF model into a caller-owned stream.</summary>
@@ -288,35 +271,13 @@ public static partial class OdpPdfConversionExtensions {
         var timer = Stopwatch.StartNew();
         OfficeConversionResult<OdpPresentation> converted = await source.ToOdpAsync(options, cancellationToken).ConfigureAwait(false);
         using OdpPresentation value = converted.Value;
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(converted.Report,
-            () => SaveWithinLimitAsync(value, stream, (options ?? new PdfOdpExportOptions()).MaxOutputBytes, cancellationToken)).ConfigureAwait(false);
-        return new OfficeConversionReport("Pdf", "Odp", elapsed: timer.Elapsed, diagnostics: converted.Report.Diagnostics);
+        PdfOdpExportOptions settings = options ?? new PdfOdpExportOptions();
+        OfficeConversionReport report = converted.Report;
+        byte[] bytes = Encode(value, ref report, settings, cancellationToken);
+        await global::OfficeIMO.Core.Internal.OfficeConversionOutput.SaveAsync(report, stream, bytes, settings, cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionReport("Pdf", "Odp", elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
     }
 
-    // The OpenDocument file is built in memory, so nothing reaches the destination when it is larger than MaxOutputBytes.
-    private static void EnsureWithinOutputLimit(MemoryStream staged, long maxOutputBytes) {
-        if (staged.Length > maxOutputBytes)
-            throw new IOException("The Odp output is " + staged.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                + " bytes, more than MaxOutputBytes (" + maxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
-    }
-
-    private static void SaveWithinLimit(OdpPresentation value, Stream stream, long maxOutputBytes) {
-        using var staged = new MemoryStream();
-        value.Save(staged);
-        EnsureWithinOutputLimit(staged, maxOutputBytes);
-        staged.Position = 0;
-        if (stream.CanSeek) stream.Position = 0;
-        staged.CopyTo(stream);
-        if (stream.CanSeek) { stream.SetLength(stream.Position); stream.Position = 0; }
-    }
-
-    private static async Task SaveWithinLimitAsync(OdpPresentation value, Stream stream, long maxOutputBytes, CancellationToken cancellationToken) {
-        using var staged = new MemoryStream();
-        await value.SaveAsync(staged, cancellationToken: cancellationToken).ConfigureAwait(false);
-        EnsureWithinOutputLimit(staged, maxOutputBytes);
-        staged.Position = 0;
-        if (stream.CanSeek) stream.Position = 0;
-        await staged.CopyToAsync(stream, 81920, cancellationToken).ConfigureAwait(false);
-        if (stream.CanSeek) { stream.SetLength(stream.Position); stream.Position = 0; }
-    }
+    private static byte[] Encode(OdpPresentation value, ref OfficeConversionReport report, PdfOdpExportOptions settings, CancellationToken cancellationToken) =>
+        global::OfficeIMO.Core.Internal.OfficeConversionOutput.Encode<OdfSaveOptions>(ref report, settings, save => value.ToBytes(save, cancellationToken));
 }

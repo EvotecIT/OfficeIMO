@@ -54,6 +54,8 @@
     <InternalsVisibleTo Include="OfficeIMO.Html.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.Html.Rtf" />
     <InternalsVisibleTo Include="OfficeIMO.Csv" />
+    <InternalsVisibleTo Include="OfficeIMO.Mhtml" />
+    <InternalsVisibleTo Include="OfficeIMO.Bibliography" />
     <InternalsVisibleTo Include="OfficeIMO.Data.Arrow" />
     <InternalsVisibleTo Include="OfficeIMO.Excel" />
     <!-- The shared package writer compiles into Core on .NET 8 and later. -->
@@ -62,11 +64,14 @@
     <InternalsVisibleTo Include="OfficeIMO.PowerPoint" />
     <InternalsVisibleTo Include="OfficeIMO.PowerPoint.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.Pdf" />
+    <InternalsVisibleTo Include="OfficeIMO.Pdf.PowerPoint" />
+    <InternalsVisibleTo Include="OfficeIMO.Pdf.Word" />
     <InternalsVisibleTo Include="OfficeIMO.Rtf" />
     <InternalsVisibleTo Include="OfficeIMO.Rtf.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.OpenDocument" />
     <InternalsVisibleTo Include="OfficeIMO.Word.OpenDocument" />
     <InternalsVisibleTo Include="OfficeIMO.Excel.OpenDocument" />
+    <InternalsVisibleTo Include="OfficeIMO.Data.Conversions" />
     <InternalsVisibleTo Include="OfficeIMO.PowerPoint.OpenDocument" />
     <InternalsVisibleTo Include="OfficeIMO.Word" />
     <InternalsVisibleTo Include="OfficeIMO.Word.Pdf" />
@@ -106,6 +111,14 @@
     <InternalsVisibleTo Include="OfficeIMO.Opml" />
     <InternalsVisibleTo Include="OfficeIMO.Project" />
     <InternalsVisibleTo Include="OfficeIMO.Publisher" />
+    <InternalsVisibleTo Include="OfficeIMO.AsciiDoc.Pdf" />
+    <InternalsVisibleTo Include="OfficeIMO.Chm.Pdf" />
+    <InternalsVisibleTo Include="OfficeIMO.DjVu.Pdf" />
+    <InternalsVisibleTo Include="OfficeIMO.Jupyter.Pdf" />
+    <InternalsVisibleTo Include="OfficeIMO.Latex.Pdf" />
+    <InternalsVisibleTo Include="OfficeIMO.Project.Pdf" />
+    <InternalsVisibleTo Include="OfficeIMO.Publisher.Pdf" />
+    <InternalsVisibleTo Include="OfficeIMO.Xps.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.Publisher.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Access" />
     <InternalsVisibleTo Include="OfficeIMO.Project.Verification" />
@@ -117,6 +130,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Tests" />
     <!-- Positioned XLSX layout measures text with the shared font metrics and layout engine. -->
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Excel" />
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Pdf" />
     <!-- RDL packages share the bounded output, file commit and image conversion plumbing. -->
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Rdl" />
     <InternalsVisibleTo Include="OfficeIMO.DocBook" />

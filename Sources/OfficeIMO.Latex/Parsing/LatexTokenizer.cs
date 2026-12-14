@@ -5,16 +5,16 @@ internal static class LatexTokenizer {
     /// <summary>Tokenizes every input character exactly once.</summary>
     public static IReadOnlyList<LatexToken> Tokenize(
         string source,
-        LatexParseOptions? options = null,
+        LatexLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
-        options = (options ?? new LatexParseOptions()).Clone();
+        options = (options ?? new LatexLoadOptions()).Clone();
         cancellationToken.ThrowIfCancellationRequested();
         Validate(source, options);
         return Tokenize(new LatexSourceText(source, cancellationToken), options, cancellationToken);
     }
 
-    internal static IReadOnlyList<LatexTokenView> TokenizeViews(string source, LatexParseOptions options,
+    internal static IReadOnlyList<LatexTokenView> TokenizeViews(string source, LatexLoadOptions options,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         Validate(source, options);
@@ -23,11 +23,11 @@ internal static class LatexTokenizer {
 
     internal static LatexTokenCollection Tokenize(
         LatexSourceText sourceText,
-        LatexParseOptions? options = null,
+        LatexLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(sourceText);
         string source = sourceText.Text;
-        options ??= new LatexParseOptions();
+        options ??= new LatexLoadOptions();
         Validate(source, options);
         var tokens = new LatexTokenCollection.Builder(sourceText);
         int index = 0;
@@ -120,7 +120,7 @@ internal static class LatexTokenizer {
 
     private static bool TryReadVerbatim(
         string source,
-        LatexParseOptions options,
+        LatexLoadOptions options,
         ref int index,
         out string? value,
         out bool isTerminated, CancellationToken cancellationToken) {
@@ -165,7 +165,7 @@ internal static class LatexTokenizer {
         return end >= source.Length || !IsControlWordCharacter(source[end]);
     }
 
-    internal static void Validate(string source, LatexParseOptions options) {
+    internal static void Validate(string source, LatexLoadOptions options) {
         options.ValidateNamedModes();
         if (options.MaxInputBytes.HasValue && options.MaxInputBytes.Value < 1) throw new ArgumentOutOfRangeException(nameof(options));
         if (options.MaxInputLength.HasValue && options.MaxInputLength.Value < 0) throw new ArgumentOutOfRangeException(nameof(options));

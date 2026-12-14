@@ -32,13 +32,13 @@ public class PdfLayoutDebugOverlayTests {
             .Paragraph(paragraph => paragraph.AddText("Several words exceed one overlay element."))
             .ToBytes();
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfLayoutDebugOverlay.CreateDrawing(
                 source,
                 1,
                 new PdfLayoutDebugOverlayOptions { MaxElements = 1 }));
 
-        Assert.Equal(PdfReadLimitKind.InteractionRegions, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InteractionRegions), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 

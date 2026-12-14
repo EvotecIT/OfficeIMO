@@ -196,23 +196,12 @@ internal static partial class EpubReader {
         return false;
     }
 
-    private static EpubReadException CreateFatalReadException(
-        string code,
-        string message,
-        string? path = null,
-        Exception? innerException = null) {
-        return new EpubReadException(
-            message,
-            new[] {
-                new EpubDiagnostic {
-                    Code = code,
-                    Severity = EpubDiagnosticSeverity.Error,
-                    Message = message,
-                    Path = path
-                }
-            },
-            innerException);
-    }
+    private static OfficeInvalidFileException InvalidPackage(string code, string message, Exception? innerException = null) =>
+        new(OfficeLimitOwners.Epub, message, innerException, code);
+
+    private static OfficeLimitExceededException PackageLimit(string code, string limitName, long? limit, long? actual, string message,
+        Exception? innerException = null) =>
+        new(OfficeLimitOwners.Epub, limitName, limit, actual, message, innerException, code);
 
     private sealed class EpubDiagnosticCollector {
         private readonly List<EpubDiagnostic> _items = new List<EpubDiagnostic>();

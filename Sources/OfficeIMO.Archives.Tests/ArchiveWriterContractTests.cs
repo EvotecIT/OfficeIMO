@@ -53,10 +53,10 @@ public sealed class ArchiveWriterContractTests {
 
         byte[] published = File.ReadAllBytes(path);
         using (ArchiveWriter writer = ArchiveWriter.Create(path, ArchiveFormat.Zip, new ArchiveWriterOptions { MaxOutputBytes = 1024 })) {
-            Assert.Throws<IOException>(() => {
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => {
                 writer.Add(ArchiveWriteEntry.File("large.bin", new byte[4096], compression: ArchiveCompression.Stored));
                 writer.Finish();
-            });
+            }).LimitName);
         }
         Assert.Equal(published, File.ReadAllBytes(path));
         using (ArchiveWriter writer = ArchiveWriter.Create(path, ArchiveFormat.Zip)) writer.Add(ArchiveWriteEntry.File("b.txt", new byte[] { 2 }));
@@ -79,8 +79,8 @@ public sealed class ArchiveWriterContractTests {
         byte[] original = File.ReadAllBytes(path);
         var stages = new List<OfficeProgressStage>();
 
-        Assert.Throws<IOException>(() => ArchiveEditor.Update(path, edits => edits.Add(ArchiveWriteEntry.File("new.txt", new byte[] { 1 })),
-            new ArchiveWriterOptions { MaxOutputBytes = 1024, Progress = new StageRecorder(stages) }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => ArchiveEditor.Update(path, edits => edits.Add(ArchiveWriteEntry.File("new.txt", new byte[] { 1 })),
+            new ArchiveWriterOptions { MaxOutputBytes = 1024, Progress = new StageRecorder(stages) })).LimitName);
 
         Assert.Equal(original, File.ReadAllBytes(path));
         Assert.DoesNotContain(OfficeProgressStage.Completed, stages);

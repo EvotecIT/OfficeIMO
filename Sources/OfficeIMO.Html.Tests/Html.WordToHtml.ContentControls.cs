@@ -57,7 +57,7 @@ namespace OfficeIMO.Tests {
                 TextRun("Page "),
                 TextRun("footer", bold: true)));
 
-            IElement body = ParseBody(document.ToHtml(new WordHtmlExportOptions { ExportHeadersAndFooters = true }));
+            IElement body = ParseBody(document.ToHtml(new WordHtmlExportOptions { IncludeHeadersAndFooters = true }));
 
             IElement header = Assert.Single(body.QuerySelectorAll("header"));
             Assert.Single(header.QuerySelectorAll("p"));
@@ -204,7 +204,7 @@ namespace OfficeIMO.Tests {
                 new BookmarkEnd { Id = "7" },
                 InlineControl("Value", TextRun("1234"))));
 
-            IElement header = Assert.Single(ParseBody(document.ToHtml(new WordHtmlExportOptions { ExportHeadersAndFooters = true })).QuerySelectorAll("header"));
+            IElement header = Assert.Single(ParseBody(document.ToHtml(new WordHtmlExportOptions { IncludeHeadersAndFooters = true })).QuerySelectorAll("header"));
 
             Assert.Equal("target", Assert.Single(header.QuerySelectorAll("section")).Id);
             Assert.Single(header.QuerySelectorAll("p"));

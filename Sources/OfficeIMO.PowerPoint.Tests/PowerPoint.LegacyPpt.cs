@@ -1,7 +1,7 @@
 using System.Text;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests {
                 PackageOptions = new OfficeIMO.OfficeOpenXmlPackageOptions { MaxCharactersInPart = 200_000 }
             });
 
-            LegacyPptWritePreflightReport preflight = loaded.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = loaded.AnalyzeLegacyPptWrite();
 
             Assert.DoesNotContain(preflight.Findings, finding => finding.Description.Contains("characters", StringComparison.Ordinal));
         }
@@ -175,7 +175,7 @@ namespace OfficeIMO.Tests {
                 PackageOptions = new OfficeIMO.OfficeOpenXmlPackageOptions { MaxCharactersInPart = 200_000 }
             });
 
-            LegacyPptWritePreflightReport preflight = loaded.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = loaded.AnalyzeLegacyPptWrite();
 
             Assert.DoesNotContain(preflight.Findings, finding => finding.Description.Contains("characters", StringComparison.Ordinal));
         }
@@ -205,7 +205,7 @@ namespace OfficeIMO.Tests {
                 PackageOptions = new OfficeIMO.OfficeOpenXmlPackageOptions { MaxCharactersInPart = 500_000 }
             });
 
-            LegacyPptWritePreflightReport preflight = loaded.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = loaded.AnalyzeLegacyPptWrite();
 
             Assert.Contains(preflight.Findings, finding => finding.Code == "ppt-write-custom-xml");
         }
@@ -293,7 +293,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(report.HasConversionLoss, commonReport.HasLoss);
             Assert.Equal(
                 legacy.Diagnostics.Count(diagnostic =>
-                    diagnostic.Severity != LegacyPptDiagnosticSeverity.Information)
+                    diagnostic.Severity != PptDiagnosticSeverity.Information)
                     + (report.UnsupportedShapeCount > 0 ? 1 : 0),
                 commonReport.Diagnostics.Count(diagnostic =>
                     diagnostic.LossKind != OfficeConversionLossKind.None));
@@ -441,7 +441,7 @@ namespace OfficeIMO.Tests {
                 .First();
             picture.LuminanceBrightness = 10;
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
             LegacyPptDocument saved = LegacyPptDocument.Load(
@@ -503,7 +503,7 @@ namespace OfficeIMO.Tests {
 
             picture.Crop(10D, 20D, 5D, 10D);
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
             LegacyPptDocument saved = LegacyPptDocument.Load(
@@ -529,7 +529,7 @@ namespace OfficeIMO.Tests {
                 .Last();
             picture.GrayScale = true;
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -586,10 +586,10 @@ namespace OfficeIMO.Tests {
 
             picture.UpdateImage(replacement, OfficeIMO.Drawing.OfficeImageFormat.Png);
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, finding => finding.Code == "ppt-write-import-loss");
-            Assert.Throws<NotSupportedException>(() => presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+            Assert.Throws<OfficeConversionException>(() => presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 
         [Fact]
@@ -597,7 +597,7 @@ namespace OfficeIMO.Tests {
             byte[] source = File.ReadAllBytes(FixturePath);
             using PowerPointDocument presentation = PowerPointDocument.Load(FixturePath);
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             byte[] saved = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
 
             Assert.True(preflight.CanWrite);
@@ -611,7 +611,7 @@ namespace OfficeIMO.Tests {
 
             presentation.Properties.Title = "Changed title";
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings,
                 finding => finding.Code == "ppt-write-import-loss");
@@ -630,7 +630,7 @@ namespace OfficeIMO.Tests {
             title.Left+= OfficeIMO.OfficeLength.Emus(15875);
             title.Width+= OfficeIMO.OfficeLength.Emus(3175);
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite);
             byte[] bytes = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
 
@@ -683,7 +683,7 @@ namespace OfficeIMO.Tests {
                 textBox.Text == "OfficeIMO PowerPoint Basics");
             title.Text += "!";
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
             LegacyPptDocument saved = LegacyPptDocument.Load(
@@ -840,8 +840,10 @@ namespace OfficeIMO.Tests {
             string xls = Path.Combine(AppContext.BaseDirectory, "Documents", "LegacyXlsCorpus",
                 "openpreserve-format-corpus", "valid.xls");
 
-            InvalidDataException wordError = Assert.Throws<InvalidDataException>(() => PowerPointDocument.Load(doc));
-            InvalidDataException excelError = Assert.Throws<InvalidDataException>(() => PowerPointDocument.Load(xls));
+            OfficeInvalidFileException wordError = Assert.Throws<OfficeInvalidFileException>(() => PowerPointDocument.Load(doc));
+            OfficeInvalidFileException excelError = Assert.Throws<OfficeInvalidFileException>(() => PowerPointDocument.Load(xls));
+            Assert.Equal(OfficeLimitOwners.PowerPoint, wordError.Owner);
+            Assert.Equal(OfficeLimitOwners.PowerPoint, excelError.Owner);
 
             Assert.Contains("legacy Word", wordError.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("legacy Excel", excelError.Message, StringComparison.OrdinalIgnoreCase);
@@ -851,12 +853,14 @@ namespace OfficeIMO.Tests {
                     MaxInputBytes = 1
                 }
             };
-            InvalidDataException boundedWord = Assert.Throws<
-                InvalidDataException>(() => PowerPointDocument.Load(doc,
+            OfficeLimitExceededException boundedWord = Assert.Throws<
+                OfficeLimitExceededException>(() => PowerPointDocument.Load(doc,
                     boundedOptions));
-            InvalidDataException boundedExcel = Assert.Throws<
-                InvalidDataException>(() => PowerPointDocument.Load(xls,
+            OfficeLimitExceededException boundedExcel = Assert.Throws<
+                OfficeLimitExceededException>(() => PowerPointDocument.Load(xls,
                     boundedOptions));
+            Assert.Equal("MaxInputBytes", boundedWord.LimitName);
+            Assert.Equal("MaxInputBytes", boundedExcel.LimitName);
             Assert.Contains("exceeds", boundedWord.Message,
                 StringComparison.OrdinalIgnoreCase);
             Assert.Contains("exceeds", boundedExcel.Message,
@@ -891,7 +895,7 @@ namespace OfficeIMO.Tests {
             first.AddShape(OfficePresetShapeType.Line, OfficeIMO.OfficeLength.Emus(3600000), OfficeIMO.OfficeLength.Emus(3300000), OfficeIMO.OfficeLength.Emus(1600000), OfficeIMO.OfficeLength.Emus(400000));
             presentation.AddSlide().AddTextBox("Second slide",global::OfficeIMO.OfficeLength.Emus(700000),global::OfficeIMO.OfficeLength.Emus(700000),global::OfficeIMO.OfficeLength.Emus(5000000),global::OfficeIMO.OfficeLength.Emus(1000000));
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite);
             byte[] bytes = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
 
@@ -964,12 +968,12 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Load(input);
             presentation.MoveSlide(0, 2);
 
-            LegacyPptWritePreflightReport report = presentation
+            PptWritePreflightReport report = presentation
                 .AnalyzeLegacyPptWrite();
             Assert.False(report.CanWrite);
             Assert.Contains(report.Findings, finding =>
                 finding.Code == "ppt-write-import-loss");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             LegacyPptDocument saved = LegacyPptDocument.Load(
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
@@ -998,12 +1002,12 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Load(input);
             presentation.RemoveSlide(1);
 
-            LegacyPptWritePreflightReport report = presentation
+            PptWritePreflightReport report = presentation
                 .AnalyzeLegacyPptWrite();
             Assert.False(report.CanWrite);
             Assert.Contains(report.Findings, finding =>
                 finding.Code == "ppt-write-import-loss");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             LegacyPptDocument saved = LegacyPptDocument.Load(
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
@@ -1024,12 +1028,12 @@ namespace OfficeIMO.Tests {
             added.AddRectangle(OfficeIMO.OfficeLength.Emus(300000), OfficeIMO.OfficeLength.Emus(1200000), OfficeIMO.OfficeLength.Emus(1200000), OfficeIMO.OfficeLength.Emus(600000));
             added.Hidden = true;
 
-            LegacyPptWritePreflightReport report = presentation
+            PptWritePreflightReport report = presentation
                 .AnalyzeLegacyPptWrite();
             Assert.False(report.CanWrite);
             Assert.Contains(report.Findings, finding =>
                 finding.Code == "ppt-write-import-loss");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             LegacyPptDocument saved = LegacyPptDocument.Load(
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
@@ -1070,12 +1074,12 @@ namespace OfficeIMO.Tests {
                 out uint projectedMasterId));
             Assert.Equal(selectedMaster.MasterId, projectedMasterId);
 
-            LegacyPptWritePreflightReport report = presentation
+            PptWritePreflightReport report = presentation
                 .AnalyzeLegacyPptWrite();
             Assert.False(report.CanWrite);
             Assert.Contains(report.Findings, finding =>
                 finding.Code == "ppt-write-import-loss");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             LegacyPptDocument saved = LegacyPptDocument.Load(
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
@@ -1091,9 +1095,9 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             presentation.AddSlide().AddChart();
 
-            LegacyPptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.True(preflight.HasConversionLoss);
-            Assert.Throws<NotSupportedException>(() => presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+            Assert.Throws<OfficeConversionException>(() => presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
 
             byte[] bytes = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,  LossPolicy = OfficeLossPolicy.Report });
             Assert.NotEmpty(bytes);
@@ -1110,7 +1114,7 @@ namespace OfficeIMO.Tests {
             shape.Fill(OfficeColor.Parse("FF0000"));
             shape.Glow(OfficeColor.Parse("4472C4"), radius: OfficeIMO.OfficeLength.Points(4D));
 
-            LegacyPptWritePreflightReport report = presentation.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport report = presentation.AnalyzeLegacyPptWrite();
 
             Assert.Contains(report.Findings, finding => finding.Code == "ppt-write-transition");
             Assert.Contains(report.Findings, finding => finding.Code == "ppt-write-shape-style");
@@ -1125,13 +1129,19 @@ namespace OfficeIMO.Tests {
 
             using (PowerPointDocument presentation = PowerPointDocument.Load(stream)) {
                 presentation.Slides[0].AddTextBox("Saved back as binary");
-                Assert.Throws<NotSupportedException>(() => presentation.Save());
-                presentation.Save(stream, presentation.SourceFormat,
-                    new PowerPointSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+                Assert.Throws<OfficeConversionException>(() => presentation.Save());
+                var options = new PowerPointSaveOptions { LossPolicy = OfficeLossPolicy.Report };
+                presentation.Save(options);
+                Assert.Null(options.ExplicitFormat);
+
+                LegacyPptDocument legacy = LegacyPptDocument.Load(stream.ToArray());
+                Assert.Contains(legacy.Slides[0].Shapes, shape => shape.Text == "Saved back as binary");
+
+                presentation.Save(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx });
             }
 
-            LegacyPptDocument legacy = LegacyPptDocument.Load(stream.ToArray());
-            Assert.Contains(legacy.Slides[0].Shapes, shape => shape.Text == "Saved back as binary");
+            Assert.Equal((byte)'P', stream.ToArray()[0]);
+            Assert.Equal((byte)'K', stream.ToArray()[1]);
         }
 
         [Theory]
@@ -1165,7 +1175,7 @@ namespace OfficeIMO.Tests {
                     shape => shape.Text == "Async binary");
 
                 using var stream = new MemoryStream();
-                await presentation.SaveAsync(stream, PowerPointFileFormat.Pps);
+                await presentation.SaveAsync(stream, new PowerPointSaveOptions { Format = PowerPointFileFormat.Pps });
                 Assert.Contains(LegacyPptDocument.Load(stream.ToArray()).Slides[0].Shapes,
                     shape => shape.Text == "Async binary");
             } finally {

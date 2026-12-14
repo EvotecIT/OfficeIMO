@@ -1,6 +1,6 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing.Binary;
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 
@@ -58,7 +58,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
         private readonly Dictionary<ushort, LegacyPptFont> _fontsByIndex = new();
         private readonly List<LegacyPptSound> _sounds = new();
         private readonly Dictionary<uint, LegacyPptSound> _soundsById = new();
-        private readonly List<LegacyPptImportDiagnostic> _diagnostics = new();
+        private readonly List<PptImportDiagnostic> _diagnostics = new();
         private LegacyPptRecordTraversalBudget _recordBudget = null!;
         private LegacyPptDecodedStorageBudget _decodedStorageBudget = null!;
         private int _connectorRuleCount;
@@ -109,7 +109,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
         public LegacyPptVbaProject? VbaProject { get; private set; }
 
         /// <summary>Gets import diagnostics, including preserve-only content.</summary>
-        public IReadOnlyList<LegacyPptImportDiagnostic> Diagnostics => _diagnostics;
+        public IReadOnlyList<PptImportDiagnostic> Diagnostics => _diagnostics;
 
         /// <summary>Gets whether the source package was password-encrypted with binary RC4 CryptoAPI encryption.</summary>
         public bool WasEncryptedSource => Package.WasEncryptedSource;
@@ -155,8 +155,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             options ??= new LegacyPptImportOptions();
             options.Validate();
             if (bytes.Length > options.MaxInputBytes) {
-                throw new InvalidDataException(
-                    $"The binary PowerPoint input exceeds {options.MaxInputBytes} bytes.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxInputBytes", options.MaxInputBytes,
+                    message: $"The binary PowerPoint input exceeds {options.MaxInputBytes} bytes.");
             }
             cancellationToken.ThrowIfCancellationRequested();
             var recordBudget = new LegacyPptRecordTraversalBudget(
@@ -173,7 +173,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             };
             if (package.WasEncryptedSource) {
                 presentation.AddDiagnostic("ppt-encryption-decrypted",
-                    LegacyPptDiagnosticSeverity.Information,
+                    PptDiagnosticSeverity.Information,
                     $"The RC4 CryptoAPI encrypted presentation was decrypted with its {package.EncryptionKeySizeBits}-bit key descriptor.",
                     null);
             }
@@ -229,7 +229,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             LegacyPptRecord? slideList = document.Children.FirstOrDefault(record =>
                 record.Type == RecordSlideListWithText && record.Instance == 0);
             if (slideList == null) {
-                AddDiagnostic("ppt-slides-missing", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-slides-missing", PptDiagnosticSeverity.Warning,
                     "The document has no slide list.", document.Offset);
                 ValidateCustomShowSlideReferences();
                 ValidateSoundReferences();
@@ -242,22 +242,22 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             LegacyPptRecord[] slidePersists = slideList.Children.Where(
                 record => record.Type == RecordSlidePersistAtom).ToArray();
             if (slidePersists.Length > options.MaxSlideCount) {
-                throw new InvalidDataException(
-                    $"The binary PowerPoint slide count {slidePersists.Length} exceeds {options.MaxSlideCount}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxSlideCount", options.MaxSlideCount,
+                    message: $"The binary PowerPoint slide count {slidePersists.Length} exceeds {options.MaxSlideCount}.");
             }
 
             int slideIndex = 0;
             foreach (LegacyPptRecord slidePersist in slidePersists) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (slidePersist.PayloadLength < 16) {
-                    AddDiagnostic("ppt-slide-persist-truncated", LegacyPptDiagnosticSeverity.Warning,
+                    AddDiagnostic("ppt-slide-persist-truncated", PptDiagnosticSeverity.Warning,
                         "A slide directory entry is truncated and was skipped.", slidePersist.Offset);
                     continue;
                 }
                 uint persistId = slidePersist.ReadUInt32(0);
                 uint slideId = slidePersist.ReadUInt32(12);
                 if (!persistOffsets.TryGetValue(persistId, out uint slideOffset)) {
-                    AddDiagnostic("ppt-slide-persist-missing", LegacyPptDiagnosticSeverity.Warning,
+                    AddDiagnostic("ppt-slide-persist-missing", PptDiagnosticSeverity.Warning,
                         $"Slide {slideId} references missing persist object {persistId}.", slidePersist.Offset);
                     continue;
                 }
@@ -266,7 +266,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     ToBoundedOffset(slideOffset, documentStream.Length,
                         "slide persist object"), options, _recordBudget);
                 if (slideRecord.Type != RecordSlide) {
-                    AddDiagnostic("ppt-slide-type", LegacyPptDiagnosticSeverity.Warning,
+                    AddDiagnostic("ppt-slide-type", PptDiagnosticSeverity.Warning,
                         $"Slide {slideId} points to record 0x{slideRecord.Type:X4}; the slide was skipped.", slideRecord.Offset);
                     continue;
                 }
@@ -311,20 +311,20 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             LegacyPptRecord[] masterPersists = masterList.Children.Where(
                 record => record.Type == RecordSlidePersistAtom).ToArray();
             if (masterPersists.Length > options.MaxMasterCount) {
-                throw new InvalidDataException(
-                    $"The binary PowerPoint master count {masterPersists.Length} exceeds {options.MaxMasterCount}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxMasterCount", options.MaxMasterCount,
+                    message: $"The binary PowerPoint master count {masterPersists.Length} exceeds {options.MaxMasterCount}.");
             }
             foreach (LegacyPptRecord masterPersist in masterPersists) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (masterPersist.PayloadLength < 20) {
-                    AddDiagnostic("ppt-master-persist-truncated", LegacyPptDiagnosticSeverity.Warning,
+                    AddDiagnostic("ppt-master-persist-truncated", PptDiagnosticSeverity.Warning,
                         "A master directory entry is truncated and was skipped.", masterPersist.Offset);
                     continue;
                 }
                 uint persistId = masterPersist.ReadUInt32(0);
                 uint masterId = masterPersist.ReadUInt32(12);
                 if (!persistOffsets.TryGetValue(persistId, out uint masterOffset)) {
-                    AddDiagnostic("ppt-master-persist-missing", LegacyPptDiagnosticSeverity.Warning,
+                    AddDiagnostic("ppt-master-persist-missing", PptDiagnosticSeverity.Warning,
                         $"Master 0x{masterId:X8} references missing persist object {persistId}.", masterPersist.Offset);
                     continue;
                 }
@@ -334,7 +334,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                         "master persist object"), options, _recordBudget);
                 bool isMainMaster = masterRecord.Type == RecordMainMaster;
                 if (!isMainMaster && masterRecord.Type != RecordSlide) {
-                    AddDiagnostic("ppt-master-type", LegacyPptDiagnosticSeverity.Warning,
+                    AddDiagnostic("ppt-master-type", PptDiagnosticSeverity.Warning,
                         $"Master 0x{masterId:X8} points to record 0x{masterRecord.Type:X4}; it was skipped.",
                         masterRecord.Offset);
                     continue;
@@ -377,7 +377,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 if (style == null) {
                     if (options.ReportUnsupportedContent) {
                         AddDiagnostic("ppt-text-master-style-type",
-                            LegacyPptDiagnosticSeverity.Warning,
+                            PptDiagnosticSeverity.Warning,
                             $"TextMasterStyleAtom instance {record.Instance} is not a defined text type and remains preserve-only.",
                             record.Offset);
                     }
@@ -392,12 +392,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 master.AddTextMasterStyle(style);
                 if (style.IsTruncated) {
                     AddDiagnostic("ppt-text-master-style-truncated",
-                        LegacyPptDiagnosticSeverity.Warning,
+                        PptDiagnosticSeverity.Warning,
                         $"The {style.TextType} TextMasterStyleAtom is malformed or truncated and remains preserve-only.",
                         record.Offset);
                 } else if (style.HasUnprojectedFormatting && options.ReportUnsupportedContent) {
                     AddDiagnostic("ppt-text-master-style-partial",
-                        LegacyPptDiagnosticSeverity.Warning,
+                        PptDiagnosticSeverity.Warning,
                         $"The {style.TextType} master text style contains legacy-only formatting that remains preserve-only.",
                         record.Offset);
                 }
@@ -405,7 +405,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             foreach (ushort instance in style9Records.Keys.Where(instance =>
                          !consumedStyle9Types.Contains(instance))) {
                 AddDiagnostic("ppt-text-master-style9-orphan",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"TextMasterStyle9Atom instance {instance} has no base TextMasterStyleAtom and remains preserve-only.",
                     style9Records[instance].Offset);
             }
@@ -442,14 +442,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 foreach (LegacyPptRecord rule in solver.Children.Where(record =>
                              record.Type == OfficeArtFConnectorRule)) {
                     if (_connectorRuleCount >= options.MaxConnectorRuleCount) {
-                        throw new InvalidDataException(
-                            $"The binary PowerPoint connector-rule count exceeds {options.MaxConnectorRuleCount}.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxConnectorRuleCount", options.MaxConnectorRuleCount,
+                            message: $"The binary PowerPoint connector-rule count exceeds {options.MaxConnectorRuleCount}.");
                     }
                     _connectorRuleCount++;
                     if (rule.PayloadLength < 24) {
                         if (options.ReportUnsupportedContent) {
                             AddDiagnostic("ppt-connector-rule-truncated",
-                                LegacyPptDiagnosticSeverity.Warning,
+                                PptDiagnosticSeverity.Warning,
                                 "An OfficeArt connector rule is truncated and was skipped.", rule.Offset);
                         }
                         continue;
@@ -476,7 +476,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             try {
                 bounds = ReadBounds(anchor);
             } catch (InvalidDataException) {
-                AddDiagnostic("ppt-shape-anchor", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-shape-anchor", PptDiagnosticSeverity.Warning,
                     "A shape has an unsupported or truncated anchor and was skipped.", anchor.Offset);
                 return null;
             }
@@ -493,7 +493,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 record.Type == RecordTextHeaderAtom);
             LegacyPptTextType? textType = ReadTextType(textHeader);
             if (textHeader != null && !textType.HasValue && options.ReportUnsupportedContent) {
-                AddDiagnostic("ppt-text-type-invalid", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-text-type-invalid", PptDiagnosticSeverity.Warning,
                     "A TextHeaderAtom is truncated or contains an undefined text type; its text remains available without master-style classification.",
                     textHeader.Offset);
             }
@@ -531,13 +531,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (textBody.IsTextSpecialInfoTruncated
                 && options.ReportUnsupportedContent) {
                 AddDiagnostic("ppt-text-special-info-truncated",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "A TextSpecialInfoAtom is malformed or does not cover its text exactly; language metadata remains preserve-only.",
                     textSpecialInfo?.Offset ?? shapeContainer.Offset);
             } else if (textBody.HasUnprojectedTextSpecialInfo
                        && options.ReportUnsupportedContent) {
                 AddDiagnostic("ppt-text-special-info-partial",
-                    LegacyPptDiagnosticSeverity.Information,
+                    PptDiagnosticSeverity.Information,
                     "Text language and spelling metadata was projected while grammar, bidirectional analysis, extension, smart-tag, transient language, or mixed explicit no-language fields remain preserve-only.",
                     textSpecialInfo?.Offset ?? shapeContainer.Offset);
             }
@@ -588,47 +588,47 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 fillGradientStops: ResolveShapeGradientStops(style, colorScheme));
 
             if (textBody.IsStyleTruncated) {
-                AddDiagnostic("ppt-text-style-truncated", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-text-style-truncated", PptDiagnosticSeverity.Warning,
                     "A StyleTextPropAtom is malformed or truncated; its text remains available as plain text.",
                     textStyle?.Offset ?? textbox?.Offset);
             } else {
                 if (textBody.IsStyle9Truncated
                     && !isTextStyle9Malformed) {
                     AddDiagnostic("ppt-text-style9-truncated",
-                        LegacyPptDiagnosticSeverity.Warning,
+                        PptDiagnosticSeverity.Warning,
                         "A StyleTextProp9Atom is malformed or cannot be linked to its base character runs; its extended formatting remains preserve-only.",
                         textStyle9?.Offset ?? shapeContainer.Offset);
                 }
                 if (textBody.HasUnprojectedParagraphFormatting) {
-                    AddDiagnostic("ppt-text-paragraph-partial", LegacyPptDiagnosticSeverity.Warning,
+                    AddDiagnostic("ppt-text-paragraph-partial", PptDiagnosticSeverity.Warning,
                         textBody.Ruler?.TabStops.Count > PowerPointParagraph.MaximumTabStops
                             ? "The binary text ruler exceeds DrawingML's 32-tab limit. The first 32 stops are projected; all source stops remain preserved in the binary model."
                             : "A text ruler field, unresolved bullet resource, or unsupported bullet size is preserved but not projected yet.",
                         textStyle?.Offset ?? textbox?.Offset);
                 }
                 if (textBody.HasUnprojectedCharacterFormatting) {
-                    AddDiagnostic("ppt-text-character-partial", LegacyPptDiagnosticSeverity.Warning,
+                    AddDiagnostic("ppt-text-character-partial", PptDiagnosticSeverity.Warning,
                         "Typeface references and legacy-only character effects are preserved but not projected yet.",
                         textStyle?.Offset ?? textbox?.Offset);
                 }
             }
             if (textBody.IsRulerTruncated) {
-                AddDiagnostic("ppt-text-ruler-truncated", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-text-ruler-truncated", PptDiagnosticSeverity.Warning,
                     "A TextRulerAtom is malformed or truncated; its ruler formatting remains preserved only.",
                     textRulerRecord?.Offset ?? textbox?.Offset);
             }
             if (fopt != null && fopt.Instance > 0 && style.Properties.Count == 0) {
-                AddDiagnostic("ppt-shape-style-truncated", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-shape-style-truncated", PptDiagnosticSeverity.Warning,
                     "The OfficeArt property table is truncated and could not be decoded.", fopt.Offset);
             } else if (!isPictureFrame && style.HasUnprojectedVisualStyle) {
-                AddDiagnostic("ppt-shape-style-partial", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-shape-style-partial", PptDiagnosticSeverity.Warning,
                     "The shape uses visual styling that is only partially projected; exact source properties remain preserved.",
                     shapeContainer.Offset);
             }
 
             if (kind == LegacyPptShapeKind.Picture && options.ReportUnsupportedContent
                 && HasSmartArtPictureFallback(style.Properties)) {
-                AddDiagnostic("ppt-smartart-picture-fallback", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-smartart-picture-fallback", PptDiagnosticSeverity.Warning,
                     "The binary SmartArt diagram was imported as its original fallback picture. The diagram is no longer editable.",
                     shapeContainer.Offset);
             }
@@ -642,30 +642,30 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             } else if (linkedOleObject != null
                        && options.ReportUnsupportedContent) {
                 AddDiagnostic("ppt-ole-link-preserved",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"Linked OLE identifier {linkedOleObject.Id} and its cache are preserved exactly but are not projected to an editable Open XML object.",
                     shapeContainer.Offset);
             } else if (activeXControl != null
                        && options.ReportUnsupportedContent) {
                 AddDiagnostic("ppt-activex-preserved",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"ActiveX identifier {activeXControl.Id} and its Office Forms storage are preserved exactly but are not projected to an editable Open XML control.",
                     shapeContainer.Offset);
             } else if (media != null && options.ReportUnsupportedContent
                        && (!media.HasProjectableAudio || media.Loop
                            || media.Rewind || media.Narration)) {
                 AddDiagnostic("ppt-media-preserved",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     media.HasProjectableAudio
                         ? $"Embedded WAV media {media.Id} is editable, while its loop, rewind, or narration playback flag remains preserve-only."
                         : $"{media.Kind} media {media.Id} is retained with its native metadata but is not projected as editable embedded media.",
                     shapeContainer.Offset);
             } else if (kind == LegacyPptShapeKind.Unsupported && options.ReportUnsupportedContent) {
-                AddDiagnostic("ppt-shape-unsupported", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-shape-unsupported", PptDiagnosticSeverity.Warning,
                     $"OfficeArt shape type {shapeType} on a {ownerDescription} is not projected to the editable PowerPoint model.", shapeContainer.Offset);
             } else if (LegacyPptShapeGeometryMapper.IsApproximation(shapeType)
                 && options.ReportUnsupportedContent) {
-                AddDiagnostic("ppt-shape-geometry-approximated", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-shape-geometry-approximated", PptDiagnosticSeverity.Warning,
                     $"OfficeArt shape type {shapeType} uses the closest DrawingML preset geometry.",
                     shapeContainer.Offset);
             }
@@ -688,7 +688,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (descriptor == null || fspgr == null || fsp == null || anchor == null
                 || fsp.PayloadLength < 8 || fspgr.PayloadLength < 16) {
                 if (options.ReportUnsupportedContent) {
-                    AddDiagnostic("ppt-group-truncated", LegacyPptDiagnosticSeverity.Warning,
+                    AddDiagnostic("ppt-group-truncated", PptDiagnosticSeverity.Warning,
                         $"A shape group on a {ownerDescription} has incomplete coordinate or anchor records.",
                         groupContainer.Offset);
                 }
@@ -702,7 +702,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 coordinateBounds = CreateBounds(fspgr.ReadInt32(0), fspgr.ReadInt32(4),
                     fspgr.ReadInt32(8), fspgr.ReadInt32(12));
             } catch (InvalidDataException) {
-                AddDiagnostic("ppt-group-anchor", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-group-anchor", PptDiagnosticSeverity.Warning,
                     "A shape group has an unsupported or truncated coordinate system.",
                     groupContainer.Offset);
                 return null;
@@ -769,7 +769,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     _decodedStorageBudget.Consume(entry.ImageByteCount);
                     _blipStoreEntries.Add(entry);
                 } else if (options.ReportUnsupportedContent) {
-                    AddDiagnostic("ppt-picture-fbse-truncated", LegacyPptDiagnosticSeverity.Warning,
+                    AddDiagnostic("ppt-picture-fbse-truncated", PptDiagnosticSeverity.Warning,
                         "An OfficeArt picture-store entry is truncated and could not be decoded.", fbse.Offset);
                 }
             }
@@ -793,16 +793,16 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
         private void AddPictureDiagnostic(int? storeIndex, OfficeArtBlipStoreEntry? picture,
             long offset) {
             if (picture == null) {
-                AddDiagnostic("ppt-picture-blip-missing", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-picture-blip-missing", PptDiagnosticSeverity.Warning,
                     storeIndex.HasValue
                         ? $"The picture frame references missing BLIP store entry {storeIndex.Value}."
                         : "The picture frame has no valid BLIP store reference.", offset);
             } else if (picture.IsPayloadTruncated) {
-                AddDiagnostic("ppt-picture-blip-truncated", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-picture-blip-truncated", PptDiagnosticSeverity.Warning,
                     $"The {picture.BlipRecordTypeName ?? picture.RecordInstanceBlipTypeName} payload is truncated.",
                     offset);
             } else {
-                AddDiagnostic("ppt-picture-format-unsupported", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-picture-format-unsupported", PptDiagnosticSeverity.Warning,
                     $"The {picture.BlipRecordTypeName ?? picture.RecordInstanceBlipTypeName} picture cannot be projected to an editable Open XML image part.",
                     offset);
             }
@@ -917,7 +917,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
         private void AddCompoundFeatureDiagnostics(OfficeCompoundFile compound, LegacyPptImportOptions options) {
             if (!options.ReportUnsupportedContent) return;
             if (compound.Streams.Keys.Any(name => name.IndexOf("ObjectPool", StringComparison.OrdinalIgnoreCase) >= 0)) {
-                AddDiagnostic("ppt-ole-preserve-only", LegacyPptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-ole-preserve-only", PptDiagnosticSeverity.Warning,
                     "The compound file contains embedded OLE objects that are not projected into the editable model.", null);
             }
         }
@@ -929,8 +929,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             return unchecked((int)offset);
         }
 
-        private void AddDiagnostic(string code, LegacyPptDiagnosticSeverity severity, string message, long? offset) {
-            _diagnostics.Add(new LegacyPptImportDiagnostic(code, message, severity, offset));
+        private void AddDiagnostic(string code, PptDiagnosticSeverity severity, string message, long? offset) {
+            _diagnostics.Add(new PptImportDiagnostic(code, message, severity, offset));
         }
     }
 }

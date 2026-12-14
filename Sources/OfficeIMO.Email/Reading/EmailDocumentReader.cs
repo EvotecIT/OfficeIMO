@@ -6,18 +6,18 @@ namespace OfficeIMO.Email;
 public sealed partial class EmailDocumentReader {
     private static readonly byte[] CompoundSignature = { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 };
     private static readonly byte[] TnefSignature = { 0x78, 0x9F, 0x3E, 0x22 };
-    private readonly EmailReaderOptions _options;
+    private readonly EmailLoadOptions _options;
 
     /// <summary>Creates a reader with the default bounded policy.</summary>
-    public EmailDocumentReader() : this(EmailReaderOptions.Default) { }
+    public EmailDocumentReader() : this(EmailLoadOptions.Default) { }
 
     /// <summary>Creates a reader with an immutable bounded policy.</summary>
-    public EmailDocumentReader(EmailReaderOptions options) {
+    public EmailDocumentReader(EmailLoadOptions options) {
         _options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
     /// <summary>Reader policy used by this instance.</summary>
-    public EmailReaderOptions Options => _options;
+    public EmailLoadOptions Options => _options;
 
     /// <summary>Reads an artifact from a file.</summary>
     public EmailReadResult ReadDocument(string filePath, CancellationToken cancellationToken = default) {
@@ -30,7 +30,7 @@ public sealed partial class EmailDocumentReader {
         ArgumentNullException.ThrowIfNull(data);
         cancellationToken.ThrowIfCancellationRequested();
         if (data.LongLength > _options.MaxInputBytes) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), data.LongLength, _options.MaxInputBytes);
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), data.LongLength, _options.MaxInputBytes);
         }
         return Parse(data, cancellationToken, ownsData: false);
     }
@@ -44,7 +44,7 @@ public sealed partial class EmailDocumentReader {
         ArgumentNullException.ThrowIfNull(data);
         cancellationToken.ThrowIfCancellationRequested();
         if (data.LongLength > _options.MaxInputBytes) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), data.LongLength,
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), data.LongLength,
                 _options.MaxInputBytes);
         }
         return Parse(data, cancellationToken, ownsData: false, sourceName: sourceName);
@@ -192,10 +192,10 @@ public sealed partial class EmailDocumentReader {
     /// Detects an artifact from the beginning of a seekable stream and restores its original position.
     /// Non-seekable streams are inspected forward from their current position.
     /// </summary>
-    public static EmailFileFormat DetectFormat(Stream stream, EmailReaderOptions? options = null) {
+    public static EmailFileFormat DetectFormat(Stream stream, EmailLoadOptions? options = null) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
-        EmailReaderOptions effectiveOptions = options ?? EmailReaderOptions.Default;
+        EmailLoadOptions effectiveOptions = options ?? EmailLoadOptions.Default;
         if (!stream.CanSeek) {
             return DetectFormat(EmailByteReader.ReadAll(stream, effectiveOptions.MaxInputBytes,
                 CancellationToken.None));
@@ -282,7 +282,7 @@ public sealed partial class EmailDocumentReader {
         var budget = new EmailProcessingBudget(_options);
         budget.CountInput(length);
         if (length > _options.MaxInputBytes) {
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), length,
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), length,
                 _options.MaxInputBytes);
         }
         byte[] signature = new byte[Math.Min(8, checked((int)length))];
@@ -309,7 +309,7 @@ public sealed partial class EmailDocumentReader {
                         budget.Snapshot());
                 }
             } catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw new EmailLimitExceededException(exception.LimitName, exception.ActualValue,
+                throw EmailLimit.Exceeded(exception.LimitName, exception.ActualValue,
                     exception.MaximumValue);
             }
 
@@ -387,7 +387,7 @@ public sealed partial class EmailDocumentReader {
                     if (read == 0) break;
                     total = checked(total + read);
                     if (total > _options.MaxInputBytes) {
-                        throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), total,
+                        throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), total,
                             _options.MaxInputBytes);
                     }
                     output.Write(buffer, 0, read);
@@ -411,7 +411,7 @@ public sealed partial class EmailDocumentReader {
                     if (read == 0) break;
                     total = checked(total + read);
                     if (total > _options.MaxInputBytes) {
-                        throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), total,
+                        throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), total,
                             _options.MaxInputBytes);
                     }
                     await output.WriteAsync(buffer, 0, read, cancellationToken).ConfigureAwait(false);

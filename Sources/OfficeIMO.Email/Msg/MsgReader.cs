@@ -12,7 +12,7 @@ internal static class MsgReader {
             file.Entries.Where(entry => entry.IsStorage).Select(entry => entry.Path),
             StringComparer.OrdinalIgnoreCase));
 
-    internal static bool TryRead(byte[] data, EmailReaderOptions options, IList<EmailDiagnostic> diagnostics,
+    internal static bool TryRead(byte[] data, EmailLoadOptions options, IList<EmailDiagnostic> diagnostics,
         CancellationToken cancellationToken, out EmailDocument document, EmailProcessingBudget? budget = null) {
         cancellationToken.ThrowIfCancellationRequested();
         OfficeCompoundReadOptions compoundOptions = EmailCompoundReadPolicy.Create(options);
@@ -26,7 +26,7 @@ internal static class MsgReader {
                 return false;
             }
         } catch (OfficeCompoundStreamLimitExceededException exception) {
-            throw new EmailLimitExceededException(exception.LimitName, exception.ActualValue, exception.MaximumValue);
+            throw EmailLimit.Exceeded(exception.LimitName, exception.ActualValue, exception.MaximumValue);
         }
         if (!compound.Streams.ContainsKey("__properties_version1.0")) {
             document = new EmailDocument { Format = EmailFileFormat.Unknown, OutlookItemKind = OutlookItemKind.Unknown };
@@ -36,7 +36,7 @@ internal static class MsgReader {
         return TryRead(compound, options, diagnostics, cancellationToken, null, out document, budget);
     }
 
-    internal static bool TryRead(OfficeCompoundFile compound, EmailReaderOptions options,
+    internal static bool TryRead(OfficeCompoundFile compound, EmailLoadOptions options,
         IList<EmailDiagnostic> diagnostics, CancellationToken cancellationToken,
         IReadOnlyDictionary<string, IEmailContentSource>? externalContent,
         out EmailDocument document, EmailProcessingBudget? budget = null) {

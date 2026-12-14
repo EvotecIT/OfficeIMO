@@ -4,12 +4,12 @@ namespace OfficeIMO.Reader.FormatInternals;
 internal static class NativeReaderAdmission {
     internal static T Load<T>(Func<T> load) {
         try { return load(); }
-        catch (OfficeInspectionResourceLimitException exception) {
+        catch (OfficeLimitExceededException exception) when (!ReaderLimit.IsTerminal(exception)) {
             throw TranslateLimit(exception);
         }
     }
 
-    internal static ReaderResourceLimitException TranslateLimit(OfficeInspectionResourceLimitException exception) =>
-        new ReaderResourceLimitException(exception.Owner + "." + exception.LimitName,
-            exception.Maximum, exception);
+    internal static OfficeLimitExceededException TranslateLimit(OfficeLimitExceededException exception) =>
+        ReaderLimit.Exceeded(exception.Owner + "." + exception.LimitName,
+            exception.Limit, exception);
 }

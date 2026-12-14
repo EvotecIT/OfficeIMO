@@ -300,7 +300,8 @@ var source = HtmlConversionDocument.Parse(
     "<h1 id='closing'>Closing</h1><p><a href='#opening'>Return</a></p>");
 EpubManuscriptResult imported = EpubManuscript.ImportHtml(source,
     new EpubManuscriptOptions { Language = "en", Creator = "A writer" });
-imported.ThrowIfLoss().Save("book.epub");
+imported.ThrowIfLoss();
+imported.Publication.Save("book.epub");
 ```
 
 Set `ChapterHeadingLevel` to 0 for one chapter, or 1–6 for the proposed split threshold.
@@ -527,7 +528,7 @@ baseline entirely.
 
 For authored chapters or a book project, reuse the same CSS through
 `EpubTypography.CreateStylesheet(EpubTypographyProfile.Technical)` with
-`AddStylesheet` or `BookProject.SetStylesheet`. These profiles are starting points,
+`AddStylesheet` or `BookProject.Stylesheet`. These profiles are starting points,
 not guaranteed pagination or reader compatibility. Long table cells can overflow
 with the minimal `Basic` profile; use a richer profile or publisher CSS for those
 documents. Font embedding, vertical writing, and native reader behavior require
@@ -1282,7 +1283,7 @@ you can also set `epubGrayscale: true`.
 ```powershell
 Convert-OfficeDocument -LiteralPath ./source.epub -OutputPath ./reader.kepub.epub -EpubReaderProfile Kobo
 $book = Open-OfficeEpub -LiteralPath ./source.epub
-$report = $book | Save-OfficeEpub -Path ./kindle.epub -ReaderProfile SendToKindle -PassThru
+$book | Save-OfficeEpub -Path ./kindle.epub -ReaderProfile SendToKindle -ReportVariable report
 $report.ReaderPreflight.Checks
 ```
 

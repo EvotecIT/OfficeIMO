@@ -1,16 +1,18 @@
+using OfficeIMO.Legacy;
+
 namespace OfficeIMO.Excel.Legacy;
 
 internal sealed class MicrosoftWorksSpreadsheetAdapter : WkRecordSpreadsheetAdapterBase {
-    public override LegacySpreadsheetFormat Format => LegacySpreadsheetFormat.MicrosoftWorks;
+    public override SpreadsheetFormat Format => SpreadsheetFormat.MicrosoftWorks;
     public override string ProfileId => "microsoft-works-spreadsheet-selected";
-    public override string GetProfileId(byte[] data, OfficeLegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) {
+    public override string GetProfileId(byte[] data, LegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         return OfficeLegacyImportBuffer.StartsWith(data, 0x00, 0x00, 0x02, 0x00, 0x04, 0x04)
             ? "microsoft-works-wks-dos-records" : LaterRecordSpreadsheetReader.IsWorks(data) ? "microsoft-works-wks-windows-records" : OfficeLegacyCompoundInspector.IsValidCompound(data, limits, cancellationToken)
                 ? "microsoft-works-xlr-compound-salvage" : "microsoft-works-spreadsheet-binary-salvage";
     }
 
-    public override int Probe(byte[] data, string? sourceName, OfficeLegacyImportLimits limits, System.Threading.CancellationToken cancellationToken, out string reason) {
+    public override int Probe(byte[] data, string? sourceName, LegacyImportLimits limits, System.Threading.CancellationToken cancellationToken, out string reason) {
         cancellationToken.ThrowIfCancellationRequested();
         if (LaterRecordSpreadsheetReader.IsWorks(data)) {
             reason = "Microsoft Works Windows WKS generation-specific BOF payload.";
@@ -42,7 +44,7 @@ internal sealed class MicrosoftWorksSpreadsheetAdapter : WkRecordSpreadsheetAdap
         return 0;
     }
 
-    public override LegacySpreadsheetModel Parse(byte[] data, OfficeLegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) {
+    public override LegacySpreadsheetModel Parse(byte[] data, LegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) {
         if (LaterRecordSpreadsheetReader.IsWorks(data)) return LaterRecordSpreadsheetReader.Read(data, limits, cancellationToken, LaterSpreadsheetProfile.WorksWindows);
         if (OfficeLegacyImportBuffer.StartsWith(data, 0x00, 0x00, 0x02, 0x00, 0x04, 0x04)) return ParseWkRecords(data, limits, "Microsoft Works WKS", 0x04, 0x04, cancellationToken);
         LegacySpreadsheetModel model = ParseDelimitedSalvage(data, limits,
@@ -51,7 +53,7 @@ internal sealed class MicrosoftWorksSpreadsheetAdapter : WkRecordSpreadsheetAdap
         if (inspectionIncomplete) {
             model.Findings.Add(Loss("LEGACY_COMPOUND_INVENTORY_INCOMPLETE", "Security", "The compound directory could not be inspected within configured safety limits; active-content inventory is indeterminate and no compound stream was activated."));
         }
-        if (model.InertContent != OfficeLegacyInertContentKind.None) {
+        if (model.InertContent != LegacyInertContentKind.None) {
             model.Findings.Add(Inert("WORKS_SHEET_ACTIVE_CONTENT_INERT", "Security", "Active or externally resolved Works compound streams were inventoried but never activated, executed, or refreshed."));
         }
         return model;

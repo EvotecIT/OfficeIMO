@@ -193,7 +193,7 @@ is a complete read-only detached copy; the caller disposes it, and it remains
 usable after either the document or inspection session is disposed. Disposing a
 session rejects new reads and releases its source callbacks. Limit failures retain
 the `embedded-payload` owner, limit name and maximum in
-`OfficeInspectionResourceLimitException`. External references are never fetched
+`OfficeLimitExceededException`. External references are never fetched
 and payloads are never executed. Native source, parser and expansion limits apply
 separately; these byte ceilings do not measure all managed model allocations.
 
@@ -264,7 +264,7 @@ or resolving a type library.
 | Preserve | An unchanged write returns the exact original bytes. Edits retain unrelated streams, storage metadata, reference records, and untouched token-compressed module stream bytes. Existing raw source chunks are normalized without changing the source or its stream prefix. |
 | Import/export | UTF-8 `.bas`/`.cls` source with an XML manifest. Import validates the entire batch before changing the model; omitted modules remain present. |
 | Protection | Protected projects are readable and support unchanged writes. Mutation is rejected; protection is never bypassed or removed. |
-| Signatures | The containing document adapter rejects a changed signed project unless `AllowSignatureRemoval` is explicit. Re-sign after editing, before signing the whole package. |
+| Signatures | The containing document adapter rejects a changed signed project unless `RemoveSignatures` is explicit. Re-sign after editing, before signing the whole package. |
 
 Modules with source changes are rewritten without compiled prefixes. Writes clear
 project compilation state and `__SRP_` caches so Office rebuilds them. Source uses
@@ -276,13 +276,13 @@ without inserting padding. Reading existing raw chunks and unchanged-byte
 preservation remain supported.
 
 Input/output compound bytes and aggregate expanded directory/source each default
-to 64 MiB. Configure `OfficeVbaReadOptions` and `OfficeVbaWriteOptions` for a
+to 64 MiB. Configure `OfficeVbaReadOptions` and `OfficeVbaEditOptions` for a
 different bounded workload. New module identifiers are ASCII VBA identifiers up
 to 31 characters; existing Unicode module identities remain readable.
 
 Document adapters retain a bounded recovery snapshot of the existing VBA payload
-and child parts while applying an update. `OfficeVbaWriteOptions.MaximumRecoveryBytes`
-controls that separate limit, which defaults to 64 MiB; `MaximumProjectBytes`
+and child parts while applying an update. `OfficeVbaEditOptions.MaxRecoveryBytes`
+controls that separate limit, which defaults to 64 MiB; `MaxProjectBytes`
 continues to bound the new output, so a smaller replacement can replace a larger
 existing project. Media data-part references in that VBA subgraph are rejected
 before mutation. Recoverable storage failures restore the prior payload and
@@ -464,7 +464,7 @@ is unsupported; ordinary models continue to use `RowsAs<T>` and `RowMapper<T>`.
 ## Image export density
 
 
-`OfficeImageExportOptions.UseQuality(...)` selects shared density presets: `Preview` is 96 DPI, `Screen` is 192 DPI, and `Print` is 300 DPI. The presets set `Scale` and retain the selected fonts, layout, format, and safety limits. `Scale = 1` is 96 DPI in every format, so `Scale = 300D / 96D` renders at 300 DPI.
+`OfficeImageExportOptions.Quality(...)` selects shared density presets: `Preview` is 96 DPI, `Screen` is 192 DPI, and `Print` is 300 DPI. The presets set `Scale` and retain the selected fonts, layout, format, and safety limits. `Scale = 1` is 96 DPI in every format, so `Scale = 300D / 96D` renders at 300 DPI.
 
 `OfficeDrawing.ToImage(options)` exports a detached drawing through the same raster limits, density metadata, codecs, deadline, and diagnostic policy. Raster output is rendered at the requested density. SVG retains vector geometry and text; it cannot add detail to embedded raster images. Register regular and bold font faces for consistent measurement and output across machines.
 
@@ -515,7 +515,7 @@ OfficeScanProcessingResult processed = OfficeScanProcessor.Process(sourceImage,
 OfficePoint sourcePoint = processed.Report.ProcessedToSource.TransformPoint(ocrPixelPoint);
 ```
 
-The source image stays unchanged. The report records transformations, skipped decisions, estimated managed buffers, and a blank-page suggestion; pages are never removed. Pixel, buffer, and analysis-work limits throw `OfficeScanProcessingLimitException`, allowing the caller to retain the original. The operation does not detect quarter-turn orientation itself; an OCR provider or the caller supplies that evidence.
+The source image stays unchanged. The report records transformations, skipped decisions, estimated managed buffers, and a blank-page suggestion; pages are never removed. Pixel, buffer, and analysis-work limits throw `OfficeLimitExceededException`, allowing the caller to retain the original. The operation does not detect quarter-turn orientation itself; an OCR provider or the caller supplies that evidence.
 
 PNG optimal encoding preserves exact scan samples using grayscale, gray-alpha, RGB, RGBA, or palette layouts, including one-bit black/white output. It does not threshold or quantize the scan. Byte, stream, and buffer-writer APIs share the selection; read IHDR when inspecting samples. The raster-encoding section below describes color metadata and compression settings.
 
@@ -537,6 +537,8 @@ var loadOptions = new DocumentLoadOptions {
 
 Word, Excel, and PowerPoint expose format-specific options derived from these shared contracts.
 
+Canceling a save before its destination changes leaves the old file or stream content untouched. Once a stream that can seek has started to change, the save finishes, so it never holds a cut-off document. A stream that can't seek, such as a network response, stops where it is.
+
 ### Shared operation and conversion results
 
 OfficeIMO format packages keep their typed diagnostics while sharing a small result contract from
@@ -545,15 +547,15 @@ OfficeIMO format packages keep their typed diagnostics while sharing a small res
 ```csharp
 using OfficeIMO;
 
-IOfficeResult operation = result;
+IOfficeResult operation = operationResult;
 if (!operation.Succeeded) {
     // Inspect the concrete result for its typed failure details.
 }
 
-IOfficeResult<MyDocument> documentResult = result;
+IOfficeResult<MyDocument> documentResult = operationResult;
 MyDocument document = documentResult.RequireValue();
 
-OfficeConversionResult<MyDocument> conversion = result;
+OfficeConversionResult<MyDocument> conversion = conversionResult;
 conversion.ThrowIfLoss();
 MyDocument losslessDocument = conversion.Value;
 ```
@@ -578,6 +580,7 @@ IOfficeAesCryptographyProvider aes = OfficeManagedAesCryptographyProvider.Defaul
 ### Colors and vector intent
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 OfficeColor accent = OfficeColor.Parse("#336699");
@@ -594,6 +597,7 @@ Use `OfficeIccColorProfile` when an application already has embedded ICC profile
 same bounded, dependency-free conversion used by OfficeIMO renderers:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 byte[] profileBytes = File.ReadAllBytes("display.icc");
@@ -850,10 +854,12 @@ or returns decoded instructions. `IsComplete` reports budget coverage, not safet
 signal identifiers for callers that only need a bounded heuristic list. Source text remains unchanged.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.ContentSafety;
 using OfficeIMO.Word;
 
-OfficeContentSafetyReport report = WordDocument.InspectContentSafety("candidate.docx");
+OfficeContentSafetyReport report = OfficeDocument.Inspect("candidate.docx",
+    new OfficeInspectOptions { ContentSafety = new OfficeContentSafetyOptions() }).ContentSafety!;
 foreach (OfficeContentSafetyFinding finding in report.Findings) {
     Console.WriteLine($"{finding.Risk}: {finding.Kind} at {finding.Location}");
 }
@@ -911,6 +917,7 @@ The [provenance support matrix](../Docs/officeimo.provenance-support-matrix.md) 
 ### Encode common raster formats
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 var image = new OfficeRasterImage(320, 180, OfficeColor.White);
@@ -1205,7 +1212,7 @@ The request preserves aspect ratio, avoids upscaling, keeps the original when re
 
 `MetadataPolicy` can preserve, strip, or selectively copy EXIF, XMP, ICC, orientation, comments, and resolution categories. A JPEG-to-JPEG rewrite preserves selected EXIF, standard single-packet XMP, and ICC bytes, applies embedded orientation to pixels, and neutralizes the copied orientation value. Adobe extended XMP is not copied during re-encoding; when selected XMP includes extension segments, the result reports XMP in `Lost`. The result reports `PolicyApplied`, `Preserved`, `Normalized`, `Stripped`, and `Lost`; unsupported or undecodable input returns the original bytes with `PolicyApplied = false`, and a required strip or selective-copy rewrite is never replaced by the metadata-bearing original merely because it is smaller. Metadata that has no safe output carrier is reported as loss rather than silently claimed as preserved; the optimizer doesn't convert ICC colors itself; `OfficeIccRasterConverter.TryConvertToSrgb` does that when you call it. Animated and multi-page input is rejected so optimization never silently drops frames or pages.
 
-Every image export plans its raster size before allocating pixels. It combines the caller's `MaxRasterPixels` with renderer and encoder dimension/pixel limits, then either reduces scale with `IMAGE_RASTER_SCALE_REDUCED` or throws `OfficeImageExportLimitException`, according to `RasterOverflowBehavior`. A reduced scale also reduces the encoded density, so safety limits preserve the document's physical size. Explicit top-level `DpiX`/`DpiY` values apply across formats; when those values are not assigned, format-specific PNG, JPEG, and TIFF density remains authoritative. Drawing's managed PNG and APNG, JPEG, classic unsigned 8/12/16-bit or finite floating 16/24/32/64-bit grayscale/RGB/RGBA/device-CMYK TIFF and 8-bit palette TIFF, uncompressed BMP, composited GIF, and ordinary lossless VP8L and lossy VP8 WebP paths (including raw or lossless-compressed separate alpha planes) enforce encoded-payload and decoded-pixel guards. TIFF accepts both byte orders, chunky or planar strips and tiles with uncompressed, LZW, PackBits, or Deflate payloads and integer or floating-point horizontal prediction; sample and associated-alpha precision is retained until eight-bit RGBA output or ICC conversion. Packed twelve-bit samples require Predictor 1. Mixed component widths and reversed bit order outside CCITT are rejected; arbitrary page selection and bounded multi-page writing use the same page contract. Floating TIFF values are normalized device components, with explicit ICC conversion when supplied and clipping to the SDR range at output; they do not implicitly declare linear scRGB or request automatic scientific-data rescaling. Non-finite color or alpha samples are rejected; unspecified extra channels and tile padding are ignored. TIFF also supports packed grayscale/palette samples, CCITT T.4/T.6 including the optional uncompressed mode, and baseline eight-bit, Huffman/arithmetic extended-sequential eight/twelve-bit or Huffman/arithmetic lossless two-through-sixteen-bit JPEG payloads. Bounded legacy compression-6 interchange images and table-pointer scans retain the eight/twelve/sixteen-bit contract; see the [TIFF support and qualification boundaries](../Sources/OfficeIMO.Xps/SUPPORT.md). BigTIFF, animated WebP pixel decoding, and unsupported JPEG-in-TIFF processes remain caller-codec boundaries. Set `OfficeImageExportOptions.ImageCodec` to an `IOfficeRasterImageCodec` to decode the remaining formats in your application. Export reports `IMAGE_SOURCE_DECODED_BY_CALLER_CODEC` when that codec succeeds; if neither Drawing nor the application can decode a source image, it returns a visible placeholder and `IMAGE_SOURCE_DECODE_FALLBACK` instead of allowing the renderer to omit the image silently.
+Every image export plans its raster size before allocating pixels. It combines the caller's `MaxRasterPixels` with renderer and encoder dimension/pixel limits, then either reduces scale with `IMAGE_RASTER_SCALE_REDUCED` or throws `OfficeLimitExceededException`, according to `RasterOverflowBehavior`. A reduced scale also reduces the encoded density, so safety limits preserve the document's physical size. Explicit top-level `DpiX`/`DpiY` values apply across formats; when those values are not assigned, format-specific PNG, JPEG, and TIFF density remains authoritative. Drawing's managed PNG and APNG, JPEG, classic unsigned 8/12/16-bit or finite floating 16/24/32/64-bit grayscale/RGB/RGBA/device-CMYK TIFF and 8-bit palette TIFF, uncompressed BMP, composited GIF, and ordinary lossless VP8L and lossy VP8 WebP paths (including raw or lossless-compressed separate alpha planes) enforce encoded-payload and decoded-pixel guards. TIFF accepts both byte orders, chunky or planar strips and tiles with uncompressed, LZW, PackBits, or Deflate payloads and integer or floating-point horizontal prediction; sample and associated-alpha precision is retained until eight-bit RGBA output or ICC conversion. Packed twelve-bit samples require Predictor 1. Mixed component widths and reversed bit order outside CCITT are rejected; arbitrary page selection and bounded multi-page writing use the same page contract. Floating TIFF values are normalized device components, with explicit ICC conversion when supplied and clipping to the SDR range at output; they do not implicitly declare linear scRGB or request automatic scientific-data rescaling. Non-finite color or alpha samples are rejected; unspecified extra channels and tile padding are ignored. TIFF also supports packed grayscale/palette samples, CCITT T.4/T.6 including the optional uncompressed mode, and baseline eight-bit, Huffman/arithmetic extended-sequential eight/twelve-bit or Huffman/arithmetic lossless two-through-sixteen-bit JPEG payloads. Bounded legacy compression-6 interchange images and table-pointer scans retain the eight/twelve/sixteen-bit contract; see the [TIFF support and qualification boundaries](../Sources/OfficeIMO.Xps/SUPPORT.md). BigTIFF, animated WebP pixel decoding, and unsupported JPEG-in-TIFF processes remain caller-codec boundaries. Set `OfficeImageExportOptions.ImageCodec` to an `IOfficeRasterImageCodec` to decode the remaining formats in your application. Export reports `IMAGE_SOURCE_DECODED_BY_CALLER_CODEC` when that codec succeeds; if neither Drawing nor the application can decode a source image, it returns a visible placeholder and `IMAGE_SOURCE_DECODE_FALLBACK` instead of allowing the renderer to omit the image silently.
 
 Format image operations share the same export options. Set `MaxOutputWidth` and `MaxOutputHeight` to cap raster and SVG output without enlarging smaller content. Format-specific options carry the remaining rendering settings. Batch limits, cancellation, progress and `RenderTimeout` apply to the complete operation, including streaming saves. Each batch result reports its zero-based `SequenceIndex`; `SequenceCount` is populated when the total is known before streaming or after materializing the complete result list.
 
@@ -1219,7 +1226,7 @@ A supported font lookup can legitimately have no applicable parent anchor. The m
 
 Drawing passes the selected font bytes, collection face, variation coordinates, direction, language, cancellation token and source mapping to providers. Measurement and painting share the admitted glyph run. Retained text can be divided only at complete logical source clusters, keeping each source position owned once even when normalization, ligatures or continuation glyphs change the glyph count.
 
-Variation sequences listed in a static font's cmap format 14 select their glyph, and variation selectors are skipped when matching ligatures, so fully-qualified and unqualified emoji sequences reach the same ligature. The multilingual mark profile is bounded to static fonts and supported GSUB/GPOS lookups, with cancellation and request-wide work limits. A placement-only adjustment to a mark composes with its anchor in LookupList order, as emoji fonts use to place ZWJ family members; other compositions that combine mark attachment with separate adjustments to a mark are declined when their ordered result cannot be retained. Font-directed Latin under a bidi override that reverses its natural glyph order is declined until that lookup order is qualified. A nested contextual lookup whose flags differ from its parent's and that matches further glyphs (a ligature or another context) is declined; nested single, multiple and alternate substitutions apply with any flags. Runs without marks that use the default Latin ligature path still decline lookups carrying flags. Device-dependent or variation anchors, feature variations, Indic and Southeast Asian syllable processing and true vertical shaping require another qualified provider. Existing nominal simple-Latin variable-font behavior retains its separate selected-instance contract, including complete nonpainting control source. A variable font whose layout cannot vary, with GSUB and no GPOS or feature variations, takes the same substitution route with nominal advances, so its emoji sequences reach their ligatures while the selected instance keeps its own metrics. A declined complex run keeps diagnosed fallback rather than being recorded as complete shaping; `IMAGE_TEXT_SHAPING_FALLBACK` is an approximation and `Policy.FailOnLoss = true` rejects it. The optional `OfficeIMO.Drawing.HarfBuzz` provider remains available for broader OpenType shaping.
+Variation sequences listed in a static font's cmap format 14 select their glyph, and variation selectors are skipped when matching ligatures, so fully-qualified and unqualified emoji sequences reach the same ligature. The multilingual mark profile is bounded to static fonts and supported GSUB/GPOS lookups, with cancellation and request-wide work limits. A placement-only adjustment to a mark composes with its anchor in LookupList order, as emoji fonts use to place ZWJ family members; other compositions that combine mark attachment with separate adjustments to a mark are declined when their ordered result cannot be retained. Font-directed Latin under a bidi override that reverses its natural glyph order is declined until that lookup order is qualified. A nested contextual lookup whose flags differ from its parent's and that matches further glyphs (a ligature or another context) is declined; nested single, multiple and alternate substitutions apply with any flags. Runs without marks that use the default Latin ligature path still decline lookups carrying flags. Device-dependent or variation anchors, feature variations, Indic and Southeast Asian syllable processing and true vertical shaping require another qualified provider. Existing nominal simple-Latin variable-font behavior retains its separate selected-instance contract, including complete nonpainting control source. A variable font whose layout cannot vary, with GSUB and no GPOS or feature variations, takes the same substitution route with nominal advances, so its emoji sequences reach their ligatures while the selected instance keeps its own metrics. A declined complex run keeps diagnosed fallback rather than being recorded as complete shaping; `IMAGE_TEXT_SHAPING_FALLBACK` is an approximation and `LossPolicy = OfficeLossPolicy.Fail` rejects it. The optional `OfficeIMO.Drawing.HarfBuzz` provider remains available for broader OpenType shaping.
 
 ### Deterministic text measurement
 
@@ -1261,6 +1268,7 @@ notices are retained in [the third-party notices](../Sources/OfficeIMO.Core/THIR
 ### Reusable ink
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 var stroke = new OfficeInkStroke {
@@ -1303,7 +1311,7 @@ or stretch assemblies:
 ```csharp
 var mathOptions = new OfficeMathRenderOptions {
     Font = new OfficeFontInfo("Document Math", 24D),
-    Scale = 144D / 96D
+    Scale = 144D / 72D
 };
 mathOptions.Fonts.Add("Document Math", File.ReadAllBytes("document-math.otf"));
 OfficeDrawing equation = OfficeMathRenderer.Render(expression, mathOptions);
@@ -1312,7 +1320,7 @@ OfficeDrawing equation = OfficeMathRenderer.Render(expression, mathOptions);
 `PreferFontMathMetrics` is enabled by default. Available MATH constants, italic corrections,
 accent positions, math kerning, variants and assemblies guide layout; missing data uses
 the existing geometric fallback. Set the option to `false` to use the caller's script and
-rule settings. Font size is in points and `Dpi` controls drawing density. Optical-size
+rule settings. Font size is in points and `Scale` is the number of drawing units per point. Optical-size
 selection and font tracking use the authored point size for both measurement and paint.
 Fonts are caller supplied; OfficeIMO.Core does not ship a math font or require a native
 rendering engine.
@@ -1412,6 +1420,7 @@ language override when a replacement leaves its language unspecified.
 `AddRichTextParagraphs` keeps paragraph alignment, margins, indentation and line spacing in one text frame. SVG, raster and PDF measure the paragraphs at render time with the drawing's configured fonts.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 var drawing = new OfficeDrawing(300, 160).AddRichTextParagraphs(new[] {
@@ -1495,6 +1504,7 @@ of their temporary rendering buffers. Empty groups do not create overflow findin
 ### Render a chart snapshot to drawing primitives
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 var snapshot = new OfficeChartSnapshot(
@@ -1507,8 +1517,8 @@ var snapshot = new OfficeChartSnapshot(
             new OfficeSeries("Revenue", new[] { 10d, 18d, 24d, 30d }),
             new OfficeSeries("Forecast", new[] { 12d, 19d, 25d, 33d })
         }),
-    widthPoints: 420,
-    heightPoints: 260);
+    width: OfficeLength.Points(420),
+    height: OfficeLength.Points(260));
 
 OfficeChartRenderingResult rendered = OfficeChartDrawingRenderer.RenderWithQuality(snapshot);
 OfficeDrawing chartDrawing = rendered.Drawing;
@@ -1527,7 +1537,7 @@ var framedStyle = new OfficeChartStyle(
     legendBorderColor: OfficeColor.Parse("#375A7F"),
     legendBorderWidth: 1);
 var framedSnapshot = new OfficeChartSnapshot("RevenueChart", "Revenue by quarter",
-    OfficeChartType.ColumnClustered, snapshot.Data, 420, 260, style: framedStyle);
+    OfficeChartType.ColumnClustered, snapshot.Data, OfficeLength.Points(420), OfficeLength.Points(260), style: framedStyle);
 OfficeDrawing framedChart = OfficeChartDrawingRenderer.Render(framedSnapshot);
 ```
 
@@ -1588,7 +1598,7 @@ var series = new OfficeSeries("Status", new[] { 7d, 3d })
 var data = new OfficeChartData(new[] { "Complete", "Pending" }, new[] { series });
 var radial = new OfficeChartRadialLayout(firstSliceAngleDegrees: 90, doughnutHolePercent: 70);
 var snapshot = new OfficeChartSnapshot("Status", null, OfficeChartType.Doughnut,
-    data, 400, 300, null, new OfficeChartLayout(showLegend: false), radial);
+    data, OfficeLength.Points(400), OfficeLength.Points(300), null, new OfficeChartLayout(showLegend: false), radial);
 OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot);
 ```
 

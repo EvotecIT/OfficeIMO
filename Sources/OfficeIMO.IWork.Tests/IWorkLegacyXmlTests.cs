@@ -48,8 +48,9 @@ public sealed class IWorkLegacyXmlTests {
               <sf:text-storage><sf:text-body><sf:p>&unsafe;</sf:p></sf:text-body></sf:text-storage>
             </sl:document>
             """);
-        var error = Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(package));
-        Assert.IsType<System.Xml.XmlException>(error.InnerException);
+        var error = Assert.Throws<OfficeInvalidFileException>(() => IWorkSourceDocument.Load(package));
+        Assert.Equal(OfficeLimitOwners.IWork, error.Owner);
+        Assert.IsType<System.Xml.XmlException>(error.InnerException?.InnerException);
         Assert.True(package.CanRead);
     }
 
@@ -63,7 +64,8 @@ public sealed class IWorkLegacyXmlTests {
               <sf:text-storage><sf:text-body>{opening}<sf:p>Text</sf:p>{closing}</sf:text-body></sf:text-storage>
             </sl:document>
             """);
-        var error = Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(package));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => IWorkSourceDocument.Load(package));
+        Assert.Equal(OfficeLimitOwners.IWork, error.Owner);
         Assert.Contains("MaxDepth", error.Message);
     }
 
@@ -130,7 +132,8 @@ public sealed class IWorkLegacyXmlTests {
             """, "index.apxl");
         using IWorkSourceDocument source = IWorkSourceDocument.Load(package,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 8 });
-        Assert.Throws<InvalidDataException>(() => source.ReadKeynote());
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadKeynote());
+        Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
     }
 
     private static MemoryStream CreatePackage(string index, string indexName = "index.xml") {

@@ -11,7 +11,7 @@ Creates native Markdown slide boundaries, speaker-note, front-matter and image p
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeMarkdownPowerPointOptions [-SlideBreak <MarkdownSlideBreak>] [-TitleHeadingLevel <Int32>] [-NoBlockquoteNotes] [-NoFrontMatter] [-SlideSize <PowerPointSlideSizePreset>] [-BaseDirectory <string>] [-AllowLocalImages] [-AllowedImageDirectory <string[]>] [-AllowRemoteImages] [-NoDataUriImages] [-MaximumDataUriImageBytes <Int64>] [-Profile <MarkdownDialectProfile>] [-ReaderOptions <MarkdownLoadOptions>] [<CommonParameters>]
+New-OfficeMarkdownPowerPointOptions [-SlideBreak <MarkdownSlideBreak>] [-TitleHeadingLevel <Int32>] [-NoBlockquoteNotes] [-NoFrontMatter] [-SlideSize <PowerPointSlideSizePreset>] [-BaseDirectory <string>] [-AllowLocalImages] [-AllowedImageDirectory <string[]>] [-AllowRemoteImages] [-NoDataUriImages] [-MaximumDataUriImageBytes <Int64>] [-Profile <MarkdownDialectProfile>] [-LoadOptions <MarkdownLoadOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -92,6 +92,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -LoadOptions
+Native parser, normalization and input-limit policy, captured independently.
+
+```yaml
+Type: MarkdownLoadOptions
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -MaximumDataUriImageBytes
 Maximum decoded data URI image bytes.
 
@@ -157,29 +173,13 @@ Accept wildcard characters: False
 ```
 
 ### -Profile
-Native Markdown dialect profile; mutually exclusive with ReaderOptions.
+Native Markdown dialect profile; mutually exclusive with LoadOptions.
 
 ```yaml
 Type: MarkdownDialectProfile
 Parameter Sets: Default
 Aliases: None
 Possible values: OfficeIMO, CommonMark, GitHubFlavoredMarkdown, Portable
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ReaderOptions
-Native parser, normalization and input-limit policy, captured independently.
-
-```yaml
-Type: MarkdownLoadOptions
-Parameter Sets: Default
-Aliases: None
-Possible values:
 
 Required: False
 Position: named
@@ -245,7 +245,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Workflows.MarkdownToPowerPointOptions`
+- `OfficeIMO.Workflows.MarkdownPowerPointExportOptions`
 
 ## RELATED LINKS
 

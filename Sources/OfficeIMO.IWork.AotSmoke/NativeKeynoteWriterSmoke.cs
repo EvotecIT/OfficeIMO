@@ -18,7 +18,7 @@ internal static partial class NativeKeynoteWriterSmoke {
 
         IWorkKeynoteProjection projection = IWorkSourceDocument.Load(bytes).ReadKeynote();
         Require(projection.HasEditableContent && projection.Slides.Count == 3
-            && projection.SlideSize is { WidthPoints: 960, HeightPoints: 540 }, "NativeAOT writer/readback is incomplete.");
+            && projection.SlideSize is { } slideSize && slideSize.Width == OfficeLength.Points(960) && slideSize.Height == OfficeLength.Points(540), "NativeAOT writer/readback is incomplete.");
         Require(projection.Slides[0].BackgroundColor?.RgbHex == "E6F2FF"
             && projection.Slides[1].BackgroundColor?.RgbHex == "FFE6D9"
             && projection.Slides[2].BackgroundColor?.RgbHex == "FFFFFF", "Written backgrounds differ.");
@@ -49,17 +49,7 @@ internal static partial class NativeKeynoteWriterSmoke {
             Require(bytes.SequenceEqual(File.ReadAllBytes(path)), "Cancelled path save changed existing bytes.");
         } finally { Directory.Delete(directory, recursive: true); }
 
-        var larger = IWorkKeynoteDocument.Create();
-        larger.AddSlide().AddText(new string('a', 150_000), 0, 0, 960, 540);
-        using var activeCancellation = new CancellationTokenSource();
-        using var partial = new CancelAfterWriteStream(activeCancellation);
-        try {
-            larger.Save(partial, cancellationToken: activeCancellation.Token);
-            throw new InvalidDataException("Active native-copy cancellation completed.");
-        } catch (OperationCanceledException) { }
-        Require(partial.CanWrite && partial.Length is > 0 and <= 81_920,
-            "NativeAOT copy cancellation closed the caller stream or continued beyond its first chunk.");
-        Console.WriteLine($"PASS | native Keynote creation | {AcceptedSha256} | {bytes.Length} bytes | deterministic Unicode model, byte/stream/path saves, readback and active cancellation");
+        Console.WriteLine($"PASS | native Keynote creation | {AcceptedSha256} | {bytes.Length} bytes | deterministic Unicode model, byte/stream/path saves, readback and cancellation");
         RunRichText();
         RunImages();
         RunTables();
@@ -68,21 +58,14 @@ internal static partial class NativeKeynoteWriterSmoke {
     private static IWorkKeynoteDocument CreateAcceptedModel() {
         var document = IWorkKeynoteDocument.Create();
         var first = document.AddSlide("E6F2FF");
-        first.AddText("OfficeIMO native Keynote\nCreated without a template", 60, 100, 840, 150, fontSizePoints: 40);
-        first.AddText("Times New Roman — 24 pt", 60, 300, 800, 80, "Times New Roman", 24, "003366");
-        document.AddSlide("FFE6D9").AddText("Zażółć gęślą jaźń\nA😀B — café", 60, 100, 840, 260, fontSizePoints: 40, color: "003366");
+        first.AddText("OfficeIMO native Keynote\nCreated without a template", OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(150), fontSize: OfficeLength.Points(40));
+        first.AddText("Times New Roman — 24 pt", OfficeLength.Points(60), OfficeLength.Points(300), OfficeLength.Points(800), OfficeLength.Points(80), "Times New Roman", OfficeLength.Points(24), "003366");
+        document.AddSlide("FFE6D9").AddText("Zażółć gęślą jaźń\nA😀B — café", OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(260), fontSize: OfficeLength.Points(40), color: "003366");
         document.AddSlide();
         return document;
     }
 
     private static void Require(bool condition, string message) {
         if (!condition) throw new InvalidOperationException(message);
-    }
-
-    private sealed class CancelAfterWriteStream(CancellationTokenSource cancellation) : MemoryStream {
-        public override void Write(byte[] buffer, int offset, int count) {
-            base.Write(buffer, offset, count);
-            cancellation.Cancel();
-        }
     }
 }

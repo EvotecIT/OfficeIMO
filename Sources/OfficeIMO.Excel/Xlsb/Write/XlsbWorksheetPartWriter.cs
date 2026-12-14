@@ -71,7 +71,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 .ToDictionary(group => group.Key, group => (IReadOnlyList<XlsbWriteCell>)group.OrderBy(cell => cell.Column).ToArray());
             int[] rowIndexes = cellsByRow.Keys.Concat(geometry.RowProperties.Keys).Distinct().OrderBy(row => row).ToArray();
 
-            using var output = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(maximumBytes);
+            using var output = new ExcelMemoryLimitStream(maximumBytes);
             XlsbRecordWriter.Write(output, 129); // BrtBeginSheet
             OfficeXmlNode worksheetRoot = XlsbWorksheetMarkup.Root(sheet);
             XlsbWorksheetPropertiesWriter.Write(output,
@@ -167,7 +167,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 ? FindAutoFilterBounds(records, endIndex)
                 : (-1, -1);
 
-            using var output = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(maximumBytes);
+            using var output = new ExcelMemoryLimitStream(maximumBytes);
             for (int index = 0; index <= beginIndex; index++) {
                 if (records[index].Type == BrtWsDim && dimensionPayload != null) {
                     XlsbRecordWriter.Write(output, BrtWsDim, dimensionPayload);

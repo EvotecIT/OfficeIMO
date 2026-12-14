@@ -12,6 +12,8 @@ public static class WordMarkdownExtractionExtensions {
     /// </summary>
     /// <remarks>
     /// This method is dependency-free and deterministic.
+    /// <see cref="OfficeOutputOptions.OnReport"/> receives the report once the last chunk has been read,
+    /// and <see cref="OfficeLossPolicy.Fail"/> then throws if content was left out.
     /// Chunks are best-effort capped by <see cref="WordMarkdownChunkingOptions.MaxChars"/> and only split between blocks.
     /// </remarks>
     public static IEnumerable<WordMarkdownChunk> ExtractMarkdownChunks(
@@ -21,7 +23,9 @@ public static class WordMarkdownExtractionExtensions {
         string? sourcePath = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
-        markdownOptions ??= new WordMarkdownExportOptions();
+        var timer = Stopwatch.StartNew();
+        markdownOptions = WordMarkdownExportOptions.CreateEffective(markdownOptions);
+        List<WordMarkdownConversionDiagnostic> diagnostics = WordMarkdownConverterExtensions.CollectDiagnostics(markdownOptions);
         chunking ??= new WordMarkdownChunkingOptions();
 
         if (chunking.MaxChars < 256) chunking.MaxChars = 256;
@@ -85,17 +89,19 @@ public static class WordMarkdownExtractionExtensions {
         }
 
         // Footnotes as a final block (same as converter, but chunk-aware).
-        if (chunking.IncludeFootnotes && document.FootNotes.Count > 0) {
+        if (chunking.IncludeFootnotes && (document.FootNotes.Count > 0 || document.EndNotes.Count > 0)) {
             cancellationToken.ThrowIfCancellationRequested();
             var sb = new StringBuilder();
             sb.AppendLine("## Footnotes");
             sb.AppendLine();
-            foreach (var footnote in document.FootNotes.OrderBy(fn => fn.ReferenceId)) {
+            var notes = document.FootNotes.OrderBy(note => note.ReferenceId).Select(note => (Id: note.ReferenceId, note.Paragraphs, Endnote: false))
+                .Concat(document.EndNotes.OrderBy(note => note.ReferenceId).Select(note => (Id: note.ReferenceId, note.Paragraphs, Endnote: true)));
+            foreach (var note in notes) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (footnote.ReferenceId.HasValue) {
-                    sb.Append("[^").Append(footnote.ReferenceId.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append("]: ");
+                if (note.Id.HasValue) {
+                    sb.Append("[^").Append(WordToMarkdownConverter.NoteLabel(note.Id.Value, note.Endnote)).Append("]: ");
                     using (conversionState.Enter()) {
-                        sb.AppendLine(converter.RenderFootnote(footnote, markdownOptions));
+                        sb.AppendLine(converter.RenderNote(note.Paragraphs, markdownOptions));
                     }
                 }
             }
@@ -126,6 +132,9 @@ public static class WordMarkdownExtractionExtensions {
                 current.ToString().TrimEnd(),
                 warnings.Count > 0 ? warnings.ToArray() : null);
         }
+        OfficeConversionReport report = WordMarkdownConverterExtensions.CreateReport(new WordMarkdownConversionReport(diagnostics), "Word", "Markdown", timer.Elapsed);
+        markdownOptions.OnReport?.Invoke(report);
+        if (markdownOptions.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
     }
 
     // Converts one section element, or returns null for a run wrapper that its paragraph's first

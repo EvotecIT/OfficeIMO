@@ -107,13 +107,13 @@ public sealed class ReaderInputFailureCodeTests {
             Assert.Equal(ReaderErrorCodes.UnsupportedFormat, Assert.Single(await richOnly.ReadDocumentsDetailedAsync(
                 new[] { encryptedDocx }, new ReaderOptions { Projection = ReaderProjection.TextAndMetadata })).ErrorCode);
 
-            // With container inspection turned off the fallback probe cannot see the encrypted package either.
+            // With container inspection turned off the PowerPoint loader still finds the encryption and asks for the password.
             string plainDeck = Path.Combine(root, "plain-deck.pptx");
             using (PowerPointDocument document = PowerPointDocument.Create()) {
                 document.AddSlide().AddTextBox("Encrypted deck");
                 File.WriteAllBytes(plainDeck, document.ToBytes(new PowerPointSaveOptions { Password = Password }));
             }
-            Assert.Equal(ReaderErrorCodes.InvalidContent, Assert.Single(await reader.ReadDocumentsDetailedAsync(
+            Assert.Equal(ReaderErrorCodes.PasswordRequired, Assert.Single(await reader.ReadDocumentsDetailedAsync(
                 new[] { plainDeck }, new ReaderOptions { DetectionInspectContainers = false })).ErrorCode);
         } finally {
             Directory.Delete(root, recursive: true);

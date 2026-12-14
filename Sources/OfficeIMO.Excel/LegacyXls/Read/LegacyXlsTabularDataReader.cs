@@ -124,8 +124,8 @@ namespace OfficeIMO.Excel.LegacyXls.Read {
                     ? checked(lastColumn - firstColumn + 1)
                     : 0;
                 if (fieldCount > options.MaxDataReaderColumns) {
-                    throw new InvalidDataException(
-                        $"XLS table column count {fieldCount} exceeds the configured limit of {options.MaxDataReaderColumns}.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxDataReaderColumns", options.MaxDataReaderColumns,
+                        message: $"XLS table column count {fieldCount} exceeds the configured limit of {options.MaxDataReaderColumns}.");
                 }
                 _headers = BuildHeaders(fieldCount, firstColumn, hasHeaderRow, headerValues, options);
                 _ordinals = new Dictionary<string, int>(_headers.Length, StringComparer.OrdinalIgnoreCase);

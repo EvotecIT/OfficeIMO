@@ -8,17 +8,32 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `
 
 Recompile callers of `Forms`, `Reports`, `Macros` and `Resources`. `AccessResourceCollection` still implements `IReadOnlyList<AccessResourceInfo>`. Use `AccessApplicationObject` for catalog identity and native streams.
 
-- Use `AccessDesigner` for items in `document.Forms` and `document.Reports`. Read `designer.Definition` and call `designer.SetEventBinding(...)` on that type. Replace `form.SetCodeBehind(...)` with `form.CodeBehind(source, options, token)`, which returns the designer. `Save` writes the staged source without compiling or executing it. `SetVbaProject(...)` keeps its name.
-- Use `AccessMacro` for items in `document.Macros`. Replace `ActionMacro` with `macro.Definition`. For standalone and embedded macros, `AccessActionMacroInfo.Actions` now contains `AccessMacroAction` objects. Use `action.Name` where you previously read a string.
-- For table data macros, use `AccessDataMacroInfo.EventKind` for recognized events and `NativePropertyName` for the stored key. `Event` now returns `BeforeChange` for `ValidateUpdate` and `BeforeDelete` for `ValidateDelete`.
+- Items in `document.Forms` and `document.Reports` are `AccessDesigner` objects. Read `designer.Definition` and call `designer.SetEventBinding(...)` on that type. Replace `form.SetCodeBehind(...)` with `form.CodeBehind(source, options, token)`, which returns the designer. `Save` writes the staged source without compiling or executing it. `SetVbaProject(...)` keeps its name.
+- `AccessDesignerNode.Width` and `Height` return `OfficeLength?` instead of a number of twips. `AccessDesignerEvent.Name` is now the enum `Kind`.
+- Items in `document.Macros` are `AccessMacro` objects. Replace `ActionMacro` with `macro.Definition`. For standalone and embedded macros, `AccessActionMacroInfo.Actions` now contains `AccessMacroAction` objects. Use `action.Name` where you previously read a string.
+- For table data macros, `AccessDataMacroInfo.Event` is now an `AccessDataMacroEvent`, null for an unrecognized event. `NativePropertyName` keeps the stored key. `Statements` contains `AccessDataMacroStatement` objects instead of strings and is null when the definition is not recognized.
 
 ## Access table edits
 
 Use `document.Tables[tableName].EditRows(edits)` followed by `document.Save(destinationPath)`. Changes remain in the loaded document. Load a separate instance if you need to keep an unchanged view. Group related tables with `BeginUpdate()` and `Commit()`. Use `Save()` to write the associated file. Recompile callers of `Save`, `SaveAsync` and `AccessUpdateScope.Commit`. Recompile calls to `AccessRowEdit.Delete` and `Relationships.Add` for their new optional cascade parameters. Existing deletes still require explicit handling of dependent rows. Saves return an `OfficeConversionReport` (a task of that report for `SaveAsync`) and `Commit` accepts a cancellation token. For a void delegate use a lambda such as `() => document.Save()`.
 
-## Access associated saves
+## Access save options
 
-Use `AccessSaveOptions.FileConflict` with `OfficeFileConflictPolicy`. A created document uses `Fail` by default on its first save, then replaces its own file on `Save()`. A loaded document writes changes back on `Save()` and leaves an unchanged file alone. Use `Save(path)` for a copy. Handle `IOException` if another writer changed the file. If the destination changes during publication, the writer attempts to restore the displaced file. If restoration fails, the IOException identifies the backup path. Close active writers, inspect both files and recover the intended copy before retrying.
+`AccessSaveOptions` derives from `OfficeOutputOptions`, like the save options of the other formats. Saving to a path now replaces an existing file, where 3.x refused it. Set `FileConflict = OfficeFileConflictPolicy.Fail` to keep the refusal. A save still fails when content would be lost. `LossPolicy = OfficeLossPolicy.Report` replaces `AllowLoss = true`.
+
+A loaded document writes changes back on `Save()` and leaves an unchanged file alone. Use `Save(path)` for a copy. Handle `IOException` if another writer changed the file. If the destination changes during publication, the writer attempts to restore the displaced file. If restoration fails, the IOException identifies the backup path. Close active writers, inspect both files and recover the intended copy before retrying.
+
+```csharp
+// Before
+database.Save("copy.accdb", new AccessSaveOptions { AllowLoss = true });
+
+// After
+database.Save("copy.accdb", new AccessSaveOptions { LossPolicy = OfficeLossPolicy.Report, FileConflict = OfficeFileConflictPolicy.Fail });
+```
+
+## Access diagnostics
+
+`AccessDocument.Diagnostics`, `AccessOperationReport.Diagnostics` and the diagnostics on tables, columns and queries contain `OfficeDiagnostic` objects. `Code` and `Message` keep their names. `Location` identifies the affected object where `ObjectId` did.
 
 ## OpenDocument `Set...` methods
 
@@ -45,9 +60,83 @@ The `Set...` methods drop the prefix and return the receiver; typed cell values 
 | `OdgShape.SetPoints(...)` | `OdgShape.Points(...)` |  |
 | `OdgBackground.SetBitmap(...)` | `OdgBackground.Bitmap(...)` |  |
 
+## `OdgBackground.UseNoFill`
+
+`page.Background.UseNoFill()` is `page.Background.NoFill()`, and it returns the background so calls can be chained.
+
 ## iWork `Set...` methods
 
 `pages.Header(...)` and `pages.Footer(...)` replace `IWorkPagesDocument.SetHeader(...)` and `SetFooter(...)`, with the same overloads. `IWorkTableData.SetText`, `SetNumber` and `SetBoolean(row, column, value)` and the edit session's `SetNumbersCellNumber`, `SetNumbersCellBoolean`, `SetPagesBodyParagraphText` and `SetKeynoteTextBoxParagraphText` keep their names because they write to an address.
+
+## iWork lengths
+
+iWork lengths are `OfficeLength` values without a unit in their names. Read models (`IWorkPageLayout`, `IWorkGeometry`, `IWorkCanvasSize`, `IWorkTextBoxAutoHeightAnchor`, `IWorkTextStyle`, `IWorkParagraphStyle`, `IWorkTabStop`, `IWorkListLayout`, `IWorkTextBoxLayout`, `IWorkCellPadding`) drop the `Points` suffix, and `IWorkTable.DefaultRowHeight`, `DefaultColumnWidth`, `RowHeights`, `ColumnWidths`, `GetRowHeight` and `GetColumnWidth` return `OfficeLength`. Creation and editing methods take `OfficeLength` positions, sizes, font sizes and distances: `left`, `top`, `width`, `height`, `fontSize`, `columnWidth`, `rowHeight`, `spaceBefore`, `spaceAfter`, `position` and `distance` replace the `...Points` parameters, and optional ones default to `null` with the previous default. iWork stores float points; the model keeps the stored values, so documents round-trip unchanged. A length passed in converts to the nearest float point, which is exact below about 1,000 points. Line-spacing multipliers, em-based tracking and indents, marker scale and rotation stay numbers.
+
+| Before | After |
+| --- | --- |
+| `IWorkCanvasSize.HeightPoints` | `IWorkCanvasSize.Height` |
+| `IWorkCanvasSize.WidthPoints` | `IWorkCanvasSize.Width` |
+| `IWorkCellPadding.BottomPoints` | `IWorkCellPadding.Bottom` |
+| `IWorkCellPadding.LeftPoints` | `IWorkCellPadding.Left` |
+| `IWorkCellPadding.RightPoints` | `IWorkCellPadding.Right` |
+| `IWorkCellPadding.TopPoints` | `IWorkCellPadding.Top` |
+| `IWorkGeometry.HeightPoints` | `IWorkGeometry.Height` |
+| `IWorkGeometry.LeftPoints` | `IWorkGeometry.Left` |
+| `IWorkGeometry.TopPoints` | `IWorkGeometry.Top` |
+| `IWorkGeometry.WidthPoints` | `IWorkGeometry.Width` |
+| `IWorkKeynoteTable.FontSizePoints` | `IWorkKeynoteTable.FontSize` |
+| `IWorkKeynoteTextBox.FontSizePoints` | `IWorkKeynoteTextBox.FontSize` |
+| `IWorkListLayout.MarkerIndentPoints` | `IWorkListLayout.MarkerIndent` |
+| `IWorkNumbersTable.FontSizePoints` | `IWorkNumbersTable.FontSize` |
+| `IWorkPageLayout.BottomMarginPoints` | `IWorkPageLayout.BottomMargin` |
+| `IWorkPageLayout.FooterMarginPoints` | `IWorkPageLayout.FooterMargin` |
+| `IWorkPageLayout.HeaderMarginPoints` | `IWorkPageLayout.HeaderMargin` |
+| `IWorkPageLayout.HeightPoints` | `IWorkPageLayout.Height` |
+| `IWorkPageLayout.LeftMarginPoints` | `IWorkPageLayout.LeftMargin` |
+| `IWorkPageLayout.RightMarginPoints` | `IWorkPageLayout.RightMargin` |
+| `IWorkPageLayout.TopMarginPoints` | `IWorkPageLayout.TopMargin` |
+| `IWorkPageLayout.WidthPoints` | `IWorkPageLayout.Width` |
+| `IWorkPagesDocument.BottomMarginPoints` | `IWorkPagesDocument.BottomMargin` |
+| `IWorkPagesDocument.FooterDistancePoints` | `IWorkPagesDocument.FooterDistance` |
+| `IWorkPagesDocument.HeaderDistancePoints` | `IWorkPagesDocument.HeaderDistance` |
+| `IWorkPagesDocument.LeftMarginPoints` | `IWorkPagesDocument.LeftMargin` |
+| `IWorkPagesDocument.RightMarginPoints` | `IWorkPagesDocument.RightMargin` |
+| `IWorkPagesDocument.TopMarginPoints` | `IWorkPagesDocument.TopMargin` |
+| `IWorkPagesNumberedList.FontSizePoints` | `IWorkPagesNumberedList.FontSize` |
+| `IWorkPagesParagraphLayout.SpaceAfterPoints` | `IWorkPagesParagraphLayout.SpaceAfter` |
+| `IWorkPagesParagraphLayout.SpaceBeforePoints` | `IWorkPagesParagraphLayout.SpaceBefore` |
+| `IWorkPagesTable.FontSizePoints` | `IWorkPagesTable.FontSize` |
+| `IWorkParagraphStyle.FirstLineIndentPoints` | `IWorkParagraphStyle.FirstLineIndent` |
+| `IWorkParagraphStyle.LeftIndentPoints` | `IWorkParagraphStyle.LeftIndent` |
+| `IWorkParagraphStyle.RightIndentPoints` | `IWorkParagraphStyle.RightIndent` |
+| `IWorkParagraphStyle.SpaceAfterPoints` | `IWorkParagraphStyle.SpaceAfter` |
+| `IWorkParagraphStyle.SpaceBeforePoints` | `IWorkParagraphStyle.SpaceBefore` |
+| `IWorkTabStop.PositionPoints` | `IWorkTabStop.Position` |
+| `IWorkTable.DefaultColumnWidthPoints` | `IWorkTable.DefaultColumnWidth` |
+| `IWorkTable.DefaultRowHeightPoints` | `IWorkTable.DefaultRowHeight` |
+| `IWorkTextBoxAutoHeightAnchor.CenterYPoints` | `IWorkTextBoxAutoHeightAnchor.CenterY` |
+| `IWorkTextBoxAutoHeightAnchor.LeftPoints` | `IWorkTextBoxAutoHeightAnchor.Left` |
+| `IWorkTextBoxAutoHeightAnchor.WidthPoints` | `IWorkTextBoxAutoHeightAnchor.Width` |
+| `IWorkTextBoxLayout.BottomInsetPoints` | `IWorkTextBoxLayout.BottomInset` |
+| `IWorkTextBoxLayout.LeftInsetPoints` | `IWorkTextBoxLayout.LeftInset` |
+| `IWorkTextBoxLayout.RightInsetPoints` | `IWorkTextBoxLayout.RightInset` |
+| `IWorkTextBoxLayout.TopInsetPoints` | `IWorkTextBoxLayout.TopInset` |
+| `IWorkTextRunData.FontSizePoints` | `IWorkTextRunData.FontSize` |
+| `IWorkTextStyle.CharacterSpacingPoints` | `IWorkTextStyle.CharacterSpacing` |
+| `IWorkTextStyle.FontSizePoints` | `IWorkTextStyle.FontSize` |
+
+```csharp
+// Before
+var deck = IWorkKeynoteDocument.Create(1024, 768);
+deck.AddSlide().AddText("Title", 60, 80, 840, 120, fontSizePoints: 40);
+double width = geometry.WidthPoints;
+
+// After
+var deck = IWorkKeynoteDocument.Create(OfficeLength.Points(1024), OfficeLength.Points(768));
+deck.AddSlide().AddText("Title", OfficeLength.Points(60), OfficeLength.Points(80),
+    OfficeLength.Points(840), OfficeLength.Points(120), fontSize: OfficeLength.Points(40));
+OfficeLength width = geometry.Width;
+```
 
 ## iWork conversion
 
@@ -78,13 +167,41 @@ On `EpubPublication`, the `Set...` forms drop the prefix and return the publicat
 
 `math.Expression(expression)` and `run.MathExpression(expression)` replace `OneNoteMath.SetExpression(...)` and `OneNoteTextRun.SetMathExpression(...)`, and still refresh the text projections. Assigning `OneNoteMath.Expression` directly does not. `SetRawData(...)` on opaque properties and objects keeps its name.
 
+## OneNote lengths
+
+OneNote page sizes, page margins, layout offsets and sizes, paragraph and list spacing, exact line spacing, outline and cell indents, table column widths, original picture sizes and run font sizes are `OfficeLength` values; `ColumnWidths` and `IndentDistances` are lists of `OfficeLength`. The file stores half-inches (and points for font sizes); the model keeps the stored values, so a section read and written back is unchanged, and converts at the public properties. `OneNoteImage.WidthHalfInches` and `HeightHalfInches` are `Width` and `Height`. On `OneNotePageRenderingOptions`, `MaxImageDimensionPoints`, `AutomaticPageWidthPoints`, `AutomaticPageHeightPoints` and `AutomaticPagePaddingPoints` are `MaxImageDimension`, `AutomaticPageWidth`, `AutomaticPageHeight` and `AutomaticPagePadding`, and `DefaultMaxImageDimensionPoints` is `DefaultMaxImageDimension`.
+
+| Before | After |
+| --- | --- |
+| `OneNoteImage.WidthHalfInches` | `OneNoteImage.Width` |
+| `OneNoteImage.HeightHalfInches` | `OneNoteImage.Height` |
+| `OneNotePageRenderingOptions.MaxImageDimensionPoints` | `OneNotePageRenderingOptions.MaxImageDimension` |
+| `OneNotePageRenderingOptions.DefaultMaxImageDimensionPoints` | `OneNotePageRenderingOptions.DefaultMaxImageDimension` |
+| `OneNotePageRenderingOptions.AutomaticPageWidthPoints` | `OneNotePageRenderingOptions.AutomaticPageWidth` |
+| `OneNotePageRenderingOptions.AutomaticPageHeightPoints` | `OneNotePageRenderingOptions.AutomaticPageHeight` |
+| `OneNotePageRenderingOptions.AutomaticPagePaddingPoints` | `OneNotePageRenderingOptions.AutomaticPagePadding` |
+
+```csharp
+// Before
+page.Width = 17;
+page.Margins.Left = 1.5;
+run.Style.FontSize = 12;
+options.AutomaticPagePaddingPoints = 24;
+
+// After
+page.Width = OfficeLength.Inches(8.5);
+page.Margins.Left = OfficeLength.Inches(0.75);
+run.Style.FontSize = OfficeLength.Points(12);
+options.AutomaticPagePadding = OfficeLength.Points(24);
+```
+
 ## OneNote raster options
 
 `OneNoteVisualPdfExportOptions.RasterScale` and `MaximumRasterPixels` are removed. Pages are written as vector content, so the options had no effect; delete the assignments.
 
-## `OneNoteVisualHtmlExportOptions.PageRendering`
+## OneNote page rendering options in HTML
 
-Setting it to `null` and converting throws `ArgumentNullException` instead of `InvalidOperationException`.
+`PageRendering` is on `OneNoteHtmlExportOptions`. Setting it to `null` throws `ArgumentNullException` instead of `InvalidOperationException` during the conversion.
 
 ## Publisher
 
@@ -121,7 +238,7 @@ Reader projection, or pass `--assets` to extract assets separately.
 
 ## Project, Publisher and DjVu image options
 
-- Project: `ProjectReportWorkflow.ToSvg` and `ToPng` → `view.ToImages(new ProjectImageExportOptions { Format = ... })`; `UseQuality(Print)` gives 300 DPI. `RasterOverflowBehavior` defaults to `ReduceScale`.
+- Project: `ProjectReportWorkflow.ToSvg` and `ToPng` → `view.ToImages(new ProjectImageExportOptions { Format = ... })`; `Quality(OfficeImageExportQuality.Print)` gives 300 DPI. `RasterOverflowBehavior` defaults to `ReduceScale`.
 - Publisher: `ToSvg`, `PublisherSvgOptions` and `PublisherConversionReport` → `ToImages(new PublisherImageExportOptions { Format = Svg, SvgSizeUnit, SvgResourceIdPrefix })`. SVG roots are pixel-sized by default.
 - DjVu: `ToImage(imageOptions, renderOptions)` → `ToImage(DjVuImageExportOptions)`; `Background` → `BackgroundColor`; `MaxPixels` → `MaxRasterPixels`; `MaxBytes` → `MaxWorkingBytes`; `ApplyRotation = false` → `Rotation = None`.
 - Bibliography: `CslRenderOptions.RequireNoDataLoss` → `LossPolicy`.
@@ -173,12 +290,13 @@ book.Save(path, new EpubSaveOptions { FileConflict = OfficeFileConflictPolicy.Fa
 | `UseDictionary` | `DictionaryEncoding` |
 | `UseDeltaEncoding` | `DeltaEncoding` |
 
-## `BibliographyWriteOptions`
+## `BibliographySaveOptions`
 
-`BibliographyWriteOptions` derives from `OfficeOutputOptions`. `LineEnding` is `NewLine`, and `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `LossPolicy` keeps the `Report` default here because `Write` returns the conversion report with the output. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.
+`BibliographyWriteOptions` → `BibliographySaveOptions`, which derives from `OfficeOutputOptions`. `LineEnding` is `NewLine`, and `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `LossPolicy` keeps the `Report` default here because saving a bibliography in another format usually leaves something out; the report lists it. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.
 
 | Before | After |
 | --- | --- |
+| `BibliographyWriteOptions` | `BibliographySaveOptions` |
 | `LineEnding` | `NewLine` |
 | `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |
 
@@ -326,3 +444,108 @@ source.SaveAsWord("report.docx", new IWorkConversionOptions {
     FileConflict = OfficeFileConflictPolicy.Fail
 });
 ```
+
+## ONIX product metadata
+
+`BookOnixExportOptions` describes the product record, not how a file is written, so it is now `BookOnixProductMetadata`. Its members are unchanged, and the first parameter of `BookProject.ExportOnix` is `metadata`.
+
+| Before | After |
+| --- | --- |
+| `BookOnixExportOptions` | `BookOnixProductMetadata` |
+
+## OneNote HTML options
+
+- The OneNote HTML options derive from `OfficeOutputOptions`; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.
+- `OneNoteHtmlExportOptions`: `ProjectionOptions` and `HtmlOptions` are never `null`, so set their members. `Fragment = true` → `HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }`. `EmbedImages = false` → `ProjectionOptions = { ImageExportMode = OfficeImageExportMode.Placeholder }`. A new `MarkdownHtmlExportOptions` assigned to `HtmlOptions` writes a fragment, so set `Shell` on it when you want a page.
+- `OneNoteVisualHtmlExportOptions` is merged into `OneNoteHtmlExportOptions`: `DocumentTitle`, `Language`, `IncludeDefaultStyles` and `Fragment` are in `HtmlOptions.DocumentOutput`. `DiagnosticSink` is gone; the findings are in the `OfficeConversionReport` that `OnReport` receives from `ToHtml(options)`.
+- `HtmlOneNoteExportOptions.ImportImages` → `IncludeImages`.
+- `OfficeWorkflowRouteOptions.OneNoteHtmlRendering` → `OneNoteHtml.HtmlOptions`. The HTML route reads its projection settings from `OneNoteHtml.ProjectionOptions`; `OneNoteMarkdown` is for Markdown.
+
+| Before | After |
+| --- | --- |
+| `OneNoteHtmlExportOptions.Fragment` | `OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.Shell` |
+| `OneNoteHtmlExportOptions.EmbedImages` | `OneNoteHtmlExportOptions.ProjectionOptions.ImageExportMode` |
+| `OneNoteHtmlExportOptions.FailOnLoss` | `OneNoteHtmlExportOptions.LossPolicy` |
+| `OneNoteVisualHtmlExportOptions.DocumentTitle` | `OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.Title` |
+| `OneNoteVisualHtmlExportOptions.Language` | `OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.Language` |
+| `OneNoteVisualHtmlExportOptions.IncludeDefaultStyles` | `OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.DefaultStyles` |
+| `OneNoteVisualHtmlExportOptions.Fragment` | `OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.Shell` |
+| `OneNoteVisualHtmlExportOptions.FailOnLoss` | `OneNoteHtmlExportOptions.LossPolicy` |
+| `HtmlOneNoteExportOptions.ImportImages` | `HtmlOneNoteExportOptions.IncludeImages` |
+| `HtmlOneNoteExportOptions.FailOnLoss` | `HtmlOneNoteExportOptions.LossPolicy` |
+| `OfficeWorkflowRouteOptions.OneNoteHtmlRendering` | `OfficeWorkflowRouteOptions.OneNoteHtml.HtmlOptions` |
+
+```csharp
+// Before
+string html = section.ToHtml(new OneNoteHtmlExportOptions { Fragment = true, EmbedImages = false });
+string pages = section.ToVisualHtml(new OneNoteVisualHtmlExportOptions { DocumentTitle = "Notebook" });
+
+// After
+string html = section.ToHtml(new OneNoteHtmlExportOptions {
+    ProjectionOptions = { ImageExportMode = OfficeImageExportMode.Placeholder },
+    HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }
+});
+string pages = section.ToHtml(new OneNoteHtmlExportOptions {
+    Mode = OneNoteHtmlProjectionMode.VisualPages,
+    HtmlOptions = { DocumentOutput = { Title = "Notebook" } }
+});
+```
+
+## OneNote visual PDF and HTML
+
+`ToPdf`, `SaveAsPdf`, `ToHtml` and `SaveAsHtml` write both kinds of output, and `Mode` on their options chooses: `SemanticDocument`, the default, or `VisualPages`. PDF settings are in `MarkdownOptions.PdfOptions` in both modes. Visual pages have no running header or footer.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `section.ToVisualPdf(options)` | `section.ToPdf(options)` | With `Mode = OneNotePdfProjectionMode.VisualPages`. `SaveAsVisualPdf` and the async methods follow. |
+| `section.ToVisualHtml(options)` | `section.ToHtml(options)` | With `Mode = OneNoteHtmlProjectionMode.VisualPages`. `SaveAsVisualHtml` and the async methods follow. |
+| `OneNoteVisualPdfExportOptions.PdfOptions` | `OneNotePdfExportOptions.MarkdownOptions.PdfOptions` |  |
+| `OneNoteVisualPdfExportOptions.PageRendering` | `OneNotePdfExportOptions.PageRendering` |  |
+| `OneNoteVisualHtmlExportOptions.PageRendering` | `OneNoteHtmlExportOptions.PageRendering` |  |
+| `OneNoteVisualHtmlExportOptions.IncludeAccessibleText` | `OneNoteHtmlExportOptions.IncludeAccessibleText` |  |
+| `OneNotePdfExportOptions.ProjectionMode` | `OneNotePdfExportOptions.Mode` |  |
+| `OfficeWorkflowRouteOptions.OneNoteVisualPdf` | `OfficeWorkflowRouteOptions.OneNotePdf` |  |
+| `OfficeWorkflowRouteOptions.OneNoteVisualHtml` | `OfficeWorkflowRouteOptions.OneNoteHtml` |  |
+
+```csharp
+// Before
+section.SaveAsVisualPdf("Planning.pdf", new OneNoteVisualPdfExportOptions { PdfOptions = { Metadata = { Title = "Planning" } } });
+
+// After
+section.SaveAsPdf("Planning.pdf", new OneNotePdfExportOptions {
+    Mode = OneNotePdfProjectionMode.VisualPages,
+    MarkdownOptions = { PdfOptions = { Metadata = { Title = "Planning" } } }
+});
+```
+
+## Notebook HTML options
+
+`JupyterHtmlExportOptions` derives from `OfficeOutputOptions`; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`. The page settings are in `HtmlOptions`, a `MarkdownHtmlExportOptions` preset to a complete, offline page in the `Clean` style: `Fragment = true` → `HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }`, and `Style` → `HtmlOptions.Style`. The title and author stay in `ProjectionOptions`.
+
+| Before | After |
+| --- | --- |
+| `JupyterHtmlExportOptions.Fragment` | `JupyterHtmlExportOptions.HtmlOptions.DocumentOutput.Shell` |
+| `JupyterHtmlExportOptions.Style` | `JupyterHtmlExportOptions.HtmlOptions.Style` |
+| `JupyterHtmlExportOptions.FailOnLoss` | `JupyterHtmlExportOptions.LossPolicy` |
+
+```csharp
+// Before
+notebook.SaveAsHtml("analysis.html", new JupyterHtmlExportOptions {
+    Style = MarkdownHtmlStyle.GithubLight,
+    FailOnLoss = true
+});
+
+// After
+notebook.SaveAsHtml("analysis.html", new JupyterHtmlExportOptions {
+    HtmlOptions = { Style = MarkdownHtmlStyle.GithubLight },
+    LossPolicy = OfficeLossPolicy.Fail
+});
+```
+
+## `BibliographyLoadOptions`
+
+`BibliographyReadOptions` → `BibliographyLoadOptions`. The members, defaults and limits are unchanged.
+
+| Before | After |
+| --- | --- |
+| `BibliographyReadOptions` | `BibliographyLoadOptions` |

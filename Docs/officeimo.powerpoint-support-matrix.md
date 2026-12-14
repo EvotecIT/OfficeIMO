@@ -25,7 +25,7 @@ Columns:
 | Copy slides between presentations | Yes | n/a | Yes | Yes | `ImportSlide`, `AddSlides`, `ExportSlide`; a layout with no match in the target brings its master and theme along. |
 | Sections | Yes | Yes | Yes | Yes | `AddSection`, `RenameSection`, `RemoveSection`, `MoveSection`, `GetSections`; sections follow slide moves, and a removed section's slides join the neighbouring section unless they are deleted with it. |
 | Custom shows | Yes | Yes | Yes | Yes | `AddCustomShow`, rename, remove, and add, insert, move or remove slides in a show. |
-| Templates | Yes | Yes | Yes | Yes | `PowerPointTemplate.CreateDocument` and `Inspect` turn a `.potx` into an editable presentation; saving to a `.potx` path writes a template. |
+| Templates | Yes | Yes | Yes | Yes | `PowerPointTemplate.Inspect` reads a template and `PowerPointDocument.Create` with `Template` turns a `.potx` into an editable presentation; saving to a `.potx` path writes a template. |
 
 ## Masters, layouts and themes
 
@@ -44,7 +44,7 @@ Columns:
 | Capability | Create | Read | Edit | Preserve | API and limits |
 | --- | --- | --- | --- | --- | --- |
 | Preset shapes | Yes | Yes | Yes | Yes | `AddShape` with any preset geometry, `AddRectangle`, `AddEllipse`, `AddLine`. Adjustment handles have no typed API. |
-| Custom geometry | Yes | Partial | Partial | Yes | `AddCustomGeometry`, `CustomGeometry` (arcs read as curves) and `SetCustomGeometry`; `AdjustmentValues` and `SetAdjustmentValue` for preset shapes. Gradient fills and filled even-odd paths of more than one contour are rejected. `CustomGeometry`, and the fluent edit that starts from it, throws `NotSupportedException` for an outline of several paths, one positioned by guides rather than plain coordinates, or a path that isn't filled and stroked; `SetCustomGeometry` replaces any outline. |
+| Custom geometry | Yes | Partial | Partial | Yes | `AddCustomGeometry`, the `CustomGeometry` property (arcs read as curves) and `CustomGeometry(geometry)`; `AdjustmentValues` and `SetAdjustmentValue` for preset shapes. Gradient fills and filled even-odd paths of more than one contour are rejected. Reading `CustomGeometry`, and the fluent edit that starts from it, throws `NotSupportedException` for an outline of several paths, one positioned by guides rather than plain coordinates, or a path that isn't filled and stroked; `CustomGeometry(geometry)` replaces any outline. |
 | Solid fill and transparency | Yes | Yes | Yes | Yes | `FillColor`, `FillTransparency`. |
 | Gradient, picture and pattern fill | Yes | Partial | Yes | Yes | `Fill` on shapes, text boxes and table cells takes `PowerPointGradientFill` (linear, circular, rectangular and shape-following), `PowerPointPictureFill` (stretched or tiled) and `PowerPointPatternFill`, and reads them back. A fill the model can't describe exactly, such as a pattern or gradient in a transformed theme colour or a picture with colour effects or several transparencies, reads as `PowerPointFillKind.Unsupported`: its colours can't be inspected or edited, and assigning it back within its own slide, layout or master keeps it unchanged. |
 | Outline | Yes | Yes | Yes | Yes | Colour, width, dash, transparency and arrowheads. Compound lines, caps and joins have no typed API. |
@@ -84,7 +84,7 @@ Columns:
 | Video and audio | Yes | Yes | Yes | Yes | Embedded and linked media with playback options; `GetData`, `UpdateData`, `UpdateLink`. `GetImageBytes` and `UpdateImage` read and replace a video's poster frame. |
 | Hyperlinks | Yes | Yes | Yes | Yes | External URLs and jumps to slides on shapes and text runs, with tooltips; links follow slide moves. |
 | Other click actions | Yes | Yes | Yes | Yes | `ClickAction` and `HoverAction` take `PowerPointAction`: next, previous, first, last and last viewed slide, end show, run program, run macro, a slide or a URL. Custom-show jumps and click sounds can be set. |
-| OLE objects | Yes | Yes | Yes | Yes | `AddOleObject`, `AddLinkedOleObject`, `OleObjects`, `GetData`, `UpdateData`, `UpdateLink`, `PreviewImage` and `SetPreviewImage`. Embedded and linked objects are covered by a PPTX round trip. |
+| OLE objects | Yes | Yes | Yes | Yes | `AddOleObject`, `AddLinkedOleObject`, `OleObjects`, `GetData`, `UpdateData`, `UpdateLink`, `PreviewImage` and `PreviewImage(image, format)`. Embedded and linked objects are covered by a PPTX round trip. |
 | Embedded fonts | Yes | Yes | Yes | Yes | `EmbedFont`, `EmbeddedFonts` and `RemoveEmbeddedFont`. Faces are written uncompressed; faces PowerPoint stored compressed or obfuscated are listed and kept, but `GetFontData` returns null for them. Fonts whose licence forbids embedding are refused. |
 
 ## Notes, review and playback
@@ -102,7 +102,7 @@ Columns:
 | Capability | Create | Read | Edit | Preserve | API and limits |
 | --- | --- | --- | --- | --- | --- |
 | Password to open | Yes | Yes | Yes | Yes | `PowerPointSaveOptions.Password` and `PowerPointLoadOptions.Password`. A presentation loaded with a password stays encrypted with it when `Password` is left unset on save; set it to `null` to remove encryption or to another value to change it. |
-| Password to modify | Yes | Yes | Yes | Yes | `SetModifyPassword` (SHA-512, or `null` to remove), `HasModifyPassword` and `VerifyModifyPassword`. This isn't encryption; PowerPoint still opens the presentation read-only. |
+| Password to modify | Yes | Yes | Yes | Yes | `ModifyPassword` (SHA-512, or `null` to remove), `HasModifyPassword` and `VerifyModifyPassword`. This isn't encryption; PowerPoint still opens the presentation read-only. |
 | Macros | Yes | Yes | Yes | Yes | `.pptm` round trips; `ReadVbaProject`, `SetVbaProject`, `RemoveVbaProject`, `SignVbaProject`. Macros are never executed. |
 | Document properties | Yes | Yes | Yes | Yes | Core and extended properties, and `CustomProperties` for text, number, date and Boolean custom properties. |
 

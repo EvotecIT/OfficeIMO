@@ -165,19 +165,19 @@ public sealed class BookProjectTests {
         XNamespace html = "http://www.w3.org/1999/xhtml";
         content.Root!.Element(html + "head")!.Add(new XElement(html + "base", new XAttribute("href", "../")));
         project.Publication.SetContentXml("chapter", content);
-        project.SetStylesheet("p{color:blue}");
+        project.Stylesheet("p{color:blue}");
         Assert.Contains("custom%20style.css", project.Publication.GetContentXml("chapter").ToString());
         project.Export().Report.ThrowIfLoss();
         var foreign = BookProject.Create("Other");
         foreign.Publication.AddResource("book-project-style", "EPUB/data.bin", "application/octet-stream", [1, 2, 3]);
         byte[] before = foreign.Export().Bytes;
-        Assert.Throws<InvalidDataException>(() => foreign.SetStylesheet("p{color:red}"));
+        Assert.Throws<InvalidDataException>(() => foreign.Stylesheet("p{color:red}"));
         Assert.Equal(before, foreign.Export().Bytes);
     }
     [Fact]
     public void ChapterInsertionRemovalAndUndoRetainTheBookAndStyles() {
         var project = BookProject.Create("Book");
-        project.SetStylesheet("p{color:navy}");
+        project.Stylesheet("p{color:navy}");
         string id = project.AddChapter("Second");
         Assert.Equal(2, project.Publication.Spine.Count);
         Assert.Contains("project.css", project.Publication.GetContentXml(id).ToString());
@@ -238,9 +238,9 @@ public sealed class BookProjectTests {
     [Fact]
     public void ProjectStyleAndCoverRemainDeclaredAfterSaveAndExport() {
         var project = Source();
-        project.SetStylesheet("body{font-family:serif;line-height:1.6}");
+        project.Stylesheet("body{font-family:serif;line-height:1.6}");
         const string png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=";
-        project.SetCoverImage(Convert.FromBase64String(png), "image/png");
+        project.CoverImage(Convert.FromBase64String(png), "image/png");
         var restored = BookProject.LoadProject(project.ToProjectBytes());
         var reopened = restored.Publication.Read(new EpubLoadOptions { IncludeRawHtml = true, IncludeResourceData = true });
         Assert.Contains(reopened.Resources, item => (item.Properties ?? string.Empty).Split(' ').Contains("cover-image"));

@@ -400,7 +400,7 @@ public partial class Html {
         HtmlWordExportOptions untrusted = HtmlWordExportOptions.UntrustedDefaults;
         HtmlWordExportOptions trusted = HtmlWordExportOptions.CreateTrustedDocumentProfile();
         Assert.Equal(WordHtmlImageProcessingMode.EmbedDataUriOnly, untrusted.ImageProcessing);
-        Assert.True(trusted.Clone().AllowDocumentStylesheetLinks);
+        Assert.True(trusted.Clone().IncludeDocumentStylesheetLinks);
     }
 
     [Fact]
@@ -549,11 +549,11 @@ public partial class Html {
         Assert.DoesNotContain("file:///secret", markdown, StringComparison.OrdinalIgnoreCase);
         HtmlWordExportOptions sharedWordDefaults = WordHtmlConverterExtensions.CreateWordOptionsForSharedDocument();
         Assert.Equal(WordHtmlImageProcessingMode.EmbedDataUriOnly, sharedWordDefaults.ImageProcessing);
-        Assert.False(sharedWordDefaults.AllowDocumentStylesheetLinks);
+        Assert.False(sharedWordDefaults.IncludeDocumentStylesheetLinks);
         HtmlWordExportOptions trustedWordDefaults = WordHtmlConverterExtensions.CreateWordOptionsForSharedDocument(
             HtmlInputTrust.Trusted);
         Assert.Equal(WordHtmlImageProcessingMode.Embed, trustedWordDefaults.ImageProcessing);
-        Assert.True(trustedWordDefaults.AllowDocumentStylesheetLinks);
+        Assert.True(trustedWordDefaults.IncludeDocumentStylesheetLinks);
         using var wordDocument = WordHtmlConverterExtensions.ToWord(conversion);
         Assert.NotNull(wordDocument);
 

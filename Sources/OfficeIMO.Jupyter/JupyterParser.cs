@@ -11,7 +11,7 @@ internal static class JupyterParser {
         }
 
         JsonElement worksheets = JupyterJson.Property(root, "worksheets");
-        if (worksheets.ValueKind != JsonValueKind.Array) throw new FormatException("A version 3 notebook must contain a worksheets array.");
+        if (worksheets.ValueKind != JsonValueKind.Array) throw new InvalidDataException("A version 3 notebook must contain a worksheets array.");
         foreach (JsonElement worksheet in worksheets.EnumerateArray()) {
             cancellationToken.ThrowIfCancellationRequested();
             sourceCellCount += AppendSourceCells(JupyterJson.Property(worksheet, "cells"), cells, maxCells, limitProjection, cancellationToken);
@@ -60,7 +60,7 @@ internal static class JupyterParser {
 
     private static int AppendSourceCells(JsonElement array, List<JsonElement> cells, int maxCells,
         bool limitProjection, CancellationToken cancellationToken) {
-        if (array.ValueKind != JsonValueKind.Array) throw new FormatException("Notebook JSON must contain a cells array.");
+        if (array.ValueKind != JsonValueKind.Array) throw new InvalidDataException("Notebook JSON must contain a cells array.");
         int count = array.GetArrayLength();
         if (!limitProjection && count > maxCells - cells.Count) throw Limit(nameof(JupyterLoadOptions.MaxCells), maxCells);
         var items = array.EnumerateArray();
@@ -118,6 +118,7 @@ internal static class JupyterParser {
         return new string('#', level) + " " + content;
     }
 
-    internal static InvalidDataException Limit(string name, int value) =>
-        new($"Notebook input exceeds the configured {name} limit of {value.ToString(CultureInfo.InvariantCulture)}.");
+    internal static OfficeLimitExceededException Limit(string name, int value) =>
+        new(OfficeLimitOwners.Jupyter, name, value,
+            message: $"Notebook input exceeds the configured {name} limit of {value.ToString(CultureInfo.InvariantCulture)}.");
 }

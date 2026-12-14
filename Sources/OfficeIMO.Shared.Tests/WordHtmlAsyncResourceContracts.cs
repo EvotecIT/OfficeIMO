@@ -16,7 +16,7 @@ public sealed class WordHtmlAsyncResourceContracts {
         using var client = new HttpClient(handler);
         HtmlConversionDocument html = CreateRemoteImageDocument();
         HtmlWordExportOptions options = HtmlWordExportOptions.CreateTrustedDocumentProfile();
-        options.AllowDocumentStylesheetLinks = false;
+        options.IncludeDocumentStylesheetLinks = false;
         options.HttpClient = client;
 
         OfficeConversionResult<OfficeIMO.Word.WordDocument> result = await html.ToWordAsync(options);
@@ -32,7 +32,7 @@ public sealed class WordHtmlAsyncResourceContracts {
         using var client = new HttpClient(handler);
         HtmlConversionDocument html = CreateRemoteImageDocument();
         HtmlWordExportOptions options = HtmlWordExportOptions.CreateTrustedDocumentProfile();
-        options.AllowDocumentStylesheetLinks = false;
+        options.IncludeDocumentStylesheetLinks = false;
         options.HttpClient = client;
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => html.ToWord(options));

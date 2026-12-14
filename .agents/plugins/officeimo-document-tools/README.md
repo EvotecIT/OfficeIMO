@@ -90,7 +90,7 @@ File-writing operations create output in authorized folders. OCR providers are s
 | `officeimo_search` | Query-first document or mailbox search |
 | `officeimo_search_email` | Bounded search of selected mail fields, such as bodies and recipients, with a resumable checkpoint |
 | `officeimo_fetch` | Fetch selected result content with pagination |
-| `officeimo_convert` | Write Markdown/Reader JSON, run a catalog conversion route such as Office, OpenDocument, email, EPUB or Visio to PDF and Markdown/HTML/RTF to DOCX, or convert an iWork ZIP file or authorized directory package to matching Office output or PDF, with source hashes and workflow evidence |
+| `officeimo_convert` | Write Markdown/Reader JSON, convert between JSON, YAML, TOML, XML, CSV and XLSX data, run a catalog conversion route such as Office, OpenDocument, email, EPUB or Visio to PDF and Markdown/HTML/RTF to DOCX, or convert an iWork ZIP file or authorized directory package to matching Office output or PDF, with source hashes and workflow evidence |
 | `officeimo_extract_onenote_files` | Write the attachments, and optionally pictures and recordings, of a OneNote section, notebook or package to a folder, named by SHA-256, with JSON metadata for each file |
 | `officeimo_inspect_hidden_data` | Report properties, comments, hidden content, image metadata and provenance that would leave with an Office, Visio, OpenDocument or EPUB file |
 | `officeimo_remove_hidden_data` | Write a cleaned copy and report each finding's outcome; provenance is kept unless selected |

@@ -67,7 +67,7 @@ internal static partial class RtfHtmlWriter {
         AddNullableBool(values, prefix + ".italic", style.Italic);
         AddNullableBool(values, prefix + ".textHidden", style.TextHidden);
         AddEnum(values, prefix + ".underlineStyle", style.UnderlineStyle);
-        AddNullableDouble(values, prefix + ".fontSize", style.FontSize);
+        AddNullableDouble(values, prefix + ".fontSize", style.FontSizePoints);
         AddNullableInt(values, prefix + ".fontId", style.FontId);
         AddNullableInt(values, prefix + ".foregroundColor", style.ForegroundColorIndex);
         AddNullableInt(values, prefix + ".highlightColor", style.HighlightColorIndex);
@@ -127,7 +127,7 @@ internal static partial class RtfHtmlWriter {
         }
 
         AddEnum(values, prefix + ".style", border.DirectStyle);
-        AddNullableInt(values, prefix + ".width", border.Width);
+        AddNullableInt(values, prefix + ".width", border.WidthTwips);
         AddNullableInt(values, prefix + ".color", border.ColorIndex);
     }
 

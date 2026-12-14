@@ -11,7 +11,7 @@ Saves an OfficeIMO.Visio document.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeVisio [-Document] <VisioDocument> [[-Path] <string>] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeVisio [-Document] <VisioDocument> [[-Path] <string>] [-Show] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,6 +28,22 @@ $diagram | Save-OfficeVisio -Path .\ServiceMap-copy.vsdx -PassThru
 Saves an existing OfficeIMO.Visio document to another .vsdx file.
 
 ## PARAMETERS
+
+### -AllowLoss
+Accept the content loss the save reports. Without it, a save that would lose content is refused.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Document
 Visio document to save.
@@ -46,7 +62,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the document object for further processing.
+Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.
 
 ```yaml
 Type: SwitchParameter
@@ -77,6 +93,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ReportVariable
+Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
+holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.
+
+```yaml
+Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Show
 Open the document after saving.
 
@@ -102,7 +136,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Visio.VisioDocument`
+- `System.IO.FileInfo`
 
 ## RELATED LINKS
 

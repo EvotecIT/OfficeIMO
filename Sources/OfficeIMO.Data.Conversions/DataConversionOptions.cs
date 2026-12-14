@@ -6,26 +6,19 @@ namespace OfficeIMO.Data.Conversions;
 /// Settings for structured-data conversions between JSON, JSON Lines, YAML, TOML, XML, CSV, TSV and Excel. One type serves every
 /// route, because the routes share one mapping. Format options pass through to each format's own reader and writer.
 /// </summary>
-public sealed class DataConversionOptions {
-    private string _rootName = "root";
-    private string _arraySeparator = ", ";
-    private int _maxColumns = 16_384;
-    private int _sampleRows = 1000;
-
-    internal static DataConversionOptions Default { get; } = new DataConversionOptions();
-
-    /// <summary>
-    /// Throws <see cref="OfficeConversionException"/> when any loss is reported. A file conversion then leaves the target
-    /// unchanged; a stream conversion may already have written output for loss found while converting.
-    /// </summary>
-    public bool FailOnLoss { get; set; }
-
+/// <remarks>
+/// With <see cref="OfficeLossPolicy.Fail"/>, or past <see cref="OfficeOutputOptions.MaxOutputBytes"/>, a conversion leaves a file or a
+/// seekable stream unchanged. A stream that can't seek receives the output as it is produced, so it may already hold part of it.
+/// <see cref="OfficeOutputOptions.Culture"/> reads and writes CSV numbers and dates; null is the invariant culture. The conversions
+/// report no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
+public sealed class DataConversionOptions : OfficeOutputOptions {
     /// <summary>
     /// Gets the providers for workbook formats, such as <c>ExcelDataFormats.Provider</c> from
     /// OfficeIMO.Data.Conversions.Excel for XLSX, XLSB and XLS, or <c>OdsDataFormats.Provider</c> from
     /// OfficeIMO.Excel.OpenDocument for ODS. A conversion to or from a workbook format without a provider here fails.
     /// </summary>
-    public IList<OfficeIMO.Data.OfficeTableFormat> Formats { get; private set; } = new List<OfficeIMO.Data.OfficeTableFormat>();
+    public IList<OfficeIMO.Data.OfficeTableFormat> Formats { get; } = new List<OfficeIMO.Data.OfficeTableFormat>();
 
     /// <summary>
     /// The path to the rows of a table, in the YAML path grammar (<c>data.items</c>, <c>results[0].rows</c>), for sources
@@ -44,13 +37,7 @@ public sealed class DataConversionOptions {
     /// fails with a message naming it. 0 reads every row first. Defaults to 1,000. Typed outputs (Excel, data readers)
     /// always read every row, because they also need each column's type.
     /// </summary>
-    public int SampleRows {
-        get => _sampleRows;
-        set {
-            if (value < 0) throw new ArgumentOutOfRangeException(nameof(value), value, "The sample cannot be negative.");
-            _sampleRows = value;
-        }
-    }
+    public int SampleRows { get; set; } = 1000;
 
     /// <summary>The table columns as header paths, in order. Fixes the column set and lets table output be written in one pass.</summary>
     public IReadOnlyList<string>? Columns { get; set; }
@@ -59,10 +46,7 @@ public sealed class DataConversionOptions {
     public DataArrayColumns ArrayColumns { get; set; }
 
     /// <summary>The separator for <see cref="DataArrayColumns.Join"/>. Defaults to <c>", "</c>.</summary>
-    public string ArraySeparator {
-        get => _arraySeparator;
-        set => _arraySeparator = value ?? throw new ArgumentNullException(nameof(value));
-    }
+    public string ArraySeparator { get; set; } = ", ";
 
     /// <summary>
     /// Whether untyped values (CSV fields, XML text) are read as numbers, booleans and date-times when their text is
@@ -73,26 +57,11 @@ public sealed class DataConversionOptions {
     /// <summary>Whether path-shaped table headers (<c>address.city</c>, <c>tags[0]</c>) rebuild nested data. Defaults to true.</summary>
     public bool NestedHeaders { get; set; } = true;
 
-    /// <summary>The culture for reading and writing CSV numbers and dates. Defaults to the invariant culture.</summary>
-    public CultureInfo? Culture { get; set; }
-
     /// <summary>The root element name for XML output when the data has no single named root. Defaults to <c>root</c>.</summary>
-    public string RootName {
-        get => _rootName;
-        set {
-            if (string.IsNullOrWhiteSpace(value)) throw new ArgumentException("The root name cannot be empty.", nameof(value));
-            _rootName = value;
-        }
-    }
+    public string RootName { get; set; } = "root";
 
     /// <summary>The most columns a table may have before the conversion fails. Defaults to 16,384, Excel's limit.</summary>
-    public int MaxColumns {
-        get => _maxColumns;
-        set {
-            if (value < 1) throw new ArgumentOutOfRangeException(nameof(value), value, "The limit must be positive.");
-            _maxColumns = value;
-        }
-    }
+    public int MaxColumns { get; set; } = 16_384;
 
     /// <summary>Writes JSON output as JSON Lines: one line per document, or per item of a single array document.</summary>
     public bool JsonLines { get; set; }
@@ -122,8 +91,9 @@ public sealed class DataConversionOptions {
     public OfficeIMO.Csv.CsvReaderOptions? CsvReader { get; set; }
 
     /// <summary>
-    /// CSV and TSV output settings, used as given for both. Null writes comma-separated UTF-8 with a header row and LF line
-    /// endings for CSV, and the TSV profile (tab-separated, no quoting, LF) for TSV.
+    /// CSV and TSV output settings, used for both. Null writes comma-separated UTF-8 with a header row and CRLF line endings for
+    /// CSV, and the TSV profile (tab-separated, no quoting, LF) for TSV. The shared settings of this object (loss policy, output
+    /// limit, culture) replace the ones on this nested object for the call.
     /// </summary>
     public OfficeIMO.Csv.CsvSaveOptions? CsvSave { get; set; }
 
@@ -133,15 +103,71 @@ public sealed class DataConversionOptions {
     /// <summary>XML output settings. Null writes indented UTF-8 XML.</summary>
     public XmlWriterSettings? XmlWriter { get; set; }
 
-    /// <summary>Returns an independent copy.</summary>
-    public DataConversionOptions Clone() {
-        var copy = (DataConversionOptions)MemberwiseClone();
-        copy.Columns = Columns?.ToArray();
-        copy.Formats = new List<OfficeIMO.Data.OfficeTableFormat>(Formats);
-        copy.CsvReader = CsvReader?.Clone();
-        copy.CsvSave = CsvSave?.Clone();
-        copy.XmlReader = XmlReader?.Clone();
-        copy.XmlWriter = XmlWriter?.Clone();
+    /// <summary>Returns an independent copy. Format providers are shared.</summary>
+    public DataConversionOptions Clone() => (DataConversionOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new DataConversionOptions {
+            Select = Select,
+            Sheet = Sheet,
+            Range = Range,
+            SampleRows = SampleRows,
+            Columns = Columns?.ToArray(),
+            ArrayColumns = ArrayColumns,
+            ArraySeparator = ArraySeparator,
+            InferTypes = InferTypes,
+            NestedHeaders = NestedHeaders,
+            RootName = RootName,
+            MaxColumns = MaxColumns,
+            JsonLines = JsonLines,
+            JsonReader = JsonReader,
+            JsonWriter = JsonWriter,
+            YamlReader = YamlReader?.Clone(),
+            YamlWriter = YamlWriter?.Clone(),
+            TomlReader = TomlReader?.Clone(),
+            TomlWriter = TomlWriter?.Clone(),
+            CsvReader = CsvReader?.Clone(),
+            CsvSave = CsvSave?.Clone(),
+            XmlReader = XmlReader?.Clone(),
+            XmlWriter = XmlWriter?.Clone()
+        };
+        foreach (OfficeIMO.Data.OfficeTableFormat provider in Formats) copy.Formats.Add(provider);
+        CopyOutputOptionsTo(copy);
         return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        if (Progress != null) throw new ArgumentException("Data conversions report no progress, so Progress must stay null.", nameof(Progress));
+        if (SampleRows < 0) throw new ArgumentOutOfRangeException(nameof(SampleRows), SampleRows, "The sample cannot be negative.");
+        if (MaxColumns < 1) throw new ArgumentOutOfRangeException(nameof(MaxColumns), MaxColumns, "The column limit must be positive.");
+        if (ArraySeparator == null) throw new ArgumentException("The array separator cannot be null.", nameof(ArraySeparator));
+        if (string.IsNullOrWhiteSpace(RootName)) throw new ArgumentException("The root name cannot be empty.", nameof(RootName));
+        if (!Enum.IsDefined(typeof(DataArrayColumns), ArrayColumns)) throw new ArgumentOutOfRangeException(nameof(ArrayColumns));
+        if (Formats.Contains(null!)) throw new ArgumentException("Formats cannot hold a null provider.", nameof(Formats));
+        CsvSave?.Validate();
+    }
+
+    /// <summary>The validated copy one conversion works on, with the shared settings applied to the nested CSV writer options.</summary>
+    internal static DataConversionOptions CreateEffective(DataConversionOptions? options) {
+        DataConversionOptions effective = options?.Clone() ?? new DataConversionOptions();
+        if (effective.CsvSave != null) effective.ApplyTo(effective.CsvSave);
+        effective.Validate();
+        return effective;
+    }
+
+    /// <summary>Writer settings for a CSV or TSV target: the caller's, or the defaults of that format.</summary>
+    internal OfficeIMO.Csv.CsvSaveOptions CreateCsvSave(bool tsv) {
+        OfficeIMO.Csv.CsvSaveOptions save = CsvSave?.Clone()
+            ?? (tsv ? OfficeIMO.Csv.CsvProfiles.CreateSaveOptions(OfficeIMO.Csv.CsvProfile.Tsv) : new OfficeIMO.Csv.CsvSaveOptions());
+        ApplyTo(save);
+        return save;
+    }
+
+    // The conversion itself publishes the file, so the nested writer only ever writes a stream.
+    private void ApplyTo(OfficeIMO.Csv.CsvSaveOptions save) {
+        CopyOutputOptionsTo(save);
+        save.FileConflict = OfficeFileConflictPolicy.Replace;
     }
 }

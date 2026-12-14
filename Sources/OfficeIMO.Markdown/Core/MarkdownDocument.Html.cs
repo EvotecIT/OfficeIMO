@@ -6,106 +6,112 @@ namespace OfficeIMO.Markdown;
 public partial class MarkdownDocument {
     /// <summary>Converts Markdown to HTML text using the requested fragment or document options.</summary>
     public string ToHtml(MarkdownHtmlExportOptions? options = null) {
-        MarkdownHtmlExportOptions operation = (options ?? new MarkdownHtmlExportOptions()).CloneForRender();
-        // Without a report to return, diagnostics are collected only when a loss has to fail the conversion.
-        return operation.FailOnLoss ? RenderHtmlConversion(operation, out _) : RenderHtml(operation);
+        MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options);
+        // Diagnostics are collected only when someone receives them or a loss has to fail the conversion.
+        return effective.LossPolicy == OfficeLossPolicy.Fail || effective.OnReport != null
+            ? OfficeReportDelivery.Run(effective, (out OfficeConversionReport report) => RenderHtml(effective, out report))
+            : OfficeOutputBytes.Check(HtmlRenderer.Render(this, effective), null, effective);
     }
 
     /// <summary>Converts Markdown to HTML text and returns its fidelity report.</summary>
-    public string ToHtml(MarkdownHtmlExportOptions? options, out OfficeConversionReport report) =>
-        RenderHtmlConversion((options ?? new MarkdownHtmlExportOptions()).CloneForRender(), out report);
+    internal string ToHtml(MarkdownHtmlExportOptions? options, out OfficeConversionReport report) =>
+        RenderHtml(MarkdownHtmlExportOptions.CreateEffective(options), out report);
 
     /// <summary>Asynchronously converts Markdown to HTML text with its fidelity report.</summary>
-    public async Task<OfficeConversionResult<string>> ToHtmlAsync(MarkdownHtmlExportOptions? options = null,
+    public Task<OfficeConversionResult<string>> ToHtmlAsync(MarkdownHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = (options ?? new MarkdownHtmlExportOptions()).CloneForRender();
-        return await Task.Run(() => {
-            string html = ToHtml(options, out OfficeConversionReport report);
+        MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options);
+        return Task.Run(() => {
+            string html = RenderHtml(effective, out OfficeConversionReport report);
             cancellationToken.ThrowIfCancellationRequested();
             return new OfficeConversionResult<string>(html, report);
-        }, cancellationToken).ConfigureAwait(false);
+        }, cancellationToken);
     }
 
+    /// <summary>Renders only the content, for a host page that already carries the styles and scripts.</summary>
+    internal string ToHtmlBody(MarkdownHtmlExportOptions? options = null) =>
+        HtmlRenderer.RenderBody(this, MarkdownHtmlExportOptions.CreateEffective(options));
+
     // A file opened in a browser needs a doctype and charset rather than a bare fragment.
-    private MarkdownHtmlExportOptions CreateFileDocumentOptions() => new MarkdownHtmlExportOptions {
-        Kind = MarkdownHtmlKind.Document,
-        Title = ResolveDefaultHtmlTitle()
+    private static MarkdownHtmlExportOptions CreateFileDocumentOptions() => new MarkdownHtmlExportOptions {
+        DocumentOutput = { Shell = OfficeHtmlShell.Document }
     };
 
-    private string ResolveDefaultHtmlTitle() {
+    /// <summary>The document's own title for an HTML page: the first level-one heading, the fallback, then the source file name.</summary>
+    internal string ResolveHtmlTitle(string? fallback) {
         foreach (IMarkdownBlock block in Blocks) {
             if (block is HeadingBlock heading && heading.Level == 1 && !string.IsNullOrWhiteSpace(heading.Text)) {
                 return heading.Text.Trim();
             }
         }
 
-        return string.IsNullOrEmpty(FilePath) ? "Document" : Path.GetFileNameWithoutExtension(FilePath);
+        return fallback ?? (string.IsNullOrEmpty(FilePath) ? "Document" : Path.GetFileNameWithoutExtension(FilePath));
     }
 
-    private string RenderHtmlConversion(MarkdownHtmlExportOptions operation, out OfficeConversionReport report) {
+    private string RenderHtml(MarkdownHtmlExportOptions operation, out OfficeConversionReport report) {
+        string html = CollectFindings(operation, () => HtmlRenderer.Render(this, operation), out OfficeConversionReport findings);
+        return OfficeConversionOutput.CompleteText(html, findings, operation, null, out report);
+    }
+
+    private T CollectFindings<T>(MarkdownHtmlExportOptions operation, Func<T> render, out OfficeConversionReport findings) {
         var timer = Stopwatch.StartNew();
         var diagnostics = new List<OfficeDiagnostic>();
         Action<OfficeDiagnostic>? caller = operation.DiagnosticSink;
         operation.DiagnosticSink = diagnostic => { diagnostics.Add(diagnostic); caller?.Invoke(diagnostic); };
-        string html = RenderHtml(operation);
-        report = new OfficeConversionReport("Markdown", "Html", itemsWritten: Blocks.Count,
+        T html = render();
+        findings = new OfficeConversionReport("Markdown", "Html", itemsWritten: Blocks.Count,
             elapsed: timer.Elapsed, diagnostics: diagnostics);
-        if (operation.FailOnLoss) report.ThrowIfLoss();
         return html;
     }
 
-    private string RenderHtml(MarkdownHtmlExportOptions operation) =>
-        operation.Kind == MarkdownHtmlKind.Fragment && operation.IncludeCssInFragment
-            ? RenderHtmlFragmentWithCss(operation) : HtmlRenderer.Render(this, operation);
-
-    /// <summary>Writes HTML to a file, including an external CSS sidecar when requested.</summary>
+    /// <summary>Writes HTML to a file, with the stylesheet beside it when <see cref="OfficeHtmlStyleDelivery.ExternalFile"/> asks for one.</summary>
     /// <remarks>Without options the file is a complete HTML document without a presentation stylesheet. Pass options to select a theme, style, or fragment output.</remarks>
     public OfficeConversionReport SaveAsHtml(string path, MarkdownHtmlExportOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var timer = Stopwatch.StartNew();
-        MarkdownHtmlExportOptions operation = (options ?? CreateFileDocumentOptions()).CloneForRender();
-        if (operation.CssDelivery == MarkdownCssDelivery.ExternalFile) operation.ExternalCssOutputPath = Path.ChangeExtension(path, ".css");
-        string html = RenderHtmlConversion(operation, out OfficeConversionReport report);
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => OfficeFileCommit.WriteAllBytes(path, Encoding.UTF8.GetBytes(html)));
-        if (!string.IsNullOrEmpty(operation.ExternalCssOutputPath) && operation._externalCssContentToWrite != null)
-            OfficeFileCommit.WriteAllBytes(operation.ExternalCssOutputPath!, Encoding.UTF8.GetBytes(operation._externalCssContentToWrite));
-        return new OfficeConversionReport("Markdown", "Html", Path.GetFullPath(path), report.ItemsWritten, timer.Elapsed, report.Diagnostics);
+        MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options ?? CreateFileDocumentOptions(), path);
+        string html = RenderHtml(effective, out OfficeConversionReport report);
+        return OfficeConversionOutput.SaveHtml(report, path, OfficeConversionOutput.Text(html), effective.DocumentOutput, effective, default);
     }
 
-    /// <summary>Writes HTML to a caller-owned stream. External CSS requires a file destination.</summary>
+    /// <summary>Writes HTML to a caller-owned stream. A stylesheet file requires a path destination.</summary>
     /// <remarks>Without options the stream receives the same complete HTML document as a file save.</remarks>
     public OfficeConversionReport SaveAsHtml(Stream stream, MarkdownHtmlExportOptions? options = null) {
-        if (options?.CssDelivery == MarkdownCssDelivery.ExternalFile) throw new ArgumentException("External CSS requires a file destination.", nameof(options));
-        string html = ToHtml(options ?? CreateFileDocumentOptions(), out OfficeConversionReport report);
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => OfficeStreamWriter.WriteAllBytes(stream, Encoding.UTF8.GetBytes(html)));
-        return report;
+        ArgumentNullException.ThrowIfNull(stream);
+        MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options ?? CreateFileDocumentOptions());
+        string html = RenderHtml(effective, out OfficeConversionReport report);
+        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(html), effective);
     }
 
-    /// <summary>Asynchronously writes HTML to a file, including an external CSS sidecar when requested.</summary>
+    /// <summary>Asynchronously writes HTML to a file, with the stylesheet beside it when <see cref="OfficeHtmlStyleDelivery.ExternalFile"/> asks for one.</summary>
     /// <remarks>Without options the file is a complete HTML document without a presentation stylesheet. Pass options to select a theme, style, or fragment output.</remarks>
     public async Task<OfficeConversionReport> SaveAsHtmlAsync(string path, MarkdownHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
-        var timer = Stopwatch.StartNew();
-        MarkdownHtmlExportOptions operation = (options ?? CreateFileDocumentOptions()).CloneForRender();
-        if (operation.CssDelivery == MarkdownCssDelivery.ExternalFile) operation.ExternalCssOutputPath = Path.ChangeExtension(path, ".css");
-        string html = RenderHtmlConversion(operation, out OfficeConversionReport report);
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => OfficeFileCommit.WriteAllBytesAsync(path, Encoding.UTF8.GetBytes(html), cancellationToken: cancellationToken)).ConfigureAwait(false);
-        if (!string.IsNullOrEmpty(operation.ExternalCssOutputPath) && operation._externalCssContentToWrite != null)
-            await OfficeFileCommit.WriteAllBytesAsync(operation.ExternalCssOutputPath!, Encoding.UTF8.GetBytes(operation._externalCssContentToWrite), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return new OfficeConversionReport("Markdown", "Html", Path.GetFullPath(path), report.ItemsWritten, timer.Elapsed, report.Diagnostics);
+        MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options ?? CreateFileDocumentOptions(), path);
+        string html = RenderHtml(effective, out OfficeConversionReport report);
+        return await OfficeConversionOutput.SaveHtmlAsync(report, path, OfficeConversionOutput.Text(html), effective.DocumentOutput, effective, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Writes HTML to <paramref name="stream"/> as a save to <paramref name="destinationPath"/> would, with its stylesheet handed to the current conversion sidecars.</summary>
+    internal async Task<OfficeConversionReport> SaveAsHtmlForDestinationAsync(Stream stream, string destinationPath, MarkdownHtmlExportOptions? options,
+        CancellationToken cancellationToken) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        cancellationToken.ThrowIfCancellationRequested();
+        MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options ?? CreateFileDocumentOptions(), destinationPath);
+        string html = RenderHtml(effective, out OfficeConversionReport report);
+        return await OfficeConversionOutput.SaveHtmlForDestinationAsync(report, stream, OfficeConversionOutput.Text(html), effective.DocumentOutput, effective,
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes HTML to a caller-owned stream.</summary>
     /// <remarks>Without options the stream receives the same complete HTML document as a file save.</remarks>
     public async Task<OfficeConversionReport> SaveAsHtmlAsync(Stream stream, MarkdownHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        options = (options ?? CreateFileDocumentOptions()).CloneForRender();
-        if (options.CssDelivery == MarkdownCssDelivery.ExternalFile) throw new ArgumentException("External CSS requires a file destination.", nameof(options));
+        ArgumentNullException.ThrowIfNull(stream);
         cancellationToken.ThrowIfCancellationRequested();
-        string html = ToHtml(options, out OfficeConversionReport report);
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => OfficeStreamWriter.WriteAllBytesAsync(stream, Encoding.UTF8.GetBytes(html), cancellationToken)).ConfigureAwait(false);
-        return report;
+        MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options ?? CreateFileDocumentOptions());
+        string html = RenderHtml(effective, out OfficeConversionReport report);
+        return await OfficeConversionOutput.SaveAsync(report, stream, OfficeConversionOutput.Text(html), effective, cancellationToken).ConfigureAwait(false);
     }
 }

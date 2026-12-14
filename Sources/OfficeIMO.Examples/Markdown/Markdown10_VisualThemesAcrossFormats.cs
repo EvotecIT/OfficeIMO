@@ -62,8 +62,7 @@ word.SaveCopy(docxPath);
 
             File.WriteAllText(mdPath, doc.ToMarkdown(), Encoding.UTF8);
             doc.SaveAsHtml(htmlPath, new MarkdownHtmlExportOptions {
-                Title = "Shared Theme Report",
-                Kind = MarkdownHtmlKind.Document,
+                DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Shared Theme Report" },
                 Theme = theme,
                 ThemeToggle = true,
                 IncludeAnchorLinks = true,

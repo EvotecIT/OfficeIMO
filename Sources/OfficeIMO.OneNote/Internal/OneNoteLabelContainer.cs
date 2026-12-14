@@ -20,7 +20,7 @@ internal static class OneNoteLabelContainer {
         labelInfo = null;
         if (!stream.CanRead || !stream.CanSeek || !StartsWithCompoundSignature(stream)) return null;
         if (options.MaxInputBytes.HasValue && stream.Length - stream.Position > options.MaxInputBytes.Value) {
-            throw new IOException("OneNote input exceeds MaxInputBytes.");
+            throw OneNoteInput.Limit("ONENOTE_INPUT_LIMIT", nameof(OneNoteLoadOptions.MaxInputBytes), options.MaxInputBytes, "OneNote input exceeds MaxInputBytes.");
         }
         long start = stream.Position;
         byte[] bytes = new byte[checked((int)(stream.Length - start))];
@@ -28,25 +28,25 @@ internal static class OneNoteLabelContainer {
             int offset = 0;
             while (offset < bytes.Length) {
                 int read = stream.Read(bytes, offset, bytes.Length - offset);
-                if (read == 0) throw new EndOfStreamException("The OneNote compound file ended early.");
+                if (read == 0) throw OneNoteInput.Invalid("ONENOTE_TRUNCATED", "The OneNote compound file ended early.");
                 offset += read;
             }
         } finally {
             stream.Position = start;
         }
         if (!OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? compound, out string? error) || compound == null) {
-            throw new OneNoteFormatException("ONENOTE_COMPOUND_CONTAINER", "The compound file could not be read: " + error);
+            throw OneNoteInput.Invalid("ONENOTE_COMPOUND_CONTAINER", "The compound file could not be read: " + error);
         }
         if (compound.Streams.ContainsKey(EncryptedPackage) || compound.Streams.ContainsKey(DrmContent)) {
-            throw new OneNoteFormatException("ONENOTE_RIGHTS_PROTECTED",
+            throw OneNoteInput.Invalid("ONENOTE_RIGHTS_PROTECTED",
                 "The section is protected by a sensitivity label that encrypts it. Opening it needs the rights-management service, so it is not read.");
         }
         if (!compound.Streams.TryGetValue(UnencryptedPackage, out byte[]? package)) {
-            throw new OneNoteFormatException("ONENOTE_COMPOUND_CONTAINER", "The compound file does not contain a OneNote section.");
+            throw OneNoteInput.Invalid("ONENOTE_COMPOUND_CONTAINER", "The compound file does not contain a OneNote section.");
         }
         if (compound.Streams.TryGetValue(LabelInfo, out byte[]? label)) labelInfo = DecodeXml(label);
         if (package.Length >= CompoundSignature.Length && package.Take(CompoundSignature.Length).SequenceEqual(CompoundSignature)) {
-            throw new OneNoteFormatException("ONENOTE_COMPOUND_CONTAINER", "The labelled section contains another compound file instead of a OneNote section.");
+            throw OneNoteInput.Invalid("ONENOTE_COMPOUND_CONTAINER", "The labelled section contains another compound file instead of a OneNote section.");
         }
         return new MemoryStream(package, writable: false);
     }

@@ -9,13 +9,6 @@ OfficeIMO.Access.AccessApplicationObject
 OfficeIMO.Access.AccessApplicationObject.CatalogEntry.get -> OfficeIMO.Access.AccessCatalogEntry!
 OfficeIMO.Access.AccessApplicationObject.StoragePath.get -> string?
 OfficeIMO.Access.AccessApplicationObject.Streams.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessStorageStream!>!
-OfficeIMO.Access.AccessApplicationOptions
-OfficeIMO.Access.AccessApplicationOptions.AccessApplicationOptions() -> void
-OfficeIMO.Access.AccessApplicationOptions.IncludeSharedResources.get -> bool
-OfficeIMO.Access.AccessApplicationOptions.IncludeSharedResources.set -> void
-OfficeIMO.Access.AccessApplicationOptions.MaxRecoveryBytes.get -> int?
-OfficeIMO.Access.AccessApplicationOptions.MaxRecoveryBytes.set -> void
-OfficeIMO.Access.AccessApplicationOptionsFluent
 OfficeIMO.Access.AccessAttachment
 OfficeIMO.Access.AccessAttachment.FileName.get -> string?
 OfficeIMO.Access.AccessAttachment.FileType.get -> string?
@@ -26,184 +19,95 @@ OfficeIMO.Access.AccessAttachment.GetEncodedBytes() -> byte[]!
 OfficeIMO.Access.AccessAttachment.OpenRead(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
 OfficeIMO.Access.AccessAttachment.TimeStamp.get -> System.DateTime?
 OfficeIMO.Access.AccessAttachmentExportFile
-OfficeIMO.Access.AccessAttachmentExportFile.<Clone>$() -> OfficeIMO.Access.AccessAttachmentExportFile!
-OfficeIMO.Access.AccessAttachmentExportFile.AccessAttachmentExportFile(long RowNumber, int AttachmentNumber, string! FileName, string? OriginalName, long Bytes, string! Sha256) -> void
 OfficeIMO.Access.AccessAttachmentExportFile.AttachmentNumber.get -> int
-OfficeIMO.Access.AccessAttachmentExportFile.AttachmentNumber.init -> void
 OfficeIMO.Access.AccessAttachmentExportFile.Bytes.get -> long
-OfficeIMO.Access.AccessAttachmentExportFile.Bytes.init -> void
-OfficeIMO.Access.AccessAttachmentExportFile.Deconstruct(out long RowNumber, out int AttachmentNumber, out string! FileName, out string? OriginalName, out long Bytes, out string! Sha256) -> void
-OfficeIMO.Access.AccessAttachmentExportFile.Equals(OfficeIMO.Access.AccessAttachmentExportFile? other) -> bool
 OfficeIMO.Access.AccessAttachmentExportFile.FileName.get -> string!
-OfficeIMO.Access.AccessAttachmentExportFile.FileName.init -> void
 OfficeIMO.Access.AccessAttachmentExportFile.OriginalName.get -> string?
-OfficeIMO.Access.AccessAttachmentExportFile.OriginalName.init -> void
 OfficeIMO.Access.AccessAttachmentExportFile.RowNumber.get -> long
-OfficeIMO.Access.AccessAttachmentExportFile.RowNumber.init -> void
 OfficeIMO.Access.AccessAttachmentExportFile.Sha256.get -> string!
-OfficeIMO.Access.AccessAttachmentExportFile.Sha256.init -> void
 OfficeIMO.Access.AccessAttachmentExportReport
-OfficeIMO.Access.AccessAttachmentExportReport.<Clone>$() -> OfficeIMO.Access.AccessAttachmentExportReport!
-OfficeIMO.Access.AccessAttachmentExportReport.AccessAttachmentExportReport(int SchemaVersion, string! Table, string! Column, System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAttachmentExportFile!>! Files, long TotalBytes) -> void
 OfficeIMO.Access.AccessAttachmentExportReport.Column.get -> string!
-OfficeIMO.Access.AccessAttachmentExportReport.Column.init -> void
-OfficeIMO.Access.AccessAttachmentExportReport.Deconstruct(out int SchemaVersion, out string! Table, out string! Column, out System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAttachmentExportFile!>! Files, out long TotalBytes) -> void
-OfficeIMO.Access.AccessAttachmentExportReport.Equals(OfficeIMO.Access.AccessAttachmentExportReport? other) -> bool
 OfficeIMO.Access.AccessAttachmentExportReport.Files.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAttachmentExportFile!>!
-OfficeIMO.Access.AccessAttachmentExportReport.Files.init -> void
 OfficeIMO.Access.AccessAttachmentExportReport.SchemaVersion.get -> int
-OfficeIMO.Access.AccessAttachmentExportReport.SchemaVersion.init -> void
 OfficeIMO.Access.AccessAttachmentExportReport.Table.get -> string!
-OfficeIMO.Access.AccessAttachmentExportReport.Table.init -> void
 OfficeIMO.Access.AccessAttachmentExportReport.TotalBytes.get -> long
-OfficeIMO.Access.AccessAttachmentExportReport.TotalBytes.init -> void
-OfficeIMO.Access.AccessAudit
+OfficeIMO.Access.AccessAuditChangeKind
+OfficeIMO.Access.AccessAuditChangeKind.Added = 0 -> OfficeIMO.Access.AccessAuditChangeKind
+OfficeIMO.Access.AccessAuditChangeKind.Modified = 2 -> OfficeIMO.Access.AccessAuditChangeKind
+OfficeIMO.Access.AccessAuditChangeKind.Removed = 1 -> OfficeIMO.Access.AccessAuditChangeKind
 OfficeIMO.Access.AccessAuditComparison
-OfficeIMO.Access.AccessAuditComparison.<Clone>$() -> OfficeIMO.Access.AccessAuditComparison!
-OfficeIMO.Access.AccessAuditComparison.AccessAuditComparison(int SchemaVersion, string! BeforeProfile, string! AfterProfile, string? BeforeSha256, string? AfterSha256, OfficeIMO.Access.AccessAuditCoverage! BeforeCoverage, OfficeIMO.Access.AccessAuditCoverage! AfterCoverage, System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditObjectChange!>! ObjectChanges, System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditReference!>! AddedReferences, System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditReference!>! RemovedReferences, string? ComparedTable, System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditRowChange!>! RowChanges) -> void
 OfficeIMO.Access.AccessAuditComparison.AddedReferences.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditReference!>!
-OfficeIMO.Access.AccessAuditComparison.AddedReferences.init -> void
 OfficeIMO.Access.AccessAuditComparison.AfterCoverage.get -> OfficeIMO.Access.AccessAuditCoverage!
-OfficeIMO.Access.AccessAuditComparison.AfterCoverage.init -> void
-OfficeIMO.Access.AccessAuditComparison.AfterProfile.get -> string!
-OfficeIMO.Access.AccessAuditComparison.AfterProfile.init -> void
+OfficeIMO.Access.AccessAuditComparison.AfterProfile.get -> OfficeIMO.Access.AccessFormatProfile
 OfficeIMO.Access.AccessAuditComparison.AfterSha256.get -> string?
-OfficeIMO.Access.AccessAuditComparison.AfterSha256.init -> void
 OfficeIMO.Access.AccessAuditComparison.BeforeCoverage.get -> OfficeIMO.Access.AccessAuditCoverage!
-OfficeIMO.Access.AccessAuditComparison.BeforeCoverage.init -> void
-OfficeIMO.Access.AccessAuditComparison.BeforeProfile.get -> string!
-OfficeIMO.Access.AccessAuditComparison.BeforeProfile.init -> void
+OfficeIMO.Access.AccessAuditComparison.BeforeProfile.get -> OfficeIMO.Access.AccessFormatProfile
 OfficeIMO.Access.AccessAuditComparison.BeforeSha256.get -> string?
-OfficeIMO.Access.AccessAuditComparison.BeforeSha256.init -> void
 OfficeIMO.Access.AccessAuditComparison.ComparedTable.get -> string?
-OfficeIMO.Access.AccessAuditComparison.ComparedTable.init -> void
-OfficeIMO.Access.AccessAuditComparison.Deconstruct(out int SchemaVersion, out string! BeforeProfile, out string! AfterProfile, out string? BeforeSha256, out string? AfterSha256, out OfficeIMO.Access.AccessAuditCoverage! BeforeCoverage, out OfficeIMO.Access.AccessAuditCoverage! AfterCoverage, out System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditObjectChange!>! ObjectChanges, out System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditReference!>! AddedReferences, out System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditReference!>! RemovedReferences, out string? ComparedTable, out System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditRowChange!>! RowChanges) -> void
-OfficeIMO.Access.AccessAuditComparison.Equals(OfficeIMO.Access.AccessAuditComparison? other) -> bool
 OfficeIMO.Access.AccessAuditComparison.ObjectChanges.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditObjectChange!>!
-OfficeIMO.Access.AccessAuditComparison.ObjectChanges.init -> void
 OfficeIMO.Access.AccessAuditComparison.RemovedReferences.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditReference!>!
-OfficeIMO.Access.AccessAuditComparison.RemovedReferences.init -> void
 OfficeIMO.Access.AccessAuditComparison.RowChanges.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditRowChange!>!
-OfficeIMO.Access.AccessAuditComparison.RowChanges.init -> void
 OfficeIMO.Access.AccessAuditComparison.SchemaVersion.get -> int
-OfficeIMO.Access.AccessAuditComparison.SchemaVersion.init -> void
 OfficeIMO.Access.AccessAuditCoverage
-OfficeIMO.Access.AccessAuditCoverage.<Clone>$() -> OfficeIMO.Access.AccessAuditCoverage!
-OfficeIMO.Access.AccessAuditCoverage.AccessAuditCoverage(string! CatalogStatus, string! FormsStatus, string! ReportsStatus, string! MacrosStatus, string! VbaStatus, System.Collections.Generic.IReadOnlyList<string!>! DiagnosticCodes) -> void
-OfficeIMO.Access.AccessAuditCoverage.CatalogStatus.get -> string!
-OfficeIMO.Access.AccessAuditCoverage.CatalogStatus.init -> void
-OfficeIMO.Access.AccessAuditCoverage.Deconstruct(out string! CatalogStatus, out string! FormsStatus, out string! ReportsStatus, out string! MacrosStatus, out string! VbaStatus, out System.Collections.Generic.IReadOnlyList<string!>! DiagnosticCodes) -> void
+OfficeIMO.Access.AccessAuditCoverage.CatalogStatus.get -> OfficeIMO.Access.AccessCatalogStatus
 OfficeIMO.Access.AccessAuditCoverage.DiagnosticCodes.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Access.AccessAuditCoverage.DiagnosticCodes.init -> void
-OfficeIMO.Access.AccessAuditCoverage.Equals(OfficeIMO.Access.AccessAuditCoverage? other) -> bool
-OfficeIMO.Access.AccessAuditCoverage.FormsStatus.get -> string!
-OfficeIMO.Access.AccessAuditCoverage.FormsStatus.init -> void
-OfficeIMO.Access.AccessAuditCoverage.MacrosStatus.get -> string!
-OfficeIMO.Access.AccessAuditCoverage.MacrosStatus.init -> void
-OfficeIMO.Access.AccessAuditCoverage.ReportsStatus.get -> string!
-OfficeIMO.Access.AccessAuditCoverage.ReportsStatus.init -> void
-OfficeIMO.Access.AccessAuditCoverage.VbaStatus.get -> string!
-OfficeIMO.Access.AccessAuditCoverage.VbaStatus.init -> void
+OfficeIMO.Access.AccessAuditCoverage.FormsStatus.get -> OfficeIMO.Access.AccessCatalogStatus
+OfficeIMO.Access.AccessAuditCoverage.MacrosStatus.get -> OfficeIMO.Access.AccessCatalogStatus
+OfficeIMO.Access.AccessAuditCoverage.ReportsStatus.get -> OfficeIMO.Access.AccessCatalogStatus
+OfficeIMO.Access.AccessAuditCoverage.VbaStatus.get -> OfficeIMO.Access.AccessCatalogStatus
 OfficeIMO.Access.AccessAuditObject
-OfficeIMO.Access.AccessAuditObject.<Clone>$() -> OfficeIMO.Access.AccessAuditObject!
-OfficeIMO.Access.AccessAuditObject.AccessAuditObject(string! Kind, string! Name, string! Availability, System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditProperty!>! Properties) -> void
 OfficeIMO.Access.AccessAuditObject.Availability.get -> string!
-OfficeIMO.Access.AccessAuditObject.Availability.init -> void
-OfficeIMO.Access.AccessAuditObject.Deconstruct(out string! Kind, out string! Name, out string! Availability, out System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditProperty!>! Properties) -> void
-OfficeIMO.Access.AccessAuditObject.Equals(OfficeIMO.Access.AccessAuditObject? other) -> bool
 OfficeIMO.Access.AccessAuditObject.Kind.get -> string!
-OfficeIMO.Access.AccessAuditObject.Kind.init -> void
 OfficeIMO.Access.AccessAuditObject.Name.get -> string!
-OfficeIMO.Access.AccessAuditObject.Name.init -> void
 OfficeIMO.Access.AccessAuditObject.Properties.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditProperty!>!
-OfficeIMO.Access.AccessAuditObject.Properties.init -> void
 OfficeIMO.Access.AccessAuditObjectChange
-OfficeIMO.Access.AccessAuditObjectChange.<Clone>$() -> OfficeIMO.Access.AccessAuditObjectChange!
-OfficeIMO.Access.AccessAuditObjectChange.AccessAuditObjectChange(string! Kind, string! Name, string! Change, System.Collections.Generic.IReadOnlyList<string!>! Properties) -> void
-OfficeIMO.Access.AccessAuditObjectChange.Change.get -> string!
-OfficeIMO.Access.AccessAuditObjectChange.Change.init -> void
-OfficeIMO.Access.AccessAuditObjectChange.Deconstruct(out string! Kind, out string! Name, out string! Change, out System.Collections.Generic.IReadOnlyList<string!>! Properties) -> void
-OfficeIMO.Access.AccessAuditObjectChange.Equals(OfficeIMO.Access.AccessAuditObjectChange? other) -> bool
+OfficeIMO.Access.AccessAuditObjectChange.Change.get -> OfficeIMO.Access.AccessAuditChangeKind
 OfficeIMO.Access.AccessAuditObjectChange.Kind.get -> string!
-OfficeIMO.Access.AccessAuditObjectChange.Kind.init -> void
 OfficeIMO.Access.AccessAuditObjectChange.Name.get -> string!
-OfficeIMO.Access.AccessAuditObjectChange.Name.init -> void
 OfficeIMO.Access.AccessAuditObjectChange.Properties.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Access.AccessAuditObjectChange.Properties.init -> void
 OfficeIMO.Access.AccessAuditProperty
-OfficeIMO.Access.AccessAuditProperty.<Clone>$() -> OfficeIMO.Access.AccessAuditProperty!
-OfficeIMO.Access.AccessAuditProperty.AccessAuditProperty(string! Name, string? Value) -> void
-OfficeIMO.Access.AccessAuditProperty.Deconstruct(out string! Name, out string? Value) -> void
-OfficeIMO.Access.AccessAuditProperty.Equals(OfficeIMO.Access.AccessAuditProperty? other) -> bool
 OfficeIMO.Access.AccessAuditProperty.Name.get -> string!
-OfficeIMO.Access.AccessAuditProperty.Name.init -> void
 OfficeIMO.Access.AccessAuditProperty.Value.get -> string?
-OfficeIMO.Access.AccessAuditProperty.Value.init -> void
 OfficeIMO.Access.AccessAuditReference
-OfficeIMO.Access.AccessAuditReference.<Clone>$() -> OfficeIMO.Access.AccessAuditReference!
-OfficeIMO.Access.AccessAuditReference.AccessAuditReference(string! SourceKind, string! SourceName, string! Kind, string! Status, string? TargetKind, string? TargetName, string? TargetTable, string? SourceMember = null, string? UnresolvedSha256 = null) -> void
-OfficeIMO.Access.AccessAuditReference.Deconstruct(out string! SourceKind, out string! SourceName, out string! Kind, out string! Status, out string? TargetKind, out string? TargetName, out string? TargetTable, out string? SourceMember, out string? UnresolvedSha256) -> void
-OfficeIMO.Access.AccessAuditReference.Equals(OfficeIMO.Access.AccessAuditReference? other) -> bool
 OfficeIMO.Access.AccessAuditReference.Kind.get -> string!
-OfficeIMO.Access.AccessAuditReference.Kind.init -> void
 OfficeIMO.Access.AccessAuditReference.SourceKind.get -> string!
-OfficeIMO.Access.AccessAuditReference.SourceKind.init -> void
 OfficeIMO.Access.AccessAuditReference.SourceMember.get -> string?
-OfficeIMO.Access.AccessAuditReference.SourceMember.init -> void
 OfficeIMO.Access.AccessAuditReference.SourceName.get -> string!
-OfficeIMO.Access.AccessAuditReference.SourceName.init -> void
 OfficeIMO.Access.AccessAuditReference.Status.get -> string!
-OfficeIMO.Access.AccessAuditReference.Status.init -> void
 OfficeIMO.Access.AccessAuditReference.TargetKind.get -> string?
-OfficeIMO.Access.AccessAuditReference.TargetKind.init -> void
 OfficeIMO.Access.AccessAuditReference.TargetName.get -> string?
-OfficeIMO.Access.AccessAuditReference.TargetName.init -> void
 OfficeIMO.Access.AccessAuditReference.TargetTable.get -> string?
-OfficeIMO.Access.AccessAuditReference.TargetTable.init -> void
 OfficeIMO.Access.AccessAuditReference.UnresolvedSha256.get -> string?
-OfficeIMO.Access.AccessAuditReference.UnresolvedSha256.init -> void
 OfficeIMO.Access.AccessAuditRowChange
-OfficeIMO.Access.AccessAuditRowChange.<Clone>$() -> OfficeIMO.Access.AccessAuditRowChange!
-OfficeIMO.Access.AccessAuditRowChange.AccessAuditRowChange(string! Key, string! Change) -> void
-OfficeIMO.Access.AccessAuditRowChange.Change.get -> string!
-OfficeIMO.Access.AccessAuditRowChange.Change.init -> void
-OfficeIMO.Access.AccessAuditRowChange.Deconstruct(out string! Key, out string! Change) -> void
-OfficeIMO.Access.AccessAuditRowChange.Equals(OfficeIMO.Access.AccessAuditRowChange? other) -> bool
+OfficeIMO.Access.AccessAuditRowChange.Change.get -> OfficeIMO.Access.AccessAuditChangeKind
 OfficeIMO.Access.AccessAuditRowChange.Key.get -> string!
-OfficeIMO.Access.AccessAuditRowChange.Key.init -> void
 OfficeIMO.Access.AccessAuditSnapshot
-OfficeIMO.Access.AccessAuditSnapshot.<Clone>$() -> OfficeIMO.Access.AccessAuditSnapshot!
-OfficeIMO.Access.AccessAuditSnapshot.AccessAuditSnapshot(int SchemaVersion, string! Format, string! Profile, string! CatalogStatus, string! FormsStatus, string! ReportsStatus, string! MacrosStatus, string! VbaStatus, string? SourceSha256, long? SourceBytes, bool IsTableSelection, System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditObject!>! Objects, System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditReference!>! References, System.Collections.Generic.IReadOnlyList<string!>! DiagnosticCodes) -> void
-OfficeIMO.Access.AccessAuditSnapshot.CatalogStatus.get -> string!
-OfficeIMO.Access.AccessAuditSnapshot.CatalogStatus.init -> void
-OfficeIMO.Access.AccessAuditSnapshot.Deconstruct(out int SchemaVersion, out string! Format, out string! Profile, out string! CatalogStatus, out string! FormsStatus, out string! ReportsStatus, out string! MacrosStatus, out string! VbaStatus, out string? SourceSha256, out long? SourceBytes, out bool IsTableSelection, out System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditObject!>! Objects, out System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditReference!>! References, out System.Collections.Generic.IReadOnlyList<string!>! DiagnosticCodes) -> void
+OfficeIMO.Access.AccessAuditSnapshot.CatalogStatus.get -> OfficeIMO.Access.AccessCatalogStatus
 OfficeIMO.Access.AccessAuditSnapshot.DiagnosticCodes.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Access.AccessAuditSnapshot.DiagnosticCodes.init -> void
-OfficeIMO.Access.AccessAuditSnapshot.Equals(OfficeIMO.Access.AccessAuditSnapshot? other) -> bool
-OfficeIMO.Access.AccessAuditSnapshot.Format.get -> string!
-OfficeIMO.Access.AccessAuditSnapshot.Format.init -> void
-OfficeIMO.Access.AccessAuditSnapshot.FormsStatus.get -> string!
-OfficeIMO.Access.AccessAuditSnapshot.FormsStatus.init -> void
+OfficeIMO.Access.AccessAuditSnapshot.Format.get -> OfficeIMO.Access.AccessFileFormat
+OfficeIMO.Access.AccessAuditSnapshot.FormsStatus.get -> OfficeIMO.Access.AccessCatalogStatus
 OfficeIMO.Access.AccessAuditSnapshot.IsTableSelection.get -> bool
-OfficeIMO.Access.AccessAuditSnapshot.IsTableSelection.init -> void
-OfficeIMO.Access.AccessAuditSnapshot.MacrosStatus.get -> string!
-OfficeIMO.Access.AccessAuditSnapshot.MacrosStatus.init -> void
+OfficeIMO.Access.AccessAuditSnapshot.MacrosStatus.get -> OfficeIMO.Access.AccessCatalogStatus
 OfficeIMO.Access.AccessAuditSnapshot.Objects.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditObject!>!
-OfficeIMO.Access.AccessAuditSnapshot.Objects.init -> void
-OfficeIMO.Access.AccessAuditSnapshot.Profile.get -> string!
-OfficeIMO.Access.AccessAuditSnapshot.Profile.init -> void
+OfficeIMO.Access.AccessAuditSnapshot.Profile.get -> OfficeIMO.Access.AccessFormatProfile
 OfficeIMO.Access.AccessAuditSnapshot.References.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessAuditReference!>!
-OfficeIMO.Access.AccessAuditSnapshot.References.init -> void
-OfficeIMO.Access.AccessAuditSnapshot.ReportsStatus.get -> string!
-OfficeIMO.Access.AccessAuditSnapshot.ReportsStatus.init -> void
+OfficeIMO.Access.AccessAuditSnapshot.ReportsStatus.get -> OfficeIMO.Access.AccessCatalogStatus
 OfficeIMO.Access.AccessAuditSnapshot.SchemaVersion.get -> int
-OfficeIMO.Access.AccessAuditSnapshot.SchemaVersion.init -> void
 OfficeIMO.Access.AccessAuditSnapshot.SourceBytes.get -> long?
-OfficeIMO.Access.AccessAuditSnapshot.SourceBytes.init -> void
 OfficeIMO.Access.AccessAuditSnapshot.SourceSha256.get -> string?
-OfficeIMO.Access.AccessAuditSnapshot.SourceSha256.init -> void
-OfficeIMO.Access.AccessAuditSnapshot.VbaStatus.get -> string!
-OfficeIMO.Access.AccessAuditSnapshot.VbaStatus.init -> void
+OfficeIMO.Access.AccessAuditSnapshot.VbaStatus.get -> OfficeIMO.Access.AccessCatalogStatus
+OfficeIMO.Access.AccessBounds
+OfficeIMO.Access.AccessBounds.AccessBounds() -> void
+OfficeIMO.Access.AccessBounds.AccessBounds(OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> void
+OfficeIMO.Access.AccessBounds.Equals(OfficeIMO.Access.AccessBounds other) -> bool
+OfficeIMO.Access.AccessBounds.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.Access.AccessBounds.Height.init -> void
+OfficeIMO.Access.AccessBounds.Left.get -> OfficeIMO.OfficeLength
+OfficeIMO.Access.AccessBounds.Left.init -> void
+OfficeIMO.Access.AccessBounds.Top.get -> OfficeIMO.OfficeLength
+OfficeIMO.Access.AccessBounds.Top.init -> void
+OfficeIMO.Access.AccessBounds.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.Access.AccessBounds.Width.init -> void
 OfficeIMO.Access.AccessCapabilities
 OfficeIMO.Access.AccessCascade
 OfficeIMO.Access.AccessCascade.Delete = 2 -> OfficeIMO.Access.AccessCascade
@@ -250,11 +154,17 @@ OfficeIMO.Access.AccessColumnCollection.Add(string! name, OfficeIMO.Access.Acces
 OfficeIMO.Access.AccessColumnCollection.AddAutoNumber(string! name, int seed = 1) -> OfficeIMO.Access.AccessColumn!
 OfficeIMO.Access.AccessColumnCollection.AddDecimal(string! name, int precision = 28, int scale = 0) -> OfficeIMO.Access.AccessColumn!
 OfficeIMO.Access.AccessColumnCollection.Remove(string! name) -> void
-OfficeIMO.Access.AccessColumnFluent
 OfficeIMO.Access.AccessComboBoxLookup
 OfficeIMO.Access.AccessComboBoxLookup.AccessComboBoxLookup(OfficeIMO.Access.AccessColumn! valueField, OfficeIMO.Access.AccessColumn! displayField, System.Collections.Generic.IReadOnlyDictionary<int, string?>! labels) -> void
 OfficeIMO.Access.AccessComboBoxLookup.DisplayField.get -> OfficeIMO.Access.AccessColumn!
 OfficeIMO.Access.AccessComboBoxLookup.ValueField.get -> OfficeIMO.Access.AccessColumn!
+OfficeIMO.Access.AccessCompareOptions
+OfficeIMO.Access.AccessCompareOptions.AccessCompareOptions() -> void
+OfficeIMO.Access.AccessCompareOptions.MaxRows.get -> long
+OfficeIMO.Access.AccessCompareOptions.MaxRows.set -> void
+OfficeIMO.Access.AccessCompareOptions.TableName.get -> string?
+OfficeIMO.Access.AccessCompareOptions.TableName.set -> void
+OfficeIMO.Access.AccessCompareOptionsFluent
 OfficeIMO.Access.AccessComparison
 OfficeIMO.Access.AccessComparison.Equal = 0 -> OfficeIMO.Access.AccessComparison
 OfficeIMO.Access.AccessComparison.GreaterThan = 4 -> OfficeIMO.Access.AccessComparison
@@ -276,6 +186,14 @@ OfficeIMO.Access.AccessComplexValue.EnumerateAttachments(System.Threading.Cancel
 OfficeIMO.Access.AccessComplexValue.EnumerateValues(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<object?>!
 OfficeIMO.Access.AccessComplexValue.ForeignKey.get -> int
 OfficeIMO.Access.AccessComplexValue.OpenDataReader(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessDataReader!
+OfficeIMO.Access.AccessControlKind
+OfficeIMO.Access.AccessControlKind.Button = 3 -> OfficeIMO.Access.AccessControlKind
+OfficeIMO.Access.AccessControlKind.CheckBox = 4 -> OfficeIMO.Access.AccessControlKind
+OfficeIMO.Access.AccessControlKind.ComboBox = 6 -> OfficeIMO.Access.AccessControlKind
+OfficeIMO.Access.AccessControlKind.Image = 2 -> OfficeIMO.Access.AccessControlKind
+OfficeIMO.Access.AccessControlKind.Label = 1 -> OfficeIMO.Access.AccessControlKind
+OfficeIMO.Access.AccessControlKind.Other = 0 -> OfficeIMO.Access.AccessControlKind
+OfficeIMO.Access.AccessControlKind.TextBox = 5 -> OfficeIMO.Access.AccessControlKind
 OfficeIMO.Access.AccessCreateOptions
 OfficeIMO.Access.AccessCreateOptions.AccessCreateOptions() -> void
 OfficeIMO.Access.AccessCreateOptions.CreatedAt.get -> System.DateTime?
@@ -284,6 +202,10 @@ OfficeIMO.Access.AccessCreateOptions.DatabaseTitle.get -> string?
 OfficeIMO.Access.AccessCreateOptions.DatabaseTitle.set -> void
 OfficeIMO.Access.AccessCreateOptions.Format.get -> OfficeIMO.Access.AccessFileFormat
 OfficeIMO.Access.AccessCreateOptions.Format.set -> void
+OfficeIMO.Access.AccessCreateOptions.IncludeSharedResources.get -> bool
+OfficeIMO.Access.AccessCreateOptions.IncludeSharedResources.set -> void
+OfficeIMO.Access.AccessCreateOptions.MaxRecoveryBytes.get -> int
+OfficeIMO.Access.AccessCreateOptions.MaxRecoveryBytes.set -> void
 OfficeIMO.Access.AccessCreateOptions.Profile.get -> OfficeIMO.Access.AccessFormatProfile?
 OfficeIMO.Access.AccessCreateOptions.Profile.set -> void
 OfficeIMO.Access.AccessCreateOptionsFluent
@@ -318,12 +240,10 @@ OfficeIMO.Access.AccessDataMacroFieldComparison
 OfficeIMO.Access.AccessDataMacroFieldComparison.Comparison.get -> OfficeIMO.Access.AccessComparison
 OfficeIMO.Access.AccessDataMacroFieldComparison.OtherFieldName.get -> string!
 OfficeIMO.Access.AccessDataMacroInfo
-OfficeIMO.Access.AccessDataMacroInfo.Body.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessDataMacroStatement!>?
 OfficeIMO.Access.AccessDataMacroInfo.CatalogEntry.get -> OfficeIMO.Access.AccessCatalogEntry!
-OfficeIMO.Access.AccessDataMacroInfo.Event.get -> string!
-OfficeIMO.Access.AccessDataMacroInfo.EventKind.get -> OfficeIMO.Access.AccessDataMacroEvent?
+OfficeIMO.Access.AccessDataMacroInfo.Event.get -> OfficeIMO.Access.AccessDataMacroEvent?
 OfficeIMO.Access.AccessDataMacroInfo.NativePropertyName.get -> string!
-OfficeIMO.Access.AccessDataMacroInfo.Statements.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Access.AccessDataMacroInfo.Statements.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessDataMacroStatement!>?
 OfficeIMO.Access.AccessDataMacroInfo.Xml.get -> string!
 OfficeIMO.Access.AccessDataMacroNullCheck
 OfficeIMO.Access.AccessDataMacroStatement
@@ -354,80 +274,94 @@ OfficeIMO.Access.AccessDependency.Reference.get -> string!
 OfficeIMO.Access.AccessDependency.SourceObjectId.get -> System.Guid
 OfficeIMO.Access.AccessDependency.TargetObjectId.get -> System.Guid?
 OfficeIMO.Access.AccessDesign
-OfficeIMO.Access.AccessDesign.AccessDesign(string! caption, int width = 8640, int detailHeight = 2880) -> void
+OfficeIMO.Access.AccessDesign.AccessDesign(string! caption, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? detailHeight = null) -> void
 OfficeIMO.Access.AccessDesign.Bind(OfficeIMO.Access.AccessQueryDefinition! query) -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.Bind(OfficeIMO.Access.AccessQueryDefinition! query, System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Access.AccessColumn!, OfficeIMO.Access.AccessColumn!>! fieldMap) -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.Bind(OfficeIMO.Access.AccessQueryDefinition! query, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! outputMap) -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.Bind(OfficeIMO.Access.AccessTable! table) -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.Bind(OfficeIMO.Access.AccessTable! table, System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Access.AccessColumn!, OfficeIMO.Access.AccessColumn!>! fieldMap) -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.Bind(OfficeIMO.Access.AccessTable! table, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! outputMap) -> OfficeIMO.Access.AccessDesign!
-OfficeIMO.Access.AccessDesign.Button(string! name, string! caption, int left, int top, int width, int height, OfficeIMO.Access.AccessSection section = OfficeIMO.Access.AccessSection.Detail) -> OfficeIMO.Access.AccessDesign!
-OfficeIMO.Access.AccessDesign.CalculatedTextBox(string! name, OfficeIMO.Access.AccessExpression! expression, int left, int top, int width, int height, OfficeIMO.Access.AccessSection section = OfficeIMO.Access.AccessSection.Detail) -> OfficeIMO.Access.AccessDesign!
+OfficeIMO.Access.AccessDesign.Button(string! name, string! caption, OfficeIMO.Access.AccessBounds bounds, OfficeIMO.Access.AccessSection section = OfficeIMO.Access.AccessSection.Detail) -> OfficeIMO.Access.AccessDesign!
+OfficeIMO.Access.AccessDesign.CalculatedTextBox(string! name, OfficeIMO.Access.AccessExpression! expression, OfficeIMO.Access.AccessBounds bounds, OfficeIMO.Access.AccessSection section = OfficeIMO.Access.AccessSection.Detail) -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.Caption.get -> string!
-OfficeIMO.Access.AccessDesign.CheckBox(string! name, OfficeIMO.Access.AccessColumn! field, int left, int top, int width, int height, OfficeIMO.Access.AccessSection section = OfficeIMO.Access.AccessSection.Detail) -> OfficeIMO.Access.AccessDesign!
-OfficeIMO.Access.AccessDesign.ComboBox(string! name, OfficeIMO.Access.AccessColumn! field, OfficeIMO.Access.AccessColumn! valueField, OfficeIMO.Access.AccessColumn! displayField, int left, int top, int width, int height) -> OfficeIMO.Access.AccessDesign!
-OfficeIMO.Access.AccessDesign.DetailHeight.get -> int
-OfficeIMO.Access.AccessDesign.EmbeddedImage(string! name, OfficeIMO.Drawing.OfficeRasterImage! image, int left, int top, OfficeIMO.Access.AccessSection section = OfficeIMO.Access.AccessSection.Detail) -> OfficeIMO.Access.AccessDesign!
-OfficeIMO.Access.AccessDesign.FormSections(int headerHeight, int footerHeight) -> OfficeIMO.Access.AccessDesign!
+OfficeIMO.Access.AccessDesign.CheckBox(string! name, OfficeIMO.Access.AccessColumn! field, OfficeIMO.Access.AccessBounds bounds, OfficeIMO.Access.AccessSection section = OfficeIMO.Access.AccessSection.Detail) -> OfficeIMO.Access.AccessDesign!
+OfficeIMO.Access.AccessDesign.ComboBox(string! name, OfficeIMO.Access.AccessColumn! field, OfficeIMO.Access.AccessColumn! valueField, OfficeIMO.Access.AccessColumn! displayField, OfficeIMO.Access.AccessBounds bounds) -> OfficeIMO.Access.AccessDesign!
+OfficeIMO.Access.AccessDesign.DetailHeight.get -> OfficeIMO.OfficeLength
+OfficeIMO.Access.AccessDesign.EmbeddedImage(string! name, OfficeIMO.Drawing.OfficeRasterImage! image, OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, OfficeIMO.Access.AccessSection section = OfficeIMO.Access.AccessSection.Detail) -> OfficeIMO.Access.AccessDesign!
+OfficeIMO.Access.AccessDesign.FormSections(OfficeIMO.OfficeLength headerHeight, OfficeIMO.OfficeLength footerHeight) -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.FormView(OfficeIMO.Access.AccessFormView view) -> OfficeIMO.Access.AccessDesign!
-OfficeIMO.Access.AccessDesign.GroupBy(OfficeIMO.Access.AccessColumn! field, int headerHeight, int? footerHeight = null, OfficeIMO.Access.AccessGroupKeepTogether keepTogether = OfficeIMO.Access.AccessGroupKeepTogether.None) -> OfficeIMO.Access.AccessDesign!
-OfficeIMO.Access.AccessDesign.GroupBy(string! outputName, int headerHeight, int? footerHeight = null, OfficeIMO.Access.AccessGroupKeepTogether keepTogether = OfficeIMO.Access.AccessGroupKeepTogether.None) -> OfficeIMO.Access.AccessDesign!
+OfficeIMO.Access.AccessDesign.GroupBy(OfficeIMO.Access.AccessColumn! field, OfficeIMO.OfficeLength headerHeight, OfficeIMO.OfficeLength? footerHeight = null, OfficeIMO.Access.AccessGroupKeepTogether keepTogether = OfficeIMO.Access.AccessGroupKeepTogether.None) -> OfficeIMO.Access.AccessDesign!
+OfficeIMO.Access.AccessDesign.GroupBy(string! outputName, OfficeIMO.OfficeLength headerHeight, OfficeIMO.OfficeLength? footerHeight = null, OfficeIMO.Access.AccessGroupKeepTogether keepTogether = OfficeIMO.Access.AccessGroupKeepTogether.None) -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.KeepDetailTogether(bool enabled = true) -> OfficeIMO.Access.AccessDesign!
-OfficeIMO.Access.AccessDesign.Label(string! name, string! caption, int left, int top, int width, int height, OfficeIMO.Access.AccessSection section = OfficeIMO.Access.AccessSection.Detail) -> OfficeIMO.Access.AccessDesign!
+OfficeIMO.Access.AccessDesign.Label(string! name, string! caption, OfficeIMO.Access.AccessBounds bounds, OfficeIMO.Access.AccessSection section = OfficeIMO.Access.AccessSection.Detail) -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.OrderBy(OfficeIMO.Access.AccessColumn! field) -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.OrderBy(string! outputName) -> OfficeIMO.Access.AccessDesign!
-OfficeIMO.Access.AccessDesign.PageMargins(int left, int top, int right, int bottom) -> OfficeIMO.Access.AccessDesign!
-OfficeIMO.Access.AccessDesign.PageSections(int headerHeight, int footerHeight) -> OfficeIMO.Access.AccessDesign!
+OfficeIMO.Access.AccessDesign.PageMargins(OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, OfficeIMO.OfficeLength right, OfficeIMO.OfficeLength bottom) -> OfficeIMO.Access.AccessDesign!
+OfficeIMO.Access.AccessDesign.PageMargins(OfficeIMO.OfficeLength margin) -> OfficeIMO.Access.AccessDesign!
+OfficeIMO.Access.AccessDesign.PageSections(OfficeIMO.OfficeLength headerHeight, OfficeIMO.OfficeLength footerHeight) -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.RemoveControl(string! name) -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.RemoveFormSections() -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.RemoveGrouping() -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.RemoveOrdering() -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.RemovePageSections() -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.RemoveReportSections() -> OfficeIMO.Access.AccessDesign!
-OfficeIMO.Access.AccessDesign.ReportSections(int headerHeight, int footerHeight) -> OfficeIMO.Access.AccessDesign!
+OfficeIMO.Access.AccessDesign.ReportSections(OfficeIMO.OfficeLength headerHeight, OfficeIMO.OfficeLength footerHeight) -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.TabOrder(OfficeIMO.Access.AccessSection section, params string![]! controlNames) -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.TabOrder(params string![]! controlNames) -> OfficeIMO.Access.AccessDesign!
-OfficeIMO.Access.AccessDesign.TextBox(string! name, OfficeIMO.Access.AccessColumn! field, int left, int top, int width, int height, OfficeIMO.Access.AccessSection section = OfficeIMO.Access.AccessSection.Detail) -> OfficeIMO.Access.AccessDesign!
-OfficeIMO.Access.AccessDesign.TextBox(string! name, string! outputName, int left, int top, int width, int height, OfficeIMO.Access.AccessSection section = OfficeIMO.Access.AccessSection.Detail) -> OfficeIMO.Access.AccessDesign!
+OfficeIMO.Access.AccessDesign.TextBox(string! name, OfficeIMO.Access.AccessColumn! field, OfficeIMO.Access.AccessBounds bounds, OfficeIMO.Access.AccessSection section = OfficeIMO.Access.AccessSection.Detail) -> OfficeIMO.Access.AccessDesign!
+OfficeIMO.Access.AccessDesign.TextBox(string! name, string! outputName, OfficeIMO.Access.AccessBounds bounds, OfficeIMO.Access.AccessSection section = OfficeIMO.Access.AccessSection.Detail) -> OfficeIMO.Access.AccessDesign!
 OfficeIMO.Access.AccessDesign.Unbind() -> OfficeIMO.Access.AccessDesign!
-OfficeIMO.Access.AccessDesign.Width.get -> int
+OfficeIMO.Access.AccessDesign.Width.get -> OfficeIMO.OfficeLength
 OfficeIMO.Access.AccessDesigner
 OfficeIMO.Access.AccessDesigner.BindMacro(OfficeIMO.Access.AccessEventKind eventKind, OfficeIMO.Access.AccessMacro! macro, string? controlName = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesigner.BindProcedure(OfficeIMO.Access.AccessEventKind eventKind, string? controlName = null, OfficeIMO.OfficeVbaWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesigner.BindTextBox(string! controlName, OfficeIMO.Access.AccessColumn! field, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesigner.BindTextBox(string! controlName, string! outputName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesigner.CreateContinuousFormPreview(string! recordSource, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>! rows, System.Globalization.CultureInfo! culture, System.DateTime asOf, int currentRecordIndex = 0, OfficeIMO.Drawing.OfficeFontInfo? font = null, System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessComboBoxLookup!>? lookups = null, OfficeIMO.Access.AccessPreviewMode mode = OfficeIMO.Access.AccessPreviewMode.RequireEventFree, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeDrawing!
-OfficeIMO.Access.AccessDesigner.CreateFormPreview(OfficeIMO.Drawing.OfficeFontInfo? font = null, OfficeIMO.Access.AccessPreviewMode mode = OfficeIMO.Access.AccessPreviewMode.RequireEventFree, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeDrawing!
-OfficeIMO.Access.AccessDesigner.CreateFormPreview(string! recordSource, System.Collections.Generic.IReadOnlyDictionary<string!, object?>! row, System.Globalization.CultureInfo! culture, System.DateTime asOf, OfficeIMO.Drawing.OfficeFontInfo? font = null, System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessComboBoxLookup!>? lookups = null, OfficeIMO.Access.AccessPreviewMode mode = OfficeIMO.Access.AccessPreviewMode.RequireEventFree, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeDrawing!
-OfficeIMO.Access.AccessDesigner.CreateUnboundReportPage(OfficeIMO.Access.AccessReportPageSettings! settings, OfficeIMO.Access.AccessPreviewMode mode = OfficeIMO.Access.AccessPreviewMode.RequireEventFree, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessReportPage!
+OfficeIMO.Access.AccessDesigner.BindProcedure(OfficeIMO.Access.AccessEventKind eventKind, string? controlName = null, OfficeIMO.OfficeVbaEditOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Access.AccessDesigner.Caption.get -> string?
+OfficeIMO.Access.AccessDesigner.Caption.set -> void
+OfficeIMO.Access.AccessDesigner.Controls.get -> OfficeIMO.Access.AccessDesignerControlCollection!
+OfficeIMO.Access.AccessDesigner.CreateFormPreview(System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>? rows = null, OfficeIMO.Access.AccessPreviewOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeDrawing!
+OfficeIMO.Access.AccessDesigner.CreateUnboundReportPage(OfficeIMO.Access.AccessReportPageSettings? settings = null, OfficeIMO.Access.AccessPreviewOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessReportPage!
 OfficeIMO.Access.AccessDesigner.DefaultView.get -> OfficeIMO.Access.AccessFormView?
 OfficeIMO.Access.AccessDesigner.Definition.get -> OfficeIMO.Access.AccessDesignerNode?
 OfficeIMO.Access.AccessDesigner.EditLayout(System.Action<OfficeIMO.Access.AccessDesign!>! edit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Access.AccessDesigner.GetTabOrder(OfficeIMO.Access.AccessSection section = OfficeIMO.Access.AccessSection.Detail) -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Access.AccessDesigner.PrepareReport(OfficeIMO.Access.AccessPreviewMode mode = OfficeIMO.Access.AccessPreviewMode.RequireEventFree, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessReportPlan!
+OfficeIMO.Access.AccessDesigner.PrepareReport(OfficeIMO.Access.AccessPreviewOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessReportPlan!
 OfficeIMO.Access.AccessDesigner.ReadPageSettings() -> OfficeIMO.Access.AccessReportPageSettings!
-OfficeIMO.Access.AccessDesigner.ReadPageSettings(int width, int height) -> OfficeIMO.Access.AccessReportPageSettings!
-OfficeIMO.Access.AccessDesigner.ReplaceEmbeddedImage(string! controlName, OfficeIMO.Drawing.OfficeRasterImage! image, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesigner.SetCaption(string! caption, string? controlName = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Access.AccessDesigner.ReadPageSettings(OfficeIMO.Drawing.OfficePageSize pageSize) -> OfficeIMO.Access.AccessReportPageSettings!
+OfficeIMO.Access.AccessDesigner.Sections.get -> OfficeIMO.Access.AccessDesignerSectionCollection!
 OfficeIMO.Access.AccessDesigner.SetClickMacro(string! controlName, params OfficeIMO.Access.AccessMacroAction![]! actions) -> void
-OfficeIMO.Access.AccessDesigner.SetComboBoxRowSource(string! controlName, OfficeIMO.Access.AccessColumn! valueField, OfficeIMO.Access.AccessColumn! displayField, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesigner.SetControlBounds(string! controlName, int left, int top, int width, int height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesigner.SetEventBinding(OfficeIMO.Access.AccessEventKind eventKind, string? expression, string? controlName = null, OfficeIMO.OfficeVbaWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesigner.SetPageOrientation(OfficeIMO.OfficePageOrientation orientation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesigner.SetPageSettings(OfficeIMO.Access.AccessReportPageSettings! settings, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesigner.SetPaperSize(OfficeIMO.Access.AccessPaperSize size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesigner.SetSectionHeight(OfficeIMO.Access.AccessSection section, int height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesigner.SetTextBoxExpression(string! controlName, OfficeIMO.Access.AccessExpression! expression, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesigner.SetWidth(int width, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Access.AccessDesigner.SetEventBinding(OfficeIMO.Access.AccessEventKind eventKind, string? expression, string? controlName = null, OfficeIMO.OfficeVbaEditOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Access.AccessDesigner.PageOrientation(OfficeIMO.OfficePageOrientation orientation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Access.AccessDesigner.PageSettings(OfficeIMO.Access.AccessReportPageSettings! settings, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Access.AccessDesigner.PaperSize(OfficeIMO.Access.AccessPaperSize size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Access.AccessDesigner.Width.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Access.AccessDesigner.Width.set -> void
 OfficeIMO.Access.AccessDesignerCollection
 OfficeIMO.Access.AccessDesignerCollection.Add(string! name, OfficeIMO.Access.AccessDesign! design) -> OfficeIMO.Access.AccessDesigner!
-OfficeIMO.Access.AccessDesignerCollection.Remove(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Access.AccessDesignerCollection.RemoveWithCodeBehind(string! name, OfficeIMO.OfficeVbaWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Access.AccessDesignerCollection.Remove(string! name, bool removeCodeBehind = false, OfficeIMO.OfficeVbaEditOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Access.AccessDesignerControl
+OfficeIMO.Access.AccessDesignerControl.Bind(OfficeIMO.Access.AccessColumn! field) -> void
+OfficeIMO.Access.AccessDesignerControl.Bind(string! outputName) -> void
+OfficeIMO.Access.AccessDesignerControl.Bounds.get -> OfficeIMO.Access.AccessBounds
+OfficeIMO.Access.AccessDesignerControl.Bounds.set -> void
+OfficeIMO.Access.AccessDesignerControl.Caption.get -> string?
+OfficeIMO.Access.AccessDesignerControl.Caption.set -> void
+OfficeIMO.Access.AccessDesignerControl.ControlSource.get -> string?
+OfficeIMO.Access.AccessDesignerControl.Expression.get -> OfficeIMO.Access.AccessExpression?
+OfficeIMO.Access.AccessDesignerControl.Expression.set -> void
+OfficeIMO.Access.AccessDesignerControl.Kind.get -> OfficeIMO.Access.AccessControlKind
+OfficeIMO.Access.AccessDesignerControl.Name.get -> string!
+OfficeIMO.Access.AccessDesignerControl.ReplaceImage(OfficeIMO.Drawing.OfficeRasterImage! image) -> void
+OfficeIMO.Access.AccessDesignerControl.Section.get -> OfficeIMO.Access.AccessSection
+OfficeIMO.Access.AccessDesignerControl.SetLookup(OfficeIMO.Access.AccessColumn! valueField, OfficeIMO.Access.AccessColumn! displayField) -> void
+OfficeIMO.Access.AccessDesignerControlCollection
+OfficeIMO.Access.AccessDesignerControlCollection.Count.get -> int
+OfficeIMO.Access.AccessDesignerControlCollection.GetEnumerator() -> System.Collections.Generic.IEnumerator<OfficeIMO.Access.AccessDesignerControl!>!
+OfficeIMO.Access.AccessDesignerControlCollection.this[int index].get -> OfficeIMO.Access.AccessDesignerControl!
+OfficeIMO.Access.AccessDesignerControlCollection.this[string! name].get -> OfficeIMO.Access.AccessDesignerControl!
 OfficeIMO.Access.AccessDesignerEvent
 OfficeIMO.Access.AccessDesignerEvent.EmbeddedMacro.get -> OfficeIMO.Access.AccessActionMacroInfo?
 OfficeIMO.Access.AccessDesignerEvent.Expression.get -> string!
 OfficeIMO.Access.AccessDesignerEvent.Kind.get -> OfficeIMO.Access.AccessEventKind
-OfficeIMO.Access.AccessDesignerEvent.Name.get -> string!
 OfficeIMO.Access.AccessDesignerEvent.NativeEmbeddedMacro.get -> OfficeIMO.Access.AccessOpaqueValue?
 OfficeIMO.Access.AccessDesignerFluent
 OfficeIMO.Access.AccessDesignerNode
@@ -436,8 +370,8 @@ OfficeIMO.Access.AccessDesignerNode.Children.get -> System.Collections.Generic.I
 OfficeIMO.Access.AccessDesignerNode.ControlSource.get -> string?
 OfficeIMO.Access.AccessDesignerNode.EventBindings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessDesignerEvent!>!
 OfficeIMO.Access.AccessDesignerNode.GroupSource.get -> string?
-OfficeIMO.Access.AccessDesignerNode.Height.get -> int?
-OfficeIMO.Access.AccessDesignerNode.Left.get -> int?
+OfficeIMO.Access.AccessDesignerNode.Height.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Access.AccessDesignerNode.Left.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Access.AccessDesignerNode.Name.get -> string?
 OfficeIMO.Access.AccessDesignerNode.NativeKind.get -> ushort
 OfficeIMO.Access.AccessDesignerNode.OrderSource.get -> string?
@@ -445,9 +379,9 @@ OfficeIMO.Access.AccessDesignerNode.Properties.get -> System.Collections.Generic
 OfficeIMO.Access.AccessDesignerNode.RecordSource.get -> string?
 OfficeIMO.Access.AccessDesignerNode.RowSource.get -> string?
 OfficeIMO.Access.AccessDesignerNode.RowSourceType.get -> string?
-OfficeIMO.Access.AccessDesignerNode.Top.get -> int?
+OfficeIMO.Access.AccessDesignerNode.Top.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Access.AccessDesignerNode.TryDecodeEmbeddedImage(out OfficeIMO.Drawing.OfficeRasterImage? image, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
-OfficeIMO.Access.AccessDesignerNode.Width.get -> int?
+OfficeIMO.Access.AccessDesignerNode.Width.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Access.AccessDesignerProperty
 OfficeIMO.Access.AccessDesignerProperty.NativeCode.get -> ushort
 OfficeIMO.Access.AccessDesignerProperty.NativeDefaultWidth.get -> uint
@@ -455,27 +389,33 @@ OfficeIMO.Access.AccessDesignerProperty.NativeId.get -> uint
 OfficeIMO.Access.AccessDesignerProperty.NativeType.get -> uint
 OfficeIMO.Access.AccessDesignerProperty.Payload.get -> OfficeIMO.Access.AccessOpaqueValue!
 OfficeIMO.Access.AccessDesignerProperty.Value.get -> object?
-OfficeIMO.Access.AccessDiagnostic
-OfficeIMO.Access.AccessDiagnostic.Code.get -> string!
-OfficeIMO.Access.AccessDiagnostic.LossKind.get -> OfficeIMO.OfficeConversionLossKind
-OfficeIMO.Access.AccessDiagnostic.Message.get -> string!
-OfficeIMO.Access.AccessDiagnostic.ObjectId.get -> System.Guid?
+OfficeIMO.Access.AccessDesignerSection
+OfficeIMO.Access.AccessDesignerSection.Controls.get -> OfficeIMO.Access.AccessDesignerControlCollection!
+OfficeIMO.Access.AccessDesignerSection.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.Access.AccessDesignerSection.Height.set -> void
+OfficeIMO.Access.AccessDesignerSection.Kind.get -> OfficeIMO.Access.AccessSection
+OfficeIMO.Access.AccessDesignerSectionCollection
+OfficeIMO.Access.AccessDesignerSectionCollection.Count.get -> int
+OfficeIMO.Access.AccessDesignerSectionCollection.GetEnumerator() -> System.Collections.Generic.IEnumerator<OfficeIMO.Access.AccessDesignerSection!>!
+OfficeIMO.Access.AccessDesignerSectionCollection.this[OfficeIMO.Access.AccessSection kind].get -> OfficeIMO.Access.AccessDesignerSection!
 OfficeIMO.Access.AccessDocument
 OfficeIMO.Access.AccessDocument.AccessMode.get -> OfficeIMO.DocumentAccessMode
 OfficeIMO.Access.AccessDocument.ApplicationStreams.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessStorageStream!>!
 OfficeIMO.Access.AccessDocument.AssessSave(OfficeIMO.Access.AccessSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessOperationReport!
 OfficeIMO.Access.AccessDocument.AssessSave(string! path, OfficeIMO.Access.AccessSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessOperationReport!
+OfficeIMO.Access.AccessDocument.Audit(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessAuditSnapshot!
 OfficeIMO.Access.AccessDocument.BeginUpdate() -> OfficeIMO.Access.AccessUpdateScope!
-OfficeIMO.Access.AccessDocument.BuildApplication(OfficeIMO.Access.AccessApplicationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessDocument!
 OfficeIMO.Access.AccessDocument.Capabilities.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessOperationCapability!>!
 OfficeIMO.Access.AccessDocument.Catalog.get -> OfficeIMO.Access.AccessObjectCollection<OfficeIMO.Access.AccessCatalogEntry!>!
 OfficeIMO.Access.AccessDocument.CatalogStatus.get -> OfficeIMO.Access.AccessCatalogStatus
 OfficeIMO.Access.AccessDocument.ChangeJournal.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessChange!>!
 OfficeIMO.Access.AccessDocument.CodePage.get -> int?
+OfficeIMO.Access.AccessDocument.CompareTo(OfficeIMO.Access.AccessDocument! other, OfficeIMO.Access.AccessCompareOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessAuditComparison!
 OfficeIMO.Access.AccessDocument.DataMacros.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessDataMacroInfo!>!
 OfficeIMO.Access.AccessDocument.Dependencies.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessDependency!>!
-OfficeIMO.Access.AccessDocument.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessDiagnostic!>!
+OfficeIMO.Access.AccessDocument.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
 OfficeIMO.Access.AccessDocument.Dispose() -> void
+OfficeIMO.Access.AccessDocument.FilePath.get -> string?
 OfficeIMO.Access.AccessDocument.Format.get -> OfficeIMO.Access.AccessFileFormat
 OfficeIMO.Access.AccessDocument.Forms.get -> OfficeIMO.Access.AccessDesignerCollection!
 OfficeIMO.Access.AccessDocument.GetVbaProject(OfficeIMO.OfficeVbaReadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeVbaProject!
@@ -496,12 +436,15 @@ OfficeIMO.Access.AccessDocument.Revision.get -> long
 OfficeIMO.Access.AccessDocument.Save(OfficeIMO.Access.AccessSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.Access.AccessDocument.Save(System.IO.Stream! stream, OfficeIMO.Access.AccessSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.Access.AccessDocument.Save(string! path, OfficeIMO.Access.AccessSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Access.AccessDocument.SaveAsync(OfficeIMO.Access.AccessSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Access.AccessDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Access.AccessSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 OfficeIMO.Access.AccessDocument.SaveAsync(string! path, OfficeIMO.Access.AccessSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-OfficeIMO.Access.AccessDocument.SetVbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Access.AccessDocument.SetVbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Access.AccessDocument.SortOrder.get -> int?
 OfficeIMO.Access.AccessDocument.SystemTables.get -> OfficeIMO.Access.AccessObjectCollection<OfficeIMO.Access.AccessTable!>!
 OfficeIMO.Access.AccessDocument.Tables.get -> OfficeIMO.Access.AccessTableCollection!
-OfficeIMO.Access.AccessDocument.ValidateDesignerEvents(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessDiagnostic!>!
+OfficeIMO.Access.AccessDocument.ToBytes(OfficeIMO.Access.AccessSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Access.AccessDocument.ValidateDesignerEvents(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
 OfficeIMO.Access.AccessDocument.ValidateSourceIdentity(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Access.AccessDocument.VbaProject.get -> OfficeIMO.Access.AccessVbaProjectInfo!
 OfficeIMO.Access.AccessEventKind
@@ -546,7 +489,6 @@ OfficeIMO.Access.AccessExpressionContext.AccessExpressionContext(System.Globaliz
 OfficeIMO.Access.AccessExpressionContext.AsOf.get -> System.DateTime
 OfficeIMO.Access.AccessExpressionContext.Culture.get -> System.Globalization.CultureInfo!
 OfficeIMO.Access.AccessExpressionContext.Scope.get -> OfficeIMO.Access.AccessAggregateScope?
-OfficeIMO.Access.AccessExtraction
 OfficeIMO.Access.AccessFileFormat
 OfficeIMO.Access.AccessFileFormat.Accdb = 1 -> OfficeIMO.Access.AccessFileFormat
 OfficeIMO.Access.AccessFileFormat.Mdb = 0 -> OfficeIMO.Access.AccessFileFormat
@@ -562,9 +504,9 @@ OfficeIMO.Access.AccessFormatProfile.Jet3 = 1 -> OfficeIMO.Access.AccessFormatPr
 OfficeIMO.Access.AccessFormatProfile.Jet4 = 2 -> OfficeIMO.Access.AccessFormatProfile
 OfficeIMO.Access.AccessFormatProfile.Unknown = 0 -> OfficeIMO.Access.AccessFormatProfile
 OfficeIMO.Access.AccessGoToPageAction
-OfficeIMO.Access.AccessGoToPageAction.Down.get -> int?
+OfficeIMO.Access.AccessGoToPageAction.Down.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Access.AccessGoToPageAction.Page.get -> int
-OfficeIMO.Access.AccessGoToPageAction.Right.get -> int?
+OfficeIMO.Access.AccessGoToPageAction.Right.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Access.AccessGroupKeepTogether
 OfficeIMO.Access.AccessGroupKeepTogether.None = 0 -> OfficeIMO.Access.AccessGroupKeepTogether
 OfficeIMO.Access.AccessGroupKeepTogether.WholeGroup = 1 -> OfficeIMO.Access.AccessGroupKeepTogether
@@ -579,13 +521,12 @@ OfficeIMO.Access.AccessIndex.IsPrimaryKey.get -> bool
 OfficeIMO.Access.AccessIndex.IsUnique.get -> bool
 OfficeIMO.Access.AccessIndex.Table.get -> OfficeIMO.Access.AccessTable!
 OfficeIMO.Access.AccessIndexCollection
-OfficeIMO.Access.AccessIndexCollection.Add(string! name, bool unique, params string![]! columns) -> OfficeIMO.Access.AccessIndex!
 OfficeIMO.Access.AccessIndexCollection.Add(string! name, params string![]! columns) -> OfficeIMO.Access.AccessIndex!
 OfficeIMO.Access.AccessIndexCollection.AddPrimaryKey(string! name, params string![]! columns) -> OfficeIMO.Access.AccessIndex!
 OfficeIMO.Access.AccessIndexCollection.AddUnique(string! name, params string![]! columns) -> OfficeIMO.Access.AccessIndex!
 OfficeIMO.Access.AccessIndexCollection.Remove(string! name) -> void
 OfficeIMO.Access.AccessInspection
-OfficeIMO.Access.AccessInspection.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessDiagnostic!>!
+OfficeIMO.Access.AccessInspection.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
 OfficeIMO.Access.AccessInspection.Format.get -> OfficeIMO.Access.AccessFileFormat
 OfficeIMO.Access.AccessInspection.HeaderSubVersion.get -> int
 OfficeIMO.Access.AccessInspection.HeaderVersion.get -> int
@@ -631,7 +572,7 @@ OfficeIMO.Access.AccessLoadOptions.TableNames.set -> void
 OfficeIMO.Access.AccessLoadOptionsFluent
 OfficeIMO.Access.AccessMacro
 OfficeIMO.Access.AccessMacro.Definition.get -> OfficeIMO.Access.AccessActionMacroInfo?
-OfficeIMO.Access.AccessMacro.SetActions(params OfficeIMO.Access.AccessMacroAction![]! actions) -> void
+OfficeIMO.Access.AccessMacro.Actions(params OfficeIMO.Access.AccessMacroAction![]! actions) -> void
 OfficeIMO.Access.AccessMacroAction
 OfficeIMO.Access.AccessMacroAction.Name.get -> string!
 OfficeIMO.Access.AccessMacroCollection
@@ -649,7 +590,7 @@ OfficeIMO.Access.AccessMessageIcon.None = 0 -> OfficeIMO.Access.AccessMessageIco
 OfficeIMO.Access.AccessMessageIcon.Question = 32 -> OfficeIMO.Access.AccessMessageIcon
 OfficeIMO.Access.AccessMessageIcon.Warning = 48 -> OfficeIMO.Access.AccessMessageIcon
 OfficeIMO.Access.AccessNamedObject
-OfficeIMO.Access.AccessNamedObject.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessDiagnostic!>!
+OfficeIMO.Access.AccessNamedObject.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
 OfficeIMO.Access.AccessNamedObject.DocumentId.get -> System.Guid
 OfficeIMO.Access.AccessNamedObject.Id.get -> System.Guid
 OfficeIMO.Access.AccessNamedObject.Name.get -> string!
@@ -671,7 +612,7 @@ OfficeIMO.Access.AccessOperationCapability.Operation.get -> string!
 OfficeIMO.Access.AccessOperationNotSupportedException
 OfficeIMO.Access.AccessOperationNotSupportedException.Report.get -> OfficeIMO.Access.AccessOperationReport!
 OfficeIMO.Access.AccessOperationReport
-OfficeIMO.Access.AccessOperationReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessDiagnostic!>!
+OfficeIMO.Access.AccessOperationReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
 OfficeIMO.Access.AccessOperationReport.DocumentId.get -> System.Guid
 OfficeIMO.Access.AccessOperationReport.HasLoss.get -> bool
 OfficeIMO.Access.AccessOperationReport.RequireCurrent(OfficeIMO.Access.AccessDocument! document) -> void
@@ -701,6 +642,20 @@ OfficeIMO.Access.AccessPassThrough.AccessPassThrough(string! sql) -> void
 OfficeIMO.Access.AccessPreviewMode
 OfficeIMO.Access.AccessPreviewMode.RequireEventFree = 0 -> OfficeIMO.Access.AccessPreviewMode
 OfficeIMO.Access.AccessPreviewMode.StoredLayout = 1 -> OfficeIMO.Access.AccessPreviewMode
+OfficeIMO.Access.AccessPreviewOptions
+OfficeIMO.Access.AccessPreviewOptions.AccessPreviewOptions() -> void
+OfficeIMO.Access.AccessPreviewOptions.AsOf.get -> System.DateTime?
+OfficeIMO.Access.AccessPreviewOptions.AsOf.set -> void
+OfficeIMO.Access.AccessPreviewOptions.Culture.get -> System.Globalization.CultureInfo!
+OfficeIMO.Access.AccessPreviewOptions.Culture.set -> void
+OfficeIMO.Access.AccessPreviewOptions.CurrentRecordIndex.get -> int
+OfficeIMO.Access.AccessPreviewOptions.CurrentRecordIndex.set -> void
+OfficeIMO.Access.AccessPreviewOptions.Font.get -> OfficeIMO.Drawing.OfficeFontInfo?
+OfficeIMO.Access.AccessPreviewOptions.Font.set -> void
+OfficeIMO.Access.AccessPreviewOptions.Lookups.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessComboBoxLookup!>?
+OfficeIMO.Access.AccessPreviewOptions.Lookups.set -> void
+OfficeIMO.Access.AccessPreviewOptions.Mode.get -> OfficeIMO.Access.AccessPreviewMode
+OfficeIMO.Access.AccessPreviewOptions.Mode.set -> void
 OfficeIMO.Access.AccessQuery
 OfficeIMO.Access.AccessQueryCollection
 OfficeIMO.Access.AccessQueryCollection.Add(string! name, OfficeIMO.Access.AccessQuery! definition) -> OfficeIMO.Access.AccessQueryDefinition!
@@ -746,36 +701,36 @@ OfficeIMO.Access.AccessReportColumnOrder
 OfficeIMO.Access.AccessReportColumnOrder.AcrossThenDown = 0 -> OfficeIMO.Access.AccessReportColumnOrder
 OfficeIMO.Access.AccessReportColumnOrder.DownThenAcross = 1 -> OfficeIMO.Access.AccessReportColumnOrder
 OfficeIMO.Access.AccessReportColumns
-OfficeIMO.Access.AccessReportColumns.AccessReportColumns(int count, OfficeIMO.Access.AccessReportColumnOrder order, int columnSpacing = 0, int rowSpacing = 0, int? itemWidth = null, int? itemHeight = null) -> void
-OfficeIMO.Access.AccessReportColumns.ColumnSpacing.get -> int
+OfficeIMO.Access.AccessReportColumns.AccessReportColumns(int count, OfficeIMO.Access.AccessReportColumnOrder order, OfficeIMO.OfficeLength columnSpacing = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength rowSpacing = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength? itemWidth = null, OfficeIMO.OfficeLength? itemHeight = null) -> void
+OfficeIMO.Access.AccessReportColumns.ColumnSpacing.get -> OfficeIMO.OfficeLength
 OfficeIMO.Access.AccessReportColumns.Count.get -> int
-OfficeIMO.Access.AccessReportColumns.ItemHeight.get -> int?
-OfficeIMO.Access.AccessReportColumns.ItemWidth.get -> int?
+OfficeIMO.Access.AccessReportColumns.ItemHeight.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Access.AccessReportColumns.ItemWidth.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Access.AccessReportColumns.Order.get -> OfficeIMO.Access.AccessReportColumnOrder
-OfficeIMO.Access.AccessReportColumns.RowSpacing.get -> int
+OfficeIMO.Access.AccessReportColumns.RowSpacing.get -> OfficeIMO.OfficeLength
 OfficeIMO.Access.AccessReportPage
-OfficeIMO.Access.AccessReportPage.CreateDrawing(OfficeIMO.Drawing.OfficeFontInfo? font = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeDrawing!
+OfficeIMO.Access.AccessReportPage.CreateDrawing(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Access.AccessReportPage.DefaultFont.get -> OfficeIMO.Drawing.OfficeFontInfo
 OfficeIMO.Access.AccessReportPage.Number.get -> int
 OfficeIMO.Access.AccessReportPage.Sections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessReportPlacement!>!
 OfficeIMO.Access.AccessReportPage.Settings.get -> OfficeIMO.Access.AccessReportPageSettings!
 OfficeIMO.Access.AccessReportPageSettings
-OfficeIMO.Access.AccessReportPageSettings.AccessReportPageSettings(int width, int height, int leftMargin, int topMargin, int rightMargin, int bottomMargin, OfficeIMO.Access.AccessReportColumns? columns = null) -> void
-OfficeIMO.Access.AccessReportPageSettings.BottomMargin.get -> int
+OfficeIMO.Access.AccessReportPageSettings.AccessReportPageSettings(OfficeIMO.Drawing.OfficePageSize pageSize, OfficeIMO.OfficeLength leftMargin, OfficeIMO.OfficeLength topMargin, OfficeIMO.OfficeLength rightMargin, OfficeIMO.OfficeLength bottomMargin, OfficeIMO.Access.AccessReportColumns? columns = null) -> void
+OfficeIMO.Access.AccessReportPageSettings.AccessReportPageSettings(OfficeIMO.Drawing.OfficePageSize pageSize, OfficeIMO.OfficeLength margin) -> void
+OfficeIMO.Access.AccessReportPageSettings.BottomMargin.get -> OfficeIMO.OfficeLength
 OfficeIMO.Access.AccessReportPageSettings.Columns.get -> OfficeIMO.Access.AccessReportColumns?
-OfficeIMO.Access.AccessReportPageSettings.Height.get -> int
-OfficeIMO.Access.AccessReportPageSettings.LeftMargin.get -> int
-OfficeIMO.Access.AccessReportPageSettings.RightMargin.get -> int
-OfficeIMO.Access.AccessReportPageSettings.TopMargin.get -> int
-OfficeIMO.Access.AccessReportPageSettings.Width.get -> int
+OfficeIMO.Access.AccessReportPageSettings.LeftMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.Access.AccessReportPageSettings.PageSize.get -> OfficeIMO.Drawing.OfficePageSize
+OfficeIMO.Access.AccessReportPageSettings.RightMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.Access.AccessReportPageSettings.TopMargin.get -> OfficeIMO.OfficeLength
 OfficeIMO.Access.AccessReportPlacement
 OfficeIMO.Access.AccessReportPlacement.Content.get -> OfficeIMO.Access.AccessReportSection!
-OfficeIMO.Access.AccessReportPlacement.Height.get -> int
-OfficeIMO.Access.AccessReportPlacement.Left.get -> int
-OfficeIMO.Access.AccessReportPlacement.Top.get -> int
+OfficeIMO.Access.AccessReportPlacement.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.Access.AccessReportPlacement.Left.get -> OfficeIMO.OfficeLength
+OfficeIMO.Access.AccessReportPlacement.Top.get -> OfficeIMO.OfficeLength
 OfficeIMO.Access.AccessReportPlan
 OfficeIMO.Access.AccessReportPlan.Definition.get -> OfficeIMO.Access.AccessDesignerNode!
-OfficeIMO.Access.AccessReportPlan.Evaluate(string! recordSource, System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>! rows, System.Globalization.CultureInfo! culture, System.DateTime asOf, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportSection!>!
+OfficeIMO.Access.AccessReportPlan.Evaluate(System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>! rows, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportSection!>!
 OfficeIMO.Access.AccessReportPlan.GroupField.get -> string?
 OfficeIMO.Access.AccessReportPlan.IsQuery.get -> bool
 OfficeIMO.Access.AccessReportPlan.KeepDetailTogether.get -> bool
@@ -783,7 +738,7 @@ OfficeIMO.Access.AccessReportPlan.KeepTogether.get -> OfficeIMO.Access.AccessGro
 OfficeIMO.Access.AccessReportPlan.OrderField.get -> string?
 OfficeIMO.Access.AccessReportPlan.PageFooter.get -> OfficeIMO.Access.AccessDesignerNode?
 OfficeIMO.Access.AccessReportPlan.PageHeader.get -> OfficeIMO.Access.AccessDesignerNode?
-OfficeIMO.Access.AccessReportPlan.Paginate(string! recordSource, System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>! rows, System.Globalization.CultureInfo! culture, System.DateTime asOf, OfficeIMO.Access.AccessReportPageSettings! settings, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>!
+OfficeIMO.Access.AccessReportPlan.Paginate(System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>! rows, OfficeIMO.Access.AccessReportPageSettings? settings = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessReportPage!>!
 OfficeIMO.Access.AccessReportPlan.RecordSource.get -> string!
 OfficeIMO.Access.AccessReportPlan.RequiredFields.get -> System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.Access.AccessDataType>!
 OfficeIMO.Access.AccessReportPlan.RequiresPageCount.get -> bool
@@ -811,14 +766,9 @@ OfficeIMO.Access.AccessRowValues
 OfficeIMO.Access.AccessRowValues.AccessRowValues() -> void
 OfficeIMO.Access.AccessSaveOptions
 OfficeIMO.Access.AccessSaveOptions.AccessSaveOptions() -> void
-OfficeIMO.Access.AccessSaveOptions.AllowLoss.get -> bool
-OfficeIMO.Access.AccessSaveOptions.AllowLoss.set -> void
-OfficeIMO.Access.AccessSaveOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
-OfficeIMO.Access.AccessSaveOptions.FileConflict.set -> void
+OfficeIMO.Access.AccessSaveOptions.Clone() -> OfficeIMO.Access.AccessSaveOptions!
 OfficeIMO.Access.AccessSaveOptions.Format.get -> OfficeIMO.Access.AccessFileFormat?
 OfficeIMO.Access.AccessSaveOptions.Format.set -> void
-OfficeIMO.Access.AccessSaveOptions.MaxOutputBytes.get -> long
-OfficeIMO.Access.AccessSaveOptions.MaxOutputBytes.set -> void
 OfficeIMO.Access.AccessSaveOptions.Profile.get -> OfficeIMO.Access.AccessFormatProfile?
 OfficeIMO.Access.AccessSaveOptions.Profile.set -> void
 OfficeIMO.Access.AccessSaveOptions.RequireResolvedDesignerEvents.get -> bool
@@ -849,6 +799,7 @@ OfficeIMO.Access.AccessTable
 OfficeIMO.Access.AccessTable.AppendRow(OfficeIMO.Access.AccessRowValues! values) -> void
 OfficeIMO.Access.AccessTable.Columns.get -> OfficeIMO.Access.AccessColumnCollection!
 OfficeIMO.Access.AccessTable.EditRows(System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessRowEdit!>! edits, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Access.AccessTable.ExportAttachments(string! column, string! directory, long maxRows = 1000000, long maxBytes = 268435456, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessAttachmentExportReport!
 OfficeIMO.Access.AccessTable.Indexes.get -> OfficeIMO.Access.AccessIndexCollection!
 OfficeIMO.Access.AccessTable.IsLinked.get -> bool
 OfficeIMO.Access.AccessTable.IsSystem.get -> bool
@@ -856,6 +807,7 @@ OfficeIMO.Access.AccessTable.LinkedTable.get -> OfficeIMO.Access.AccessLinkedTab
 OfficeIMO.Access.AccessTable.NativeProperties.get -> OfficeIMO.Access.AccessOpaqueValue?
 OfficeIMO.Access.AccessTable.OpenDataReader(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessDataReader!
 OfficeIMO.Access.AccessTable.Properties.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+OfficeIMO.Access.AccessTable.ReadRows(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>!
 OfficeIMO.Access.AccessTable.RemoveDataMacro(OfficeIMO.Access.AccessDataMacroEvent tableEvent) -> void
 OfficeIMO.Access.AccessTable.Rename(string! name) -> void
 OfficeIMO.Access.AccessTable.RowCount.get -> long
@@ -890,7 +842,7 @@ OfficeIMO.Access.AccessVbaModuleInfo.StoragePath.get -> string!
 OfficeIMO.Access.AccessVbaProjectInfo
 OfficeIMO.Access.AccessVbaProjectInfo.CatalogStatus.get -> OfficeIMO.Access.AccessCatalogStatus
 OfficeIMO.Access.AccessVbaProjectInfo.CodePage.get -> int?
-OfficeIMO.Access.AccessVbaProjectInfo.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessDiagnostic!>!
+OfficeIMO.Access.AccessVbaProjectInfo.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
 OfficeIMO.Access.AccessVbaProjectInfo.ModuleNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Access.AccessVbaProjectInfo.Modules.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessVbaModuleInfo!>!
 OfficeIMO.Access.AccessVbaProjectInfo.Name.get -> string?
@@ -900,36 +852,7 @@ OfficeIMO.Access.AccessVbaReferenceInfo.LibraryId.get -> string!
 OfficeIMO.Access.AccessVbaReferenceInfo.Name.get -> string!
 OfficeIMO.Access.AccessVbaReferenceInfo.NativeKind.get -> ushort
 abstract OfficeIMO.Access.AccessApplicationObject.HasDefinition.get -> bool
-override OfficeIMO.Access.AccessAttachmentExportFile.Equals(object? obj) -> bool
-override OfficeIMO.Access.AccessAttachmentExportFile.GetHashCode() -> int
-override OfficeIMO.Access.AccessAttachmentExportFile.ToString() -> string!
-override OfficeIMO.Access.AccessAttachmentExportReport.Equals(object? obj) -> bool
-override OfficeIMO.Access.AccessAttachmentExportReport.GetHashCode() -> int
-override OfficeIMO.Access.AccessAttachmentExportReport.ToString() -> string!
-override OfficeIMO.Access.AccessAuditComparison.Equals(object? obj) -> bool
-override OfficeIMO.Access.AccessAuditComparison.GetHashCode() -> int
-override OfficeIMO.Access.AccessAuditComparison.ToString() -> string!
-override OfficeIMO.Access.AccessAuditCoverage.Equals(object? obj) -> bool
-override OfficeIMO.Access.AccessAuditCoverage.GetHashCode() -> int
-override OfficeIMO.Access.AccessAuditCoverage.ToString() -> string!
-override OfficeIMO.Access.AccessAuditObject.Equals(object? obj) -> bool
-override OfficeIMO.Access.AccessAuditObject.GetHashCode() -> int
-override OfficeIMO.Access.AccessAuditObject.ToString() -> string!
-override OfficeIMO.Access.AccessAuditObjectChange.Equals(object? obj) -> bool
-override OfficeIMO.Access.AccessAuditObjectChange.GetHashCode() -> int
-override OfficeIMO.Access.AccessAuditObjectChange.ToString() -> string!
-override OfficeIMO.Access.AccessAuditProperty.Equals(object? obj) -> bool
-override OfficeIMO.Access.AccessAuditProperty.GetHashCode() -> int
-override OfficeIMO.Access.AccessAuditProperty.ToString() -> string!
-override OfficeIMO.Access.AccessAuditReference.Equals(object? obj) -> bool
-override OfficeIMO.Access.AccessAuditReference.GetHashCode() -> int
-override OfficeIMO.Access.AccessAuditReference.ToString() -> string!
-override OfficeIMO.Access.AccessAuditRowChange.Equals(object? obj) -> bool
-override OfficeIMO.Access.AccessAuditRowChange.GetHashCode() -> int
-override OfficeIMO.Access.AccessAuditRowChange.ToString() -> string!
-override OfficeIMO.Access.AccessAuditSnapshot.Equals(object? obj) -> bool
-override OfficeIMO.Access.AccessAuditSnapshot.GetHashCode() -> int
-override OfficeIMO.Access.AccessAuditSnapshot.ToString() -> string!
+override OfficeIMO.Access.AccessBounds.GetHashCode() -> int
 override OfficeIMO.Access.AccessDataReader.Close() -> void
 override OfficeIMO.Access.AccessDataReader.Depth.get -> int
 override OfficeIMO.Access.AccessDataReader.FieldCount.get -> int
@@ -970,36 +893,19 @@ override OfficeIMO.Access.AccessMacro.HasDefinition.get -> bool
 static OfficeIMO.Access.AccessAction.DeleteWhereEqual(OfficeIMO.Access.AccessColumn! field, string! parameterName) -> OfficeIMO.Access.AccessAction!
 static OfficeIMO.Access.AccessAction.UpdateWhereEqual(OfficeIMO.Access.AccessColumn! field, string! parameterName, OfficeIMO.Access.AccessColumn! target, string! valueParameter) -> OfficeIMO.Access.AccessAction!
 static OfficeIMO.Access.AccessAggregateScope.ForExpressions(System.Collections.Generic.IEnumerable<OfficeIMO.Access.AccessExpression!>! expressions, System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyDictionary<string!, object?>!>! rows, System.Globalization.CultureInfo? culture = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessAggregateScope!
-static OfficeIMO.Access.AccessApplicationOptionsFluent.IncludeSharedResources(this OfficeIMO.Access.AccessApplicationOptions! accessApplicationOptions, bool value = true) -> OfficeIMO.Access.AccessApplicationOptions!
-static OfficeIMO.Access.AccessApplicationOptionsFluent.MaxRecoveryBytes(this OfficeIMO.Access.AccessApplicationOptions! accessApplicationOptions, int? value) -> OfficeIMO.Access.AccessApplicationOptions!
-static OfficeIMO.Access.AccessAttachmentExportFile.operator !=(OfficeIMO.Access.AccessAttachmentExportFile? left, OfficeIMO.Access.AccessAttachmentExportFile? right) -> bool
-static OfficeIMO.Access.AccessAttachmentExportFile.operator ==(OfficeIMO.Access.AccessAttachmentExportFile? left, OfficeIMO.Access.AccessAttachmentExportFile? right) -> bool
-static OfficeIMO.Access.AccessAttachmentExportReport.operator !=(OfficeIMO.Access.AccessAttachmentExportReport? left, OfficeIMO.Access.AccessAttachmentExportReport? right) -> bool
-static OfficeIMO.Access.AccessAttachmentExportReport.operator ==(OfficeIMO.Access.AccessAttachmentExportReport? left, OfficeIMO.Access.AccessAttachmentExportReport? right) -> bool
-static OfficeIMO.Access.AccessAudit.Compare(OfficeIMO.Access.AccessDocument! before, OfficeIMO.Access.AccessDocument! after, string? tableName = null, long maxRows = 1000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessAuditComparison!
-static OfficeIMO.Access.AccessAudit.Inspect(OfficeIMO.Access.AccessDocument! document, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessAuditSnapshot!
-static OfficeIMO.Access.AccessAuditComparison.operator !=(OfficeIMO.Access.AccessAuditComparison? left, OfficeIMO.Access.AccessAuditComparison? right) -> bool
-static OfficeIMO.Access.AccessAuditComparison.operator ==(OfficeIMO.Access.AccessAuditComparison? left, OfficeIMO.Access.AccessAuditComparison? right) -> bool
-static OfficeIMO.Access.AccessAuditCoverage.operator !=(OfficeIMO.Access.AccessAuditCoverage? left, OfficeIMO.Access.AccessAuditCoverage? right) -> bool
-static OfficeIMO.Access.AccessAuditCoverage.operator ==(OfficeIMO.Access.AccessAuditCoverage? left, OfficeIMO.Access.AccessAuditCoverage? right) -> bool
-static OfficeIMO.Access.AccessAuditObject.operator !=(OfficeIMO.Access.AccessAuditObject? left, OfficeIMO.Access.AccessAuditObject? right) -> bool
-static OfficeIMO.Access.AccessAuditObject.operator ==(OfficeIMO.Access.AccessAuditObject? left, OfficeIMO.Access.AccessAuditObject? right) -> bool
-static OfficeIMO.Access.AccessAuditObjectChange.operator !=(OfficeIMO.Access.AccessAuditObjectChange? left, OfficeIMO.Access.AccessAuditObjectChange? right) -> bool
-static OfficeIMO.Access.AccessAuditObjectChange.operator ==(OfficeIMO.Access.AccessAuditObjectChange? left, OfficeIMO.Access.AccessAuditObjectChange? right) -> bool
-static OfficeIMO.Access.AccessAuditProperty.operator !=(OfficeIMO.Access.AccessAuditProperty? left, OfficeIMO.Access.AccessAuditProperty? right) -> bool
-static OfficeIMO.Access.AccessAuditProperty.operator ==(OfficeIMO.Access.AccessAuditProperty? left, OfficeIMO.Access.AccessAuditProperty? right) -> bool
-static OfficeIMO.Access.AccessAuditReference.operator !=(OfficeIMO.Access.AccessAuditReference? left, OfficeIMO.Access.AccessAuditReference? right) -> bool
-static OfficeIMO.Access.AccessAuditReference.operator ==(OfficeIMO.Access.AccessAuditReference? left, OfficeIMO.Access.AccessAuditReference? right) -> bool
-static OfficeIMO.Access.AccessAuditRowChange.operator !=(OfficeIMO.Access.AccessAuditRowChange? left, OfficeIMO.Access.AccessAuditRowChange? right) -> bool
-static OfficeIMO.Access.AccessAuditRowChange.operator ==(OfficeIMO.Access.AccessAuditRowChange? left, OfficeIMO.Access.AccessAuditRowChange? right) -> bool
-static OfficeIMO.Access.AccessAuditSnapshot.operator !=(OfficeIMO.Access.AccessAuditSnapshot? left, OfficeIMO.Access.AccessAuditSnapshot? right) -> bool
-static OfficeIMO.Access.AccessAuditSnapshot.operator ==(OfficeIMO.Access.AccessAuditSnapshot? left, OfficeIMO.Access.AccessAuditSnapshot? right) -> bool
+static OfficeIMO.Access.AccessBounds.Centimeters(double left, double top, double width, double height) -> OfficeIMO.Access.AccessBounds
+static OfficeIMO.Access.AccessBounds.Inches(double left, double top, double width, double height) -> OfficeIMO.Access.AccessBounds
+static OfficeIMO.Access.AccessBounds.Points(double left, double top, double width, double height) -> OfficeIMO.Access.AccessBounds
+static OfficeIMO.Access.AccessBounds.operator !=(OfficeIMO.Access.AccessBounds left, OfficeIMO.Access.AccessBounds right) -> bool
+static OfficeIMO.Access.AccessBounds.operator ==(OfficeIMO.Access.AccessBounds left, OfficeIMO.Access.AccessBounds right) -> bool
 static OfficeIMO.Access.AccessCapabilities.Operations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessOperationCapability!>!
-static OfficeIMO.Access.AccessColumnFluent.AllowZeroLength(this OfficeIMO.Access.AccessColumn! accessColumn, bool value = true) -> OfficeIMO.Access.AccessColumn!
-static OfficeIMO.Access.AccessColumnFluent.Required(this OfficeIMO.Access.AccessColumn! accessColumn, bool value = true) -> OfficeIMO.Access.AccessColumn!
+static OfficeIMO.Access.AccessCompareOptionsFluent.MaxRows(this OfficeIMO.Access.AccessCompareOptions! accessCompareOptions, long value) -> OfficeIMO.Access.AccessCompareOptions!
+static OfficeIMO.Access.AccessCompareOptionsFluent.TableName(this OfficeIMO.Access.AccessCompareOptions! accessCompareOptions, string? value) -> OfficeIMO.Access.AccessCompareOptions!
 static OfficeIMO.Access.AccessCreateOptionsFluent.CreatedAt(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, System.DateTime? value) -> OfficeIMO.Access.AccessCreateOptions!
 static OfficeIMO.Access.AccessCreateOptionsFluent.DatabaseTitle(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, string? value) -> OfficeIMO.Access.AccessCreateOptions!
 static OfficeIMO.Access.AccessCreateOptionsFluent.Format(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, OfficeIMO.Access.AccessFileFormat value) -> OfficeIMO.Access.AccessCreateOptions!
+static OfficeIMO.Access.AccessCreateOptionsFluent.IncludeSharedResources(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, bool value = true) -> OfficeIMO.Access.AccessCreateOptions!
+static OfficeIMO.Access.AccessCreateOptionsFluent.MaxRecoveryBytes(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, int value) -> OfficeIMO.Access.AccessCreateOptions!
 static OfficeIMO.Access.AccessCreateOptionsFluent.PersistenceMode(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, OfficeIMO.DocumentPersistenceMode value) -> OfficeIMO.Access.AccessCreateOptions!
 static OfficeIMO.Access.AccessCreateOptionsFluent.Profile(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, OfficeIMO.Access.AccessFormatProfile? value) -> OfficeIMO.Access.AccessCreateOptions!
 static OfficeIMO.Access.AccessDataMacroStatement.Comment(string! text) -> OfficeIMO.Access.AccessDataMacroComment!
@@ -1015,7 +921,9 @@ static OfficeIMO.Access.AccessDataMacroStatement.SetLocalVariable(string! name, 
 static OfficeIMO.Access.AccessDataMacroStatement.SetLocalVariable(string! name, int value) -> OfficeIMO.Access.AccessDataMacroAssignment<int>!
 static OfficeIMO.Access.AccessDataMacroStatement.SetLocalVariable(string! name, string! value) -> OfficeIMO.Access.AccessDataMacroAssignment<string!>!
 static OfficeIMO.Access.AccessDataMacroStatement.SetLocalVariableFromField(string! name, string! fieldName) -> OfficeIMO.Access.AccessDataMacroFieldAssignment!
-static OfficeIMO.Access.AccessDesignerFluent.CodeBehind(this OfficeIMO.Access.AccessDesigner! accessDesigner, string! source, OfficeIMO.OfficeVbaWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessDesigner!
+static OfficeIMO.Access.AccessDesignerFluent.Caption(this OfficeIMO.Access.AccessDesigner! accessDesigner, string? value) -> OfficeIMO.Access.AccessDesigner!
+static OfficeIMO.Access.AccessDesignerFluent.CodeBehind(this OfficeIMO.Access.AccessDesigner! accessDesigner, string! source, OfficeIMO.OfficeVbaEditOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessDesigner!
+static OfficeIMO.Access.AccessDesignerFluent.Width(this OfficeIMO.Access.AccessDesigner! accessDesigner, OfficeIMO.OfficeLength? value) -> OfficeIMO.Access.AccessDesigner!
 static OfficeIMO.Access.AccessDocument.Create(OfficeIMO.Access.AccessCreateOptions? options = null) -> OfficeIMO.Access.AccessDocument!
 static OfficeIMO.Access.AccessDocument.Create(System.IO.Stream! stream, OfficeIMO.Access.AccessCreateOptions? options = null) -> OfficeIMO.Access.AccessDocument!
 static OfficeIMO.Access.AccessDocument.Create(string! path, OfficeIMO.Access.AccessCreateOptions? options = null) -> OfficeIMO.Access.AccessDocument!
@@ -1026,10 +934,10 @@ static OfficeIMO.Access.AccessDocument.Load(string! path, OfficeIMO.Access.Acces
 static OfficeIMO.Access.AccessDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Access.AccessLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Access.AccessDocument!>!
 static OfficeIMO.Access.AccessDocument.LoadAsync(string! path, OfficeIMO.Access.AccessLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Access.AccessDocument!>!
 static OfficeIMO.Access.AccessExpression.Parse(string! source) -> OfficeIMO.Access.AccessExpression!
-static OfficeIMO.Access.AccessExtraction.ExportAttachments(OfficeIMO.Access.AccessDocument! document, string! tableName, string! columnName, string! outputDirectory, long maxRows = 1000000, long maxAttachmentBytes = 268435456, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessAttachmentExportReport!
 static OfficeIMO.Access.AccessJoin.Inner(OfficeIMO.Access.AccessColumn! left, OfficeIMO.Access.AccessColumn! right, params OfficeIMO.Access.AccessColumn![]! columns) -> OfficeIMO.Access.AccessJoin!
 static OfficeIMO.Access.AccessJoin.Left(OfficeIMO.Access.AccessColumn! left, OfficeIMO.Access.AccessColumn! right, params OfficeIMO.Access.AccessColumn![]! columns) -> OfficeIMO.Access.AccessJoin!
 static OfficeIMO.Access.AccessJoin.Right(OfficeIMO.Access.AccessColumn! left, OfficeIMO.Access.AccessColumn! right, params OfficeIMO.Access.AccessColumn![]! columns) -> OfficeIMO.Access.AccessJoin!
+static OfficeIMO.Access.AccessLoadOptions.UntrustedDefaults.get -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.AccessMode(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, OfficeIMO.DocumentAccessMode value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.CaptureSourcePackageSecurity(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, bool value = true) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.DecodeApplicationObjects(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, bool value = true) -> OfficeIMO.Access.AccessLoadOptions!
@@ -1048,7 +956,7 @@ static OfficeIMO.Access.AccessLoadOptionsFluent.PersistenceMode(this OfficeIMO.A
 static OfficeIMO.Access.AccessLoadOptionsFluent.TableNames(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, System.Collections.Generic.IReadOnlyCollection<string!>? value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessMacroAction.Beep.get -> OfficeIMO.Access.AccessMacroAction!
 static OfficeIMO.Access.AccessMacroAction.FindNext.get -> OfficeIMO.Access.AccessMacroAction!
-static OfficeIMO.Access.AccessMacroAction.GoToPage(int page, int? right = null, int? down = null) -> OfficeIMO.Access.AccessGoToPageAction!
+static OfficeIMO.Access.AccessMacroAction.GoToPage(int page, OfficeIMO.OfficeLength? right = null, OfficeIMO.OfficeLength? down = null) -> OfficeIMO.Access.AccessGoToPageAction!
 static OfficeIMO.Access.AccessMacroAction.Hourglass(bool enabled) -> OfficeIMO.Access.AccessHourglassAction!
 static OfficeIMO.Access.AccessMacroAction.MessageBox(string! message, string? title = null, OfficeIMO.Access.AccessMessageIcon icon = OfficeIMO.Access.AccessMessageIcon.None, bool beep = true) -> OfficeIMO.Access.AccessMessageBoxAction!
 static OfficeIMO.Access.AccessMacroAction.ShowAllRecords.get -> OfficeIMO.Access.AccessMacroAction!
@@ -1058,11 +966,17 @@ static OfficeIMO.Access.AccessRowEdit.ChangeKey(int key, int newKey) -> OfficeIM
 static OfficeIMO.Access.AccessRowEdit.Delete(int key, bool cascade = false) -> OfficeIMO.Access.AccessRowEdit!
 static OfficeIMO.Access.AccessRowEdit.Insert(int key, OfficeIMO.Access.AccessRowValues! values) -> OfficeIMO.Access.AccessRowEdit!
 static OfficeIMO.Access.AccessRowEdit.Update(int key, OfficeIMO.Access.AccessRowValues! values) -> OfficeIMO.Access.AccessRowEdit!
-static OfficeIMO.Access.AccessSaveOptionsFluent.AllowLoss(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, bool value = true) -> OfficeIMO.Access.AccessSaveOptions!
+static OfficeIMO.Access.AccessSaveOptionsFluent.Configure(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, System.Action<OfficeIMO.Access.AccessSaveOptions!>! configure) -> OfficeIMO.Access.AccessSaveOptions!
+static OfficeIMO.Access.AccessSaveOptionsFluent.Culture(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Access.AccessSaveOptions!
+static OfficeIMO.Access.AccessSaveOptionsFluent.Culture(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Access.AccessSaveOptions!
 static OfficeIMO.Access.AccessSaveOptionsFluent.FileConflict(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Access.AccessSaveOptions!
 static OfficeIMO.Access.AccessSaveOptionsFluent.Format(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, OfficeIMO.Access.AccessFileFormat? value) -> OfficeIMO.Access.AccessSaveOptions!
+static OfficeIMO.Access.AccessSaveOptionsFluent.LossPolicy(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Access.AccessSaveOptions!
 static OfficeIMO.Access.AccessSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, long value) -> OfficeIMO.Access.AccessSaveOptions!
 static OfficeIMO.Access.AccessSaveOptionsFluent.Profile(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, OfficeIMO.Access.AccessFormatProfile? value) -> OfficeIMO.Access.AccessSaveOptions!
+static OfficeIMO.Access.AccessSaveOptionsFluent.Progress(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Access.AccessSaveOptions!
 static OfficeIMO.Access.AccessSaveOptionsFluent.RequireResolvedDesignerEvents(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, bool value = true) -> OfficeIMO.Access.AccessSaveOptions!
 static OfficeIMO.Access.AccessSelect.All(OfficeIMO.Access.AccessTable! table) -> OfficeIMO.Access.AccessSelect!
 static OfficeIMO.Access.AccessTotals.GroupBy(OfficeIMO.Access.AccessColumn! field) -> OfficeIMO.Access.AccessTotals!
+~override OfficeIMO.Access.AccessBounds.Equals(object obj) -> bool
+~override OfficeIMO.Access.AccessBounds.ToString() -> string

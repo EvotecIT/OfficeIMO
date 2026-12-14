@@ -35,14 +35,11 @@ internal sealed partial class PdfWorkspace {
                         StudioPdfSecurityPolicy.CreateLoadOptions(password)).Inspect().PageCount, token).ConfigureAwait(true);
                     captured.Add(new(name, snapshot.Bytes, password, count));
                     break;
-                } catch (PdfReadLimitException exception) when (StudioPdfSecurityPolicy.IsOpenLimit(exception)) {
+                } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf && StudioPdfSecurityPolicy.IsOpenLimit(exception)) {
                     throw StudioPdfSecurityPolicy.DescribeOpenLimit(exception);
-                } catch (PdfPasswordRequiredException exception) {
-                    if (promptPassword is null) throw new PdfImportPasswordException(index, name, invalid: false, exception);
-                    invalidPassword = false;
-                } catch (PdfInvalidPasswordException exception) {
-                    if (promptPassword is null) throw new PdfImportPasswordException(index, name, invalid: true, exception);
-                    invalidPassword = true;
+                } catch (OfficePasswordException exception) {
+                    invalidPassword = exception.Reason == OfficePasswordFailureReason.Incorrect;
+                    if (promptPassword is null) throw new PdfImportPasswordException(index, name, invalidPassword, exception);
                 }
                 password = await promptPassword!(name, invalidPassword, token).ConfigureAwait(true);
                 if (password is null) return null;

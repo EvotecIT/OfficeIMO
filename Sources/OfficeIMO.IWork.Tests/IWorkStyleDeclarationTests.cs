@@ -124,7 +124,9 @@ public sealed partial class IWorkBoundaryTests {
                 Message(VarintField(1, 2), FloatField(3, float.NaN)))));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package,
             new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 });
-        Assert.Contains("declaration issues", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+        Assert.Equal("MaxSourceDeclarationIssues", error.LimitName);
+        Assert.Contains("declaration issues", error.Message);
     }
 
     [Fact]
@@ -135,7 +137,7 @@ public sealed partial class IWorkBoundaryTests {
                 Message(Enumerable.Range(3, 9).Select(field => FloatField(field, 0)).ToArray())))));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package,
             new IWorkLoadOptions { MaxProtobufFieldCount = 8 });
-        Assert.Contains("field limit", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message);
+        Assert.Contains("field limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => source.ReadNumbers()).Message);
     }
 
 }

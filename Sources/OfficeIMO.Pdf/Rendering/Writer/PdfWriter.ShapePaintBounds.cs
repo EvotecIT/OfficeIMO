@@ -11,7 +11,7 @@ internal static partial class PdfWriter {
         try {
             return TryMeasureShapePaintBounds(shape, x, bottomY, options, source, contentKind,
                 out left, out bottom, out width, out height, conservativeWhenUnmeasured);
-        } catch (Exception error) when (error is InvalidOperationException or NotSupportedException) {
+        } catch (Exception error) when (error is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch } or NotSupportedException) {
             // Diagnostic inspection may exhaust its bounded geometry work even
             // when the native writer can emit the original path and dash array.
             options?.AddUnassessedLayoutWarning("header-footer-paint-bounds-unmeasured", source,

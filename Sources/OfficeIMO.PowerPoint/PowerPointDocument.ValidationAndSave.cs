@@ -16,83 +16,6 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Saves all pending changes to the associated file or stream.
-        /// </summary>
-        public void Save() {
-            if (!string.IsNullOrEmpty(_filePath)) {
-                Save(_filePath);
-                return;
-            }
-            if (_sourceStream != null) {
-                if (IsLegacyBinaryFormat(SourceFormat)) {
-                    Save(_sourceStream, new PowerPointSaveOptions { Format = SourceFormat });
-                } else {
-                    Save(_sourceStream);
-                }
-                return;
-            }
-            throw new InvalidOperationException(
-                "The presentation has no associated destination. Use Save(string) or Save(Stream).");
-        }
-
-        /// <summary>Saves the presentation to a file and associates that path with subsequent <see cref="Save()"/> calls.</summary>
-        public void Save(string filePath) => Save(filePath, options: null);
-
-        /// <summary>Saves to a file with an explicit conversion-loss policy.</summary>
-        public void Save(string filePath, PowerPointSaveOptions? options) {
-            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
-            ArgumentNullException.ThrowIfNull(filePath);
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            options = CopyForSave(options);
-            SaveConflictPolicy(options, filePath);
-            EnsureDestinationFileWritable(filePath);
-            byte[] packageBytes = CreateUnifiedBytesForPath(filePath, options);
-            CommitSavedBytes(filePath, packageBytes, options);
-            _filePath = filePath;
-            RecordSavedSecurity(options, IsLegacyBinaryFormat(PowerPointDocumentLoadRouting.GetFormat(filePath)));
-            _discardChangesOnDispose = false;
-            signatures.Complete();
-        }
-
-
-
-        /// <summary>Saves an independent copy without changing the presentation's associated destination.</summary>
-        public void SaveCopy(string filePath) => SaveCopy(filePath, options: null);
-
-        /// <summary>Saves an independent copy with an explicit conversion-loss policy.</summary>
-        public void SaveCopy(string filePath, PowerPointSaveOptions? options) {
-            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
-            ArgumentNullException.ThrowIfNull(filePath);
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            options = CopyForSave(options);
-            SaveConflictPolicy(options, filePath);
-            EnsureDestinationFileWritable(filePath);
-            CommitSavedBytes(filePath, CreateUnifiedBytesForPath(filePath, options), options);
-            _discardChangesOnDispose = false;
-            signatures.Complete();
-        }
-
-        /// <summary>Asynchronously saves an independent copy without changing the presentation's associated destination.</summary>
-        public Task SaveCopyAsync(string filePath, CancellationToken cancellationToken = default) =>
-            SaveCopyAsync(filePath, options: null, cancellationToken);
-
-        /// <summary>Asynchronously saves an independent copy with an explicit conversion-loss policy.</summary>
-        public async Task SaveCopyAsync(string filePath, PowerPointSaveOptions? options,
-            CancellationToken cancellationToken = default) {
-            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
-            ArgumentNullException.ThrowIfNull(filePath);
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            options = CopyForSave(options);
-            SaveConflictPolicy(options, filePath);
-            EnsureDestinationFileWritable(filePath);
-            cancellationToken.ThrowIfCancellationRequested();
-            byte[] packageBytes = CreateUnifiedBytesForPath(filePath, options);
-            await CommitSavedBytesAsync(filePath, packageBytes, options, cancellationToken).ConfigureAwait(false);
-            _discardChangesOnDispose = false;
-            signatures.Complete();
-        }
-
-        /// <summary>
         ///     Encodes the presentation as a macro-free PPTX package. Use
         ///     <see cref="EncodeBytes(PowerPointFileFormat, PowerPointSaveOptions?)"/>
         ///     with <see cref="PowerPointFileFormat.Pptm"/> to retain VBA.
@@ -119,68 +42,6 @@ namespace OfficeIMO.PowerPoint {
 
 
 
-        /// <summary>Saves to a stream using an explicit physical PowerPoint format.</summary>
-        internal void Save(Stream destination, PowerPointFileFormat format, PowerPointSaveOptions? options = null) {
-            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
-            ArgumentNullException.ThrowIfNull(destination);
-            OfficeStreamWriter.WriteAllBytes(destination, CheckOutputLimit(EncodeBytes(format, options), options));
-            _discardChangesOnDispose = false;
-            signatures.Complete();
-        }
-
-        /// <summary>Asynchronously saves to the associated file or stream.</summary>
-        public Task SaveAsync(CancellationToken cancellationToken = default) {
-            if (!string.IsNullOrEmpty(_filePath)) {
-                return SaveAsync(_filePath, cancellationToken);
-            }
-            if (_sourceStream != null) {
-                return IsLegacyBinaryFormat(SourceFormat)
-                    ? SaveAsync(_sourceStream, new PowerPointSaveOptions { Format = SourceFormat }, cancellationToken)
-                    : SaveAsync(_sourceStream, cancellationToken);
-            }
-            throw new InvalidOperationException(
-                "The presentation has no associated destination. Use SaveAsync(string) or SaveAsync(Stream).");
-        }
-
-        /// <summary>Asynchronously saves to a file and associates it with subsequent saves.</summary>
-        public Task SaveAsync(
-            string filePath,
-            CancellationToken cancellationToken = default) => SaveAsync(filePath, options: null, cancellationToken);
-
-        /// <summary>Asynchronously saves to a file with an explicit conversion-loss policy.</summary>
-        public async Task SaveAsync(
-            string filePath,
-            PowerPointSaveOptions? options,
-            CancellationToken cancellationToken = default) {
-            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
-            ArgumentNullException.ThrowIfNull(filePath);
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            options = CopyForSave(options);
-            SaveConflictPolicy(options, filePath);
-            EnsureDestinationFileWritable(filePath);
-            cancellationToken.ThrowIfCancellationRequested();
-            byte[] packageBytes = CreateUnifiedBytesForPath(filePath, options);
-            await CommitSavedBytesAsync(filePath, packageBytes, options, cancellationToken).ConfigureAwait(false);
-            _filePath = filePath;
-            RecordSavedSecurity(options, IsLegacyBinaryFormat(PowerPointDocumentLoadRouting.GetFormat(filePath)));
-            _discardChangesOnDispose = false;
-            signatures.Complete();
-        }
-
-
-
-        /// <summary>Asynchronously saves once to a stream using an explicit physical PowerPoint format.</summary>
-        internal async Task SaveAsync(Stream destination, PowerPointFileFormat format,
-            PowerPointSaveOptions? options = null, CancellationToken cancellationToken = default) {
-            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
-            ArgumentNullException.ThrowIfNull(destination);
-            cancellationToken.ThrowIfCancellationRequested();
-            byte[] bytes = CheckOutputLimit(EncodeBytes(format, options), options);
-            await OfficeStreamWriter.WriteAllBytesAsync(destination, bytes, cancellationToken).ConfigureAwait(false);
-            _discardChangesOnDispose = false;
-            signatures.Complete();
-        }
-
         private byte[] CreatePackageBytesForSave(
             PowerPointSaveOptions? options,
             bool preserveVbaProject = false,
@@ -194,7 +55,7 @@ namespace OfficeIMO.PowerPoint {
             string? destinationContentType = destinationType.HasValue || !preserveVbaProject
                 ? PresentationContentTypeForSave(destinationType ?? PowerPointPackageType.Presentation) : null;
             if (TryCreateOwnedPackageBytes(keepsSubtype, destinationContentType, preserveVbaProject, out byte[] unchangedPackageBytes,
-                    maxOutputBytes: (options ?? DefaultSaveOptions).MaxOutputBytes)) {
+                    maxOutputBytes: (options ?? DefaultSaveOptions).MaxOutputBytes, lossPolicy: (options ?? DefaultSaveOptions).LossPolicy)) {
                 return unchangedPackageBytes;
             }
             throw new InvalidDataException("The presentation could not be saved safely.");
@@ -280,8 +141,7 @@ namespace OfficeIMO.PowerPoint {
             if ((options == null || (!options.HasPasswordOverride && !options.HasLegacyEncryptionOverride))
                 && TryCopyOriginalEncryptedLegacyPackage(
                     out byte[] originalEncryptedBytes)) {
-                LegacyPptWritePreflight.ThrowIfBlocked(
-                    AnalyzeLegacyPptWrite(), options);
+                LegacyPptWritePreflight.ThrowIfBlocked(AnalyzeLegacyPptWrite(), options);
                 return originalEncryptedBytes;
             }
             ApplySignatureMutationPolicy(options);
@@ -304,16 +164,14 @@ namespace OfficeIMO.PowerPoint {
             if (LastSignatureReport?.Action
                     != PowerPointSignatureMutationAction.Removed
                 && TryCopyOriginalLegacyPackage(out byte[] originalBytes)) {
-                LegacyPptWritePreflight.ThrowIfBlocked(
-                    AnalyzeLegacyPptWrite(), options);
+                LegacyPptWritePreflight.ThrowIfBlocked(AnalyzeLegacyPptWrite(), options);
                 return originalBytes;
             }
             ApplySignatureMutationPolicy(options);
             // One copy of the package serves the preservation checks and the writer.
             using LegacyPptPackageView view = LegacyPptPackageView.Capture(this);
             if (LegacyPptPreservingWriter.TryWriteDocument(this, out byte[] preservedBytes)) {
-                LegacyPptWritePreflight.ThrowIfBlocked(
-                    AnalyzeLegacyPptWrite(), options);
+                LegacyPptWritePreflight.ThrowIfBlocked(AnalyzeLegacyPptWrite(), options);
                 return preservedBytes;
             }
             if (LastSignatureReport?.Action == PowerPointSignatureMutationAction.Preserved

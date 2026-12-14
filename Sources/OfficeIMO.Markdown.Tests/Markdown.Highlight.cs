@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(runs, r => r.Text == "highlighted" && r.Highlight == OfficeIMO.Word.WordHighlightColor.Yellow);
             Assert.Contains(runs, r => r.Text == "important" && r.Highlight == OfficeIMO.Word.WordHighlightColor.Yellow && r.Bold);
 
-            var roundTrip = ((doc.ToMarkdown(new WordMarkdownExportOptions { EnableHighlight = true })).ToMarkdown());
+            var roundTrip = ((doc.ToMarkdown(new WordMarkdownExportOptions { IncludeHighlight = true })).ToMarkdown());
             Assert.Contains("==highlighted==", roundTrip);
             Assert.True(
                 roundTrip.Contains("==**important**==", StringComparison.Ordinal)

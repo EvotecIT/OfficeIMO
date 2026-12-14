@@ -109,8 +109,8 @@ public sealed partial class IWorkWorkflowTests {
     [Fact]
     public async Task Keynote_notes_page_keeps_a_portrait_slide_and_notes_area_inside_the_page() {
         using var files = new Files("key", "pdf");
-        using var source = IWorkKeynoteDocument.Create(widthPoints: 768, heightPoints: 1024);
-        source.AddSlide().AddText("Portrait inventory", 120, 144, 440, 72);
+        using var source = IWorkKeynoteDocument.Create(width: OfficeLength.Points(768), height: OfficeLength.Points(1024));
+        source.AddSlide().AddText("Portrait inventory", OfficeLength.Points(120), OfficeLength.Points(144), OfficeLength.Points(440), OfficeLength.Points(72));
         source.Save(files.Input);
         var settings = new IWorkWorkflowOptions();
         settings.KeynotePdfOptions.PageLayout = PowerPointPdfPageLayout.NotesPages;
@@ -133,7 +133,7 @@ public sealed partial class IWorkWorkflowTests {
         using var files = new Files("key", "pdf");
         const string text = "VISIBLE alpha beta gamma delta epsilon zeta eta theta TAIL";
         IWorkKeynoteDocument source = IWorkKeynoteDocument.Create();
-        source.AddSlide().AddText(text, 10, 10, 150, 30);
+        source.AddSlide().AddText(text, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(150), OfficeLength.Points(30));
         source.Save(files.Input);
         File.WriteAllText(files.Output, "keep existing");
         OfficeWorkflowRequest request = files.Request("keynote-pdf");
@@ -359,8 +359,8 @@ public sealed partial class IWorkWorkflowTests {
     }
     private static void CreateNoteFreeKeynoteInput(string path) {
         IWorkKeynoteDocument source = IWorkKeynoteDocument.Create();
-        source.AddSlide().AddText("hello keynote", 40, 40, 600, 180, fontSizePoints: 24);
-        source.AddSlide().AddText("Second slide", 40, 40, 600, 180, fontSizePoints: 24);
+        source.AddSlide().AddText("hello keynote", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(600), OfficeLength.Points(180), fontSize: OfficeLength.Points(24));
+        source.AddSlide().AddText("Second slide", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(600), OfficeLength.Points(180), fontSize: OfficeLength.Points(24));
         source.Save(path);
     }
 }

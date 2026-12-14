@@ -20,7 +20,7 @@ public sealed class MhtmlDocumentTests {
         HtmlRenderRequest request = HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf,
             new HtmlPdfExportOptions { ViewportWidth = 816, ViewportHeight = 900 });
 
-        PdfCore.PdfDocumentConversionResult result = (await archive.ToPdfAsync(request)).Output;
+        PdfCore.PdfDocumentConversionResult result = (await archive.RenderPdfAsync(request)).Output;
         string text = PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText();
 
         Assert.Contains("VisibleBody", text, StringComparison.Ordinal);
@@ -40,7 +40,7 @@ public sealed class MhtmlDocumentTests {
         double headingY = Assert.Single(rendered.Headings).Y;
         Assert.True(headingY < 0D, $"Heading Y was {headingY}.");
 
-        PdfCore.PdfDocumentConversionResult result = (await archive.ToPdfAsync(request)).Output;
+        PdfCore.PdfDocumentConversionResult result = (await archive.RenderPdfAsync(request)).Output;
 
         Assert.Contains(PdfCore.PdfInspector.Inspect(result.ToBytes()).Outlines,
             outline => outline.Title == "ShiftedHeading");
@@ -533,7 +533,7 @@ public sealed class MhtmlDocumentTests {
         const string message = "Subject: ordinary\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>mail</p>\r\n";
         using var stream = new MemoryStream(Encoding.ASCII.GetBytes(message));
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(stream));
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(stream));
 
         Assert.Contains("multipart/related", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -723,5 +723,23 @@ public sealed class MhtmlDocumentTests {
         Assert.Equal(2, calls);
         Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(result.Value.ToBytes()), image => image.IsImageFile);
         Assert.Contains(result.Report.Diagnostics, warning => warning.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable);
+    }
+
+    [Fact]
+    public void ToBytesReportsTheArchiveAsMhtml() {
+        const string archive =
+            "MIME-Version: 1.0\r\n" +
+            "Content-Type: multipart/related; boundary=archive; type=\"text/html\"\r\n\r\n" +
+            "--archive\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" +
+            "<html><body>Hello</body></html>\r\n" +
+            "--archive--\r\n";
+        MhtmlDocument document = MhtmlDocument.Load(new MemoryStream(Encoding.ASCII.GetBytes(archive)));
+        OfficeConversionReport? delivered = null;
+
+        byte[] bytes = document.ToBytes(new OfficeIMO.Email.EmailSaveOptions { OnReport = report => delivered = report });
+
+        Assert.NotEmpty(bytes);
+        Assert.NotNull(delivered);
+        Assert.Equal("MHTML", delivered!.Target);
     }
 }

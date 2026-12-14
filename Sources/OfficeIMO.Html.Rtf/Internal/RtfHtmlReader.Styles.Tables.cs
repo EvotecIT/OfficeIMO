@@ -21,20 +21,20 @@ internal static partial class RtfHtmlReader {
                     break;
                 }
 
-                RtfTableCell cell = row.AddCell(ReadInt(values, cellPrefix + ".rightBoundary"));
+                RtfTableCell cell = row.AddCell(RtfNativeUnits.FromTwips(ReadInt(values, cellPrefix + ".rightBoundary")));
                 ApplyTableCellMetadata(values, cellPrefix, cell);
             }
         }
 
         private static void ApplyTableRowBorder(Dictionary<string, string> values, string prefix, RtfTableRowBorder border) {
             border.Style = ReadEnum(values, prefix + ".style", RtfTableCellBorderStyle.None);
-            border.Width = ReadInt(values, prefix + ".width");
+            border.WidthTwips = ReadInt(values, prefix + ".width");
             border.ColorIndex = ReadInt(values, prefix + ".color");
         }
 
         private static void ApplyTableCellBorder(Dictionary<string, string> values, string prefix, RtfTableCellBorder border) {
             border.Style = ReadEnum(values, prefix + ".style", RtfTableCellBorderStyle.None);
-            border.Width = ReadInt(values, prefix + ".width");
+            border.WidthTwips = ReadInt(values, prefix + ".width");
             border.ColorIndex = ReadInt(values, prefix + ".color");
         }
     }

@@ -37,7 +37,7 @@ internal static class UsageFixtures {
         return new(BookOnixUsageType.Preview, BookOnixUsageStatus.Limited) { Limits = limits };
     }
 
-    internal static void ProbeRecentCodes(BookProject project, BookOnixExportOptions options, XmlSchemaSet schemas,
+    internal static void ProbeRecentCodes(BookProject project, BookOnixProductMetadata options, XmlSchemaSet schemas,
         string outputDirectory, DateTimeOffset timestamp) {
         var evidence = new List<object>();
         foreach (var type in new[] { BookOnixUsageType.PrivatePurchaseAi, BookOnixUsageType.PrivateReadingAi }) {

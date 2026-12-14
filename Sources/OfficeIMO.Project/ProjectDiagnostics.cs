@@ -23,9 +23,13 @@ public sealed class ProjectReport : OfficeConversionReport {
     public bool HasErrors => Diagnostics.Any(d => d.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>Throws with the first validation error when the model is inconsistent.</summary>
+    /// <exception cref="OfficeLimitExceededException">The output is larger than <see cref="OfficeOutputOptions.MaxOutputBytes"/>.</exception>
+    /// <exception cref="InvalidDataException">The model has any other error.</exception>
     public void ThrowIfErrors() {
         var error = Diagnostics.FirstOrDefault(d => d.Severity == OfficeDiagnosticSeverity.Error);
-        if (error != null) throw new InvalidDataException(Describe(error));
+        if (error == null) return;
+        if (error.Code is "PROJECT_OUTPUT_LIMIT" or "PROJECT_MPX_OUTPUT_LIMIT") throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(Describe(error));
+        throw new InvalidDataException(Describe(error));
     }
 
     /// <inheritdoc />

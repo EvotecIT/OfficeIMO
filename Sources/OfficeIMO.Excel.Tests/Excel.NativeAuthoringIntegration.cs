@@ -255,7 +255,7 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
                 rows.WriteRow(new[] { "Id" }, new object?[] { 7 });
                 rows.Complete();
             }
-            Assert.Contains("MaxTemporaryPackageBytes", Assert.Throws<InvalidOperationException>(() => workbook.Dispose()).Message);
+            Assert.Contains("MaxTemporaryPackageBytes", Assert.Throws<OfficeLimitExceededException>(() => workbook.Dispose()).Message);
             Assert.Equal("sentinel", File.ReadAllText(path));
             Assert.Single(Directory.GetFiles(directory));
         } finally {
@@ -326,8 +326,9 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
             }
 
             using (var workbook = ExcelDocument.CreateWriter(path, options)) {
-                var error = Assert.Throws<InvalidOperationException>(() =>
+                var error = Assert.Throws<OfficeLimitExceededException>(() =>
                     workbook.WriteTable("Protected", Rows(), new[] { "Text" }, (writer, value) => writer.Write(value)));
+                Assert.Equal("MaxInMemoryPackageBytes", error.LimitName);
                 Assert.Contains("MaxInMemoryPackageBytes", error.Message);
             }
 

@@ -52,4 +52,21 @@ public sealed class RtfNormalizationReportTests {
         Assert.False(second.HasLoss);
         Assert.Equal("First", RtfDocument.Parse(second.Value).Document.Paragraphs[0].ToPlainText());
     }
+
+    [Fact]
+    public void Save_Applies_Loss_Conflict_And_Output_Limit_Before_Writing() {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1{\*\vendordata Private}Visible\par}").Document;
+        string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".rtf");
+        try {
+            System.IO.File.WriteAllText(path, "original");
+
+            Assert.Throws<RtfConversionLossException>(() => document.Save(path, new RtfSaveOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            Assert.ThrowsAny<System.IO.IOException>(() => document.Save(path, new RtfSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(path, new RtfSaveOptions { MaxOutputBytes = 10 })).LimitName);
+
+            Assert.Equal("original", System.IO.File.ReadAllText(path));
+        } finally {
+            System.IO.File.Delete(path);
+        }
+    }
 }

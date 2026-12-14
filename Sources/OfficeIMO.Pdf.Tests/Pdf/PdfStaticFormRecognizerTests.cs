@@ -298,7 +298,7 @@ public sealed partial class PdfStaticFormRecognizerTests {
         Assert.Single(PdfReadDocument.Open(output.ToBytes(), new PdfLoadOptions { Password = "owner" }).FormFields);
         byte[] protectedOutput = output.ToBytes();
         Assert.True(PdfReadDocument.Open(protectedOutput, new PdfLoadOptions { Password = "owner" }).Security.HasEncryption);
-        Assert.Throws<PdfPasswordRequiredException>(() => PdfReadDocument.Open(protectedOutput));
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(protectedOutput)).Reason);
     }
 
     [Fact]
@@ -385,11 +385,11 @@ public sealed partial class PdfStaticFormRecognizerTests {
             .Canvas(canvas => canvas.Text("Name", global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(28D), global::OfficeIMO.OfficeLength.Points(70D), global::OfficeIMO.OfficeLength.Points(20D))
                 .Shape(fill, global::OfficeIMO.OfficeLength.Points(300D), global::OfficeIMO.OfficeLength.Points(100D)).Shape(fill, global::OfficeIMO.OfficeLength.Points(320D), global::OfficeIMO.OfficeLength.Points(100D))).ToBytes();
 
-        PdfReadLimitException limit = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source).Forms.RecognizeStaticLayout(
                 new PdfStaticFormRecognitionOptions { MaxCandidateScanWork = 1 }));
 
-        Assert.Equal(PdfReadLimitKind.UnderstandingArtifacts, limit.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), limit.LimitName);
     }
 
     [Fact]
@@ -823,7 +823,7 @@ public sealed partial class PdfStaticFormRecognizerTests {
 
     [Fact]
     public void CandidateScanWorkLimitAppliesBeforeAProposalIsAccepted() {
-        Assert.Throws<PdfReadLimitException>(() => PdfDocument.Load(CreateStaticForm()).Forms.RecognizeStaticLayout(
+        Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(CreateStaticForm()).Forms.RecognizeStaticLayout(
             new PdfStaticFormRecognitionOptions { MaxCandidateScanWork = 1 }));
     }
 

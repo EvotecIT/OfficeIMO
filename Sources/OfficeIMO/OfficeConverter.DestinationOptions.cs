@@ -24,23 +24,23 @@ public static partial class OfficeConverter {
             output.Position = 0;
             bool zip = output.ReadByte() == 'P' && output.ReadByte() == 'K';
             output.Position = 0;
-            using var saved = new OfficeBoundedMemoryStream(settings.MaximumOutputBytes);
+            using var saved = new OfficeBoundedMemoryStream(settings.MaxOutputBytes);
             switch (target) {
                 case OfficeDocumentFormat.Word:
                     using (var model = await WordDocument.LoadAsync(output, new WordLoadOptions {
-                        MaxInputBytes = settings.MaximumOutputBytes, Password = zip ? null : settings.WordSave!.Password
+                        MaxInputBytes = settings.MaxOutputBytes, Password = zip ? null : settings.WordSave!.Password
                     }, token).ConfigureAwait(false))
                         await model.SaveAsync(saved, settings.WordSave, token).ConfigureAwait(false);
                     break;
                 case OfficeDocumentFormat.Excel:
                     using (var model = await ExcelDocument.LoadAsync(output, new ExcelLoadOptions {
-                        MaxInputBytes = settings.MaximumOutputBytes, Password = zip ? null : settings.ExcelSave!.Password
+                        MaxInputBytes = settings.MaxOutputBytes, Password = zip ? null : settings.ExcelSave!.Password
                     }, token).ConfigureAwait(false))
                         await model.SaveAsync(saved, settings.ExcelSave, token).ConfigureAwait(false);
                     break;
                 case OfficeDocumentFormat.PowerPoint:
                     using (var model = await PowerPointDocument.LoadAsync(output, new PowerPointLoadOptions {
-                        MaxInputBytes = settings.MaximumOutputBytes, Password = zip ? null : settings.PowerPointSave!.Password
+                        MaxInputBytes = settings.MaxOutputBytes, Password = zip ? null : settings.PowerPointSave!.Password
                     }, token).ConfigureAwait(false))
                         await model.SaveAsync(saved, settings.PowerPointSave, token).ConfigureAwait(false);
                     break;

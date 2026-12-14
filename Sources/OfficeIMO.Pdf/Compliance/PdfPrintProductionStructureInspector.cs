@@ -12,7 +12,7 @@ internal static partial class PdfPrintProductionStructureInspector {
             try {
                 if (!HasEmbeddedFontProgram(entry.Key, document.Objects, document.ReadOptions.Limits.MaxDecodedStreamBytes,
                     document.ReadOptions.Limits.MaxObjectNestingDepth, entry.Value)) count++;
-            } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or PdfReadLimitException) {
+            } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
                 // The indeterminate font finding records contexts that cannot be classified.
             }
         }
@@ -55,7 +55,7 @@ internal static partial class PdfPrintProductionStructureInspector {
             } catch (Exception exception) when (
                 exception is InvalidDataException ||
                 exception is NotSupportedException ||
-                exception is PdfReadLimitException) {
+                exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
                 uninspectable++;
             }
         }
@@ -102,7 +102,7 @@ internal static partial class PdfPrintProductionStructureInspector {
                 !PdfObjectLookup.TryGet(objects, reference, out PdfIndirectObject indirect)) return null;
             resolvedDepth++;
             if (resolvedDepth > maximumObjectDepth) {
-                throw PdfReadLimitException.Create(
+                throw PdfReadLimit.Exceeded(
                     PdfReadLimitKind.ObjectNestingDepth,
                     maximumObjectDepth,
                     resolvedDepth);
@@ -315,7 +315,7 @@ internal static partial class PdfPrintProductionStructureInspector {
                 maxNestingDepth: maximumObjectDepth);
         } catch (InvalidDataException) {
             return false;
-        } catch (PdfReadLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf) {
             throw;
         }
 

@@ -58,6 +58,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                     options.MaxInputBytes, checked((int)decompressedSize));
                 return true;
             } catch (Exception exception) when (exception is InvalidDataException
+                                                or OfficeLimitExceededException
                                                 or NotSupportedException
                                                 or OverflowException) {
                 storageBytes = Array.Empty<byte>();

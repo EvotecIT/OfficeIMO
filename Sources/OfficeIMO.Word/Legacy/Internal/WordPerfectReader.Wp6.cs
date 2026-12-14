@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Word.Legacy;
 
@@ -38,7 +39,7 @@ internal sealed partial class WordPerfectReader {
             }
             _packets.Add(id, packet);
             if (packet.Type == 0x70 || packet.Type == 0x71)
-                Inert("wordperfect-ole-inert", OfficeLegacyInertContentKind.EmbeddedObjects, "WordPerfect OLE packets were kept inert and were not activated.");
+                Inert("wordperfect-ole-inert", LegacyInertContentKind.EmbeddedObjects, "WordPerfect OLE packets were kept inert and were not activated.");
         }
         ranges.Sort((left, right) => left.Start.CompareTo(right.Start));
         for (int i = 1; i < ranges.Count; i++)
@@ -226,14 +227,14 @@ internal sealed partial class WordPerfectReader {
             SetStory(sub, _data[data] & 3, TextPacket6(ids[0]));
         } else if (code == 0xd7 && (sub == 0 || sub == 2)) {
             if (ids.Length == 0) throw new InvalidDataException("A WordPerfect note has no text packet.");
-            AddNote(sub == 0 ? LegacyWordNoteKind.Footnote : LegacyWordNoteKind.Endnote, TextPacket6(ids[0]));
+            AddNote(sub == 0 ? WordProcessorNoteKind.Footnote : WordProcessorNoteKind.Endnote, TextPacket6(ids[0]));
             _encasedNote = sub + 1;
         } else if (code == 0xd7 && (sub == 1 || sub == 3)) throw new InvalidDataException("WordPerfect note references are unbalanced.");
         else if (code == 0xe0) Append("\t");
         else if (code == 0xd0) Eol6(sub, data, length);
-        else if (code == 0xde) Inert("wordperfect-merge-inert", OfficeLegacyInertContentKind.EmbeddedCode, "Merge commands were retained as inert source evidence and were not executed.");
+        else if (code == 0xde) Inert("wordperfect-merge-inert", LegacyInertContentKind.EmbeddedCode, "Merge commands were retained as inert source evidence and were not executed.");
         else if (code == 0xd4 && sub == 0x34) {
-            Need(1); Inert("wordperfect-hypertext-inert", (_data[data] == 2 ? OfficeLegacyInertContentKind.Macros : OfficeLegacyInertContentKind.ExternalLinks), "Hypertext actions were kept inert and were not followed or executed.");
+            Need(1); Inert("wordperfect-hypertext-inert", (_data[data] == 2 ? LegacyInertContentKind.Macros : LegacyInertContentKind.ExternalLinks), "Hypertext actions were kept inert and were not followed or executed.");
         } else if (code == 0xdf && sub <= 2) Graphic6(ids);
         else if (code == 0xdd) {
             Loss("wordperfect-style-behavior", "Style", "Style packets, inheritance and automatic next-style behavior are not reconstructed; only separately decoded inline formatting is applied.");

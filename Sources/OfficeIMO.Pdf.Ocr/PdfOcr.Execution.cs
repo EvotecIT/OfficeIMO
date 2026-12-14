@@ -43,7 +43,7 @@ internal static partial class PdfOcr {
                 PdfPageRenderResult render = RenderOcrPage(
                     document, pageNumber, renderOptions, workCancellation.Token);
                 if (render.Diagnostics.Count > options.MaxDiagnosticsPerPage)
-                    throw PdfReadLimitException.Create(PdfReadLimitKind.OcrArtifacts, options.MaxDiagnosticsPerPage, render.Diagnostics.Count);
+                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, options.MaxDiagnosticsPerPage, render.Diagnostics.Count);
                 EnsureCharacters(render.Diagnostics, options.MaxDiagnosticCharactersPerPage);
                 IReadOnlyList<PdfSelectionQuad> nativeBounds = PdfPageInteractionMap.GetOcrOverlapTextSpanBounds(
                     overlapDocument.Pages[pageNumber - 1], options.MaxNativeTextBlocksPerPage,
@@ -93,7 +93,7 @@ internal static partial class PdfOcr {
                     diagnostics.AddRange(prepared.Diagnostics);
                     diagnostics.AddRange(projected.Diagnostics);
                     if (diagnostics.Count > options.MaxDiagnosticsPerPage) {
-                        throw PdfReadLimitException.Create(PdfReadLimitKind.OcrArtifacts, options.MaxDiagnosticsPerPage, diagnostics.Count);
+                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, options.MaxDiagnosticsPerPage, diagnostics.Count);
                     }
                     EnsureCharacters(diagnostics, options.MaxDiagnosticCharactersPerPage);
                     projected = new ProjectedOcrResult(projected.Words, diagnostics.AsReadOnly(),
@@ -122,8 +122,8 @@ internal static partial class PdfOcr {
         PdfImageExportOptions options, CancellationToken cancellationToken) {
         try {
             return PdfImageExportEngine.RenderPage(document, pageNumber, options, cancellationToken);
-        } catch (PdfReadLimitException exception) when (exception.Kind == PdfReadLimitKind.RenderDiagnostics) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.OcrArtifacts, exception.Limit, exception.Actual);
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf && exception.LimitName == nameof(PdfReadLimitKind.RenderDiagnostics)) {
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, exception.Limit, exception.Actual);
         }
     }
 }

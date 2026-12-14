@@ -66,8 +66,8 @@ public sealed partial class Rar5ArchiveTests {
         using var input = new MemoryStream(Fixture("encrypted-headers.rar"), writable: false);
         var options = new ArchiveMemberReadOptions { Password = password };
 
-        var failure = Assert.Throws<ArchivePasswordException>(() => ArchiveFormatReader.ListRar5(input, options));
-        Assert.Equal(supplied, failure.PasswordSupplied);
+        var failure = Assert.Throws<OfficePasswordException>(() => ArchiveFormatReader.ListRar5(input, options));
+        Assert.Equal(supplied ? OfficePasswordFailureReason.Incorrect : OfficePasswordFailureReason.Required, failure.Reason);
     }
 
     [Theory]
@@ -98,7 +98,7 @@ public sealed partial class Rar5ArchiveTests {
             .Single(offset => bytes.Skip(offset).Take(stored.Length).SequenceEqual(stored));
         bytes[start] ^= 1;
         using var bad = new ArchiveFixtures();
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(bad.Package(bytes), bad.Destination, options));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(bad.Package(bytes), bad.Destination, options));
         Assert.Contains("file checksum", error.Message, StringComparison.Ordinal);
         Assert.False(Directory.Exists(bad.Destination));
         Assert.Empty(Directory.GetDirectories(bad.Root, ".officeimo-archive-*"));
@@ -118,7 +118,7 @@ public sealed partial class Rar5ArchiveTests {
             case "MaxPathDepth": options.MaxPathDepth = 1; break;
             case "MaxExpandedBytes": options.MaxExpandedBytes = 1279; break;
         }
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ReadRar5(data, options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveFormatReader.ReadRar5(data, options));
         Assert.Equal(limit, error.LimitName);
     }
 
@@ -128,7 +128,7 @@ public sealed partial class Rar5ArchiveTests {
         var options = new ArchiveMemberReadOptions {
             OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxDecompressionWorkBytes = 1024 })
         };
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ListRar5(input, options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveFormatReader.ListRar5(input, options));
         Assert.Equal("Operation.MaxDecompressionWorkBytes", error.LimitName);
         Assert.Contains("byte offset 8", error.Message, StringComparison.Ordinal);
     }

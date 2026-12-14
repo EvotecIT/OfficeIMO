@@ -26,8 +26,11 @@ public sealed class VisioDrawingOptions {
     /// <summary>Maximum PNG payload bytes retained across all projected image instances. Default: 128 MiB.</summary>
     public long MaximumTotalImageBytes { get; set; } = 128 * 1024 * 1024;
 
-    /// <summary>Reject the operation if its report contains an approximation, omission, or unassessed feature.</summary>
-    public bool FailOnLoss { get; set; }
+    /// <summary>
+    /// What happens when the report contains an approximation, omission or unassessed feature.
+    /// <see cref="OfficeLossPolicy.Report"/>, the default, returns the drawing; <see cref="OfficeLossPolicy.Fail"/> throws instead.
+    /// </summary>
+    public OfficeLossPolicy LossPolicy { get; set; }
 
     /// <summary>Caller-supplied font faces used by the returned scenes before platform fallback.</summary>
     public OfficeFontFaceCollection Fonts { get; } = new();
@@ -47,7 +50,7 @@ public sealed class VisioDrawingOptions {
             SourceName = SourceName, LayerMode = LayerMode, MaximumPages = MaximumPages,
             MaximumShapes = MaximumShapes, MaximumGeometryPoints = MaximumGeometryPoints,
             MaximumTotalImagePixels = MaximumTotalImagePixels, MaximumTotalImageBytes = MaximumTotalImageBytes,
-            FailOnLoss = FailOnLoss, TextShapingProvider = TextShapingProvider,
+            LossPolicy = LossPolicy, TextShapingProvider = TextShapingProvider,
             TextShapingLanguage = TextShapingLanguage, LayoutMetrics = LayoutMetrics
         };
         copy.Fonts.AddRange(Fonts);
@@ -59,6 +62,7 @@ public sealed class VisioDrawingOptions {
     internal VisioDrawingOptions Snapshot() {
         if (SourceName != null && string.IsNullOrWhiteSpace(SourceName)) throw new ArgumentException("Source name cannot be empty.", nameof(SourceName));
         if (!Enum.IsDefined(typeof(VisioLayerRenderMode), LayerMode)) throw new ArgumentOutOfRangeException(nameof(LayerMode));
+        if (!Enum.IsDefined(typeof(OfficeLossPolicy), LossPolicy)) throw new ArgumentOutOfRangeException(nameof(LossPolicy));
         ArgumentOutOfRangeException.ThrowIfLessThan(MaximumPages, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaximumShapes, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaximumGeometryPoints, 1);

@@ -9,12 +9,12 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <para>Each file is one sample, such as a JSON record, log message or small document, as it will be compressed later. The
 /// dictionary keeps content that several samples share, with entropy tables for them, so later inputs like them compress
 /// far smaller. Pass it to -ZstandardDictionary of ConvertTo-OfficeCompressedData, and of ConvertFrom-OfficeCompressedData to
-/// read the result. With -DestinationPath it is also saved, in the format zstd -D reads, and both cmdlets take that file's
+/// read the result. With -OutputPath it is also saved, in the format zstd -D reads, and both cmdlets take that file's
 /// path in place of the dictionary.</para>
 /// <example><summary>Train on sample records, then compress and decompress a record with the dictionary.</summary>
-/// <code>$dictionary = New-OfficeZstandardDictionary -Path ./samples/*.json -DestinationPath ./records.dict
-/// $bytes = ConvertTo-OfficeCompressedData -LiteralPath ./record.json -DestinationPath ./record.json.zst -Method Zstandard -ZstandardDictionary $dictionary
-/// ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.restored.json -ZstandardDictionary ./records.dict</code></example>
+/// <code>$dictionary = New-OfficeZstandardDictionary -Path ./samples/*.json -OutputPath ./records.dict
+/// $bytes = ConvertTo-OfficeCompressedData -LiteralPath ./record.json -OutputPath ./record.json.zst -Method Zstandard -ZstandardDictionary $dictionary
+/// ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -OutputPath ./record.restored.json -ZstandardDictionary ./records.dict</code></example>
 [Cmdlet(VerbsCommon.New, "OfficeZstandardDictionary")]
 [OutputType(typeof(ZstandardDictionary))]
 public sealed class NewOfficeZstandardDictionaryCommand : OfficeCmdlet {
@@ -35,9 +35,9 @@ public sealed class NewOfficeZstandardDictionaryCommand : OfficeCmdlet {
 
     /// <summary>Also saves the dictionary to this file. It must not exist unless -Force is given.</summary>
     [Parameter, ValidateNotNullOrEmpty]
-    public string? DestinationPath { get; set; }
+    public string? OutputPath { get; set; }
 
-    /// <summary>Replaces an existing -DestinationPath file.</summary>
+    /// <summary>Replaces an existing -OutputPath file.</summary>
     [Parameter]
     public SwitchParameter Force { get; set; }
 
@@ -50,14 +50,14 @@ public sealed class NewOfficeZstandardDictionaryCommand : OfficeCmdlet {
             uint? id = MyInvocation.BoundParameters.ContainsKey(nameof(Id)) ? Id : null;
             ZstandardDictionary dictionary = ZstandardDictionary.Train(_paths.Select(File.ReadAllBytes), MaxSize, id, _stop.Token);
             _stop.Token.ThrowIfCancellationRequested();
-            if (DestinationPath != null) {
+            if (OutputPath != null) {
                 byte[] bytes = dictionary.ToArray();
-                OfficeCompressedFile.Write(ResolveOutputPath(DestinationPath), Force, output => output.Write(bytes, 0, bytes.Length));
+                OfficeCompressedFile.Write(ResolveOutputPath(OutputPath), Force, output => output.Write(bytes, 0, bytes.Length));
             }
             WriteObject(dictionary);
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
         } catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException) {
-            ItemError(error, "dictionary-training-failed", DestinationPath);
+            ItemError(error, "dictionary-training-failed", OutputPath);
         }
     }
 

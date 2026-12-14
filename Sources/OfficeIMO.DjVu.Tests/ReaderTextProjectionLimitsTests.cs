@@ -20,13 +20,13 @@ public sealed class ReaderTextProjectionLimitsTests {
 
         options.ReadOptions.MaxTextCharacters = 8;
         var reader = new OfficeDocumentReaderBuilder().AddDjVuHandler(options).Build();
-        var error = Assert.Throws<ReaderResourceLimitException>(() => {
+        var error = Assert.Throws<OfficeLimitExceededException>(() => {
             if (entryPoint == "direct") document.ToReadResult(options);
             else if (entryPoint == "document") reader.ReadDocument(source, "words.djvu");
             else reader.Enumerate(source, "words.djvu").ToArray();
         });
         Assert.Equal(nameof(DjVuLoadOptions.MaxTextCharacters), error.LimitName);
-        Assert.Equal(8, error.Maximum);
+        Assert.Equal(8, error.Limit);
     }
 
     [Theory]
@@ -47,9 +47,9 @@ public sealed class ReaderTextProjectionLimitsTests {
         };
         Assert.Equal(acceptedCharacters, document.ToReadResult(options).Blocks.Sum(block => block.Text!.Length));
         options.ReadOptions.MaxTextCharacters--;
-        var error = Assert.Throws<ReaderResourceLimitException>(() => document.ToReadResult(options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => document.ToReadResult(options));
         Assert.Equal(nameof(DjVuLoadOptions.MaxTextCharacters), error.LimitName);
-        Assert.Equal(acceptedCharacters - 1, error.Maximum);
+        Assert.Equal(acceptedCharacters - 1, error.Limit);
     }
 
     private static byte[] PageWithText() => SharedComponentTests.AppendChunk(

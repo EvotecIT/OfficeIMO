@@ -3,9 +3,9 @@ using System.Runtime.InteropServices;
 #if NET5_0_OR_GREATER
 using System.Runtime.Versioning;
 #endif
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
 using Xunit;
 
@@ -43,13 +43,13 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
             string importEvidence = GetLegacyXlsImportEvidence(result);
-            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
             Assert.True(result.ImportReport.CellCount >= 16, importEvidence);
             Assert.True(result.ImportReport.FormulaCellCount >= 1, importEvidence);
             Assert.True(result.ImportReport.DataValidationCount >= 1, importEvidence);
             Assert.True(result.ImportReport.ConditionalFormattingCount >= 1, importEvidence);
             Assert.True(result.ImportReport.AutoFilterCriteriaCount >= 1, importEvidence);
-            Assert.Contains(result.Workbook.ChartRecords, record => record.Kind != LegacyXlsChartRecordKind.PreserveOnly);
+            Assert.Contains(result.Workbook.ChartRecords, record => record.Kind != XlsChartRecordKind.PreserveOnly);
             Assert.Contains(result.Workbook.DrawingRecords, record => record.Kind != LegacyXlsDrawingRecordKind.PreserveOnly);
             LegacyXlsWorksheet importedSheet = Assert.Single(result.Workbook.Worksheets);
             Assert.Contains(importedSheet.DataValidations, validation =>
@@ -105,7 +105,7 @@ namespace OfficeIMO.Tests {
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(workbookPath, new LegacyXlsImportOptions {
                     ReportUnsupportedContent = true
                 });
-                Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+                Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
 
                 string sourceName = Path.GetFileNameWithoutExtension(workbookPath);
                 string boundedSourceName = sourceName.Substring(0, Math.Min(sourceName.Length, 32));
@@ -139,11 +139,11 @@ namespace OfficeIMO.Tests {
                 ? "(no sheet)"
                 : string.Join(",", sheet.AutoFilterCriteria.Select(criteria => $"{criteria.ColumnId}:{criteria.Conditions.Count}"));
             string dataValidationUnsupportedDetails = string.Join(",", result.UnsupportedFeatures
-                .Where(feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.DataValidation)
+                .Where(feature => feature.Kind == XlsUnsupportedFeatureKind.DataValidation)
                 .Select(feature => feature.DetailCode ?? feature.Code)
                 .Take(6));
             string conditionalFormattingUnsupportedDetails = string.Join(",", result.UnsupportedFeatures
-                .Where(feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.ConditionalFormatting)
+                .Where(feature => feature.Kind == XlsUnsupportedFeatureKind.ConditionalFormatting)
                 .Select(feature => feature.DetailCode ?? feature.Code)
                 .Take(6));
             string unsupportedDetails = string.Join(",", result.UnsupportedFeatures.Select(feature => feature.DetailCode ?? feature.Code).Take(12));

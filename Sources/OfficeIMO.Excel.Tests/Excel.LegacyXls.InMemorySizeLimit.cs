@@ -24,7 +24,8 @@ namespace OfficeIMO.Tests {
         public void WorkbookStreamBufferKeepsAConfiguredOutputLimit() {
             using var buffer = new LegacyXlsWriter.WorkbookStreamBuffer(16);
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => buffer.Write(new byte[17], 0, 17));
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => buffer.Write(new byte[17], 0, 17));
+            Assert.Equal("MaxOutputBytes", exception.LimitName);
 
             Assert.True(OfficeOutputLimit.Is(exception));
         }
@@ -50,9 +51,9 @@ namespace OfficeIMO.Tests {
             Assert.Contains("2 GiB BIFF8 limit", biff8.Message, StringComparison.Ordinal);
             Assert.True(OfficeOutputLimit.Is(biff8.InnerException!));
 
-            InvalidDataException configured = Assert.Throws<InvalidDataException>(() =>
+            OfficeLimitExceededException configured = Assert.Throws<OfficeLimitExceededException>(() =>
                 LegacyXlsWriter.WithinWorkbookSizeLimit(1024 * 1024, SubWriterOutOfRoom));
-            Assert.True(OfficeOutputLimit.Is(configured));
+            Assert.Equal(nameof(OfficeIMO.Excel.ExcelSaveOptions.MaxInMemoryPackageBytes), configured.LimitName);
         }
 
         [Fact]

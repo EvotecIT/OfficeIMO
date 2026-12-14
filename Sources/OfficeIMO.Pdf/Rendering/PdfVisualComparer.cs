@@ -61,7 +61,7 @@ public static class PdfVisualComparer {
                 effectiveOptions, structural, ref totalPixels, cancellationToken);
             totalOutputBytes = checked(totalOutputBytes + page.OutputByteLength);
             if (totalOutputBytes > effectiveOptions.MaxTotalOutputBytes) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.RenderBytes, effectiveOptions.MaxTotalOutputBytes, totalOutputBytes);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderBytes, effectiveOptions.MaxTotalOutputBytes, totalOutputBytes);
             }
             pages.Add(page);
         }
@@ -74,7 +74,7 @@ public static class PdfVisualComparer {
     private static int[] ResolvePages(OfficePageSelector? selector, PdfPageSelection? selection, int count, int maximum) {
         if (selector is not null) return selector.Resolve(count, maximum).ToArray();
         long selectedCount = selection is null ? count : selection.Ranges.Sum(range => (long)range.LastPage - range.FirstPage + 1);
-        if (selectedCount > maximum) throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPages, maximum, selectedCount);
+        if (selectedCount > maximum) throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPages, maximum, selectedCount);
         return selection?.ToPageNumbers(count, nameof(selection)) ?? Enumerable.Range(1, count).ToArray();
     }
 
@@ -98,7 +98,7 @@ public static class PdfVisualComparer {
         long totalPixels = 0;
         PdfVisualPageComparison page = ComparePages(expected, expectedPageNumber, actual, actualPageNumber, effective, ref totalPixels, cancellationToken);
         if (page.OutputByteLength > effective.MaxTotalOutputBytes) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.RenderBytes, effective.MaxTotalOutputBytes, page.OutputByteLength);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderBytes, effective.MaxTotalOutputBytes, page.OutputByteLength);
         }
         return page;
     }
@@ -157,7 +157,7 @@ public static class PdfVisualComparer {
         if (effective.ExpectedPages is not null || effective.ActualPages is not null)
             throw new ArgumentException("Page selectors apply to PDF inputs; pass only the page images to compare.", nameof(options));
         int largest = Math.Max(expectedPagePngs.Count, actualPagePngs.Count);
-        if (largest > effective.MaxPages) throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPages, effective.MaxPages, largest);
+        if (largest > effective.MaxPages) throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPages, effective.MaxPages, largest);
         var structural = new List<string>();
         if (expectedPagePngs.Count != actualPagePngs.Count) {
             structural.Add("PageCount: expected " + expectedPagePngs.Count + ", actual " + actualPagePngs.Count + ".");
@@ -184,7 +184,7 @@ public static class PdfVisualComparer {
                 Array.Empty<PdfRenderCapabilityDiagnostic>(), Array.Empty<PdfRenderCapabilityDiagnostic>(), cancellationToken);
             totalOutputBytes = checked(totalOutputBytes + page.OutputByteLength);
             if (totalOutputBytes > effective.MaxTotalOutputBytes) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.RenderBytes, effective.MaxTotalOutputBytes, totalOutputBytes);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderBytes, effective.MaxTotalOutputBytes, totalOutputBytes);
             }
             pages.Add(page);
         }
@@ -317,11 +317,11 @@ public static class PdfVisualComparer {
         int pixelHeight = checked((int)Math.Ceiling(height * scale));
         long pixels = checked((long)pixelWidth * pixelHeight);
         if (pixels > options.MaxPixelsPerImage) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPixels, options.MaxPixelsPerImage, pixels);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPixels, options.MaxPixelsPerImage, pixels);
         }
         totalPixels = checked(totalPixels + pixels);
         if (totalPixels > options.MaxTotalPixels) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPixels, options.MaxTotalPixels, totalPixels);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPixels, options.MaxTotalPixels, totalPixels);
         }
     }
 

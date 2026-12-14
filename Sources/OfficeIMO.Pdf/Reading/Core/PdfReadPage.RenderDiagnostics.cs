@@ -423,7 +423,7 @@ public sealed partial class PdfReadPage {
             string content;
             try {
                 content = PdfEncoding.Latin1GetString(pageContentBudget.Decode(stream));
-            } catch (IOException exception) when (exception is not PdfReadLimitException) {
+            } catch (IOException exception) when (exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
                 return false;
             }
 
@@ -1073,7 +1073,7 @@ public sealed partial class PdfReadPage {
         IReadOnlyList<PdfExtractedImage> images;
         try {
             images = GetImagesForResources(resources, 0, new[] { placement }, colorizeImageMasks: true, pageContentBudget);
-        } catch (IOException exception) when (exception is not PdfReadLimitException) {
+        } catch (IOException exception) when (exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
             return false;
         } catch (NotSupportedException) {
             return false;
@@ -1328,7 +1328,7 @@ public sealed partial class PdfReadPage {
             PdfDictionary? resources = ResolveDictionary(stream.Dictionary.Items.TryGetValue("Resources", out PdfObject? resourceObject) ? resourceObject : null) ?? parentResources;
             string content = PdfEncoding.Latin1GetString(pageContentBudget.Decode(stream));
             CollectRenderCapabilityDiagnostics(content, resources, diagnostics, seen, activeForms, pageContentBudget, type3GlyphBudget, textClippingBudget, contentNestingDepth, auxiliarySurfaceDepth + 1);
-        } catch (PdfReadLimitException exception) when (exception.IsCallStackExhaustion) {
+        } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsCallStackExhaustion(exception)) {
             // The page render skips content nested this deep; report it once instead of failing the scan.
             AddRenderDiagnostic(diagnostics, seen, PdfRenderCapabilities.FormNestingStackId, "auxiliary surface");
         } finally {
@@ -1453,7 +1453,7 @@ public sealed partial class PdfReadPage {
                         invocation.StrokePattern,
                         invocation.StrokePatternBaseColorSpace,
                         formClip);
-                } catch (PdfReadLimitException exception) when (exception.IsCallStackExhaustion) {
+                } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsCallStackExhaustion(exception)) {
                     // The page render skips this form for the same reason.
                     AddRenderDiagnostic(diagnostics, seen, PdfRenderCapabilities.FormNestingStackId, entry.Key);
                 } finally {
@@ -1649,15 +1649,15 @@ public sealed partial class PdfReadPage {
         // An oversized diagnostic cannot have been retained earlier. Reject it
         // before allocating a second copy of a potentially huge PDF token.
         if (characters > bounded.MaximumCharacters)
-            throw PdfReadLimitException.Create(PdfReadLimitKind.RenderDiagnostics, bounded.MaximumCharacters,
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderDiagnostics, bounded.MaximumCharacters,
                 characters);
         string key = capabilityId + "\n" + subject + (standardFont.HasValue ? "\n" + standardFont.Value : "");
         if (seen.Contains(key)) return;
         if (characters > bounded.MaximumCharacters - bounded.RetainedCharacters)
-            throw PdfReadLimitException.Create(PdfReadLimitKind.RenderDiagnostics, bounded.MaximumCharacters,
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderDiagnostics, bounded.MaximumCharacters,
                 bounded.RetainedCharacters + characters);
         if (diagnostics.Count >= bounded.MaximumCount)
-            throw PdfReadLimitException.Create(PdfReadLimitKind.RenderDiagnostics, bounded.MaximumCount, diagnostics.Count + 1L);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderDiagnostics, bounded.MaximumCount, diagnostics.Count + 1L);
         seen.Add(key);
         diagnostics.Add(new PdfRenderCapabilityDiagnostic(capability, subject, standardFont));
         bounded.RetainedCharacters += characters;

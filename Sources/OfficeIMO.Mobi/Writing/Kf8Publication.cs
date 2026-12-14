@@ -21,7 +21,7 @@ internal sealed class Kf8Publication {
         _markup = new Kf8Markup(_resources, new Kf8Styles(_resources, Omit, token), Omit, token);
     }
 
-    internal OfficeConversionReport Write(Stream destination, long maximumOutputBytes, bool failOnLoss) {
+    internal OfficeConversionReport Write(Stream destination, long maximumOutputBytes, OfficeLossPolicy lossPolicy) {
         DiagnoseSource();
         _resources.AddCover();
         Kf8Markup.Part[] parts = ReadParts();
@@ -67,9 +67,9 @@ internal sealed class Kf8Publication {
         string language = string.IsNullOrWhiteSpace(_book.Language) ? "und" : _book.Language!;
         records[0] = Kf8BookRecords.MainHeader(title, language, Metadata(title, language), (int)text.Length, textRecords, firstResource,
             fdst, ends.Count, fcis, flis, navigationIndex, fragmentIndex, skeletonIndex);
-        var report = new OfficeConversionReport("EPUB", "AZW3", itemsWritten: failOnLoss && _diagnostics.Count != 0 ? 0 : parts.Length,
+        var report = new OfficeConversionReport("EPUB", "AZW3", itemsWritten: lossPolicy == OfficeLossPolicy.Fail && _diagnostics.Count != 0 ? 0 : parts.Length,
             diagnostics: _diagnostics);
-        if (failOnLoss) report.ThrowIfLoss();
+        if (lossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
         WriteDatabase(destination, title, records, maximumOutputBytes, _token);
         return report;
     }

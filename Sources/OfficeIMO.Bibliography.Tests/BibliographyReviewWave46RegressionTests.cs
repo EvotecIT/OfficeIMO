@@ -10,7 +10,7 @@ public sealed class BibliographyReviewWave46RegressionTests {
         using JsonDocument json = JsonDocument.Parse(source);
         var item = new BibliographyItem();
         var items = new List<BibliographyItem> { item };
-        var limits = new BibliographyLimitGuard(new BibliographyReadOptions());
+        var limits = new BibliographyLimitGuard(new BibliographyLoadOptions());
         using var cancellation = new CancellationTokenSource();
         var cancellationThread = new Thread(() => { Thread.Sleep(1); cancellation.Cancel(); });
         cancellationThread.Start();

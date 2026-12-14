@@ -1,1 +1,27 @@
 #nullable enable
+*REMOVED*OfficeIMO.Workflows.BookProject.SetCoverImage(byte[]! bytes, string! mediaType, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+*REMOVED*OfficeIMO.Workflows.BookProject.SetStylesheet(string! css, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteVisualHtml.get -> OfficeIMO.OneNote.Html.OneNoteVisualHtmlExportOptions?
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteVisualHtml.set -> void
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteVisualPdf.get -> OfficeIMO.OneNote.Pdf.OneNoteVisualPdfExportOptions?
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteVisualPdf.set -> void
+*REMOVED*const OfficeIMO.Workflows.BookProject.MaximumKdpCoverBytes = 49999999 -> int
+*REMOVED*const OfficeIMO.Workflows.BookProject.MaximumKdpCoverPixels = 16000000 -> long
+*REMOVED*const OfficeIMO.Workflows.BookProject.MaximumProjectBytes = 272629760 -> long
+*REMOVED*const OfficeIMO.Workflows.BookProject.MaximumRevisionBytes = 134217728 -> long
+*REMOVED*const OfficeIMO.Workflows.BookProject.MaximumRevisionCount = 100 -> int
+*REMOVED*const OfficeIMO.Workflows.BookProject.MaximumRevisionExpandedBytes = 268435456 -> long
+*REMOVED*const OfficeIMO.Workflows.OfficeWorkflowRunner.MaximumBatchRequestCount = 250 -> int
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteVisualHtml(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.OneNote.Html.OneNoteVisualHtmlExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteVisualHtml(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.OneNote.Html.OneNoteVisualHtmlExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteVisualPdf(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.OneNote.Pdf.OneNoteVisualPdfExportOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteVisualPdf(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.OneNote.Pdf.OneNoteVisualPdfExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+OfficeIMO.Workflows.BookProject.CoverImage(byte[]! bytes, string! mediaType, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Workflows.BookProject!
+OfficeIMO.Workflows.BookProject.Stylesheet(string! css, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Workflows.BookProject!
+static OfficeIMO.Workflows.BookProject.MaximumKdpCoverBytes.get -> int
+static OfficeIMO.Workflows.BookProject.MaximumKdpCoverPixels.get -> long
+static OfficeIMO.Workflows.BookProject.MaximumProjectBytes.get -> long
+static OfficeIMO.Workflows.BookProject.MaximumRevisionBytes.get -> long
+static OfficeIMO.Workflows.BookProject.MaximumRevisionCount.get -> int
+static OfficeIMO.Workflows.BookProject.MaximumRevisionExpandedBytes.get -> long
+static OfficeIMO.Workflows.OfficeWorkflowRunner.MaximumBatchRequestCount.get -> int

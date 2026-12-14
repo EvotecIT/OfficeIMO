@@ -101,7 +101,7 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
             MaxImageBytes = 2, MaxObjectBytes = 2, MaxBinaryPayloadBytes = 2 }, DeferBinaryPayloads = true, ReadEmbeddedObjects = true};
         string source = kind == "image" ? @"{\rtf1{\pict\pngblip 414243}}"
             : kind == "object" ? @"{\rtf1{\object\objemb{\*\objdata 414243}}}" : @"{\rtf1{\pict\pngblip\bin3 ABC}}";
-        Assert.Throws<RtfReadLimitException>(() => RtfDocument.Parse(source, options));
+        Assert.Throws<OfficeLimitExceededException>(() => RtfDocument.Parse(source, options));
     }
 
     [Fact]
@@ -113,8 +113,8 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
         using SHA256 sha = SHA256.Create();
         string expected = BitConverter.ToString(sha.ComputeHash(Encoding.ASCII.GetBytes("ABC"))).Replace("-", string.Empty).ToLowerInvariant();
         Assert.Equal(expected, Assert.Single(hashes.Payloads).Sha256); Assert.Equal(3, hashes.ReadBytes);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => hashes.OpenRead(0));
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => result.InspectEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions {
+        Assert.Throws<OfficeLimitExceededException>(() => hashes.OpenRead(0));
+        Assert.Throws<OfficeLimitExceededException>(() => result.InspectEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions {
             IncludeSha256 = true, MaxPayloadBytes = 2, MaxTotalPayloadBytes = 3, MaxReadBytes = 3
         }));
     }

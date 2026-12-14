@@ -10,9 +10,9 @@ namespace OfficeIMO.Data {
     /// </summary>
     public sealed partial class ObjectFlattenerOptions {
         /// <summary>Default maximum number of projected table columns.</summary>
-        public const int DefaultMaxColumns = 16_384;
+        public static int DefaultMaxColumns => 16_384;
         /// <summary>Default maximum number of projected table cells, including the header row.</summary>
-        public const long DefaultMaxCells = 1_000_000L;
+        public static long DefaultMaxCells => 1_000_000L;
         /// <summary>Property names or dotted paths to expand (descend into) rather than treat as simple values.</summary>
         public IList<string> ExpandProperties { get; } = new List<string>();
         /// <summary>When true, includes the original object under its path in addition to expanded fields.</summary>

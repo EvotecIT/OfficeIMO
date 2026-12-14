@@ -11,22 +11,22 @@ Opens a YAML file, stream or text as a lossless live document; a file content bl
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeYaml [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-Show] [-Options <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-WriteOptions <YamlSaveOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeYaml [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-Show] [-LoadOptions <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-SaveOptions <YamlSaveOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeYaml [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-Show] [-Options <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-WriteOptions <YamlSaveOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeYaml [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-Show] [-LoadOptions <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-SaveOptions <YamlSaveOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Open-OfficeYaml -Text <string> [-Options <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeYaml -Text <string> [-LoadOptions <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Stream
 ```powershell
-Open-OfficeYaml -Stream <Stream> [-Options <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeYaml -Stream <Stream> [-LoadOptions <YamlLoadOptions>] [-Untrusted] [-Strict] [-Schema <YamlSchema>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -86,7 +86,7 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -Options
+### -LoadOptions
 Native load options or a hashtable of their properties: limits, schema, strictness and duplicate keys.
 
 ```yaml
@@ -132,6 +132,22 @@ Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: True
+```
+
+### -SaveOptions
+Native save settings used when an editing block saves; omission writes a minimal-change save.
+
+```yaml
+Type: YamlSaveOptions
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
 ```
 
 ### -Schema
@@ -220,22 +236,6 @@ Caps every limit at the engine's untrusted defaults, for files from outside.
 ```yaml
 Type: SwitchParameter
 Parameter Sets: Path, LiteralPath, Text, Stream
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -WriteOptions
-Native save settings used when an editing block saves; omission writes a minimal-change save.
-
-```yaml
-Type: YamlSaveOptions
-Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 

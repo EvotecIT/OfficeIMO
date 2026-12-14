@@ -278,11 +278,11 @@ BibliographyItem item = read.Document.Items[0];
 item.Title = "A corrected title";
 item.SetIdentifier("DOI", "10.1000/example");
 
-BibliographyWriteResult csl = read.Document.Save("library.json", new BibliographyWriteOptions {
+BibliographyConversionReport csl = read.Document.Save("library.json", new BibliographySaveOptions {
     Format = BibliographyFormat.CslJson,
     Mode = BibliographyWriterMode.Canonical
 });
-Console.WriteLine($"CSL JSON conversion reported loss: {csl.Report.HasLoss}");
+Console.WriteLine($"CSL JSON conversion reported loss: {csl.HasLoss}");
 ```
 
 Limits: the package does not run TeX, fetch DOI or PubMed metadata, or resolve remote resources. The CSL renderer implements a qualified subset of CSL 1.0.2, and style resolution performs no network or file access. See the [OfficeIMO.Bibliography README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Bibliography/README.md) and the [bibliography support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.bibliography-support-matrix.md).

@@ -11,46 +11,30 @@ Trains a Zstandard dictionary from sample files, for compressing many small, sim
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-New-OfficeZstandardDictionary [-Path] <string[]> [-MaxSize <int>] [-Id <uint>] [-DestinationPath <string>] [-Force] [<CommonParameters>]
+New-OfficeZstandardDictionary [-Path] <string[]> [-MaxSize <int>] [-Id <uint>] [-OutputPath <string>] [-Force] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 Each file is one sample, such as a JSON record, log message or small document, as it will be compressed later. The
 dictionary keeps content that several samples share, with entropy tables for them, so later inputs like them compress
 far smaller. Pass it to -ZstandardDictionary of ConvertTo-OfficeCompressedData, and of ConvertFrom-OfficeCompressedData to
-read the result. With -DestinationPath it is also saved, in the format zstd -D reads, and both cmdlets take that file's
+read the result. With -OutputPath it is also saved, in the format zstd -D reads, and both cmdlets take that file's
 path in place of the dictionary.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-$dictionary = New-OfficeZstandardDictionary -Path ./samples/*.json -DestinationPath ./records.dict
-$bytes = ConvertTo-OfficeCompressedData -LiteralPath ./record.json -DestinationPath ./record.json.zst -Method Zstandard -ZstandardDictionary $dictionary
-ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.restored.json -ZstandardDictionary ./records.dict
+$dictionary = New-OfficeZstandardDictionary -Path ./samples/*.json -OutputPath ./records.dict
+$bytes = ConvertTo-OfficeCompressedData -LiteralPath ./record.json -OutputPath ./record.json.zst -Method Zstandard -ZstandardDictionary $dictionary
+ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -OutputPath ./record.restored.json -ZstandardDictionary ./records.dict
 ```
 
 
 ## PARAMETERS
 
-### -DestinationPath
-Also saves the dictionary to this file. It must not exist unless -Force is given.
-
-```yaml
-Type: String
-Parameter Sets: __AllParameterSets
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Force
-Replaces an existing -DestinationPath file.
+Replaces an existing -OutputPath file.
 
 ```yaml
 Type: SwitchParameter
@@ -86,6 +70,22 @@ The largest dictionary to write, from 1 KB to 4 MB. Defaults to 110 KB.
 
 ```yaml
 Type: Int32
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -OutputPath
+Also saves the dictionary to this file. It must not exist unless -Force is given.
+
+```yaml
+Type: String
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:

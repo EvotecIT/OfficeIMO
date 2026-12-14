@@ -304,8 +304,8 @@ namespace OfficeIMO.Tests {
         public void LocalizedBuiltInStyles_AreReusedByHtmlAndMarkdownImports(string heading1, string heading2, string title, string quote, string toc1) {
             using WordDocument document = LoadLocalizedTemplate(heading1, heading2, title, quote, toc1);
             document.AddHtml("<h1>From HTML</h1><h2>HTML detail</h2><blockquote><p>HTML quote</p></blockquote>");
-            var options = new MarkdownWordExportOptions { Template = document, PreferDocumentStyles = true };
-            MarkdownDocument.Parse("# From Markdown\n\n## Markdown detail\n\n> Markdown quote").ToWord(options);
+            document.AddMarkdown(MarkdownDocument.Parse("# From Markdown\n\n## Markdown detail\n\n> Markdown quote"),
+                new MarkdownWordExportOptions { PreferDocumentStyles = true });
 
             string? StyleOf(string text) => WordPartXml.Body(document).Elements<Paragraph>()
                 .Single(paragraph => paragraph.InnerText == text).ParagraphProperties?.ParagraphStyleId?.Val?.Value;

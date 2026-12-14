@@ -9,7 +9,7 @@ public static class OfficeImageExportOptionsExtensions {
     /// <param name="profile">Reusable format-neutral rendering configuration.</param>
     /// <param name="mode">Whether profile-owned settings replace or overlay current settings.</param>
     /// <returns>This options instance for fluent configuration.</returns>
-    public static TOptions UseRenderingProfile<TOptions>(
+    public static TOptions RenderingProfile<TOptions>(
         this TOptions options,
         OfficeRenderingProfile profile,
         OfficeRenderingProfileApplyMode mode = OfficeRenderingProfileApplyMode.Replace)

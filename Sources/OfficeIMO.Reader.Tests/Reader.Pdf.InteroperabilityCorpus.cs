@@ -127,13 +127,13 @@ public sealed class ReaderPdfInteroperabilityCorpusTests {
     public void ReaderPdf_RejectsCorpusInputBeyondBudgetAndHonorsPreCancellation() {
         string path = Path.Combine(InteroperabilityRoot, "verapdf-devicen-content.pdf");
         byte[] bytes = File.ReadAllBytes(path);
-        ReaderAdmissionLimitException error = Assert.Throws<ReaderAdmissionLimitException>(() => PdfReaderAdapter.ReadDocument(
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => PdfReaderAdapter.ReadDocument(
             bytes,
             Path.GetFileName(path),
             new ReaderOptions { MaxInputBytes = bytes.LongLength - 1 }));
-        PdfReadLimitException native = Assert.IsType<PdfReadLimitException>(error.InnerException);
-        Assert.Equal(PdfReadLimitKind.InputBytes, native.Kind);
-        Assert.Equal(bytes.LongLength - 1, error.Maximum);
+        OfficeLimitExceededException native = Assert.IsType<OfficeLimitExceededException>(error.InnerException);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), native.LimitName);
+        Assert.Equal(bytes.LongLength - 1, error.Limit);
         Assert.Equal(bytes.LongLength, error.Actual);
 
         using var cancellation = new CancellationTokenSource();

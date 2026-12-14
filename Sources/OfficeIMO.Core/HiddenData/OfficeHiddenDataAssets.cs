@@ -109,7 +109,8 @@ internal static class OfficeHiddenDataAssets {
                 return new List<OfficeProvenanceEvidence>();
             }
             return OfficeProvenanceInspector.Inspect(data, location, options).Evidence.ToList();
-        } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException or NotSupportedException or FormatException) {
+        } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException or NotSupportedException or FormatException ||
+            OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
             return new List<OfficeProvenanceEvidence>();
         }
     }
@@ -131,7 +132,8 @@ internal static class OfficeHiddenDataAssets {
         try {
             OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(data, location, options);
             return result.WasChanged ? result.ToArray() : null;
-        } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException or NotSupportedException or FormatException) {
+        } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException or NotSupportedException or FormatException ||
+            OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
             return null;
         }
     }

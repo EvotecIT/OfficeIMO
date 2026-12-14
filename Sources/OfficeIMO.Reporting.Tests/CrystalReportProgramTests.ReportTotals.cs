@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 
@@ -42,7 +43,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] flags = numeric ? [0, 0, 1, 0, 1, .. new byte[14]] : new byte[19];
         byte[] data = [.. Record(0x0064, Word(14), new byte[3]),
             .. DeclarativeDefinition(extraFormulas: Formula("Old", 0, expression, type, flags: flags))];
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(data, limits, default);
         var program = CrystalReportProgram.Read(data, fields, 16, limits, default);
         var layout = RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false,
@@ -93,7 +94,7 @@ public sealed partial class CrystalReportProgramTests {
                 .. Formula("Raw", 0, "Sum({Items.Code})", number, flags: [0, 0, 1, 0, 1, .. new byte[14]]),
                 .. PrintCondition("Object_Visibility", 22, "{@Raw} = 0", [Reference("@Raw", 1, 7)], 1, 3)
             ])];
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var compiled = CrystalReportProgram.Read(source, fields, 16, limits, default);
         var layout = RecordScopedPageLayout(includePageHeader: false, pageHeight: 4200,
@@ -115,7 +116,7 @@ public sealed partial class CrystalReportProgramTests {
     private static CrystalCompiledDefinition ReadTotalSlots(byte[] formulas) {
         byte[] data = [.. Record(0x0064, Word(14), new byte[3]),
             .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFormulas: formulas)];
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         return CrystalReportProgram.Read(data, CrystalDatabaseField.ReadPushedFields(data, limits, default), 16, limits, default);
     }
 
@@ -134,7 +135,7 @@ public sealed partial class CrystalReportProgramTests {
                 .. Formula("CaptionTotal", 0, "ToText({@Both}, '#') + ' USD'", text, Reference("@Both", 1, 9), dependent),
                 .. NativeRecordSummary(0, "@Price", 2, 6, 8, 0, pool: 1)
             ])];
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         return CrystalReportProgram.Read(data, CrystalDatabaseField.ReadPushedFields(data, limits, default), 16, limits, default);
     }
 }

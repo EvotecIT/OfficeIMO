@@ -19,6 +19,7 @@ A slide with a title, a table and a native chart from the same data, laid out wi
 
 <!-- powerforge:code source="Build/DocumentationExamples/PowerPoint/Program.cs" region="QuickStart" -->
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
@@ -33,10 +34,10 @@ PowerPointLayoutBox[] halves = page.Inset(OfficeLength.Zero, OfficeLength.Centim
 PowerPointSlide slide = deck.AddSlide();
 slide.AddTitle("Revenue by region", titleBand);
 halves[0].ApplyTo(slide.AddTable(regions));
-slide.AddChart(OfficeChartType.Column, regions, nameof(Region.Name), new PowerPointChartOptions {
+slide.AddChart(OfficeChartType.Column, OfficeChartData.From(regions, nameof(Region.Name), nameof(Region.Revenue)), new PowerPointChartOptions {
     Title = "Revenue (USD m)",
     Left = halves[1].Left, Top = halves[1].Top, Width = halves[1].Width, Height = halves[1].Height
-}, nameof(Region.Revenue));
+});
 
 deck.Save();
 
@@ -46,7 +47,7 @@ record Region(string Name, decimal Revenue, double Margin);
 
 ## What it does
 
-- **Compose in one block** with `PowerPointDocument.Create(path, p => p.Slide(s => s.Title("Revenue").Table(regions).Notes(n => n.Text("Lead with West."))))`. Each keyword wraps an `Add...` method and hands its result to a lambda, `Model` gives the plain object inside the lambda, and `Save()` stays a separate call.
+- **Compose in one block** with `PowerPointDocument.Create(path, p => p.Slide(s => s.Title("Revenue").Subtitle("Three regions").Table(regions).Notes(n => n.Text("Lead with West."))))`. Each keyword wraps an `Add...` method and hands its result to a lambda, `Model` gives the plain object inside the lambda, and `Save()` stays a separate call.
 - **Build slides** with titles, text boxes, bullets, images, shapes, connectors, tables, native charts, SmartArt and speaker notes. Positions and sizes are `OfficeLength` values, and `PowerPointLayoutBox` splits a slide into rows, columns and bands.
 - **Masters and layouts**: add shapes and placeholders that show on every slide, create layouts and bind content to placeholders with `BindToPlaceholder`.
 - **Edit existing decks**: `ReplaceAll` across slides, tables and, on request, speaker notes; reorder, duplicate and remove slides; sections and transitions.

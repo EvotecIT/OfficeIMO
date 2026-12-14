@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
@@ -20,11 +21,11 @@ namespace OfficeIMO.Tests {
                 .AddTextBox("Shrink me");
             textBox.TextAutoFit = PowerPointTextAutoFit.Normal;
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
-            LegacyPptWriteFinding finding = Assert.Single(
+            PptWriteFinding finding = Assert.Single(
                 preflight.Findings,
                 item => item.Code == "ppt-write-rich-text");
             Assert.Contains("no lossless classic binary PowerPoint mapping",
@@ -51,7 +52,7 @@ namespace OfficeIMO.Tests {
                             new A.Run(new A.Text("After")),
                             new A.EndParagraphRunProperties())));
 
-                LegacyPptWritePreflightReport preflight = source
+                PptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));

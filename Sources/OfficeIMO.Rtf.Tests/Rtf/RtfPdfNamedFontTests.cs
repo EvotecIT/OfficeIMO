@@ -21,7 +21,7 @@ public sealed class RtfPdfNamedFontTests {
         if (scenario is "planned-default" or "explicit-default") document.Settings.DefaultFont(sourceId);
         RtfRun run = document.AddParagraph().AddText("AB");
         if (scenario != "planned-default") run.FontId = sourceId;
-        run.FontSize = 10;
+        run.FontSize = OfficeLength.Points(10);
         string expectedFamily = scenario == "registered-source" ? Source : Target;
         PdfCore.PdfCreateOptions caller = CreateOptions(expectedFamily, substitute: scenario != "registered-source");
         if (scenario == "explicit-default") caller.DefaultFont = PdfCore.PdfStandardFont.Courier;
@@ -66,7 +66,7 @@ public sealed class RtfPdfNamedFontTests {
         document.Settings.DefaultFont(document.AddFont("Helvetica"));
         RtfRun run = document.AddParagraph().AddText("AAAA");
         run.FontId = document.AddFont(familyName);
-        run.FontSize = 12;
+        run.FontSize = OfficeLength.Points(12);
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 300,
             Enumerable.Range(32, 95).ToArray());
         var caller = new PdfCore.PdfCreateOptions().RegisterFontFamily(slot,
@@ -111,7 +111,7 @@ public sealed class RtfPdfNamedFontTests {
         RtfDocument document = CreateDocument(out int sourceId);
         RtfRun run = document.AddParagraph().AddText("AB");
         run.FontId = sourceId;
-        run.FontSize = 10;
+        run.FontSize = OfficeLength.Points(10);
         run.Bold = bold;
         run.Italic = italic;
 
@@ -137,7 +137,7 @@ public sealed class RtfPdfNamedFontTests {
         RtfDocument document = CreateDocument(out int sourceId);
         RtfStyle style = document.AddStyle(7, "Portable mono");
         style.FontId = sourceId;
-        style.FontSize = 10;
+        style.FontSize = OfficeLength.Points(10);
         RtfParagraph paragraph;
         switch (owner) {
             case "table": paragraph = document.AddTable(1, 1).Rows[0].Cells[0].AddParagraph(); break;
@@ -163,7 +163,7 @@ public sealed class RtfPdfNamedFontTests {
             paragraph.Style(8);
         }
         if (owner == "control-only") {
-            paragraph.AddTabStop(720, RtfTabAlignment.Left, RtfTabLeader.Dots);
+            paragraph.AddTabStop(OfficeLength.Points(36), RtfTabAlignment.Left, RtfTabLeader.Dots);
             paragraph.AddText("\t");
         } else if (owner != "empty") paragraph.AddText("AB");
         byte[] sourceBefore = document.ToBytes();
@@ -233,7 +233,7 @@ public sealed class RtfPdfNamedFontTests {
         RtfRun run = document.AddParagraph().AddText("AB");
         string unavailableFamily = scenario == "literal-comma" ? "Unavailable, Courier" : "Unavailable Secondary";
         run.FontId = document.AddFont(unavailableFamily);
-        run.FontSize = 10;
+        run.FontSize = OfficeLength.Points(10);
         PdfCore.PdfCreateOptions caller = CreateOptions(Target, substitute: true);
         if (explicitDefault) caller.DefaultFont = PdfCore.PdfStandardFont.Courier;
         byte[] sourceBefore = document.ToBytes();
@@ -261,7 +261,7 @@ public sealed class RtfPdfNamedFontTests {
         document.Settings.DefaultFont(document.AddFont("Helvetica"));
         RtfRun run = document.AddParagraph().AddText("AB");
         run.FontId = document.AddFont(sourceName);
-        run.FontSize = 10;
+        run.FontSize = OfficeLength.Points(10);
         PdfCore.PdfCreateOptions caller = CreateOptions(targetName, substitute: false);
         if (substitute) caller.RegisterFontFamilySubstitution(sourceName, targetName);
 

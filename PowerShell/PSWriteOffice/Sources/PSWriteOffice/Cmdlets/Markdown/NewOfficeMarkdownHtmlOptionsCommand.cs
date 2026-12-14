@@ -11,23 +11,26 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 public sealed class NewOfficeMarkdownHtmlOptionsCommand : OfficeCmdlet {
     /// <summary>Native syntax, normalization, URL and input-limit policy, captured independently.</summary>
     [Parameter(ParameterSetName = "Default"), OfficeOptionsTransformation(typeof(MarkdownLoadOptions))]
-    public MarkdownLoadOptions? ReaderOptions { get; set; }
+    public MarkdownLoadOptions? LoadOptions { get; set; }
     /// <summary>Built-in theme, shared theme object or theme template.</summary>
     [Parameter(ParameterSetName = "Default"), OfficeThemeTransformation]
     public OfficeThemeInput? Theme { get; set; }
-    /// <summary>Render a complete HTML document; explicit false renders a fragment.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter DocumentMode { get; set; }
+    /// <summary>Write a Fragment for a host page, the default, or a complete Document.</summary>
+    [Parameter]
+    public OfficeHtmlShell Shell { get; set; }
     /// <summary>Native Style setting.</summary>
     [Parameter]
     public MarkdownHtmlStyle? Style { get; set; }
-    /// <summary>Native CssDelivery setting.</summary>
+    /// <summary>How the built-in styles reach the page: Inline, the default, ExternalFile, Link with -StylesheetHref, or None.</summary>
     [Parameter]
-    public MarkdownCssDelivery? CssDelivery { get; set; }
+    public OfficeHtmlStyleDelivery DefaultStyles { get; set; }
+    /// <summary>Address of your own stylesheet, used with -DefaultStyles Link.</summary>
+    [Parameter]
+    public string? StylesheetHref { get; set; }
     /// <summary>Native AssetMode setting.</summary>
     [Parameter]
     public MarkdownAssetMode? AssetMode { get; set; }
-    /// <summary>Native Title setting.</summary>
+    /// <summary>Page title; the first level-one heading is used when omitted.</summary>
     [Parameter]
     public string? Title { get; set; }
     /// <summary>Native RawHtmlHandling setting.</summary>
@@ -77,13 +80,15 @@ public sealed class NewOfficeMarkdownHtmlOptionsCommand : OfficeCmdlet {
     public string[]? AllowedHttpImageHost { get; set; }
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var options = new MarkdownHtmlExportOptions { ReaderOptions = ReaderOptions?.Clone() };
+        var options = new MarkdownHtmlExportOptions();
+        if (LoadOptions != null) options.ReaderOptions = LoadOptions.Clone();
         if (Theme != null) options.Theme = MarkdownVisualTheme.FromOfficeTheme(Theme.Resolve(OfficeTheme.FromDocument));
-        if (BoundSwitch(nameof(DocumentMode)) is bool document) options.Kind = document ? MarkdownHtmlKind.Document : MarkdownHtmlKind.Fragment;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Shell))) options.DocumentOutput.Shell = Shell;
         if (Style.HasValue) options.Style = Style.Value;
-        if (CssDelivery.HasValue) options.CssDelivery = CssDelivery.Value;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(DefaultStyles))) options.DocumentOutput.DefaultStyles = DefaultStyles;
+        if (StylesheetHref != null) options.DocumentOutput.StylesheetHref = StylesheetHref;
         if (AssetMode.HasValue) options.AssetMode = AssetMode.Value;
-        if (Title != null) options.Title = Title;
+        if (Title != null) options.DocumentOutput.Title = Title;
         if (RawHtmlHandling.HasValue) options.RawHtmlHandling = RawHtmlHandling.Value;
         if (ExternalLinksRel != null) options.ExternalLinksRel = ExternalLinksRel;
         if (ExternalLinksReferrerPolicy != null) options.ExternalLinksReferrerPolicy = ExternalLinksReferrerPolicy;

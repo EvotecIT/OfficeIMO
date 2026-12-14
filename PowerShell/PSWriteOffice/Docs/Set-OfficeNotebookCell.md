@@ -21,7 +21,7 @@ Supply -Source, -ExecutionCount, or both. Use -ExecutionCount $null to clear the
 
 ### EXAMPLE 1
 ```powershell
-$notebook | Get-OfficeNotebookCell -Index 1 | Set-OfficeNotebookCell -Source 'Get-Date' -ExecutionCount $null
+$notebook | Get-OfficeNotebookCell -Index 2 | Set-OfficeNotebookCell -Source 'Get-Date' -ExecutionCount $null
 ```
 
 The second cell must be a code cell.

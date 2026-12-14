@@ -11,7 +11,7 @@ internal static class NativeKeynoteParagraphEditingSmoke {
         for (int index = 0; index < values.Length; index++)
             edit.SetKeynoteTextBoxParagraphText(deck.Slides[index].TextBoxes[0].SourceIdentity!, 1, values[index]);
         var options = new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report };
-        byte[] output = edit.ToBytes(out var report, options);
+        byte[] output = edit.SaveWithReport(out var report, options);
         Require(Convert.ToHexString(SHA256.HashData(output)) == "B4B6A57FBCD4FC724FA34AEB78A8EA7702CC350439069278492E3332D26AD254"
             && report.UpdatedRecords.Count == 3, "Keynote text edits differ from the independent/native qualification.");
         Check(IWorkSourceDocument.Load(output), "Edited JPEG");
@@ -26,7 +26,7 @@ internal static class NativeKeynoteParagraphEditingSmoke {
             var box = slide.TextBoxes[0];
             edit.SetKeynoteTextBoxParagraphText(box.SourceIdentity!, 1, box.Content.Paragraphs[0].Text);
         }
-        _ = edit.ToBytes(out var restoredReport);
+        _ = edit.SaveWithReport(out var restoredReport);
         Require(restoredReport.UpdatedRecords.Count == 0 && restoredReport.OutputPackageContentHash == source.ComputePackageContentHash(), "Restoring Keynote text did not restore original bytes.");
         Console.WriteLine("PASS | native Keynote paragraph editing | three exact UTF-8 ranges, fixed UTF-16 offsets, unchanged images/geometry, Apple edit/reopen, saved PPTX, cancellation, length rejection and restoration");
     }
@@ -39,10 +39,10 @@ internal static class NativeKeynoteParagraphEditingSmoke {
             && deck.Slides[2].TextBoxes[0].Content.Paragraphs[0].Text == finalTitle
             && deck.Slides[1].TextBoxes[1].Content.Paragraphs[0].Runs.Count == 2, "Edited Keynote content or untouched rich runs differ.");
         Require(deck.Slides.All(slide => slide.Images.Count == 1)
-            && deck.Slides[0].Images[0].Geometry!.WidthPoints == 480
-            && deck.Slides[1].Images[0].Geometry!.WidthPoints == 480
-            && deck.Slides[2].Images[0].Geometry!.WidthPoints == 600, "Keynote text edit changed image frames.");
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), IWorkDocumentKind.Keynote).ToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
+            && deck.Slides[0].Images[0].Geometry!.Width.ToPoints() == 480
+            && deck.Slides[1].Images[0].Geometry!.Width.ToPoints() == 480
+            && deck.Slides[2].Images[0].Geometry!.Width.ToPoints() == 600, "Keynote text edit changed image frames.");
+        using var converted = IWorkSourceDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), new() { ExpectedKind = IWorkDocumentKind.Keynote }).ToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction(); using var bytes = new MemoryStream(); converted.Value.Save(bytes);
         bytes.Position = 0;
         using var slides = PowerPointSlideReader.Open(bytes);

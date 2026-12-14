@@ -4,15 +4,15 @@ internal sealed class AsciiDocSyntaxFactory {
     private readonly AsciiDocSourceText _source;
     private int _tableCells;
 
-    internal AsciiDocSyntaxFactory(AsciiDocSourceText source, System.Threading.CancellationToken cancellationToken = default, AsciiDocParseOptions? options = null) {
+    internal AsciiDocSyntaxFactory(AsciiDocSourceText source, System.Threading.CancellationToken cancellationToken = default, AsciiDocLoadOptions? options = null) {
         _source = source;
         CancellationToken = cancellationToken;
-        Options = options ?? new AsciiDocParseOptions();
+        Options = options ?? new AsciiDocLoadOptions();
     }
 
     internal AsciiDocSourceText Source => _source;
     internal System.Threading.CancellationToken CancellationToken { get; }
-    internal AsciiDocParseOptions Options { get; }
+    internal AsciiDocLoadOptions Options { get; }
     internal void ReserveTableCell() {
         if (_tableCells >= Options.MaxTableCellCount) throw new InvalidDataException("AsciiDoc source exceeds MaxTableCellCount.");
         _tableCells++;

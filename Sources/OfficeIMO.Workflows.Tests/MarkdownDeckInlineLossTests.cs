@@ -16,7 +16,7 @@ public sealed class MarkdownDeckInlineLossTests {
     public async Task FlattenedInlineSemanticsAreReportedAndStrictSaveWritesNothing(string markdown) {
         using MarkdownDocument source = MarkdownDocument.Parse(markdown);
         using var output = new MemoryStream();
-        var options = new MarkdownToPowerPointOptions { BlockquotesAsNotes = false };
+        var options = new MarkdownPowerPointExportOptions { BlockquotesAsNotes = false };
         OfficeConversionReport report = await source.SaveAsPowerPointAsync(output, options);
         AssertInlineLoss(report);
         output.Position = 0;
@@ -26,7 +26,7 @@ public sealed class MarkdownDeckInlineLossTests {
             Assert.Contains("Runbook", visible, StringComparison.Ordinal);
         }
 
-        options.FailOnLoss = true;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         using var rejected = new MemoryStream();
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() => source.SaveAsPowerPointAsync(rejected, options));
         AssertInlineLoss(error.Report);
@@ -40,7 +40,7 @@ public sealed class MarkdownDeckInlineLossTests {
     [InlineData("> Plain ![Image marker](diagram.png)", true)]
     public async Task FlattenedInlineImagesReportLossBeforeStrictSave(string body, bool notes) {
         using MarkdownDocument source = MarkdownDocument.Parse("# Title\n\n" + body);
-        var options = new MarkdownToPowerPointOptions();
+        var options = new MarkdownPowerPointExportOptions();
         using var output = new MemoryStream();
         OfficeConversionReport report = await source.SaveAsPowerPointAsync(output, options);
         AssertImageLoss(report, notes);
@@ -52,7 +52,7 @@ public sealed class MarkdownDeckInlineLossTests {
             Assert.Contains("Image marker", retained, StringComparison.Ordinal);
         }
 
-        options.FailOnLoss = true;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         using var rejected = new MemoryStream();
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() => source.SaveAsPowerPointAsync(rejected, options));
         AssertImageLoss(error.Report, notes);
@@ -73,8 +73,8 @@ public sealed class MarkdownDeckInlineLossTests {
         OfficeConversionReport report;
         try {
             var font = new OfficeThemeFont("sans-serif", Array.Empty<string>());
-            report = await source.SaveAsPowerPointAsync(output, new MarkdownToPowerPointOptions {
-                FailOnLoss = true,
+            report = await source.SaveAsPowerPointAsync(output, new MarkdownPowerPointExportOptions {
+                LossPolicy = OfficeLossPolicy.Fail,
                 Theme = OfficeTheme.Modern.WithFonts(new OfficeThemeFonts(font, font))
             });
         } catch (OfficeConversionException error) {
@@ -101,7 +101,7 @@ public sealed class MarkdownDeckInlineLossTests {
         Assert.DoesNotContain(converted.Report.Diagnostics, finding => finding.Code == OfficeDiagnosticCodes.ShapeHyperlinkOmitted);
         Assert.Contains(deck.Slides, slide => slide.Notes.Text.Contains(Target, StringComparison.Ordinal));
         using var output = new MemoryStream();
-        await Assert.ThrowsAsync<OfficeConversionException>(() => source.SaveAsPowerPointAsync(output, new MarkdownToPowerPointOptions { FailOnLoss = true }));
+        await Assert.ThrowsAsync<OfficeConversionException>(() => source.SaveAsPowerPointAsync(output, new MarkdownPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
         Assert.Equal(0, output.Length);
     }
 

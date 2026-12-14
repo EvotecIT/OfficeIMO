@@ -49,7 +49,7 @@ public static partial class WordRtfConverterExtensions {
             destination.Italic = ReadToggle(run.ModelChild("i"));
             destination.TextHidden = ReadToggle(run.ModelChild("vanish"));
             if (ParseUnderlineToken(run.ChildVal("u")) is WordUnderlineStyle underline) destination.UnderlineStyle = ToRtfUnderlineStyle(underline);
-            if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(run.ChildVal("sz"), NumberStyles.Float, CultureInfo.InvariantCulture, out double halfPoints)) destination.FontSize = halfPoints / 2d;
+            if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(run.ChildVal("sz"), NumberStyles.Float, CultureInfo.InvariantCulture, out double halfPoints)) destination.FontSizePoints = halfPoints / 2d;
             OfficeXmlNode runFonts = run.ModelChild("rFonts");
             string? font = runFonts.WAttr("ascii") ?? runFonts.WAttr("hAnsi") ?? runFonts.WAttr("eastAsia");
             if (!string.IsNullOrWhiteSpace(font)) destination.FontId = document.AddFont(font!);
@@ -88,7 +88,7 @@ public static partial class WordRtfConverterExtensions {
                 string? alignment = tabStop.WVal();
                 if (alignment == "clear") continue;
                 if (WordXml.ParseInt32(tabStop.WAttr("pos")) is int position && position >= 0) {
-                    destination.AddTabStop(position, ToRtfTabAlignment(alignment ?? "left"),
+                    destination.AddTabStop(RtfNativeUnits.FromTwips(position), ToRtfTabAlignment(alignment ?? "left"),
                         ToRtfTabLeader(tabStop.WAttr("leader") ?? "none"));
                 }
             }
@@ -222,7 +222,7 @@ public static partial class WordRtfConverterExtensions {
         if (source.Italic.HasValue) run.AddOrdered(WordXml.W, "i", WRPrView.Order).SetAttribute(WordXml.W, "val", FormatOnOff(source.Italic.Value));
         if (source.TextHidden.HasValue) run.AddOrdered(WordXml.W, "vanish", WRPrView.Order).SetAttribute(WordXml.W, "val", FormatOnOff(source.TextHidden.Value));
         if (source.UnderlineStyle.HasValue) run.AddOrdered(WordXml.W, "u", WRPrView.Order).SetAttribute(WordXml.W, "val", ToUnderlineToken(ToWordUnderlineStyle(source.UnderlineStyle.Value)));
-        if (source.FontSize.HasValue) run.AddOrdered(WordXml.W, "sz", WRPrView.Order).SetAttribute(WordXml.W, "val", (source.FontSize.Value * 2d).ToString("0.##", CultureInfo.InvariantCulture));
+        if (source.FontSize.HasValue) run.AddOrdered(WordXml.W, "sz", WRPrView.Order).SetAttribute(WordXml.W, "val", (source.FontSizePoints!.Value * 2d).ToString("0.##", CultureInfo.InvariantCulture));
         if (source.FontId.HasValue && TryGetFontName(document, source.FontId.Value, out string? fontName)) {
             OfficeXmlNode fonts = run.AddOrdered(WordXml.W, "rFonts", WRPrView.Order);
             fonts.SetAttribute(WordXml.W, "ascii", fontName);

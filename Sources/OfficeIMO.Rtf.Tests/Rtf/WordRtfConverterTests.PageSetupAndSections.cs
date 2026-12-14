@@ -67,12 +67,12 @@ public partial class WordRtfConverterTests {
         Assert.False(rtfDocument.PageSetup.PageBorders.DisplayBehindText);
         Assert.Equal(RtfPageBorderOffset.PageEdge, rtfDocument.PageSetup.PageBorders.OffsetFrom);
         Assert.Equal(RtfPageBorderStyle.Single, rtfDocument.PageSetup.PageBorders.Top.Style);
-        Assert.Equal(30, rtfDocument.PageSetup.PageBorders.Top.Width);
-        Assert.Equal(24, rtfDocument.PageSetup.PageBorders.Top.Space);
+        Assert.Equal(OfficeLength.Points(1.5), rtfDocument.PageSetup.PageBorders.Top.Width);
+        Assert.Equal(OfficeLength.Points(24), rtfDocument.PageSetup.PageBorders.Top.Space);
         Assert.Equal("#FF0000", rtfDocument.GetColor(rtfDocument.PageSetup.PageBorders.Top.ColorIndex!.Value)!.ToString());
         Assert.Equal(RtfPageBorderStyle.Double, rtfDocument.PageSetup.PageBorders.Bottom.Style);
-        Assert.Equal(45, rtfDocument.PageSetup.PageBorders.Bottom.Width);
-        Assert.Equal(30, rtfDocument.PageSetup.PageBorders.Bottom.Space);
+        Assert.Equal(OfficeLength.Points(2.25), rtfDocument.PageSetup.PageBorders.Bottom.Width);
+        Assert.Equal(OfficeLength.Points(30), rtfDocument.PageSetup.PageBorders.Bottom.Space);
         Assert.Equal("#0000FF", rtfDocument.GetColor(rtfDocument.PageSetup.PageBorders.Bottom.ColorIndex!.Value)!.ToString());
         Assert.True(rtfDocument.PageSetup.Landscape);
         Assert.True(rtfDocument.PageSetup.DifferentFirstPageHeaderFooter);
@@ -145,7 +145,7 @@ public partial class WordRtfConverterTests {
     public void Rtf_To_Word_Bridge_Carries_Document_Settings() {
         RtfDocument rtfDocument = RtfDocument.Create();
         rtfDocument.Settings
-            .DefaultTabWidth(1440)
+            .DefaultTabWidth(OfficeLength.Points(72))
             .View(scale: 125)
             .Protection(readOnly: true);
         rtfDocument.Settings.FacingPages = true;

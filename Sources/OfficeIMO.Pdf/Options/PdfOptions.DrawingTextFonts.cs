@@ -45,33 +45,6 @@ public sealed partial class PdfCreateOptions {
         return false;
     }
 
-    /// <summary>
-    /// Returns drawing text that the configured fonts can write. Each uncovered text element is replaced by its
-    /// Unicode compatibility form when that is covered (for example mathematical italic a becomes a), otherwise by
-    /// a visible missing-glyph mark. <paramref name="onSubstitution"/> receives each original and replacement.
-    /// </summary>
-    internal string SubstituteUncoveredDrawingText(string text, string? familyName, bool bold, bool italic, Action<string, string>? onSubstitution = null) {
-        if (string.IsNullOrEmpty(text) || !PdfTextDiagnostics.RequiresEmbeddedUnicodeFont(text) ||
-            IsDrawingTextCovered(text, familyName, bold, italic)) return text;
-        var builder = new System.Text.StringBuilder(text.Length);
-        foreach (string element in OfficeTextElements.Enumerate(text)) {
-            if (!PdfTextDiagnostics.RequiresEmbeddedUnicodeFont(element) || IsDrawingTextCovered(element, familyName, bold, italic)) {
-                builder.Append(element);
-                continue;
-            }
-            string compatibility = element.Normalize(System.Text.NormalizationForm.FormKC);
-            string replacement = !string.Equals(compatibility, element, StringComparison.Ordinal) &&
-                IsDrawingTextCovered(compatibility, familyName, bold, italic)
-                ? compatibility
-                : IsDrawingTextCovered(MissingGlyphMark, familyName, bold, italic) ? MissingGlyphMark : "?";
-            builder.Append(replacement);
-            onSubstitution?.Invoke(element, replacement);
-        }
-        return builder.ToString();
-    }
-
-    private const string MissingGlyphMark = "□";
-
     private bool HasUncoveredDrawingText(OfficeDrawing drawing, CancellationToken cancellationToken) {
         foreach (OfficeDrawingElement element in drawing.Elements) {
             cancellationToken.ThrowIfCancellationRequested();

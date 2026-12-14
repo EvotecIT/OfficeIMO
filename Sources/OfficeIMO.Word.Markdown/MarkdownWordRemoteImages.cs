@@ -5,23 +5,22 @@ namespace OfficeIMO.Word.Markdown;
 
 internal static class MarkdownWordRemoteImages {
     internal static async Task PrepareAsync(MarkdownDocument document, MarkdownWordExportOptions options, CancellationToken token) {
-        if (!options.AllowRemoteImages || options.RemoteImageResolver != null) return;
+        OfficeImageSourcePolicy sources = options.ImageSources;
+        if (!sources.IncludeRemoteImages || sources.Resolver != null) return;
         var collector = new Collector(options);
         collector.Visit(document);
         var downloads = new Dictionary<Uri, (byte[]? Bytes, Exception? Error)>();
         foreach (Uri uri in collector.Images) {
             token.ThrowIfCancellationRequested();
-            if (!options.AllowedImageSchemes.Contains(uri.Scheme) || options.ImageUrlValidator?.Invoke(uri) == false) continue;
+            if (!sources.AcceptsUrl(uri)) continue;
             try {
-                OfficeRemoteImageLoadOptions reading = MarkdownWordExportOptions.CopyRemoteImageOptions(options.RemoteImageLoadOptions) ?? new();
-                if (options.MaximumRemoteImageBytes >= 0) reading.MaximumBytes = Math.Min(reading.MaximumBytes, options.MaximumRemoteImageBytes);
-                OfficeRemoteImage image = await OfficeRemoteImageLoader.LoadAsync(uri, reading, token).ConfigureAwait(false);
+                OfficeRemoteImage image = await OfficeRemoteImageLoader.LoadAsync(uri, sources.RemoteLoadOptions, token).ConfigureAwait(false);
                 downloads.Add(uri, (image.ToBytes(), null));
             } catch (Exception error) when (error is not OperationCanceledException) { downloads.Add(uri, (null, error)); }
         }
         token.ThrowIfCancellationRequested();
         // This operation's resolver contains completed downloads only, never a live document or asynchronous I/O.
-        options.RemoteImageResolver = uri => {
+        sources.Resolver = uri => {
             if (!downloads.TryGetValue(uri, out var image)) return null;
             if (image.Error != null) throw new InvalidOperationException(image.Error.Message, image.Error);
             return image.Bytes;

@@ -1,5 +1,7 @@
 #region QuickStart
+using OfficeIMO;
 using OfficeIMO.Access;
+using OfficeIMO.Drawing;
 
 using AccessDocument database = AccessDocument.Create(new AccessCreateOptions {
     Format = AccessFileFormat.Accdb,
@@ -60,23 +62,20 @@ static void EditQueries() {
 }
 
 static void WriteApplication() {
-    #region BuildApplication
-    using var model = AccessDocument.Create();
-    var batches = model.Tables.Add("Batches");
+    #region DesignObjects
+    using var database = AccessDocument.Create();
+    var batches = database.Tables.Add("Batches");
     batches.Columns.Add("Item", AccessDataType.ShortText, 120);
     batches.Columns.Add("GroupId", AccessDataType.Int32);
     batches.Columns.Add("Units", AccessDataType.Int32);
-    using var database = model.BuildApplication();
-    #endregion
 
-    #region DesignObjects
-    var item = database.Tables["Batches"].Columns["Item"];
-    var layout = new AccessDesign("Batch items", width: 7200, detailHeight: 1440)
-        .Label("Title", "Item name", 100, 120, 1100, 360)
-        .TextBox("ItemText", item, 1400, 120, 2800, 360);
+    var item = batches.Columns["Item"];
+    var layout = new AccessDesign("Batch items", OfficeLength.Inches(5), OfficeLength.Inches(1))
+        .Label("Title", "Item name", AccessBounds.Points(5, 6, 55, 18))
+        .TextBox("ItemText", item, AccessBounds.Points(70, 6, 140, 18));
 
     database.Reports.Add("ItemsReport", layout);
-    layout.Button("Done", "Finish", 4800, 120, 1400, 360);
+    layout.Button("Done", "Finish", AccessBounds.Points(240, 6, 70, 18));
     var itemsForm = database.Forms.Add("ItemsForm", layout);
     var stopReview = database.Macros.Add("StopReview", AccessMacroAction.StopMacro);
     itemsForm.BindMacro(AccessEventKind.Click, stopReview, "Done");
@@ -89,23 +88,23 @@ static void WriteApplication() {
     #region GroupReport
     var group = database.Tables["Batches"].Columns["GroupId"];
     var grouped = new AccessDesign("Items by group")
-        .ReportSections(headerHeight: 480, footerHeight: 420)
-        .Label("Cover", "Stock by batch", 100, 20, 2400, 400, AccessSection.ReportHeader)
+        .ReportSections(headerHeight: OfficeLength.Points(24), footerHeight: OfficeLength.Points(21))
+        .Label("Cover", "Stock by batch", AccessBounds.Points(5, 1, 120, 20), AccessSection.ReportHeader)
         .CalculatedTextBox("GrandTotal", AccessExpression.Parse("=Sum([Units])"),
-            2800, 20, 2400, 360, AccessSection.ReportFooter)
-        .PageSections(headerHeight: 480, footerHeight: 360)
-        .Label("PageTitle", "Inventory", 100, 20, 2000, 400, AccessSection.PageHeader)
+            AccessBounds.Points(140, 1, 120, 18), AccessSection.ReportFooter)
+        .PageSections(headerHeight: OfficeLength.Points(24), footerHeight: OfficeLength.Points(18))
+        .Label("PageTitle", "Inventory", AccessBounds.Points(5, 1, 100, 20), AccessSection.PageHeader)
         .CalculatedTextBox("PageNote", AccessExpression.Parse("=\"Page \" & [Page] & \" of \" & [Pages]"),
-            100, 20, 1800, 300, AccessSection.PageFooter)
+            AccessBounds.Points(5, 1, 90, 15), AccessSection.PageFooter)
         .KeepDetailTogether()
-        .GroupBy(group, headerHeight: 480, footerHeight: 390,
+        .GroupBy(group, headerHeight: OfficeLength.Points(24), footerHeight: OfficeLength.Points(19.5),
             keepTogether: AccessGroupKeepTogether.WithFirstDetail)
         .OrderBy(database.Tables["Batches"].Columns["Units"])
-        .Label("GroupEnd", "End of batch", 120, 10, 2200, 340, AccessSection.GroupFooter)
+        .Label("GroupEnd", "End of batch", AccessBounds.Points(6, 0.5, 110, 17), AccessSection.GroupFooter)
         .CalculatedTextBox("GroupTotal", AccessExpression.Parse("=Sum([Units])"),
-            2800, 20, 2400, 360, AccessSection.GroupFooter)
-        .TextBox("GroupNumber", group, 200, 20, 2000, 400, AccessSection.GroupHeader)
-        .TextBox("ItemText", item, 200, 20, 2800, 360);
+            AccessBounds.Points(140, 1, 120, 18), AccessSection.GroupFooter)
+        .TextBox("GroupNumber", group, AccessBounds.Points(10, 1, 100, 20), AccessSection.GroupHeader)
+        .TextBox("ItemText", item, AccessBounds.Points(10, 1, 140, 18));
     database.Reports.Add("GroupedItems", grouped);
     database.Save("Grouped.accdb");
     #endregion
@@ -115,15 +114,15 @@ static void WriteApplication() {
 static void EditDesignerClass() {
     #region DesignerClass
     using var directory = AccessDocument.Load("Directory.accdb");
-    var review = directory.Forms.Add("Review", new AccessDesign("Review", 5000, 800)
-        .Label("Title", "Review items", 100, 100, 2000, 360));
+    var review = directory.Forms.Add("Review", new AccessDesign("Review", OfficeLength.Points(250), OfficeLength.Points(40))
+        .Label("Title", "Review items", AccessBounds.Points(5, 5, 100, 18)));
     review.CodeBehind("Private Sub Title_Click()\r\nEnd Sub\r\n");
     review.BindProcedure(AccessEventKind.Click, "Title");
     var options = new AccessSaveOptions { RequireResolvedDesignerEvents = true };
     directory.Save("WithReview.accdb", options);
 
     using var copy = AccessDocument.Load("WithReview.accdb");
-    copy.Forms.RemoveWithCodeBehind("Review");
+    copy.Forms.Remove("Review", removeCodeBehind: true);
     copy.Save("WithoutReview.accdb");
     #endregion
 
@@ -146,8 +145,7 @@ static void RenderReport() {
         new AccessRowValues { ["GroupId"] = 1, ["Item"] = "Pear", ["Units"] = 12 },
         new AccessRowValues { ["GroupId"] = 1, ["Item"] = "Apple", ["Units"] = 4 }
     }, maxRows: 100);
-    foreach (var section in plan.Evaluate("Batches", records,
-        System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23))) {
+    foreach (var section in plan.Evaluate(records)) {
         if (section.Section == AccessSection.GroupFooter)
             Console.WriteLine(section.Values["GroupTotal"]); // 16, then 7
         if (section.Section == AccessSection.ReportFooter)
@@ -156,11 +154,8 @@ static void RenderReport() {
     #endregion
 
     #region DrawReport
-    var paper = new AccessReportPageSettings(
-        width: 11908, height: 16840,
-        leftMargin: 360, topMargin: 360, rightMargin: 360, bottomMargin: 360);
-    var pages = plan.Paginate("Batches", records,
-        System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), paper);
+    var paper = new AccessReportPageSettings(OfficePageSizes.A4, margin: OfficeLength.Points(18));
+    var pages = plan.Paginate(records, paper);
     var drawings = new System.Collections.Generic.List<string>();
     foreach (var page in pages) {
         var drawing = page.CreateDrawing();

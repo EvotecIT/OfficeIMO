@@ -32,7 +32,7 @@ internal sealed class MimeSubjectEditSource {
             modelFingerprint, ComputeHash(source));
     }
 
-    internal static MimeSubjectEditSource? FindEligible(EmailDocument document, EmailFileFormat format, EmailWriterOptions options) {
+    internal static MimeSubjectEditSource? FindEligible(EmailDocument document, EmailFileFormat format, EmailSaveOptions options) {
         MimeSubjectEditSource? baseline = document.MimeSubjectEditSource;
         byte[]? source = document.RawSource;
         if (format != EmailFileFormat.Eml || document.Format != EmailFileFormat.Eml || !options.PreserveRawSource ||

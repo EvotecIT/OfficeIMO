@@ -51,7 +51,20 @@ namespace OfficeIMO.Excel {
             throw new NotSupportedException(GetXlsbWriteUnsupportedMessage());
         }
 
+        /// <summary>An XLSB file keeps the records this workbook doesn't show; any other file type loses them.</summary>
+        private void EnsureXlsbSaveDoesNotDropImportedContent(bool isXlsbTarget, ExcelSaveOptions? options) {
+            if (isXlsbTarget || SourceFormat != ExcelFileFormat.Xlsb) return;
+            OfficeDiagnostic? loss = Volatile.Read(ref _sourceLoadDiagnostics).FirstOrDefault(static finding => finding.LossKind != OfficeConversionLossKind.None);
+            if (loss == null) return;
+            if (options?.LossPolicy != OfficeLossPolicy.Report) {
+                throw RefuseSourceLoss("Saving is blocked because this workbook was loaded from an XLSB file with content that only an XLSB file can keep, such as: "
+                    + loss.Message + " Save it as .xlsb, or set ExcelSaveOptions.LossPolicy to Report when that loss is intentional.");
+            }
+            ReportSourceLoss();
+        }
+
         private void EnsureXlsbStringStorageSupported(bool isXlsbTarget, ExcelSaveOptions? options) {
+            EnsureXlsbSaveDoesNotDropImportedContent(isXlsbTarget, options);
             if (options?.XlsbUseSharedStrings == null) return;
             if (!isXlsbTarget) {
                 throw new NotSupportedException("XlsbUseSharedStrings applies only to native XLSB output.");
@@ -96,21 +109,21 @@ namespace OfficeIMO.Excel {
             return "Native XLSB writing does not support the requested save-time transforms. XLSB output is rejected before writing so XLSX bytes are never mislabeled as .xlsb.";
         }
 
-        private bool TrySaveUnchangedXlsbToFile(string path, ExcelSaveOptions? options) {
+        private bool TrySaveUnchangedXlsbToFile(string path, ExcelSaveOptions? options, CancellationToken cancellationToken) {
             if (!ExcelDocumentLoadRouting.HasXlsbExtension(path) || !CanWriteNativeXlsb(options)) {
                 return false;
             }
 
             bool existingSource = SourceFormat == ExcelFileFormat.Xlsb;
-            byte[]? ownedEdit = existingSource && TryPrepareOwnedXlsbEdit(options, out byte[] prepared) ? prepared : null;
+            byte[]? ownedEdit = existingSource && TryPrepareOwnedXlsbEdit(options, out byte[] prepared, cancellationToken) ? prepared : null;
             bool unchanged = existingSource && ownedEdit == null && CanCopyUnchangedXlsb(options);
             bool directWrite = false;
             XlsbWorkbook? generatedWorkbook = null;
             byte[] bytes = existingSource
                 ? ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options))
-                : GenerateNativeXlsb(options, CancellationToken.None, out directWrite, out generatedWorkbook);
+                : GenerateNativeXlsb(options, cancellationToken, out directWrite, out generatedWorkbook);
             bool adopt = ownedEdit == null && (!unchanged || !IsPackageDeferred);
-            CommitPreparedPackageToFile(path, bytes, options);
+            CommitPreparedPackageToFile(path, bytes, options, cancellationToken);
             FilePath = path;
             _xlsbSourcePath = path;
             if (adopt) AdoptNativeXlsbAfterWrite(bytes, path, generatedWorkbook);
@@ -159,47 +172,51 @@ namespace OfficeIMO.Excel {
         private bool TrySaveUnchangedXlsbToStream(
             Stream destination,
             ExcelFileFormat format,
-            ExcelSaveOptions? options) {
+            ExcelSaveOptions? options,
+            CancellationToken cancellationToken) {
             if (format != ExcelFileFormat.Xlsb || !CanWriteNativeXlsb(options)) {
                 return false;
             }
 
             bool existingSource = SourceFormat == ExcelFileFormat.Xlsb;
-            byte[]? ownedEdit = existingSource && TryPrepareOwnedXlsbEdit(options, out byte[] prepared) ? prepared : null;
+            byte[]? ownedEdit = existingSource && TryPrepareOwnedXlsbEdit(options, out byte[] prepared, cancellationToken) ? prepared : null;
             bool unchanged = existingSource && ownedEdit == null && CanCopyUnchangedXlsb(options);
             if (!existingSource) {
                 using FileStream? staged = StageOverExistingContent(destination);
-                Stream output = staged == null ? destination : LimitNativeOutput(staged, options);
-                if (TryGetDirectTabularSaveSource(options, CancellationToken.None, "Xlsb", out ExcelDirectTabularSource source)) {
-                    if (XlsbNewPackageWriter.TryWriteDirectTabular(this, source, output, CancellationToken.None,
-                        options?.XlsbUseSharedStrings == true, GetXlsbMaterializationLimit(options))) {
-                        if (staged != null) CopyStagedOutput(staged, destination);
-                        try { destination.Flush(); } catch (NotSupportedException) { }
-                        LastSaveDiagnostics = ExcelSaveDiagnostics.NativeBinaryDirectPackage();
-                        return true;
+                try {
+                    Stream output = staged == null ? destination : LimitNativeOutput(staged, options);
+                    if (TryGetDirectTabularSaveSource(options, cancellationToken, "Xlsb", out ExcelDirectTabularSource source)) {
+                        if (XlsbNewPackageWriter.TryWriteDirectTabular(this, source, output, cancellationToken,
+                            options?.XlsbUseSharedStrings == true, GetXlsbMaterializationLimit(options))) {
+                            if (staged != null) CopyStagedOutput(staged, destination, cancellationToken);
+                            try { destination.Flush(); } catch (NotSupportedException) { }
+                            LastSaveDiagnostics = ExcelSaveDiagnostics.NativeBinaryDirectPackage();
+                            return true;
+                        }
+
+                        Execution.ReportInfo("Save.Xlsb.Direct skipped: the tabular values require the general BIFF12 value encoder.");
                     }
 
-                    Execution.ReportInfo("Save.Xlsb.Direct skipped: the tabular values require the general BIFF12 value encoder.");
+                    PrepareNativeCalculationForSave(options);
+                    PrepareWorkbookForSave(options, applyCalculationPolicy: false);
+                    if (output.CanSeek) output.Seek(0, SeekOrigin.Begin);
+                    XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true, cancellationToken);
+                    if (output.CanSeek) output.SetLength(output.Position);
+                    if (staged != null) CopyStagedOutput(staged, destination, cancellationToken);
+                    try { destination.Flush(); } catch (NotSupportedException) { }
+                    LastSaveDiagnostics = ExcelSaveDiagnostics.Standard("New workbook streamed with the first-party BIFF12 XLSB writer.");
+                    return true;
+                } catch when (staged == null && destination.CanSeek) {
+                    // The stream was empty, so a canceled or failed save leaves it empty.
+                    PrepareDestinationStreamForWrite(destination);
+                    throw;
                 }
-
-                PrepareNativeCalculationForSave(options);
-                PrepareWorkbookForSave(options, applyCalculationPolicy: false);
-                if (output.CanSeek) output.Seek(0, SeekOrigin.Begin);
-                XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true);
-                if (output.CanSeek) output.SetLength(output.Position);
-                if (staged != null) CopyStagedOutput(staged, destination);
-                try { destination.Flush(); } catch (NotSupportedException) { }
-                LastSaveDiagnostics = ExcelSaveDiagnostics.Standard("New workbook streamed with the first-party BIFF12 XLSB writer.");
-                return true;
             }
 
             byte[] bytes = ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options));
             // Destination callbacks may open the package and edit the workbook after these bytes were prepared.
             bool refresh = ownedEdit == null && (!unchanged || !IsPackageDeferred);
-            EnsureWithinOutputLimit(bytes.LongLength, options);
-            PrepareDestinationStreamForWrite(destination);
-            destination.Write(bytes, 0, bytes.Length);
-            try { destination.Flush(); } catch (NotSupportedException) { }
+            WriteFinishedPackage(destination, new ArraySegment<byte>(bytes), options, cancellationToken);
             if (refresh) RefreshXlsbStateAfterNativeWrite(bytes);
             LastSaveDiagnostics = ExcelSaveDiagnostics.Standard(unchanged
                 ? "Unmodified XLSB source copied byte-for-byte with all package parts preserved."
@@ -222,40 +239,42 @@ namespace OfficeIMO.Excel {
             bool unchanged = existingSource && ownedEdit == null && CanCopyUnchangedXlsb(options);
             if (!existingSource) {
                 using FileStream? staged = StageOverExistingContent(destination);
-                Stream output = staged == null ? destination : LimitNativeOutput(staged, options);
-                cancellationToken.ThrowIfCancellationRequested();
-                if (TryGetDirectTabularSaveSource(options, cancellationToken, "Xlsb", out ExcelDirectTabularSource source)) {
-                    if (XlsbNewPackageWriter.TryWriteDirectTabular(this, source, output, cancellationToken,
-                        options?.XlsbUseSharedStrings == true, GetXlsbMaterializationLimit(options))) {
-                        if (staged != null) await CopyStagedOutputAsync(staged, destination, cancellationToken).ConfigureAwait(false);
-                        try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }
-                        LastSaveDiagnostics = ExcelSaveDiagnostics.NativeBinaryDirectPackage();
-                        return true;
+                try {
+                    Stream output = staged == null ? destination : LimitNativeOutput(staged, options);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (TryGetDirectTabularSaveSource(options, cancellationToken, "Xlsb", out ExcelDirectTabularSource source)) {
+                        if (XlsbNewPackageWriter.TryWriteDirectTabular(this, source, output, cancellationToken,
+                            options?.XlsbUseSharedStrings == true, GetXlsbMaterializationLimit(options))) {
+                            if (staged != null) await CopyStagedOutputAsync(staged, destination, cancellationToken).ConfigureAwait(false);
+                            try { await destination.FlushAsync(OfficeIMO.Core.Internal.OfficeStreamWriter.WhileWriting(destination, cancellationToken)).ConfigureAwait(false); } catch (NotSupportedException) { }
+                            LastSaveDiagnostics = ExcelSaveDiagnostics.NativeBinaryDirectPackage();
+                            return true;
+                        }
+
+                        Execution.ReportInfo("Save.Xlsb.Direct skipped: the tabular values require the general BIFF12 value encoder.");
                     }
 
-                    Execution.ReportInfo("Save.Xlsb.Direct skipped: the tabular values require the general BIFF12 value encoder.");
+                    PrepareNativeCalculationForSave(options);
+                    PrepareWorkbookForSave(options, applyCalculationPolicy: false);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (output.CanSeek) output.Seek(0, SeekOrigin.Begin);
+                    XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true, cancellationToken);
+                    if (output.CanSeek) output.SetLength(output.Position);
+                    if (staged != null) await CopyStagedOutputAsync(staged, destination, cancellationToken).ConfigureAwait(false);
+                    try { await destination.FlushAsync(OfficeIMO.Core.Internal.OfficeStreamWriter.WhileWriting(destination, cancellationToken)).ConfigureAwait(false); } catch (NotSupportedException) { }
+                    LastSaveDiagnostics = ExcelSaveDiagnostics.Standard("New workbook streamed with the first-party BIFF12 XLSB writer.");
+                    return true;
+                } catch when (staged == null && destination.CanSeek) {
+                    // The stream was empty, so a canceled or failed save leaves it empty.
+                    PrepareDestinationStreamForWrite(destination);
+                    throw;
                 }
-
-                PrepareNativeCalculationForSave(options);
-                PrepareWorkbookForSave(options, applyCalculationPolicy: false);
-                cancellationToken.ThrowIfCancellationRequested();
-                if (output.CanSeek) output.Seek(0, SeekOrigin.Begin);
-                XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true, cancellationToken);
-                if (output.CanSeek) output.SetLength(output.Position);
-                if (staged != null) await CopyStagedOutputAsync(staged, destination, cancellationToken).ConfigureAwait(false);
-                try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }
-                LastSaveDiagnostics = ExcelSaveDiagnostics.Standard("New workbook streamed with the first-party BIFF12 XLSB writer.");
-                return true;
             }
 
             byte[] bytes = ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options));
             // Destination callbacks may open the package and edit the workbook after these bytes were prepared.
             bool refresh = ownedEdit == null && (!unchanged || !IsPackageDeferred);
-            cancellationToken.ThrowIfCancellationRequested();
-            EnsureWithinOutputLimit(bytes.LongLength, options);
-            PrepareDestinationStreamForWrite(destination);
-            await destination.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
-            try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }
+            await WriteFinishedPackageAsync(destination, bytes, 0, bytes.Length, options, cancellationToken).ConfigureAwait(false);
             if (refresh) RefreshXlsbStateAfterNativeWrite(bytes);
             LastSaveDiagnostics = ExcelSaveDiagnostics.Standard(unchanged
                 ? "Unmodified XLSB source copied byte-for-byte with all package parts preserved."
@@ -263,7 +282,8 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static void CopyStagedOutput(FileStream staged, Stream destination) {
+        private static void CopyStagedOutput(FileStream staged, Stream destination, CancellationToken cancellationToken) {
+            cancellationToken.ThrowIfCancellationRequested();
             staged.Position = 0;
             PrepareDestinationStreamForWrite(destination);
             staged.CopyTo(destination);
@@ -273,7 +293,7 @@ namespace OfficeIMO.Excel {
             cancellationToken.ThrowIfCancellationRequested();
             staged.Position = 0;
             PrepareDestinationStreamForWrite(destination);
-            return staged.CopyToAsync(destination, 81920, cancellationToken);
+            return staged.CopyToAsync(destination, 81920, OfficeIMO.Core.Internal.OfficeStreamWriter.WhileWriting(destination, cancellationToken));
         }
 
         private static long GetXlsbMaterializationLimit(ExcelSaveOptions? options) =>

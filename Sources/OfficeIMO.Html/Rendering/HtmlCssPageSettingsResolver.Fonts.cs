@@ -9,7 +9,7 @@ internal static partial class HtmlCssPageSettingsResolver {
     private static HtmlCssStyleBlock ParseContextStyleBlock(string body,
         HtmlCssProcessingBudget budget, CancellationToken cancellationToken) {
         try { return HtmlCssSyntaxParser.ParseStyleBlock(body, budget.CreateInlineSyntaxOptions(), cancellationToken); }
-        catch (HtmlCssSyntaxLimitException exception) { throw budget.TranslateSyntaxLimit(exception); }
+        catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssSyntax) { throw budget.TranslateSyntaxLimit(exception); }
     }
 
     /// <summary>Retains authored context declarations for the shared computed cascade, including shorthand order.</summary>

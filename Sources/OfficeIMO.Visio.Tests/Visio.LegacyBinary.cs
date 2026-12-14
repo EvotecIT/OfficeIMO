@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Visio;
 using OfficeIMO.Reader.Visio;
 using OfficeIMO.Visio.Pdf;
@@ -31,7 +32,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(expected.Masters.Select(master => master.Id), imported.Value.Masters.Select(master => master.Id));
             Assert.All(imported.Value.Masters, master => Assert.Equal("Master-" + master.Id, master.NameU));
             Assert.Null(imported.Value.FilePath);
-            Assert.Equal(OfficeLegacyImportQuality.Structured, imported.Report.Quality);
+            Assert.Equal(LegacyImportQuality.Structured, imported.Report.Quality);
             Assert.True(imported.Report.HasLoss);
             Assert.ThrowsAny<OfficeConversionException>(() => imported.Report.ThrowIfLoss());
             for (int index = 0; index < expected.Pages.Count; index++) {
@@ -78,7 +79,8 @@ namespace OfficeIMO.Tests {
             var drawing = imported.Value.Pages[0].ToDrawing();
             Assert.DoesNotContain(drawing.Report.Diagnostics, diagnostic => diagnostic.Code == "VISIO_DRAWING_GEOMETRY_FALLBACK");
             Assert.Contains(drawing.Report.Diagnostics, diagnostic => diagnostic.Code == "VISIO_DRAWING_FILL_PATTERN");
-            var conversion = imported.Value.ToPdf(new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages }, out OfficeConversionReport conversionReport);
+            OfficeConversionReport conversionReport = null!;
+            var conversion = imported.Value.ToPdf(new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages, OnReport = r => conversionReport = r });
             byte[] pdf = conversion.ToBytes();
             Assert.True(pdf.Length > 100);
             Assert.Equal("%PDF-", Encoding.ASCII.GetString(pdf, 0, 5));

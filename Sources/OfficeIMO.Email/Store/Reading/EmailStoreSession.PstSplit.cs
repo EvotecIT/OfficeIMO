@@ -163,7 +163,7 @@ public sealed partial class EmailStoreSession {
         int skipped = 0;
         var conversionOptions = new EmailStorePstConversionOptions {
             FileConflict = OfficeFileConflictPolicy.Fail,
-            LossPolicy = options.FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report,
+            LossPolicy = options.LossPolicy,
             ContinueOnError = options.ContinueOnItemError,
             IncludeAssociatedItems = true,
             IncludeOrphanedItems = true,
@@ -223,7 +223,7 @@ public sealed partial class EmailStoreSession {
                         item = ReadItem(reference, readOptions, cancellationToken);
                     } catch (Exception exception) when (options.ContinueOnItemError &&
                         (exception is InvalidDataException || exception is NotSupportedException ||
-                         exception is IOException || exception is EmailStoreLimitExceededException)) {
+                         exception is IOException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
                         skipped++;
                         diagnostics.Add(new EmailStoreDiagnostic(
                             "EMAIL_STORE_PST_SPLIT_ITEM_SKIPPED",
@@ -248,7 +248,7 @@ public sealed partial class EmailStoreSession {
             }
             if (!verification.IsSuccessful) throw new InvalidDataException(
                 "A staged PST split part failed semantic verification and was not committed.");
-            if (options.FailOnLoss && diagnostics.Any(diagnostic =>
+            if (options.LossPolicy == OfficeLossPolicy.Fail && diagnostics.Any(diagnostic =>
                 diagnostic.Severity != EmailStoreDiagnosticSeverity.Information)) {
                 throw new InvalidDataException(
                     "A staged PST split part emitted a fidelity diagnostic and was not committed.");

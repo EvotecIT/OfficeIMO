@@ -567,10 +567,10 @@ public class PdfImageEditorTests {
         PdfImagePlacement placement = Assert.Single(document.Images.Placements());
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedStreamBytes = 64 } };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.Images.Move(placement, 10D, 0D, readOptions: options));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
     }
 
     [Fact]
@@ -586,10 +586,10 @@ public class PdfImageEditorTests {
             Limits = new PdfReadLimits { MaxDecodedStreamBytes = 64 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.Images.Move(placement, 10D, 0D, readOptions: options));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
     }
 
     [Fact]
@@ -639,10 +639,10 @@ public class PdfImageEditorTests {
         PdfImagePlacement placement = document.Images.Placements().First();
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxPageContentBytes = 100, MaxRetainedContentBytes = 40 } };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.Images.Move(placement, 10D, 0D, readOptions: options));
 
-        Assert.Equal(PdfReadLimitKind.RetainedContentBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.RetainedContentBytes), exception.LimitName);
         Assert.Equal(40, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }

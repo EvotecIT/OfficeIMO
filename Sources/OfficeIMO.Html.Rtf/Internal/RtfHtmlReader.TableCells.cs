@@ -43,7 +43,7 @@ internal static partial class RtfHtmlReader {
             ApplyDirectCellEnum<RtfShadingPattern>(values, prefix + ".shadingPattern", value => cell.ShadingPattern = value.GetValueOrDefault());
             ApplyDirectCellEnum<RtfTableCellVerticalAlignment>(values, prefix + ".verticalAlignment", value => cell.VerticalAlignment = value);
             ApplyDirectCellEnum<RtfTableCellTextFlow>(values, prefix + ".textFlow", value => cell.TextFlow = value);
-            ApplyDirectCellInt(values, prefix + ".preferredWidth", value => cell.PreferredWidth = value);
+            ApplyDirectCellInt(values, prefix + ".preferredWidth", value => cell.PreferredWidthValue = value);
             ApplyDirectCellEnum<RtfTableWidthUnit>(values, prefix + ".preferredWidthUnit", value => cell.PreferredWidthUnit = value);
             ApplyDirectCellBool(values, prefix + ".hideCellMark", value => cell.HideCellMark = value);
             ApplyDirectCellBool(values, prefix + ".noWrap", value => cell.NoWrap = value);
@@ -70,7 +70,7 @@ internal static partial class RtfHtmlReader {
             cell.ShadingPattern = ReadEnum(values, prefix + ".shadingPattern", RtfShadingPattern.None);
             cell.VerticalAlignment = ReadEnum<RtfTableCellVerticalAlignment>(values, prefix + ".verticalAlignment");
             cell.TextFlow = ReadEnum<RtfTableCellTextFlow>(values, prefix + ".textFlow");
-            cell.PreferredWidth = ReadInt(values, prefix + ".preferredWidth");
+            cell.PreferredWidthValue = ReadInt(values, prefix + ".preferredWidth");
             cell.PreferredWidthUnit = ReadEnum<RtfTableWidthUnit>(values, prefix + ".preferredWidthUnit");
             cell.HideCellMark = ReadBool(values, prefix + ".hideCellMark") == true;
             cell.NoWrap = ReadBool(values, prefix + ".noWrap") == true;

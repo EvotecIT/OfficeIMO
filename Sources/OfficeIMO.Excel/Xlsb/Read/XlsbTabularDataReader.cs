@@ -229,8 +229,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         ? 0
                         : checked(headerLastColumn - firstColumn + 1);
                 if (fieldCount > _options.MaxDataReaderColumns) {
-                    throw new InvalidDataException(
-                        $"XLSB table column count {fieldCount} exceeds the configured limit of {_options.MaxDataReaderColumns}.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxDataReaderColumns", _options.MaxDataReaderColumns,
+                        message: $"XLSB table column count {fieldCount} exceeds the configured limit of {_options.MaxDataReaderColumns}.");
                 }
 
                 _headers = ExcelHeaderNameHelper.BuildUniqueHeaders(

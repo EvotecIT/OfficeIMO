@@ -39,7 +39,7 @@ Describe 'Word Markdown conversions' {
             }
         } | Out-Null
 
-        Convert-OfficeDocument -To Markdown -Path $docPath -WhatIf -Options (New-OfficeWordMarkdownOptions -ImageExportMode File -ImageDirectory $imageDirectory) -AsString | Out-Null
+        Convert-OfficeDocument -To Markdown -Path $docPath -WhatIf -Options (New-OfficeWordMarkdownOptions -ImageExportMode Files -ImageDirectory $imageDirectory) -AsString | Out-Null
 
         Test-Path -LiteralPath $imageDirectory | Should -BeFalse
     }
@@ -73,7 +73,9 @@ Describe 'Word Markdown conversions' {
         $server = Start-TestHttpFileServer -FilePath $imagePath -ContentType 'image/bmp'
 
         try {
-            Convert-OfficeDocument -To Word -From Markdown -Text "![Remote image]($($server.Url))" -OutputPath $docPath -Options (New-OfficeMarkdownWordOptions -AllowRemoteImages), @{ RemoteImageLoadOptions = @{ AllowPrivateNetworkAddresses = $true } } | Out-Null
+            $options = New-OfficeMarkdownWordOptions -AllowRemoteImages
+            $options.ImageSources.RemoteLoadOptions.AllowPrivateNetworkAddresses = $true
+            Convert-OfficeDocument -To Word -From Markdown -Text "![Remote image]($($server.Url))" -OutputPath $docPath -Options $options | Out-Null
 
             $document = Open-OfficeWord -Path $docPath -ReadOnly
             try {

@@ -566,7 +566,7 @@ namespace OfficeIMO.Tests {
                 diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
 
             string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-                Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
+                ExportProfile = PowerPointHtmlExportProfile.SemanticSlides
             });
             byte[] pdf = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 

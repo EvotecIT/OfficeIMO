@@ -16,7 +16,7 @@ internal sealed class FssHttpDataCursor {
     internal OneNoteExtendedGuid ReadExtendedGuid() {
         OneNoteExtendedGuid value;
         try { value = OneNoteExtendedGuidReader.Read(_data, _position); }
-        catch (OneNoteFormatException exception) { throw Error(exception.Code, exception.Message); }
+        catch (OfficeInvalidFileException exception) { throw Error(exception.Code!, exception.Message); }
         _position += value.EncodedLength;
         return value;
     }
@@ -99,7 +99,7 @@ internal sealed class FssHttpDataCursor {
     }
 
     private int CheckedCount(ulong count, int maxCount, string name) {
-        if (count > (ulong)maxCount || count > int.MaxValue) throw Error("ONENOTE_PACKAGE_ARRAY_LIMIT", "A " + name + " exceeds its configured count limit.");
+        if (count > (ulong)maxCount || count > int.MaxValue) throw OneNoteInput.Limit("ONENOTE_PACKAGE_ARRAY_LIMIT", nameof(OneNoteLoadOptions.MaxObjects), maxCount, "A " + name + " exceeds its configured count limit.");
         return (int)count;
     }
 
@@ -107,7 +107,7 @@ internal sealed class FssHttpDataCursor {
         if (count < 0 || _position > _data.Length - count) throw Error("ONENOTE_PACKAGE_ITEM_BOUNDS", "A package item is truncated.");
     }
 
-    private OneNoteFormatException Error(string code, string message) => new OneNoteFormatException(code, message, _absoluteOffset + _position);
+    private OfficeInvalidFileException Error(string code, string message) => OneNoteInput.Invalid(code, message, _absoluteOffset + _position);
 }
 
 internal readonly struct FssHttpCellId : IEquatable<FssHttpCellId> {

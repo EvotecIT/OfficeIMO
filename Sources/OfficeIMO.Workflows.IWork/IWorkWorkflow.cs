@@ -22,15 +22,15 @@ public static partial class IWorkWorkflow {
         var registrations = new List<OfficeWorkflowConversionRegistration> {
             OfficeWorkflowConversionRegistration.Create<IWorkWorkflowOptions>("pages-docx", (input, output, limits, settings, token) => {
                 using PagesToWordResult result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Pages, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToWord(settings?.ConversionOptions ?? conversion, cancellationToken: token);
-                return SaveWithEvidence(Evidence(result.Report, result.Source), () => result.Value.SaveAsync(output, token).GetAwaiter().GetResult());
+                return SaveWithEvidence(Evidence(result.Report, result.Source), () => result.Value.SaveAsync(output, cancellationToken: token).GetAwaiter().GetResult());
             }, (path, limits, settings) => DirectoryInput(path, Bound(settings?.ReadOptions ?? reading, limits), limits)),
             OfficeWorkflowConversionRegistration.Create<IWorkWorkflowOptions>("numbers-xlsx", (input, output, limits, settings, token) => {
                 using NumbersToExcelResult result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Numbers, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToExcel(settings?.ConversionOptions ?? conversion, cancellationToken: token);
-                return SaveWithEvidence(Evidence(result.Report, result.Source), () => result.Value.SaveAsync(output, token).GetAwaiter().GetResult());
+                return SaveWithEvidence(Evidence(result.Report, result.Source), () => result.Value.SaveAsync(output, cancellationToken: token).GetAwaiter().GetResult());
             }, (path, limits, settings) => DirectoryInput(path, Bound(settings?.ReadOptions ?? reading, limits), limits)),
             OfficeWorkflowConversionRegistration.Create<IWorkWorkflowOptions>("keynote-pptx", (input, output, limits, settings, token) => {
                 using KeynoteToPowerPointResult result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Keynote, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToPowerPoint(settings?.ConversionOptions ?? conversion, cancellationToken: token);
-                return SaveWithEvidence(Evidence(result.Report, result.Source), () => result.Value.SaveAsync(output, token).GetAwaiter().GetResult());
+                return SaveWithEvidence(Evidence(result.Report, result.Source), () => result.Value.SaveAsync(output, cancellationToken: token).GetAwaiter().GetResult());
             }, (path, limits, settings) => DirectoryInput(path, Bound(settings?.ReadOptions ?? reading, limits), limits))
         };
         AddPdfRegistrations(registrations, reading, conversion);

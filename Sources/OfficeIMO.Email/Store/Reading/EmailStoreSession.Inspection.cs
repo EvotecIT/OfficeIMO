@@ -53,7 +53,7 @@ public sealed partial class EmailStoreSession {
                 } else {
                     ReadSummary(reference, cancellationToken);
                 }
-            } catch (EmailStoreLimitExceededException exception) {
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.EmailStore) {
                 failed++;
                 validationDiagnostics.Add(EmailStoreDiagnostic.FromLimit(exception,
                     "store-validation", string.Concat("item/", reference.Id),

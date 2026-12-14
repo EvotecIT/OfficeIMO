@@ -4,17 +4,17 @@ namespace OfficeIMO.Email;
 
 /// <summary>Spools one indexed mbox entry without materializing its encoded MIME or decoded attachments.</summary>
 internal static class MboxSelectedMessageReader {
-    internal static EmailReadResult Read(Stream input, EmailMailboxReaderOptions options,
+    internal static EmailReadResult Read(Stream input, EmailMailboxLoadOptions options,
         CancellationToken cancellationToken, out EmailMailboxEntry entry) {
         if (input.Length > options.MaxMailboxBytes)
-            throw new EmailLimitExceededException(nameof(EmailMailboxReaderOptions.MaxMailboxBytes), input.Length, options.MaxMailboxBytes);
+            throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxMailboxBytes), input.Length, options.MaxMailboxBytes);
         using var buffered = new BufferedStream(input, 64 * 1024);
         buffered.Position = 0;
         string envelope = ReadEnvelope(buffered, options.MessageOptions.MaxHeaderBytes, cancellationToken);
         long start = buffered.Position;
         long length = buffered.Length - start;
         if (length > options.MessageOptions.MaxInputBytes)
-            throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), length, options.MessageOptions.MaxInputBytes);
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), length, options.MessageOptions.MaxInputBytes);
         MboxVariant variant = options.Variant == MboxVariant.Auto ? DetectVariant(buffered, cancellationToken) : options.Variant;
         buffered.Position = start;
         using FileStream spool = OfficeTemporaryFile.Create("OfficeIMO.Email.Mbox.", ".eml", FileOptions.SequentialScan, out _);
@@ -42,7 +42,7 @@ internal static class MboxSelectedMessageReader {
                 break;
             }
             if (line.Length >= maximum)
-                throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxHeaderBytes), line.Length + 1, maximum);
+                throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxHeaderBytes), line.Length + 1, maximum);
             line.WriteByte((byte)value);
         }
         byte[] bytes = line.ToArray();

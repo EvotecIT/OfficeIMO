@@ -268,7 +268,7 @@
       "status": "existing",
       "synopsis": "Saves a live diagram to its own path or to -Path.",
       "outputType": [
-        "OfficeIMO.Visio.VisioDocument"
+        "System.IO.FileInfo"
       ],
       "shouldProcess": true,
       "parameterSets": [
@@ -297,6 +297,16 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
               "mandatory": false
             }
           ]
@@ -3043,7 +3053,7 @@
       "status": "existing",
       "synopsis": "Saves a project through the native codec, reporting anything the target format cannot carry.",
       "outputType": [
-        "OfficeIMO.Project.ProjectDocument"
+        "System.IO.FileInfo"
       ],
       "shouldProcess": true,
       "parameterSets": [
@@ -4494,10 +4504,12 @@
       "name": "Open-OfficeAccess",
       "alias": null,
       "status": "renamed",
-      "synopsis": "Opens a database read-only by default. Use ReadWrite for explicit offline changes.",
+      "synopsis": "Opens a database without running its queries, macros or VBA; with a content block it edits, saves and closes it.",
       "outputType": [
-        "OfficeIMO.Access.AccessDocument"
+        "OfficeIMO.Access.AccessDocument",
+        "System.IO.FileInfo"
       ],
+      "shouldProcess": true,
       "parameterSets": [
         {
           "name": "Path",
@@ -4512,7 +4524,19 @@
               "wildcards": true
             },
             {
-              "name": "Table",
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": false,
+              "position": 1
+            },
+            {
+              "name": "ReadOnly",
+              "type": "switch",
+              "mandatory": false,
+              "notes": "Prevents changes."
+            },
+            {
+              "name": "TableName",
               "type": "string[]",
               "mandatory": false,
               "notes": "Load only these tables."
@@ -4528,7 +4552,13 @@
               "mandatory": false
             },
             {
-              "name": "ReadWrite",
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false,
+              "notes": "Applies to the save at the end of a content block."
+            },
+            {
+              "name": "PassThru",
               "type": "switch",
               "mandatory": false
             }
@@ -4548,7 +4578,19 @@
               ]
             },
             {
-              "name": "Table",
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": false,
+              "position": 1
+            },
+            {
+              "name": "ReadOnly",
+              "type": "switch",
+              "mandatory": false,
+              "notes": "Prevents changes."
+            },
+            {
+              "name": "TableName",
               "type": "string[]",
               "mandatory": false,
               "notes": "Load only these tables."
@@ -4564,24 +4606,30 @@
               "mandatory": false
             },
             {
-              "name": "ReadWrite",
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false,
+              "notes": "Applies to the save at the end of a content block."
+            },
+            {
+              "name": "PassThru",
               "type": "switch",
               "mandatory": false
             }
           ]
         }
       ],
-      "notes": "ReadWrite requires the full catalog. Omit Table and save changes explicitly.",
+      "notes": "Opens for editing unless -ReadOnly is set. -TableName loads part of the database, which cannot be edited.",
       "examples": [
         {
-          "title": "Open a database",
-          "description": "Opens a database read-only without running queries or macros.",
-          "code": "$database = Open-OfficeAccess -Path .\\Contacts.accdb"
+          "title": "Change a row",
+          "description": "Updates one contact and saves the database when the block ends.",
+          "code": "Open-OfficeAccess -Path .\\Contacts.accdb {\n    Get-OfficeAccessTable Contacts | Set-OfficeAccessRow -Key 12 -InputObject @{ DisplayName = 'Ada' }\n}"
         },
         {
           "title": "Export one table to Excel",
           "description": "Loads only the Customers table and writes its rows to a workbook.",
-          "code": "$database = Open-OfficeAccess -Path .\\Data\\Sales.accdb -Table Customers\nGet-OfficeAccessRow -Document $database -Table Customers |\n    Export-OfficeExcel -Path .\\Reports\\Customers.xlsx -Sheet Customers\nClose-OfficeAccess -Document $database"
+          "code": "$database = Open-OfficeAccess -Path .\\Data\\Sales.accdb -ReadOnly -TableName Customers\nGet-OfficeAccessRow -Document $database -TableName Customers |\n    Export-OfficeExcel -Path .\\Reports\\Customers.xlsx -Sheet Customers\nClose-OfficeAccess -Document $database"
         }
       ]
     },
@@ -4591,8 +4639,7 @@
       "status": "existing",
       "synopsis": "Writes a native database.",
       "outputType": [
-        "OfficeIMO.Access.AccessDocument",
-        "OfficeIMO.OfficeConversionReport",
+        "System.IO.FileInfo",
         "OfficeIMO.Access.AccessOperationReport"
       ],
       "shouldProcess": true,
@@ -4629,19 +4676,19 @@
               "mandatory": false
             },
             {
-              "name": "AsReport",
+              "name": "Assess",
               "type": "switch",
               "mandatory": false
             },
             {
-              "name": "Assess",
-              "type": "switch",
+              "name": "ReportVariable",
+              "type": "string",
               "mandatory": false
             }
           ]
         }
       ],
-      "notes": "Use Assess to review a save without writing, or AsReport to return the conversion report after saving.",
+      "notes": "Use Assess to review a save without writing, or ReportVariable to keep the conversion report of a completed or refused save.",
       "examples": [
         {
           "title": "Save a database",
@@ -4795,6 +4842,11 @@
               "mandatory": false
             },
             {
+              "name": "PrimaryKey",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
               "name": "PassThru",
               "type": "switch",
               "mandatory": false
@@ -4886,8 +4938,9 @@
             {
               "name": "Table",
               "type": "AccessTable",
-              "mandatory": true,
-              "pipeline": "value"
+              "mandatory": false,
+              "pipeline": "value",
+              "notes": "Mandatory outside an Add-OfficeAccessTable content block; inside one the enclosing table is used."
             },
             {
               "name": "Key",
@@ -4895,9 +4948,10 @@
               "mandatory": true
             },
             {
-              "name": "Values",
+              "name": "InputObject",
               "type": "PSObject",
-              "mandatory": true
+              "mandatory": true,
+              "position": 0
             },
             {
               "name": "PassThru",
@@ -4911,12 +4965,12 @@
         {
           "title": "Preview the change",
           "description": "Shows the affected key without changing the table.",
-          "code": "Set-OfficeAccessRow -Table $table -Key 42 -Values @{ DisplayName = 'Anna' } -WhatIf"
+          "code": "Set-OfficeAccessRow -Table $table -Key 42 -InputObject @{ DisplayName = 'Anna' } -WhatIf"
         },
         {
           "title": "Edit a loaded table",
           "description": "Updates selected fields on a row identified by its integer primary key.",
-          "code": "$table | Set-OfficeAccessRow -Key 42 -Values @{ DisplayName = 'Anna' } -PassThru"
+          "code": "$table | Set-OfficeAccessRow -Key 42 -InputObject @{ DisplayName = 'Anna' } -PassThru"
         }
       ]
     },
@@ -4936,8 +4990,9 @@
             {
               "name": "Table",
               "type": "AccessTable",
-              "mandatory": true,
-              "pipeline": "value"
+              "mandatory": false,
+              "pipeline": "value",
+              "notes": "Mandatory outside an Add-OfficeAccessTable content block; inside one the enclosing table is used."
             },
             {
               "name": "Key",
@@ -4981,9 +5036,9 @@
             {
               "name": "Document",
               "type": "AccessDocument",
-              "mandatory": true,
+              "mandatory": false,
               "pipeline": "value",
-              "notes": "Mandatory outside a New-OfficeAccess content block; inside one the enclosing database is used."
+              "notes": "Mandatory outside a New-OfficeAccess or Open-OfficeAccess content block; inside one the enclosing database is used."
             },
             {
               "name": "Name",
@@ -5023,15 +5078,31 @@
             {
               "name": "Document",
               "type": "AccessDocument",
-              "mandatory": true,
+              "mandatory": false,
               "pipeline": "value",
-              "notes": "Mandatory outside a New-OfficeAccess content block; inside one the enclosing database is used."
+              "notes": "Mandatory outside a New-OfficeAccess or Open-OfficeAccess content block; inside one the enclosing database is used."
             },
             {
-              "name": "Table",
+              "name": "TableName",
               "type": "string",
               "mandatory": true,
               "position": 0
+            },
+            {
+              "name": "MaxRows",
+              "type": "long",
+              "mandatory": false
+            }
+          ]
+        },
+        {
+          "name": "Table",
+          "parameters": [
+            {
+              "name": "Table",
+              "type": "AccessTable",
+              "mandatory": true,
+              "pipeline": "value"
             },
             {
               "name": "MaxRows",
@@ -5045,12 +5116,12 @@
         {
           "title": "Read the rows of a table",
           "description": "Streams the rows of the Contacts table as objects.",
-          "code": "Get-OfficeAccessRow -Document $database -Table Contacts"
+          "code": "Get-OfficeAccessRow -Document $database -TableName Contacts"
         },
         {
           "title": "Sample a large table",
           "description": "Reads the first 1000 orders and shows the biggest ones.",
-          "code": "$database = Open-OfficeAccess -Path .\\Data\\Sales.accdb\nGet-OfficeAccessRow -Document $database -Table Orders -MaxRows 1000 |\n    Sort-Object Total -Descending |\n    Select-Object -First 10 OrderId, CustomerId, Total"
+          "code": "$database = Open-OfficeAccess -Path .\\Data\\Sales.accdb\nGet-OfficeAccessRow -Document $database -TableName Orders -MaxRows 1000 |\n    Sort-Object Total -Descending |\n    Select-Object -First 10 OrderId, CustomerId, Total"
         }
       ]
     },
@@ -5078,10 +5149,10 @@
               "wildcards": true
             },
             {
-              "name": "Options",
-              "type": "OfficeIMO.Email.EmailReaderOptions",
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Email.EmailLoadOptions",
               "mandatory": false,
-              "notes": "Options from New-OfficeEmailReaderOptions (EmailReaderOptions), routed by type; hashtables accepted."
+              "notes": "Options from New-OfficeEmailLoadOptions (EmailLoadOptions), routed by type; hashtables accepted."
             },
             {
               "name": "StoreOptions",
@@ -5110,10 +5181,10 @@
               ]
             },
             {
-              "name": "Options",
-              "type": "OfficeIMO.Email.EmailReaderOptions",
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Email.EmailLoadOptions",
               "mandatory": false,
-              "notes": "Options from New-OfficeEmailReaderOptions (EmailReaderOptions), routed by type; hashtables accepted."
+              "notes": "Options from New-OfficeEmailLoadOptions (EmailLoadOptions), routed by type; hashtables accepted."
             },
             {
               "name": "StoreOptions",
@@ -5139,7 +5210,7 @@
         {
           "title": "Summarise a folder of saved messages",
           "description": "Reads each message without loading attachment content and exports sender, subject and date to Excel.",
-          "code": "$options = New-OfficeEmailReaderOptions -NoAttachmentContent\nGet-ChildItem -Path .\\Mail -Include *.msg, *.eml -Recurse | ForEach-Object {\n    $mail = Open-OfficeEmail -LiteralPath $_.FullName -Options $options\n    [pscustomobject]@{\n        File = $_.Name\n        From = \"$($mail.From)\"\n        Subject = $mail.Subject\n        Date = $mail.Date\n        Attachments = $mail.Attachments.Count\n    }\n} | Export-OfficeExcel -Path .\\Reports\\Mail-Summary.xlsx"
+          "code": "$options = New-OfficeEmailLoadOptions -NoAttachmentContent\nGet-ChildItem -Path .\\Mail -Include *.msg, *.eml -Recurse | ForEach-Object {\n    $mail = Open-OfficeEmail -LiteralPath $_.FullName -LoadOptions $options\n    [pscustomobject]@{\n        File = $_.Name\n        From = \"$($mail.From)\"\n        Subject = $mail.Subject\n        Date = $mail.Date\n        Attachments = $mail.Attachments.Count\n    }\n} | Export-OfficeExcel -Path .\\Reports\\Mail-Summary.xlsx"
         },
         {
           "title": "Inspect read diagnostics",
@@ -5171,10 +5242,10 @@
               "wildcards": true
             },
             {
-              "name": "Options",
-              "type": "OfficeIMO.Email.EmailMailboxReaderOptions",
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Email.EmailMailboxLoadOptions",
               "mandatory": false,
-              "notes": "Options from New-OfficeEmailMailboxReaderOptions (EmailMailboxReaderOptions), routed by type; hashtables accepted."
+              "notes": "Options from New-OfficeEmailMailboxLoadOptions (EmailMailboxLoadOptions), routed by type; hashtables accepted."
             },
             {
               "name": "AsResult",
@@ -5197,10 +5268,10 @@
               ]
             },
             {
-              "name": "Options",
-              "type": "OfficeIMO.Email.EmailMailboxReaderOptions",
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Email.EmailMailboxLoadOptions",
               "mandatory": false,
-              "notes": "Options from New-OfficeEmailMailboxReaderOptions (EmailMailboxReaderOptions), routed by type; hashtables accepted."
+              "notes": "Options from New-OfficeEmailMailboxLoadOptions (EmailMailboxLoadOptions), routed by type; hashtables accepted."
             },
             {
               "name": "AsResult",
@@ -5220,7 +5291,7 @@
         {
           "title": "List senders in an archive",
           "description": "Reads up to 10,000 messages and counts messages per sender.",
-          "code": "$options = New-OfficeEmailMailboxReaderOptions -MessageOptions (New-OfficeEmailReaderOptions -NoAttachmentContent) -MaxMessageCount 10000\n$mailbox = Open-OfficeEmailMailbox -Path .\\Archive\\support.mbox -Options $options\n$mailbox.Messages | Group-Object { \"$($_.Document.From)\" } | Sort-Object Count -Descending | Select-Object -First 10 Name, Count"
+          "code": "$options = New-OfficeEmailMailboxLoadOptions -MessageOptions (New-OfficeEmailLoadOptions -NoAttachmentContent) -MaxMessageCount 10000\n$mailbox = Open-OfficeEmailMailbox -Path .\\Archive\\support.mbox -LoadOptions $options\n$mailbox.Messages | Group-Object { \"$($_.Document.From)\" } | Sort-Object Count -Descending | Select-Object -First 10 Name, Count"
         }
       ]
     },
@@ -5230,7 +5301,7 @@
       "status": "existing",
       "synopsis": "Saves a message as .eml, .msg or .emlx (from -Format or the extension).",
       "outputType": [
-        "OfficeIMO.Email.EmailWriteResult"
+        "System.IO.FileInfo"
       ],
       "shouldProcess": true,
       "parameterSets": [
@@ -5256,14 +5327,24 @@
               "mandatory": false
             },
             {
-              "name": "Options",
-              "type": "OfficeIMO.Email.EmailWriterOptions",
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Email.EmailSaveOptions",
               "mandatory": false,
-              "notes": "Options from New-OfficeEmailWriterOptions (EmailWriterOptions), routed by type; hashtables accepted."
+              "notes": "Options from New-OfficeEmailSaveOptions (EmailSaveOptions), routed by type; hashtables accepted."
             },
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
               "mandatory": false
             }
           ]
@@ -5289,7 +5370,7 @@
       "status": "existing",
       "synopsis": "Saves a mailbox as mbox.",
       "outputType": [
-        "OfficeIMO.Email.EmailWriteResult"
+        "System.IO.FileInfo"
       ],
       "shouldProcess": true,
       "parameterSets": [
@@ -5310,14 +5391,24 @@
               "position": 0
             },
             {
-              "name": "Options",
-              "type": "OfficeIMO.Email.EmailMailboxWriterOptions",
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Email.EmailMailboxSaveOptions",
               "mandatory": false,
-              "notes": "Options from New-OfficeEmailMailboxWriterOptions (EmailMailboxWriterOptions), routed by type; hashtables accepted."
+              "notes": "Options from New-OfficeEmailMailboxSaveOptions (EmailMailboxSaveOptions), routed by type; hashtables accepted."
             },
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
               "mandatory": false
             }
           ]
@@ -5332,7 +5423,7 @@
         {
           "title": "Rewrite an archive in mboxrd format",
           "description": "Saves a copy that quotes From lines unambiguously for long-term storage.",
-          "code": "$mailbox = Open-OfficeEmailMailbox -Path .\\Archive\\support.mbox\n$options = New-OfficeEmailMailboxWriterOptions -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\support-mboxrd.mbox -Options $options -PassThru"
+          "code": "$mailbox = Open-OfficeEmailMailbox -Path .\\Archive\\support.mbox\n$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\support-mboxrd.mbox -SaveOptions $options -PassThru"
         }
       ]
     },
@@ -5603,12 +5694,12 @@
       ]
     },
     {
-      "name": "New-OfficeEmailReaderOptions",
+      "name": "New-OfficeEmailLoadOptions",
       "alias": null,
       "status": "existing",
       "synopsis": "Creates per-message read limits and attachment policy.",
       "outputType": [
-        "OfficeIMO.Email.EmailReaderOptions"
+        "OfficeIMO.Email.EmailLoadOptions"
       ],
       "parameterSets": [
         {
@@ -5697,12 +5788,12 @@
         {
           "title": "Skip attachment content",
           "description": "Reads message metadata and bodies without loading attachments.",
-          "code": "$options = New-OfficeEmailReaderOptions -NoAttachmentContent"
+          "code": "$options = New-OfficeEmailLoadOptions -NoAttachmentContent"
         },
         {
           "title": "Read untrusted messages with limits",
           "description": "Caps message size, attachment size and MIME depth before reading quarantined mail.",
-          "code": "$options = New-OfficeEmailReaderOptions -MaxInputBytes 25MB -MaxAttachmentBytes 10MB -MaxTotalAttachmentBytes 20MB -MaxMimeDepth 20 -MaxAttachmentCount 50\nGet-ChildItem -Path .\\Quarantine -Filter *.eml | ForEach-Object {\n    Open-OfficeEmail -LiteralPath $_.FullName -Options $options -AsResult\n}"
+          "code": "$options = New-OfficeEmailLoadOptions -MaxInputBytes 25MB -MaxAttachmentBytes 10MB -MaxTotalAttachmentBytes 20MB -MaxMimeDepth 20 -MaxAttachmentCount 50\nGet-ChildItem -Path .\\Quarantine -Filter *.eml | ForEach-Object {\n    Open-OfficeEmail -LiteralPath $_.FullName -LoadOptions $options -AsResult\n}"
         }
       ]
     },
@@ -5787,7 +5878,7 @@
             },
             {
               "name": "PasswordEncoding",
-              "type": "string",
+              "type": "Encoding",
               "mandatory": false
             },
             {
@@ -5863,12 +5954,12 @@
       ]
     },
     {
-      "name": "New-OfficeEmailWriterOptions",
+      "name": "New-OfficeEmailSaveOptions",
       "alias": null,
       "status": "existing",
       "synopsis": "Creates per-message write settings.",
       "outputType": [
-        "OfficeIMO.Email.EmailWriterOptions"
+        "OfficeIMO.Email.EmailSaveOptions"
       ],
       "parameterSets": [
         {
@@ -5919,22 +6010,22 @@
         {
           "title": "Allow lossy conversion",
           "description": "Lets a save continue when the target format cannot carry every property.",
-          "code": "$options = New-OfficeEmailWriterOptions -AllowLoss"
+          "code": "$options = New-OfficeEmailSaveOptions -AllowLoss"
         },
         {
           "title": "Convert .msg to .eml with Bcc kept",
           "description": "Keeps the Bcc header in the archive copy and accepts properties that MIME cannot store.",
-          "code": "$options = New-OfficeEmailWriterOptions -AllowLoss -IncludeBccHeader\n$mail = Open-OfficeEmail -Path .\\Legal\\Hold-0042.msg\nSave-OfficeEmail -Document $mail -Path .\\Legal\\Hold-0042.eml -Options $options"
+          "code": "$options = New-OfficeEmailSaveOptions -AllowLoss -IncludeBccHeader\n$mail = Open-OfficeEmail -Path .\\Legal\\Hold-0042.msg\nSave-OfficeEmail -Document $mail -Path .\\Legal\\Hold-0042.eml -SaveOptions $options"
         }
       ]
     },
     {
-      "name": "New-OfficeEmailMailboxReaderOptions",
+      "name": "New-OfficeEmailMailboxLoadOptions",
       "alias": null,
       "status": "existing",
       "synopsis": "Creates mailbox read limits around a per-message policy.",
       "outputType": [
-        "OfficeIMO.Email.EmailMailboxReaderOptions"
+        "OfficeIMO.Email.EmailMailboxLoadOptions"
       ],
       "parameterSets": [
         {
@@ -5943,7 +6034,7 @@
           "parameters": [
             {
               "name": "MessageOptions",
-              "type": "EmailReaderOptions",
+              "type": "EmailLoadOptions",
               "mandatory": false,
               "pipeline": "value"
             },
@@ -5969,22 +6060,22 @@
         {
           "title": "Limit the number of messages",
           "description": "Reads at most 1,000 messages from a mailbox.",
-          "code": "$options = New-OfficeEmailMailboxReaderOptions -MaxMessageCount 1000"
+          "code": "$options = New-OfficeEmailMailboxLoadOptions -MaxMessageCount 1000"
         },
         {
           "title": "Read a large archive safely",
           "description": "Combines per-message limits with a mailbox size cap.",
-          "code": "$message = New-OfficeEmailReaderOptions -NoAttachmentContent -MaxInputBytes 25MB\n$options = New-OfficeEmailMailboxReaderOptions -MessageOptions $message -MaxMailboxBytes 2GB -Variant Auto\nOpen-OfficeEmailMailbox -Path .\\Archive\\2025.mbox -Options $options -AsResult"
+          "code": "$message = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxInputBytes 25MB\n$options = New-OfficeEmailMailboxLoadOptions -MessageOptions $message -MaxMailboxBytes 2GB -Variant Auto\nOpen-OfficeEmailMailbox -Path .\\Archive\\2025.mbox -LoadOptions $options -AsResult"
         }
       ]
     },
     {
-      "name": "New-OfficeEmailMailboxWriterOptions",
+      "name": "New-OfficeEmailMailboxSaveOptions",
       "alias": null,
       "status": "existing",
       "synopsis": "Creates mailbox write settings around a per-message policy.",
       "outputType": [
-        "OfficeIMO.Email.EmailMailboxWriterOptions"
+        "OfficeIMO.Email.EmailMailboxSaveOptions"
       ],
       "parameterSets": [
         {
@@ -5993,7 +6084,7 @@
           "parameters": [
             {
               "name": "MessageOptions",
-              "type": "EmailWriterOptions",
+              "type": "EmailSaveOptions",
               "mandatory": false,
               "pipeline": "value"
             },
@@ -6009,12 +6100,12 @@
         {
           "title": "Write mboxrd",
           "description": "Creates mailbox writer options for the mboxrd variant.",
-          "code": "$options = New-OfficeEmailMailboxWriterOptions -Variant Mboxrd"
+          "code": "$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd"
         },
         {
           "title": "Write a mailbox with message settings",
           "description": "Uses the preserved raw source of each message where possible.",
-          "code": "$message = New-OfficeEmailWriterOptions -PreserveRawSource\n$options = New-OfficeEmailMailboxWriterOptions -MessageOptions $message -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\copy.mbox -Options $options"
+          "code": "$message = New-OfficeEmailSaveOptions -PreserveRawSource\n$options = New-OfficeEmailMailboxSaveOptions -MessageOptions $message -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\copy.mbox -SaveOptions $options"
         }
       ]
     },
@@ -7490,10 +7581,7 @@
       "action": "rename",
       "new": "Open-OfficeAccess",
       "parameterSet": "Path",
-      "parameters": {
-        "TableName": "Table"
-      },
-      "hint": "Open-OfficeAccess -Path .\\Contacts.accdb -Table Contacts",
+      "hint": "Open-OfficeAccess -Path .\\Contacts.accdb -TableName Contacts",
       "reason": "Lifecycle rule: Get- commands that open a file become Open-; Get- is for reading content out of a document."
     },
     {
@@ -7536,18 +7624,14 @@
       "kind": "cmdlet",
       "action": "keep",
       "new": "Get-OfficeAccessTable",
-      "reason": "-Document becomes optional inside a New-OfficeAccess content block."
+      "reason": "-Document becomes optional inside a New-OfficeAccess or Open-OfficeAccess content block."
     },
     {
       "old": "Get-OfficeAccessRow",
       "kind": "cmdlet",
       "action": "keep",
       "new": "Get-OfficeAccessRow",
-      "parameters": {
-        "TableName": "Table"
-      },
-      "hint": "Get-OfficeAccessRow -Document $database -Table Contacts",
-      "reason": "-TableName becomes -Table, matching Open-OfficeAccess and Add-OfficeAccessRow. -Document becomes optional inside a New-OfficeAccess content block."
+      "reason": "Keeps -TableName and also takes a table object with -Table. -Document becomes optional inside a database content block."
     },
     {
       "old": "Get-OfficeEmail",
@@ -7587,12 +7671,12 @@
     {
       "old": "New-OfficeEmailReaderOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficeEmailReaderOptions",
+      "action": "rename",
+      "new": "New-OfficeEmailLoadOptions",
       "parameters": {
         "ExcludeAttachmentContent": "NoAttachmentContent"
       },
-      "hint": "New-OfficeEmailReaderOptions -NoAttachmentContent",
+      "hint": "New-OfficeEmailLoadOptions -NoAttachmentContent",
       "reason": "Features that are on by default are turned off with -No{Feature}."
     },
     {
@@ -7611,25 +7695,29 @@
     {
       "old": "New-OfficeEmailWriterOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficeEmailWriterOptions",
+      "action": "rename",
+      "new": "New-OfficeEmailSaveOptions",
       "parameters": {
         "ConversionLossPolicy": "AllowLoss"
       },
-      "hint": "New-OfficeEmailWriterOptions -AllowLoss",
+      "hint": "New-OfficeEmailSaveOptions -AllowLoss",
       "reason": "Native saves fail on loss by default (old Block); the -AllowLoss switch replaces -ConversionLossPolicy Warn/Allow and writes with a warning per loss."
     },
     {
       "old": "New-OfficeEmailMailboxReaderOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficeEmailMailboxReaderOptions"
+      "action": "rename",
+      "new": "New-OfficeEmailMailboxLoadOptions",
+      "reason": "Options for a file that is opened are named like the C# type, LoadOptions.",
+      "hint": "New-OfficeEmailMailboxLoadOptions"
     },
     {
       "old": "New-OfficeEmailMailboxWriterOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficeEmailMailboxWriterOptions"
+      "action": "rename",
+      "new": "New-OfficeEmailMailboxSaveOptions",
+      "hint": "New-OfficeEmailMailboxSaveOptions -Variant Mboxrd",
+      "reason": "Save settings are named after Save-OfficeEmailMailbox, which takes them."
     },
     {
       "old": "New-OfficeConfluenceSession",

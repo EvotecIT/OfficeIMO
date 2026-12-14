@@ -12,9 +12,9 @@ public sealed class Markdown_PdfFidelity_Parsing_Tests {
         var document = MarkdownDocument.Parse(source, commonMark ? MarkdownLoadOptions.CreateCommonMarkProfile() : new MarkdownLoadOptions());
         var list = Assert.IsType<OrderedListBlock>(Assert.Single(document.Blocks));
         Assert.Equal(3, list.Items.Count);
-        Assert.Contains("<li>Second</li>", document.ToHtml(new global::OfficeIMO.Markdown.MarkdownHtmlExportOptions { Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document }));
-        Assert.Contains("<li>Third</li>", document.ToHtml(new global::OfficeIMO.Markdown.MarkdownHtmlExportOptions { Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document }));
-        Assert.DoesNotContain("2. Second", document.ToHtml(new global::OfficeIMO.Markdown.MarkdownHtmlExportOptions { Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document }));
+        Assert.Contains("<li>Second</li>", document.ToHtml(new global::OfficeIMO.Markdown.MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document } }));
+        Assert.Contains("<li>Third</li>", document.ToHtml(new global::OfficeIMO.Markdown.MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document } }));
+        Assert.DoesNotContain("2. Second", document.ToHtml(new global::OfficeIMO.Markdown.MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document } }));
     }
 
     [Fact]
@@ -23,7 +23,7 @@ public sealed class Markdown_PdfFidelity_Parsing_Tests {
         var footnote = Assert.Single(document.Blocks.OfType<FootnoteDefinitionBlock>());
         Assert.IsType<ParagraphBlock>(footnote.ChildBlocks[0]);
         Assert.IsType<UnorderedListBlock>(footnote.ChildBlocks[1]);
-        Assert.Contains("Data source: dashboard.", document.ToHtml(new global::OfficeIMO.Markdown.MarkdownHtmlExportOptions { Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document }));
-        Assert.DoesNotContain("<dt>Data source</dt>", document.ToHtml(new global::OfficeIMO.Markdown.MarkdownHtmlExportOptions { Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document }));
+        Assert.Contains("Data source: dashboard.", document.ToHtml(new global::OfficeIMO.Markdown.MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document } }));
+        Assert.DoesNotContain("<dt>Data source</dt>", document.ToHtml(new global::OfficeIMO.Markdown.MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document } }));
     }
 }

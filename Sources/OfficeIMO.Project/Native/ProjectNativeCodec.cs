@@ -107,7 +107,7 @@ internal static partial class ProjectNativeCodec {
                     task.TotalSlackMinutes ??= ProjectNativeSchedulingProfile.DerivedTotalSlack(task, token);
             }
             if ((long)document.TaskIndex.Count + document.ResourceIndex.Count + document.CalendarIndex.Count + document.AssignmentIndex.Count > options.MaxEntities)
-                throw new InvalidDataException("Native combined entity budget exceeded.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxEntities), options.MaxEntities, message: "Native combined entity budget exceeded.");
             Warn(document, "PROJECT_NATIVE_OPAQUE", "Source streams and unmodeled records are retained. Unchanged native save preserves the whole file; native edits and conversion require a separately qualified writer.", "/");
             Warn(document, "PROJECT_NATIVE_TIMEPHASED_PRESERVED", "Native curves, rates, custom fields and presentation records outside the supported profiles remain in source streams.", "/");
             document.FinishRead(options);
@@ -132,7 +132,7 @@ internal static partial class ProjectNativeCodec {
     private static void Warn(ProjectDocument document, string code, string message, string location) => document.AddReadDiagnostic(ProjectDiagnostics.Create(code, OfficeDiagnosticSeverity.Warning, message, location));
     private static void CheckEntityBudget(ProjectDocument document, ProjectLoadOptions options) {
         if ((long)document.TaskIndex.Count + document.ResourceIndex.Count + document.CalendarIndex.Count + document.AssignmentIndex.Count >= options.MaxEntities)
-            throw new InvalidDataException("Native combined entity budget exceeded.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxEntities), options.MaxEntities, message: "Native combined entity budget exceeded.");
     }
     private static ProjectWork? Work(ProjectNativeRecord record, uint id) {
         decimal? value = record.Number(id); return value.HasValue ? new ProjectWork(value.Value / 1000m) : (ProjectWork?)null;

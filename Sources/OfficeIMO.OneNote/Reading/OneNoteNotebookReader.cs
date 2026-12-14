@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.OneNote;
 
 /// <summary>Reads a local OneNote notebook hierarchy from <c>.onetoc2</c> files and sibling sections.</summary>
@@ -9,13 +11,13 @@ public static class OneNoteNotebookReader {
         : StringComparer.Ordinal;
 
     /// <summary>Reads a notebook from a local <c>.onetoc2</c> file or a directory containing a root TOC.</summary>
-    public static OneNoteNotebook Read(string tableOfContentsPath, OneNoteNotebookReaderOptions? options = null) {
+    public static OneNoteNotebook Read(string tableOfContentsPath, OneNoteNotebookReaderOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OneNote, () => {
         ArgumentNullException.ThrowIfNull(tableOfContentsPath);
         string fullPath = Path.GetFullPath(tableOfContentsPath);
         if (Directory.Exists(fullPath)) {
             string? rootToc = FindToc(fullPath, out bool ambiguousToc);
             if (ambiguousToc) {
-                throw new OneNoteFormatException("ONENOTE_ROOT_TOC_AMBIGUOUS",
+                throw OneNoteInput.Invalid("ONENOTE_ROOT_TOC_AMBIGUOUS",
                     "The notebook folder contains multiple possible root tables of contents. Specify the .onetoc2 file to open.");
             }
             fullPath = rootToc ??
@@ -33,7 +35,7 @@ public static class OneNoteNotebookReader {
         var state = new ReadState(effective, directory);
         ReadToc(fullPath, notebook, null, state, 0);
         return notebook;
-    }
+    });
 
     /// <summary>
     /// Reads the root hierarchy from a caller-owned <c>.onetoc2</c> stream. Because a standalone
@@ -42,7 +44,7 @@ public static class OneNoteNotebookReader {
     public static OneNoteNotebook Read(
         Stream tableOfContentsStream,
         string sourceName = "Open Notebook.onetoc2",
-        OneNoteNotebookReaderOptions? options = null) {
+        OneNoteNotebookReaderOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OneNote, () => {
         ArgumentNullException.ThrowIfNull(tableOfContentsStream);
         if (!tableOfContentsStream.CanRead || !tableOfContentsStream.CanSeek) throw new ArgumentException("The OneNote table-of-contents stream must be readable and seekable.", nameof(tableOfContentsStream));
         ArgumentNullException.ThrowIfNull(sourceName);
@@ -51,7 +53,7 @@ public static class OneNoteNotebookReader {
 
         OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(tableOfContentsStream, effective.OneNoteOptions);
         if (store.Header.FileKind != OneNoteFileKind.TableOfContents) {
-            throw new OneNoteFormatException("ONENOTE_TOC_KIND", "The requested stream is not a .onetoc2 revision store.");
+            throw OneNoteInput.Invalid("ONENOTE_TOC_KIND", "The requested stream is not a .onetoc2 revision store.");
         }
         OneNoteTocData toc = OneNoteTocMapper.Map(store);
         string name = Path.GetFileNameWithoutExtension(sourceName);
@@ -59,7 +61,7 @@ public static class OneNoteNotebookReader {
             Name = string.IsNullOrWhiteSpace(name) || string.Equals(name, "Open Notebook", StringComparison.OrdinalIgnoreCase) ? "OneNote notebook" : name,
             SourcePath = sourceName
         };
-        CheckTocEntryLimit(toc, effective.MaxNotebookEntries);
+        CheckTocEntryLimit(toc, effective, 0);
         ApplyTocMetadata(notebook, null, store, toc, sourceName);
 
         uint tableOfContentsOrder = 0;
@@ -108,11 +110,11 @@ public static class OneNoteNotebookReader {
             });
         }
         return notebook;
-    }
+    });
 
-    internal static void CheckTocEntryLimit(OneNoteTocData toc, int remainingEntries) {
-        if (toc.ReferencedEntryCount > remainingEntries) {
-            throw new OneNoteFormatException("ONENOTE_TOC_ENTRY_LIMIT", "The notebook TOC entry limit was exceeded.");
+    internal static void CheckTocEntryLimit(OneNoteTocData toc, OneNoteNotebookReaderOptions options, int readEntries) {
+        if (toc.ReferencedEntryCount > options.MaxNotebookEntries - readEntries) {
+            throw OneNoteInput.Limit("ONENOTE_TOC_ENTRY_LIMIT", nameof(OneNoteNotebookReaderOptions.MaxNotebookEntries), options.MaxNotebookEntries, "The notebook TOC entry limit was exceeded.");
         }
     }
 
@@ -165,15 +167,15 @@ public static class OneNoteNotebookReader {
             return;
         }
         if (depth > state.Options.MaxSectionGroupDepth) {
-            throw new OneNoteFormatException("ONENOTE_TOC_DEPTH", "The notebook section-group depth limit was exceeded.");
+            throw OneNoteInput.Limit("ONENOTE_TOC_DEPTH", nameof(OneNoteNotebookReaderOptions.MaxSectionGroupDepth), state.Options.MaxSectionGroupDepth, "The notebook section-group depth limit was exceeded.");
         }
 
         OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(fullPath, state.Options.OneNoteOptions);
         if (store.Header.FileKind != OneNoteFileKind.TableOfContents) {
-            throw new OneNoteFormatException("ONENOTE_TOC_KIND", "The requested notebook index is not a .onetoc2 revision store.");
+            throw OneNoteInput.Invalid("ONENOTE_TOC_KIND", "The requested notebook index is not a .onetoc2 revision store.");
         }
         OneNoteTocData toc = OneNoteTocMapper.Map(store);
-        CheckTocEntryLimit(toc, state.Options.MaxNotebookEntries - state.EntryCount);
+        CheckTocEntryLimit(toc, state.Options, state.EntryCount);
         state.EntryCount += toc.ReferencedEntryCount;
         ApplyTocMetadata(notebook, group, store, toc, fullPath);
 
@@ -244,7 +246,7 @@ public static class OneNoteNotebookReader {
                 section = OneNoteSectionReader.Read(path, state.Options.OneNoteOptions);
             } catch (Exception exception) when (state.Options.ContinueOnSectionError && IsRecoverableSectionError(exception)) {
                 notebook.Diagnostics.Add(new OneNoteDiagnostic {
-                    Code = exception is OneNoteFormatException format ? format.Code : "ONENOTE_SECTION_READ",
+                    Code = (exception as OfficeInvalidFileException)?.Code ?? (exception as OfficeLimitExceededException)?.Code ?? "ONENOTE_SECTION_READ",
                     Message = "A notebook section could not be read: " + exception.Message,
                     Severity = OneNoteDiagnosticSeverity.Warning,
                     SourcePath = path,
@@ -271,7 +273,7 @@ public static class OneNoteNotebookReader {
     }
 
     private static bool IsRecoverableSectionError(Exception exception) {
-        return exception is OneNoteFormatException || exception is EndOfStreamException || exception is InvalidDataException;
+        return exception is OfficeInvalidFileException or OfficeLimitExceededException or EndOfStreamException or InvalidDataException;
     }
 
     internal static string? ResolveChildPath(string parentDirectory, string childName) {

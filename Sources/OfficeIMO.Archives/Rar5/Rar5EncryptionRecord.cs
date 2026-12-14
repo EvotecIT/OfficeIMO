@@ -55,7 +55,7 @@ internal sealed class Rar5EncryptionRecord {
         using var sha = SHA256.Create();
         byte[] digest = sha.ComputeHash(verifier, 0, 8);
         if (!Matches(verifier, 8, digest, 4))
-            throw new ArchiveCorruptionException("The RAR5 password verifier digest does not match.");
+            throw ArchiveCorruption.Create("The RAR5 password verifier digest does not match.");
         return new Rar5EncryptionRecord(salt, verifier, 1 << exponent, iv, (flags & 2) != 0);
     }
 
@@ -95,8 +95,8 @@ internal sealed class Rar5EncryptionRecord {
             token.ThrowIfCancellationRequested();
             for (int i = 0; i < combined.Length; i++) check[i & 7] ^= combined[i];
             if (!Matches(_verifier, 0, check, check.Length))
-                throw new ArchivePasswordException(member ?? string.Empty, true,
-                    FormattableString.Invariant($"The supplied Password does not open the RAR5 record at byte offset {offset}."));
+                throw new OfficePasswordException(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Incorrect,
+                    FormattableString.Invariant($"The supplied Password does not open the RAR5 record at byte offset {offset}."), item: member);
             verified = true;
             return new Keys(key, checksumKey);
         } finally {
@@ -112,10 +112,10 @@ internal sealed class Rar5EncryptionRecord {
         }
     }
 
-    internal static ArchivePasswordException MissingPassword(string? member, long? offset = null) =>
-        new(member ?? string.Empty, false, member == null
+    internal static OfficePasswordException MissingPassword(string? member, long? offset = null) =>
+        new(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Required, member == null
             ? FormattableString.Invariant($"The RAR5 headers at byte offset {offset} are encrypted. Supply Password to open the archive.")
-            : CredentialMessage);
+            : CredentialMessage, item: member);
 
     private static void Compute(HMACSHA256 hmac, byte[] input, byte[] output) {
 #if NET8_0_OR_GREATER

@@ -18,7 +18,7 @@ internal static class EmailTransportIntegrity {
         name.Equals("Repr-Digest", StringComparison.OrdinalIgnoreCase) ||
         name.Equals("Digest", StringComparison.OrdinalIgnoreCase);
 
-    internal static bool ShouldOmit(string name, EmailWriterOptions options) => IsPayloadDependent(name) ||
+    internal static bool ShouldOmit(string name, EmailSaveOptions options) => IsPayloadDependent(name) ||
         (options.SignatureMutationPolicy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures &&
          IsSignatureChain(name));
 
@@ -27,7 +27,7 @@ internal static class EmailTransportIntegrity {
             throw new InvalidOperationException("Regeneration invalidates transport signatures. Preserve the unchanged source or explicitly choose removal or preservation of invalidated signature markup.");
     }
 
-    internal static void Analyze(EmailDocument root, EmailWriterOptions options, IList<EmailDiagnostic> diagnostics,
+    internal static void Analyze(EmailDocument root, EmailSaveOptions options, IList<EmailDiagnostic> diagnostics,
         bool writesMime = false) {
         var pending = new Stack<(EmailDocument Document, string Path, int Depth)>();
         var visited = new HashSet<EmailDocument>();
@@ -36,7 +36,7 @@ internal static class EmailTransportIntegrity {
             var item = pending.Pop();
             if (!visited.Add(item.Document)) continue;
             if (item.Depth > options.MaxNestedMessageDepth)
-                throw new EmailLimitExceededException(nameof(options.MaxNestedMessageDepth), item.Depth, options.MaxNestedMessageDepth);
+                throw EmailLimit.Exceeded(nameof(options.MaxNestedMessageDepth), item.Depth, options.MaxNestedMessageDepth);
             if (item.Document.Headers.Any(header => IsBodySignature(header.Name))) {
                 bool blocked = options.SignatureMutationPolicy == OfficeSignatureMutationPolicy.BlockSave;
                 bool removed = options.SignatureMutationPolicy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures;

@@ -6,11 +6,7 @@ namespace OfficeIMO.Markdown.Html;
 
 internal sealed partial class HtmlToMarkdownConverter {
     private static IEnumerable<IMarkdownBlock> ConvertMediaElement(IElement element, ConversionContext context) {
-        if (!context.Options.PreserveUnsupportedBlocks) {
-            return ConvertUnknownElementChildrenToBlocks(element, context);
-        }
-
-        return new IMarkdownBlock[] { new HtmlRawBlock(NormalizeRawElement(element, context)) };
+        return ConvertUnknownElementToBlocks(element, context);
     }
 
     private static IEnumerable<IMarkdownBlock> ConvertImageElement(IElement element, ConversionContext context) {
@@ -28,7 +24,7 @@ internal sealed partial class HtmlToMarkdownConverter {
 
         string preferredSrc = ResolvePictureSource(element, context);
         bool hasUnsafePictureCandidate = HasRejectedPictureSourceCandidate(element, context)
-                                         || (context.Options.Base64Images != MarkdownHtmlBase64ImageHandling.Include
+                                         || (!context.Options.EmbedsImages
                                              && HasBase64PictureCandidate(element, context));
         var imageElement = FindFirstDescendantByEffectiveTagName(element, context, "IMG");
         if (imageElement != null && TryCreateImageBlock(imageElement, context, out var imageBlock)) {
@@ -52,7 +48,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                 return Array.Empty<IMarkdownBlock>();
             }
 
-            return context.Options.PreserveUnsupportedBlocks
+            return context.Options.PreservesUnknownBlocks
                 ? new IMarkdownBlock[] { new HtmlRawBlock(NormalizeRawElement(element, context)) }
                 : Array.Empty<IMarkdownBlock>();
         }
@@ -322,7 +318,7 @@ internal sealed partial class HtmlToMarkdownConverter {
     }
 
     private static bool HasBlockedBase64MediaSourceCandidate(IElement element, ConversionContext context) {
-        if (element == null || context == null || context.Options.Base64Images == MarkdownHtmlBase64ImageHandling.Include) {
+        if (element == null || context == null || context.Options.EmbedsImages) {
             return false;
         }
 

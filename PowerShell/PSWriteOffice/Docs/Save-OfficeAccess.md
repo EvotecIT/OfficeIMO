@@ -11,7 +11,7 @@ Writes a qualified native database with strict loss protection.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeAccess [[-Path] <string>] -Document <AccessDocument> [-Force] [-AllowLoss] [-Assess] [-AsReport] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeAccess [[-Path] <string>] -Document <AccessDocument> [-Force] [-AllowLoss] [-Assess] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -29,22 +29,6 @@ $database | Save-OfficeAccess -Path ./contacts.accdb
 
 ### -AllowLoss
 Explicitly accept reported native-save loss.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -AsReport
-Return the completed save report, including any permitted loss.
 
 ```yaml
 Type: SwitchParameter
@@ -108,7 +92,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Return the open source document.
+Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.
 
 ```yaml
 Type: SwitchParameter
@@ -139,6 +123,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ReportVariable
+Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
+holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.
+
+```yaml
+Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
@@ -148,8 +150,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Access.AccessDocument`
-- `OfficeIMO.OfficeConversionReport`
+- `System.IO.FileInfo`
 - `OfficeIMO.Access.AccessOperationReport`
 
 ## RELATED LINKS

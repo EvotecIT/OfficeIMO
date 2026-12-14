@@ -101,7 +101,8 @@ var document = MarkdownDocument.Create()
 
 ```csharp
 MarkdownDocument document = MarkdownDocument.Load("README.md");
-using MarkdownDocument inspected = MarkdownDocument.Load("README.md", null, out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+using MarkdownDocument inspected = MarkdownDocument.Load("README.md", new() { OnReport = r => report = r });
 
 foreach (var heading in document.GetHeadingInfos()) {
     Console.WriteLine($"{heading.Level}: {heading.Text} -> {heading.Anchor}");
@@ -109,7 +110,7 @@ foreach (var heading in document.GetHeadingInfos()) {
 ```
 
 `MarkdownDocument.Parse(...)` and `Load(...)` return the native document. Use
-the overload with `out OfficeConversionReport report` when syntax-tree and transform diagnostics
+`OnReport` on `MarkdownLoadOptions` when syntax-tree and transform diagnostics
 must travel with it. Async loading returns the document and accepts a final cancellation token.
 
 Markdown writing also accepts cancellation: `document.ToMarkdown(writeOptions, cancellationToken)`
@@ -225,8 +226,8 @@ var document = MarkdownDocument.Create()
         .Row("API", "Green", "42")
         .Row("Jobs", "Yellow", "210"));
 
-string fragment = document.ToHtml(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment });
-string fullPage = document.ToHtml(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Document });
+string fragment = document.ToHtml(new MarkdownHtmlExportOptions());
+string fullPage = document.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document } });
 MarkdownHtmlParts parts = document.ToHtmlParts();
 
 // Without options, SaveAsHtml writes a complete, unstyled page.

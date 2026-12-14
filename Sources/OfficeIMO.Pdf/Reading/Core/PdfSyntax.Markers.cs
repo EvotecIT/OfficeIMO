@@ -50,7 +50,7 @@ internal static partial class PdfSyntax {
 
             return !IsSupportedOutlineGraph(objects, outlines, new HashSet<int>(),
                 catalog.Items.ContainsKey("StructTreeRoot"), cancellationToken);
-        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
+        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OfficePasswordException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
             return true;
         }
     }
@@ -77,7 +77,7 @@ internal static partial class PdfSyntax {
             }
 
             return !IsSupportedPageLabelTree(objects, pageLabels, cancellationToken);
-        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
+        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OfficePasswordException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
             return true;
         }
     }
@@ -120,7 +120,7 @@ internal static partial class PdfSyntax {
             }
 
             return false;
-        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
+        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OfficePasswordException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
             return true;
         }
     }
@@ -150,7 +150,7 @@ internal static partial class PdfSyntax {
             }
 
             return false;
-        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
+        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OfficePasswordException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
             return true;
         }
     }
@@ -182,7 +182,7 @@ internal static partial class PdfSyntax {
             }
 
             return true;
-        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
+        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OfficePasswordException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
             return true;
         }
     }
@@ -209,7 +209,7 @@ internal static partial class PdfSyntax {
             }
 
             return true;
-        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
+        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OfficePasswordException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
             return true;
         }
     }
@@ -248,7 +248,7 @@ internal static partial class PdfSyntax {
             }
 
             return true;
-        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
+        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OfficePasswordException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
             return true;
         }
     }
@@ -264,7 +264,7 @@ internal static partial class PdfSyntax {
             var (objects, trailerRaw) = ParseObjects(pdf, options);
             PdfDictionary? catalog = FindCatalog(objects, trailerRaw);
             return catalog?.Items.ContainsKey("URI") == true;
-        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
+        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OfficePasswordException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
             return true;
         }
     }
@@ -285,7 +285,7 @@ internal static partial class PdfSyntax {
             }
 
             return true;
-        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
+        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OfficePasswordException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
             return true;
         }
     }
@@ -310,7 +310,7 @@ internal static partial class PdfSyntax {
             }
 
             return true;
-        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
+        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OfficePasswordException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
             return true;
         }
     }
@@ -350,7 +350,7 @@ internal static partial class PdfSyntax {
             }
 
             return false;
-        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
+        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OfficePasswordException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
             return true;
         }
     }
@@ -375,7 +375,7 @@ internal static partial class PdfSyntax {
             }
 
             return true;
-        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
+        } catch (Exception ex) when (ex is not OperationCanceledException && ex is not PdfEncryptionException && ex is not OfficePasswordException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
             return true;
         }
     }

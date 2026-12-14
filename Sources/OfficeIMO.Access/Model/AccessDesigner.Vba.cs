@@ -3,7 +3,7 @@ namespace OfficeIMO.Access {
         /// <summary>Creates or replaces code-behind for this existing native form or report. Call Save to persist it.</summary>
         /// <remarks>The native class identity remains bound to this object. New class names must be ASCII VBA identifiers of at most 31 characters including Form_ or Report_. Designer and event properties are preserved; source is never executed or compiled. The supplied limits apply to reading the existing project and writing its replacement.</remarks>
         [PowerForge.Fluent.FluentMutator]
-        internal void SetCodeBehind(string source, OfficeVbaWriteOptions? options = null, CancellationToken cancellationToken = default) {
+        internal void SetCodeBehind(string source, OfficeVbaEditOptions? options = null, CancellationToken cancellationToken = default) {
             EnsureAttached();
             Document.SetCodeBehind(this, source, options, cancellationToken);
         }
@@ -31,7 +31,7 @@ namespace OfficeIMO.Access {
         /// <remarks>Requires the supported layout-editing subset of VBA. Checks the receiver and full declaration
         /// without compiling, rewriting or running the class. Use SetEventBinding with null to remove a binding.</remarks>
         public void BindProcedure(AccessEventKind eventKind, string? controlName = null,
-            OfficeVbaWriteOptions? options = null, CancellationToken cancellationToken = default) {
+            OfficeVbaEditOptions? options = null, CancellationToken cancellationToken = default) {
             EnsureAttached();
             Document.SetEventBinding(this, eventKind, "[Event Procedure]", controlName, options, cancellationToken, verifyProcedure: true);
         }
@@ -39,7 +39,7 @@ namespace OfficeIMO.Access {
         /// <summary>Sets or clears an inert event binding on this existing native form, report or named control.</summary>
         /// <remarks>Null or empty clears the binding. Use BindProcedure to verify a declaration. The raw [Event Procedure] marker only requires existing code-behind; expressions and macro names remain inert. Replacing Click removes its associated embedded macro. New embedded macro definitions are outside this operation.</remarks>
         public void SetEventBinding(AccessEventKind eventKind, string? expression, string? controlName = null,
-            OfficeVbaWriteOptions? options = null, CancellationToken cancellationToken = default) {
+            OfficeVbaEditOptions? options = null, CancellationToken cancellationToken = default) {
             EnsureAttached(); Document.SetEventBinding(this, eventKind, expression, controlName, options, cancellationToken);
         }
     }

@@ -16,8 +16,10 @@ verified: 2026-12-13
 
 ## Create a plan
 
+<!-- docs-picture: project-create delivery.pdf -->
 ```csharp
 using OfficeIMO.Project;
+using OfficeIMO.Project.Pdf;
 
 using var project = ProjectDocument.Create();
 project.Name = "Delivery";
@@ -36,6 +38,7 @@ project.Assignments.Add(build, engineer, ProjectUnits.Percent(50));
 project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
 project.Save("Delivery.mpp");
 project.Save("Delivery.xml");
+project.CreateView().SaveAsPdf("delivery.pdf");
 ```
 
 ```powershell
@@ -49,7 +52,10 @@ $project | Add-OfficeProjectAssignment -Task $build -Resource $engineer -UnitsPe
 $project | Invoke-OfficeProjectSchedule -CalculateAssignments -Apply | Out-Null
 $project | Save-OfficeProject -Path ./Delivery.mpp
 $project | Save-OfficeProject -Path ./Delivery.xml
+$project | Get-OfficeProjectView -StoredDates | Export-OfficeProjectReport -Path ./delivery.pdf
 ```
+
+<figure class="imo-docs-result"><a href="/images/docs/project-create.webp" data-pf-media><img src="/images/docs/project-create.webp" alt="A Gantt chart of the Delivery plan: Design takes three days and Build follows it" width="1644" height="474" loading="lazy" decoding="async" /></a><figcaption>The Gantt chart drawn from this plan.</figcaption></figure>
 
 The file extension selects the format: `.mpp`, `.mpt`, `.xml` or `.mpx`. A save fails when the format cannot hold part of the plan. `AssessSave(path)` lists what would be lost; set `LossPolicy = OfficeLossPolicy.Report` in C#, or `-AllowLoss` in PowerShell, to save anyway.
 
@@ -221,9 +227,10 @@ Tables hold the basic columns of tasks, resources, assignments and calendars. Th
 |---|---|---|
 | [Delivery Gantt with progress](/showcase/project-delivery-gantt/) | Working durations, dependencies, actual progress, status date, and a launch milestone | Project XML, PNG, SVG, PDF, Word |
 | [Parallel dependency network](/showcase/project-dependency-network/) | Parallel work, dependency joins, critical status, and task references | Project XML, PNG, SVG, PDF |
+| [Team workload before and after leveling](/showcase/project-team-workload/) | Daily hours per person, double bookings, and leveling | Project XML, PNG, PDF |
 | [Release milestone timeline](/showcase/project-milestone-timeline/) | Phase bars, zero-duration milestones, and report snapshots | Project XML, PNG, SVG, PDF, PowerPoint, Excel |
 
-Each walkthrough includes the complete generating C# file, a checkout run command, rendered output, and downloadable files. The examples register the bundled regular and bold Carlito faces so text measurement and rendering use the same fonts.
+Each walkthrough has the complete code in C# and PowerShell, the rendered output and the files to download.
 
 ## Limits
 

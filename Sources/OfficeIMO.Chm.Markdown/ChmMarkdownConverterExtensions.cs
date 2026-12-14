@@ -8,10 +8,11 @@ namespace OfficeIMO.Chm;
 public static class ChmMarkdownConverterExtensions {
     /// <summary>Exports selected topics in book order as an editable Markdown document.</summary>
     public static MarkdownDocument ToMarkdown(this ChmDocument document, ChmMarkdownExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToMarkdown(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToMarkdown(options, out report, cancellationToken));
 
     /// <summary>Exports selected topics and returns topic, projection and Markdown findings.</summary>
-    public static MarkdownDocument ToMarkdown(this ChmDocument document, ChmMarkdownExportOptions? options,
+    internal static MarkdownDocument ToMarkdown(this ChmDocument document, ChmMarkdownExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         ChmMarkdownExportOptions effective = ChmMarkdownExportOptions.CreateEffective(options);
         var (value, _, source) = Convert(document, effective, cancellationToken);
@@ -96,7 +97,7 @@ public static class ChmMarkdownConverterExtensions {
         conversion.MaxInputCharacters = Math.Min(conversion.MaxInputCharacters ?? int.MaxValue, (int)Math.Min(configured.MaxOutputBytes, int.MaxValue));
         var converted = HtmlMarkdownConverterExtensions.ConvertToMarkdownWithEvidence(projected.Value, conversion, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        string markdown = converted.Value.ToMarkdown(conversion.MarkdownWriteOptions, cancellationToken);
+        string markdown = converted.Value.ToMarkdown(conversion.Output, cancellationToken);
         ChmDocument.EnforceOutput(Encoding.UTF8.GetByteCount(markdown), configured);
         cancellationToken.ThrowIfCancellationRequested();
         var report = new ChmConversionReport(projected.Report.TopicPaths,

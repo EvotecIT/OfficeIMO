@@ -346,10 +346,8 @@ internal static class CorpusCoordinator {
         files.Count(file => string.Equals(file.Outcome, outcome, StringComparison.Ordinal));
 
     private static bool IsPolicyRejection(string? exceptionType) =>
-        string.Equals(exceptionType, "OfficeIMO.Pdf.PdfReadLimitException", StringComparison.Ordinal) ||
+        string.Equals(exceptionType, "OfficeIMO.OfficeLimitExceededException", StringComparison.Ordinal) ||
         string.Equals(exceptionType, "OfficeIMO.Pdf.PdfPermissionDeniedException", StringComparison.Ordinal) ||
-        string.Equals(exceptionType, "OfficeIMO.Pdf.PdfPasswordRequiredException", StringComparison.Ordinal) ||
-        string.Equals(exceptionType, "OfficeIMO.OfficePackageSecurityException", StringComparison.Ordinal) ||
-        string.Equals(exceptionType, "OfficeIMO.Html.HtmlDomLimitException", StringComparison.Ordinal) ||
-        string.Equals(exceptionType, "OfficeIMO.Rtf.RtfReadLimitException", StringComparison.Ordinal);
+        string.Equals(exceptionType, "OfficeIMO.OfficePasswordException", StringComparison.Ordinal) ||
+        string.Equals(exceptionType, "OfficeIMO.OfficePackageSecurityException", StringComparison.Ordinal);
 }

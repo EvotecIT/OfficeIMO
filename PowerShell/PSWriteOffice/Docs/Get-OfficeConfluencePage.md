@@ -26,7 +26,7 @@ Reads one page or streams a filtered Confluence Cloud page listing.
 
 ### EXAMPLE 1
 ```powershell
-PS> Get-OfficeConfluencePage -Session $session -PageId 12345 -AsMarkdown
+PS> Get-OfficeConfluencePage -Session $session -PageId 12345 -As Markdown
 ```
 
 Returns the converted Markdown value and its ADF conversion report.

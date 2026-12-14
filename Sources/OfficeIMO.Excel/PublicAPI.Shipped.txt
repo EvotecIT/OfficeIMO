@@ -194,7 +194,6 @@ OfficeIMO.Excel.ExcelCell.GetStyle() -> OfficeIMO.Excel.ExcelCellStyleInfo!
 OfficeIMO.Excel.ExcelCell.GetValue() -> OfficeIMO.Excel.ExcelCellData!
 OfficeIMO.Excel.ExcelCell.GetValue<T>() -> T?
 OfficeIMO.Excel.ExcelCell.Row.get -> int
-OfficeIMO.Excel.ExcelCell.SetValue<T>(T? value) -> OfficeIMO.Excel.ExcelCell
 OfficeIMO.Excel.ExcelCell.Sheet.get -> OfficeIMO.Excel.ExcelSheet!
 OfficeIMO.Excel.ExcelCell.TransformTextCase(OfficeIMO.Drawing.OfficeTextCase textCase, System.Globalization.CultureInfo? culture = null) -> OfficeIMO.Excel.ExcelCell
 OfficeIMO.Excel.ExcelCell.TryGetValue<T>(out T? value) -> bool

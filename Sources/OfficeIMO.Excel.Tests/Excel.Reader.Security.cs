@@ -34,8 +34,8 @@ namespace OfficeIMO.Tests {
                     MaxSharedStringItems = 2
                 });
 
-                var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => reader.GetSheet("Data").ReadRange("A1:A1"));
-                Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringItems), error.LimitName); Assert.Equal(2, error.Maximum);
+                var error = Assert.Throws<OfficeLimitExceededException>(() => reader.GetSheet("Data").ReadRange("A1:A1"));
+                Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringItems), error.LimitName); Assert.Equal(2, error.Limit);
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);
@@ -54,8 +54,8 @@ namespace OfficeIMO.Tests {
                     MaxSharedStringItemCharacters = 3
                 });
 
-                var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => reader.GetSheet("Data").ReadRange("A1:A1"));
-                Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringItemCharacters), error.LimitName); Assert.Equal(3, error.Maximum);
+                var error = Assert.Throws<OfficeLimitExceededException>(() => reader.GetSheet("Data").ReadRange("A1:A1"));
+                Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringItemCharacters), error.LimitName); Assert.Equal(3, error.Limit);
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);
@@ -74,8 +74,8 @@ namespace OfficeIMO.Tests {
                     MaxSharedStringCharacters = 5
                 });
 
-                var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => reader.GetSheet("Data").ReadRange("A1:A1"));
-                Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringCharacters), error.LimitName); Assert.Equal(5, error.Maximum);
+                var error = Assert.Throws<OfficeLimitExceededException>(() => reader.GetSheet("Data").ReadRange("A1:A1"));
+                Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringCharacters), error.LimitName); Assert.Equal(5, error.Limit);
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);

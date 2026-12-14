@@ -23,11 +23,6 @@ internal static partial class OfficeConversionOptionBinding {
     }
 
     private static void ApplyOcr(EngineIntrinsics engine, OfficeConversionOptions options, object? value, string target) {
-        if (value is Models.Pdf.PdfReadOptions pdf) {
-            var captured = pdf.Snapshot();
-            if (captured.OcrMergeOptions != null) throw new PSArgumentException("Recognition settings belong in OcrOptions.");
-            value = captured.LoadOptions;
-        }
         if (value is IDictionary dictionary && IsFormatDictionary(dictionary)) {
             foreach (DictionaryEntry entry in dictionary) {
                 if (OfficeFormatSelection.Parse((string)entry.Key)!.Family != OfficeDocumentFormat.Pdf)

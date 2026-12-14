@@ -1,5 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
@@ -686,8 +686,8 @@ namespace OfficeIMO.Excel {
             Add(features, "Compatibility", "Legacy XLS source", OfficeFeatureSupportLevel.Editable, 1, null,
                 "Legacy binary XLS content was projected into the normal OfficeIMO Excel model. Saving writes Open XML .xlsx content; native .xls writing is not supported.");
 
-            LegacyXlsImportDiagnostic[] warnings = _legacyXlsImportDiagnostics
-                .Where(diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Warning)
+            XlsImportDiagnostic[] warnings = _legacyXlsImportDiagnostics
+                .Where(diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Warning)
                 .ToArray();
             Add(features, "Compatibility", "Legacy XLS import diagnostics", OfficeFeatureSupportLevel.Preserved, warnings.Length, null,
                 "Legacy XLS import warnings should be reviewed before relying on full fidelity.",
@@ -714,33 +714,33 @@ namespace OfficeIMO.Excel {
                 _legacyXlsCompoundFeatures.Select(FormatLegacyXlsCompoundFeature).ToArray());
         }
 
-        private static string FormatLegacyXlsDiagnostic(LegacyXlsImportDiagnostic diagnostic) {
+        private static string FormatLegacyXlsDiagnostic(XlsImportDiagnostic diagnostic) {
             string scope = diagnostic.SheetName == null ? "(workbook)" : diagnostic.SheetName;
             string detail = string.IsNullOrWhiteSpace(diagnostic.DetailCode) ? diagnostic.Code : diagnostic.DetailCode!;
             return $"{scope}: {diagnostic.Code} ({detail}) - {diagnostic.Message}";
         }
 
-        private static string FormatLegacyXlsUnsupportedFeature(LegacyXlsUnsupportedFeature feature) {
+        private static string FormatLegacyXlsUnsupportedFeature(XlsUnsupportedFeature feature) {
             string scope = feature.SheetName == null ? "(workbook)" : feature.SheetName;
             string detail = string.IsNullOrWhiteSpace(feature.DetailCode) ? feature.Code : feature.DetailCode!;
             return $"{scope}: {feature.Kind} ({detail}) - {feature.Description}";
         }
 
-        private static string FormatLegacyXlsPreservedFeature(LegacyXlsPreservedFeatureRecord feature) {
+        private static string FormatLegacyXlsPreservedFeature(XlsPreservedFeatureRecord feature) {
             string scope = feature.SheetName == null ? "(workbook)" : feature.SheetName;
             string detail = string.IsNullOrWhiteSpace(feature.DetailCode) ? feature.Code : feature.DetailCode!;
             return $"{scope}: {feature.Code} / {feature.Kind} ({detail}) - {feature.Description}";
         }
 
-        private static string FormatLegacyXlsUnsupportedSheet(LegacyXlsUnsupportedSheet sheet) {
+        private static string FormatLegacyXlsUnsupportedSheet(XlsUnsupportedSheet sheet) {
             return $"{sheet.Name}: {sheet.Kind} ({sheet.VisibilityName})";
         }
 
-        private static string FormatLegacyXlsChartSheet(LegacyXlsChartSheet sheet) {
+        private static string FormatLegacyXlsChartSheet(XlsChartSheet sheet) {
             return $"{sheet.Name}: ChartSheet ({sheet.VisibilityName})";
         }
 
-        private static string FormatLegacyXlsCompoundFeature(LegacyXlsCompoundFeatureRecord feature) {
+        private static string FormatLegacyXlsCompoundFeature(XlsCompoundFeatureRecord feature) {
             return $"{feature.Kind}: Entries:{feature.Entries.Count}";
         }
 

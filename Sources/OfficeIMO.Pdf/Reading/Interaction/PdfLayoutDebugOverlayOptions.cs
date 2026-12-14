@@ -9,7 +9,7 @@ public sealed class PdfLayoutDebugOverlayOptions {
     public PdfLayoutDebugOverlayOptions Clone() => (PdfLayoutDebugOverlayOptions)MemberwiseClone();
 
     /// <summary>Default maximum number of pixels allocated by one PNG overlay.</summary>
-    public const long DefaultMaxRasterPixels = 64_000_000;
+    public static long DefaultMaxRasterPixels => 64_000_000;
 
     /// <summary>Draw boxes around whitespace-delimited words.</summary>
     public bool ShowWords { get; set; } = true;

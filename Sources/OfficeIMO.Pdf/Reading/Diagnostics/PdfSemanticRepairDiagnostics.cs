@@ -167,11 +167,11 @@ internal static class PdfSemanticRepairDiagnostics {
 
     private static void EnsureNameTreeBudget(PdfReadLimits limits, int depth, int traversedNodes) {
         if (depth > limits.MaxNameTreeDepth) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.NameTreeDepth, limits.MaxNameTreeDepth, depth);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.NameTreeDepth, limits.MaxNameTreeDepth, depth);
         }
 
         if (traversedNodes > limits.MaxNameTreeNodes) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.NameTreeNodes, limits.MaxNameTreeNodes, traversedNodes);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.NameTreeNodes, limits.MaxNameTreeNodes, traversedNodes);
         }
     }
 
@@ -260,7 +260,7 @@ internal static class PdfSemanticRepairDiagnostics {
     }
 
     private static void AddDefect(PdfLoadOptions options, List<PdfRepairDiagnostic> diagnostics, string code, string message, int? objectNumber, bool recovered) {
-        if (options.ParsingMode == PdfParsingMode.Strict) throw new PdfParseException(code, message, objectNumber);
+        if (options.ParsingMode == PdfParsingMode.Strict) throw PdfInvalidFile.Create(code, message, objectNumber);
         diagnostics.Add(new PdfRepairDiagnostic(code, message, objectNumber, recovered ? PdfRepairDisposition.Recovered : PdfRepairDisposition.DetectedOnly));
     }
 

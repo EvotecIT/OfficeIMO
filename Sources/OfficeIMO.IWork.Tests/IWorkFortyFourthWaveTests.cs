@@ -83,7 +83,7 @@ public sealed partial class IWorkBoundaryTests {
             MaxProjectedTextItems = 10
         };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProjectedTextItems), () =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages, options).ToWord());
 
         Assert.Contains("drawable references", exception.Message,
@@ -101,7 +101,7 @@ public sealed partial class IWorkBoundaryTests {
             MaxProjectedTextItems = 1
         };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProjectedTextItems), () =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, options).ToExcel());
 
         Assert.Contains("drawable references", exception.Message,
@@ -118,7 +118,7 @@ public sealed partial class IWorkBoundaryTests {
             MaxProjectedTextItems = 10
         };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProjectedTextItems), () =>
             IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote, options).ToPowerPoint());
 
         Assert.Contains("drawable references", exception.Message,

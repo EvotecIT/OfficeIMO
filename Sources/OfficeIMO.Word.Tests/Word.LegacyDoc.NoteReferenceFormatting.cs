@@ -23,7 +23,7 @@ public partial class Word {
             }
         });
 
-        NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.ToBytes(WordFileFormat.Doc));
+        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.ToBytes(WordFileFormat.Doc));
         Assert.Contains("note reference style chains", exception.Message);
     }
 

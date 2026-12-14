@@ -94,16 +94,13 @@ public class Markdown_Authoring_Tests {
             .H1("Title")
             .Paragraph(p => p.Link("Site", "https://example.com"));
 
-        MarkdownHtmlExportOptions byVerb = new MarkdownHtmlExportOptions()
-            .Kind(MarkdownHtmlKind.Document)
-            .Title("Status report")
-            .BodyClass("report")
+        MarkdownHtmlExportOptions byVerb = new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Status report" } }
+            .ArticleClass("report")
             .ExternalLinksTargetBlank();
 
         MarkdownHtmlExportOptions byProperty = new MarkdownHtmlExportOptions {
-            Kind = MarkdownHtmlKind.Document,
-            Title = "Status report",
-            BodyClass = "report",
+            DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Status report" },
+            ArticleClass = "report",
             ExternalLinksTargetBlank = true
         };
 

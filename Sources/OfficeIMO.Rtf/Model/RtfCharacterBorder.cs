@@ -9,7 +9,7 @@ public sealed partial class RtfCharacterBorder {
     public RtfParagraphBorderStyle Style { get; set; } = RtfParagraphBorderStyle.None;
 
     /// <summary>Border width value carried by the RTF <c>\brdrw</c> control.</summary>
-    public int? Width { get; set; }
+    public OfficeLength? Width { get; set; }
 
     /// <summary>One-based color table index.</summary>
     public int? ColorIndex { get; set; }

@@ -524,6 +524,7 @@ namespace OfficeIMO.Excel {
                 NumberFormatCode = style.NumberFormatCode,
                 IsDateLike = style.IsDateLike,
                 Bold = format.FontBold ?? style.Bold,
+                IsExplicitlyNotBold = format.FontBold.HasValue ? !format.FontBold.Value : style.IsExplicitlyNotBold,
                 Italic = format.FontItalic ?? style.Italic,
                 Underline = format.FontUnderline ?? style.Underline,
                 UnderlineStyle = format.FontUnderline.HasValue
@@ -533,6 +534,7 @@ namespace OfficeIMO.Excel {
                 VerticalTextAlignment = style.VerticalTextAlignment,
                 FontName = string.IsNullOrWhiteSpace(format.FontName) ? style.FontName : format.FontName,
                 IsFontFamilyExplicit = !string.IsNullOrWhiteSpace(format.FontName) || style.IsFontFamilyExplicit,
+                OverridesTableFontColor = !string.IsNullOrWhiteSpace(format.FontColorArgb) || style.OverridesTableFontColor,
                 FontSize = format.FontSize ?? style.FontSize,
                 TextRotation = style.TextRotation,
                 FontColorArgb = string.IsNullOrWhiteSpace(format.FontColorArgb) ? style.FontColorArgb : format.FontColorArgb,
@@ -1531,6 +1533,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static string FormatCellDisplayText(string text, ExcelVisualCellValueKind valueKind, ExcelCellStyleInfo style, ExcelDateSystem dateSystem) {
+            if (valueKind == ExcelVisualCellValueKind.Boolean) return text == "1" ? "TRUE" : text == "0" ? "FALSE" : text;
             if ((valueKind != ExcelVisualCellValueKind.Number && valueKind != ExcelVisualCellValueKind.Date)
                 || string.IsNullOrEmpty(text) || style.NumberFormatId == 0U) {
                 return text;
@@ -1565,6 +1568,11 @@ namespace OfficeIMO.Excel {
         private static bool TryResolveFormulaVisualValueKind(ExcelCellData data, ExcelCellStyleInfo style, out ExcelVisualCellValueKind valueKind) {
             if (data.Value is double) {
                 valueKind = IsDateLikeNumericCell(style) ? ExcelVisualCellValueKind.Date : ExcelVisualCellValueKind.Number;
+                return true;
+            }
+
+            if (data.Value is bool) {
+                valueKind = ExcelVisualCellValueKind.Boolean;
                 return true;
             }
 

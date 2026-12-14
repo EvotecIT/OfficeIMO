@@ -6,6 +6,8 @@ using PSWriteOffice.Foundation;
 namespace PSWriteOffice.Cmdlets.Conversion;
 
 /// <summary>Renders native pages, slides, sheets, ranges or charts and saves each image atomically.</summary>
+/// <para>Inputs that would share image names in OutputDirectory, such as report.docx and report.xlsx, are refused before anything
+/// is written unless AutoRename numbers them. SavedPath on each result is the file that was written.</para>
 /// <example>
 /// <summary>Export selected slides.</summary>
 /// <code>Export-OfficeDocumentImage -Path ./review.pptx -Page 1-3 -Format Svg -OutputDirectory ./slides</code>
@@ -105,6 +107,10 @@ public sealed class ExportOfficeDocumentImageCommand : OfficeDocumentImageCmdlet
     [Parameter]
     public SwitchParameter NoClobber { get; set; }
 
+    /// <summary>Number an image name, as in "report (1)-1.png", when an existing file or another input has it.</summary>
+    [Parameter]
+    public SwitchParameter AutoRename { get; set; }
+
     /// <summary>One-based pages, slides or diagram pages. Cannot be combined with Excel selectors.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathFile")]
@@ -165,4 +171,6 @@ public sealed class ExportOfficeDocumentImageCommand : OfficeDocumentImageCmdlet
     protected override string? ImageOutputDirectory => OutputDirectory;
     /// <inheritdoc />
     protected override bool PreventOverwrite => NoClobber.IsPresent;
+    /// <inheritdoc />
+    protected override bool RenameOutputs => AutoRename.IsPresent;
 }

@@ -178,7 +178,7 @@ public sealed class ConversionPairRoutesTests {
         using var output = new MemoryStream();
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() =>
             OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Markdown, output, OfficeDocumentFormat.AsciiDoc,
-                new OfficeConversionOptions { FailOnLoss = true, RouteOptions = new OfficeWorkflowRouteOptions {
+                new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail, RouteOptions = new OfficeWorkflowRouteOptions {
                     MarkdownAsciiDoc = new MarkdownAsciiDocExportOptions { UnsupportedContent = OfficeIMO.OfficeUnsupportedContentMode.Omit }
                 } }));
         Assert.True(error.Report.HasLoss);
@@ -199,13 +199,13 @@ public sealed class ConversionPairRoutesTests {
         byte[] original = CreateOfficeDocument(sourceExtension);
         using var source = new MemoryStream(original);
         using var output = new MemoryStream();
-        OfficePackageSecurityException error = await Assert.ThrowsAsync<OfficePackageSecurityException>(() =>
+        OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             OfficeConverter.ConvertAsync(source, OfficeConverter.FormatForExtension(sourceExtension), output,
                 OfficeConverter.FormatForExtension(targetExtension), new OfficeConversionOptions {
                     RouteId = route, SourceName = "source" + sourceExtension, TargetName = "output" + targetExtension,
-                    MaximumXmlCharactersInPart = 1
+                    MaxXmlCharactersInPart = 1
                 }));
-        Assert.Equal(OfficePackageSecurityRule.MalformedPackage, error.Rule);
+        Assert.Equal(nameof(OfficeConversionOptions.MaxXmlCharactersInPart), error.LimitName);
         Assert.Equal(0, output.Length);
         Assert.Equal(original, source.ToArray());
     }
@@ -215,7 +215,7 @@ public sealed class ConversionPairRoutesTests {
         var original = new OfficeWorkflowRouteOptions {
             WordOpenDocument = new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail },
             RtfLoad = new RtfLoadOptions(),
-            AsciiDocLoad = new AsciiDocParseOptions { MaxTableCellCount = 11 }
+            AsciiDocLoad = new AsciiDocLoadOptions { MaxTableCellCount = 11 }
         };
         OfficeWorkflowRouteOptions odf = original.ForRoute("docx-odt");
         Assert.Equal(OfficeLossPolicy.Fail, odf.WordOpenDocument!.LossPolicy);
@@ -228,6 +228,36 @@ public sealed class ConversionPairRoutesTests {
         OfficeWorkflowRouteOptions asciiDoc = original.ForRoute("asciidoc-markdown");
         original.AsciiDocLoad.MaxTableCellCount = 22;
         Assert.Equal(11, asciiDoc.AsciiDocLoad!.MaxTableCellCount);
+    }
+
+    [Theory]
+    [InlineData(".rtf")]
+    [InlineData(".one")]
+    [InlineData(".xlsx")]
+    public async Task HtmlPairRoutesWriteTheirExternalStylesheetBesideTheFile(string extension) {
+        string directory = Directory.CreateTempSubdirectory("officeimo-pair-stylesheet-").FullName;
+        try {
+            string input = Path.Combine(directory, "source" + extension), output = Path.Combine(directory, "page.html");
+            var settings = new OfficeWorkflowRouteOptions();
+            if (extension == ".rtf") {
+                await File.WriteAllTextAsync(input, "{\\rtf1\\ansi Styled\\par}");
+                settings.RtfHtml = new RtfHtmlExportOptions();
+                settings.RtfHtml.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile;
+            } else if (extension == ".one") {
+                using (var section = OneNoteSection.Create()) { section.Pages.Add(new OneNotePage { Title = "Styled" }); section.Save(input); }
+                settings.OneNoteHtml = new OneNoteHtmlExportOptions();
+                settings.OneNoteHtml.HtmlOptions.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile;
+            } else {
+                await File.WriteAllBytesAsync(input, CreateOfficeDocument(".xlsx"));
+                settings.ExcelHtml = new OfficeIMO.Excel.Html.ExcelHtmlExportOptions();
+                settings.ExcelHtml.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile;
+            }
+
+            await OfficeConverter.ConvertAsync(input, output, new OfficeConversionOptions { RouteOptions = settings });
+
+            Assert.Contains("href=\"page.css\"", await File.ReadAllTextAsync(output), StringComparison.Ordinal);
+            Assert.True(File.Exists(Path.Combine(directory, "page.css")));
+        } finally { Directory.Delete(directory, recursive: true); }
     }
 
     private static async Task<(byte[] Bytes, OfficeConversionReport Report)> ConvertFileAsync(string route, string sourceExtension,

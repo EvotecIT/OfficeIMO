@@ -13,11 +13,11 @@ public static partial class EmailSmime {
         EmailSmimeSignatureMode mode = EmailSmimeSignatureMode.ClearSigned,
         CmsSigningOptions? options = null,
         IEnumerable<X509Certificate2>? certificateChain = null,
-        EmailWriterOptions? writerOptions = null) {
+        EmailSaveOptions? writerOptions = null) {
         ValidateCreationArguments(document, securityProvider);
         ArgumentNullException.ThrowIfNull(signingCertificate);
         options ??= new CmsSigningOptions();
-        EmailWriterOptions writer = EmailWriterOptions.Snapshot(writerOptions);
+        EmailSaveOptions writer = EmailSaveOptions.Snapshot(writerOptions);
         var diagnostics = new List<EmailDiagnostic>();
         byte[] content = MimeWriter.WriteMimeEntity(document, writer, diagnostics);
         return CreateSignedResult(document, signingCertificate, securityProvider, mode, options,
@@ -30,11 +30,11 @@ public static partial class EmailSmime {
         IEnumerable<X509Certificate2> recipients,
         IOfficeSecurityProvider securityProvider,
         CmsEnvelopeOptions? options = null,
-        EmailWriterOptions? writerOptions = null) {
+        EmailSaveOptions? writerOptions = null) {
         ValidateCreationArguments(document, securityProvider);
         ArgumentNullException.ThrowIfNull(recipients);
         options ??= new CmsEnvelopeOptions();
-        EmailWriterOptions writer = EmailWriterOptions.Snapshot(writerOptions);
+        EmailSaveOptions writer = EmailSaveOptions.Snapshot(writerOptions);
         X509Certificate2[] recipientArray = MaterializeRecipients(recipients, options.MaxRecipients);
         var diagnostics = new List<EmailDiagnostic>();
         byte[] content = MimeWriter.WriteMimeEntity(document, writer, diagnostics);
@@ -56,13 +56,13 @@ public static partial class EmailSmime {
         CmsSigningOptions? signingOptions = null,
         CmsEnvelopeOptions? envelopeOptions = null,
         IEnumerable<X509Certificate2>? certificateChain = null,
-        EmailWriterOptions? writerOptions = null) {
+        EmailSaveOptions? writerOptions = null) {
         ValidateCreationArguments(document, securityProvider);
         ArgumentNullException.ThrowIfNull(signingCertificate);
         ArgumentNullException.ThrowIfNull(recipients);
         signingOptions ??= new CmsSigningOptions();
         envelopeOptions ??= new CmsEnvelopeOptions();
-        EmailWriterOptions writer = EmailWriterOptions.Snapshot(writerOptions);
+        EmailSaveOptions writer = EmailSaveOptions.Snapshot(writerOptions);
         X509Certificate2[] recipientArray = MaterializeRecipients(recipients, envelopeOptions.MaxRecipients);
         var diagnostics = new List<EmailDiagnostic>();
         byte[] content = MimeWriter.WriteMimeEntity(document, writer, diagnostics);
@@ -78,7 +78,7 @@ public static partial class EmailSmime {
 
     private static EmailSmimeCreationResult CreateSignedResult(EmailDocument document,
         X509Certificate2 signingCertificate, IOfficeSecurityProvider securityProvider, EmailSmimeSignatureMode mode,
-        CmsSigningOptions options, IEnumerable<X509Certificate2>? certificateChain, EmailWriterOptions writer,
+        CmsSigningOptions options, IEnumerable<X509Certificate2>? certificateChain, EmailSaveOptions writer,
         List<EmailDiagnostic> diagnostics, byte[] content) {
         byte[] protectedEntity = CreateSignedEntity(signingCertificate, securityProvider, mode, options,
             certificateChain, writer, content, out byte[] cms, out EmailProtectionKind kind);
@@ -99,7 +99,7 @@ public static partial class EmailSmime {
             }
             materialized.Add(certificate);
             if (materialized.Count > maxRecipients) {
-                throw new EmailLimitExceededException(nameof(CmsEnvelopeOptions.MaxRecipients),
+                throw EmailLimit.Exceeded(nameof(CmsEnvelopeOptions.MaxRecipients),
                     materialized.Count, maxRecipients);
             }
         }
@@ -111,7 +111,7 @@ public static partial class EmailSmime {
 
     private static byte[] CreateSignedEntity(X509Certificate2 signingCertificate,
         IOfficeSecurityProvider securityProvider, EmailSmimeSignatureMode mode, CmsSigningOptions options,
-        IEnumerable<X509Certificate2>? certificateChain, EmailWriterOptions writer, byte[] content,
+        IEnumerable<X509Certificate2>? certificateChain, EmailSaveOptions writer, byte[] content,
         out byte[] cms, out EmailProtectionKind kind) {
         byte[] protectedEntity;
         switch (mode) {
@@ -162,7 +162,7 @@ public static partial class EmailSmime {
         return output.ToArray();
     }
 
-    private static byte[] ComposeMessage(EmailDocument document, EmailWriterOptions writer, byte[] protectedEntity) {
+    private static byte[] ComposeMessage(EmailDocument document, EmailSaveOptions writer, byte[] protectedEntity) {
         byte[] headers = MimeWriter.WriteTransportHeaders(document, writer);
         using var output = new EmailBoundedMemoryStream(writer.MaxOutputBytes);
         output.Write(headers, 0, headers.Length);

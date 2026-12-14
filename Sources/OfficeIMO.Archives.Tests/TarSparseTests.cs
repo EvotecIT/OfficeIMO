@@ -104,13 +104,13 @@ public sealed class TarSparseTests {
         Assert.Single(batch.Members).Content.CopyTo(copied);
         Assert.Equal("8847c0d859b70b52738e3d83732db68d7a5720a25feb60ad333addc0fcebe85f", Digest(copied.ToArray()));
         Assert.Equal(storedTar + holes, budget.Usage.ExpandedBytes);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(0));
+        Assert.Throws<OfficeLimitExceededException>(() => inspection.OpenRead(0));
     }
 
     [Fact]
     public void TheInBodyMapIsChargedToTheMetadataLimit() {
         using var source = File.OpenRead(Fixture("native-1.0-multiblock-map.tar"));
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(source, new() { MaxMetadataBytes = 1100 }));
+        Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(source, new() { MaxMetadataBytes = 1100 }));
     }
 
     [Theory]
@@ -136,13 +136,13 @@ public sealed class TarSparseTests {
     [InlineData("hand-1.0-overflow-64-bit-value.tar")]
     public void InvalidSparseMapsAreRejectedBeforeContentIsOffered(string fixture) {
         using var source = File.OpenRead(Fixture(fixture));
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ListTar(source));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ListTar(source));
     }
 
     [Fact]
     public void SmallStoredExtentCannotBypassLogicalEntryLimit() {
         using var source = File.OpenRead(Fixture("hand-0.0-logical-size-limit.tar"));
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ListTar(source, new() { MaxEntryBytes = 1024 }));
+        Assert.Throws<OfficeLimitExceededException>(() => ArchiveFormatReader.ListTar(source, new() { MaxEntryBytes = 1024 }));
         source.Position = 0;
         var entries = ArchiveFormatReader.ListTar(source, new() { MaxEntryBytes = 3L * 1024 * 1024 * 1024 });
         Assert.Equal(2147483649L, entries[0].Length);

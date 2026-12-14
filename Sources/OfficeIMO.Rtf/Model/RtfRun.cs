@@ -69,7 +69,7 @@ public sealed partial class RtfRun : IRtfInline {
     public RtfVerticalPosition VerticalPosition { get; set; } = RtfVerticalPosition.Baseline;
 
     /// <summary>Optional font size in points.</summary>
-    public double? FontSize { get; set; }
+    public OfficeLength? FontSize { get; set; }
 
     /// <summary>Optional font id.</summary>
     public int? FontId { get; set; }
@@ -98,17 +98,17 @@ public sealed partial class RtfRun : IRtfInline {
     /// <summary>Optional underline color table index. A null value uses the document default.</summary>
     public int? UnderlineColorIndex { get; set; }
 
-    /// <summary>Optional character spacing in twips. Positive values expand text and negative values condense it.</summary>
-    public int? CharacterSpacingTwips { get; set; }
+    /// <summary>Optional character spacing. Positive values expand text and negative values condense it.</summary>
+    public OfficeLength? CharacterSpacing { get; set; }
 
     /// <summary>Optional character scale percentage. A null value uses the document default of 100 percent.</summary>
     public int? CharacterScalePercent { get; set; }
 
-    /// <summary>Optional kerning threshold in half-points.</summary>
-    public int? KerningHalfPoints { get; set; }
+    /// <summary>Optional kerning threshold.</summary>
+    public OfficeLength? Kerning { get; set; }
 
-    /// <summary>Optional signed baseline offset in half-points. Positive values raise text and negative values lower it.</summary>
-    public int? CharacterOffsetHalfPoints { get; set; }
+    /// <summary>Optional signed baseline offset. Positive values raise text and negative values lower it.</summary>
+    public OfficeLength? CharacterOffset { get; set; }
 
     /// <summary>Optional character stylesheet id.</summary>
     public int? StyleId { get; set; }
@@ -185,10 +185,10 @@ public sealed partial class RtfRun : IRtfInline {
         return this;
     }
 
-    /// <summary>Sets character spacing in twips.</summary>
+    /// <summary>Sets character spacing.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfRun SetCharacterSpacingTwips(int spacingTwips) {
-        CharacterSpacingTwips = spacingTwips;
+    internal RtfRun SetCharacterSpacing(OfficeLength spacing) {
+        CharacterSpacing = spacing;
         return this;
     }
 
@@ -200,18 +200,18 @@ public sealed partial class RtfRun : IRtfInline {
         return this;
     }
 
-    /// <summary>Sets the kerning threshold in half-points.</summary>
+    /// <summary>Sets the kerning threshold.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfRun SetKerningHalfPoints(int halfPoints) {
-        if (halfPoints < 0) throw new ArgumentOutOfRangeException(nameof(halfPoints), "Kerning threshold cannot be negative.");
-        KerningHalfPoints = halfPoints == 0 ? null : halfPoints;
+    internal RtfRun SetKerning(OfficeLength threshold) {
+        if (threshold < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(threshold), "Kerning threshold cannot be negative.");
+        Kerning = threshold == OfficeLength.Zero ? null : threshold;
         return this;
     }
 
-    /// <summary>Sets signed baseline offset in half-points.</summary>
+    /// <summary>Sets signed baseline offset.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfRun SetCharacterOffsetHalfPoints(int halfPoints) {
-        CharacterOffsetHalfPoints = halfPoints == 0 ? null : halfPoints;
+    internal RtfRun SetCharacterOffset(OfficeLength offset) {
+        CharacterOffset = offset == OfficeLength.Zero ? null : offset;
         return this;
     }
 
@@ -292,11 +292,11 @@ public sealed partial class RtfRun : IRtfInline {
         return this;
     }
 
-    /// <summary>Sets the run font size in points.</summary>
+    /// <summary>Sets the run font size.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfRun SetFontSize(double points) {
-        if (points <= 0) throw new ArgumentOutOfRangeException(nameof(points), "Font size must be greater than zero.");
-        FontSize = points;
+    internal RtfRun SetFontSize(OfficeLength size) {
+        if (size <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(size), "Font size must be greater than zero.");
+        FontSize = size;
         return this;
     }
 
@@ -335,7 +335,7 @@ public sealed partial class RtfRun : IRtfInline {
 
     /// <summary>Sets the character border formatting.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfRun SetCharacterBorder(RtfParagraphBorderStyle style, int? width = null, int? colorIndex = null) {
+    internal RtfRun SetCharacterBorder(RtfParagraphBorderStyle style, OfficeLength? width = null, int? colorIndex = null) {
         CharacterBorder.Style = style;
         CharacterBorder.Width = width;
         CharacterBorder.ColorIndex = colorIndex;

@@ -24,7 +24,7 @@ public sealed class TarArchiveTests {
             });
         }
         Assert.True(destination.CanWrite);
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(destination));
     }
 
     [Theory]
@@ -145,7 +145,7 @@ public sealed class TarArchiveTests {
         // A small .tar.gz cannot expand into an unbounded TAR stream.
         using var bomb = new MemoryStream();
         using (var writer = GZipArchive.CreateWriter(bomb, leaveOpen: true)) writer.Write(new byte[8 * 1024 * 1024], 0, 8 * 1024 * 1024);
-        Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ReadTar(bomb.ToArray(),
+        Assert.Throws<OfficeLimitExceededException>(() => ArchiveFormatReader.ReadTar(bomb.ToArray(),
             new ArchiveMemberReadOptions { MaxExpandedBytes = 1024 * 1024, MaxEntryCount = 10 }));
     }
 
@@ -181,19 +181,19 @@ public sealed class TarArchiveTests {
         byte[] truncated = first.Take(first.Length - 3).ToArray();
         byte[] reserved = (byte[])first.Clone(); reserved[3] |= 0x20;
         foreach (byte[] bad in new[] { badCrc, badSize, trailing, truncated, reserved })
-            Assert.Throws<ArchiveCorruptionException>(() => GZipArchive.Decompress(new MemoryStream(bad), Stream.Null));
-        Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(() => GZipArchive.Decompress(new MemoryStream(joined), Stream.Null,
+            Assert.Throws<OfficeInvalidFileException>(() => GZipArchive.Decompress(new MemoryStream(bad), Stream.Null));
+        Assert.Throws<OfficeLimitExceededException>(() => GZipArchive.Decompress(new MemoryStream(joined), Stream.Null,
             new ArchiveDecompressionOptions { MaxEntryBytes = 8 }));
     }
 
     [Fact]
     public void GZipOutputIsBoundedByTheTotalLimitAndChargedAsSelected() {
         byte[] gzip = GZip(Encoding.ASCII.GetBytes("first second"));
-        var expanded = Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(() => GZipArchive.Decompress(new MemoryStream(gzip),
+        var expanded = Assert.Throws<OfficeLimitExceededException>(() => GZipArchive.Decompress(new MemoryStream(gzip),
             Stream.Null, new ArchiveDecompressionOptions { MaxExpandedBytes = 8 }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxExpandedBytes), expanded.LimitName);
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxSelectedBytes = 4 });
-        Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(() => GZipArchive.Decompress(new MemoryStream(gzip),
+        Assert.Throws<OfficeLimitExceededException>(() => GZipArchive.Decompress(new MemoryStream(gzip),
             Stream.Null, new ArchiveDecompressionOptions { OperationBudget = budget }));
     }
 
@@ -225,7 +225,7 @@ public sealed class TarArchiveTests {
 
         string hostile = Path.Combine(fixture.Root, "hostile.gz");
         File.WriteAllBytes(hostile, GZip(new byte[] { 4 }, new GZipWriterOptions { FileName = "../evil" }));
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(hostile, Path.Combine(fixture.Root, "third")));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(hostile, Path.Combine(fixture.Root, "third")));
         using ArchiveReader inspection = ArchiveReader.Open(hostile);
         Assert.Equal("../evil", Assert.Single(inspection.Entries).RawName);
     }

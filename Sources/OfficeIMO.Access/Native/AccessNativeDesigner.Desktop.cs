@@ -14,15 +14,15 @@ namespace OfficeIMO.Access {
             var root = host.Definition!;
             var sections = expandedPreview ? DesktopSections(root) : GeometrySections(root);
             var table = host.Document.Tables.SingleOrDefault(t => t.Name == root.RecordSource);
-            if (table == null || table.IsSystem || table.IsLinked || root.Width is not int width ||
-                sections.Single(s => s.NativeKind == 152).Height is not int height ||
+            if (table == null || table.IsSystem || table.IsLinked || root.WidthTwips is not int width ||
+                sections.Single(s => s.NativeKind == 152).HeightTwips is not int height ||
                 host.Document.Queries.Any(q => q.Name.Equals(table.Name, StringComparison.OrdinalIgnoreCase)))
                 throw new NotSupportedException("The desktop designer requires a local table and explicit dimensions.");
             var layout = new AccessDesign(root.Caption!, width, height).Bind(table);
             if (root.NativeKind == 150)
                 layout.FormView(host.DefaultView ?? throw new NotSupportedException("Unknown form view."));
             else
-                layout.PageSections(sections[0].Height ?? 0, sections[2].Height ?? 0)
+                layout.PageSections(sections[0].HeightTwips ?? 0, sections[2].HeightTwips ?? 0)
                     .KeepDetailTogether(AccessDesignReader.HasDetailKeepTogether(sections[1]));
 
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -33,7 +33,7 @@ namespace OfficeIMO.Access {
                         ? ExpandedPreviewGeometryId(control) : GeometryId(control, true);
                     int left = Coordinate(control, first, 54), top = Coordinate(control, first + 1, 141);
                     int w = Coordinate(control, first + 2, 150), h = Coordinate(control, first + 3, 44);
-                    AccessDesign.ValidateBounds(width, section.Height!.Value, left, top, w, h);
+                    AccessDesign.ValidateBounds(width, section.HeightTwips!.Value, left, top, w, h);
                     var name = control.Name!;
                     AccessDesign.ValidateName(name);
                     if (!names.Add(name) || names.Count > 754 || control.Properties.Count(p => p.NativeCode == 376) != 1)
@@ -240,7 +240,7 @@ namespace OfficeIMO.Access {
                         cancellation.ThrowIfCancellationRequested();
                         WriteDesktopControl(writer, box.Kind, box.Name, box.Field?.Name ?? box.Expression!.Source,
                             box.Left, box.Top, box.Width, box.Height, tabs[box.Name]);
-                        if (output.Length > maximumBytes) throw new InvalidDataException("Designer exceeds MaxMetadataBytes.");
+                        if (output.Length > maximumBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", null, message: "Designer exceeds MaxMetadataBytes.");
                     }
                 }
                 foreach (var control in section.Children) {
@@ -265,16 +265,16 @@ namespace OfficeIMO.Access {
                         cancellation.ThrowIfCancellationRequested();
                         WriteDesktopCombo(writer, combo.Name, combo.Field!.Name, layout.ComboSql(combo.Name),
                             combo.Left, combo.Top, combo.Width, combo.Height, tabs[combo.Name]);
-                        if (output.Length > maximumBytes) throw new InvalidDataException("Designer exceeds MaxMetadataBytes.");
+                        if (output.Length > maximumBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", null, message: "Designer exceeds MaxMetadataBytes.");
                     }
                 }
                 foreach (var label in added.Where(c => c.Kind == 100 && c.Section == slot)) {
                     WriteDesktopControl(writer, label.Kind, label.Name, label.Caption!, label.Left, label.Top, label.Width, label.Height);
-                    if (output.Length > maximumBytes) throw new InvalidDataException("Designer exceeds MaxMetadataBytes.");
+                    if (output.Length > maximumBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", null, message: "Designer exceeds MaxMetadataBytes.");
                 }
             }
             writer.Write(blob, position, blob.Length - position);
-            if (output.Length > maximumBytes) throw new InvalidDataException("Designer exceeds MaxMetadataBytes.");
+            if (output.Length > maximumBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", null, message: "Designer exceeds MaxMetadataBytes.");
             var result = output.ToArray();
             if (ReadCompact(result, maximumNodes, cancellation) == null)
                 throw new InvalidDataException("The edited compact designer could not be decoded.");

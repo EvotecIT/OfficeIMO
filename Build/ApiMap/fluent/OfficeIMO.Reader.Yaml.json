@@ -1,0 +1,12 @@
+{
+  "package": "OfficeIMO.Reader.Yaml",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Reader.Yaml.OfficeDocumentReaderBuilderYamlExtensions.AddYamlHandler(OfficeIMO.Reader.OfficeDocumentReaderBuilder,OfficeIMO.Reader.Yaml.YamlReadOptions,System.Boolean)","receiver":"OfficeIMO.Reader.OfficeDocumentReaderBuilder","declaredIn":"OfficeIMO.Reader.Yaml.OfficeDocumentReaderBuilderYamlExtensions","kind":"extension","member":"AddYamlHandler","signature":"static AddYamlHandler(this OfficeDocumentReaderBuilder builder, YamlReadOptions? yamlOptions = null, bool replaceExisting = true)","returns":"OfficeDocumentReaderBuilder","treatment":"keep-add","semantics":"delegates","reason":"Collection or parent-continuing addition; keep, or move to a Content scope.","flags":["returns-parent"],"source":"Sources/OfficeIMO.Reader.Yaml/OfficeDocumentReaderBuilderYamlExtensions.cs:15"},
+    {"id":"M:OfficeIMO.Reader.Yaml.YamlReadOptions.#ctor","receiver":"OfficeIMO.Reader.Yaml.YamlReadOptions","kind":"constructor","member":".ctor","signature":"YamlReadOptions()","treatment":"keep-lifecycle"},
+    {"id":"P:OfficeIMO.Reader.Yaml.YamlReadOptions.ChunkRows","receiver":"OfficeIMO.Reader.Yaml.YamlReadOptions","kind":"property","member":"ChunkRows","signature":"ChunkRows { get; set; }","returns":"int","treatment":"generate","proposed":"ChunkRows(int value)","powerForge":"generated","source":"Sources/OfficeIMO.Reader.Yaml/YamlReadOptions.cs:10"},
+    {"id":"P:OfficeIMO.Reader.Yaml.YamlReadOptions.IncludeMarkdown","receiver":"OfficeIMO.Reader.Yaml.YamlReadOptions","kind":"property","member":"IncludeMarkdown","signature":"IncludeMarkdown { get; set; }","returns":"bool","treatment":"generate","proposed":"IncludeMarkdown(bool value = true)","powerForge":"generated","source":"Sources/OfficeIMO.Reader.Yaml/YamlReadOptions.cs:15"},
+    {"id":"P:OfficeIMO.Reader.Yaml.YamlReadOptions.LoadOptions","receiver":"OfficeIMO.Reader.Yaml.YamlReadOptions","kind":"property","member":"LoadOptions","signature":"LoadOptions { get; set; }","returns":"YamlLoadOptions?","treatment":"generate","proposed":"LoadOptions(YamlLoadOptions? value)","powerForge":"generated","source":"Sources/OfficeIMO.Reader.Yaml/YamlReadOptions.cs:22"}
+  ]
+}

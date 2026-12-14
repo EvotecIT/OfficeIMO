@@ -54,8 +54,9 @@ internal sealed class JupyterInputStream : Stream {
     public override void SetLength(long value) => throw new NotSupportedException();
     public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 
-    internal static InvalidDataException InputLimit(long limit) =>
-        new($"Notebook input exceeds the configured MaxInputBytes limit of {limit.ToString(CultureInfo.InvariantCulture)} bytes.");
+    internal static OfficeLimitExceededException InputLimit(long limit) =>
+        new(OfficeLimitOwners.Jupyter, nameof(JupyterLoadOptions.MaxInputBytes), limit,
+            message: $"Notebook input exceeds the configured MaxInputBytes limit of {limit.ToString(CultureInfo.InvariantCulture)} bytes.");
 
     private int ReadCount(int requested) => _remaining < requested ? (int)_remaining + 1 : requested;
 

@@ -22,8 +22,8 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .Build();
 
 IReadOnlyList<ReaderChunk> chunks = reader
-    .Read("diagram.vsdx")
-    .ToList();
+    .ReadDocument("diagram.vsdx")
+    .Chunks;
 ```
 
 The handler also dispatches `.vdx`, `.vsx`, and `.vtx` through the [legacy XML import profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.visio-guide.md#legacy-visio-xml). It also imports `.vsd`, `.vss` and `.vst` through the [bounded binary version 11 profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.visio-guide.md#legacy-binary-visio), with import losses included in results. Give streams their real filename extension so the adapter selects the correct family. Import diagnostics appear in document results and chunk warnings. Page-less stencils have no page text chunks; use the Visio master model for their reusable shapes.

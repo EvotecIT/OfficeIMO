@@ -87,7 +87,7 @@ public sealed partial class Rar5ArchiveTests {
                 break;
         }
         using var stream = new MemoryStream(source, writable: false);
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ListRar5(stream));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ListRar5(stream));
         Assert.Contains("byte offset 16", error.Message, StringComparison.Ordinal);
         Assert.Contains(diagnostic, error.Message, StringComparison.Ordinal);
     }
@@ -111,7 +111,7 @@ public sealed partial class Rar5ArchiveTests {
         byte[] unsafePath = Fixture("plain.rar");
         ReplaceNameAndRefreshHeader(unsafePath, Find(unsafePath, old), old, "../bad/file.txtq");
         using var files = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(files.Package(unsafePath), files.Destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(files.Package(unsafePath), files.Destination));
         Assert.False(Directory.Exists(files.Destination));
     }
 
@@ -153,13 +153,13 @@ public sealed partial class Rar5ArchiveTests {
         byte[] emptyDigest = Blake2s.TreeDigest(Array.Empty<byte>(), 0, 0, CancellationToken.None);
         int digestOffset = Find(corruptCopy, emptyDigest, copyName + "copy.bin".Length);
         ReplaceAndRefreshHeader(corruptCopy, digestOffset, new[] { (byte)(emptyDigest[0] ^ 1) });
-        var copyError = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadRar5(corruptCopy, readCopies));
+        var copyError = Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadRar5(corruptCopy, readCopies));
         Assert.Contains("copy.bin", copyError.Message, StringComparison.Ordinal);
         Assert.Contains("BLAKE2sp", copyError.Message, StringComparison.Ordinal);
 
         byte[] data = Piece();
         source[Find(source, data)] ^= 1;
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadRar5(source, readCopies));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadRar5(source, readCopies));
         Assert.Contains("BLAKE2sp", error.Message, StringComparison.Ordinal);
     }
 

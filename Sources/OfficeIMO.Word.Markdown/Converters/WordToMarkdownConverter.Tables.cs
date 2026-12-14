@@ -34,7 +34,7 @@ namespace OfficeIMO.Word.Markdown {
             foreach (var p in cell.Paragraphs) {
                 bool hasRuns = false;
                 try {
-                    hasRuns = p.GetRuns().Any();
+                    hasRuns = p.GetRuns(WordContentControlExpansion.TextControls).Any();
                 } catch (InvalidOperationException ex) {
                     System.Diagnostics.Debug.WriteLine($"GetRuns() failed for table cell paragraph: {ex.Message}");
                     hasRuns = false;

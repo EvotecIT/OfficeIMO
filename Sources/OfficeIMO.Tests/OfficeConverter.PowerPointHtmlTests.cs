@@ -17,7 +17,7 @@ public sealed class OfficeConverterPowerPointHtmlTests {
         }
         source.Position = 7;
         using var output = new MemoryStream();
-        var htmlOptions = new PowerPointHtmlExportOptions { Title = "Native HTML review" };
+        var htmlOptions = new PowerPointHtmlExportOptions { DocumentOutput = { Title = "Native HTML review" } };
         var options = new OfficeConversionOptions { PowerPointHtml = htmlOptions };
         var report = await OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.PowerPoint, output, OfficeDocumentFormat.Html, options);
         Assert.Equal(7, source.Position);
@@ -31,12 +31,12 @@ public sealed class OfficeConverterPowerPointHtmlTests {
         Assert.Equal("OfficeIMO.PowerPoint.Html", diagnostic.Format);
         Assert.Equal("powerpoint:master:0", diagnostic.Location);
         byte[] completed = output.ToArray();
-        options.FailOnLoss = true;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         var failure = await Assert.ThrowsAsync<OfficeConversionException>(() => OfficeConverter.ConvertAsync(
             source, OfficeDocumentFormat.PowerPoint, output, OfficeDocumentFormat.Html, options));
         Assert.Contains(failure.Report.Diagnostics, item => item.Code == diagnostic.Code && item.LossKind == diagnostic.LossKind);
         Assert.Equal(completed, output.ToArray());
-        Assert.Equal("Native HTML review", htmlOptions.Title);
+        Assert.Equal("Native HTML review", htmlOptions.DocumentOutput.Title);
         Assert.Equal(7, source.Position);
     }
 }

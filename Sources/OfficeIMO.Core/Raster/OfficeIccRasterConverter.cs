@@ -21,7 +21,7 @@ public enum OfficeIccRasterConversionStatus {
 /// <summary>Limits and rendering intent for explicit packed-sample ICC conversion.</summary>
 public sealed class OfficeIccRasterConversionOptions {
     /// <summary>Largest accepted value of <see cref="MaxProfileBytes"/>: 4 MiB.</summary>
-    public const int MaxProfileBytesCeiling = 4 * 1024 * 1024;
+    public static int MaxProfileBytesCeiling => 4 * 1024 * 1024;
 
     /// <summary>Maximum accepted profile length; at most <see cref="MaxProfileBytesCeiling"/>.</summary>
     public int MaxProfileBytes { get; set; } = MaxProfileBytesCeiling;

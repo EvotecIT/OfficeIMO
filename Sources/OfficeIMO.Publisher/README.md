@@ -69,7 +69,9 @@ PublisherSaveReport report = await publication.SaveAsync("flyer-edited.pub", set
 foreach (var diagnostic in report.Diagnostics)
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 
-byte[] detachedBytes = publication.ToBytes(settings, out PublisherSaveReport bytesReport);
+PublisherSaveReport bytesReport = null!;
+settings.OnReport = r => bytesReport = (PublisherSaveReport)r;
+byte[] detachedBytes = publication.ToBytes(settings);
 ```
 
 Path loads and successful path saves set `FilePath`. `Save()` and `SaveAsync()`
@@ -515,9 +517,9 @@ For a two-page publication whose ordinary story starts on the first page:
 ```csharp
 var continued = PublisherDocument.Load("two-page.pub");
 var start = continued.Pages[0].TextFrames[0];
-continued.SetTextFrameBounds(start.Id, 54, 108, 228, 120);
+continued.SetTextFrameBounds(start.Id, OfficeLength.Points(54), OfficeLength.Points(108), OfficeLength.Points(228), OfficeLength.Points(120));
 var continuation = continued.AddLinkedTextFrame(
-    start.Id, continued.Pages[1].Id, 54, 72, 468, 600);
+    start.Id, continued.Pages[1].Id, OfficeLength.Points(54), OfficeLength.Points(72), OfficeLength.Points(468), OfficeLength.Points(600));
 Console.WriteLine($"Frame {continuation.Id}, range {continuation.TextStart}+{continuation.TextLength}");
 File.WriteAllBytes("continued-page.svg", continued.ToImages(new PublisherImageExportOptions {
     Format = OfficeImageExportFormat.Svg,
@@ -932,7 +934,7 @@ using OfficeIMO;
 var options = new PublisherLoadOptions {
     MaxPages = 100,
     MaxImageBytes = 8 * 1024 * 1024,
-    Limits = new OfficeLegacyImportLimits {
+    Limits = new LegacyImportLimits {
         MaxInputBytes = 32 * 1024 * 1024,
         MaxTextCharacters = 1_000_000
     }

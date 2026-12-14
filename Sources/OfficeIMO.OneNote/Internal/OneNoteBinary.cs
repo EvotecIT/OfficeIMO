@@ -35,7 +35,7 @@ internal static class OneNoteBinary {
     public static void EnsureRange(byte[] data, int offset, int length) {
         ArgumentNullException.ThrowIfNull(data);
         if (offset < 0 || length < 0 || offset > data.Length - length) {
-            throw new OneNoteFormatException(
+            throw OneNoteInput.Invalid(
                 "ONENOTE_TRUNCATED_STRUCTURE",
                 "The OneNote file ended before a required structure could be read.",
                 offset);

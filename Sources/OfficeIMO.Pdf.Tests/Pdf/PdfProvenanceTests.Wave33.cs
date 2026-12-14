@@ -48,10 +48,10 @@ public sealed partial class PdfProvenanceTests {
         output.Write(profile, 0, profile.Length);
         WriteAscii(output, "\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n");
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() => PdfProvenance.Inspect(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfProvenance.Inspect(
             output.ToArray(),
             new OfficeProvenanceOptions { MaxExpandedContainerBytes = 128 }));
 
-        Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
     }
 }

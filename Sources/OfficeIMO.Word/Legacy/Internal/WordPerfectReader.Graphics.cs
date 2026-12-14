@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Word.Legacy;
 
@@ -38,7 +39,7 @@ internal sealed partial class WordPerfectReader {
                 Scale = 96d / 72d, MaximumRasterPixels = _budget.Limits.MaxImagePixels, CancellationToken = _budget.Cancellation
             });
             if (_budget.RemainingResourceBytes == 0) throw new InvalidDataException("WordPerfect exceeds the configured resource-byte limit.");
-            using var encoded = new OfficeBoundedMemoryStream(_budget.RemainingResourceBytes);
+            using var encoded = new OfficeBoundedContentStream(_budget.RemainingResourceBytes);
             OfficePngWriter.EncodeTo(raster, encoded, _budget.Cancellation);
             byte[] png = encoded.ToArray();
             _budget.Resource(png.Length); _budget.Item();
@@ -49,7 +50,7 @@ internal sealed partial class WordPerfectReader {
             return;
         }
         if (!cached && content.Children.Length == 0)
-            Inert("wordperfect-graphic-reference-inert", OfficeLegacyInertContentKind.ExternalLinks,
+            Inert("wordperfect-graphic-reference-inert", LegacyInertContentKind.ExternalLinks,
                 "A graphic without cached content was not loaded from its source filename.");
     }
 }

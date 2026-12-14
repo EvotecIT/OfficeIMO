@@ -6,7 +6,7 @@ public static class OfficeDocumentReaderBuilderImageExtensions {
     public const string HandlerId = "officeimo.reader.image";
 
     /// <summary>Default bounded image size used when <see cref="ReaderOptions.MaxInputBytes"/> is not set.</summary>
-    public const long DefaultMaxInputBytes = 128L * 1024L * 1024L;
+    public static long DefaultMaxInputBytes => 128L * 1024L * 1024L;
 
     /// <summary>Adds header-only image metadata, asset, and OCR-readiness projection.</summary>
     public static OfficeDocumentReaderBuilder AddImageHandler(

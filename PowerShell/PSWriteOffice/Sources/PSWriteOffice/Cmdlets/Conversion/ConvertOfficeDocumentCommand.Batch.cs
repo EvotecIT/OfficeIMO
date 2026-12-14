@@ -107,7 +107,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
             : OfficePath.ResolveOutput(SessionState, CheckpointPath, directory: false);
         if (RetryFailed && checkpoint == null)
             throw new PSArgumentException("RetryFailed requires Resume, CheckpointPath or a saved checkpoint job.");
-        if (checkpoint != null && AutoRename)
+        if (checkpoint != null && FileConflict == OfficeFileConflictPolicy.Rename)
             throw new PSArgumentException("Checkpointed batches retain their exact output names and cannot use AutoRename.");
         var batch = new OfficeBatchOptions {
             Name = JobName,
@@ -139,9 +139,9 @@ public sealed partial class ConvertOfficeDocumentCommand {
         var conversion = CaptureOptions(_inputs, target, routes);
         batch.ConversionOptions = conversion;
         batch.OutputProfile = conversion.OutputProfile;
-        batch.MaximumInputBytes = conversion.MaximumInputBytes;
-        batch.MaximumOutputBytes = conversion.MaximumOutputBytes;
-        batch.MaximumXmlCharactersInPart = conversion.MaximumXmlCharactersInPart;
+        batch.MaximumInputBytes = conversion.MaxInputBytes;
+        batch.MaximumOutputBytes = conversion.MaxOutputBytes;
+        batch.MaximumXmlCharactersInPart = conversion.MaxXmlCharactersInPart;
         return batch;
     }
 
@@ -175,7 +175,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (!ShouldProcess(batch.OutputDirectory, "Convert document batch")) return;
         batch.ReportPath = reportPath;
         batch.ResolveEnvironmentVariable = Environment.GetEnvironmentVariable;
-        OfficeBatchReport report = await OfficeConverter.ConvertAsync(batch, new ItemProgress(this), CancelToken);
+        OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(batch, new ItemProgress(this), CancelToken);
         WriteProgress(new ProgressRecord(1, "Convert documents", "Finished") { RecordType = ProgressRecordType.Completed });
         OfficeWorkflowCommandUtilities.WriteSavedJobOutcome(this, report.Summary, report, SummaryVariable,
             batch.AllowEmpty, itemResults: true);

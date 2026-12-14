@@ -100,7 +100,7 @@ namespace OfficeIMO.Word.Html {
             cancellationToken.ThrowIfCancellationRequested();
             var hrefAttr = element.GetAttribute("href");
             var href = (element as IHtmlLinkElement)?.Href ?? hrefAttr;
-            if (!_options.AllowDocumentStylesheetLinks) {
+            if (!_options.IncludeDocumentStylesheetLinks) {
                 var source = !string.IsNullOrEmpty(hrefAttr) ? hrefAttr : href;
                 AddDiagnostic(_options, "html-stylesheet-link-skipped", "HTML stylesheet link was skipped because document-provided stylesheet links are disabled.", string.IsNullOrEmpty(source) ? "link" : source);
                 return;

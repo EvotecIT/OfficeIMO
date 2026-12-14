@@ -5142,7 +5142,7 @@
       "catalogCode": "ppt-unknown",
       "member": "PptUnknown",
       "origins": [
-        "Sources/OfficeIMO.PowerPoint/LegacyPpt/Diagnostics/LegacyPptImportDiagnostic.cs:7"
+        "Sources/OfficeIMO.PowerPoint/LegacyPpt/Diagnostics/PptImportDiagnostic.cs:7"
       ]
     },
     {
@@ -7563,7 +7563,7 @@
       "catalogCode": "wk-name-collision",
       "member": "WkNameCollision",
       "origins": [
-        "Sources/OfficeIMO.Excel/Legacy/LegacySpreadsheetImporter.cs:136"
+        "Sources/OfficeIMO.Excel/Legacy/SpreadsheetImporter.cs:136"
       ]
     },
     {
@@ -7571,7 +7571,7 @@
       "catalogCode": "wk-name-invalid",
       "member": "WkNameInvalid",
       "origins": [
-        "Sources/OfficeIMO.Excel/Legacy/LegacySpreadsheetImporter.cs:140"
+        "Sources/OfficeIMO.Excel/Legacy/SpreadsheetImporter.cs:140"
       ]
     },
     {
@@ -10401,6 +10401,14 @@
       ]
     },
     {
+      "oldCode": "text-glyph-replaced",
+      "catalogCode": "text-glyph-replaced",
+      "member": "TextGlyphReplaced",
+      "origins": [
+        "Sources/OfficeIMO.Pdf/Model/PdfTextEncodingDiagnostic.cs:249"
+      ]
+    },
+    {
       "oldCode": "unsupported-text-glyph",
       "catalogCode": "unsupported-text-glyph",
       "member": "UnsupportedTextGlyph",
@@ -11467,23 +11475,23 @@
     "Sources/OfficeIMO.Excel/Imaging/ExcelImageExportDiagnosticClassifier.cs:14 OfficeImageExportDiagnostic(code)",
     "Sources/OfficeIMO.Excel/Legacy/Internal/LaterRecordSpreadsheetReader.cs:212 LossFinding(code)",
     "Sources/OfficeIMO.Excel/Legacy/Internal/LegacySpreadsheetAdapterBase.cs:36 Loss(code)",
-    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffRc4CryptoApiEncryption.cs:42 LegacyXlsImportDiagnostic(code)",
-    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffTableDefinitionReader.cs:349 LegacyXlsImportDiagnostic(code)",
-    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:114 LegacyXlsPreservedFeatureRecord(feature.Code)",
-    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:22 LegacyXlsImportDiagnostic(feature.Code)",
-    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:252 LegacyXlsImportDiagnostic(feature.Code)",
-    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:56 LegacyXlsImportDiagnostic(feature.Code)",
-    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:649 LegacyXlsImportDiagnostic(feature.Code)",
+    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffRc4CryptoApiEncryption.cs:42 XlsImportDiagnostic(code)",
+    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffTableDefinitionReader.cs:349 XlsImportDiagnostic(code)",
+    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:114 XlsPreservedFeatureRecord(feature.Code)",
+    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:22 XlsImportDiagnostic(feature.Code)",
+    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:252 XlsImportDiagnostic(feature.Code)",
+    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:56 XlsImportDiagnostic(feature.Code)",
+    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:649 XlsImportDiagnostic(feature.Code)",
     "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:660 GetUnsupportedSheetDiagnostic(string code)",
-    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:661 LegacyXlsUnsupportedFeature(code)",
-    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:689 LegacyXlsImportDiagnostic(feature.Code)",
+    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:661 XlsUnsupportedFeature(code)",
+    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:689 XlsImportDiagnostic(feature.Code)",
     "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:70 GetUnsupportedRecordInfo(string code)",
-    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:71 LegacyXlsUnsupportedFeature(code)",
-    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:88 LegacyXlsImportDiagnostic(feature.Code)",
+    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:71 XlsUnsupportedFeature(code)",
+    "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:88 XlsImportDiagnostic(feature.Code)",
     "Sources/OfficeIMO.Excel/LegacyXls/Biff/BiffUnsupportedRecordDiagnostics.cs:99 GetUnsupportedRecordInfo(_)",
-    "Sources/OfficeIMO.Excel/LegacyXls/Biff/LegacyBiffWorksheetParser.cs:1504 LegacyXlsImportDiagnostic(feature.Code)",
-    "Sources/OfficeIMO.Excel/LegacyXls/Compound/LegacyCompoundFeatureScanner.cs:76 LegacyXlsImportDiagnostic(feature.Code)",
-    "Sources/OfficeIMO.Excel/LegacyXls/Compound/LegacyOleDocumentPropertyReader.cs:148 LegacyXlsImportDiagnostic(feature.Code)",
+    "Sources/OfficeIMO.Excel/LegacyXls/Biff/LegacyBiffWorksheetParser.cs:1504 XlsImportDiagnostic(feature.Code)",
+    "Sources/OfficeIMO.Excel/LegacyXls/Compound/LegacyCompoundFeatureScanner.cs:76 XlsImportDiagnostic(feature.Code)",
+    "Sources/OfficeIMO.Excel/LegacyXls/Compound/LegacyOleDocumentPropertyReader.cs:148 XlsImportDiagnostic(feature.Code)",
     "Sources/OfficeIMO.Excel/LegacyXls/LegacyXlsImportReport.cs:4996 GetProjectedFeatureKey(feature.Code)",
     "Sources/OfficeIMO.Excel/LegacyXls/LegacyXlsImportReport.cs:5006 GetProjectedFeatureKey(record.Code)",
     "Sources/OfficeIMO.Excel/LegacyXls/LegacyXlsLoadResult.cs:181 OfficeConversionFidelityDiagnostic(diagnostic.Code)",
@@ -11572,9 +11580,9 @@
     "Sources/OfficeIMO.PowerPoint/Layout/PowerPointPdfExportWarning.cs:54 PdfConversionWarning(Code)",
     "Sources/OfficeIMO.PowerPoint/LegacyPpt/Internal/LegacyPptProjectionFingerprint.cs:56 Merge(_editableImages)",
     "Sources/OfficeIMO.PowerPoint/LegacyPpt/LegacyPptImportReport.cs:142 OfficeConversionFidelityDiagnostic(diagnostic.Code)",
-    "Sources/OfficeIMO.PowerPoint/LegacyPpt/LegacyPptPresentation.cs:924 LegacyPptImportDiagnostic(code)",
+    "Sources/OfficeIMO.PowerPoint/LegacyPpt/LegacyPptPresentation.cs:924 PptImportDiagnostic(code)",
     "Sources/OfficeIMO.PowerPoint/LegacyPpt/LegacyPptPresentation.OleObjects.cs:199 AddDiagnostic(diagnosticCode)",
-    "Sources/OfficeIMO.PowerPoint/LegacyPpt/LegacyPptWritePreflightReport.cs:42 OfficeConversionFidelityDiagnostic(finding.Code)",
+    "Sources/OfficeIMO.PowerPoint/LegacyPpt/PptWritePreflightReport.cs:42 OfficeConversionFidelityDiagnostic(finding.Code)",
     "Sources/OfficeIMO.PowerPoint/LegacyPpt/Write/LegacyPptPreservingWriter.ChangePlan.cs:412 Remap(currentInteractions)",
     "Sources/OfficeIMO.PowerPoint/LegacyPpt/Write/LegacyPptPreservingWriter.Interactions.cs:422 Remap(item.Interaction)",
     "Sources/OfficeIMO.PowerPoint/LegacyPpt/Write/LegacyPptPreservingWriter.Interactions.cs:432 Remap(interactions)",
@@ -11593,12 +11601,12 @@
     "Sources/OfficeIMO.Word.Html/Converters/HtmlToWordConverter.CssDiagnostics.cs:223 HtmlUnsupportedCssException(code)",
     "Sources/OfficeIMO.Word.Html/Converters/HtmlToWordConverter.Limits.cs:10 ThrowLimitExceeded(exception.Code)",
     "Sources/OfficeIMO.Word.Html/Converters/HtmlToWordConverter.Limits.cs:72 AddDiagnostic(code)",
-    "Sources/OfficeIMO.Word.Html/Converters/HtmlToWordConverter.Limits.cs:72 HtmlConversionLimitException(code)",
-    "Sources/OfficeIMO.Word.Html/Converters/HtmlToWordConverter.Limits.cs:73 HtmlConversionLimitException(code)",
+    "Sources/OfficeIMO.Word.Html/Converters/HtmlToWordConverter.Limits.cs:72 HtmlWordLimit.Exceeded(code)",
+    "Sources/OfficeIMO.Word.Html/Converters/HtmlToWordConverter.Limits.cs:73 HtmlWordLimit.Exceeded(code)",
     "Sources/OfficeIMO.Word.Html/Converters/HtmlToWordConverter.Nodes.cs:49 AddDiagnostic(OfficeIMO.Html.HtmlConversionDiagnosticCodes.ContentApproximated)",
     "Sources/OfficeIMO.Word.Html/Converters/HtmlToWordConverter.Stylesheets.cs:467 ThrowLimitExceeded(exception.Code)",
     "Sources/OfficeIMO.Word.Html/Converters/HtmlToWordConverter.Stylesheets.cs:477 ThrowLimitExceeded(exception.Code)",
-    "Sources/OfficeIMO.Word.Html/Converters/WordToHtmlConverter.Diagnostics.cs:382 HtmlConversionLimitException(code)",
+    "Sources/OfficeIMO.Word.Html/Converters/WordToHtmlConverter.Diagnostics.cs:382 HtmlWordLimit.Exceeded(code)",
     "Sources/OfficeIMO.Word.Html/Converters/WordToHtmlConverter.StyleDefinitions.cs:106 Merge(styleId)",
     "Sources/OfficeIMO.Word.Html/Converters/WordToHtmlConverter.StyleDefinitions.cs:48 Merge(baseId!)",
     "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.Results.cs:61 ThrowLimitExceeded(exception.Code)",
@@ -11684,12 +11692,12 @@
     "Sources/OfficeIMO.Word/LegacyDoc/LegacyDocLoadResult.cs:150 OfficeConversionFidelityDiagnostic(feature.Code)",
     "Sources/OfficeIMO.Word/LegacyDoc/LegacyDocLoadResult.cs:153 OfficeConversionFidelityDiagnostic(feature.Code)",
     "Sources/OfficeIMO.Word/LegacyDoc/LegacyDocLoadResult.cs:156 OfficeConversionFidelityDiagnostic(feature.Code)",
-    "Sources/OfficeIMO.Word/LegacyDoc/Model/LegacyDocDocument.cs:444 LegacyDocCompoundFeature(code)",
-    "Sources/OfficeIMO.Word/LegacyDoc/Model/LegacyDocDocument.cs:467 LegacyDocUnsupportedFeature(code)",
-    "Sources/OfficeIMO.Word/LegacyDoc/Model/LegacyDocDocument.cs:618 LegacyDocUnsupportedFeature(code)",
-    "Sources/OfficeIMO.Word/LegacyDoc/Model/LegacyDocDocument.cs:680 LegacyDocImportDiagnostic(code)",
-    "Sources/OfficeIMO.Word/LegacyDoc/Model/LegacyDocDocument.cs:684 LegacyDocImportDiagnostic(code)",
-    "Sources/OfficeIMO.Word/LegacyDoc/Model/LegacyDocDocument.cs:688 LegacyDocImportDiagnostic(code)",
+    "Sources/OfficeIMO.Word/LegacyDoc/Model/LegacyDocDocument.cs:444 DocCompoundFeature(code)",
+    "Sources/OfficeIMO.Word/LegacyDoc/Model/LegacyDocDocument.cs:467 DocUnsupportedFeature(code)",
+    "Sources/OfficeIMO.Word/LegacyDoc/Model/LegacyDocDocument.cs:618 DocUnsupportedFeature(code)",
+    "Sources/OfficeIMO.Word/LegacyDoc/Model/LegacyDocDocument.cs:680 DocImportDiagnostic(code)",
+    "Sources/OfficeIMO.Word/LegacyDoc/Model/LegacyDocDocument.cs:684 DocImportDiagnostic(code)",
+    "Sources/OfficeIMO.Word/LegacyDoc/Model/LegacyDocDocument.cs:688 DocImportDiagnostic(code)",
     "Sources/OfficeIMO.Word/LegacyDoc/Model/LegacyDocDocument.cs:694 AddWarning(feature.Code)",
     "Sources/OfficeIMO.Word/LegacyDoc/Model/LegacyDocParagraphFormat.cs:700 Merge(TableCellMargins[index])",
     "Sources/OfficeIMO.Word/LegacyDoc/Model/LegacyDocParagraphFormattingReader.TableCells.cs:274 Merge(margins)",

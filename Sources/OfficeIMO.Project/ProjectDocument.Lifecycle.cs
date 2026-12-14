@@ -44,7 +44,10 @@ public sealed partial class ProjectDocument {
         ArgumentNullException.ThrowIfNull(xml);
         options ??= new ProjectLoadOptions(); options.ValidateLimits();
         if (options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose) throw new ArgumentException("Text input has no associated destination for SaveOnDispose.", nameof(options));
-        if (xml.Length > options.MaxCharacters || Encoding.UTF8.GetByteCount(xml) > options.MaxInputBytes) throw new InvalidDataException("Project text exceeds the input limits.");
+        if (xml.Length > options.MaxCharacters)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxCharacters), options.MaxCharacters, xml.Length, "Project text exceeds the input limits.");
+        if (Encoding.UTF8.GetByteCount(xml) > options.MaxInputBytes)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxInputBytes), options.MaxInputBytes, message: "Project text exceeds the input limits.");
         // A .NET string has already been decoded. Remove any encoding declaration by reading
         // through TextReader rather than treating a UTF-16 declaration as UTF-8 byte input.
         using var text = new StringReader(xml);
@@ -54,7 +57,7 @@ public sealed partial class ProjectDocument {
         var parsed = System.Xml.Linq.XDocument.Load(reader, System.Xml.Linq.LoadOptions.PreserveWhitespace);
         parsed.Declaration = new System.Xml.Linq.XDeclaration("1.0", "utf-8", parsed.Declaration?.Standalone);
         byte[] bytes;
-        using (var buffer = new OfficeBoundedMemoryStream(options.MaxInputBytes)) {
+        using (var buffer = new OfficeBoundedContentStream(options.MaxInputBytes)) {
             using (var writer = System.Xml.XmlWriter.Create(buffer, new System.Xml.XmlWriterSettings { Encoding = new UTF8Encoding(false), CloseOutput = false, NewLineHandling = System.Xml.NewLineHandling.Entitize })) parsed.Save(writer);
             bytes = buffer.ToArray();
         }
@@ -62,7 +65,7 @@ public sealed partial class ProjectDocument {
     }
 
     /// <summary>Loads bounded XML or a qualified MPP14 document without calculating its schedule.</summary>
-    public static ProjectDocument Load(string path, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static ProjectDocument Load(string path, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Project, () => {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         RejectGlobalTemplate(path);
         options ??= new ProjectLoadOptions(); options.ValidateLimits();
@@ -71,10 +74,10 @@ public sealed partial class ProjectDocument {
         var document = ReadBytes(bytes, options, cancellationToken);
         document._path = Path.GetFullPath(path);
         return document;
-    }
+    });
 
     /// <summary>Loads a caller-owned stream. Seekable input is read from the start and its position is restored.</summary>
-    public static ProjectDocument Load(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static ProjectDocument Load(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Project, () => {
         RejectGlobalTemplate(stream);
         options ??= new ProjectLoadOptions(); options.ValidateLimits();
         OfficeDocumentLifecycle.EnsureSaveOnDisposeDestination(stream, options.PersistenceMode, nameof(stream));
@@ -82,26 +85,26 @@ public sealed partial class ProjectDocument {
         var document = ReadBytes(bytes, options, cancellationToken);
         document._associatedStream = OfficeDocumentLifecycle.ResolveAssociatedDestination(stream, options.AccessMode);
         return document;
-    }
+    });
 
     /// <summary>Asynchronously reads a file, then parses XML or qualified native input with cancellation and structural limits.</summary>
-    public static async Task<ProjectDocument> LoadAsync(string path, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static Task<ProjectDocument> LoadAsync(string path, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Project, async () => {
         RejectGlobalTemplate(path);
         options ??= new ProjectLoadOptions(); options.ValidateLimits();
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.Asynchronous);
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
         var document = ReadBytes(bytes, options, cancellationToken); document._path = Path.GetFullPath(path); return document;
-    }
+    });
 
     /// <summary>Asynchronously reads caller-owned input while preserving seekable stream position.</summary>
-    public static async Task<ProjectDocument> LoadAsync(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static Task<ProjectDocument> LoadAsync(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Project, async () => {
         RejectGlobalTemplate(stream);
         options ??= new ProjectLoadOptions(); options.ValidateLimits();
         OfficeDocumentLifecycle.EnsureSaveOnDisposeDestination(stream, options.PersistenceMode, nameof(stream));
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
         var document = ReadBytes(bytes, options, cancellationToken);
         document._associatedStream = OfficeDocumentLifecycle.ResolveAssociatedDestination(stream, options.AccessMode); return document;
-    }
+    });
 
     /// <summary>Assesses the current model for the selected format without committing output or calculating a schedule.</summary>
     public ProjectReport AssessSave(ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
@@ -123,61 +126,113 @@ public sealed partial class ProjectDocument {
         textOptions.Validate();
         textOptions.Format = ProjectFileFormat.Xml;
         textOptions.PreserveUnchangedBytes = false;
-        return Encoding.UTF8.GetString(Serialize(textOptions, cancellationToken).Bytes);
+        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            ProjectSerialization saved = Serialize(textOptions, cancellationToken);
+            report = SaveReport(saved, null, timer.Elapsed);
+            return Encoding.UTF8.GetString(saved.Bytes);
+        });
     }
 
     /// <summary>Returns the saved file content without changing the document's destination or modified state.</summary>
     /// <remarks>Uses the source format unless <see cref="ProjectSaveOptions.Format"/> selects another; new documents produce XML.</remarks>
     public byte[] ToBytes(ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
         EnsureNotDisposed();
-        return (byte[])Serialize(PrepareSave(options), cancellationToken).Bytes.Clone();
+        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            ProjectSerialization saved = Serialize(PrepareSave(options), cancellationToken);
+            report = SaveReport(saved, null, timer.Elapsed);
+            return (byte[])saved.Bytes.Clone();
+        });
     }
 
     /// <summary>Saves to the associated file or seekable stream.</summary>
-    public void Save(ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <param name="options">Save settings, or null for the defaults, which refuse a save that would lose content.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The tasks written and what the format could not represent.</returns>
+    public OfficeConversionReport Save(ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
         EnsureMutable();
-        if (_path != null) Save(_path, options, cancellationToken);
-        else if (_associatedStream != null) Save(_associatedStream, options, cancellationToken);
-        else throw new InvalidOperationException("No associated destination. Specify a Project path or stream.");
+        if (_path != null) return Save(_path, options, cancellationToken);
+        if (_associatedStream != null) return Save(_associatedStream, options, cancellationToken);
+        throw new InvalidOperationException("No associated destination. Specify a Project path or stream.");
     }
 
-    /// <summary>Atomically saves to the format selected by the extension and associates the document with that path after success.</summary>
-    public void Save(string path, ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Saves atomically to the format selected by the extension and associates the document with that path after success.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults, which refuse a save that would lose content.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The tasks written and what the format could not represent.</returns>
+    public OfficeConversionReport Save(string path, ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
         EnsureMutable(); options = PrepareSave(options, path);
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         var prepared = Serialize(options, cancellationToken); byte[] bytes = prepared.Bytes;
         OfficeFileCommit.Write(path, output => {
             cancellationToken.ThrowIfCancellationRequested(); output.Write(bytes, 0, bytes.Length); cancellationToken.ThrowIfCancellationRequested();
         }, OfficeFileCommit.ForSave(options.FileConflict, nameof(options)));
         _path = Path.GetFullPath(path); _associatedStream = null; AcceptSaved(prepared);
+        return SaveReport(prepared, _path, timer.Elapsed);
     }
 
     /// <summary>Saves to a caller-owned stream. Seekable streams are replaced; non-seekable streams receive bytes at their current position.</summary>
     /// <remarks>Stream writes cannot promise atomic rollback on I/O failure. File saves use atomic replacement. An explicit stream does not replace an existing destination association.</remarks>
-    public void Save(Stream stream, ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults, which refuse a save that would lose content.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The tasks written and what the format could not represent.</returns>
+    public OfficeConversionReport Save(Stream stream, ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
         RejectGlobalTemplate(stream);
         EnsureMutable(); options = PrepareSave(options);
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         var prepared = Serialize(options, cancellationToken); byte[] bytes = prepared.Bytes;
-        cancellationToken.ThrowIfCancellationRequested(); OfficeStreamWriter.WriteAllBytes(stream, bytes);
+        cancellationToken.ThrowIfCancellationRequested(); OfficeStreamWriter.WriteAllBytes(stream, bytes, cancellationToken);
         if (ReferenceEquals(stream, _associatedStream)) AcceptSaved(prepared);
+        return SaveReport(prepared, null, timer.Elapsed);
     }
 
-    /// <summary>Asynchronously commits a complete Project file after validation and serialization.</summary>
-    public async Task SaveAsync(string path, ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Asynchronously saves to the associated file or seekable stream.</summary>
+    /// <param name="options">Save settings, or null for the defaults, which refuse a save that would lose content.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The tasks written and what the format could not represent.</returns>
+    public Task<OfficeConversionReport> SaveAsync(ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        EnsureMutable();
+        if (_path != null) return SaveAsync(_path, options, cancellationToken);
+        if (_associatedStream != null) return SaveAsync(_associatedStream, options, cancellationToken);
+        throw new InvalidOperationException("No associated destination. Specify a Project path or stream.");
+    }
+
+    /// <summary>Asynchronously saves atomically to the format selected by the extension and associates the document with that path after success.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults, which refuse a save that would lose content.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The tasks written and what the format could not represent.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
         EnsureMutable(); options = PrepareSave(options, path);
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         var prepared = Serialize(options, cancellationToken); byte[] bytes = prepared.Bytes;
         await OfficeFileCommit.WriteAllBytesAsync(path, bytes,
             OfficeFileCommit.ForSave(options.FileConflict, nameof(options)), cancellationToken).ConfigureAwait(false);
         _path = Path.GetFullPath(path); _associatedStream = null; AcceptSaved(prepared);
+        return SaveReport(prepared, _path, timer.Elapsed);
     }
 
-    /// <summary>Asynchronously writes the selected format to a caller-owned stream without replacing an existing destination association; failure may leave a partial destination.</summary>
-    public async Task SaveAsync(Stream stream, ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Asynchronously saves to a caller-owned stream. Seekable streams are replaced; non-seekable streams receive bytes at their current position.</summary>
+    /// <remarks>Stream writes cannot promise atomic rollback on I/O failure. File saves use atomic replacement. An explicit stream does not replace an existing destination association.</remarks>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults, which refuse a save that would lose content.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The tasks written and what the format could not represent.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(Stream stream, ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
         RejectGlobalTemplate(stream);
         EnsureMutable(); options = PrepareSave(options);
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         var prepared = Serialize(options, cancellationToken); byte[] bytes = prepared.Bytes;
         await OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
         if (ReferenceEquals(stream, _associatedStream)) AcceptSaved(prepared);
+        return SaveReport(prepared, null, timer.Elapsed);
     }
+
+    private OfficeConversionReport SaveReport(ProjectSerialization saved, string? path, TimeSpan elapsed) =>
+        new OfficeConversionReport("Project", saved.Format.ToString(), path, Tasks.Count, elapsed, saved.Diagnostics);
 
     private ProjectSerialization Serialize(ProjectSaveOptions options, CancellationToken token) {
         EnsureNotDisposed();
@@ -185,12 +240,13 @@ public sealed partial class ProjectDocument {
         long revision = Revision; var format = options.Format;
         var assessment = AssessFormat(options, token, includeWriterPlan: false); assessment.ThrowIfErrors();
         if (options.LossPolicy == OfficeLossPolicy.Fail) assessment.ThrowIfLoss();
+        IReadOnlyList<OfficeDiagnostic> findings = assessment.Diagnostics;
         ProjectNativeSaveState? nativeState = null;
         byte[] bytes; ProjectNativeSource? native = null; ProjectMpxSource? mpx = null;
         if (format == ProjectFileFormat.Mpx4) {
             var plan = ProjectMpxWriter.Plan(this, options, true, token);
             plan.Report.ThrowIfErrors(); if (options.LossPolicy == OfficeLossPolicy.Fail) plan.Report.ThrowIfLoss();
-            bytes = plan.Bytes!;
+            bytes = plan.Bytes!; findings = Distinct(assessment, plan.Report);
             if (ProjectMpxWriter.CanRetain(this, options)) mpx = MpxSource;
             else {
                 mpx = new ProjectMpxSource { Bytes = bytes, ModelRevision = revision,
@@ -202,13 +258,13 @@ public sealed partial class ProjectDocument {
         } else if (IsNativeFormat(format)) {
             token.ThrowIfCancellationRequested();
             if (CanRetainNative(options, format)) {
-                if (NativeSource!.Bytes.Length > options.MaxOutputBytes) throw new InvalidDataException("Native output exceeds the configured byte limit.");
+                if (NativeSource!.Bytes.Length > options.MaxOutputBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Native output exceeds the configured byte limit.", options.MaxOutputBytes);
                 bytes = NativeSource.Bytes; native = NativeSource;
             } else {
                 nativeState = new ProjectNativeSaveState();
                 var plan = ProjectNativeWriter.Plan(this, options, true, token, nativeState);
                 plan.Report.ThrowIfErrors(); if (options.LossPolicy == OfficeLossPolicy.Fail) plan.Report.ThrowIfLoss();
-                bytes = plan.Bytes!;
+                bytes = plan.Bytes!; findings = Distinct(assessment, plan.Report);
                 if (!OfficeCompoundFileReader.TryRead(bytes, new OfficeCompoundReadOptions(int.MaxValue, int.MaxValue, bytes.Length, bytes.Length), token, out var file, out var error) || file == null)
                     throw new InvalidDataException("Prepared native output could not be read: " + error);
                 var preparedProfile = ProjectNativeProfile.Detect(file);
@@ -232,16 +288,18 @@ public sealed partial class ProjectDocument {
             }
         } else {
             try { bytes = ProjectXmlCodec.Write(this, options, token); }
-            catch (InvalidDataException exception) when (OfficeOutputLimit.Is(exception)) {
+            catch (OfficeLimitExceededException exception) when (OfficeOutputLimit.Is(exception)) {
                 new ProjectReport(revision, new[] { XmlOutputLimitDiagnostic() }).ThrowIfErrors(); throw;
             }
         }
         token.ThrowIfCancellationRequested();
         if (Revision != revision) throw new InvalidOperationException("The project changed while serialization was in progress.");
-        return new ProjectSerialization(bytes, format, revision, native, mpx, nativeState);
+        return new ProjectSerialization(bytes, format, revision, native, mpx, nativeState, findings);
     }
     private static IReadOnlyList<OfficeDiagnostic> RetainedLosses(params ProjectReport[] reports) =>
-        reports.SelectMany(report => report.Diagnostics).Where(d => d.LossKind != OfficeConversionLossKind.None)
+        Distinct(reports).Where(d => d.LossKind != OfficeConversionLossKind.None).ToArray();
+    private static IReadOnlyList<OfficeDiagnostic> Distinct(params ProjectReport[] reports) =>
+        reports.SelectMany(report => report.Diagnostics)
             .GroupBy(d => new { d.Code, d.Severity, d.Message, d.Location, d.LossKind }).Select(group => group.First()).ToArray();
     private static OfficeDiagnostic XmlOutputLimitDiagnostic() => ProjectDiagnostics.Create("PROJECT_OUTPUT_LIMIT", OfficeDiagnosticSeverity.Error,
         "Project XML output exceeds MaxOutputBytes.", "/");
@@ -263,9 +321,10 @@ public sealed partial class ProjectDocument {
         internal readonly ProjectNativeSource? Native;
         internal readonly ProjectMpxSource? Mpx;
         internal readonly ProjectNativeSaveState? NativeState;
+        internal readonly IReadOnlyList<OfficeDiagnostic> Diagnostics;
         internal ProjectSerialization(byte[] bytes, ProjectFileFormat format, long revision, ProjectNativeSource? native, ProjectMpxSource? mpx,
-            ProjectNativeSaveState? nativeState) {
-            NativeState = nativeState;
+            ProjectNativeSaveState? nativeState, IReadOnlyList<OfficeDiagnostic> diagnostics) {
+            NativeState = nativeState; Diagnostics = diagnostics;
             Bytes = bytes; Format = format; Revision = revision; Native = native; Mpx = mpx;
         }
     }

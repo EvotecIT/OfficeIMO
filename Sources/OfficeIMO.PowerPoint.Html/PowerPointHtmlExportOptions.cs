@@ -6,93 +6,36 @@ namespace OfficeIMO.PowerPoint.Html;
 /// <summary>
 /// Options for exporting PowerPoint presentations to HTML.
 /// </summary>
+/// <remarks>
+/// PowerPoint to HTML reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null, and formats no culture-dependent values,
+/// so <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class PowerPointHtmlExportOptions {
-    private PowerPointHtmlExportProfile _exportProfile = PowerPointHtmlExportProfile.SemanticSlides;
-    private OfficeHtmlDocumentOptions _documentOutput = new() {
-        Title = null,
-        Theme = OfficeVisualThemeKind.WordLike,
-        IncludeDefaultStyles = false,
-        BodyClass = "officeimo-html officeimo-powerpoint-html"
-    };
+public sealed class PowerPointHtmlExportOptions : OfficeOutputOptions {
+    private OfficeHtmlDocumentOptions _documentOutput = new() { Language = "en", BodyClass = "officeimo-powerpoint-html" };
 
-    /// <summary>PowerPoint-to-HTML lane to export. Defaults to semantic slides.</summary>
-    public PowerPointHtmlExportProfile ExportProfile {
-        get => _exportProfile;
-        set {
-            if (!Enum.IsDefined(typeof(PowerPointHtmlExportProfile), value)) {
-                throw new ArgumentOutOfRangeException(nameof(value), value, "PowerPoint HTML export profile is not supported.");
-            }
-            _exportProfile = value;
-        }
-    }
+    /// <summary>What to write: the content of each slide, the default, or a positioned visual review of the slides.</summary>
+    public PowerPointHtmlExportProfile ExportProfile { get; set; }
 
-    /// <summary>
-    /// Compatibility bridge to the former cross-format profile enum. New code should use
-    /// <see cref="ExportProfile"/> so only PowerPoint profiles are representable.
-    /// </summary>
-    public OfficeHtmlConversionProfile Profile {
-        get => ExportProfile == PowerPointHtmlExportProfile.VisualReview
-            ? OfficeHtmlConversionProfile.PowerPointVisualReview
-            : OfficeHtmlConversionProfile.PowerPointSemanticSlides;
-        set => ExportProfile = value switch {
-            OfficeHtmlConversionProfile.PowerPointSemanticSlides => PowerPointHtmlExportProfile.SemanticSlides,
-            OfficeHtmlConversionProfile.PowerPointVisualReview => PowerPointHtmlExportProfile.VisualReview,
-            _ => throw new ArgumentOutOfRangeException(nameof(value), value, "The selected HTML conversion profile is not a PowerPoint profile.")
-        };
-    }
-
-    /// <summary>Shared engine profile used by the selected PowerPoint export lane.</summary>
-    public HtmlConversionProfile SharedProfile => ExportProfile == PowerPointHtmlExportProfile.VisualReview
-        ? HtmlConversionProfile.PositionedReview
-        : HtmlConversionProfile.Semantic;
-
-    /// <summary>Creates semantic slide export settings.</summary>
-    public static PowerPointHtmlExportOptions CreateSemanticSlidesProfile(OfficeVisualThemeKind theme = OfficeVisualThemeKind.WordLike) => new() {
-        ExportProfile = PowerPointHtmlExportProfile.SemanticSlides,
-        Theme = theme,
-        IncludeDefaultStyles = true
-    };
-
-    /// <summary>Creates positioned visual-review export settings.</summary>
-    public static PowerPointHtmlExportOptions CreateVisualReviewProfile(OfficeVisualThemeKind theme = OfficeVisualThemeKind.Report) => new() {
-        ExportProfile = PowerPointHtmlExportProfile.VisualReview,
-        Theme = theme,
-        IncludeDefaultStyles = true
-    };
-
-    /// <summary>Composed document-versus-fragment, theme, title, language, style, and newline settings.</summary>
+    /// <summary>The HTML document around the content: shell, title, language, stylesheet delivery, body class and line ending.</summary>
     public OfficeHtmlDocumentOptions DocumentOutput {
         get => _documentOutput;
         set => _documentOutput = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    /// <summary>Compatibility alias for <see cref="OfficeHtmlDocumentOptions.Theme"/>.</summary>
-    public OfficeVisualThemeKind Theme { get => DocumentOutput.Theme; set => DocumentOutput.Theme = value; }
+    /// <summary>Built-in stylesheet written when <see cref="OfficeHtmlDocumentOptions.DefaultStyles"/> is on.</summary>
+    public OfficeVisualThemeKind Style { get; set; } = OfficeVisualThemeKind.WordLike;
 
-    /// <summary>Compatibility alias for <see cref="OfficeHtmlDocumentOptions.IncludeDefaultStyles"/>.</summary>
-    public bool IncludeDefaultStyles { get => DocumentOutput.IncludeDefaultStyles; set => DocumentOutput.IncludeDefaultStyles = value; }
-
-    /// <summary>Compatibility alias for <see cref="OfficeHtmlDocumentOptions.Title"/>.</summary>
-    public string? Title { get => DocumentOutput.Title; set => DocumentOutput.Title = value; }
-
-    /// <summary>Compatibility alias for <see cref="OfficeHtmlDocumentOptions.EmitDocumentShell"/>.</summary>
-    public bool EmitDocumentShell { get => DocumentOutput.EmitDocumentShell; set => DocumentOutput.EmitDocumentShell = value; }
-
-    /// <summary>Compatibility alias for <see cref="OfficeHtmlDocumentOptions.Language"/>.</summary>
-    public string? Language { get => DocumentOutput.Language; set => DocumentOutput.Language = value; }
-
-    /// <summary>Compatibility alias for <see cref="OfficeHtmlDocumentOptions.NewLine"/>.</summary>
-    public string NewLine { get => DocumentOutput.NewLine; set => DocumentOutput.NewLine = value; }
+    /// <summary>Colors and fonts that replace the ones of <see cref="Style"/>. Null keeps the stylesheet's own.</summary>
+    public OfficeTheme? Theme { get; set; }
 
     /// <summary>
-    /// When true, the output starts with an <c>h1</c> heading showing <see cref="Title"/>, or a profile-specific
-    /// fallback when no title is set. Set to false to omit the heading; the document title is unaffected.
+    /// Whether the output starts with an <c>h1</c> showing the title. The document title is written either way.
     /// </summary>
-    public bool IncludeHeading { get; set; } = true;
+    public OfficeHeadingMode Heading { get; set; }
 
-    /// <summary>When true, each slide starts with an <c>h2</c> heading such as "Slide 1". Set to false to omit them.</summary>
-    public bool IncludeSlideHeadings { get; set; } = true;
+    /// <summary>Whether each slide starts with an <c>h2</c> such as "Slide 1".</summary>
+    public OfficeHeadingMode SlideHeadings { get; set; }
 
     /// <summary>
     /// When true, visual-review output lists each slide's render diagnostics as visible text below the slide.
@@ -133,33 +76,50 @@ public sealed class PowerPointHtmlExportOptions {
     /// </summary>
     public OfficeFontFaceCollection? Fonts { get; set; }
 
-    /// <summary>Throws <see cref="OfficeConversionException"/> when the conversion reports loss.</summary>
-    public bool FailOnLoss { get; set; }
+    /// <summary>Creates an independent copy.</summary>
+    public PowerPointHtmlExportOptions Clone() => (PowerPointHtmlExportOptions)CloneCore();
 
-    /// <summary>Creates a reusable copy of these conversion settings.</summary>
-    public PowerPointHtmlExportOptions Clone() => new PowerPointHtmlExportOptions {
-        ExportProfile = ExportProfile,
-        DocumentOutput = DocumentOutput.Clone(),
-        IncludeHeading = IncludeHeading,
-        IncludeSlideHeadings = IncludeSlideHeadings,
-        IncludeRenderDiagnostics = IncludeRenderDiagnostics,
-        IncludeHiddenSlides = IncludeHiddenSlides,
-        IncludeNotes = IncludeNotes,
-        IncludeTables = IncludeTables,
-        IncludeHiddenShapes = IncludeHiddenShapes,
-        IncludeExtractionProof = IncludeExtractionProof,
-        IncludeMasterInventory = IncludeMasterInventory,
-        IncludeSmartArt = IncludeSmartArt,
-        IncludeMedia = IncludeMedia,
-        IncludeAdvancedEffects = IncludeAdvancedEffects,
-        Fonts = Fonts?.Clone(),
-        FailOnLoss = FailOnLoss
-    };
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new PowerPointHtmlExportOptions {
+            ExportProfile = ExportProfile,
+            DocumentOutput = DocumentOutput.Clone(),
+            Style = Style,
+            Theme = Theme,
+            Heading = Heading,
+            SlideHeadings = SlideHeadings,
+            IncludeRenderDiagnostics = IncludeRenderDiagnostics,
+            IncludeHiddenSlides = IncludeHiddenSlides,
+            IncludeNotes = IncludeNotes,
+            IncludeTables = IncludeTables,
+            IncludeHiddenShapes = IncludeHiddenShapes,
+            IncludeExtractionProof = IncludeExtractionProof,
+            IncludeMasterInventory = IncludeMasterInventory,
+            IncludeSmartArt = IncludeSmartArt,
+            IncludeMedia = IncludeMedia,
+            IncludeAdvancedEffects = IncludeAdvancedEffects,
+            Fonts = Fonts?.Clone()
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
 
-    internal void Validate() {
-        if (!Enum.IsDefined(typeof(PowerPointHtmlExportProfile), ExportProfile)) {
-            throw new ArgumentOutOfRangeException(nameof(ExportProfile), ExportProfile, "PowerPoint HTML export profile is not supported.");
-        }
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("PowerPoint to HTML");
+        if (Progress != null) throw new ArgumentException("PowerPoint to HTML reports no progress, so Progress must stay null.", nameof(Progress));
+        if (!Enum.IsDefined(typeof(PowerPointHtmlExportProfile), ExportProfile)) throw new ArgumentOutOfRangeException(nameof(ExportProfile));
+        if (!Enum.IsDefined(typeof(OfficeVisualThemeKind), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
+        if (!Enum.IsDefined(typeof(OfficeHeadingMode), Heading)) throw new ArgumentOutOfRangeException(nameof(Heading));
+        if (!Enum.IsDefined(typeof(OfficeHeadingMode), SlideHeadings)) throw new ArgumentOutOfRangeException(nameof(SlideHeadings));
         DocumentOutput.Validate();
+    }
+
+    /// <summary>The validated copy an entry point works on. <paramref name="path"/> is the HTML file of a path save.</summary>
+    internal static PowerPointHtmlExportOptions CreateEffective(PowerPointHtmlExportOptions? options, string? path = null) {
+        PowerPointHtmlExportOptions effective = options?.Clone() ?? new PowerPointHtmlExportOptions();
+        effective.Validate();
+        OfficeHtmlStylesheetFile.Bind(effective.DocumentOutput, path, effective.FileConflict);
+        return effective;
     }
 }

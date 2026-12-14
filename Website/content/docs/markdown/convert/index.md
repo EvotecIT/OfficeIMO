@@ -29,7 +29,7 @@ limits: Markdown output cannot express merged table cells, cell borders or page 
 verified: 2026-11-14
 ---
 
-Every route starts from a `MarkdownDocument`, so you parse once and send the same model to any target. HTML rendering is built into `OfficeIMO.Markdown`. PDF needs `OfficeIMO.Markdown.Pdf`, Word needs `OfficeIMO.Word.Markdown`, and HTML input needs `OfficeIMO.Markdown.Html`. Each `SaveAs…` method returns an `OfficeConversionReport`; when a conversion must stop instead of writing a lossy file, set `LossPolicy = OfficeLossPolicy.Fail` on the PDF options or `FailOnLoss = true` on the HTML and Word options.
+Every route starts from a `MarkdownDocument`, so you parse once and send the same model to any target. HTML rendering is built into `OfficeIMO.Markdown`. PDF needs `OfficeIMO.Markdown.Pdf`, Word needs `OfficeIMO.Word.Markdown`, and HTML input needs `OfficeIMO.Markdown.Html`. Each `SaveAs…` method returns an `OfficeConversionReport`; set `LossPolicy = OfficeLossPolicy.Fail` on the options when a conversion must stop instead of writing a lossy file.
 
 ```sh
 dotnet add package OfficeIMO.Markdown.Pdf
@@ -49,9 +49,8 @@ File.WriteAllText("status.md", "# Status\n\n| Service | State |\n| --- | --- |\n
 
 MarkdownDocument document = MarkdownDocument.Load("status.md");
 OfficeConversionReport report = document.SaveAsHtml("status.html", new MarkdownHtmlExportOptions {
-    Kind = MarkdownHtmlKind.Document,
-    Style = MarkdownHtmlStyle.Clean,
-    Title = "Service status"
+    DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Service status" },
+    Style = MarkdownHtmlStyle.Clean
 });
 
 Console.WriteLine($"{report.Target}: {report.OutputPath}");
@@ -135,8 +134,8 @@ Stop the **scheduler** before you start.
 """);
 
 using WordDocument word = markdown.ToWord(new MarkdownWordExportOptions {
-    AllowLocalImages = true,
-    FitImagesToPageContentWidth = true
+    ImageSources = { IncludeLocalFiles = true },
+    ImageLayout = { FitMode = WordMarkdownImageFitMode.PageContentWidth }
 });
 word.Save("runbook.docx");
 ```
@@ -215,7 +214,7 @@ MarkdownVisualTheme theme = MarkdownVisualTheme.FromOfficeTheme(OfficeTheme.Boar
 
 using MarkdownDocument document = MarkdownDocument.Parse("# Quarterly report\n\n| Region | Sales |\n| --- | ---: |\n| North | 120 |\n");
 
-document.SaveAsHtml("report.html", new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Document, Theme = theme });
+document.SaveAsHtml("report.html", new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document }, Theme = theme });
 document.SaveAsPdf("report.pdf", new MarkdownPdfExportOptions { Theme = theme });
 
 using WordDocument word = document.ToWord(new MarkdownWordExportOptions { Theme = theme });

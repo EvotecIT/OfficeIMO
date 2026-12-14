@@ -24,7 +24,7 @@ internal sealed partial class RtfWriteContext {
 
     internal void CheckOutput(StringBuilder builder) {
         CancellationToken.ThrowIfCancellationRequested();
-        if (builder.Length > MaximumCharacters) throw new RtfWriteLimitException(MaximumCharacters);
+        if (builder.Length > MaximumCharacters) throw RtfLimit.WriteExceeded(MaximumCharacters);
     }
 
     internal RtfWriteContext ForParagraph(RtfParagraph paragraph) => FormattingDocument == null ? this :

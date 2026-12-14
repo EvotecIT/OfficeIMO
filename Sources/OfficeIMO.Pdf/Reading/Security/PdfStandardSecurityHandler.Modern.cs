@@ -73,10 +73,10 @@ internal sealed partial class PdfStandardSecurityHandler {
             }
 
             if (!passwordWasSupplied) {
-                throw new PdfPasswordRequiredException("Encrypted PDF requires a password.");
+                throw new OfficePasswordException(OfficeLimitOwners.Pdf, OfficePasswordFailureReason.Required, "Encrypted PDF requires a password.");
             }
 
-            throw new PdfInvalidPasswordException("The supplied PDF password is invalid.");
+            throw new OfficePasswordException(OfficeLimitOwners.Pdf, OfficePasswordFailureReason.Incorrect, "The supplied PDF password is invalid.");
         }
 
         cancellationToken.ThrowIfCancellationRequested();

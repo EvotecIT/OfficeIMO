@@ -4,7 +4,7 @@ namespace OfficeIMO.Pdf;
 [PowerForge.Fluent.Fluent]
 public sealed class PdfUnderstandingPipelineOptions {
     /// <summary>Default maximum selected pages processed by one semantic read.</summary>
-    public const int DefaultMaxPages = 1000;
+    public static int DefaultMaxPages => 1000;
 
     /// <summary>Creates the built-in structured semantic profile.</summary>
     public static PdfUnderstandingPipelineOptions Structured() => new PdfUnderstandingPipelineOptions {
@@ -158,7 +158,7 @@ internal sealed partial class PdfUnderstandingPipeline {
         CancellationToken cancellationToken) {
         Guard.NotNull(document, nameof(document));
         Guard.NotNull(pageNumbers, nameof(pageNumbers));
-        if (pageNumbers.Length > _maxPages) throw PdfReadLimitException.Create(PdfReadLimitKind.Pages, _maxPages, pageNumbers.Length);
+        if (pageNumbers.Length > _maxPages) throw PdfReadLimit.Exceeded(PdfReadLimitKind.Pages, _maxPages, pageNumbers.Length);
         if (skipPaintedBorders is { Count: >= 2 } && CanOverlapPageLayout(pageNumbers, sharePageOperations) &&
             Interlocked.CompareExchange(ref s_layoutOverlapReserved, 1, 0) == 0) {
             try {
@@ -577,14 +577,14 @@ internal sealed partial class PdfUnderstandingPipeline {
     }
 
     private static void EnsureCount(long actual, int maximum) {
-        if (actual > maximum) throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, maximum, actual);
+        if (actual > maximum) throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, maximum, actual);
     }
 
     private static void EnsureTextCharacters(IEnumerable<string?> values, int maximum) {
         long total = 0;
         foreach (string? value in values) {
             total = checked(total + (value?.Length ?? 0));
-            if (total > maximum) throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, maximum, total);
+            if (total > maximum) throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, maximum, total);
         }
     }
 
@@ -658,10 +658,10 @@ internal sealed partial class PdfUnderstandingPipeline {
         try {
             total = checked(current + additional);
         } catch (OverflowException) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, maximum, long.MaxValue);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, maximum, long.MaxValue);
         }
         if (total > maximum) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, maximum, total);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, maximum, total);
         }
         return total;
     }

@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 ///   <summary>Convert a bounded worksheet area with basic styles.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
-/// ConvertTo-OfficeOpenDocument -Path .\Data.xlsx -OutputPath .\Data.ods -ExcelOptions $options</code>
+/// Convert-OfficeDocument -Path .\Data.xlsx -OutputPath .\Data.ods -Options $options</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeExcelOpenDocumentOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(ExcelOpenDocumentConversionOptions))]

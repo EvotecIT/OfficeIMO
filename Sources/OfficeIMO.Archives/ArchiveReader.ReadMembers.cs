@@ -17,16 +17,16 @@ public sealed partial class ArchiveReader {
     /// <param name="maxSelectedBytes">Finite maximum aggregate selected payload bytes retained in this batch; zero permits only empty members.</param>
     /// <param name="storage">Where the selected members are held.</param>
     /// <param name="cancellationToken">Cancellation for preflight, folder decoding and selected payload copies.</param>
-    /// <exception cref="OfficeInspectionResourceLimitException">The selected payload or remaining expansion/work allowance is exhausted.</exception>
+    /// <exception cref="OfficeLimitExceededException">The selected payload or remaining expansion/work allowance is exhausted.</exception>
     /// <exception cref="ArgumentException">An ordinal is repeated or the request exceeds the inventory count.</exception>
     /// <exception cref="ArgumentOutOfRangeException">A size limit is negative or an ordinal is outside the inventory.</exception>
     /// <exception cref="NotSupportedException">A selected source or compression cannot be read.</exception>
-    /// <exception cref="ArchiveCorruptionException">Selected payloads exceed their limit, decoded content is corrupt or a cumulative inspection limit is exceeded.</exception>
+    /// <exception cref="OfficeInvalidFileException">Selected payloads exceed their limit, decoded content is corrupt or a cumulative inspection limit is exceeded.</exception>
     public ArchiveReadBatch ReadMembers(IReadOnlyList<int> ordinals, long maxSelectedBytes,
         ArchiveMemberStorage storage = ArchiveMemberStorage.Memory, CancellationToken cancellationToken = default) {
         if (storage == ArchiveMemberStorage.TemporaryFile) {
             try { return ReadMembersToTemporaryStorage(ordinals, maxSelectedBytes, cancellationToken, skipUnsupportedLegacyProfiles: false); }
-            catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+            catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
         }
         if (storage != ArchiveMemberStorage.Memory) throw new ArgumentOutOfRangeException(nameof(storage));
         try {
@@ -80,7 +80,7 @@ public sealed partial class ArchiveReader {
                             cancellationToken.ThrowIfCancellationRequested();
                             int resultIndex = group.ResultIndexes[index];
                             if (bytes[index].LongLength != entries[resultIndex].Length)
-                                throw new ArchiveCorruptionException("Member length differs from its declared complete size.");
+                                throw ArchiveCorruption.Create("Member length differs from its declared complete size.");
                             payloads[resultIndex] = bytes[index];
                         }
                     }
@@ -98,7 +98,7 @@ public sealed partial class ArchiveReader {
                     throw;
                 }
             }
-        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     private sealed class SelectedFolder {

@@ -52,14 +52,14 @@ public sealed class OpenOfficeTomlCommand : OfficeLifecycleCmdlet<TomlDocument> 
     public Stream? Stream { get; set; }
     /// <summary>Native load options or a hashtable of their properties: MaxDepth, MaxNodes, MaxScalarLength and MaxInputBytes.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(TomlLoadOptions)), ValidateNotNull]
-    public TomlLoadOptions? Options { get; set; }
+    public TomlLoadOptions? LoadOptions { get; set; }
     /// <summary>Caps every limit at the engine's untrusted defaults, for files from outside.</summary>
     [Parameter]
     public SwitchParameter Untrusted { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        TomlLoadOptions options = OfficeTomlDocuments.BuildLoadOptions(Options, Untrusted.IsPresent);
+        TomlLoadOptions options = OfficeTomlDocuments.BuildLoadOptions(LoadOptions, Untrusted.IsPresent);
         try {
             if (ParameterSetName == "Text") {
                 WriteObject(TomlDocument.Parse(Text, options));
@@ -69,7 +69,7 @@ public sealed class OpenOfficeTomlCommand : OfficeLifecycleCmdlet<TomlDocument> 
                 WriteObject(TomlDocument.Load(Stream!, options));
                 return;
             }
-        } catch (TomlException error) {
+        } catch (Exception error) when (error is TomlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Toml }) {
             ThrowTerminatingError(OfficeTomlDocuments.Error(error, ParameterSetName == "Text" ? Text : Stream));
         }
         bool literal = ParameterSetName == "LiteralPath";
@@ -77,8 +77,8 @@ public sealed class OpenOfficeTomlCommand : OfficeLifecycleCmdlet<TomlDocument> 
             try {
                 RunDocument(source, isNew: false, force: false,
                     path => TomlDocument.Load(path!, options),
-                    (document, path, _) => { document.Save(path); return null; });
-            } catch (TomlException error) {
+                    (document, path, _) => document.Save(path));
+            } catch (Exception error) when (error is TomlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Toml }) {
                 WriteError(OfficeTomlDocuments.Error(error, source));
             }
         }

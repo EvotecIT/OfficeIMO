@@ -155,7 +155,7 @@ internal sealed class YamlScanContext {
             // The window only grows while one token (or the lookahead behind it) is longer than the buffer, so a window
             // past twice the scalar limit means a scalar beyond the limit is still being scanned.
             if (buffer.Length >= (long)MaxScalarLength * 2 + InitialBufferSize * 4) {
-                throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxScalarLength), MaxScalarLength, new OfficeTextPosition((long)Base + Pos, Line + 1, Column + 1));
+                throw YamlLimit.Exceeded(nameof(YamlReaderOptions.MaxScalarLength), MaxScalarLength, new OfficeTextPosition((long)Base + Pos, Line + 1, Column + 1));
             }
             char[] larger = ArrayPool<char>.Shared.Rent(buffer.Length * 2);
             Array.Copy(buffer, larger, Length);
@@ -165,7 +165,7 @@ internal sealed class YamlScanContext {
         Cancellation.ThrowIfCancellationRequested();
         int read = Source!.Read(buffer, Length, buffer.Length - Length);
         if (Source.Consumed > Source.MaxInput) {
-            throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxInputBytes), Source.MaxInput, new OfficeTextPosition((long)Base + Length, Line + 1, Column + 1));
+            throw YamlLimit.Exceeded(nameof(YamlReaderOptions.MaxInputBytes), Source.MaxInput, new OfficeTextPosition((long)Base + Length, Line + 1, Column + 1));
         }
         if (read <= 0) {
             IsFinal = true;
@@ -173,7 +173,7 @@ internal sealed class YamlScanContext {
         }
         Length += read;
         if ((long)Base + Length >= int.MaxValue - 1) {
-            throw new YamlLimitExceededException("MaxInputLength", int.MaxValue - 1, new OfficeTextPosition((long)Base + Length, Line + 1, Column + 1));
+            throw YamlLimit.Exceeded("MaxInputLength", int.MaxValue - 1, new OfficeTextPosition((long)Base + Length, Line + 1, Column + 1));
         }
         return true;
     }

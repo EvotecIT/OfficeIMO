@@ -188,7 +188,7 @@ namespace OfficeIMO.Tests {
         public void ReflectedEffectVisibleOnlyAtPolygonBoundaryStillEnforcesItsBudget(bool vertical, OfficeBlendMode blend) {
             OfficeDrawing drawing = ClippedBoundaryEffect(vertical, blend, magnified: true);
 
-            Assert.Throws<OfficeImageExportLimitException>(() => OfficeDrawingRasterRenderer.Render(drawing,
+            Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
                 new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 64L }));
         }
 

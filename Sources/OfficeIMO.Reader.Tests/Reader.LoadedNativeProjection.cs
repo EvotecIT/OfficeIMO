@@ -66,9 +66,9 @@ public sealed class ReaderLoadedNativeProjectionTests {
             Projection = ReaderProjection.TextAndMetadata,
             ResourceLimits = new ReaderResourceLimits { MaxChunkCharacters = 1 }
         };
-        ReaderResourceLimitException limit = Assert.Throws<ReaderResourceLimitException>(() => fixture.Read(options, default));
+        OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() => fixture.Read(options, default));
         Assert.Equal(nameof(ReaderResourceLimits.MaxChunkCharacters), limit.LimitName);
-        Assert.Equal(1, limit.Maximum);
+        Assert.Equal(1, limit.Limit);
         // A failed lean scope must not leak into a later default Full call.
         Assert.NotEmpty(fixture.Read(null, default).Assets);
         Assert.Equal(1, options.ResourceLimits.MaxChunkCharacters);

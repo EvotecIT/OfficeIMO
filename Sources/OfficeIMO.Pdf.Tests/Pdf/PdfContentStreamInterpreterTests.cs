@@ -116,8 +116,8 @@ public sealed class PdfContentStreamInterpreterTests {
 
         PdfContentSource wrapped = PdfContentSource.FromBytes(PdfEncoding.Latin1GetBytes(prefix + content + " Q"))
             .WithOperationReplay(replay, prefix);
-        var exceeded = Assert.Throws<PdfReadLimitException>(() => Read(wrapped, replayGeometry: true));
-        Assert.Equal(kind, exceeded.Kind);
+        var exceeded = Assert.Throws<OfficeLimitExceededException>(() => Read(wrapped, replayGeometry: true));
+        Assert.Equal(kind.ToString(), exceeded.LimitName);
         Assert.Equal(actual, exceeded.Actual);
 
         void Read(PdfContentSource input, bool replayGeometry) =>
@@ -408,38 +408,38 @@ public sealed class PdfContentStreamInterpreterTests {
 
     [Fact]
     public void Interpreter_AppliesOneSharedOperationBudget() {
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfContentStreamInterpreter.Interpret("q Q q", 2, _ => { }));
 
-        Assert.Equal(PdfReadLimitKind.ContentOperations, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.ContentOperations), exception.LimitName);
         Assert.Equal(2, exception.Limit);
         Assert.Equal(3, exception.Actual);
     }
 
     [Fact]
     public void Interpreter_StopsNestedOperandsBeforeRecursiveDescentExceedsBudget() {
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfContentStreamInterpreter.Interpret(
                 "[[ [1] ]] TJ",
                 10,
                 _ => { },
                 maxNestingDepth: 2));
 
-        Assert.Equal(PdfReadLimitKind.ContentNestingDepth, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.ContentNestingDepth), exception.LimitName);
         Assert.Equal(2, exception.Limit);
         Assert.Equal(3, exception.Actual);
     }
 
     [Fact]
     public void Interpreter_StopsFlatOperandAmplificationBeforeAnOperator() {
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfContentStreamInterpreter.Interpret(
                 "1 2 3 4 5 6 7 8 9 10 cm",
                 10,
                 _ => { },
                 maxOperands: 4));
 
-        Assert.Equal(PdfReadLimitKind.ContentOperands, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.ContentOperands), exception.LimitName);
         Assert.Equal(4, exception.Limit);
         Assert.Equal(5, exception.Actual);
     }

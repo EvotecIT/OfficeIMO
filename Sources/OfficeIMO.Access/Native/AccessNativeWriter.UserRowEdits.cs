@@ -44,7 +44,7 @@ namespace OfficeIMO.Access {
 
         internal void EditUserRows(AccessNativeDatabase database, AccessNativeTable table, IReadOnlyList<object?[]> additions,
             ISet<uint> removals, IReadOnlyDictionary<uint, object?[]> updates) {
-            MutateRows(database, table, additions, removals, database.MaxRows, editedRows: updates);
+            MutateRows(database, table, additions, removals, database.MaxRows, editedRows: updates, limitName: nameof(AccessLoadOptions.MaxRows));
         }
 
         private (int Page, int Slot, byte[] Bytes, int Growth, uint Root) BuildUserRowReplacement(AccessNativeDatabase database, uint pointer,

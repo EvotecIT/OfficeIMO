@@ -43,7 +43,7 @@ public sealed partial class EmailStoreSession {
         try {
             using (var output = new FileStream(
                 temporary, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 64 * 1024)) {
-                var writer = new EmailMailboxWriter(new EmailMailboxWriterOptions {
+                var writer = new EmailMailboxWriter(new EmailMailboxSaveOptions {
                     LossPolicy = effective.LossPolicy,
                     MaxOutputBytes = long.MaxValue,
                     MessageOptions = effective.MessageOptions,
@@ -238,7 +238,7 @@ public sealed partial class EmailStoreSession {
                 result = writer.Write(item.Document, stream, format);
                 stream.Flush();
             }
-            foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
+            foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
                 diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));
             }
             if (!result.HasErrors && !RefusesLoss(lossPolicy, reference.Id, diagnostics)) {
@@ -250,8 +250,8 @@ public sealed partial class EmailStoreSession {
                 budget.Add(bytesWritten);
             }
         } catch (Exception exception) when (
-            exception is EmailStoreLimitExceededException ||
-            exception is EmailLimitExceededException) {
+            exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
+            exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_EXPORT_ITEM_LIMIT",
                 exception.Message,
@@ -286,9 +286,9 @@ public sealed partial class EmailStoreSession {
             MboxReceivedTime.WriteToHeaders(item.Document);
             MboxStatusFlags.WriteToHeaders(item.Document);
             EmailMailboxEntry mailboxEntry = CreateMboxEntry(item.Document);
-            EmailWriteResult result = writer.WriteEntries(
+            EmailWriteResult result = writer.AppendEntries(
                 new[] { mailboxEntry }, output, cancellationToken);
-            foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
+            foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
                 diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));
             }
             if (!result.HasErrors) {
@@ -299,8 +299,8 @@ public sealed partial class EmailStoreSession {
                 RollBackMboxEntry(output, initialLength);
             }
         } catch (Exception exception) when (
-            exception is EmailStoreLimitExceededException ||
-            exception is EmailLimitExceededException) {
+            exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
+            exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             RollBackMboxEntry(output, initialLength);
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_EXPORT_ITEM_LIMIT",

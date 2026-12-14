@@ -1,3 +1,4 @@
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using System.Buffers.Binary;
@@ -54,7 +55,7 @@ namespace OfficeIMO.Tests {
             projectedShape.Left= OfficeIMO.OfficeLength.Emus(expectedLeft);
             SetFixtureBackground(masterPart, CreateSolidBackground("0F1E2D"));
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -237,7 +238,7 @@ namespace OfficeIMO.Tests {
                 .SelectMany(master => ReadMasterShapesThroughView(master, out _)).First();
             shape.Rotation = 1D;
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
 
             Assert.True(preflight.CanWrite,
@@ -394,7 +395,7 @@ namespace OfficeIMO.Tests {
             theme.MarkEdited();
             SetFixturePictureBackground(titlePart, imageBytes);
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -468,7 +469,7 @@ namespace OfficeIMO.Tests {
                     OfficeIMO.Drawing.OfficeImageFormat.Png);
             }
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));

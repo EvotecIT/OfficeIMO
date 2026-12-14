@@ -57,24 +57,24 @@ public sealed partial class ZipExtractionTests {
         AssertLimit(() => ArchiveFormatReader.ReadZip(stream, options));
 
         void AssertLimit(Action read) {
-            OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(read);
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(read);
             Assert.Equal("archives", error.Owner);
             Assert.Equal(name, error.LimitName);
-            Assert.Equal(maximum, error.Maximum);
+            Assert.Equal(maximum, error.Limit);
         }
     }
 
     [Fact]
     public void SelectedPayloadCorruptionFailsTheWholeMemoryRead() {
         byte[] zip = PatchHeaders(Zip(("a", "AAA", CompressionLevel.NoCompression)), crcXor: 1);
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(zip));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadZip(zip));
     }
 
     [Fact]
     public void ExcludedMembersStillUseTheStrictSharedMetadataAndPathRules() {
         var selectNone = new ArchiveMemberReadOptions { IncludeFile = _ => false };
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(Zip(("../escape", "A", CompressionLevel.Optimal)), selectNone));
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(Zip(("a", "A", CompressionLevel.Optimal), ("A", "B", CompressionLevel.Optimal)), selectNone));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadZip(Zip(("../escape", "A", CompressionLevel.Optimal)), selectNone));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadZip(Zip(("a", "A", CompressionLevel.Optimal), ("A", "B", CompressionLevel.Optimal)), selectNone));
         Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ReadZip(PatchHeaders(Zip(("a", "A", CompressionLevel.Optimal)), flagsToSet: 0x41), selectNone));
     }
 

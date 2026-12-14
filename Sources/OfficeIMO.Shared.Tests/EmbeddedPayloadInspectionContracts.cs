@@ -25,12 +25,12 @@ public sealed class EmbeddedPayloadInspectionContracts {
             Assert.NotEmpty(item.RelationshipId);
         });
         Assert.Equal(0, inspection.ReadBytes);
-        OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(0));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => inspection.OpenRead(0));
         Assert.Equal("embedded-payload", exception.Owner);
         Assert.Equal("MaxReadBytes", exception.LimitName);
-        Assert.Equal(0, exception.Maximum);
+        Assert.Equal(0, exception.Limit);
         long consumed = inspection.ReadBytes;
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(0));
+        Assert.Throws<OfficeLimitExceededException>(() => inspection.OpenRead(0));
         Assert.Equal(consumed, inspection.ReadBytes);
     }
 
@@ -47,9 +47,9 @@ public sealed class EmbeddedPayloadInspectionContracts {
         Stream detached = inspection.OpenRead(0);
         Assert.False(detached.CanWrite);
         Assert.Equal(4, inspection.ReadBytes);
-        OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(1));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => inspection.OpenRead(1));
         Assert.Equal("MaxReadBytes", exception.LimitName);
-        Assert.Equal(4, exception.Maximum);
+        Assert.Equal(4, exception.Limit);
         inspection.Dispose();
         Assert.Throws<ObjectDisposedException>(() => inspection.OpenRead(0));
         fixture.Dispose();
@@ -69,9 +69,9 @@ public sealed class EmbeddedPayloadInspectionContracts {
         Assert.Equal(new long[] { 4, 3 }, inspection.Payloads.Select(item => item.Length));
         Assert.All(inspection.Payloads, item => Assert.Equal(64, item.Sha256!.Length));
         Assert.Equal("9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a", inspection.Payloads[0].Sha256);
-        OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(0));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => inspection.OpenRead(0));
         Assert.Equal("MaxReadBytes", exception.LimitName);
-        Assert.Equal(7, exception.Maximum);
+        Assert.Equal(7, exception.Limit);
     }
 
     [Theory]
@@ -82,15 +82,15 @@ public sealed class EmbeddedPayloadInspectionContracts {
         using Fixture fixture = Create(format);
         using OfficeEmbeddedPayloadInspection inspection = fixture.Inspect(new OfficeEmbeddedPayloadInspectionOptions(), default);
         string id = inspection.Payloads[0].Id;
-        OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() => fixture.Open(id, 3, default));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => fixture.Open(id, 3, default));
         Assert.Equal("MaxPayloadBytes", exception.LimitName);
-        Assert.Equal(3, exception.Maximum);
+        Assert.Equal(3, exception.Limit);
         using Stream source = fixture.Open(id, 4, default);
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, Read(source));
         using var canceled = new CancellationTokenSource(); canceled.Cancel();
         Assert.Throws<OperationCanceledException>(() => fixture.Open(id, 4, canceled.Token));
         Assert.Throws<OperationCanceledException>(() => fixture.Inspect(new OfficeEmbeddedPayloadInspectionOptions(), canceled.Token));
-        OfficeInspectionResourceLimitException count = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        OfficeLimitExceededException count = Assert.Throws<OfficeLimitExceededException>(() =>
             fixture.Inspect(new OfficeEmbeddedPayloadInspectionOptions { MaxPayloads = 1 }, default));
         Assert.Equal("MaxPayloads", count.LimitName);
     }
@@ -105,9 +105,9 @@ public sealed class EmbeddedPayloadInspectionContracts {
             MaxPayloadBytes = 4, MaxTotalPayloadBytes = 6, MaxReadBytes = 10
         }, default);
         using Stream first = inspection.OpenRead(0);
-        OfficeInspectionResourceLimitException aggregate = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(1));
+        OfficeLimitExceededException aggregate = Assert.Throws<OfficeLimitExceededException>(() => inspection.OpenRead(1));
         Assert.Equal("MaxTotalPayloadBytes", aggregate.LimitName);
-        Assert.Equal(6, aggregate.Maximum);
+        Assert.Equal(6, aggregate.Limit);
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, Read(first));
     }
 

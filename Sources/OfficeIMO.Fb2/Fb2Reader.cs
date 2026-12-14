@@ -18,7 +18,7 @@ public static partial class Fb2Reader {
 
     /// <summary>Projects the current stream into a writable EPUB publication and reports unsupported source content.</summary>
     public static OfficeConversionResult<EpubPublication> Import(Stream source, string sourceName = "book.fb2",
-        long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) {
+        long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Fb2, () => {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         if (maximumInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maximumInputBytes));
@@ -47,7 +47,7 @@ public static partial class Fb2Reader {
         XElement root = document.Root ?? throw new InvalidDataException("The FictionBook document has no root element.");
         if (root.Name != Fb + "FictionBook") throw new InvalidDataException("The document root is not FictionBook 2.");
         return new Projection(sourceName, cancellationToken).Create(root);
-    }
+    });
 
     private static XDocument ReadXml(byte[] payload, CancellationToken token) {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);

@@ -48,7 +48,7 @@ internal static class StoredArchiveWriter {
         CopyExact(staged, destination, length, buffer, token);
     }
 
-    private static ArchiveCorruptionException InvalidSize(ArchiveWriteEntry entry) =>
+    private static NotSupportedException InvalidSize(ArchiveWriteEntry entry) =>
         new("The archive member does not fit its format's size field: " + entry.Path);
 
     private static void CopyExact(Stream source, Stream destination, long length, byte[] buffer, CancellationToken token) {

@@ -25,7 +25,7 @@ public sealed class MarkdownLifecycleWorkflowTests {
             var options = new MarkdownSaveOptions { NewLine = "\n" };
             shell.Commands.Clear();
             shell.AddCommand("Save-OfficeMarkdown").AddParameter("Document", document)
-                .AddParameter("WriteOptions", options).AddParameter("LineEnding", "CRLF").AddParameter("PassThru");
+                .AddParameter("SaveOptions", options).AddParameter("LineEnding", "CRLF").AddParameter("PassThru");
             FileInfo file = Assert.IsType<FileInfo>(Assert.Single(shell.Invoke()).BaseObject);
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
             Assert.Equal(path, file.FullName);
@@ -98,14 +98,14 @@ public sealed class MarkdownLifecycleWorkflowTests {
             using var shell = PowerShell.Create();
             shell.Runspace = runspace;
             shell.AddCommand("Save-OfficeMarkdown").AddParameter("Document", document).AddParameter("Path", path)
-                .AddParameter("WriteOptions", options);
+                .AddParameter("SaveOptions", options);
             var failure = Record.Exception(() => shell.Invoke());
             Assert.True(failure != null || shell.HadErrors);
             Assert.Equal(original, File.ReadAllBytes(path));
             shell.Commands.Clear();
             shell.Streams.Error.Clear();
             shell.AddCommand("Save-OfficeMarkdown").AddParameter("Document", document).AddParameter("Path", path)
-                .AddParameter("WriteOptions", options).AddParameter("AllowLoss").AddParameter("PassThru");
+                .AddParameter("SaveOptions", options).AddParameter("AllowLoss").AddParameter("PassThru");
             Assert.IsType<FileInfo>(Assert.Single(shell.Invoke()).BaseObject);
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
             Assert.DoesNotContain("title:", File.ReadAllText(path), StringComparison.Ordinal);
@@ -126,13 +126,13 @@ public sealed class MarkdownLifecycleWorkflowTests {
             using var runspace = Open();
             using var shell = PowerShell.Create();
             shell.Runspace = runspace;
-            shell.AddCommand("New-OfficeMarkdownReaderOptions").AddParameter("MaxInputCharacters", 256)
+            shell.AddCommand("New-OfficeMarkdownLoadOptions").AddParameter("MaxInputCharacters", 256)
                 .AddParameter("DisallowFileUrls");
             var reader = Assert.IsType<MarkdownLoadOptions>(Assert.Single(shell.Invoke()).BaseObject);
             Assert.True(reader.DisallowFileUrls);
             reader.InputNormalization.NormalizeZeroWidthSpacingArtifacts = false;
             shell.Commands.Clear();
-            shell.AddCommand("Open-OfficeMarkdown").AddParameter("Options", new object[] { reader,
+            shell.AddCommand("Open-OfficeMarkdown").AddParameter("LoadOptions", new object[] { reader,
                 new System.Collections.Hashtable { ["InputNormalization"] = reader.InputNormalization },
                 new System.Collections.Hashtable { ["InputNormalization"] = new System.Collections.Hashtable {
                     ["NormalizeZeroWidthSpacingArtifacts"] = true } } });
@@ -149,7 +149,7 @@ public sealed class MarkdownLifecycleWorkflowTests {
 
             shell.Commands.Clear();
             shell.AddCommand("Open-OfficeMarkdown").AddParameter("LiteralPath", path)
-                .AddParameter("Options", new object[] { reader, new System.Collections.Hashtable { ["MaxInputCharacters"] = 4 } });
+                .AddParameter("LoadOptions", new object[] { reader, new System.Collections.Hashtable { ["MaxInputCharacters"] = 4 } });
             var failure = Record.Exception(() => shell.Invoke());
             Assert.True(failure != null || shell.HadErrors);
             Assert.Equal(256, reader.MaxInputCharacters);

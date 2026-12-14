@@ -4,9 +4,10 @@ namespace OfficeIMO.Visio;
 
 public partial class VisioDocument {
     /// <summary>Writes parseable optional metadata and a page window without inventing display dimensions or a thumbnail image.</summary>
-    private static void WritePackageMetadata(VisioPackagePart appPart, VisioPackagePart customPart, VisioPackagePart windowsPart, IReadOnlyList<VisioPage> pages) {
-        WriteXml(appPart, new XElement(XName.Get("Properties", "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties")));
-        WriteXml(customPart, new XElement(XName.Get("Properties", "http://schemas.openxmlformats.org/officeDocument/2006/custom-properties")));
+    private static void WritePackageMetadata(VisioPackagePart appPart, VisioPackagePart customPart, VisioPackagePart windowsPart, IReadOnlyList<VisioPage> pages,
+        IReadOnlyList<XElement> extendedProperties, XElement? customProperties) {
+        WriteXml(appPart, new XElement(XName.Get("Properties", "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"), extendedProperties));
+        WriteXml(customPart, customProperties ?? new XElement(XName.Get("Properties", "http://schemas.openxmlformats.org/officeDocument/2006/custom-properties")));
 
         XNamespace ns = VisioNamespace;
         XElement windows = new(ns + "Windows");

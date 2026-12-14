@@ -12,18 +12,6 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO`, `OfficeIMO.Workflows`. [All 4.0 ch
 
 `WordDocument.Convert`, `ExcelDocument.Convert` and `PowerPointDocument.Convert` throw their conversion exception with `DestinationFeatureUnsupported` when `SaveOptions.Password` is set together with `EmbedSourceWhenLossy` or `PreservationOnly`, because the kept copy of the source is not encrypted. Drop one of the two settings. The Word and Excel conversions also throw when a password applies to a conversion that uses the visual compatibility fallback (`CompatibilityMode` `PreferVisual`, or `PreservationOnly`), whatever `EmbedSourceWhenLossy` says, because the fallback is written without encryption. That includes the password of an encrypted source, which the save keeps unless `SaveOptions.Password` is set to null. Remove the password, or use a conversion path that doesn't fall back to the visual copy.
 
-## `AccessDataWorkflow.ExportTable`
-
-`maxCsvBytes` (1 GiB by default) comes before the cancellation token. Name the token when you pass it after `maxRows`.
-
-```csharp
-// Before
-AccessDataWorkflow.ExportTable(document, "Orders", "orders.csv", 1000, token);
-
-// After
-AccessDataWorkflow.ExportTable(document, "Orders", "orders.csv", maxRows: 1000, cancellationToken: token);
-```
-
 ## Workflow builder
 
 `OfficeWorkflowBuilder` methods drop the `With` prefix, for example `OfficeWorkflow.RemovePdfProtection(path, owner).To(output).Limits(maxIn, maxOut)`, and workflow requests and options get a method per settable property. `BookProject.SetMetadata`, `SetChapterBody`, `SetStylesheet` and `SetCoverImage` keep their names: each is a validated edit that records an undo step.
@@ -37,9 +25,78 @@ AccessDataWorkflow.ExportTable(document, "Orders", "orders.csv", maxRows: 1000, 
 | `OfficeWorkflowBuilder.WithLimits` | `OfficeWorkflowBuilder.Limits` |
 | `OfficeWorkflowBuilder.WithId` | `OfficeWorkflowBuilder.Id` |
 
+## `BookProject` stylesheet and cover
+
+The two methods drop the `Set` prefix, keep their arguments and return the project.
+
+| Before | After |
+| --- | --- |
+| `project.SetStylesheet(css)` | `project.Stylesheet(css)` |
+| `project.SetCoverImage(bytes, mediaType)` | `project.CoverImage(bytes, mediaType)` |
+
 ## Copying conversion options
 
 `Clone()` copies the settings without checking them, including the nested reader settings, so it no longer throws for a contradictory `SourceFormat` and `SourceExtension`, a non-positive limit or an invalid reader limit. `OfficeConverter` checks them when the conversion starts and throws the same exceptions. `RouteOptions` is copied through the new `IOfficeConversionRouteOptions.Clone()`, which route options implement as an unchecked copy; their `Snapshot()` still checks them when the conversion starts.
+
+## `OfficeConversionOptions`
+
+`OfficeConversionOptions` derives from `OfficeOutputOptions`. The defaults are unchanged: an existing file is refused (`FileConflict = OfficeFileConflictPolicy.Fail`) and the output is limited to 256 MiB. `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail` and the limits are named `Max…`. EPUB writer settings move to `EpubSave`, which takes every `EpubSaveOptions` setting for a route that writes EPUB; the output limit and loss policy of the conversion apply to it. `Culture` and `Progress` must stay null: set a culture on the options of the format that writes the values. `OfficeBatchOptions`, `OfficeOperationLimits` and the `Convert-OfficeDocument` parameters keep their names.
+
+| Before | After |
+| --- | --- |
+| `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |
+| `MaximumInputBytes` | `MaxInputBytes` |
+| `MaximumOutputBytes` | `MaxOutputBytes` |
+| `MaximumXmlCharactersInPart` | `MaxXmlCharactersInPart` |
+| `EpubReaderProfile = EpubReaderProfile.Kobo` | `EpubSave = new EpubSaveOptions { ReaderProfile = EpubReaderProfile.Kobo }` |
+| `EpubGrayscale = true` | `EpubSave.GrayscaleImages = true` |
+
+```csharp
+// Before
+OfficeConverter.Convert("book.docx", "book.kepub.epub", new OfficeConversionOptions {
+    FailOnLoss = true,
+    EpubReaderProfile = EpubReaderProfile.Kobo
+});
+
+// After
+OfficeConverter.Convert("book.docx", "book.kepub.epub", new OfficeConversionOptions {
+    LossPolicy = OfficeLossPolicy.Fail,
+    EpubSave = new EpubSaveOptions { ReaderProfile = EpubReaderProfile.Kobo }
+});
+```
+
+## Markdown to PowerPoint options
+
+- `MarkdownToPowerPointOptions` is now `MarkdownPowerPointExportOptions`. It derives from `OfficeOutputOptions`: `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.
+- `SaveAsPowerPoint(path)` replaces an existing file by default, like the other converters. It used to throw; set `FileConflict = OfficeFileConflictPolicy.Fail` to keep that.
+- Image permissions and limits move to `ImageSources`. One data URI image may be up to 32 MiB (was 16 MiB).
+- `ReaderOptions` is never null and starts as the OfficeIMO reader profile.
+
+| Before | After |
+| --- | --- |
+| `MarkdownToPowerPointOptions` | `MarkdownPowerPointExportOptions` |
+| `MarkdownToPowerPointOptions.FailOnLoss` | `MarkdownPowerPointExportOptions.LossPolicy` |
+| `MarkdownToPowerPointOptions.RenderFrontMatter` | `MarkdownPowerPointExportOptions.IncludeFrontMatter` |
+| `MarkdownToPowerPointOptions.AllowLocalImages` | `MarkdownPowerPointExportOptions.ImageSources.IncludeLocalFiles` |
+| `MarkdownToPowerPointOptions.AllowedImageDirectories` | `MarkdownPowerPointExportOptions.ImageSources.AllowedDirectories` |
+| `MarkdownToPowerPointOptions.AllowRemoteImages` | `MarkdownPowerPointExportOptions.ImageSources.IncludeRemoteImages` |
+| `MarkdownToPowerPointOptions.RemoteImageLoadOptions` | `MarkdownPowerPointExportOptions.ImageSources.RemoteLoadOptions` |
+| `MarkdownToPowerPointOptions.AllowDataUriImages` | `MarkdownPowerPointExportOptions.ImageSources.IncludeDataUris` |
+| `MarkdownToPowerPointOptions.MaximumDataUriImageBytes` | `MarkdownPowerPointExportOptions.ImageSources.MaxDataUriBytes` |
+
+```csharp
+// Before
+markdown.SaveAsPowerPoint("deck.pptx", new MarkdownToPowerPointOptions {
+    AllowLocalImages = true,
+    FailOnLoss = true
+});
+
+// After
+markdown.SaveAsPowerPoint("deck.pptx", new MarkdownPowerPointExportOptions {
+    ImageSources = { IncludeLocalFiles = true },
+    LossPolicy = OfficeLossPolicy.Fail
+});
+```
 
 ## `OfficeWorkflowDiagnostic`
 
@@ -88,3 +145,61 @@ The typed form of the published JSON reports has proper names, and the parts of 
 | `ProvenanceChangeDto` | `OfficeProvenanceReportDocument.Change` |
 | `ProvenanceDiagnosticDto` | `OfficeProvenanceReportDocument.DiagnosticEntry` |
 | `ProvenanceChecksDto` | `OfficeProvenanceReportDocument.CheckStates` |
+
+## One `Convert` per kind of input and output, and `ConvertBatchAsync` for batches
+
+`OfficeConverter` has one `Convert` and one `ConvertAsync` for each combination of path and stream, with optional conversion options and, on the async ones, an optional cancellation token. Existing single-file calls compile unchanged. Batches run through `ConvertBatchAsync(options, progress, cancellationToken)`; `OfficeBatchOptions.ForFiles` and `ForDirectory` replace the overloads that took a file list or a directory, and a `with` expression sets the rest. They use the usual extension of the target format; set `TargetExtension` for another one, such as `.docm`.
+
+| Before | After |
+| --- | --- |
+| `OfficeConverter.ConvertAsync(batchOptions)` | `OfficeConverter.ConvertBatchAsync(batchOptions)` |
+
+```csharp
+// Before
+OfficeBatchReport report = await OfficeConverter.ConvertDirectoryAsync("Documents", "Pdf",
+    OfficeDocumentFormat.Pdf, new OfficeBatchOptions { MaxParallelism = 4 });
+
+// After
+OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(
+    OfficeBatchOptions.ForDirectory("Documents", "Pdf", OfficeDocumentFormat.Pdf) with { MaxParallelism = 4 });
+```
+
+## Two inputs of a batch with one output name
+
+`Sales.docx` and `Sales.xlsx` converted into one folder both want `Sales.pdf`. The batch now refuses this before it writes anything, and the message names both inputs. Until now `Replace` let the later file overwrite the earlier one, and `Fail` converted one of them. `PlanAsync` gives the same answer: `CanRun` is false. Set `FileConflict = OfficeFileConflictPolicy.Rename` to get `Sales.pdf` and `Sales (1).pdf`, or convert the files into separate folders. `Replace` and `Fail` still decide about files that existed before the run. With `Rename`, the plan now shows the numbered names. The whole selection is read first, so a batch that exceeds `MaximumFiles` or cannot read its input folder also stops before the first file is converted. In PowerShell, use `Convert-OfficeDocument -AutoRename`; `Split-OfficeDocument` and `Export-OfficeDocumentImage` follow the same rule and have the same switch.
+
+```csharp
+// Before
+await OfficeConverter.ConvertBatchAsync(
+    OfficeBatchOptions.ForFiles(new[] { "Sales.docx", "Sales.xlsx" }, "Pdf", OfficeDocumentFormat.Pdf));
+
+// After
+await OfficeConverter.ConvertBatchAsync(
+    OfficeBatchOptions.ForFiles(new[] { "Sales.docx", "Sales.xlsx" }, "Pdf", OfficeDocumentFormat.Pdf)
+        with { FileConflict = OfficeFileConflictPolicy.Rename });
+```
+
+## Names in agent and MCP JSON
+
+The MCP tools and `officeimo agent` write enum values as names, as the published output schemas say. Compare with the name instead of the number.
+
+## `officeimo_convert` and `officeimo agent convert` formats
+
+Leave the format out and the output extension selects it; it used to default to Markdown whatever the extension was. A format that does not fit the extension is refused. `json` from a YAML, TOML, XML, CSV, TSV, JSONL or XLSX source now writes the data, as `officeimo convert` does. Ask for `reader-json` to get the Reader document.
+
+## `officeimo tabular --sheet-index`
+
+Sheets count from 1. Add one to the number you pass; 0 is refused.
+
+## Batch checkpoint schema
+
+Batch checkpoints name their own schema, so they no longer look like a batch report (`officeimo.conversion.batch.v2`). A checkpoint written by an earlier version is refused; finish the job with that version or start again with a new `ResumeFrom` path.
+
+## CLI and MCP options for an output folder
+
+Commands that write a folder take `--output-directory`; `--output` is for one file. In MCP, `officeimo_export_access` writes attachments to `outputDirectory` and a table to `outputPath`.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `--output` | `--output-directory` | onenote extract-files, archive extract, access export-attachments, reader folder, workflow export-pages, workflow batch, pdf extract-assets and pdf split |
+| `outputPath` | `outputDirectory` | officeimo_export_access with attachmentColumn |

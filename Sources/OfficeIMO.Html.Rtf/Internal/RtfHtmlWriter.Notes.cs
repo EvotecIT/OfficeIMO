@@ -44,10 +44,10 @@ internal static partial class RtfHtmlWriter {
     private static string EncodeNoteContent(RtfNote note, RtfDocument document) {
         var content = new StringBuilder();
         var options = RtfHtmlExportOptions.CreateRoundTripProfile();
-        options.FragmentOnly = true;
+        options.DocumentOutput.Shell = OfficeHtmlShell.Fragment;
         for (int index = 0; index < note.Paragraphs.Count; index++) {
             if (index > 0) {
-                content.Append(options.GetNewLine());
+                content.Append(options.DocumentOutput.NewLine);
             }
 
             AppendParagraph(content, note.Paragraphs[index], options, document);

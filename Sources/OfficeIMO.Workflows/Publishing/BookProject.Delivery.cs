@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
 using OfficeIMO.Epub;
 using OfficeIMO.Provenance;
@@ -25,9 +26,15 @@ public sealed partial class BookProject {
         if (maximumOutputBytes <= 0 || maximumOutputBytes > MaximumDeliveryBytes)
             throw new ArgumentOutOfRangeException(nameof(maximumOutputBytes));
         string publicationName = options?.ReaderProfile == EpubReaderProfile.Kobo ? "publication.kepub.epub" : "publication.epub";
-        var (publication, package, manifest) = CreateDeliveryPayloads(options, maximumOutputBytes, cancellationToken, publicationName);
+        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) =>
+            BuildDelivery(options, publicationName, maximumOutputBytes, cancellationToken, out report));
+    }
+
+    private byte[] BuildDelivery(EpubSaveOptions? options, string publicationName, long maximumOutputBytes, CancellationToken cancellationToken,
+        out OfficeConversionReport report) {
+        var (publication, package, manifest) = CreateDeliveryPayloads(options, maximumOutputBytes, cancellationToken, out report, publicationName);
         byte[] manifestBytes;
-        using (var output = new OfficeProvenanceBoundedMemoryStream(MaximumReviewBytes)) {
+        using (var output = new OfficeIMO.Core.Internal.OfficeBoundedContentStream(MaximumReviewBytes)) {
             JsonSerializer.Serialize(output, manifest, BookDeliveryJsonContext.Default.BookDeliveryManifest);
             manifestBytes = output.ToArray();
         }
@@ -40,7 +47,8 @@ public sealed partial class BookProject {
     }
 
     private (byte[] Publication, byte[] Package, BookDeliveryManifest Manifest) CreateDeliveryPayloads(
-        EpubSaveOptions? options, long maximumOutputBytes, CancellationToken cancellationToken, string publicationName = "publication.epub") {
+        EpubSaveOptions? options, long maximumOutputBytes, CancellationToken cancellationToken, out OfficeConversionReport report,
+        string publicationName = "publication.epub") {
         cancellationToken.ThrowIfCancellationRequested();
         options ??= new EpubSaveOptions();
         EpubSaveOptions.ValidateReaderOutputPath(publicationName, options.ReaderProfile, options.GrayscaleImages);
@@ -54,6 +62,7 @@ public sealed partial class BookProject {
             RemoveInvalidatedSignatures = options.RemoveInvalidatedSignatures, ModifiedAt = options.ModifiedAt
         };
         EpubWriteResult result = Export(writerOptions, cancellationToken);
+        report = result.Report;
         byte[] package;
         using (var input = new MemoryStream(result.Bytes, false))
         using (var archive = new ZipArchive(input, ZipArchiveMode.Read)) {
@@ -80,7 +89,7 @@ public sealed partial class BookProject {
 
     private static BookDeliveryDiagnostic DescribeDeliveryDiagnostic(OfficeDiagnostic diagnostic) => new() {
         Code = diagnostic.Code, Message = diagnostic.Message, Source = diagnostic.Format ?? string.Empty,
-        Location = diagnostic.Location, LossKind = diagnostic.LossKind.ToString()
+        Location = diagnostic.Location, LossKind = diagnostic.LossKind.ToString(), Severity = diagnostic.Severity.ToString()
     };
 }
 
@@ -108,6 +117,7 @@ internal sealed class BookDeliveryDiagnostic {
     public string Source { get; set; } = string.Empty;
     public string? Location { get; set; }
     public string LossKind { get; set; } = string.Empty;
+    public string Severity { get; set; } = string.Empty;
 }
 [JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(BookDeliveryManifest))]

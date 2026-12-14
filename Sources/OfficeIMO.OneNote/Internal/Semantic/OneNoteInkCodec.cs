@@ -40,13 +40,13 @@ internal static class OneNoteInkCodec {
         ulong encodedCount = ReadVarUInt(data, ref offset);
         ulong count = encodedCount >> 1;
         if (count > (ulong)maximumValues || count > int.MaxValue) {
-            throw new OneNoteFormatException("ONENOTE_INK_PATH_LIMIT", "The ink path exceeds the configured property value limit.");
+            throw OneNoteInput.Limit("ONENOTE_INK_PATH_LIMIT", nameof(OneNoteLoadOptions.MaxInkPathValues), maximumValues, "The ink path exceeds the configured property value limit.");
         }
         var values = new long[(int)count];
         for (int index = 0; index < values.Length; index++) {
-            if (offset >= data.Length) throw new OneNoteFormatException("ONENOTE_INK_PATH_TRUNCATED", "The ink path ends before all declared coordinates were decoded.");
+            if (offset >= data.Length) throw OneNoteInput.Invalid("ONENOTE_INK_PATH_TRUNCATED", "The ink path ends before all declared coordinates were decoded.");
             ulong encoded = ReadVarUInt(data, ref offset);
-            if ((encoded >> 1) > long.MaxValue) throw new OneNoteFormatException("ONENOTE_INK_PATH_VALUE", "An ink coordinate exceeds the supported signed range.");
+            if ((encoded >> 1) > long.MaxValue) throw OneNoteInput.Invalid("ONENOTE_INK_PATH_VALUE", "An ink coordinate exceeds the supported signed range.");
             long magnitude = (long)(encoded >> 1);
             values[index] = (encoded & 1UL) == 0UL ? magnitude : -magnitude;
         }
@@ -81,7 +81,7 @@ internal static class OneNoteInkCodec {
             }
             return values;
         } catch (OverflowException exception) {
-            throw new OneNoteFormatException(
+            throw OneNoteInput.Invalid(
                 "ONENOTE_INK_PATH_VALUE",
                 "An ink packet cannot be reconstructed within the supported signed range.",
                 null,
@@ -133,13 +133,13 @@ internal static class OneNoteInkCodec {
     private static ulong ReadVarUInt(byte[] data, ref int offset) {
         ulong value = 0UL;
         for (int byteIndex = 0; byteIndex < 10; byteIndex++) {
-            if (offset >= data.Length) throw new OneNoteFormatException("ONENOTE_INK_VARINT", "The ink path contains a truncated multi-byte integer.");
+            if (offset >= data.Length) throw OneNoteInput.Invalid("ONENOTE_INK_VARINT", "The ink path contains a truncated multi-byte integer.");
             byte current = data[offset++];
-            if (byteIndex == 9 && (current & 0xFE) != 0) throw new OneNoteFormatException("ONENOTE_INK_VARINT", "The ink path contains a multi-byte integer wider than 64 bits.");
+            if (byteIndex == 9 && (current & 0xFE) != 0) throw OneNoteInput.Invalid("ONENOTE_INK_VARINT", "The ink path contains a multi-byte integer wider than 64 bits.");
             value |= (ulong)(current & 0x7F) << (byteIndex * 7);
             if ((current & 0x80) == 0) return value;
         }
-        throw new OneNoteFormatException("ONENOTE_INK_VARINT", "The ink path contains an invalid multi-byte integer.");
+        throw OneNoteInput.Invalid("ONENOTE_INK_VARINT", "The ink path contains an invalid multi-byte integer.");
     }
 
     private static void WriteVarUInt(List<byte> output, ulong value) {

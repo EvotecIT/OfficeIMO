@@ -27,7 +27,7 @@ public sealed class XpsBoundsAndNavigationTests {
         var reopened = XpsDocument.Load(loaded.ToBytes());
         Assert.Equal(204, reopened.Pages.Count);
         Assert.Equal(2, reopened.Pages[102].GetMarkup().Elements().Count());
-        Assert.Throws<InvalidDataException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxPages = 203 } }));
+        Assert.Equal("MaxPages", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { Limits = { MaxPages = 203 } })).LimitName);
     }
 
     [Fact]

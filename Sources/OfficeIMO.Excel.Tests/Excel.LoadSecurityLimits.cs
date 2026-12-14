@@ -46,11 +46,11 @@ namespace OfficeIMO.Tests {
                 PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 128 }
             };
 
-            IOException exception = Assert.Throws<IOException>(() => ExcelDocument.Load(input, options));
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => ExcelDocument.Load(input, options));
 
-            InvalidDataException inner = Assert.IsType<InvalidDataException>(exception.InnerException);
-            Assert.Contains("content-types part", inner.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("128-character limit", inner.Message, StringComparison.Ordinal);
+            Assert.Equal("MaxCharactersInPart", exception.LimitName);
+            Assert.Contains("content-types part", exception.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("128-character limit", exception.Message, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -66,9 +66,10 @@ namespace OfficeIMO.Tests {
                     PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 128 }
                 };
 
-                InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+                OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                     ExcelDocument.OpenFileBacked(path, options));
 
+                Assert.Equal("MaxCharactersInPart", exception.LimitName);
                 Assert.Contains("content-types part", exception.Message, StringComparison.OrdinalIgnoreCase);
                 Assert.Contains("128-character limit", exception.Message, StringComparison.Ordinal);
             } finally {

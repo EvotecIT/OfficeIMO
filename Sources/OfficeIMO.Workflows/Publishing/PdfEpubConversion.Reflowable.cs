@@ -26,7 +26,7 @@ internal static partial class PdfEpubConversion {
             return Task.FromResult(resources.TryGetValue(request.Uri.AbsoluteUri, out HtmlResolvedResource? asset) ? asset : null);
         };
         PdfHtmlConversionResult html = textPages.ToHtmlResult(new PdfHtmlExportOptions {
-            DocumentOutput = { IncludeDefaultStyles = false },
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
             IncludeOutlines = false,
             IncludeRunningContent = false,
             IncludeInlineEmphasis = true,

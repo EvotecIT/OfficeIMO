@@ -8,7 +8,7 @@ public static partial class ComicWriter {
     /// Source and destination streams stay open. The destination is replaced only after the staged result verifies.</summary>
     public static OfficeConversionReport ExportRar5VolumesAsCbz(IReadOnlyList<Stream> volumes, Stream destination,
         string sourceName = "comic.cbr", long maximumInputBytes = ComicReader.MaximumInputBytes,
-        long maximumOutputBytes = ComicReader.MaximumInputBytes, bool failOnLoss = false,
+        long maximumOutputBytes = ComicReader.MaximumInputBytes, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
@@ -18,26 +18,26 @@ public static partial class ComicWriter {
         using var inspection = ArchiveReader.OpenRar5Volumes(volumes, options, cancellationToken);
         using var staged = new OfficeBoundedTemporaryStream(maximumOutputBytes);
         OfficeConversionReport report = WriteSelectedArchive(inspection, sourceName, "CBR", staged, options.MaxTemporaryBytes,
-            failOnLoss, cancellationToken);
+            lossPolicy, cancellationToken);
         PublishStagedComic(staged, destination, maximumOutputBytes, cancellationToken);
         return report;
     }
 
     private static OfficeConversionReport ExportStagedComic(Stream source, string sourceName, Stream destination,
-        long maximumInputBytes, long maximumOutputBytes, bool failOnLoss, string? sourcePassword, CancellationToken token) {
+        long maximumInputBytes, long maximumOutputBytes, OfficeLossPolicy lossPolicy, string? sourcePassword, CancellationToken token) {
         using var staged = new OfficeBoundedTemporaryStream(maximumOutputBytes);
         OfficeConversionReport report = WriteComicToStage(source, sourceName, staged, maximumInputBytes, maximumOutputBytes,
-            failOnLoss, token, sourceIsPrivateSnapshot: false, sourcePassword: sourcePassword);
+            lossPolicy, token, sourceIsPrivateSnapshot: false, sourcePassword: sourcePassword);
         PublishStagedComic(staged, destination, maximumOutputBytes, token);
         return report;
     }
 
     /// <summary>Writes a supported comic to private staging, leaving verification and publication to the caller.</summary>
     internal static OfficeConversionReport WriteComicToStage(Stream source, string sourceName, Stream staged,
-        long maximumInputBytes, long maximumOutputBytes, bool failOnLoss, CancellationToken token, bool sourceIsPrivateSnapshot,
+        long maximumInputBytes, long maximumOutputBytes, OfficeLossPolicy lossPolicy, CancellationToken token, bool sourceIsPrivateSnapshot,
         string? sourcePassword = null) {
         if (ComicReader.IsCbt(sourceName))
-            return WriteCbtToStage(source, sourceName, staged, maximumInputBytes, maximumOutputBytes, failOnLoss, token, sourceIsPrivateSnapshot);
+            return WriteCbtToStage(source, sourceName, staged, maximumInputBytes, maximumOutputBytes, lossPolicy, token, sourceIsPrivateSnapshot);
         ArgumentNullException.ThrowIfNull(source);
         var options = ComicReader.ComicInspectionOptions(maximumInputBytes, ExpandedLimit(maximumInputBytes, maximumOutputBytes), sourcePassword);
         using Stream? snapshot = sourceIsPrivateSnapshot ? null : ArchiveFormatReader.Snapshot(source, ArchiveReader.CreateLimits(options), token);
@@ -46,7 +46,7 @@ public static partial class ComicWriter {
         ArchiveFormatKind? leading = ArchiveExtractor.DetectLeadingMagic(input, token);
         input.Position = 0;
         if (ComicReader.IsCbr(sourceName) && leading == ArchiveFormatKind.Zip)
-            return ExportBufferedCbz(input, sourceName, staged, maximumInputBytes, maximumOutputBytes, failOnLoss, token, sourcePassword);
+            return ExportBufferedCbz(input, sourceName, staged, maximumInputBytes, maximumOutputBytes, lossPolicy, token, sourcePassword);
         ArchiveFormatKind format = ComicReader.IsSevenZip(sourceName) ? ArchiveFormatKind.SevenZip : leading switch {
             ArchiveFormatKind.SevenZip => ArchiveFormatKind.SevenZip,
             ArchiveFormatKind.RarLegacy => ArchiveFormatKind.RarLegacy,
@@ -54,11 +54,11 @@ public static partial class ComicWriter {
         };
         using ArchiveReader inspection = ArchiveReader.OpenArchiveSnapshot(input, format, options, token, sourceName);
         return WriteSelectedArchive(inspection, sourceName, format == ArchiveFormatKind.SevenZip ? "CB7" : "CBR", staged,
-            options.MaxTemporaryBytes, failOnLoss, token);
+            options.MaxTemporaryBytes, lossPolicy, token);
     }
 
     private static OfficeConversionReport WriteSelectedArchive(ArchiveReader inspection, string sourceName, string format,
-        Stream staged, long maximumSelection, bool failOnLoss, CancellationToken token) {
+        Stream staged, long maximumSelection, OfficeLossPolicy lossPolicy, CancellationToken token) {
         var diagnostics = new List<OfficeDiagnostic>();
         var (pages, metadata) = ComicReader.SelectComicMembers(inspection, format, diagnostics, token, reportHiddenMembers: true);
         int[] ordinals = pages.Concat(metadata).Select(item => item.Entry.Ordinal).ToArray();
@@ -80,7 +80,7 @@ public static partial class ComicWriter {
         }
         var report = new OfficeConversionReport(sourceName, Path.ChangeExtension(sourceName, ".cbz"),
             itemsWritten: pages.Length, diagnostics: diagnostics);
-        if (failOnLoss) report.ThrowIfLoss();
+        if (lossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
         WriteStoredZip(staged, entries, token);
         return report;
     }
@@ -101,6 +101,6 @@ public static partial class ComicWriter {
         VerifyStagedCbz(staged, maximumOutputBytes, allowLargeComic: true, token);
         token.ThrowIfCancellationRequested();
         staged.Position = 0;
-        OfficeStreamWriter.WriteAll(destination, staged);
+        OfficeStreamWriter.WriteAll(destination, staged, token);
     }
 }

@@ -81,7 +81,7 @@ internal static class OfficeProvenanceBinary {
             throw new ArgumentOutOfRangeException(nameof(maximumOutputBytes));
         }
         if (outputBytes < 0 || outputBytes > maximumOutputBytes) {
-            throw OfficeProvenanceLimitException.CreateOutput(
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(
                 $"The rewritten asset exceeds the configured output limit of {maximumOutputBytes} bytes.");
         }
     }

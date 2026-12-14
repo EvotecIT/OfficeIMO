@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff;
@@ -12,8 +12,8 @@ internal static partial class LegacyBiffWorksheetParser {
         IReadOnlyList<BiffExternSheetReference> externSheets, IReadOnlyList<LegacyXlsExternalReference> externalReferences,
         IReadOnlyList<string> sheetNames, IReadOnlyList<string?> names, List<LegacyXlsChartRecord> charts,
         List<LegacyXlsDrawingRecord> drawings, List<LegacyXlsFormulaTokenRecord> tokens,
-        List<LegacyXlsUnsupportedFeature> unsupported, List<LegacyXlsPreservedFeatureRecord> preserved,
-        List<LegacyXlsImportDiagnostic> diagnostics, LegacyXlsImportOptions options, LegacyXlsDecodedImageBudget? budget) {
+        List<XlsUnsupportedFeature> unsupported, List<XlsPreservedFeatureRecord> preserved,
+        List<XlsImportDiagnostic> diagnostics, LegacyXlsImportOptions options, LegacyXlsDecodedImageBudget? budget) {
         if (record.Type == (ushort)BiffRecordType.Bof) return;
         if (BiffChartMetadataReader.TryRead(record, sheetName, charts, state, externSheets, externalReferences, sheetNames, names, budget)) {
             BiffChartMetadataReader.ScanFormulaTokens(record, sheetName, tokens);

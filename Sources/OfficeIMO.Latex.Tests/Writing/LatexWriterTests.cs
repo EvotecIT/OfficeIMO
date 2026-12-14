@@ -4,7 +4,7 @@ public sealed class LatexWriterTests {
     [Fact]
     public void Save_RefusesTextTheEncodingCannotRepresentUnlessLossIsReported() {
         LatexDocument document = LatexDocument.Parse("Zażółć\n").Document;
-        var options = new LatexWriterOptions { Encoding = System.Text.Encoding.ASCII };
+        var options = new LatexSaveOptions { Encoding = System.Text.Encoding.ASCII };
 
         Assert.Throws<OfficeConversionException>(() => document.ToBytes(options));
         options.LossPolicy = OfficeLossPolicy.Report;
@@ -44,7 +44,7 @@ public sealed class LatexWriterTests {
         const string source = "\\documentclass{article}\r\n\\begin{document}\rText\n\\end{document}";
         LatexDocument document = LatexDocument.Parse(source).Document;
 
-        string canonical = document.ToLatex(new LatexWriterOptions { Mode = LatexWriterMode.Canonical, NewLine = "\n" });
+        string canonical = document.ToLatex(new LatexSaveOptions { Mode = LatexWriterMode.Canonical, NewLine = "\n" });
 
         Assert.Equal("\\documentclass{article}\n\\begin{document}\nText\n\\end{document}", canonical);
     }

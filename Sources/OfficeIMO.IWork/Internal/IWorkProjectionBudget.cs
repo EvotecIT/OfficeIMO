@@ -26,8 +26,8 @@ internal sealed class IWorkProjectionBudget {
 
     internal void AddTableCatalogEntries(int count) {
         if (count < 0 || _tableCatalogEntryCount > _options.MaxTableCatalogEntries - count) {
-            throw new InvalidDataException(
-                $"iWork table catalog entries exceed the configured source-wide limit of {_options.MaxTableCatalogEntries}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxTableCatalogEntries", _options.MaxTableCatalogEntries,
+                message: $"iWork table catalog entries exceed the configured source-wide limit of {_options.MaxTableCatalogEntries}.");
         }
         _tableCatalogEntryCount += count;
     }
@@ -37,30 +37,30 @@ internal sealed class IWorkProjectionBudget {
 
     internal void AddTableDimensionEntries(int count) {
         if (count < 0 || _tableDimensionEntryCount > _options.MaxTableDimensionEntries - count)
-            throw IWorkProtobuf.LimitException(
+            throw IWorkProtobuf.LimitException(nameof(IWorkLoadOptions.MaxTableDimensionEntries), _options.MaxTableDimensionEntries,
                 $"iWork table dimension entries exceed the configured source-wide limit of {_options.MaxTableDimensionEntries}.");
         _tableDimensionEntryCount += count;
     }
 
     internal void AddTable() {
         if (_tableCount >= _options.MaxProjectedTables) {
-            throw new InvalidDataException(
-                $"iWork table count exceeds the configured projection limit of {_options.MaxProjectedTables}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxProjectedTables", _options.MaxProjectedTables,
+                message: $"iWork table count exceeds the configured projection limit of {_options.MaxProjectedTables}.");
         }
         _tableCount++;
     }
 
     internal void AddTableBorderEntries(int count) {
         if (count < 0 || _tableBorderEntryCount > _options.MaxTableBorderEntries - count)
-            throw IWorkProtobuf.LimitException(
+            throw IWorkProtobuf.LimitException(nameof(IWorkLoadOptions.MaxTableBorderEntries), _options.MaxTableBorderEntries,
                 $"iWork table stroke declarations exceed the configured source-wide limit of {_options.MaxTableBorderEntries}.");
         _tableBorderEntryCount += count;
     }
 
     internal void AddImage() {
         if (_imageCount >= _options.MaxProjectedImages) {
-            throw new InvalidDataException(
-                $"iWork image count exceeds the configured projection limit of {_options.MaxProjectedImages}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxProjectedImages", _options.MaxProjectedImages,
+                message: $"iWork image count exceeds the configured projection limit of {_options.MaxProjectedImages}.");
         }
         _imageCount++;
     }
@@ -69,7 +69,7 @@ internal sealed class IWorkProjectionBudget {
         long maximum = Math.Min(int.MaxValue, (long)_options.MaxProjectedTables
             + _options.MaxProjectedImages + _options.MaxProjectedTextItems);
         if (count < 0 || _drawableReferenceCount > maximum - count) {
-            throw IWorkProtobuf.LimitException(
+            throw IWorkProtobuf.LimitException(nameof(IWorkLoadOptions.MaxProjectedTextItems), maximum,
                 $"iWork drawable references exceed the configured combined projection limit of {maximum}.");
         }
         _drawableReferenceCount += count;
@@ -80,16 +80,16 @@ internal sealed class IWorkProjectionBudget {
 
     internal void AddDecodedImageBytes(long count) {
         if (count < 0 || _decodedImageByteCount > _options.MaxDecodedImageBytes - count) {
-            throw new InvalidDataException(
-                $"Decoded image data exceeds the configured image limit of {_options.MaxDecodedImageBytes} bytes.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxDecodedImageBytes", _options.MaxDecodedImageBytes,
+                message: $"Decoded image data exceeds the configured image limit of {_options.MaxDecodedImageBytes} bytes.");
         }
         _decodedImageByteCount += count;
     }
 
     internal void AddProjectedImageBytes(long count) {
         if (count < 0 || _projectedImageByteCount > _options.MaxProjectedImageBytes - count) {
-            throw new InvalidDataException(
-                $"Projected destination image data exceeds the configured limit of {_options.MaxProjectedImageBytes} bytes.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxProjectedImageBytes", _options.MaxProjectedImageBytes,
+                message: $"Projected destination image data exceeds the configured limit of {_options.MaxProjectedImageBytes} bytes.");
         }
         _projectedImageByteCount += count;
     }
@@ -100,24 +100,24 @@ internal sealed class IWorkProjectionBudget {
 
     internal void AddTextItems(int count) {
         if (count < 0 || _textItemCount > _options.MaxProjectedTextItems - count) {
-            throw new InvalidDataException(
-                $"Text item count exceeds the configured projection limit of {_options.MaxProjectedTextItems}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxProjectedTextItems", _options.MaxProjectedTextItems,
+                message: $"Text item count exceeds the configured projection limit of {_options.MaxProjectedTextItems}.");
         }
         _textItemCount += count;
     }
 
     internal void AddTextBoundaries(int count) {
         if (count < 0 || _textBoundaryCount > _options.MaxProjectedTextItems - count) {
-            throw new InvalidDataException(
-                $"Text attribute count exceeds the configured projection limit of {_options.MaxProjectedTextItems}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxProjectedTextItems", _options.MaxProjectedTextItems,
+                message: $"Text attribute count exceeds the configured projection limit of {_options.MaxProjectedTextItems}.");
         }
         _textBoundaryCount += count;
     }
 
     internal void AddTextCharacters(int count) {
         if (count < 0 || _textCharacterCount > _options.MaxProjectedTextCharacters - count) {
-            throw new InvalidDataException(
-                $"Text character count exceeds the configured projection limit of {_options.MaxProjectedTextCharacters}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxProjectedTextCharacters", _options.MaxProjectedTextCharacters,
+                message: $"Text character count exceeds the configured projection limit of {_options.MaxProjectedTextCharacters}.");
         }
         _textCharacterCount += count;
     }
@@ -125,8 +125,8 @@ internal sealed class IWorkProjectionBudget {
     internal void AddFormulaRenderingOperations(long count) {
         if (count < 0
             || _formulaRenderingOperations > _options.MaxFormulaRenderingOperations - count) {
-            throw new InvalidDataException(
-                $"Formula rendering work exceeds the configured source-wide limit of {_options.MaxFormulaRenderingOperations} operations.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxFormulaRenderingOperations", _options.MaxFormulaRenderingOperations,
+                message: $"Formula rendering work exceeds the configured source-wide limit of {_options.MaxFormulaRenderingOperations} operations.");
         }
         _formulaRenderingOperations += count;
     }
@@ -153,14 +153,14 @@ internal sealed class IWorkProjectionBudget {
             }
         }
         if (count > int.MaxValue) {
-            throw new InvalidDataException(
-                $"Text item count exceeds the configured projection limit of {_options.MaxProjectedTextItems}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxProjectedTextItems", _options.MaxProjectedTextItems,
+                message: $"Text item count exceeds the configured projection limit of {_options.MaxProjectedTextItems}.");
         }
         AddTextItems((int)count);
         if (includeCharacters) {
             if (characterCount > int.MaxValue) {
-                throw new InvalidDataException(
-                    $"Text character count exceeds the configured projection limit of {_options.MaxProjectedTextCharacters}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxProjectedTextCharacters", _options.MaxProjectedTextCharacters,
+                    message: $"Text character count exceeds the configured projection limit of {_options.MaxProjectedTextCharacters}.");
             }
             AddTextCharacters((int)characterCount);
         }

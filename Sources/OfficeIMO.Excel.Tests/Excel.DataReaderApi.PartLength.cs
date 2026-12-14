@@ -38,8 +38,9 @@ public partial class Excel {
                 Assert.Equal(new[] { "Data" }, reader.GetSheetNames());
             });
             if (corruptLength) {
-                Assert.IsType<InvalidDataException>(error);
-                Assert.True(ExcelPackagePartLengthFailure.Is(error!));
+                OfficeInvalidFileException invalid = Assert.IsType<OfficeInvalidFileException>(error);
+                Assert.Equal(OfficeLimitOwners.Excel, invalid.Owner);
+                Assert.True(ExcelPackagePartLengthFailure.Is(invalid.InnerException!));
             } else {
                 Assert.Null(error);
             }

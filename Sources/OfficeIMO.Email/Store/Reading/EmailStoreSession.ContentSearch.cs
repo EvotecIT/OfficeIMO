@@ -84,12 +84,12 @@ public sealed partial class EmailStoreSession {
                     (exception is InvalidDataException ||
                      exception is NotSupportedException ||
                      exception is KeyNotFoundException ||
-                     exception is EmailStoreLimitExceededException)) {
+                     exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
                     skipped++;
                     diagnostics.Add(new EmailStoreDiagnostic(
                         "EMAIL_STORE_CONTENT_SEARCH_ITEM_SKIPPED",
                         exception.Message,
-                        exception is EmailStoreLimitExceededException
+                        exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }
                             ? EmailStoreDiagnosticSeverity.Warning
                             : EmailStoreDiagnosticSeverity.Error,
                         string.Concat("item/", reference.Id)));

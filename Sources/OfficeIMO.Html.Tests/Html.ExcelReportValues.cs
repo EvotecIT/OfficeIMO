@@ -224,7 +224,7 @@ public class HtmlExcelReportValues {
                 Mode = HtmlImportMode.Generic,
                 ImportTypedCellValues = true,
                 ImportFormulas = true,
-                AllowUntrustedFormulas = true
+                ImportUntrustedFormulas = true
             });
         using ExcelDocument workbook = result.RequireValue();
         using MemoryStream artifact = new System.IO.MemoryStream(workbook.ToBytes());

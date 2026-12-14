@@ -15,7 +15,7 @@ public sealed partial class IWorkRuntimeWorkload {
 
     private void ValidateNativeKeynote(IWorkKeynoteProjection projection) {
         if (!projection.HasEditableContent || projection.Slides.Count != _units
-            || projection.SlideSize is not { WidthPoints: 1024, HeightPoints: 768 })
+            || projection.SlideSize is not { } slideSize || slideSize.Width != OfficeLength.Points(1024) || slideSize.Height != OfficeLength.Points(768))
             throw new InvalidDataException("Native Keynote projection is incomplete or its canvas differs.");
         for (int i = 0; i < projection.Slides.Count; i++) {
             IWorkKeynoteSlide slide = projection.Slides[i];
@@ -31,7 +31,7 @@ public sealed partial class IWorkRuntimeWorkload {
             for (int box = 0; box < slide.Drawables.Count; box++) {
                 IWorkGeometry geometry = slide.Drawables[box].TextBox!.Geometry
                     ?? throw new InvalidDataException("Native Keynote frame is missing.");
-                ValidateNativeKeynoteGeometry(box, geometry.LeftPoints, geometry.TopPoints, geometry.WidthPoints, geometry.HeightPoints);
+                ValidateNativeKeynoteGeometry(box, geometry.Left.ToPoints(), geometry.Top.ToPoints(), geometry.Width.ToPoints(), geometry.Height.ToPoints());
                 if (geometry.RotationDegrees != 0) throw new InvalidDataException("Native Keynote frame rotation differs.");
             }
             VerifiedUnits++;

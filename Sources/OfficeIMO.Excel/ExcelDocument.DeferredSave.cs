@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
@@ -131,6 +132,19 @@ namespace OfficeIMO.Excel {
                 }
                 _deferredHasCellMetadata = found;
                 return found;
+            }
+        }
+
+        // Answers from the part list, so that calculating a workbook without charts leaves its package unopened.
+        private bool LoadedPackageHasNoCharts() {
+            if (!IsPackageDeferred) return false;
+            lock (_deferredOpenGate) {
+                if (_deferredWorkbook == null) return false;
+                try {
+                    return !GetEditableWorkbookPackage().DeclaresContentType(ExcelPackagePartTypes.Get(ExcelPartKind.Chart).ContentType!);
+                } catch (Exception exception) when (exception is InvalidDataException or XmlException or IOException) {
+                    return false;
+                }
             }
         }
 
@@ -350,13 +364,10 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Saves through the owned path into a stream, or returns false having written nothing.</summary>
-        private bool TryWriteDeferredPackageToStream(Stream destination, ExcelSaveOptions? options) {
-            if (!TryPrepareDeferredSave(options, null, CancellationToken.None, out byte[] bytes, out int save)) return false;
+        private bool TryWriteDeferredPackageToStream(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken) {
+            if (!TryPrepareDeferredSave(options, null, cancellationToken, out byte[] bytes, out int save)) return false;
             try {
-                EnsureWithinOutputLimit(bytes.LongLength, options);
-                PrepareDestinationStreamForWrite(destination);
-                destination.Write(bytes, 0, bytes.Length);
-                try { destination.Flush(); } catch (NotSupportedException) { }
+                WriteFinishedPackage(destination, new ArraySegment<byte>(bytes), options, cancellationToken);
             } catch {
                 // The document holds the saved state; the destination does not, so the next save writes it again.
                 MarkPackageDirty();
@@ -370,11 +381,7 @@ namespace OfficeIMO.Excel {
         private async Task<bool> TryWriteDeferredPackageToStreamAsync(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken) {
             if (!TryPrepareDeferredSave(options, null, cancellationToken, out byte[] bytes, out int save)) return false;
             try {
-                cancellationToken.ThrowIfCancellationRequested();
-                EnsureWithinOutputLimit(bytes.LongLength, options);
-                PrepareDestinationStreamForWrite(destination);
-                await destination.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
-                try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }
+                await WriteFinishedPackageAsync(destination, bytes, 0, bytes.Length, options, cancellationToken).ConfigureAwait(false);
             } catch {
                 MarkPackageDirty();
                 throw;
@@ -387,8 +394,7 @@ namespace OfficeIMO.Excel {
         private bool TryWriteDeferredPackageToFile(string path, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {
             if (!TryPrepareDeferredSave(options, path, cancellationToken, out byte[] bytes, out int save)) return false;
             try {
-                cancellationToken.ThrowIfCancellationRequested();
-                CommitPreparedPackageToFile(path, bytes, options);
+                CommitPreparedPackageToFile(path, bytes, options, cancellationToken);
             } catch {
                 MarkPackageDirty();
                 throw;
@@ -501,8 +507,7 @@ namespace OfficeIMO.Excel {
                     transaction.Commit();
                 }
                 return true;
-            } catch (Exception exception) when (exception is InvalidDataException or XmlException or FormatException or OverflowException
-                && !exception.Data.Contains(PackageMaterializationLimitMarker)) {
+            } catch (Exception exception) when (exception is InvalidDataException or XmlException or FormatException or OverflowException) {
                 return Decline(exception.Message);
             }
         }

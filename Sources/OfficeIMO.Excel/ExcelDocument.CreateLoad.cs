@@ -1,7 +1,8 @@
+#pragma warning disable RS0026 // The required first parameter keeps the overloads unambiguous.
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.Xlsb;
 using OfficeIMO.Excel.Xlsb.Model;
@@ -136,8 +137,8 @@ namespace OfficeIMO.Excel {
             OfficeDocumentLifecycle.Validate(options.AccessMode, options.PersistenceMode, "workbook");
             long? inputLimit = ResolveInputLimit(options);
             if (inputLimit.HasValue && bytes.LongLength > inputLimit.Value) {
-                throw new InvalidDataException(
-                    $"Workbook input contains {bytes.LongLength} bytes, exceeding MaxInputBytes ({inputLimit.Value}).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxInputBytes", inputLimit.Value, bytes.LongLength,
+                    message: $"Workbook input contains {bytes.LongLength} bytes, exceeding MaxInputBytes ({inputLimit.Value}).");
             }
             if (options.PackageSecurity != null) {
                 OfficePackageSecurityInspector.Validate(bytes, options.PackageSecurity);
@@ -255,23 +256,39 @@ namespace OfficeIMO.Excel {
         private static byte[] ReadAllBytes(Stream stream, ExcelLoadOptions options) {
             long? inputLimit = ResolveInputLimit(options);
             var probeLimit = Legacy.EarlyBiffWorkbook.ProbeInputLimitFor(options.MaxLegacyInputBytes);
-            return options.PackageSecurity != null
-                && inputLimit == options.PackageSecurity.MaxPackageBytes
-                ? OfficePackageSecurityInspector.ReadBounded(stream, options.PackageSecurity, options.LoadCancellationToken,
-                    Legacy.EarlyBiffWorkbook.ProbeLength, probeLimit)
-                : OfficeStreamReader.ReadAllBytes(stream, options.LoadCancellationToken, inputLimit, Legacy.EarlyBiffWorkbook.ProbeLength, probeLimit);
+            try {
+                return options.PackageSecurity != null
+                    && inputLimit == options.PackageSecurity.MaxPackageBytes
+                    ? OfficePackageSecurityInspector.ReadBounded(stream, options.PackageSecurity, options.LoadCancellationToken,
+                        Legacy.EarlyBiffWorkbook.ProbeLength, probeLimit)
+                    : OfficeStreamReader.ReadAllBytes(stream, options.LoadCancellationToken, inputLimit, Legacy.EarlyBiffWorkbook.ProbeLength, probeLimit);
+            } catch (InvalidDataException exception) when (IsLegacyInputLimit(exception, inputLimit)) {
+                throw CreateLegacyInputLimit(exception);
+            }
         }
+
+        // A legacy binary workbook is bound by the lower MaxLegacyInputBytes once its header is recognized.
+        private static bool IsLegacyInputLimit(InvalidDataException exception, long? inputLimit) =>
+            OfficeStreamReader.GetExceededSizeLimit(exception) is long exceeded && exceeded < (inputLimit ?? long.MaxValue);
+
+        private static OfficeLimitExceededException CreateLegacyInputLimit(InvalidDataException exception) =>
+            new(OfficeLimitOwners.Excel, nameof(ExcelLoadOptions.MaxLegacyInputBytes), OfficeStreamReader.GetExceededSizeLimit(exception),
+                message: exception.Message, innerException: exception);
 
         private static async Task<byte[]> ReadAllBytesAsync(Stream stream, CancellationToken cancellationToken,
             ExcelLoadOptions options) {
             long? inputLimit = ResolveInputLimit(options);
             var probeLimit = Legacy.EarlyBiffWorkbook.ProbeInputLimitFor(options.MaxLegacyInputBytes);
-            return options.PackageSecurity != null
-                && inputLimit == options.PackageSecurity.MaxPackageBytes
-                ? await OfficePackageSecurityInspector.ReadBoundedAsync(stream, options.PackageSecurity, cancellationToken, Legacy.EarlyBiffWorkbook.ProbeLength, probeLimit)
-                    .ConfigureAwait(false)
-                : await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, inputLimit, Legacy.EarlyBiffWorkbook.ProbeLength, probeLimit)
-                    .ConfigureAwait(false);
+            try {
+                return options.PackageSecurity != null
+                    && inputLimit == options.PackageSecurity.MaxPackageBytes
+                    ? await OfficePackageSecurityInspector.ReadBoundedAsync(stream, options.PackageSecurity, cancellationToken, Legacy.EarlyBiffWorkbook.ProbeLength, probeLimit)
+                        .ConfigureAwait(false)
+                    : await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, inputLimit, Legacy.EarlyBiffWorkbook.ProbeLength, probeLimit)
+                        .ConfigureAwait(false);
+            } catch (InvalidDataException exception) when (IsLegacyInputLimit(exception, inputLimit)) {
+                throw CreateLegacyInputLimit(exception);
+            }
         }
 
         private static long? ResolveInputLimit(ExcelLoadOptions options) {
@@ -329,10 +346,11 @@ namespace OfficeIMO.Excel {
 
             LegacyXlsWorkbook workbook = LegacyXlsWorkbook.Load(bytes, effectiveOptions);
             effectiveOptions.CancellationToken.ThrowIfCancellationRequested();
-            LegacyXlsImportDiagnostic[] errors = workbook.Diagnostics
-                .Where(diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error)
+            XlsImportDiagnostic[] errors = workbook.Diagnostics
+                .Where(diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error)
                 .ToArray();
             if (errors.Length > 0) {
+                ThrowIfPasswordFailed(workbook, effectiveOptions.Password);
                 throw new InvalidDataException("Legacy XLS import failed: " + FormatLegacyXlsDiagnostics(errors));
             }
             beforeProjection?.Invoke(workbook);
@@ -344,9 +362,9 @@ namespace OfficeIMO.Excel {
                 effectiveOptions.CancellationToken);
         }
 
-        private static string FormatLegacyXlsDiagnostics(IEnumerable<LegacyXlsImportDiagnostic> diagnostics) {
+        private static string FormatLegacyXlsDiagnostics(IEnumerable<XlsImportDiagnostic> diagnostics) {
             const int maxDiagnostics = 6;
-            LegacyXlsImportDiagnostic[] selected = diagnostics.Take(maxDiagnostics + 1).ToArray();
+            XlsImportDiagnostic[] selected = diagnostics.Take(maxDiagnostics + 1).ToArray();
             string message = string.Join("; ", selected.Take(maxDiagnostics).Select(diagnostic => diagnostic.ToString()));
             if (selected.Length > maxDiagnostics) {
                 message += $"; +{selected.Length - maxDiagnostics} more";
@@ -403,8 +421,13 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="filePath">Path to the file.</param>
         /// <param name="options">Access, persistence, and low-level package options.</param>
+        /// <param name="cancellationToken">Cancels the load.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
-        public static ExcelDocument Load(string filePath, ExcelLoadOptions? options = null) {
+        public static ExcelDocument Load(string filePath, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => CompleteCancellableLoad(LoadCore(filePath, ForLoad(options, cancellationToken)), cancellationToken)),
+                (document, elapsed) => document.CreateLoadReport(filePath, elapsed), DiscardLoaded);
+
+        private static ExcelDocument LoadCore(string filePath, ExcelLoadOptions? options) {
             if (options?.Password is string password) return AssociateEncryptedWorkbook(LoadEncrypted(filePath, password, options), filePath, password, options: options);
             if (options?.FileBacked == true) return OpenFileBacked(filePath, options, options.LoadCancellationToken);
             ArgumentNullException.ThrowIfNull(filePath);
@@ -452,7 +475,8 @@ namespace OfficeIMO.Excel {
                 return WithSourcePackageInspection(LoadEncryptedLegacyXls(encryptedBytes, password, resolved.AccessMode == DocumentAccessMode.ReadOnly, resolved, resolved.LoadCancellationToken), encryptedBytes, resolved, "encrypted-source-container");
             }
 
-            var packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, resolved.LoadCancellationToken);
+            var packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, resolved.LoadCancellationToken,
+                maximumDecryptedPackageBytes: null, OfficeLimitOwners.Excel);
             return WithSourcePackageInspection(LoadFromByteArray(packageBytes, resolved, filePath: null, captureSourcePackageSecurity: false), encryptedBytes, resolved, "encrypted-source-container");
         }
 
@@ -461,8 +485,13 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="stream">Input stream containing the workbook package. Editable writable seekable sources become the associated destination; other sources remain detached.</param>
         /// <param name="options">Access, persistence, and low-level package options.</param>
+        /// <param name="cancellationToken">Cancels the load.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
-        public static ExcelDocument Load(Stream stream, ExcelLoadOptions? options = null) {
+        public static ExcelDocument Load(Stream stream, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => CompleteCancellableLoad(LoadCore(stream, ForLoad(options, cancellationToken)), cancellationToken)),
+                (document, elapsed) => document.CreateLoadReport("Excel stream", elapsed), DiscardLoaded);
+
+        private static ExcelDocument LoadCore(Stream stream, ExcelLoadOptions? options) {
             if (options?.Password is string password) return AssociateEncryptedWorkbook(LoadEncrypted(stream, password, options), null, password, options.AccessMode == DocumentAccessMode.ReadOnly ? null : stream, options);
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
@@ -504,7 +533,8 @@ namespace OfficeIMO.Excel {
                 return WithSourcePackageInspection(LoadEncryptedLegacyXls(encryptedBytes, password, resolved.AccessMode == DocumentAccessMode.ReadOnly, resolved, resolved.LoadCancellationToken), encryptedBytes, resolved, "encrypted-source-container");
             }
 
-            var packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, resolved.LoadCancellationToken);
+            var packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, resolved.LoadCancellationToken,
+                maximumDecryptedPackageBytes: null, OfficeLimitOwners.Excel);
             return WithSourcePackageInspection(LoadFromByteArray(packageBytes, resolved, filePath: null, captureSourcePackageSecurity: false), encryptedBytes, resolved, "encrypted-source-container");
         }
 
@@ -516,7 +546,11 @@ namespace OfficeIMO.Excel {
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
         /// <exception cref="FileNotFoundException">Thrown when the file does not exist.</exception>
-        public static async Task<ExcelDocument> LoadAsync(string filePath, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        public static Task<ExcelDocument> LoadAsync(string filePath, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Excel, () => LoadCoreAsync(filePath, options, cancellationToken)),
+                (document, elapsed) => document.CreateLoadReport(filePath, elapsed), DiscardLoaded);
+
+        private static async Task<ExcelDocument> LoadCoreAsync(string filePath, ExcelLoadOptions? options, CancellationToken cancellationToken) {
             options = (options ?? new ExcelLoadOptions()).Snapshot();
             options.LoadCancellationToken = cancellationToken;
             cancellationToken.ThrowIfCancellationRequested();
@@ -565,7 +599,11 @@ namespace OfficeIMO.Excel {
         /// <param name="options">Access, persistence, and low-level package options.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
-        public static async Task<ExcelDocument> LoadAsync(Stream stream, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        public static Task<ExcelDocument> LoadAsync(Stream stream, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Excel, () => LoadCoreAsync(stream, options, cancellationToken)),
+                (document, elapsed) => document.CreateLoadReport("Excel stream", elapsed), DiscardLoaded);
+
+        private static async Task<ExcelDocument> LoadCoreAsync(Stream stream, ExcelLoadOptions? options, CancellationToken cancellationToken) {
             options = (options ?? new ExcelLoadOptions()).Snapshot();
             options.LoadCancellationToken = cancellationToken;
             cancellationToken.ThrowIfCancellationRequested();
@@ -621,6 +659,7 @@ namespace OfficeIMO.Excel {
             if (!workbook.WasEncryptedSource) {
                 throw new InvalidDataException("LoadEncrypted requires a password-encrypted legacy XLS workbook.");
             }
+            ThrowIfPasswordFailed(workbook, password);
             return ProjectLoadedLegacyXlsWorkbook(workbook, sourcePath: null, readOnly, cancellationToken);
         }
 

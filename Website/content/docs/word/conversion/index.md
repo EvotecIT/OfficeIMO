@@ -191,7 +191,7 @@ Console.WriteLine(markdown.ToMarkdown());
 ### PowerShell
 
 ```powershell
-$options = New-OfficeWordMarkdownOptions -ImageExportMode File -ImageDirectory .\handbook-images
+$options = New-OfficeWordMarkdownOptions -ImageExportMode Files -ImageDirectory .\handbook-images
 Convert-OfficeDocument -Path .\handbook.docx -To Markdown -OutputPath .\handbook.md -Options $options
 ```
 

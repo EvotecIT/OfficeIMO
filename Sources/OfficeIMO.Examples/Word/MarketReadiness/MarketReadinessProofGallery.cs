@@ -228,9 +228,11 @@ namespace OfficeIMO.Examples.Word {
                 File.WriteAllText(sourcePath, scenario.Value, Encoding.UTF8);
 
                 HtmlWordExportOptions options = HtmlWordExportOptions.UntrustedDefaults;
-                using WordDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(scenario.Value).ToWord(options, out OfficeConversionReport conversion);
+                OfficeConversionReport conversion = null!;
+                options.OnReport = r => conversion = r;
+                using WordDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(scenario.Value).ToWord(options);
                 document.Save(docxPath);
-                File.WriteAllText(roundTripPath, document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = true }), Encoding.UTF8);
+                File.WriteAllText(roundTripPath, document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.Inline } }), Encoding.UTF8);
                 WriteHtmlDiagnostics(diagnosticsPath, conversion.Diagnostics);
             }
 
@@ -250,21 +252,21 @@ namespace OfficeIMO.Examples.Word {
                 string docxPath = Path.Combine(scenarioPath, scenario.Key + ".docx");
                 string roundTripPath = Path.Combine(scenarioPath, scenario.Key + ".roundtrip.md");
                 string diagnosticsPath = Path.Combine(scenarioPath, scenario.Key + ".diagnostics.md");
-                var warnings = new List<string>();
 
                 File.WriteAllText(sourcePath, scenario.Value, Encoding.UTF8);
 
                 var toWordOptions = new MarkdownWordExportOptions {
-                    OnWarning = warnings.Add,
                     PreferNarrativeSingleLineDefinitions = true
                 };
+                OfficeConversionReport toWordReport = null!;
+                toWordOptions.OnReport = r => toWordReport = r;
                 using WordDocument document = OfficeIMO.Markdown.MarkdownDocument.Parse(scenario.Value, toWordOptions.CreateReaderOptions()).ToWord(toWordOptions);
                 document.Save(docxPath);
 
-                var toMarkdownOptions = new WordMarkdownExportOptions {
-                    OnWarning = warnings.Add
-                };
-                File.WriteAllText(roundTripPath, (document.ToMarkdown(toMarkdownOptions)).ToMarkdown(), Encoding.UTF8);
+                OfficeConversionReport toMarkdownReport = null!;
+                string roundTrip = document.ToMarkdown(new() { OnReport = r => toMarkdownReport = r }).ToMarkdown();
+                File.WriteAllText(roundTripPath, roundTrip, Encoding.UTF8);
+                List<string> warnings = toWordReport.Diagnostics.Concat(toMarkdownReport.Diagnostics).Select(diagnostic => diagnostic.Message).ToList();
                 WriteWarnings(diagnosticsPath, warnings);
             }
 

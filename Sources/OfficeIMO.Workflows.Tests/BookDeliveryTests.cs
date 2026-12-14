@@ -82,7 +82,7 @@ public sealed class BookDeliveryTests {
         Assert.DoesNotContain("META-INF/signatures.xml", Entries(delivery["publication.epub"]).Keys);
         using var json = JsonDocument.Parse(delivery["manifest.json"]);
         Assert.Contains(json.RootElement.GetProperty("WriterDiagnostics").EnumerateArray(),
-            finding => finding.GetProperty("LossKind").GetString() == "Omission");
+            finding => finding.GetProperty("Code").GetString() == "EPUB_WRITE_SIGNATURE_REMOVED");
         // Export policy does not silently remove the signature from the editable source model.
         Assert.Throws<InvalidOperationException>(() => project.Export());
     }
@@ -95,8 +95,8 @@ public sealed class BookDeliveryTests {
         byte[] complete = project.ToDeliveryBytes(options);
         Assert.Equal(256L * 1024 * 1024, options.MaxOutputBytes);
         // This bound permits the EPUB itself but fails while packaging the delivery.
-        Assert.Throws<InvalidDataException>(() => project.ToDeliveryBytes(options, complete.Length - 1));
-        Assert.Throws<InvalidDataException>(() => project.ToDeliveryBytes(new EpubSaveOptions { MaxOutputBytes = 16 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => project.ToDeliveryBytes(options, complete.Length - 1)).LimitName);
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => project.ToDeliveryBytes(new EpubSaveOptions { MaxOutputBytes = 16 })).LimitName);
         Assert.Throws<ArgumentOutOfRangeException>(() => project.ToDeliveryBytes(maximumOutputBytes: 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => project.ToDeliveryBytes(maximumOutputBytes: BookProject.MaximumDeliveryBytes + 1));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();

@@ -101,7 +101,7 @@ public static partial class PdfHtmlConverterExtensions {
     private static string RenderSemanticDocument(PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages, PdfHtmlExportOptions options) {
         StringBuilder builder = CreateOutputBuilder(options);
         AppendDocumentStart(builder, document, options, positioned: false);
-        if (options.DocumentOutput.EmitDocumentShell) {
+        if (options.DocumentOutput.Shell == OfficeHtmlShell.Document) {
             AppendBodyStart(builder, options, positioned: false);
         }
 
@@ -130,7 +130,7 @@ public static partial class PdfHtmlConverterExtensions {
             }
         }
 
-        if (options.DocumentOutput.EmitDocumentShell) {
+        if (options.DocumentOutput.Shell == OfficeHtmlShell.Document) {
             builder.AppendLine("</body>");
             builder.AppendLine("</html>");
         }
@@ -141,10 +141,10 @@ public static partial class PdfHtmlConverterExtensions {
     private static string RenderPositionedReviewDocument(PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages, PdfHtmlExportOptions options) {
         StringBuilder builder = CreateOutputBuilder(options);
         AppendDocumentStart(builder, document, options, positioned: true);
-        if (options.DocumentOutput.EmitDocumentShell) {
+        if (options.DocumentOutput.Shell == OfficeHtmlShell.Document) {
             AppendBodyStart(builder, options, positioned: true);
         } else {
-            AppendPositionedStyles(builder, options.DocumentOutput.IncludeDefaultStyles);
+            AppendPositionedStyles(builder, options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None);
         }
 
         AppendOutlineNavigation(builder, document, pages, options);
@@ -155,7 +155,7 @@ public static partial class PdfHtmlConverterExtensions {
             AppendPositionedPage(builder, pages, i, options);
         }
 
-        if (options.DocumentOutput.EmitDocumentShell) {
+        if (options.DocumentOutput.Shell == OfficeHtmlShell.Document) {
             builder.AppendLine("</body>");
             builder.AppendLine("</html>");
         }
@@ -215,13 +215,13 @@ public static partial class PdfHtmlConverterExtensions {
     }
 
     private static void AppendDocumentStart(StringBuilder builder, PdfCore.PdfDocumentReadResult document, PdfHtmlExportOptions options, bool positioned) {
-        if (!options.DocumentOutput.EmitDocumentShell) {
+        if (options.DocumentOutput.Shell == OfficeHtmlShell.Fragment) {
             return;
         }
 
-        string title = string.IsNullOrWhiteSpace(document.Metadata.Title)
-            ? options.DocumentTitleFallback
-            : document.Metadata.Title!;
+        string title = !string.IsNullOrWhiteSpace(options.DocumentOutput.Title) ? options.DocumentOutput.Title!
+            : !string.IsNullOrWhiteSpace(document.Metadata.Title) ? document.Metadata.Title!
+            : options.DocumentOutput.TitleFallback ?? "OfficeIMO PDF Export";
         builder.AppendLine("<!doctype html>");
         string? language = options.DocumentOutput.Language ?? document.CatalogLanguage;
         builder.Append("<html");
@@ -244,17 +244,12 @@ public static partial class PdfHtmlConverterExtensions {
             AppendMeta(builder, "keywords", document.Metadata.Keywords);
         }
 
-        if (options.DocumentOutput.IncludeDefaultStyles) {
-            builder.AppendLine("<style>");
-            builder.AppendLine(OfficeHtmlDocumentShell.GetThemeCss(options.DocumentOutput.Theme));
-            if (positioned) {
-                builder.AppendLine(PdfHtmlReviewStyles.GetPositioning());
-            }
-            builder.AppendLine(PdfHtmlReviewStyles.GetReview());
-            builder.AppendLine("</style>");
-        } else if (positioned) {
-            AppendPositionedStyles(builder, includeReviewStyles: false);
-        }
+        bool inline = options.DocumentOutput.DefaultStyles == OfficeHtmlStyleDelivery.Inline;
+        string styles = OfficeHtmlDocumentShell.GetStylesheetMarkup(options.DocumentOutput, () =>
+            (options.Theme == null ? OfficeHtmlDocumentShell.GetThemeCss(options.Style) : OfficeHtmlDocumentShell.GetThemeCss(options.Theme))
+            + "\n" + (positioned && inline ? PdfHtmlReviewStyles.GetPositioning() + "\n" : string.Empty) + PdfHtmlReviewStyles.GetReview());
+        if (styles.Length > 0) builder.AppendLine(styles);
+        if (positioned && !inline) AppendPositionedStyles(builder, includeReviewStyles: false);
 
         builder.AppendLine("</head>");
     }
@@ -278,7 +273,7 @@ public static partial class PdfHtmlConverterExtensions {
         builder.Append("\" data-officeimo-html-profile=\"");
         builder.Append(HtmlAttribute(contract.Id));
         builder.Append("\" data-officeimo-html-theme=\"");
-        builder.Append(HtmlAttribute(options.DocumentOutput.Theme.ToString()));
+        builder.Append(HtmlAttribute(options.Style.ToString()));
         builder.AppendLine("\">");
     }
 
@@ -674,7 +669,7 @@ public static partial class PdfHtmlConverterExtensions {
 
         AppendUnmatchedTextBlocks(page, items, readingOrder, listOwnedLines, options, inlineLinks, ref sequence, ref retainedHtmlCharacters);
 
-        if (options.IncludeImagePlaceholders) {
+        if (options.ImageExportMode != OfficeImageExportMode.None) {
             for (int i = 0; i < page.Images.Count; i++) {
                 // Each figure keeps the reading-order position of the placement it shows.
                 foreach ((int placementIndex, string html) in RenderImageFigures(page, page.Images[i], options, retainedHtmlCharacters)) {
@@ -803,7 +798,7 @@ public static partial class PdfHtmlConverterExtensions {
 
         // An image that cannot be embedded is reported in the conversion report. It adds body text only when the
         // caller explicitly asked for placeholder output.
-        if (options.ImageExportMode == PdfHtmlImageExportMode.PlaceholderOnly) {
+        if (options.ImageExportMode == OfficeImageExportMode.Placeholder) {
             rendered.Add((image.Placements.Count == 0 ? -1 : 0, RenderPageItemWithinBudget(options, retainedHtmlCharacters, builder => {
                 options.EmittedImagePlaceholderCount++;
                 AppendImageFigureStart(builder, image);
@@ -1034,6 +1029,9 @@ public static partial class PdfHtmlConverterExtensions {
         }
     }
 
+    private static bool EmbedsImages(PdfHtmlExportOptions options) =>
+        options.ImageExportMode is OfficeImageExportMode.Auto or OfficeImageExportMode.Embedded;
+
     private static bool TryBuildEmbeddedImageSource(
         PdfCore.PdfLogicalImage image,
         PdfCore.PdfImagePlacementImportAssessment assessment,
@@ -1041,7 +1039,7 @@ public static partial class PdfHtmlConverterExtensions {
         int remainingItemCharacters,
         out string? encodedSource) {
         encodedSource = null;
-        if (options.ImageExportMode != PdfHtmlImageExportMode.EmbeddedDataUri) {
+        if (!EmbedsImages(options)) {
             return false;
         }
 

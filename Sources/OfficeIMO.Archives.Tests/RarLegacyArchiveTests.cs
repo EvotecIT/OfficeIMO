@@ -56,7 +56,7 @@ public sealed class RarLegacyArchiveTests {
     public void DeferringTheLegacyRarInventoryLimitStillCapsEverySelectedRead() {
         string fixture = Fixture("stored-290.rar");
         const int length = 105600;
-        var defaults = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var defaults = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveReader.Open(fixture, new ArchiveReaderOptions { MaxEntryBytes = length - 1 }));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes), defaults.LimitName);
 
@@ -80,7 +80,7 @@ public sealed class RarLegacyArchiveTests {
             () => inspection.ReadMembers(selected, length),
             () => inspection.ReadMembers(selected, length, ArchiveMemberStorage.TemporaryFile)
         }) {
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(read);
+            var error = Assert.Throws<OfficeLimitExceededException>(read);
             Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes), error.LimitName);
         }
 
@@ -165,7 +165,7 @@ public sealed class RarLegacyArchiveTests {
     [InlineData("truncated-time-descriptor.rar", "extended-time descriptor")]
     [InlineData("truncated-time-fraction.rar", "extended-time fields")]
     public void RejectsTruncatedExtendedTimeAfterTheHeaderChecksumPasses(string fixture, string field) {
-        var failure = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(Fixture("controls", fixture)));
+        var failure = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(Fixture("controls", fixture)));
         Assert.Contains(field, failure.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -173,7 +173,7 @@ public sealed class RarLegacyArchiveTests {
     [InlineData("bad-volume-number.part2.rar", "volume number")]
     [InlineData("bad-continuation-name.part2.rar", "continuation does not match")]
     public void RejectsContinuationIdentityAndDeclaredVolumeNumber(string control, string reason) {
-        var failure = Assert.Throws<ArchiveCorruptionException>(() => OpenSplit(2, control));
+        var failure = Assert.Throws<OfficeInvalidFileException>(() => OpenSplit(2, control));
         Assert.Contains(reason, failure.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -183,7 +183,7 @@ public sealed class RarLegacyArchiveTests {
             new[] { "split", "vol.part1.rar" }, new[] { "dos", "VOL.RAR" }
         }) {
             using var source = File.OpenRead(Fixture(names));
-            var failure = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadRarLegacy(source));
+            var failure = Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadRarLegacy(source));
             Assert.Contains("successor volume", failure.Message, StringComparison.OrdinalIgnoreCase);
         }
     }
@@ -196,7 +196,7 @@ public sealed class RarLegacyArchiveTests {
         using var inspection = OpenSplit(ordinal, control);
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
-        var failure = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
+        var failure = Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(0, destination));
         Assert.Contains(reason, failure.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
     }
@@ -209,13 +209,13 @@ public sealed class RarLegacyArchiveTests {
         var status = Assert.Single(inspection.Verify().Members);
         Assert.Equal(ArchiveVerificationStatus.Invalid, status.Status);
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(path, output.Destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(path, output.Destination));
         Assert.False(Directory.Exists(output.Destination));
     }
 
     [Fact]
     public void PassiveInventoryRejectsABadHeaderChecksum() {
-        var failure = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(Fixture("controls", "bad-main-crc.rar")));
+        var failure = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(Fixture("controls", "bad-main-crc.rar")));
         Assert.Contains("header checksum", failure.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -238,7 +238,7 @@ public sealed class RarLegacyArchiveTests {
     [Fact]
     public void RejectsAnUnmarkedFooterBearingOldVolumeWithoutAnOrdinal() {
         using var source = File.OpenRead(Fixture("controls", "unmarked-old-last.r00"));
-        var failure = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(source));
+        var failure = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(source));
         Assert.Contains("first volume", failure.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -260,14 +260,14 @@ public sealed class RarLegacyArchiveTests {
     public void RejectsTrailingBytesWithAndWithoutAnEndRecord(string name) {
         byte[] bytes = File.ReadAllBytes(Fixture(name));
         using var source = new MemoryStream(bytes.Concat(new byte[] { 0 }).ToArray(), writable: false);
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(source));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(source));
     }
 
     [Fact]
     public void RejectsAReadBelowTheDeclaredMemberBudgetBeforeReturningAStream() {
         var options = new ArchiveReaderOptions { MaxExpandedBytes = 105599 };
         using var inspection = ArchiveReader.Open(Fixture("stored-290.rar"), options);
-        var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(0));
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => inspection.OpenRead(0));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxExpandedBytes), failure.LimitName);
         Assert.Equal(0, inspection.ReadBytes);
     }

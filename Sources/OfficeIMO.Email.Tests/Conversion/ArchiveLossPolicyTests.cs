@@ -32,7 +32,7 @@ public sealed class ArchiveLossPolicyTests {
                 var root = new EmailDocument { Subject = "Root" };
                 root.Attachments.Add(new EmailAttachment { EmbeddedDocument = parent, FileName = "parent.eml" });
                 if (format == EmailFileFormat.Emlx) root.Properties["Emlx:Metadata:remote-id"] = "root";
-                var options = new EmailWriterOptions { LossPolicy = policy };
+                var options = new EmailSaveOptions { LossPolicy = policy };
                 bool blocked = policy == OfficeLossPolicy.Fail;
                 foreach (bool asynchronous in new[] { false, true }) {
                     using var output = new MemoryStream();
@@ -47,7 +47,7 @@ public sealed class ArchiveLossPolicyTests {
                         result = asynchronous ? await writer.WriteAsync(root, output, format) : writer.Write(root, output, format);
                     }
                     Assert.Equal(blocked ? EmailConversionLossDisposition.Blocked : EmailConversionLossDisposition.Accepted, result.LossDisposition);
-                    Assert.Contains(result.Diagnostics, item => item.Location?.Contains("attachment/0/attachment/0") == true);
+                    Assert.Contains(result.NativeDiagnostics, item => item.Location?.Contains("attachment/0/attachment/0") == true);
                     if (blocked) Assert.Equal(new byte[] { 123 }, output.ToArray());
                     else Assert.True(output.Length > 1);
                 }
@@ -70,7 +70,7 @@ public sealed class ArchiveLossPolicyTests {
         using var output = new MemoryStream();
         EmailWriteResult result = new EmailDocumentWriter().Write(root, output);
         Assert.False(result.HasErrors);
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_METADATA_NOT_REPRESENTED");
+        Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_METADATA_NOT_REPRESENTED");
         Assert.Contains(System.Text.Encoding.ASCII.GetString(payload), System.Text.Encoding.ASCII.GetString(output.ToArray()));
     }
 
@@ -85,7 +85,7 @@ public sealed class ArchiveLossPolicyTests {
             else if (kind == "Olm") document.Properties["Olm:RawXml"] = "<source/>";
             else if (kind == "Mapi") document.MessageMetadata.IconIndex = 1;
             else document.Properties["Emlx:IsPartial"] = true;
-            var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = policy });
+            var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = policy });
             bool blocked = policy == OfficeLossPolicy.Fail;
             Assert.Equal(!blocked, writer.AnalyzeConversion(document, EmailFileFormat.Eml).CanWrite);
             foreach (bool asynchronous in new[] { false, true }) {
@@ -93,7 +93,7 @@ public sealed class ArchiveLossPolicyTests {
                 output.WriteByte(123);
                 EmailWriteResult result = asynchronous ? await writer.WriteAsync(document, output) : writer.Write(document, output);
                 Assert.Equal(blocked ? EmailConversionLossDisposition.Blocked : EmailConversionLossDisposition.Accepted, result.LossDisposition);
-                Assert.Contains(result.Diagnostics, item => item.Severity == (blocked ? EmailDiagnosticSeverity.Error :
+                Assert.Contains(result.NativeDiagnostics, item => item.Severity == (blocked ? EmailDiagnosticSeverity.Error :
                     policy == OfficeLossPolicy.Report ? EmailDiagnosticSeverity.Warning : EmailDiagnosticSeverity.Information));
                 if (blocked) Assert.Equal(new byte[] { 123 }, output.ToArray());
                 else Assert.True(output.Length > 1);

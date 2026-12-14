@@ -5,10 +5,10 @@ namespace OfficeIMO.Invoicing.Pdf;
 /// <summary>Captures a typed invoice once for visible PDF content and its embedded CII attachment.</summary>
 public sealed partial class PdfInvoiceDocument {
     /// <summary>Generated page limit used when <see cref="PdfCreateOptions.MaxGeneratedPages"/> is not set: 100.</summary>
-    public const int DefaultMaxGeneratedPages = 100;
+    public static int DefaultMaxGeneratedPages => 100;
 
     /// <summary>Generated output limit used when <see cref="PdfCreateOptions.MaxGeneratedOutputBytes"/> is not set: 32 MiB.</summary>
-    public const long DefaultMaxGeneratedOutputBytes = 32L * 1024 * 1024;
+    public static long DefaultMaxGeneratedOutputBytes => 32L * 1024 * 1024;
 
     private readonly byte[] _xml;
     private readonly Invoice _invoice;

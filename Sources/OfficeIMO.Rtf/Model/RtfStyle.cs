@@ -90,7 +90,7 @@ public sealed partial class RtfStyle {
     public RtfUnderlineStyle? UnderlineStyle { get; set; }
 
     /// <summary>Optional direct font size in points carried by the stylesheet entry.</summary>
-    public double? FontSize { get; set; }
+    public OfficeLength? FontSize { get; set; }
 
     /// <summary>Optional direct font id carried by the stylesheet entry.</summary>
     public int? FontId { get; set; }
@@ -110,20 +110,20 @@ public sealed partial class RtfStyle {
     /// <summary>Optional direct paragraph text direction carried by the stylesheet entry.</summary>
     public RtfTextDirection? ParagraphDirection { get; set; }
 
-    /// <summary>Optional left paragraph indentation in twips carried by the stylesheet entry.</summary>
-    public int? LeftIndentTwips { get; set; }
+    /// <summary>Optional left paragraph indentation carried by the stylesheet entry.</summary>
+    public OfficeLength? LeftIndent { get; set; }
 
-    /// <summary>Optional right paragraph indentation in twips carried by the stylesheet entry.</summary>
-    public int? RightIndentTwips { get; set; }
+    /// <summary>Optional right paragraph indentation carried by the stylesheet entry.</summary>
+    public OfficeLength? RightIndent { get; set; }
 
-    /// <summary>Optional first-line paragraph indentation in twips carried by the stylesheet entry.</summary>
-    public int? FirstLineIndentTwips { get; set; }
+    /// <summary>Optional first-line paragraph indentation carried by the stylesheet entry.</summary>
+    public OfficeLength? FirstLineIndent { get; set; }
 
-    /// <summary>Optional space before paragraph in twips carried by the stylesheet entry.</summary>
-    public int? SpaceBeforeTwips { get; set; }
+    /// <summary>Optional space before paragraph carried by the stylesheet entry.</summary>
+    public OfficeLength? SpaceBefore { get; set; }
 
-    /// <summary>Optional space after paragraph in twips carried by the stylesheet entry.</summary>
-    public int? SpaceAfterTwips { get; set; }
+    /// <summary>Optional space after paragraph carried by the stylesheet entry.</summary>
+    public OfficeLength? SpaceAfter { get; set; }
 
     /// <summary>Optional automatic space-before setting carried by the stylesheet entry.</summary>
     public bool? SpaceBeforeAuto { get; set; }
@@ -131,11 +131,16 @@ public sealed partial class RtfStyle {
     /// <summary>Optional automatic space-after setting carried by the stylesheet entry.</summary>
     public bool? SpaceAfterAuto { get; set; }
 
-    /// <summary>Optional raw RTF line spacing value carried by the stylesheet entry.</summary>
-    public int? LineSpacingTwips { get; set; }
+    /// <summary>Line spacing: automatic, a line multiple, or a minimum or exact line height. Null means not specified.</summary>
+    public RtfLineSpacing? LineSpacing {
+        get => RtfLineSpacing.FromNative(LineSpacingTwips, LineSpacingMultiple);
+        set => (LineSpacingTwips, LineSpacingMultiple) = RtfLineSpacing.ToNative(value);
+    }
 
-    /// <summary>Optional line spacing multiplier flag carried by the stylesheet entry.</summary>
-    public bool? LineSpacingMultiple { get; set; }
+    // The \sl value as written: twips, negative for an exact height, or 240ths of a line with \slmult1.
+    internal int? LineSpacingTwips { get; set; }
+
+    internal bool? LineSpacingMultiple { get; set; }
 
     /// <summary>Optional paragraph background color table index carried by the stylesheet entry.</summary>
     public int? BackgroundColorIndex { get; set; }
@@ -203,15 +208,15 @@ public sealed partial class RtfStyle {
     public RtfTableRow TableRowFormat { get; private set; } = new RtfTableRow();
 
     /// <summary>Adds a paragraph tab stop to this stylesheet entry.</summary>
-    public RtfTabStop AddTabStop(int positionTwips, RtfTabAlignment alignment = RtfTabAlignment.Left, RtfTabLeader leader = RtfTabLeader.None) {
-        var tabStop = new RtfTabStop(positionTwips, alignment, leader);
+    public RtfTabStop AddTabStop(OfficeLength position, RtfTabAlignment alignment = RtfTabAlignment.Left, RtfTabLeader leader = RtfTabLeader.None) {
+        var tabStop = new RtfTabStop(position, alignment, leader);
         _tabStops.Add(tabStop);
         return tabStop;
     }
 
     /// <summary>Sets paragraph border formatting for one stylesheet side.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfStyle SetBorder(RtfParagraphBorderSide side, RtfParagraphBorderStyle style, int? width = null, int? colorIndex = null) {
+    internal RtfStyle SetBorder(RtfParagraphBorderSide side, RtfParagraphBorderStyle style, OfficeLength? width = null, int? colorIndex = null) {
         RtfParagraphBorder border = GetBorder(side);
         border.Style = style;
         border.Width = width;
@@ -239,7 +244,7 @@ public sealed partial class RtfStyle {
     internal void ReplaceTabStops(IEnumerable<RtfTabStop> tabStops) {
         _tabStops.Clear();
         foreach (RtfTabStop tabStop in tabStops) {
-            _tabStops.Add(new RtfTabStop(tabStop.PositionTwips, tabStop.Alignment, tabStop.Leader));
+            _tabStops.Add(new RtfTabStop(tabStop.Position, tabStop.Alignment, tabStop.Leader));
         }
     }
 

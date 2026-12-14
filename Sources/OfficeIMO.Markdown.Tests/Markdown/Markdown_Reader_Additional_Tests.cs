@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
 [r]: https://example.com
 """;
-            var html = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("<blockquote>", html, StringComparison.Ordinal);
             Assert.Contains("href=\"https://example.com\"", html, StringComparison.Ordinal);
         }
@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 > title: x
 > ---
 """;
-            var html = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("<blockquote>", html, StringComparison.Ordinal);
             Assert.Contains("<dt>title</dt>", html, StringComparison.Ordinal);
             Assert.Contains("<dd>x</dd>", html, StringComparison.Ordinal);
@@ -283,7 +283,7 @@ _Caption_
             Assert.Equal("Heading Text", heading.Text);
             Assert.Equal("## **Heading** `Text`", ((IMarkdownBlock)heading).RenderMarkdown());
 
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("<h2 id=\"heading-text\"><strong>Heading</strong> <code>Text</code></h2>", html, StringComparison.Ordinal);
         }
 
@@ -296,7 +296,7 @@ _Caption_
             var heading = Assert.IsType<HeadingBlock>(doc.Blocks[0]);
             Assert.Equal("Prefix Linked Text", heading.Text);
 
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("id=\"prefix-linked-text\"", html, StringComparison.Ordinal);
             Assert.Contains("<a href=\"https://example.com\">Linked <code>Text</code></a>", html, StringComparison.Ordinal);
         }
@@ -314,7 +314,7 @@ _Caption_
             Assert.Equal(2, heading.Level);
             Assert.Equal("Heading Text", heading.Text);
 
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("<h2 id=\"heading-text\"><strong>Heading</strong> <code>Text</code></h2>", html, StringComparison.Ordinal);
         }
 
@@ -325,7 +325,7 @@ _Caption_
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md);
 
             Assert.IsType<ParagraphBlock>(doc.Blocks[0]);
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.DoesNotContain("<dl>", html, StringComparison.Ordinal);
             Assert.Contains("<p>", html, StringComparison.Ordinal);
             Assert.Contains("[a [b]]:", html, StringComparison.Ordinal);
@@ -457,10 +457,8 @@ _Caption_
             var html = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
             Assert.Contains("<pre><code id=\"quarterly-overview\" class=\"wide accent language-chart\" pinned=\"true\" title=\"Quarterly Revenue\">", html, StringComparison.Ordinal);
         }
@@ -493,10 +491,8 @@ _Caption_
             var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
             Assert.Contains("<h1 id=\"quarterly-overview\" class=\"wide accent\" pinned=\"true\" title=\"Quarterly Revenue\">Quarterly Revenue</h1>", html, StringComparison.Ordinal);
 
@@ -538,10 +534,8 @@ Quarterly Revenue {#quarterly-overview .wide .accent title="Quarterly Revenue" p
             var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
             Assert.Contains("<h1 id=\"quarterly-overview\" class=\"wide accent\" pinned=\"true\" title=\"Quarterly Revenue\">Quarterly Revenue</h1>", html, StringComparison.Ordinal);
 
@@ -580,10 +574,8 @@ Quarterly Revenue {#quarterly-overview .wide .accent title="Quarterly Revenue" p
             var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
             Assert.Contains("<p id=\"lead\" class=\"intro\" data-kind=\"summary\" pinned=\"true\">Lead paragraph </p>", html, StringComparison.Ordinal);
 
@@ -631,10 +623,8 @@ Quarterly Revenue {#quarterly-overview .wide .accent title="Quarterly Revenue" p
             var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
             Assert.Contains("<table id=\"tbl\" class=\"wide\" title=\"Quarterly\">", html, StringComparison.Ordinal);
             Assert.Contains("<th>A</th>", html, StringComparison.Ordinal);
@@ -676,10 +666,8 @@ Quarterly Revenue {#quarterly-overview .wide .accent title="Quarterly Revenue" p
             var html = result.Document.ToHtml(new MarkdownHtmlExportOptions
             {
                 Style = MarkdownHtmlStyle.Plain,
-                CssDelivery = MarkdownCssDelivery.None,
-                BodyClass = null,
-
-                Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+                ArticleClass = null
             });
             Assert.Equal("<p><a href=\"https://example.com\" id=\"lnk\" class=\"primary\" title=\"Site\">site</a> <img src=\"image.png\" alt=\"alt\" id=\"img\" class=\"wide\" title=\"Image\" /> <em id=\"em\" class=\"marked\">emphasis</em> <strong id=\"strong\" class=\"marked\">strong</strong> <code id=\"code\" class=\"token\">code</code></p>", html);
 
@@ -891,7 +879,7 @@ Quarterly Revenue {#quarterly-overview .wide .accent title="Quarterly Revenue" p
 
             Assert.IsType<ParagraphBlock>(doc.Blocks[0]);
 
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.DoesNotContain("<dl>", html, StringComparison.Ordinal);
             Assert.Contains("<p>Visit https://example.com/path_(x): now</p>", html, StringComparison.Ordinal);
         }
@@ -1020,7 +1008,7 @@ Term: Intro
             string md = "First\\\nSecond";
             var options = new MarkdownLoadOptions { BackslashHardBreaks = false, HtmlBlocks = false, InlineHtml = false };
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md, options);
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.DoesNotContain("<br/>", html);
             Assert.Contains("First\\ Second", html);
         }
@@ -1163,7 +1151,7 @@ span`
             var paragraph = Assert.Single(doc.Blocks.OfType<ParagraphBlock>());
 
             Assert.DoesNotContain(paragraph.Inlines.Nodes, node => node is LinkInline);
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Equal("<p>[bar][foo!]</p>", html);
         }
 
@@ -1178,7 +1166,7 @@ span`
             Assert.DoesNotContain(paragraph.Inlines.Nodes, node => node is LinkInline);
             Assert.Equal("](/uri)", code.Text);
 
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Equal("<p>[foo<code>](/uri)</code></p>", html);
         }
 
@@ -1193,7 +1181,7 @@ span`
             Assert.Equal("https://example.com/?search=](uri)", autolink.Text);
             Assert.Equal("https://example.com/?search=](uri)", autolink.Url);
 
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("[foo<a href=\"https://example.com/?search=%5D(uri)\">", html);
         }
 
@@ -1227,7 +1215,7 @@ span`
 
 [r]: javascript:alert(1)
 """;
-            var html = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.DoesNotContain("javascript:", html, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("<a", html, StringComparison.OrdinalIgnoreCase);
         }
@@ -1241,7 +1229,7 @@ Para1[^a]
 
 Para2
 """;
-            var html = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
 
             int idxPara2 = html.IndexOf("Para2", StringComparison.Ordinal);
             int idxFoot = html.IndexOf("class=\"footnotes\"", StringComparison.Ordinal);
@@ -1262,7 +1250,7 @@ Text[^a]
 
   Second
 """;
-            var html = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, CssDelivery = MarkdownCssDelivery.None, BodyClass = null, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Plain, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, ArticleClass = null });
             Assert.Contains("<li id=\"fn:a\"><p>First", html, StringComparison.Ordinal);
             Assert.Contains("</p><p>Second", html, StringComparison.Ordinal);
         }

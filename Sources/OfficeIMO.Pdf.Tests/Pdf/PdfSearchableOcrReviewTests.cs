@@ -144,10 +144,10 @@ public sealed class PdfSearchableOcrReviewTests {
         Assert.Throws<ArgumentException>(() => review.ApplyCorrections(new Dictionary<PdfRecognizedWord, string> { [other.Ocr.Pages[0].Words[0]] = "Foreign" }));
         Assert.Throws<ArgumentException>(() => review.ApplyCorrections(new Dictionary<PdfRecognizedWord, string> { [review.Ocr.Pages[0].WordEvidence[2].Word] = "Rejected" }));
         Assert.Throws<ArgumentException>(() => review.ApplyCorrections(new Dictionary<PdfRecognizedWord, string> { [word] = " " }));
-        Assert.Throws<PdfReadLimitException>(() => review.ApplyCorrections(new Dictionary<PdfRecognizedWord, string> {
+        Assert.Throws<OfficeLimitExceededException>(() => review.ApplyCorrections(new Dictionary<PdfRecognizedWord, string> {
             [word] = new string('x', 11), [review.Ocr.Pages[0].Words[1]] = new string('y', 11)
         }));
-        Assert.Throws<PdfReadLimitException>(() => review.ExtractText(new Dictionary<PdfRecognizedWord, string> {
+        Assert.Throws<OfficeLimitExceededException>(() => review.ExtractText(new Dictionary<PdfRecognizedWord, string> {
             [word] = new string('x', 10), [review.Ocr.Pages[0].Words[1]] = new string('y', 10)
         }));
         PdfSearchableOcrResult unchangedText = review.ApplyCorrections(new Dictionary<PdfRecognizedWord, string> { [word] = word.Text });

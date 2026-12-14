@@ -61,7 +61,7 @@ internal static partial class ProjectNativeSchedulingProfile {
                 if (finish <= start || !MatchesBaselineDates(owner, slot, start, finish) ||
                     !MatchesBaseline(hours, money, work.Minutes, cost, owner, slot)) continue;
                 if (work.Minutes > long.MaxValue / (decimal)TimeSpan.TicksPerMinute) continue;
-                if (count + 2 > options.MaxTimephasedValues) throw new InvalidDataException("Project exceeds MaxTimephasedValues.");
+                if (count + 2 > options.MaxTimephasedValues) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, "MaxTimephasedValues", options.MaxTimephasedValues, message: "Project exceeds MaxTimephasedValues.");
                 count += 2;
                 Add(types.Work, ProjectXmlValue.Work(work));
                 Add(types.Cost, ProjectXmlValue.Money(cost));

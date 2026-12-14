@@ -3,7 +3,8 @@ namespace OfficeIMO.Html.Pdf;
 internal static partial class HtmlPdfRenderedConverter {
     // Keep serialization and publication in the same deadline as layout and resource resolution.
     internal static T Complete<T>(HtmlConversionDocument document, HtmlPdfExportOptions options,
-        CancellationToken cancellationToken, Func<HtmlPdfRenderResult, CancellationToken, T> complete, HtmlRenderRequest? request = null) {
+        CancellationToken cancellationToken, Func<HtmlPdfRenderResult, CancellationToken, T> complete, HtmlRenderRequest? request = null,
+        bool savesOutput = false) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
         request ??= HtmlRenderRequest.FromLegacy(
@@ -11,11 +12,12 @@ internal static partial class HtmlPdfRenderedConverter {
         PreparedPdfRequest prepared = PrepareRequest(request, options);
         HtmlRenderOptions resolved = HtmlRenderEngine.PrepareOptions(document, prepared.Request);
         return HtmlRenderEngine.ExecuteWithDeadline(resolved, cancellationToken, token =>
-            complete(ConvertCore(document, prepared, resolved, token), token));
+            complete(ConvertCore(document, prepared, resolved, token), token), savesOutput);
     }
 
     internal static async Task<T> CompleteAsync<T>(HtmlConversionDocument document, HtmlPdfExportOptions options,
-        CancellationToken cancellationToken, Func<HtmlPdfRenderResult, CancellationToken, Task<T>> complete, HtmlRenderRequest? request = null) {
+        CancellationToken cancellationToken, Func<HtmlPdfRenderResult, CancellationToken, Task<T>> complete, HtmlRenderRequest? request = null,
+        bool savesOutput = false) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
         request ??= HtmlRenderRequest.FromLegacy(
@@ -25,6 +27,6 @@ internal static partial class HtmlPdfRenderedConverter {
         return await HtmlRenderEngine.ExecuteWithDeadlineAsync(resolved, cancellationToken, async token => {
             HtmlPdfRenderResult rendered = await ConvertCoreAsync(document, prepared, resolved, token).ConfigureAwait(false);
             return await complete(rendered, token).ConfigureAwait(false);
-        }).ConfigureAwait(false);
+        }, savesOutput).ConfigureAwait(false);
     }
 }

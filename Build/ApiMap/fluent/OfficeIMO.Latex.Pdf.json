@@ -1,0 +1,11 @@
+{
+  "package": "OfficeIMO.Latex.Pdf",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Latex.Pdf.LatexPdfExportOptions.#ctor","receiver":"OfficeIMO.Latex.Pdf.LatexPdfExportOptions","kind":"constructor","member":".ctor","signature":"LatexPdfExportOptions()","treatment":"keep-lifecycle"},
+    {"id":"M:OfficeIMO.Latex.Pdf.LatexPdfExportOptions.Clone","receiver":"OfficeIMO.Latex.Pdf.LatexPdfExportOptions","kind":"method","member":"Clone","signature":"Clone()","returns":"LatexPdfExportOptions","treatment":"keep-lifecycle","semantics":"returns-new","source":"Sources/OfficeIMO.Latex.Pdf/LatexPdfExportOptions.cs:33"},
+    {"id":"P:OfficeIMO.Latex.Pdf.LatexPdfExportOptions.MarkdownOptions","receiver":"OfficeIMO.Latex.Pdf.LatexPdfExportOptions","kind":"property","member":"MarkdownOptions","signature":"MarkdownOptions { get; set; }","returns":"MarkdownPdfExportOptions","treatment":"generate","proposed":"MarkdownOptions(MarkdownPdfExportOptions value)","powerForge":"generated","source":"Sources/OfficeIMO.Latex.Pdf/LatexPdfExportOptions.cs:27"},
+    {"id":"P:OfficeIMO.Latex.Pdf.LatexPdfExportOptions.ProjectionOptions","receiver":"OfficeIMO.Latex.Pdf.LatexPdfExportOptions","kind":"property","member":"ProjectionOptions","signature":"ProjectionOptions { get; set; }","returns":"LatexMarkdownExportOptions","treatment":"generate","proposed":"ProjectionOptions(LatexMarkdownExportOptions value)","powerForge":"generated","source":"Sources/OfficeIMO.Latex.Pdf/LatexPdfExportOptions.cs:17"}
+  ]
+}

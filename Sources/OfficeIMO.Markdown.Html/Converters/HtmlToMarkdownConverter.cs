@@ -47,8 +47,8 @@ internal sealed partial class HtmlToMarkdownConverter {
     /// Converts a prepared HTML DOM into Markdown text without reparsing source text.
     /// </summary>
     public string Convert(IHtmlDocument document, HtmlMarkdownExportOptions? options = null) {
-        var effectiveOptions = options?.Clone() ?? new HtmlMarkdownExportOptions();
-        return ConvertToDocument(document, effectiveOptions).ToMarkdown(effectiveOptions.MarkdownWriteOptions, _cancellationToken);
+        var effectiveOptions = HtmlMarkdownExportOptions.CreateEffective(options);
+        return ConvertToDocument(document, effectiveOptions).ToMarkdown(effectiveOptions.Output, _cancellationToken);
     }
 
     /// <summary>
@@ -56,7 +56,7 @@ internal sealed partial class HtmlToMarkdownConverter {
     /// </summary>
     public MarkdownDocument ConvertToDocument(IHtmlDocument document, HtmlMarkdownExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(document);
-        var effectiveOptions = options?.Clone() ?? new HtmlMarkdownExportOptions();
+        var effectiveOptions = HtmlMarkdownExportOptions.CreateEffective(options);
         IHtmlDocument filteredDocument = PrepareDocument(document, effectiveOptions, _cancellationToken);
         return ConvertFilteredDocument(filteredDocument, effectiveOptions);
     }
@@ -130,7 +130,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         effectiveOptions.BaseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(document, effectiveOptions.BaseUri);
         var context = new ConversionContext(effectiveOptions, _cancellationToken, _newlyParsedResourcePolicy);
 
-        INode root = HtmlDocumentParser.GetConversionRoot(document, effectiveOptions.UseBodyContentsOnly);
+        INode root = HtmlDocumentParser.GetConversionRoot(document, effectiveOptions.BodyContentsOnly);
         context.Footnotes = HtmlFootnoteConversionState.Create(root, _cancellationToken);
 
         var markdown = MarkdownDocument.Create();
@@ -177,7 +177,7 @@ internal sealed partial class HtmlToMarkdownConverter {
 
     private static bool ShouldIgnoreElement(IElement element, ConversionContext context) {
         string name = element.TagName;
-        if (context.Options.UseBodyContentsOnly
+        if (context.Options.BodyContentsOnly
             && string.Equals(element.NamespaceUri, OfficeIMO.Html.Dom.HtmlElement.HtmlNamespace, StringComparison.Ordinal)
             && (name is "HEAD" or "META" or "LINK" or "BASE" or "TITLE")) {
             // Visible-content projections may carry document metadata into the

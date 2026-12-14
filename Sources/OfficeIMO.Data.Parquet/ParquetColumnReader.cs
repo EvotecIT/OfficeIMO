@@ -1,28 +1,38 @@
 namespace OfficeIMO.Data.Parquet;
 
-/// <summary>One column of one row group, decoded into an array with one entry per row.</summary>
+/// <summary>One column of one row group, decoded with one entry per row.</summary>
 /// <typeparam name="T">The column's .NET type, as <see cref="ParquetColumnReader.GetFieldType(int)"/> reports it.</typeparam>
 public sealed class ParquetColumn<T> {
-    internal ParquetColumn(string name, T[] values, bool[]? validity) {
+    private readonly T?[] _values;
+    private readonly bool[]? _validity;
+
+    internal ParquetColumn(string name, T?[] values, bool[]? validity) {
         Name = name;
-        Values = values;
-        Validity = validity;
+        _values = values;
+        _validity = validity;
     }
 
     /// <summary>Gets the column name.</summary>
     public string Name { get; }
 
-    /// <summary>Gets the values, one per row. Rows without a value hold the default of <typeparamref name="T"/>.</summary>
-    public T[] Values { get; }
+    /// <summary>Gets the values, one per row. A row without a value holds null for text and binary columns and the
+    /// default of <typeparamref name="T"/> for the others; <see cref="IsNull"/> tells them apart.</summary>
+    public ReadOnlyMemory<T?> Values => _values;
 
     /// <summary>Gets, for an optional column, whether each row has a value. Null when the column is required.</summary>
-    public bool[]? Validity { get; }
+    public ReadOnlyMemory<bool>? Validity => _validity is null ? (ReadOnlyMemory<bool>?)null : _validity;
+
+    /// <summary>The decoded array itself, for the writer.</summary>
+    internal T?[] ValueArray => _values;
+
+    /// <summary>The validity array itself, for the writer.</summary>
+    internal bool[]? ValidityArray => _validity;
 
     /// <summary>Gets the row count.</summary>
-    public int Count => Values.Length;
+    public int Count => _values.Length;
 
     /// <summary>Indicates whether the row has no value.</summary>
-    public bool IsNull(int row) => Validity != null && !Validity[row];
+    public bool IsNull(int row) => _validity != null && !_validity[row];
 }
 
 /// <summary>
@@ -100,13 +110,13 @@ public sealed class ParquetColumnReader : IDisposable {
         // A required column stored PLAIN already is the result: the chunk is local, so its array can be handed over.
         if (!node.Field.IsNullable && PlainArray(chunk.Values, lane) is T[] stored && stored.Length == rows)
             return new ParquetColumn<T>(node.Field.Name, stored, null);
-        var values = new T[rows];
+        var values = new T?[rows];
         bool[]? validity = node.Field.IsNullable ? new bool[rows] : null;
         Fill(values, validity, chunk, node, lane, buffered, token);
         return new ParquetColumn<T>(node.Field.Name, values, validity);
     }
 
-    private void Fill<T>(T[] values, bool[]? validity, ColumnRows chunk, SchemaNode node, ColumnLane lane,
+    private void Fill<T>(T?[] values, bool[]? validity, ColumnRows chunk, SchemaNode node, ColumnLane lane,
         DecodeBudget buffered, CancellationToken token) {
         var stored = chunk.Values;
         switch (values) {

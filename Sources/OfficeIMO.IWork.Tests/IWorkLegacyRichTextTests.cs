@@ -83,7 +83,8 @@ public sealed class IWorkLegacyRichTextTests {
         using MemoryStream package = CreatePackage();
         using IWorkSourceDocument source = IWorkSourceDocument.Load(package,
             new IWorkLoadOptions { MaxDecodedImageBytes = 3 });
-        var error = Assert.Throws<InvalidDataException>(() => source.ReadPages());
+        var error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
+        Assert.Equal("MaxDecodedImageBytes", error.LimitName);
         Assert.Contains("Decoded image data", error.Message, StringComparison.Ordinal);
     }
 
@@ -144,7 +145,9 @@ public sealed class IWorkLegacyRichTextTests {
             else limits.MaxDecodedImageBytes--;
             package.Position = 0;
             using IWorkSourceDocument limited = IWorkSourceDocument.Load(package, limits);
-            var error = Assert.Throws<InvalidDataException>(() => limited.ReadPages());
+            var error = Assert.Throws<OfficeLimitExceededException>(() => limited.ReadPages());
+            Assert.Equal(boundary == "count" ? "MaxProjectedImages" : boundary == "encoded"
+                ? "MaxProjectedImageBytes" : "MaxDecodedImageBytes", error.LimitName);
             Assert.Contains(boundary == "count" ? "iWork image count" : boundary == "encoded"
                 ? "Projected destination image data" : "Decoded image data", error.Message, StringComparison.Ordinal);
         }

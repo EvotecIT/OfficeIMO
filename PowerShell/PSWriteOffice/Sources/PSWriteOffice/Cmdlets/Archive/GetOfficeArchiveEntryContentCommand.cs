@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using System.Text;
 using System.Threading;
 using OfficeIMO.Archives;
 using PSWriteOffice.Foundation;
@@ -40,9 +41,10 @@ public sealed class GetOfficeArchiveEntryContentCommand : OfficeCmdlet {
     [Parameter(Mandatory = true, ParameterSetName = "Bytes")]
     public SwitchParameter AsByteStream { get; set; }
 
-    /// <summary>The text encoding name, such as utf-8 or utf-16. Defaults to UTF-8.</summary>
+    /// <summary>Text encoding: a name such as utf8 or unicode, a code page number or an Encoding object. Defaults to UTF-8.</summary>
     [Parameter(ParameterSetName = "Text")]
-    public string? Encoding { get; set; }
+    [OfficeEncodingTransformation]
+    public Encoding? Encoding { get; set; }
 
     /// <summary>Writes the content to this file instead of returning it.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "File"), ValidateNotNullOrEmpty]
@@ -78,7 +80,7 @@ public sealed class GetOfficeArchiveEntryContentCommand : OfficeCmdlet {
             byte[] bytes = content.ToArray();
             if (AsByteStream) WriteObject(bytes, enumerateCollection: false);
             else {
-                using var reader = new StreamReader(new MemoryStream(bytes), OfficeArchiveCmdletSupport.ResolveEncoding(Encoding), detectEncodingFromByteOrderMarks: true);
+                using var reader = new StreamReader(new MemoryStream(bytes), Encoding ?? new UTF8Encoding(false), detectEncodingFromByteOrderMarks: true);
                 WriteObject(reader.ReadToEnd());
             }
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {

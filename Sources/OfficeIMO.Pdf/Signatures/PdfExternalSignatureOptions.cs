@@ -4,7 +4,7 @@ namespace OfficeIMO.Pdf;
 [PowerForge.Fluent.Fluent]
 public sealed class PdfExternalSignatureOptions : IPdfOperationCancellation {
     /// <summary>Default maximum PDF source size accepted by one-shot signing APIs (512 MiB).</summary>
-    public const long DefaultMaxInputBytes = 512L * 1024L * 1024L;
+    public static long DefaultMaxInputBytes => 512L * 1024L * 1024L;
     internal const int MaximumReservedSignatureContentsBytes = 1024 * 1024;
 
     private string _fieldName = "Signature1";

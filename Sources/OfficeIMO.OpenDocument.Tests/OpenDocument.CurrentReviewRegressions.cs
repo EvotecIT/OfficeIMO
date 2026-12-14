@@ -176,12 +176,12 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         document.Package.RemoveEntry("styles.xml");
         using var stream = new MemoryStream();
 
-        OdfSaveResult save = document.SaveFlatXml(stream);
+        OdfSaveReport save = document.SaveFlatXml(stream);
 
         stream.Position = 0;
         OdtDocument reopened = OdtDocument.LoadFlatXml(stream);
         Assert.Equal("Minimal flat document", reopened.Paragraphs.Single().Text);
-        Assert.DoesNotContain("styles.xml", save.Report.RewrittenEntries);
+        Assert.DoesNotContain("styles.xml", save.RewrittenEntries);
     }
 
     [Fact]
@@ -265,7 +265,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         flat.Save(stream);
         stream.Position = 0;
 
-        Assert.Throws<InvalidDataException>(() => OdtDocument.LoadFlatXml(stream));
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.LoadFlatXml(stream)).Owner);
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         flat.Save(stream);
         stream.Position = 0;
 
-        Assert.Throws<InvalidDataException>(() => OdtDocument.LoadFlatXml(stream));
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.LoadFlatXml(stream)).Owner);
     }
 
     [Fact]

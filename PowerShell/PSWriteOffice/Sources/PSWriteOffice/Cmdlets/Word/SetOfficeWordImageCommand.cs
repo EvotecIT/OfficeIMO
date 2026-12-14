@@ -48,8 +48,8 @@ public sealed class SetOfficeWordImageCommand : PSCmdlet
     /// <summary>Image rotation in degrees.</summary>
     [Parameter] public int? Rotation { get; set; }
 
-    /// <summary>Fixed opacity percentage.</summary>
-    [Parameter] public int? Opacity { get; set; }
+    /// <summary>Fixed opacity from 0 (transparent) to 1 (opaque), kept to a whole percent.</summary>
+    [Parameter, ValidateRange(0D, 1D)] public double? Opacity { get; set; }
 
     /// <summary>Horizontally flip the image.</summary>
     [Parameter] public SwitchParameter HorizontalFlip { get; set; }
@@ -88,7 +88,7 @@ public sealed class SetOfficeWordImageCommand : PSCmdlet
         if (MyInvocation.BoundParameters.ContainsKey(nameof(CropLeft))) Image.CropLeftRatio = ((double?)(CropLeft)) / 100000D;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(CropRight))) Image.CropRightRatio = ((double?)(CropRight)) / 100000D;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Rotation))) Image.Rotation = Rotation;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Opacity))) Image.FixedOpacity = Opacity;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Opacity))) Image.FixedOpacity = Opacity.HasValue ? (int)Math.Round(Opacity.Value * 100D, MidpointRounding.AwayFromZero) : null;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(HorizontalFlip))) Image.HorizontalFlip = HorizontalFlip.IsPresent;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(VerticalFlip))) Image.VerticalFlip = VerticalFlip.IsPresent;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Title))) Image.Title = Title;

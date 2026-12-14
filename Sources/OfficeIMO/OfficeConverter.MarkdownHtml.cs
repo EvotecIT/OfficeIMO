@@ -8,7 +8,7 @@ namespace OfficeIMO;
 
 public static partial class OfficeConverter {
     internal static MarkdownWordExportOptions ConfigureMarkdownHtml(MarkdownWordExportOptions? options, CancellationToken token) {
-        MarkdownWordExportOptions configured = WordMarkdownConverterExtensions.CopyOptions(options ?? new());
+        MarkdownWordExportOptions configured = options?.Clone() ?? new();
         configured.RawHtmlRenderer = (text, destination, sink) => {
             token.ThrowIfCancellationRequested();
             var html = HtmlConversionDocument.Parse(text, null, token);
@@ -28,7 +28,8 @@ public static partial class OfficeConverter {
         configured.RawHtmlParser = (text, sink) => {
             token.ThrowIfCancellationRequested();
             var html = HtmlConversionDocument.Parse(text, null, token);
-            MarkdownDocument markdown = html.ToMarkdown(null, out OfficeConversionReport report, token);
+            OfficeConversionReport report = null!;
+            MarkdownDocument markdown = html.ToMarkdown(new() { OnReport = delivered => report = delivered }, token);
             foreach (OfficeDiagnostic finding in report.Diagnostics)
                 sink?.Invoke(new WordMarkdownConversionDiagnostic(finding.Code, finding.Message, finding.LossKind,
                     finding.Severity, finding.Location, finding.Format));

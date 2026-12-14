@@ -57,7 +57,7 @@ internal static partial class RtfHtmlReader {
             row.CellGapTwips = ReadInt(values, prefix + ".cellGap");
             row.LeftIndentTwips = ReadInt(values, prefix + ".leftIndent");
             row.Alignment = ReadEnum<RtfTableAlignment>(values, prefix + ".alignment");
-            row.PreferredWidth = ReadInt(values, prefix + ".preferredWidth");
+            row.PreferredWidthValue = ReadInt(values, prefix + ".preferredWidth");
             row.PreferredWidthUnit = ReadEnum<RtfTableWidthUnit>(values, prefix + ".preferredWidthUnit");
             row.BackgroundColorIndex = ReadInt(values, prefix + ".backgroundColor");
             row.ShadingForegroundColorIndex = ReadInt(values, prefix + ".shadingForeground");

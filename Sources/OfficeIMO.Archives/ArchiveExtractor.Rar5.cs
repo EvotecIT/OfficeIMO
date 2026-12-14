@@ -44,7 +44,7 @@ internal static partial class ArchiveExtractor {
             ArchiveLimits.Add(ref staged, length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
             using (FileStream output = OpenStagedArchiveFile(staging, path)) {
                 copy(output);
-                if (output.Length != length) throw new ArchiveCorruptionException("Archive member length differs from its declared size.");
+                if (output.Length != length) throw ArchiveCorruption.Create("Archive member length differs from its declared size.");
             }
             // The archived time lets OverwriteIfNewer compare against the member, not the extraction time.
             ApplyFileMetadata(staging, path, lastWriteTime, null, limits);

@@ -147,8 +147,8 @@ public sealed class DrawingRasterStreamingEncodingTests {
     [InlineData(OfficeImageExportFormat.Webp)]
     public void SharedEncoderEnforcesTheEncodedByteCeilingWhileWriting(
         OfficeImageExportFormat format) {
-        OfficeImageExportBatchLimitException exception =
-            Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException exception =
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 OfficeRasterImageEncoder.Encode(
                     CreateSampleImage(),
                     format,
@@ -157,8 +157,8 @@ public sealed class DrawingRasterStreamingEncodingTests {
                     cancellationToken: CancellationToken.None));
 
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
-        Assert.True(exception.Actual > exception.Maximum);
-        Assert.Equal(8L, exception.Maximum);
+        Assert.True(exception.Actual > exception.Limit);
+        Assert.Equal(8L, exception.Limit);
     }
 
     [Theory]
@@ -170,8 +170,8 @@ public sealed class DrawingRasterStreamingEncodingTests {
         OfficeImageExportFormat format) {
         using var destination = new MemoryStream();
 
-        OfficeImageExportBatchLimitException exception =
-            Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException exception =
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 OfficeRasterImageEncoder.EncodeTo(
                     CreateSampleImage(),
                     format,
@@ -181,7 +181,7 @@ public sealed class DrawingRasterStreamingEncodingTests {
                     cancellationToken: CancellationToken.None));
 
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
-        Assert.Equal(8L, exception.Maximum);
+        Assert.Equal(8L, exception.Limit);
     }
 
     [Fact]

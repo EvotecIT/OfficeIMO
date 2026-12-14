@@ -282,5 +282,9 @@ public sealed class McpProtocolTests {
         Assert.False(exported.IsError);
         Assert.Equal(1, exported.StructuredContent!.Value.GetProperty("rowsWritten").GetInt32());
         Assert.Contains("Poznań", File.ReadAllText(output), StringComparison.Ordinal);
+        var folderForTable = await client.CallToolAsync("officeimo_export_access", new Dictionary<string, object?> {
+            ["path"] = copy, ["outputDirectory"] = Path.Combine(allowedRoot, "cities"), ["table"] = "Items"
+        }, cancellationToken: token);
+        Assert.True(folderForTable.IsError);
     }
 }

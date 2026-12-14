@@ -123,10 +123,10 @@ public class DrawingPngBilevelWriterTests {
         var options = new OfficeRasterEncodingOptions { WriteResolutionMetadata = false };
         byte[] expected = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options);
         Assert.Equal(expected, OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options, expected.Length));
-        Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options, expected.Length - 1));
         using var destination = new MemoryStream();
-        Assert.Throws<OfficeImageExportBatchLimitException>(() => OfficeRasterImageEncoder.EncodeTo(
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeRasterImageEncoder.EncodeTo(
             image, OfficeImageExportFormat.Png, destination, options, expected.Length - 1));
         Assert.True(destination.Length <= expected.Length - 1);
         destination.WriteByte(0x7A);

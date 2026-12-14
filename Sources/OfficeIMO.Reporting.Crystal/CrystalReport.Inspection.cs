@@ -1,4 +1,5 @@
 using OfficeIMO.Internal;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Reporting.Crystal;
 
@@ -6,9 +7,9 @@ public static partial class CrystalReport {
     /// <summary>Inventories native declarations and checks the data and print definitions without running the report.</summary>
     /// <remarks>The count describes the saved-record catalog. Inspection leaves saved-row payloads unread.</remarks>
     internal static CrystalReportInspection InspectReport(Stream source, byte[]? formatKey, int defaultPrintMarginTwips,
-        OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false,
+        LegacyImportLimits? limits = null, CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false,
         (int Width, int Height)? defaultPaperTwips = null) {
-        OfficeLegacyImportLimits settings = limits?.Clone() ?? new OfficeLegacyImportLimits();
+        LegacyImportLimits settings = limits?.Clone() ?? new LegacyImportLimits();
         byte[] sourceBytes = OfficeLegacyImportBuffer.ReadAll(source, settings, cancellationToken);
         return ReadFromCompound(sourceBytes, settings, "crystal-report-definition", cancellationToken, (compound, options) => {
             int inspectedRecords = 0;

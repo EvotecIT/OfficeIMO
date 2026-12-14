@@ -18,27 +18,35 @@ public sealed class IWorkPageLayout {
         IsLandscape = isLandscape;
     }
 
-    /// <summary>Gets page width in points.</summary>
-    public double WidthPoints { get; }
-    /// <summary>Gets page height in points.</summary>
-    public double HeightPoints { get; }
-    /// <summary>Gets left margin in points.</summary>
-    public double LeftMarginPoints { get; }
-    /// <summary>Gets right margin in points.</summary>
-    public double RightMarginPoints { get; }
-    /// <summary>Gets top margin in points.</summary>
-    public double TopMarginPoints { get; }
-    /// <summary>Gets bottom margin in points.</summary>
-    public double BottomMarginPoints { get; }
-    /// <summary>Gets header distance in points.</summary>
-    public double HeaderMarginPoints { get; }
-    /// <summary>Gets footer distance in points.</summary>
-    public double FooterMarginPoints { get; }
+    internal double WidthPoints { get; }
+    /// <summary>Gets page width.</summary>
+    public OfficeLength Width => IWorkUnits.FromPoints(WidthPoints);
+    internal double HeightPoints { get; }
+    /// <summary>Gets page height.</summary>
+    public OfficeLength Height => IWorkUnits.FromPoints(HeightPoints);
+    internal double LeftMarginPoints { get; }
+    /// <summary>Gets left margin.</summary>
+    public OfficeLength LeftMargin => IWorkUnits.FromPoints(LeftMarginPoints);
+    internal double RightMarginPoints { get; }
+    /// <summary>Gets right margin.</summary>
+    public OfficeLength RightMargin => IWorkUnits.FromPoints(RightMarginPoints);
+    internal double TopMarginPoints { get; }
+    /// <summary>Gets top margin.</summary>
+    public OfficeLength TopMargin => IWorkUnits.FromPoints(TopMarginPoints);
+    internal double BottomMarginPoints { get; }
+    /// <summary>Gets bottom margin.</summary>
+    public OfficeLength BottomMargin => IWorkUnits.FromPoints(BottomMarginPoints);
+    internal double HeaderMarginPoints { get; }
+    /// <summary>Gets header distance.</summary>
+    public OfficeLength HeaderMargin => IWorkUnits.FromPoints(HeaderMarginPoints);
+    internal double FooterMarginPoints { get; }
+    /// <summary>Gets footer distance.</summary>
+    public OfficeLength FooterMargin => IWorkUnits.FromPoints(FooterMarginPoints);
     /// <summary>Gets whether the source declares landscape orientation.</summary>
     public bool IsLandscape { get; }
 }
 
-/// <summary>Position and size recovered from an iWork drawable, in points.</summary>
+/// <summary>Position and size recovered from an iWork drawable.</summary>
 public sealed class IWorkGeometry {
     internal IWorkGeometry(double leftPoints, double topPoints, double widthPoints,
         double heightPoints, double rotationDegrees) {
@@ -49,14 +57,18 @@ public sealed class IWorkGeometry {
         RotationDegrees = rotationDegrees;
     }
 
-    /// <summary>Gets the horizontal position in points.</summary>
-    public double LeftPoints { get; }
-    /// <summary>Gets the vertical position in points.</summary>
-    public double TopPoints { get; }
-    /// <summary>Gets the width in points.</summary>
-    public double WidthPoints { get; }
-    /// <summary>Gets the height in points.</summary>
-    public double HeightPoints { get; }
+    internal double LeftPoints { get; }
+    /// <summary>Gets the horizontal position.</summary>
+    public OfficeLength Left => IWorkUnits.FromPoints(LeftPoints);
+    internal double TopPoints { get; }
+    /// <summary>Gets the vertical position.</summary>
+    public OfficeLength Top => IWorkUnits.FromPoints(TopPoints);
+    internal double WidthPoints { get; }
+    /// <summary>Gets the width.</summary>
+    public OfficeLength Width => IWorkUnits.FromPoints(WidthPoints);
+    internal double HeightPoints { get; }
+    /// <summary>Gets the height.</summary>
+    public OfficeLength Height => IWorkUnits.FromPoints(HeightPoints);
     /// <summary>Gets clockwise rotation in degrees.</summary>
     public double RotationDegrees { get; }
 }
@@ -67,10 +79,12 @@ public sealed class IWorkCanvasSize {
         WidthPoints = widthPoints;
         HeightPoints = heightPoints;
     }
-    /// <summary>Gets width in points.</summary>
-    public double WidthPoints { get; }
-    /// <summary>Gets height in points.</summary>
-    public double HeightPoints { get; }
+    internal double WidthPoints { get; }
+    /// <summary>Gets width.</summary>
+    public OfficeLength Width => IWorkUnits.FromPoints(WidthPoints);
+    internal double HeightPoints { get; }
+    /// <summary>Gets height.</summary>
+    public OfficeLength Height => IWorkUnits.FromPoints(HeightPoints);
 }
 
 /// <summary>An embedded image recovered from an iWork data reference.</summary>
@@ -130,12 +144,15 @@ public sealed class IWorkTextBoxAutoHeightAnchor {
         WidthPoints = widthPoints;
     }
 
-    /// <summary>Gets the horizontal position in points.</summary>
-    public double LeftPoints { get; }
-    /// <summary>Gets the vertical center of the text box in points.</summary>
-    public double CenterYPoints { get; }
-    /// <summary>Gets the fixed width in points.</summary>
-    public double WidthPoints { get; }
+    internal double LeftPoints { get; }
+    /// <summary>Gets the horizontal position.</summary>
+    public OfficeLength Left => IWorkUnits.FromPoints(LeftPoints);
+    internal double CenterYPoints { get; }
+    /// <summary>Gets the vertical center of the text box.</summary>
+    public OfficeLength CenterY => IWorkUnits.FromPoints(CenterYPoints);
+    internal double WidthPoints { get; }
+    /// <summary>Gets the fixed width.</summary>
+    public OfficeLength Width => IWorkUnits.FromPoints(WidthPoints);
 }
 
 /// <summary>A positioned rich-text box recovered from an iWork canvas.</summary>

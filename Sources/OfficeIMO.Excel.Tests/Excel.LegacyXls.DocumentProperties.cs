@@ -1,6 +1,6 @@
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
 using System.Text;
 using Xunit;
@@ -46,18 +46,18 @@ namespace OfficeIMO.Tests {
             });
 
             Assert.False(result.HasImportErrors);
-            LegacyXlsUnsupportedFeature feature = Assert.Single(result.UnsupportedFeatures, unsupported => unsupported.Kind == LegacyXlsUnsupportedFeatureKind.DocumentProperty);
+            XlsUnsupportedFeature feature = Assert.Single(result.UnsupportedFeatures, unsupported => unsupported.Kind == XlsUnsupportedFeatureKind.DocumentProperty);
             Assert.Equal("xls-ole-custom-document-property-unsupported", feature.Code);
             Assert.Equal("DocumentProperty:Custom:PropertyId:0x0002:Type:0x0048", feature.DetailCode);
             Assert.Contains("UnsupportedBlob", feature.Description);
             Assert.Contains(result.NativeDiagnostics, diagnostic =>
-                diagnostic.Severity == LegacyXlsDiagnosticSeverity.Info
+                diagnostic.Severity == XlsDiagnosticSeverity.Info
                 && diagnostic.Code == "xls-ole-custom-document-property-unsupported"
                 && diagnostic.DetailCode == "DocumentProperty:Custom:PropertyId:0x0002:Type:0x0048");
-            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[LegacyXlsUnsupportedFeatureKind.DocumentProperty]);
+            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[XlsUnsupportedFeatureKind.DocumentProperty]);
             Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByCode["xls-ole-custom-document-property-unsupported"]);
             Assert.Equal(1, result.ImportReport.UnsupportedProjectionGapCount);
-            Assert.Equal(1, result.ImportReport.UnsupportedProjectionGapsByKind[LegacyXlsUnsupportedFeatureKind.DocumentProperty]);
+            Assert.Equal(1, result.ImportReport.UnsupportedProjectionGapsByKind[XlsUnsupportedFeatureKind.DocumentProperty]);
         }
 
         [Fact]

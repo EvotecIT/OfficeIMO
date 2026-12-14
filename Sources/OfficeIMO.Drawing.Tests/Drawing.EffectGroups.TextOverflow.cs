@@ -86,7 +86,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
         var bounded = new OfficeDrawing(70, 30).AddEffectDrawing(narrow,
             parent.Then(OfficeTransform.Translate(-165, -40)));
         bounded.Fonts.Add(Family, Font());
-        Assert.Throws<OfficeImageExportLimitException>(() => OfficeDrawingRasterRenderer.Render(bounded,
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(bounded,
             new OfficeDrawingRasterRenderOptions { Scale = scale, MaximumRasterPixels = (long)(70 * 30 * scale * scale) }));
     }
 
@@ -161,7 +161,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
         var inner = Caption("OVERWIDE CAPTION TEXT", OfficeTextAlignment.Center);
         var actual = new OfficeDrawing(20, 40).AddEffectDrawing(inner, OfficeTransform.Identity);
         actual.Fonts.Add(Family, Font());
-        Assert.Throws<OfficeImageExportLimitException>(() => OfficeDrawingRasterRenderer.Render(actual,
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(actual,
             new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 800 }));
         Assert.Throws<OperationCanceledException>(() => OfficeDrawingRasterRenderer.Render(actual,
             new OfficeDrawingRasterRenderOptions { CancellationToken = new System.Threading.CancellationToken(true) }));

@@ -178,7 +178,7 @@ namespace OfficeIMO.Access {
                 names = checked(names + 2 + Encoding.Unicode.GetByteCount(item.Property));
                 values = checked(values + 12 + Encoding.Unicode.GetByteCount(item.Xml));
             }
-            if (4L + names + values > maximumBytes) throw new InvalidDataException("Data macros exceed MaxMetadataBytes.");
+            if (4L + names + values > maximumBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxMetadataBytes", null, message: "Data macros exceed MaxMetadataBytes.");
             using var output = new MemoryStream(4 + names + values);
             using var writer = new BinaryWriter(output);
             writer.Write(0x0032524d);

@@ -46,6 +46,10 @@ OfficeLength.Parse("2.5cm")        // invariant culture
 - C# has no implicit conversion from numbers; the unit is always visible in code.
 - Public methods never take raw EMUs, twips or half-points, and parameter names never carry a unit suffix (`Width`, not `WidthCm` or `HeightPixels`).
 - Word line spacing uses `WordLineSpacing`: `Multiple(double)` retains automatic line counts, while `Exact(OfficeLength)` and `AtLeast(OfficeLength)` carry physical heights. The rule and value are assigned together. Relative table widths also need a Word-owned value that distinguishes a physical length, a percentage, Auto and Nil; a standalone `OfficeLength` cannot represent them.
+- RTF follows the same rule. Its lengths are `OfficeLength`; readers and writers convert to twips, half-points and the whole points of page-border spacing, so whole native values round-trip exactly. `RtfLineSpacing` mirrors `WordLineSpacing`, and `RtfTableWidth` carries a length, a percentage or Auto. Picture source sizes (pixels or metafile units), scale and shading percentages, and raw control parameters on shapes and fields stay numeric because they are not lengths.
+- iWork lengths are `OfficeLength` too. iWork stores single-precision points, and the model keeps the stored values, so a document read and saved again is unchanged. A float point value converted to EMUs and back is exact below about 1,000 points and may differ by one EMU above that. Line-spacing multipliers, em-based tracking and indents, marker scale and rotation stay numbers.
+- OneNote is an authoring model, so its layout, page and picture sizes are `OfficeLength`; the writer converts them to the half-inch units of the file format.
+- The Google Docs and Google Slides batch models stay numeric in points. They mirror the requests the Google APIs accept, whose dimensions are a magnitude and a `PT` unit; `GoogleWorkspace` has no lengths. Authoring goes through the Word and PowerPoint documents that the batches are compiled from.
 - Excel column widths and row heights are the exception: Excel measures columns in characters of the default font. They take an `ExcelColumnWidth` (characters, or a length converted through the workbook's default font).
 - PDF native read/edit geometry deliberately remains numeric in the source page's default user space. One unit is `/UserUnit` physical points (1/72 inch each), defaulting to one point. This preserves source coordinates, matrices, form/annotation appearances and editing tolerances. Existing visual read/edit coordinates and displayed-edge crop distances also remain numeric physical points, with each API documenting its origin and axis after crop, rotation and `/UserUnit` mapping. Physical authoring, stamps and output-sheet dimensions use `OfficeLength`.
 
@@ -80,12 +84,15 @@ A theme applies when a document is created. Loading or opening an existing docum
 - Concepts that exist in several formats have one enum in Core, prefixed `Office`: `OfficeChartType`, `OfficeAlignment`, `OfficeImageFormat`, `OfficePageOrientation`.
 - Format-only concepts keep a format prefix: `ExcelTableStyle`, `WordBreakType`.
 - Shared options follow the same rule: `OfficeTableOptions`, `OfficeChartOptions`.
+- Default and maximum policy limits (`DefaultMaxOutputBytes`, `DefaultMaxRasterPixels`) are static read-only properties, so a later release can change them without recompiling callers. Limits a file format fixes (`ExcelA1.MaxRows`, `ExcelCell.MaximumTextLength`) stay constants, as do limits a public method uses as a default parameter value.
+- An option that behaves differently once the caller sets it records the assignment; it never compares the value with the default.
 
 ### Results and diagnostics
 
 - Failures (unreadable input, I/O, invalid arguments) always throw in C# and write errors in PowerShell.
 - Converting to another format reports loss and continues; `LossPolicy = OfficeLossPolicy.Fail` turns loss into an error.
 - Saving a document in its own format fails if content would be lost; `LossPolicy = OfficeLossPolicy.Report` accepts the loss explicitly.
+- Loading a file fails the same way in every format: `OfficeInvalidFileException` for a damaged file or one of another format, `OfficePasswordException` for a missing or wrong password, `OfficeLimitExceededException` for a configured limit, `OfficePackageSecurityException` for content that a security policy refuses, and `NotSupportedException` for a valid file that uses something OfficeIMO cannot read. All but the last carry the format or the rule, so nobody has to read message text. Text formats that report a line and column, such as CSV, RTF, YAML and TOML, keep their own syntax errors.
 - `OfficeConversionReport` is the single report type: source and target, output path, pages or items written, elapsed time, and a list of `OfficeDiagnostic`.
 - `OfficeDiagnostic` has `Code`, `Severity`, `Message`, `Location` and `Format`. Codes come from one catalog in Core, so a flattened 3-D chart is `chart-flattened` in Word, Excel and PowerPoint alike.
 - `report.HasLoss`, `report.ThrowIfLoss()` and the `LossPolicy` of the options are the only loss controls.
@@ -109,7 +116,7 @@ await doc.SaveAsync(stream);
 ```
 
 - The document type is `{Format}Document` in every format: `WordDocument`, `ExcelDocument`, `PowerPointDocument`, `PdfDocument`, `MarkdownDocument`, `VisioDocument`, `ProjectDocument`, `RtfDocument`, `EpubDocument`. `PowerPointPresentation` is renamed to `PowerPointDocument` with no alias for the old name.
-- Options are `{Format}CreateOptions`, `{Format}LoadOptions` and `{Format}SaveOptions`. Each load options type has `UntrustedDefaults` for files from outside.
+- Options are `{Format}CreateOptions`, `{Format}LoadOptions` and `{Format}SaveOptions`. Every load options type is bounded by default. Where the normal defaults allow more than is safe for files from outside, such as following external content or reading larger inputs, the type also has `UntrustedDefaults` with tighter settings.
 - `PdfDocument` joins this shape: `Create`, `Load`, `Save`, `IDisposable`, `PdfCreateOptions` and `PdfLoadOptions.UntrustedDefaults`. Its immutable internal pipeline stays an implementation detail.
 - Static inspection helpers (`PdfInspector.Inspect` and similar) move onto the document as `Inspect()`, plus `OfficeDocument.Inspect(path)` for any format.
 
@@ -123,9 +130,9 @@ There is one authoring model per format: the object model. The `AsFluent()` APIs
 
 ```csharp
 doc.AddTable(rows);                                         // IEnumerable<T>, columns from properties
-doc.AddChart(OfficeChartType.Line, trend, t => t.Week,
-    OfficeSeries.From(trend, t => t.Complete, "Complete"));
-doc.AddChart(OfficeChartType.Column, trend, nameof(Trend.Week), nameof(Trend.Revenue), nameof(Trend.Margin));
+doc.AddChart(OfficeChartType.Line, OfficeChartData.From(trend, t => t.Week,
+    OfficeSeries.From(trend, t => t.Complete, "Complete")));
+doc.AddChart(OfficeChartType.Column, OfficeChartData.From(trend, nameof(Trend.Week), nameof(Trend.Revenue), nameof(Trend.Margin)));
 ```
 
   Series values accept any numeric type, and series names come from the property name or are given explicitly.
@@ -154,18 +161,16 @@ Two forms, the same in every format, always called on the source document:
 
 - Converting into a format is a conversion from the source: `MarkdownDocument.Parse(text).ToWord()`, `HtmlDocument.Parse(html).ToWord()`. There are no static `From…` factories, because adapters would need C# 14 static extension members to add them.
 - There is one method per form and target. The throwing and `…Result` pairs merge, for conversions (`SaveAsPdf` / `SaveAsPdfResult`) and for other operations that come in pairs today, such as the PDF editing operations.
-- `To{Target}` has an overload with `out OfficeConversionReport report` for callers who want the loss report. Async forms (`To{Target}Async`) return `OfficeConversionResult<T>`, which carries the value and the report, because async methods cannot have `out` parameters.
+- `To{Target}` and `Load` return the plain value. `OnReport` on the options receives the loss report: once for each call, also when nothing was lost, and before a refused loss throws. Options hold no result, so one instance can serve several calls. No public method has an `out OfficeConversionReport` parameter. `Save` and `SaveAs{Format}` return the report, so they don't call `OnReport`. Set it on the options passed to the call; an options group nested in them reports through the outer call. `Load` has one overload per source type, `Load(source, options = null, cancellationToken = default)`; the token is an argument, as on every other method, because options are reused between calls and a token belongs to one. Async forms (`To{Target}Async`) return `OfficeConversionResult<T>`, which carries the value and the report.
 - `ToHtml()` returns a string. HTML is the one target whose model users rarely want; `HtmlDocument.Parse` gives the model when needed.
 - `OfficeConverter` is the universal entry point for file-to-file and batch work. It absorbs `OfficeWorkflow.Convert`, the `OfficeDocumentPdfConverter` façades and the `*ToPdfBytes` helpers. Studio and the CLI save jobs as the same `OfficeBatchOptions`.
 
 ```csharp
 OfficeConversionReport report = OfficeConverter.Convert("In.docx", "Out.pdf");
 
-OfficeBatchReport batch = await OfficeConverter.ConvertAsync(
-    Directory.EnumerateFiles("Reports", "*.docx"),
-    outputDirectory: "Pdf",
-    target: OfficeDocumentFormat.Pdf,
-    new OfficeBatchOptions { MaxParallelism = 8, ResumeFrom = "Pdf/.officeimo-batch.json" });
+OfficeBatchReport batch = await OfficeConverter.ConvertBatchAsync(
+    OfficeBatchOptions.ForFiles(Directory.EnumerateFiles("Reports", "*.docx"), "Pdf", OfficeDocumentFormat.Pdf)
+        with { MaxParallelism = 8, ResumeFrom = "Pdf/.officeimo-batch.json" });
 ```
 
 ### Packages
@@ -444,6 +449,7 @@ New-OfficePowerPoint -Path .\Review.pptx -Theme Boardroom {
 ### C\#
 
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Excel;
 using OfficeIMO.Word;
@@ -461,7 +467,7 @@ book.Save();
 using var doc = WordDocument.Create("Status.docx");
 doc.AddHeading("Northwind migration", level: 1);
 doc.AddTable(milestones);
-doc.AddChart(OfficeChartType.Line, trend, nameof(Trend.Week), nameof(Trend.Complete));
+doc.AddChart(OfficeChartType.Line, OfficeChartData.From(trend, nameof(Trend.Week), nameof(Trend.Complete)));
 doc.Save();
 OfficeConversionReport pdf = doc.SaveAsPdf("Status.pdf");
 ```

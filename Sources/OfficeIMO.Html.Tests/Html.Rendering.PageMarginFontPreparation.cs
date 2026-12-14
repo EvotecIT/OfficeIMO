@@ -36,11 +36,11 @@ public sealed partial class HtmlRenderingTests {
 
     private static void AssertPageMarginFontBudget(string html) {
         var options = new HtmlPdfExportOptions { MaxLayoutOperations = 3_500, SystemFontFallback = false };
-        HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), options));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded, error.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitName);
 
         options.MaxLayoutOperations = 100_000;
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), options);

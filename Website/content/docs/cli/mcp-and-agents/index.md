@@ -46,7 +46,7 @@ Without an installation, clients launch a pinned package through `dotnet dnx`; t
 | `officeimo_inspect`, `officeimo_inspect_email` | Compact inspection of a document or mail file |
 | `officeimo_search`, `officeimo_search_email` | Bounded search in a document or mailbox, with continuation |
 | `officeimo_fetch` | Fetch selected results by id |
-| `officeimo_convert` | Markdown or Reader JSON, Apple packages and every catalog route the CLI runs |
+| `officeimo_convert` | Markdown or Reader JSON, Apple packages, data files and every catalog route the CLI runs |
 | `officeimo_capabilities` | Supported formats and operations |
 | `officeimo_inspect_hidden_data`, `officeimo_remove_hidden_data` | The [hidden data](/docs/cli/before-sharing/) report and cleanup |
 | `officeimo_pdf` | Extract, decrypt, flatten, optimize or sanitize into a separate PDF |
@@ -77,7 +77,7 @@ Tool calls can choose a registered provider, language, confidence and pages, but
 officeimo agent inspect report.docx --max-output-characters 6000
 officeimo agent search report.docx --query "renewal date" --take 5
 officeimo agent fetch --source-id <sourceId> --id <result id> --path report.docx
-officeimo agent convert report.docx --output report.md --format markdown
+officeimo agent convert report.docx --output report.md
 officeimo agent capabilities --extension .pst
 ```
 
@@ -88,7 +88,7 @@ $search = officeimo agent search .\report.docx --query "renewal date" --take 5 |
 officeimo agent fetch --source-id $search.sourceId --id $search.results[0].id --path .\report.docx
 ```
 
-Search and fetch return a cursor when more is available; pass it back with `--cursor`. `agent convert` writes the full result to a file and returns only a small summary with the output path, size and SHA-256.
+Search and fetch return a cursor when more is available; pass it back with `--cursor`. `agent convert` writes the full result to a file and returns only a small summary with the output path, size and SHA-256. The output extension selects the format, and a `--format` that does not fit it is refused. `.json` from a data file such as YAML, TOML or CSV holds the data; `--format reader-json` writes the Reader document instead.
 
 ### Mailboxes
 

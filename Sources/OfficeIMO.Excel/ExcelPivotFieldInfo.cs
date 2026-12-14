@@ -4,10 +4,7 @@ namespace OfficeIMO.Excel {
     /// Describes a source field in an existing pivot table.
     /// </summary>
     public sealed class ExcelPivotFieldInfo {
-        /// <summary>
-        /// Creates pivot field readback information.
-        /// </summary>
-        public ExcelPivotFieldInfo(
+        internal ExcelPivotFieldInfo(
             string fieldName,
             ExcelPivotTableAxis? axis = null,
             ExcelPivotFieldSort? sortType = null,

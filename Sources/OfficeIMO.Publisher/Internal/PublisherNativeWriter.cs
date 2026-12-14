@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Publisher.Internal;
 
@@ -12,7 +13,7 @@ internal sealed partial class PublisherNativeWriter {
     private readonly List<PublisherQuillStoryStyles> _styleDependencies = new();
     private readonly Dictionary<int, (uint Original, uint Replacement)> _patches = new();
     private byte[]? _quillBytes;
-    private readonly OfficeLegacyImportLimits _sourceLimits;
+    private readonly LegacyImportLimits _sourceLimits;
     private readonly PublisherLoadOptions _sourceOptions;
     private readonly long _maximumBytes;
 
@@ -30,7 +31,7 @@ internal sealed partial class PublisherNativeWriter {
         if (imported?.NativeSource == null || imported.Baseline == null)
             return new PublisherNativePreparation(null, new[] { Finding("PUB_NATIVE_SOURCE_REQUIRED",
                 "Native preparation requires an imported source and its semantic baseline. Source-free authoring is not a native writer.", OfficeConversionLossKind.Failure, "Contents") });
-        OfficeLegacyImportLimits sourceLimits = sourceOptions.Limits;
+        LegacyImportLimits sourceLimits = sourceOptions.Limits;
         current = NormalizeEmptyStories(current, imported.Baseline, sourceLimits.MaxTextCharacters, token, out var normalizations);
         var writer = new PublisherNativeWriter(current, imported, sourceOptions, maximumBytes, token);
         writer.Compare();
@@ -38,7 +39,7 @@ internal sealed partial class PublisherNativeWriter {
         if (writer._diagnostics.Count != 0) return new PublisherNativePreparation(null, writer._diagnostics, writer._styleDependencies);
         PublisherNativeSource source = imported.NativeSource;
         if (writer._patches.Count == 0 && writer._quillBytes == null && writer._shapeProperties.Count == 0 && writer._frameAlignments.Count == 0 && writer._imageStore == null && writer._masterAssignments.Count == 0 && writer._storyHyphenation.Count == 0 && writer._objectOrders.Count == 0 && writer._frameWraps.Count == 0 && writer._tableTrackEdits.Count == 0 && writer._tableBorderRecords?.IsEmpty != false) {
-            if (source.ByteLength > maximumBytes) throw new InvalidDataException("Publisher native output byte limit exceeded.");
+            if (source.ByteLength > maximumBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Publisher native output byte limit exceeded.", maximumBytes);
             token.ThrowIfCancellationRequested();
             return new PublisherNativePreparation(source.CopyBytes(), new[] { Finding("PUB_NATIVE_EXACT_COPY",
                 "The native representation is unchanged. Original native bytes are copied exactly; native validity and signatures are not reassessed.", OfficeConversionLossKind.None, "Contents") }.Concat(normalizations));

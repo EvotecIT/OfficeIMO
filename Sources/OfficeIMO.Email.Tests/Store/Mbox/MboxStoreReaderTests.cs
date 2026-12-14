@@ -46,7 +46,7 @@ public sealed class MboxStoreReaderTests {
             maxInputBytes: stream.Length + 1,
             maxMessageBytes: 64);
 
-        EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             EmailStoreSession.Open(stream, "archive.mbox", options));
 
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxMessageBytes), exception.LimitName);
@@ -72,7 +72,7 @@ public sealed class MboxStoreReaderTests {
             maxAttachmentBytes: 10,
             maxTotalAttachmentBytes: 10);
 
-        EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             EmailStoreSession.Open(stream, "attachments.mbox", options));
 
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), exception.LimitName);
@@ -233,7 +233,7 @@ public sealed class MboxStoreReaderTests {
             Assert.Equal(1, report.SucceededCount);
             Assert.Contains(report.Entries, entry => entry.Diagnostics.Any(diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_EXPORT_ITEM_LIMIT" &&
-                diagnostic.Message.Contains(nameof(EmailWriterOptions.MaxOutputBytes),
+                diagnostic.Message.Contains(nameof(EmailSaveOptions.MaxOutputBytes),
                     StringComparison.Ordinal)));
             Assert.Equal("Valid", Assert.Single(EmailMailbox.Load(destination).Messages).Document.Subject);
         } finally {

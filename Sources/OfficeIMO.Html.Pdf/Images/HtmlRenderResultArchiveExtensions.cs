@@ -75,7 +75,7 @@ public static class HtmlRenderResultArchiveExtensions {
         var manifest = new HtmlRenderArchiveManifest(result, format, pages);
         byte[] manifestBytes = Encoding.UTF8.GetBytes(manifest.ToJson());
         if (manifestBytes.LongLength > packaging.MaximumManifestBytes) {
-            throw new HtmlRenderArchiveLimitException(
+            throw HtmlRenderArchiveLimit.Exceeded(
                 nameof(HtmlRenderArchiveOptions.MaximumManifestBytes),
                 manifestBytes.LongLength,
                 packaging.MaximumManifestBytes);
@@ -173,7 +173,7 @@ public static class HtmlRenderResultArchiveExtensions {
 
         public override void SetLength(long value) {
             if (value > _maximumBytes) {
-                throw new HtmlRenderArchiveLimitException(
+                throw HtmlRenderArchiveLimit.Exceeded(
                     nameof(HtmlRenderArchiveOptions.MaximumArchiveBytes), value, _maximumBytes);
             }
             _inner.SetLength(value);
@@ -182,7 +182,7 @@ public static class HtmlRenderResultArchiveExtensions {
         private void Ensure(int count) {
             long attempted = Position > _maximumBytes - count ? long.MaxValue : Position + count;
             if (attempted > _maximumBytes) {
-                throw new HtmlRenderArchiveLimitException(
+                throw HtmlRenderArchiveLimit.Exceeded(
                     nameof(HtmlRenderArchiveOptions.MaximumArchiveBytes), attempted, _maximumBytes);
             }
         }

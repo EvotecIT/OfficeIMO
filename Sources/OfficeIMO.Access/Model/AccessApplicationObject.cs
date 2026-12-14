@@ -82,17 +82,20 @@ namespace OfficeIMO.Access {
         public string? RowSource => Properties.FirstOrDefault(x => x.NativeCode == 91)?.Value as string;
         /// <summary>Inert combo/list row-source kind, such as Table/Query.</summary>
         public string? RowSourceType => Properties.FirstOrDefault(x => x.NativeCode == 93)?.Value as string;
-        /// <summary>Horizontal position relative to the owning section, in twips.</summary>
-        public int? Left => Integer(54);
-        /// <summary>Vertical position relative to the owning section, in twips.</summary>
-        public int? Top => Integer(141);
-
+        internal int? LeftTwips => Integer(54);
+        internal int? TopTwips => Integer(141);
         // Only use after layout validation. Access omits a zero Top on desktop report text boxes.
-        internal int LayoutTop => Top.GetValueOrDefault();
-        /// <summary>Persisted control width in twips, when explicitly stored with a qualified type.</summary>
-        public int? Width => Integer(150);
-        /// <summary>Persisted section/control height in twips, when explicitly stored with a qualified type.</summary>
-        public int? Height => Integer(44);
+        internal int LayoutTop => TopTwips.GetValueOrDefault();
+        internal int? WidthTwips => Integer(150);
+        internal int? HeightTwips => Integer(44);
+        /// <summary>Horizontal position relative to the owning section.</summary>
+        public OfficeLength? Left => AccessTwips.Length(LeftTwips);
+        /// <summary>Vertical position relative to the owning section.</summary>
+        public OfficeLength? Top => AccessTwips.Length(TopTwips);
+        /// <summary>Stored form, report or control width.</summary>
+        public OfficeLength? Width => AccessTwips.Length(WidthTwips);
+        /// <summary>Stored section or control height.</summary>
+        public OfficeLength? Height => AccessTwips.Length(HeightTwips);
         private int? Integer(ushort code) => Properties.FirstOrDefault(x => x.NativeCode == code)?.Value is short number ? number
             : Properties.FirstOrDefault(x => x.NativeCode == code)?.Value is int value ? value : (int?)null;
     }
@@ -104,8 +107,6 @@ namespace OfficeIMO.Access {
         }
         /// <summary>Event used by SetEventBinding.</summary>
         public AccessEventKind Kind { get; }
-        /// <summary>Qualified event name.</summary>
-        public string Name => Kind.ToString();
         /// <summary>Stored expression, procedure or action-macro binding.</summary>
         public string Expression { get; }
         /// <summary>Exact bytes for a single associated embedded payload, including unknown actions. Inspect node properties for conflicting records.</summary>

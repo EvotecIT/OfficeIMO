@@ -16,13 +16,15 @@ public sealed class VisioAllSeverityBatch12SecurityTests {
         };
 
         using var stream = new Batch12NonSeekableStream(package);
-        Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             VisioDocument.Load(stream, restrictive));
+        Assert.Equal("MaxInputBytes", exception.LimitName);
 
         using var asyncStream = new Batch12NonSeekableStream(package);
-        await Assert.ThrowsAsync<InvalidDataException>(() =>
+        OfficeLimitExceededException asyncException = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             VisioDocument.LoadAsync(
                 asyncStream, restrictive, CancellationToken.None));
+        Assert.Equal("MaxInputBytes", asyncException.LimitName);
 
         using var validStream = new MemoryStream(package, writable: false);
         VisioDocument valid = VisioDocument.Load(validStream,
@@ -43,10 +45,12 @@ public sealed class VisioAllSeverityBatch12SecurityTests {
                 Limits = { MaxInputBytes = new FileInfo(path).Length - 1L }
             };
 
-            Assert.Throws<InvalidDataException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 VisioDocument.Load(path, restrictive));
-            await Assert.ThrowsAsync<InvalidDataException>(() =>
+            Assert.Equal("MaxInputBytes", exception.LimitName);
+            OfficeLimitExceededException asyncException = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
                 VisioDocument.LoadAsync(path, restrictive, default));
+            Assert.Equal("MaxInputBytes", asyncException.LimitName);
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }

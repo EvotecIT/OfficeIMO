@@ -8,7 +8,7 @@ namespace PSWriteOffice.Cmdlets.Access;
 /// <summary>Creates a native Access database without a provider, seed file or execution.</summary>
 /// <para>A path associates a live model without writing it; a content block atomically saves and closes it. The .mdb or .accdb extension selects the native file family.</para>
 /// <example><summary>Create a contacts table.</summary><code>New-OfficeAccess -Path ./Contacts.accdb {
-///     AccessTable Contacts { AccessColumn ContactId -Type AutoNumber; AccessColumn DisplayName -MaxLength 100 }
+///     AccessTable Contacts { AccessColumn ContactId -Type AutoNumber -PrimaryKey; AccessColumn DisplayName -MaxLength 100 }
 /// }</code></example>
 [Cmdlet(VerbsCommon.New, "OfficeAccess", DefaultParameterSetName = "Live", SupportsShouldProcess = true)]
 [OutputType(typeof(AccessDocument), typeof(FileInfo))]
@@ -39,8 +39,7 @@ public sealed class NewOfficeAccessCommand : OfficeLifecycleCmdlet<AccessDocumen
                 Format = path != null && System.IO.Path.GetExtension(path).Equals(".mdb", StringComparison.OrdinalIgnoreCase) ? AccessFileFormat.Mdb : AccessFileFormat.Accdb };
             return path == null ? AccessDocument.Create(options) : AccessDocument.Create(path, options);
         }, (document, path, allowLoss) => {
-            document.Save(path, new AccessSaveOptions { AllowLoss = allowLoss, FileConflict = OfficeFileConflictPolicy.Replace });
-            return null;
+            return document.Save(path, new AccessSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail, FileConflict = OfficeFileConflictPolicy.Replace });
         });
     }
     /// <inheritdoc />

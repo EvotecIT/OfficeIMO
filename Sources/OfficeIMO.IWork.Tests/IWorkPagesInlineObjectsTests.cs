@@ -103,8 +103,9 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Single(source.Images);
         Assert.Equal(2, source.Body.Paragraphs.SelectMany(paragraph => paragraph.Runs).Count(run => run.InlineObject != null));
         package.Position = 0;
-        InvalidDataException failure = Assert.Throws<InvalidDataException>(() => IWorkReaderAdapter.ReadDocument(package, "sample.pages",
+        OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() => IWorkReaderAdapter.ReadDocument(package, "sample.pages",
             new ReaderOptions(), new ReaderIWorkOptions { ReadOptions = limits, IncludeImagePayloads = true }, CancellationToken.None));
+        Assert.Equal(byteLimit ? "MaxProjectedImageBytes" : "MaxProjectedImages", failure.LimitName);
         Assert.Contains(byteLimit ? "Projected destination image data" : "iWork image count", failure.Message);
     }
 
@@ -145,8 +146,9 @@ public sealed partial class IWorkBoundaryTests {
             }
         };
 
-        InvalidDataException failure = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
             IWorkReaderAdapter.ReadDocument(package, "sample.pages", new ReaderOptions(), options, CancellationToken.None));
+        Assert.Equal("MaxProjectedTextCharacters", failure.LimitName);
         Assert.Contains("Text character count", failure.Message);
 
         using var acceptedPackage = InlineImagePackage("repeatedDrawableDescription");
@@ -202,7 +204,8 @@ public sealed partial class IWorkBoundaryTests {
         using var package = InlineImagePackage();
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProjectedTextItems = 1 });
-        Assert.Throws<InvalidDataException>(() => source.ReadPages());
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
+        Assert.Equal("MaxProjectedTextItems", error.LimitName);
     }
 
     private static MemoryStream InlineImagePackage(string? defect = null) {

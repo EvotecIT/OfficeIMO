@@ -18,9 +18,8 @@ public sealed class ArchiveCorruptionOffsetTests {
             + BinaryPrimitives.ReadUInt16LittleEndian(zip.AsSpan(first + 30)) + BinaryPrimitives.ReadUInt16LittleEndian(zip.AsSpan(first + 32));
         zip[second] = 0x51;
 
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(new MemoryStream(zip)));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(new MemoryStream(zip)));
 
-        Assert.Equal("ZIP", error.Format);
         Assert.Equal(second, error.Offset);
     }
 
@@ -35,9 +34,8 @@ public sealed class ArchiveCorruptionOffsetTests {
         zip[local + 30] ^= 0x20; // first character of the local name
 
         using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(zip));
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => inspection.ReadFiles().ToList());
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => inspection.ReadFiles().ToList());
 
-        Assert.Equal("ZIP", error.Format);
         Assert.Equal(local, error.Offset);
     }
 
@@ -46,9 +44,8 @@ public sealed class ArchiveCorruptionOffsetTests {
         byte[] tar = Write(stream => TestArchives.Write(ArchiveFormat.Tar, stream, TwoFiles));
         tar[1024] ^= 0x01; // the second header follows one header block and one data block
 
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(new MemoryStream(tar)));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(new MemoryStream(tar)));
 
-        Assert.Equal("TAR", error.Format);
         Assert.Equal(1024, error.Offset);
     }
 
@@ -60,13 +57,13 @@ public sealed class ArchiveCorruptionOffsetTests {
         byte[] trailer = (byte[])gzip.Clone();
         trailer[trailer.Length - 8] ^= 0xFF;
 
-        ArchiveCorruptionException flagError = Assert.Throws<ArchiveCorruptionException>(
+        OfficeInvalidFileException flagError = Assert.Throws<OfficeInvalidFileException>(
             () => GZipArchive.Decompress(new MemoryStream(flags), Stream.Null));
-        ArchiveCorruptionException crcError = Assert.Throws<ArchiveCorruptionException>(
+        OfficeInvalidFileException crcError = Assert.Throws<OfficeInvalidFileException>(
             () => GZipArchive.Decompress(new MemoryStream(trailer), Stream.Null));
 
-        Assert.Equal(("gzip", 3L), (flagError.Format, flagError.Offset!.Value));
-        Assert.Equal(("gzip", (long)gzip.Length - 8), (crcError.Format, crcError.Offset!.Value));
+        Assert.Equal(3, flagError.Offset);
+        Assert.Equal(gzip.Length - 8, crcError.Offset);
     }
 
     [Fact]
@@ -75,9 +72,8 @@ public sealed class ArchiveCorruptionOffsetTests {
         long header = 32 + BinaryPrimitives.ReadInt64LittleEndian(archive.AsSpan(12));
         archive[header + 1] ^= 0xFF;
 
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(new MemoryStream(archive)));
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(new MemoryStream(archive)));
 
-        Assert.Equal("7z", error.Format);
         Assert.Equal(header, error.Offset);
     }
 

@@ -59,7 +59,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Native_border_layer_and_run_budget_is_source_wide_and_rejects_before_conversion() {
         string path = CorpusFixture("native-exports/keynote-table-borders-v15.4.key");
         var source = IWorkSourceDocument.Load(path, new IWorkLoadOptions { MaxTableBorderEntries = 3 });
-        var error = Assert.Throws<InvalidDataException>(() => source.ReadKeynote());
+        var error = IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableBorderEntries), () => source.ReadKeynote());
         Assert.Contains("stroke declarations", error.Message);
         Assert.Throws<ArgumentOutOfRangeException>(() => new IWorkLoadOptions { MaxTableBorderEntries = 0 }.Snapshot());
     }
@@ -67,7 +67,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Owned_native_table_borders_do_not_materialize_empty_source_cells() {
         var document = IWorkKeynoteDocument.Create();
-        document.AddSlide().AddTable(IWorkTableData.Create(3, 3), 0, 0, 300, 150);
+        document.AddSlide().AddTable(IWorkTableData.Create(3, 3), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(300), OfficeLength.Points(150));
         var table = Assert.Single(Assert.Single(IWorkSourceDocument.Load(document.ToBytes()).ReadKeynote().Slides).Tables);
         Assert.Empty(table.Cells);
         AssertBorder(table.GetBorders(2, 2).Bottom, "000000", 1);

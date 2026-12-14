@@ -97,7 +97,7 @@ public sealed class OfficeDocumentWebReader {
     /// <summary>
     /// Downloads one bounded HTTP(S) response and returns the Markdown emitted by the same rich Reader pipeline.
     /// </summary>
-    public async Task<string> ConvertToMarkdownAsync(
+    public async Task<string> ToMarkdownAsync(
         Uri uri,
         string? sourceName = null,
         ReaderOptions? readerOptions = null,

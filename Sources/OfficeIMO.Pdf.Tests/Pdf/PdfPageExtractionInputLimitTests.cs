@@ -18,8 +18,8 @@ public class PdfPageExtractionInputLimitTests {
             using var input = new OversizedLengthStream(PdfLoadOptions.Default.Limits.MaxInputBytes + 4);
             input.Position = 3;
 
-            PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => route(input));
-            Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => route(input));
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
             Assert.Equal(3, input.Position);
             Assert.False(input.WasRead);
         }
@@ -45,14 +45,14 @@ public class PdfPageExtractionInputLimitTests {
                 input => PdfPageExtractor.SplitPageRanges(input, PdfPageRange.From(1, 1))
             };
             foreach (Action<string> route in routes) {
-                Assert.Equal(PdfReadLimitKind.InputBytes,
-                    Assert.Throws<PdfReadLimitException>(() => route(inputPath)).Kind);
+                Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                    Assert.Throws<OfficeLimitExceededException>(() => route(inputPath)).LimitName);
             }
 
-            Assert.Equal(PdfReadLimitKind.InputBytes,
-                Assert.Throws<PdfReadLimitException>(() => PdfPageExtractor.ExtractPages(inputPath, outputPath, 1)).Kind);
-            Assert.Equal(PdfReadLimitKind.InputBytes,
-                Assert.Throws<PdfReadLimitException>(() => PdfPageExtractor.SplitPages(inputPath, outputDirectory)).Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                Assert.Throws<OfficeLimitExceededException>(() => PdfPageExtractor.ExtractPages(inputPath, outputPath, 1)).LimitName);
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                Assert.Throws<OfficeLimitExceededException>(() => PdfPageExtractor.SplitPages(inputPath, outputDirectory)).LimitName);
             Assert.False(File.Exists(outputPath));
             Assert.False(Directory.Exists(outputDirectory));
         } finally {

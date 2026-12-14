@@ -18,7 +18,7 @@ public sealed class EmailEvidenceWorkflowTests {
         using var session = EmailStoreSession.Open(scope.Root);
         var exceeded = Assert.Throws<ArgumentException>(() => EmailEvidenceWorkflow.CreateConversation(session, session.EnumerateItems().First().Key,
             new EmailEvidenceOptions { IncludePdf = false, MaxBodySourceCharacters = 4,
-                ReaderOptions = new EmailReaderOptions(maxDecodedPropertyBytes: 10) }));
+                ReaderOptions = new EmailLoadOptions(maxDecodedPropertyBytes: 10) }));
         Assert.Contains("MaxSourceChars", exceeded.Message);
     }
 
@@ -109,8 +109,8 @@ public sealed class EmailEvidenceWorkflowTests {
         Assert.False(result.Manifest.GraphComplete); Assert.True(result.Manifest.Messages[0].BodyTextTruncated);
         Assert.Contains("Incomplete", result.Html);
         Assert.Null(result.PdfBytes);
-        Assert.Throws<InvalidDataException>(() => EmailEvidenceWorkflow.Create(Path.Combine(scope.Root, "a.eml"),
-            new EmailEvidenceOptions { IncludePdf = false, MaxOutputBytes = 1 }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => EmailEvidenceWorkflow.Create(Path.Combine(scope.Root, "a.eml"),
+            new EmailEvidenceOptions { IncludePdf = false, MaxOutputBytes = 1 })).LimitName);
         Assert.Throws<OperationCanceledException>(() => result.ToZipBytes(new CancellationToken(true)));
     }
 

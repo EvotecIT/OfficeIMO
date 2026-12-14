@@ -1,4 +1,4 @@
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Biff {
@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         internal static bool TryRead(
             BiffRecord record,
-            List<LegacyXlsImportDiagnostic> diagnostics,
+            List<XlsImportDiagnostic> diagnostics,
             out LegacyXlsThemeRecord? themeRecord) {
             themeRecord = null;
             if (record.Type != (ushort)BiffRecordType.Theme) {
@@ -19,8 +19,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             if (record.Payload.Length < ThemePayloadMinimumLength) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-theme-short",
                     "The Theme record is shorter than expected.",
                     recordOffset: record.Offset,
@@ -30,8 +30,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             ushort headerRecordType = BiffRecordReader.ReadUInt16(record.Payload, 0);
             if (headerRecordType != (ushort)BiffRecordType.Theme) {
-                diagnostics.Add(new LegacyXlsImportDiagnostic(
-                    LegacyXlsDiagnosticSeverity.Warning,
+                diagnostics.Add(new XlsImportDiagnostic(
+                    XlsDiagnosticSeverity.Warning,
                     "xls-biff-theme-header-unexpected",
                     $"The Theme future record header declares record type 0x{headerRecordType:X4}.",
                     recordOffset: record.Offset,

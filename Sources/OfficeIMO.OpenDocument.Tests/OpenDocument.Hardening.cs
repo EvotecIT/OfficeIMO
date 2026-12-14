@@ -82,8 +82,8 @@ public sealed class OpenDocumentHardeningTests {
     public void PlainTextFastPathPreservesTheDecodedCharacterLimit() {
         var paragraph = new XElement(OdfNamespaces.Text + "p", new string('x', (16 * 1024 * 1024) + 1));
 
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => OdfTextCodec.Read(paragraph));
-        Assert.Equal("MaximumDecodedCharacters", error.LimitName); Assert.Equal(16 * 1024 * 1024, error.Maximum);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => OdfTextCodec.Read(paragraph));
+        Assert.Equal("MaximumDecodedCharacters", error.LimitName); Assert.Equal(16 * 1024 * 1024, error.Limit);
     }
 
     [Fact]
@@ -93,9 +93,9 @@ public sealed class OpenDocumentHardeningTests {
         byte[] duplicate = RewritePackage(valid, additions: new[] { new OdfTestPackageEntry("content.xml", Encoding.UTF8.GetBytes("<duplicate/>")) });
         byte[] ambiguous = RewritePackage(valid, additions: new[] { new OdfTestPackageEntry("Content.xml", Encoding.UTF8.GetBytes("<ambiguous/>")) });
 
-        Assert.Throws<InvalidDataException>(() => OdtDocument.Load(new MemoryStream(duplicate)));
-        Assert.Throws<InvalidDataException>(() => OdtDocument.Load(new MemoryStream(ambiguous)));
-        Assert.Throws<InvalidDataException>(() => OdtDocument.Load(new MemoryStream(new byte[12])));
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.Load(new MemoryStream(duplicate))).Owner);
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.Load(new MemoryStream(ambiguous))).Owner);
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.Load(new MemoryStream(new byte[12]))).Owner);
     }
 
     [Fact]
@@ -108,13 +108,13 @@ public sealed class OpenDocumentHardeningTests {
 
         OdtDocument entity = OdtDocument.Load(new MemoryStream(RewritePackage(valid,
             replacements: new[] { new OdfTestPackageEntry("content.xml", Encoding.UTF8.GetBytes(entityXml)) })));
-        Assert.Throws<InvalidDataException>(() => entity.ContentBlocks.ToArray());
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => entity.ContentBlocks.ToArray()).Owner);
 
         OdtDocument deep = OdtDocument.Load(new MemoryStream(RewritePackage(valid,
             replacements: new[] { new OdfTestPackageEntry("content.xml", Encoding.UTF8.GetBytes(deepXml)) })),
             new OdfLoadOptions { MaxXmlDepth = 8 });
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => deep.ContentBlocks.ToArray());
-        Assert.Equal("MaxXmlDepth", error.LimitName); Assert.Equal(8, error.Maximum);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => deep.ContentBlocks.ToArray());
+        Assert.Equal("MaxXmlDepth", error.LimitName); Assert.Equal(8, error.Limit);
     }
 
     [Fact]
@@ -125,15 +125,15 @@ public sealed class OpenDocumentHardeningTests {
         XNamespace manifest = "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0";
         broken.Root!.Elements(manifest + "file-entry").First(element => (string?)element.Attribute(manifest + "full-path") == "/")
             .SetAttributeValue(manifest + "media-type", OdfMediaTypes.Spreadsheet);
-        Assert.Throws<InvalidDataException>(() => OdtDocument.Load(new MemoryStream(RewritePackage(valid,
-            replacements: new[] { new OdfTestPackageEntry("META-INF/manifest.xml", SaveXml(broken)) }))));
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.Load(new MemoryStream(RewritePackage(valid,
+            replacements: new[] { new OdfTestPackageEntry("META-INF/manifest.xml", SaveXml(broken)) })))).Owner);
 
         XDocument encrypted = ReadPackageXml(valid, "META-INF/manifest.xml");
         XElement contentEntry = encrypted.Root!.Elements(manifest + "file-entry")
             .First(element => (string?)element.Attribute(manifest + "full-path") == "content.xml");
         contentEntry.Add(new XElement(manifest + "encryption-data",
             new XElement(manifest + "algorithm", new XAttribute(manifest + "algorithm-name", "urn:example:cipher"))));
-        Assert.Throws<OdfEncryptedPackageException>(() => OdtDocument.Load(new MemoryStream(RewritePackage(valid,
+        Assert.Throws<OfficePasswordException>(() => OdtDocument.Load(new MemoryStream(RewritePackage(valid,
             replacements: new[] { new OdfTestPackageEntry("META-INF/manifest.xml", SaveXml(encrypted)) }))));
     }
 

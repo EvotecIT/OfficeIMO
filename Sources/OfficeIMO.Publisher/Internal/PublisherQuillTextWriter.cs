@@ -1,12 +1,13 @@
 using System.Text;
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Publisher.Internal;
 
 /// <summary>Preserves the observed single-story Quill profile while replacing styled paragraph text. Native acceptance remains unqualified.</summary>
 internal static class PublisherQuillTextWriter {
     internal static byte[]? TryRewrite(byte[] source, PublisherQuillStoryStyles binding,
-        PublisherTextStory before, PublisherTextStory after, OfficeLegacyImportLimits limits, long maximumBytes, CancellationToken token) {
+        PublisherTextStory before, PublisherTextStory after, LegacyImportLimits limits, long maximumBytes, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         int paragraphCount = before.Paragraphs.Count;
         if (paragraphCount == 0 || after.Paragraphs.Count != paragraphCount
@@ -68,7 +69,7 @@ internal static class PublisherQuillTextWriter {
         int growth = Math.Max(0, replacement.Length - text.Length);
         int shift = checked((growth + 511) / 512 * 512);
         int length = checked(source.Length + shift);
-        if (length > maximumBytes) throw new InvalidDataException("Publisher native output byte limit exceeded.");
+        if (length > maximumBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Publisher native output byte limit exceeded.", maximumBytes);
         token.ThrowIfCancellationRequested();
         byte[] output = new byte[length];
         Buffer.BlockCopy(source, 0, output, 0, text.Offset);

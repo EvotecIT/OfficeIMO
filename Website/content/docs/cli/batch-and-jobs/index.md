@@ -9,9 +9,9 @@ layout: docs
 ## Convert a folder
 
 ```shell
-officeimo workflow batch --input-directory ./Documents --output ./PDF
-officeimo workflow batch report.pdf appendix.pdf --output ./HTML --target html
-officeimo workflow batch --input-directory ./Inbox --output ./Word --target docx --source-extension .odt --source-extension .rtf
+officeimo workflow batch --input-directory ./Documents --output-directory ./PDF
+officeimo workflow batch report.pdf appendix.pdf --output-directory ./HTML --target html
+officeimo workflow batch --input-directory ./Inbox --output-directory ./Word --target docx --source-extension .odt --source-extension .rtf
 ```
 
 PDF is the default target. Relative paths resolve from the directory where the command runs. Folders are searched recursively unless you pass `--no-recursive`. The main options:
@@ -37,8 +37,8 @@ Files that no route converts to the target are skipped. Standard error shows onl
 A checkpoint folder records each verified output, so a rerun reuses completed work instead of converting it again:
 
 ```shell
-officeimo workflow batch --input-directory ./Documents --output ./PDF --checkpoint ./PDF-State
-officeimo workflow batch --input-directory ./Documents --output ./PDF --checkpoint ./PDF-State --retry-failed
+officeimo workflow batch --input-directory ./Documents --output-directory ./PDF --checkpoint ./PDF-State
+officeimo workflow batch --input-directory ./Documents --output-directory ./PDF --checkpoint ./PDF-State --retry-failed
 ```
 
 Checkpoint runs require `--conflict fail` and separate source, output and state folders. Before reusing an output, the run checks it. Changed inputs, settings or resources, altered or missing outputs and existing outputs without a verified receipt are reported for inspection rather than overwritten. Concurrency and resource limits can change between runs without discarding verified outputs.
@@ -54,7 +54,7 @@ Checkpoint runs require `--conflict fail` and separate source, output and state 
 Human-readable progress, diagnostics and the skipped-file count go to standard error, so standard output stays parseable:
 
 ```shell
-officeimo workflow batch --input-directory ./Documents --output ./PDF --format ndjson > batch.ndjson
+officeimo workflow batch --input-directory ./Documents --output-directory ./PDF --format ndjson > batch.ndjson
 ```
 
 If discovery or a file budget stops a run after some files completed, the report keeps those items and adds `summary.failureSummary`, and the command fails.
@@ -64,18 +64,18 @@ If discovery or a file budget stops a run after some files completed, the report
 Save reviewed batch settings to a job file without converting anything, review the plan, then run the same job from any directory:
 
 ```shell
-officeimo workflow batch --input-directory ./documents --output ./pdf --checkpoint ./conversion-state --save-job ./monthly.officeimojob.json
+officeimo workflow batch --input-directory ./documents --output-directory ./pdf --checkpoint ./conversion-state --save-job ./monthly.officeimojob.json
 officeimo workflow job plan ./monthly.officeimojob.json
 officeimo workflow job run ./monthly.officeimojob.json --format ndjson
 officeimo workflow job run ./monthly.officeimojob.json --retry-failed
 ```
 
-`job run` takes `--retry-failed`, `--allow-empty`, `--verbose`, `--format json|ndjson` and `--report`. Paths inside the job resolve against the job file's location. The file uses the `officeimo.conversion.job.v2` schema; unknown schema versions, unknown fields and unsupported settings are rejected. `job plan` reports selection, destinations and collisions without writing anything. `job run` revalidates the current inputs.
+`job run` takes `--retry-failed`, `--allow-empty`, `--verbose`, `--format json|ndjson` and `--report`. Paths inside the job resolve against the job file's location. The file uses the `officeimo.conversion.job.v3` schema; unknown schema versions, unknown fields and unsupported settings are rejected. `job plan` reports selection, destinations and collisions without writing anything. `job run` revalidates the current inputs.
 
 Job files never contain passwords, and `workflow batch` never takes them on the command line. Pass environment-variable names instead and set the values at run time:
 
 ```shell
-officeimo workflow batch --input-directory ./protected --output ./pdf --source-password-env SOURCE_PASSWORD --pdf-password-env PDF_PASSWORD --save-job ./protected.officeimojob.json
+officeimo workflow batch --input-directory ./protected --output-directory ./pdf --source-password-env SOURCE_PASSWORD --pdf-password-env PDF_PASSWORD --save-job ./protected.officeimojob.json
 ```
 
 PSWriteOffice runs the same job file with `Convert-OfficeDocument -JobPath ./monthly.officeimojob.json`.
@@ -99,10 +99,10 @@ The structured-data routes convert between JSON, JSON Lines, YAML, TOML, XML, CS
 
 ```shell
 officeimo convert settings.yaml settings.json
-officeimo workflow batch --input-directory ./config --output ./json --target json --source-extension .toml
-officeimo workflow batch export.xml --output ./converted --target yaml
-officeimo workflow batch orders.jsonl --output ./converted --target xlsx
-officeimo workflow batch people.csv --output ./converted --route csv-toml
+officeimo workflow batch --input-directory ./config --output-directory ./json --target json --source-extension .toml
+officeimo workflow batch export.xml --output-directory ./converted --target yaml
+officeimo workflow batch orders.jsonl --output-directory ./converted --target xlsx
+officeimo workflow batch people.csv --output-directory ./converted --route csv-toml
 ```
 
 | Source | Targets |
@@ -135,7 +135,7 @@ Each conversion reports what the target format could not hold. TOML has no null,
 Add `--require-no-loss` to turn any reported loss into a failure, in a batch or a single `convert`. The item is not published and the command returns exit code `5`:
 
 ```shell
-officeimo workflow batch --input-directory ./config --output ./toml --target toml --require-no-loss
+officeimo workflow batch --input-directory ./config --output-directory ./toml --target toml --require-no-loss
 ```
 
 Data routes run in ordinary batches and saved jobs; checkpoint runs reject them.

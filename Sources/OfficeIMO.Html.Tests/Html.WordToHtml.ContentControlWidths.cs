@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
             document.AddParagraph().AddStructuredDocumentTag("Line one\nLine two", "Review notes", "notes");
             document.AddParagraph().AddComboBox(new[] { "Email", "Phone" }, "Contact method", "contact-method", defaultValue: "Phone");
 
-            string html = document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeDefaultCss });
+            string html = document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = includeDefaultCss ? OfficeHtmlStyleDelivery.Inline : OfficeHtmlStyleDelivery.None } });
             HtmlToWordResult conversion = HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence(new HtmlWordExportOptions());
             using WordDocument roundTrip = conversion.Value;
 

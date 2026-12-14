@@ -36,7 +36,7 @@ internal sealed class XzDecoder {
 
     private long Offset => _source.Position - _start;
 
-    private static ArchiveCorruptionException Corrupt(long offset, string expected) => new(FormatName, offset, expected);
+    private static OfficeInvalidFileException Corrupt(long offset, string expected) => ArchiveCorruption.Create(FormatName, offset, expected);
 
     private NotSupportedException UnsupportedProfile(string message) =>
         _singleStream ? new XzUnsupportedProfileException(message) : new NotSupportedException(message);
@@ -215,10 +215,10 @@ internal sealed class XzDecoder {
             : new OfficeIMO.Core.Internal.SeekableReadWindowStream(_source, _source.Position, declaredCompressed, cancellationToken: _settings.CancellationToken);
         try {
             decoder.DecodeLzma2Streaming(bounded ?? _source, _settings.Budget, _settings.CancellationToken);
-        } catch (Exception error) when ((error is InvalidDataException or ArchiveCorruptionException) && !sink.DestinationFailed) {
+        } catch (Exception error) when ((error is InvalidDataException or OfficeInvalidFileException) && !sink.DestinationFailed) {
             // Compressed data that ends early because cancellation arrived is cancellation, not corruption.
             _settings.CancellationToken.ThrowIfCancellationRequested();
-            throw new ArchiveCorruptionException(FormatName, dataOffset, "valid LZMA2 data in the block: " + error.Message, error);
+            throw ArchiveCorruption.Create(FormatName, dataOffset, "valid LZMA2 data in the block: " + error.Message, error);
         }
         if (bounded != null) _source.Position = _start + dataOffset + bounded.Position;
         long compressed = Offset - dataOffset;

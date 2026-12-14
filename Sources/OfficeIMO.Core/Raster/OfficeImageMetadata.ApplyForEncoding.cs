@@ -68,7 +68,7 @@ namespace OfficeIMO.Drawing {
         }
 
         internal static void CheckEncodingCeiling(long actual, long maximumEncodedBytes) {
-            if (actual > maximumEncodedBytes) throw new OfficeImageExportBatchLimitException(nameof(maximumEncodedBytes), actual, maximumEncodedBytes);
+            if (actual > maximumEncodedBytes) throw OfficeImageBatchLimit.Exceeded(nameof(maximumEncodedBytes), actual, maximumEncodedBytes);
         }
     }
 }

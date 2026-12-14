@@ -35,7 +35,7 @@ public sealed class GetOfficeMarkdownTableCommand : PSCmdlet {
     public string Text { get; set; } = string.Empty;
     /// <summary>Native reader options and optional native-property hashtable overrides.</summary>
     [Parameter(ParameterSetName = ParameterSetPath), Parameter(ParameterSetName = "LiteralPath"), Parameter(ParameterSetName = ParameterSetText)]
-    public object[]? Options { get; set; }
+    public object[]? LoadOptions { get; set; }
 
     /// <summary>Emit table rows as PowerShell objects instead of raw table blocks.</summary>
     [Parameter]
@@ -43,7 +43,7 @@ public sealed class GetOfficeMarkdownTableCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var document = MarkdownDocumentResolver.Resolve(this, ParameterSetName, Document, Path, LiteralPath, Text, Options);
+        var document = MarkdownDocumentResolver.Resolve(this, ParameterSetName, Document, Path, LiteralPath, Text, LoadOptions);
 
         foreach (var table in document.DescendantTables()) {
             if (!AsObject) {

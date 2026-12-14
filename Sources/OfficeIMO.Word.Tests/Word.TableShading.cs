@@ -169,7 +169,7 @@ public partial class Word {
         WordTableStyleDetails style = document.AddTable(1, 1).StyleDetails!;
         style.CellSpacing = global::OfficeIMO.OfficeLength.Points(6);
         style.ShadingFillColor = OfficeColor.Parse("80C0FF");
-        var error = Assert.Throws<NotSupportedException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc, LossPolicy = OfficeLossPolicy.Report }));
+        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc, LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains("table gap shading", error.Message);
     }
 }

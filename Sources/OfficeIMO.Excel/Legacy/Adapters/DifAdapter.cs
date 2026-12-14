@@ -1,13 +1,14 @@
 using System.Globalization;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Excel.Legacy;
 
 /// <summary>Imports DIF row/value datasets without guessing formulas or cell formatting.</summary>
 internal sealed class DifAdapter : TextSpreadsheetAdapterBase {
-    public override LegacySpreadsheetFormat Format => LegacySpreadsheetFormat.Dif;
+    public override SpreadsheetFormat Format => SpreadsheetFormat.Dif;
     public override string ProfileId => "dif-row-values";
 
-    public override int Probe(byte[] data, string? sourceName, LegacySpreadsheetImportOptions options, CancellationToken cancellationToken, out string reason) {
+    public override int Probe(byte[] data, string? sourceName, SpreadsheetImportOptions options, CancellationToken cancellationToken, out string reason) {
         cancellationToken.ThrowIfCancellationRequested();
         bool matches = TextSpreadsheetReader.HasHeader(data, "TABLE\r", options.TextEncoding) || TextSpreadsheetReader.HasHeader(data, "TABLE\n", options.TextEncoding);
         reason = matches ? "DIF TABLE topic signature." : "No DIF TABLE topic.";
@@ -18,7 +19,7 @@ internal sealed class DifAdapter : TextSpreadsheetAdapterBase {
         if (reader.RequiredLine() != "TABLE") throw new InvalidDataException("DIF must start with its TABLE topic.");
         if (reader.RequiredLine() != "0,1") throw new InvalidDataException("Invalid DIF TABLE tuple.");
         string title = ReadText(reader);
-        var model = new LegacySpreadsheetModel { Quality = OfficeLegacyImportQuality.Structured };
+        var model = new LegacySpreadsheetModel { Quality = LegacyImportQuality.Structured };
         if (title.Length > 0) {
             reader.RetainText(title);
             model.Metadata["SourceTableName"] = title;

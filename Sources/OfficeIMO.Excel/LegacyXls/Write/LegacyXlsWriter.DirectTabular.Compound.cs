@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeCompoundWriterLayout layout = OfficeCompoundWriterLayout.Create(streams);
             long length = OfficeCompoundFileWriter.GetSerializedLength(layout);
             if (length > int.MaxValue) {
-                throw new NotSupportedException("A compound file returned as a byte array cannot exceed 2 GiB.");
+                throw OfficeBinaryWriteRefusal.Unwritable("A compound file returned as a byte array cannot exceed 2 GiB.");
             }
             ExcelDocument.PrepareDestinationStreamForWrite(destination);
             // A single staged write previously reserved the full size. Keep that exact

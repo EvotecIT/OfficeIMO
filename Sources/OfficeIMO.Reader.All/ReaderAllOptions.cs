@@ -48,7 +48,7 @@ public sealed class ReaderAllOptions {
     public Excel.ReaderExcelOptions? Excel { get; set; }
 
     /// <summary>Gets or sets safe legacy-spreadsheet import options.</summary>
-    public OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions? LegacySpreadsheet { get; set; }
+    public OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? LegacySpreadsheet { get; set; }
 
     /// <summary>Gets or sets HTML adapter options.</summary>
     public Html.ReaderHtmlOptions? Html { get; set; }
@@ -108,7 +108,7 @@ public sealed class ReaderAllOptions {
     public Word.ReaderWordOptions? Word { get; set; }
 
     /// <summary>Gets or sets safe legacy-word import options.</summary>
-    public OfficeIMO.Word.Legacy.LegacyWordImportOptions? LegacyWord { get; set; }
+    public OfficeIMO.Word.Legacy.WordProcessorImportOptions? LegacyWord { get; set; }
 
     /// <summary>Gets or sets XML adapter options.</summary>
     public Xml.XmlReadOptions? Xml { get; set; }

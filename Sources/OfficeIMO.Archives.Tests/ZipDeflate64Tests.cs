@@ -48,7 +48,7 @@ public sealed class ZipDeflate64Tests {
     [Fact]
     public void Deflate64ChecksTheEffectiveHistoryAtThe65536ByteBoundary() {
         byte[] far = Fixture("distance-65536.zip");
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var error = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveFormatReader.ReadZip(far, new() { MaxWindowBytes = 65535 }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), error.LimitName);
         var member = Assert.Single(ArchiveFormatReader.ReadZip(far, new() { MaxWindowBytes = 65536 }));
@@ -57,7 +57,7 @@ public sealed class ZipDeflate64Tests {
 
         byte[] small = Fixture("method9-hints-0.zip");
         Assert.Equal("ZZZZ", Encoding.ASCII.GetString(Assert.Single(ArchiveFormatReader.ReadZip(small, new() { MaxWindowBytes = 4 })).Data));
-        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveFormatReader.ReadZip(small, new() { MaxWindowBytes = 3 })).LimitName);
     }
 
@@ -154,7 +154,7 @@ public sealed class ZipDeflate64Tests {
         using var destination = new MemoryStream();
         destination.WriteByte(0xa5);
 
-        Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
+        Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(0, destination));
         Assert.Equal(1L, destination.Position);
         Assert.Equal(new byte[] { 0xa5 }, destination.ToArray());
     }
@@ -163,7 +163,7 @@ public sealed class ZipDeflate64Tests {
     public void Deflate64ExtractionLeavesNoPublishedDirectoryOnPackedExtentFailure() {
         using var fixture = new ArchiveFixtures();
         byte[] zip = Fixture("trailing-junk-descriptor.zip");
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
         Assert.Empty(Directory.GetDirectories(fixture.Root, ".officeimo-archive-*"));
     }

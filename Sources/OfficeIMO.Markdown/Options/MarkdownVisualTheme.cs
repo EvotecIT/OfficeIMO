@@ -127,10 +127,6 @@ public sealed partial class MarkdownVisualTheme {
     /// <summary>Default shared visual theme used when exporters are asked to produce styled output without an explicit theme.</summary>
     public static MarkdownVisualTheme Default() => WordLike();
 
-    /// <summary>Returns a copy of the requested theme, or the default shared theme when enabled.</summary>
-    public static MarkdownVisualTheme? ResolveOrDefault(MarkdownVisualTheme? theme, bool applyDefaultTheme = true) =>
-        theme?.Clone() ?? (applyDefaultTheme ? Default() : null);
-
     /// <summary>Tries to create a built-in shared visual theme from an API or front-matter name.</summary>
     public static bool TryCreate(string? name, out MarkdownVisualTheme? theme) =>
         TryCreate(name, MarkdownColorSchemeKind.Default, out theme);

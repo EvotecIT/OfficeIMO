@@ -31,8 +31,8 @@ public sealed partial class RtfLosslessEditor {
     internal void SetPageBorder(
         RtfPageBorderSide side,
         RtfPageBorderStyle style,
-        int? width = null,
-        int? space = null,
+        OfficeLength? width = null,
+        OfficeLength? space = null,
         int? colorIndex = null,
         bool frame = false) {
         ValidatePageBorderSide(side);
@@ -41,7 +41,8 @@ public sealed partial class RtfLosslessEditor {
         ValidateNonNegative(space, nameof(space));
         ValidateNonNegative(colorIndex, nameof(colorIndex));
 
-        RtfGroup root = SetRootPageBorderSide(_syntaxTree.Root, side, style, width, space, colorIndex, frame);
+        // Border widths are written in twips and page border spacing in whole points.
+        RtfGroup root = SetRootPageBorderSide(_syntaxTree.Root, side, style, RtfNativeUnits.Twips(width), RtfNativeUnits.WholePoints(space), colorIndex, frame);
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
     }
 

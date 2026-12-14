@@ -17,7 +17,7 @@ namespace OfficeIMO.Access {
             _database = database; _cancellation = cancellation;
             if (descriptor.Length == 0) { _length = 0; _kind = 2; return; }
             uint header = U32(descriptor, 0); _length = checked((int)(header & 0x3fffffff)); _kind = header >> 30;
-            if (_length > (maximumBytes ?? database.MaxValueBytes)) throw new InvalidDataException("Native Access long value exceeds its value limit.");
+            if (_length > (maximumBytes ?? database.MaxValueBytes)) throw AccessNativeDatabase.ValueLimit(maximumBytes.HasValue, maximumBytes ?? database.MaxValueBytes, _length, "Native Access long value exceeds its value limit.");
             if (_kind == 2) _chunk = Slice(descriptor, 12, _length);
             else {
                 if (_kind > 1 || descriptor.Length != 12) throw new InvalidDataException("Native Access long-value descriptor is invalid.");

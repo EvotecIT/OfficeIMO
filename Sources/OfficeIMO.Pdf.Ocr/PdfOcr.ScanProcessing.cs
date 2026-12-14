@@ -98,12 +98,12 @@ internal static partial class PdfOcr {
                 Width = processed.Image.Width * originalPointWidth / originalWidth,
                 Height = processed.Image.Height * originalPointHeight / originalHeight
             };
-        } catch (OfficeScanProcessingLimitException exception) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.ScanProcessing) {
             prepared.Diagnostics.Add("ocr-scan-limit: Retained the original rendered image. " + exception.Message);
         }
         EnsurePreparedMediaSupport(request, engine);
         if (prepared.Diagnostics.Count > options.MaxDiagnosticsPerPage)
-            throw PdfReadLimitException.Create(PdfReadLimitKind.OcrArtifacts, options.MaxDiagnosticsPerPage, prepared.Diagnostics.Count);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, options.MaxDiagnosticsPerPage, prepared.Diagnostics.Count);
         EnsureCharacters(prepared.Diagnostics, options.MaxDiagnosticCharactersPerPage);
         return prepared;
     }

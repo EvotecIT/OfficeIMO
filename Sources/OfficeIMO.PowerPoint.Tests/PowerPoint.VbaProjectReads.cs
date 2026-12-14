@@ -146,18 +146,18 @@ public sealed class PowerPointVbaProjectReadTests {
         }
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void MacroFreeSaveOmitsAProjectAddedAfterLoad(bool explicitFormat) {
+    [Fact]
+    public void MacroFreeSaveLeavesOutAProjectOnlyWhenTheLossIsAccepted() {
         using var original = PowerPointDocument.Create();
         using var presentation = PowerPointDocument.Load(new MemoryStream(original.ToBytes(), writable: false));
         byte[] bytes = ReadInertProject();
         presentation.VbaProject(bytes);
 
-        byte[] saved = explicitFormat
-            ? presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx })
-            : presentation.ToBytes();
+        using var refused = new MemoryStream();
+        OfficeConversionReport report = Assert.Throws<OfficeConversionException>(() => presentation.Save(refused)).Report;
+        Assert.True(report.HasLoss);
+        Assert.Equal(0, refused.Length);
+        byte[] saved = presentation.ToBytes(new PowerPointSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
         Assert.Equal(".pptx", reopened.SourceFormatDescriptor.Extension);
@@ -174,9 +174,10 @@ public sealed class PowerPointVbaProjectReadTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-SubtypeVba-" + Guid.NewGuid().ToString("N") + extension);
         try {
-            presentation.SaveCopy(path);
+            OfficeConversionReport report = presentation.SaveCopy(path, new PowerPointSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             using var saved = PowerPointDocument.Load(path);
 
+            Assert.Equal(!preservesVba, report.HasLoss);
             Assert.Equal(extension, saved.SourceFormatDescriptor.Extension);
             Assert.Equal(preservesVba, saved.HasVbaProject);
             if (preservesVba) {
@@ -344,20 +345,20 @@ public sealed class PowerPointVbaProjectReadTests {
         }
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-        Assert.Throws<InvalidDataException>(() => presentation.ReadVbaProject(new OfficeVbaReadOptions { MaximumProjectBytes = 1 }));
+        Assert.Throws<InvalidDataException>(() => presentation.ReadVbaProject(new OfficeVbaReadOptions { MaxProjectBytes = 1 }));
         OfficeVbaProject source = presentation.ReadVbaProject()!;
         Assert.Contains("original source", Assert.Single(source.Modules).Source);
-        presentation.VbaProject(source, new OfficeVbaWriteOptions { MaximumRecoveryBytes = 1 });
+        presentation.VbaProject(source, new OfficeVbaEditOptions { MaxRecoveryBytes = 1 });
         Assert.True(presentation.InspectVbaProjectMetadata()!.HasSignature);
 
         source.SetModuleSource("Helpers", "' revised source");
         Assert.Throws<InvalidOperationException>(() => presentation.VbaProject(source));
         Assert.Throws<InvalidDataException>(() => presentation.VbaProject(source,
-            new OfficeVbaWriteOptions { AllowSignatureRemoval = true, MaximumRecoveryBytes = 1 }));
+            new OfficeVbaEditOptions { RemoveSignatures = true, MaxRecoveryBytes = 1 }));
         Assert.True(presentation.InspectVbaProjectMetadata()!.HasSignature);
         Assert.Equal(original, presentation.GetVbaProjectBytes());
 
-        var options = new OfficeVbaWriteOptions { AllowSignatureRemoval = true };
+        var options = new OfficeVbaEditOptions { RemoveSignatures = true };
         byte[] expected = source.Write(options).GetBytes();
         presentation.VbaProject(source, options);
         Assert.Equal(expected, presentation.GetVbaProjectBytes());

@@ -31,25 +31,26 @@ namespace OfficeIMO.Access {
             return (font, color);
         }
 
-        /// <summary>Places one unbound Detail section and optional static page content on explicit paper geometry.</summary>
-        /// <remarks>StoredLayout validates qualified bindings. No printer or database records are consulted and no events run.</remarks>
-        public AccessReportPage CreateUnboundReportPage(AccessReportPageSettings settings,
-            AccessPreviewMode mode = AccessPreviewMode.RequireEventFree, CancellationToken cancellationToken = default) {
-            if (settings == null) throw new ArgumentNullException(nameof(settings));
+        /// <summary>Places one unbound Detail section and optional static page content on a sheet.</summary>
+        /// <remarks>Null settings use the paper size and margins stored in the report. No printer or database records are consulted and no events run.</remarks>
+        public AccessReportPage CreateUnboundReportPage(AccessReportPageSettings? settings = null,
+            AccessPreviewOptions? options = null, CancellationToken cancellationToken = default) {
+            var preview = AccessPreviewOptions.ForReport(options);
             EnsureAttached();
             cancellationToken.ThrowIfCancellationRequested();
             if (!Document.Reports.Contains(this)) throw new InvalidOperationException("Select a report.");
             if (Document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
                 throw new NotSupportedException("Unbound report pages require Jet 4 or ACE 12.");
-            var sections = AccessDesignReader.ReadUnboundReport(this, mode, cancellationToken);
+            var sections = AccessDesignReader.ReadUnboundReport(this, preview.Mode, cancellationToken);
+            settings ??= ReadPageSettings();
             var root = Definition!;
-            if (settings.Columns != null || root.Width!.Value > settings.Width - settings.LeftMargin - settings.RightMargin ||
-                sections.Values.Sum(s => (long)s.Height!.Value) > settings.Height - settings.TopMargin - settings.BottomMargin)
+            if (settings.Columns != null || root.WidthTwips!.Value > settings.WidthTwips - settings.LeftMarginTwips - settings.RightMarginTwips ||
+                sections.Values.Sum(s => (long)s.HeightTwips!.Value) > settings.HeightTwips - settings.TopMarginTwips - settings.BottomMarginTwips)
                 throw new ArgumentException("Choose a single printable area that fits every section.", nameof(settings));
 
             var (font, color) = ReadLabelStyle(root);
             var placements = new List<AccessReportPlacement>();
-            int top = settings.TopMargin;
+            int top = settings.TopMarginTwips;
             int remaining = 1000000;
             foreach (var kind in new[] { AccessSection.PageHeader, AccessSection.Detail, AccessSection.PageFooter }) {
                 if (!sections.TryGetValue(kind, out var section)) continue;
@@ -61,12 +62,12 @@ namespace OfficeIMO.Access {
                     values.Add(label.Name!, label.Caption);
                 }
                 var content = new AccessReportSection(kind, section, null, new ReadOnlyDictionary<string, object?>(values));
-                int height = section.Height!.Value;
-                if (kind == AccessSection.PageFooter) top = settings.Height - settings.BottomMargin - height;
-                placements.Add(new AccessReportPlacement(content, settings.LeftMargin, top, height));
+                int height = section.HeightTwips!.Value;
+                if (kind == AccessSection.PageFooter) top = settings.HeightTwips - settings.BottomMarginTwips - height;
+                placements.Add(new AccessReportPlacement(content, settings.LeftMarginTwips, top, height));
                 top += height;
             }
-            return new AccessReportPage(1, settings, CultureInfo.InvariantCulture, placements, font, color);
+            return new AccessReportPage(1, settings, preview.Culture, placements, preview.Font ?? font, color);
         }
     }
 }

@@ -11,17 +11,17 @@ Parses an AsciiDoc file or source string into OfficeIMO's native document model.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeAsciiDoc [-Path] <string> [-Options <AsciiDocParseOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeAsciiDoc [-Path] <string> [-LoadOptions <AsciiDocLoadOptions>] [-AsResult] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeAsciiDoc -LiteralPath <string> [-Options <AsciiDocParseOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeAsciiDoc -LiteralPath <string> [-LoadOptions <AsciiDocLoadOptions>] [-AsResult] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Open-OfficeAsciiDoc -Text <string> [-Options <AsciiDocParseOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeAsciiDoc -Text <string> [-LoadOptions <AsciiDocLoadOptions>] [-AsResult] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -81,11 +81,11 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -Options
+### -LoadOptions
 Optional parser settings.
 
 ```yaml
-Type: AsciiDocParseOptions
+Type: AsciiDocLoadOptions
 Parameter Sets: Path, LiteralPath, Text
 Aliases: None
 Possible values:

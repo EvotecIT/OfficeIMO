@@ -1,32 +1,12 @@
 namespace OfficeIMO;
 
 public static partial class OfficeConverter {
-    /// <summary>Converts a bounded selection using the same adapters as single-file conversion.</summary>
-    public static Task<OfficeBatchReport> ConvertAsync(IEnumerable<string> sources, string outputDirectory,
-        OfficeDocumentFormat target, OfficeBatchOptions? options = null, IProgress<OfficeBatchItemReport>? progress = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(sources);
-        OfficeBatchOptions settings = SelectBatchTarget(options ?? new(), outputDirectory, target);
-        string[] paths = sources.Take(checked(settings.MaximumFiles + 1)).ToArray();
-        return ConvertAsync(settings with { InputPaths = paths }, progress, cancellationToken);
-    }
-
-    /// <summary>Discovers and converts a directory incrementally.</summary>
-    public static Task<OfficeBatchReport> ConvertDirectoryAsync(string sourceDirectory, string outputDirectory,
-        OfficeDocumentFormat target, OfficeBatchOptions? options = null, IProgress<OfficeBatchItemReport>? progress = null,
-        CancellationToken cancellationToken = default) => ConvertAsync(SelectBatchTarget(options ?? new(), outputDirectory, target)
-            with { InputDirectory = sourceDirectory, InputPaths = null }, progress, cancellationToken);
-
-    /// <summary>Runs a portable batch definition without a progress callback.</summary>
-    public static Task<OfficeBatchReport> ConvertAsync(OfficeBatchOptions options) => ConvertAsync(options, null, default);
-
-    /// <summary>Runs a portable batch definition and reports each completed item.</summary>
-    public static Task<OfficeBatchReport> ConvertAsync(OfficeBatchOptions options, IProgress<OfficeBatchItemReport>? progress) =>
-        ConvertAsync(options, progress, default);
-
-    /// <summary>Runs a portable batch definition, retaining bounded observations and complete counts.</summary>
-    public static async Task<OfficeBatchReport> ConvertAsync(OfficeBatchOptions options,
-        IProgress<OfficeBatchItemReport>? progress, CancellationToken cancellationToken) {
+    /// <summary>Converts the files or the directory that the options select, retaining bounded observations and complete counts.</summary>
+    /// <param name="options">What to convert and where to. <see cref="OfficeBatchOptions.ForFiles"/> and <see cref="OfficeBatchOptions.ForDirectory"/> create them.</param>
+    /// <param name="progress">Receives each completed item.</param>
+    /// <param name="cancellationToken">Cancels the batch.</param>
+    public static async Task<OfficeBatchReport> ConvertBatchAsync(OfficeBatchOptions options,
+        IProgress<OfficeBatchItemReport>? progress = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(options);
         var collector = new OfficeBatchReportCollector();
         DateTimeOffset started = DateTimeOffset.UtcNow;
@@ -90,13 +70,6 @@ public static partial class OfficeConverter {
                 throw new InvalidDataException("Save run reports outside the source, output, checkpoint and job paths.");
         foreach (string input in settings.InputPaths ?? [])
             if (OfficeIMO.Internal.OfficePathIdentity.IsSameOrDescendant(path, input)) throw new InvalidDataException("The run report must not replace a source file or package member.");
-    }
-
-    private static OfficeBatchOptions SelectBatchTarget(OfficeBatchOptions options, string outputDirectory, OfficeDocumentFormat target) {
-        string extension = options.TargetExtension;
-        if (extension == ".pdf" && target != OfficeDocumentFormat.Pdf) extension = DefaultExtension(target);
-        if (FormatForExtension(extension) != target) throw new ArgumentException("The batch target extension must agree with the selected document format.");
-        return options with { OutputDirectory = outputDirectory, TargetExtension = extension };
     }
 
     private sealed class BatchProgress(OfficeBatchReportCollector collector, IProgress<OfficeBatchItemReport>? next) : IProgress<OfficeBatchItemReport> {

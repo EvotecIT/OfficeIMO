@@ -9,8 +9,8 @@ public static class EmailShareCopy {
         var effective = options ?? new EmailShareCopyOptions();
         Validate(effective);
         cancellationToken.ThrowIfCancellationRequested();
-        if (source.Headers.Count > effective.MaxHeaders) throw new EmailLimitExceededException(nameof(effective.MaxHeaders), source.Headers.Count, effective.MaxHeaders);
-        if (source.Recipients.Count > effective.MaxRecipients) throw new EmailLimitExceededException(nameof(effective.MaxRecipients), source.Recipients.Count, effective.MaxRecipients);
+        if (source.Headers.Count > effective.MaxHeaders) throw EmailLimit.Exceeded(nameof(effective.MaxHeaders), source.Headers.Count, effective.MaxHeaders);
+        if (source.Recipients.Count > effective.MaxRecipients) throw EmailLimit.Exceeded(nameof(effective.MaxRecipients), source.Recipients.Count, effective.MaxRecipients);
         string? body = effective.ReplacementBodyText ?? source.Body.Text;
         CheckText(body);
         string? subject = effective.ReplacementSubject ?? (Has(EmailShareFields.Subject) ? source.Subject : null);
@@ -86,7 +86,7 @@ public static class EmailShareCopy {
 
         bool Has(EmailShareFields field) => (effective.RetainedFields & field) != 0;
         void CheckText(string? value) {
-            if (value?.Length > effective.MaxTextChars) throw new EmailLimitExceededException(nameof(effective.MaxTextChars), value.Length, effective.MaxTextChars);
+            if (value?.Length > effective.MaxTextChars) throw EmailLimit.Exceeded(nameof(effective.MaxTextChars), value.Length, effective.MaxTextChars);
         }
         EmailAddress? CopyAddress(EmailAddress address, string path) {
             string? value = address.Address;

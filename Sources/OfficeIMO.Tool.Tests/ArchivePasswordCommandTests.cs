@@ -33,7 +33,7 @@ public sealed class ArchivePasswordCommandTests : IDisposable {
         Assert.Equal("Verified", verified.GetProperty("status").GetString());
 
         string destination = Path.Combine(_output, "extracted");
-        using JsonDocument extraction = await Run(["archive", "extract", .. access, "--output", destination, "--entry", memberName]);
+        using JsonDocument extraction = await Run(["archive", "extract", .. access, "--output-directory", destination, "--entry", memberName]);
         Assert.Equal(memberName, Assert.Single(extraction.RootElement.GetProperty("files").EnumerateArray()).GetString());
         byte[] content = File.ReadAllBytes(Path.Combine(destination, memberName));
         Assert.Equal(plaintextHash, Convert.ToHexStringLower(SHA256.HashData(content)));
@@ -49,7 +49,7 @@ public sealed class ArchivePasswordCommandTests : IDisposable {
         using var error = new StringWriter();
         int exitCode = await OfficeImoToolApp.RunAsync([
             "archive", "extract", Fixture("headers-crc-split.part1.rar"), .. Rar5Volumes(),
-            "--output", destination, "--password-env", _variable
+            "--output-directory", destination, "--password-env", _variable
         ], Stream.Null, output, error);
 
         Assert.Equal((int)OfficeImoToolExitCode.UnsupportedInput, exitCode);

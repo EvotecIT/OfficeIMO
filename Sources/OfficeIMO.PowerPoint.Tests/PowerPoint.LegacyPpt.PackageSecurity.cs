@@ -1,3 +1,4 @@
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -760,10 +761,10 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(input);
             Assert.Single(imported.Slides[0].Shapes).Left += OfficeIMO.OfficeLength.Emus(1000);
 
-            LegacyPptWritePreflightReport report = imported
+            PptWritePreflightReport report = imported
                 .AnalyzeLegacyPptWrite();
             Assert.False(report.CanWrite);
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             byte[] rewritten = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                     LossPolicy = OfficeLossPolicy.Report

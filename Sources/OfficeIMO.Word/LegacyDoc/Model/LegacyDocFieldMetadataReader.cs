@@ -1,17 +1,19 @@
+using OfficeIMO.Word.Legacy;
+
 namespace OfficeIMO.Word.LegacyDoc.Model {
     /// <summary>Reads field locks from the qualified native profiles' declared story-relative Plcfld records.</summary>
     internal sealed class LegacyDocFieldMetadataReader {
         private readonly Dictionary<int, FieldState> _fieldsByEnd = new();
         private readonly HashSet<int> _projectedEnds = new();
         private readonly List<(int Start, int End, string Name)> _validatedStories = new();
-        private readonly List<LegacyDocUnsupportedFeature> _findings = new();
+        private readonly List<DocUnsupportedFeature> _findings = new();
         private readonly string _tableStreamName;
 
         private LegacyDocFieldMetadataReader(string tableStreamName) {
             _tableStreamName = tableStreamName;
         }
 
-        internal IReadOnlyList<LegacyDocUnsupportedFeature> Findings => _findings;
+        internal IReadOnlyList<DocUnsupportedFeature> Findings => _findings;
         internal int EditedCacheCount { get; private set; }
 
         internal static LegacyDocFieldMetadataReader Read(
@@ -70,11 +72,11 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             return null;
         }
 
-        internal IEnumerable<LegacyDocUnsupportedFeature> UnprojectedLocks(ISet<int>? excludedEndPositions = null) {
+        internal IEnumerable<DocUnsupportedFeature> UnprojectedLocks(ISet<int>? excludedEndPositions = null) {
             foreach (var pair in _fieldsByEnd) {
                 if (pair.Value.Locked && !_projectedEnds.Contains(pair.Key)
                     && excludedEndPositions?.Contains(pair.Key) != true) {
-                    yield return new LegacyDocUnsupportedFeature(LegacyDocUnsupportedFeatureKind.Formatting,
+                    yield return new DocUnsupportedFeature(DocUnsupportedFeatureKind.Formatting,
                         "doc-field-lock-unprojected",
                         $"The locked field ending at global character position {pair.Key} in the {pair.Value.Story} story is not projected as an editable field. Its no-recalculation state cannot be preserved.",
                         _tableStreamName, "Plcfld:" + pair.Value.Story + ":Lock");
@@ -166,7 +168,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
         }
 
         private void AddFinding(string code, string story, string description) {
-            _findings.Add(new LegacyDocUnsupportedFeature(LegacyDocUnsupportedFeatureKind.Formatting,
+            _findings.Add(new DocUnsupportedFeature(DocUnsupportedFeatureKind.Formatting,
                 code, description, _tableStreamName, "Plcfld:" + story));
         }
 

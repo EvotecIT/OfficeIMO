@@ -11,12 +11,12 @@ Saves a live YAML document and keeps it available.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeYaml [[-Path] <string>] -Document <YamlDocument> [-WriteOptions <YamlSaveOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeYaml [[-Path] <string>] -Document <YamlDocument> [-SaveOptions <YamlSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 The default save is minimal-change: untouched text is copied from the source, in the encoding and byte-order
-mark it was loaded with, and only edited nodes are written anew. WriteOptions with Reformat rewrites the whole
+mark it was loaded with, and only edited nodes are written anew. SaveOptions with Reformat rewrites the whole
 document through the writer.
 
 ## EXAMPLES
@@ -29,11 +29,27 @@ Save-OfficeYaml -Document $document
 
 ### EXAMPLE 2
 ```powershell
-Save-OfficeYaml -Document $document -Path ./out/values.yaml -WriteOptions @{ Reformat = $true; MappingIndent = 4 } -PassThru
+Save-OfficeYaml -Document $document -Path ./out/values.yaml -SaveOptions @{ Reformat = $true; MappingIndent = 4 } -PassThru
 ```
 
 
 ## PARAMETERS
+
+### -AllowLoss
+Accept the content loss the save reports. Without it, a save that would lose content is refused.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Document
 YAML document to save.
@@ -52,7 +68,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Return the saved file.
+Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.
 
 ```yaml
 Type: SwitchParameter
@@ -83,7 +99,25 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -WriteOptions
+### -ReportVariable
+Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
+holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.
+
+```yaml
+Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
 Native save settings or a hashtable of their properties.
 
 ```yaml

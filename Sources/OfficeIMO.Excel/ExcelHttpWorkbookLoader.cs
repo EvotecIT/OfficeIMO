@@ -165,13 +165,13 @@ namespace OfficeIMO.Excel {
         private static IOException ByteLimitExceeded(ExcelLoadOptionsSnapshot options, long limit, long observedBytes) {
             string message = $"Remote workbook exceeded the configured limit of {limit} bytes.";
             return limit == options.MaxBytes ? ByteLimitExceeded(options, observedBytes, message)
-                : new OfficeInspectionResourceLimitException("excel", nameof(ExcelLoadOptions.MaxLegacyInputBytes), limit, new IOException(message));
+                : OfficeInspectionLimit.Exceeded("excel", nameof(ExcelLoadOptions.MaxLegacyInputBytes), limit, new IOException(message));
         }
 
         private static IOException ByteLimitExceeded(ExcelLoadOptionsSnapshot options, long observedBytes, string message) =>
             options.IsPackageSizeLimit
                 ? new OfficePackageSecurityException(OfficePackageSecurityRule.PackageSize, message, observedBytes, options.MaxBytes)
-                : new OfficeInspectionResourceLimitException("excel", options.ByteLimitName, options.MaxBytes, new IOException(message));
+                : OfficeInspectionLimit.Exceeded("excel", options.ByteLimitName, options.MaxBytes, new IOException(message));
 
         private static void ValidateScheme(Uri uri, ExcelUriSchemePolicy schemePolicy) {
             if (string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) {

@@ -28,6 +28,6 @@ public sealed class NewOfficeTomlCommand : OfficeNewLifecycleCmdlet<TomlDocument
     protected override void ProcessRecord() {
         RunDocument(Path, isNew: true, Force.IsPresent,
             path => path == null ? TomlDocument.Create() : TomlDocument.Create(path),
-            (document, path, _) => { document.Save(path); return null; });
+            (document, path, _) => document.Save(path));
     }
 }

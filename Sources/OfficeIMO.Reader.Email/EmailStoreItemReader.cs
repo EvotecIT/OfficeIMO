@@ -206,13 +206,13 @@ public static class EmailStoreItemReader {
             (exception is InvalidDataException ||
              exception is NotSupportedException ||
              exception is KeyNotFoundException ||
-             exception is EmailStoreLimitExceededException)) {
+             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
             var itemDiagnostics = new List<EmailDiagnostic>();
             AddNewStoreDiagnostics(session, itemDiagnostics, ref diagnosticCursor);
             itemDiagnostics.Add(new EmailDiagnostic(
                 "EMAIL_STORE_READER_ITEM_SKIPPED",
                 exception.Message,
-                exception is EmailStoreLimitExceededException
+                exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }
                     ? EmailDiagnosticSeverity.Warning
                     : EmailDiagnosticSeverity.Error,
                 string.Concat("item/", reference.Id)));

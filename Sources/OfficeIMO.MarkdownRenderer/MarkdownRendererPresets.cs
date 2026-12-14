@@ -79,9 +79,7 @@ public static class MarkdownRendererPresets {
         options.Chart.Enabled = false;
         options.Network.Enabled = false;
         options.Math.Enabled = false;
-        if (options.HtmlOptions.Prism != null) {
-            options.HtmlOptions.Prism.Enabled = false;
-        }
+        options.HtmlOptions.Prism.Enabled = false;
     }
 
     private static void ApplyIntelligenceXTranscriptNormalizationDefaults(MarkdownRendererOptions options) {

@@ -20,13 +20,13 @@ public sealed class LatexPdfAdapterContractTests {
     public void ParserDiagnostics_FlowIntoFinalPdfResult() {
         LatexDocument document = LatexDocument.Parse("\\documentclass{article}\n\\begin{document}\nBroken $x^2\n").Document;
 
-        var result = document.ConvertToPdfWithEvidence(null, default);
-        var warning = Assert.Single(result.Warnings, item => item.Code == "LATEX003");
+        OfficeConversionReport report = null!;
+        using OfficeIMO.Pdf.PdfDocument pdf = document.ToPdf(new LatexPdfExportOptions { OnReport = r => report = r });
+        OfficeDiagnostic diagnostic = Assert.Single(report.Diagnostics, item => item.Code == "LATEX003");
 
-        Assert.Equal("OfficeIMO.Latex.Pdf", warning.Converter);
-        Assert.Equal(OfficeIMO.Pdf.PdfConversionWarningSeverity.Error, warning.Severity);
-        Assert.Equal("parse", warning.Details["stage"]);
-        Assert.True(result.HasLoss);
+        Assert.Equal("OfficeIMO.Latex.Pdf", diagnostic.Format);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.True(report.HasLoss);
     }
 
     [Fact]

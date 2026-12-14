@@ -414,9 +414,9 @@ namespace OfficeIMO.Tests {
                 using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package =>
                     edit(package.WorkbookPart!.WorksheetParts.Single()));
 
-                NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(xlsOutputPath));
+                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(xlsOutputPath));
                 Assert.True(
-                    exception.Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
+                    Assert.Single(exception.Report.Diagnostics).Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
                     exception.Message);
                 Assert.False(File.Exists(xlsOutputPath));
             } finally {

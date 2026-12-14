@@ -199,7 +199,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Uses an explicit recipe instead of matching one from the purpose text.
         /// </summary>
-        public PowerPointDesignBrief WithRecipe(PowerPointDesignRecipe recipe) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointDesignBrief SetRecipe(PowerPointDesignRecipe recipe) {
             Recipe = recipe ?? throw new ArgumentNullException(nameof(recipe));
             return this;
         }
@@ -207,7 +208,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets deck identity chrome shared by generated slides.
         /// </summary>
-        public PowerPointDesignBrief WithIdentity(string? name = null, string? eyebrow = null,
+        public PowerPointDesignBrief Identity(string? name = null, string? eyebrow = null,
             string? footerLeft = null, string? footerRight = null) {
             Name = name;
             Eyebrow = eyebrow;
@@ -219,7 +220,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies font overrides while preserving the rest of the selected recipe or direction.
         /// </summary>
-        public PowerPointDesignBrief WithFonts(string? headingFontFamily = null, string? bodyFontFamily = null) {
+        public PowerPointDesignBrief Fonts(string? headingFontFamily = null, string? bodyFontFamily = null) {
             HeadingFontFamily = headingFontFamily;
             BodyFontFamily = bodyFontFamily;
             return this;
@@ -228,7 +229,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies optional supporting palette overrides while preserving the primary brand accent.
         /// </summary>
-        public PowerPointDesignBrief WithPalette(string? secondaryAccentColor = null,
+        public PowerPointDesignBrief Palette(string? secondaryAccentColor = null,
             string? tertiaryAccentColor = null, string? warmAccentColor = null, string? surfaceColor = null,
             string? panelBorderColor = null) {
             SecondaryAccentColor = NormalizeOptionalColor(secondaryAccentColor, nameof(secondaryAccentColor));
@@ -242,7 +243,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Chooses a supporting palette strategy while preserving the primary brand accent.
         /// </summary>
-        public PowerPointDesignBrief WithPaletteStyle(PowerPointPaletteStyle paletteStyle) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointDesignBrief SetPaletteStyle(PowerPointPaletteStyle paletteStyle) {
             PaletteStyle = paletteStyle;
             return this;
         }
@@ -250,7 +252,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Chooses a typography strategy while preserving the selected recipe or creative direction.
         /// </summary>
-        public PowerPointDesignBrief WithTypographyStyle(PowerPointTypographyStyle typographyStyle) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointDesignBrief SetTypographyStyle(PowerPointTypographyStyle typographyStyle) {
             TypographyStyle = typographyStyle;
             return this;
         }
@@ -258,7 +261,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Chooses how Auto slide variants should balance content fit, design variety, and compactness.
         /// </summary>
-        public PowerPointDesignBrief WithLayoutStrategy(PowerPointAutoLayoutStrategy layoutStrategy) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointDesignBrief SetLayoutStrategy(PowerPointAutoLayoutStrategy layoutStrategy) {
             LayoutStrategy = layoutStrategy;
             return this;
         }
@@ -266,7 +270,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies a curated creative starting point while preserving seed-based variation and any later explicit overrides.
         /// </summary>
-        public PowerPointDesignBrief WithCreativeDirectionPack(PowerPointCreativeDirectionPack pack) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointDesignBrief SetCreativeDirectionPack(PowerPointCreativeDirectionPack pack) {
             CreativeDirectionPack = pack;
 
             if (pack == PowerPointCreativeDirectionPack.Auto) {
@@ -293,7 +298,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets how broad generated alternatives should be.
         /// </summary>
-        public PowerPointDesignBrief WithVariety(PowerPointDesignVariety variety) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointDesignBrief SetVariety(PowerPointDesignVariety variety) {
             Variety = variety;
             return this;
         }
@@ -301,7 +307,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Replaces recipe-based alternatives with caller-supplied creative directions.
         /// </summary>
-        public PowerPointDesignBrief WithDirections(IEnumerable<PowerPointDesignDirection> directions) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointDesignBrief SetDirections(IEnumerable<PowerPointDesignDirection> directions) {
             ArgumentNullException.ThrowIfNull(directions);
 
             _directions.Clear();
@@ -319,7 +326,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Prefers one or more moods when ordering recipe or custom directions.
         /// </summary>
-        public PowerPointDesignBrief WithPreferredMoods(params PowerPointDesignMood[] moods) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointDesignBrief SetPreferredMoods(params PowerPointDesignMood[] moods) {
             ReplacePreferences(_preferredMoods, moods, nameof(moods));
             return this;
         }
@@ -327,7 +335,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Prefers one or more slide densities when ordering recipe or custom directions.
         /// </summary>
-        public PowerPointDesignBrief WithPreferredDensities(params PowerPointSlideDensity[] densities) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointDesignBrief SetPreferredDensities(params PowerPointSlideDensity[] densities) {
             ReplacePreferences(_preferredDensities, densities, nameof(densities));
             return this;
         }
@@ -335,7 +344,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Prefers one or more visual styles when ordering recipe or custom directions.
         /// </summary>
-        public PowerPointDesignBrief WithPreferredVisualStyles(params PowerPointVisualStyle[] visualStyles) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointDesignBrief SetPreferredVisualStyles(params PowerPointVisualStyle[] visualStyles) {
             ReplacePreferences(_preferredVisualStyles, visualStyles, nameof(visualStyles));
             return this;
         }

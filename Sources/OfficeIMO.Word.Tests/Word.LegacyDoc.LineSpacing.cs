@@ -82,7 +82,7 @@ public partial class Word {
         using var destination = new MemoryStream();
         destination.Write(existing, 0, existing.Length);
         destination.Position = 0;
-        Assert.Throws<NotSupportedException>(() => source.Save(destination, WordFileFormat.Doc));
+        Assert.Throws<OfficeConversionException>(() => source.Save(destination, WordFileFormat.Doc));
         Assert.Equal(existing, destination.ToArray());
     }
 

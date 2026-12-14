@@ -18,6 +18,17 @@ public sealed partial class ExcelCreateOptions {
 }
 
 public sealed partial class ExcelLoadOptions {
+    /// <summary>
+    /// Receives what the load could not carry over from the source. It runs once for each load, also when nothing was lost, and
+    /// before a refused load throws. If it throws, the load fails with that exception and nothing is saved.
+    /// </summary>
+    /// <remarks>
+    /// Worksheet cells load on first use, and the report adds each worksheet's findings as it is loaded, so read
+    /// <see cref="OfficeConversionReport.Diagnostics"/> after reading the cells. For a complete check up front, call
+    /// <see cref="ExcelDocument.ValidateDocument"/>, which parses every worksheet and reports structural errors.
+    /// </remarks>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Password for an encrypted workbook source.</summary>
     public string? Password { get; set; }
     /// <summary>Stages an Open XML workbook in a bounded temporary file instead of memory.</summary>

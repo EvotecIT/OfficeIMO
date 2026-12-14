@@ -9,8 +9,8 @@ internal static partial class PublisherNativeCreationCodec {
         PublisherLoadOptions options = context.Options;
         int limit = options.Limits.MaxItems;
         if ((long)plan.PhysicalPageCount + plan.MasterDefinitions.Count > options.MaxPages)
-            throw new InvalidDataException("Publisher page limit exceeded.");
-        if (plan.Objects.Count > limit) throw new InvalidDataException("Publisher current object limit exceeded.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxPages), options.MaxPages, message: "Publisher page limit exceeded.");
+        if (plan.Objects.Count > limit) throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxItems), limit, message: "Publisher current object limit exceeded.");
         if ((long)plan.Objects.Count + 1 > PublisherNativeCreationArtwork.MaximumOrdinaryShapes)
             throw new NotSupportedException("The ordinary object drawing specimen is limited to one SPID cluster; table utility drawings can span clusters.");
 
@@ -19,7 +19,7 @@ internal static partial class PublisherNativeCreationCodec {
         if (plan.Masters != null) foreach (PublisherNativeCreationMaster master in plan.Masters) {
             context.Token.ThrowIfCancellationRequested();
             if (master.Name.Length > options.Limits.MaxTextCharacters - names)
-                throw new InvalidDataException("Publisher master names exceed the configured character limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxTextCharacters), options.Limits.MaxTextCharacters, message: "Publisher master names exceed the configured character limit.");
             names += master.Name.Length;
         }
 
@@ -30,9 +30,9 @@ internal static partial class PublisherNativeCreationCodec {
         foreach (PublisherNativeCreationObject item in plan.Objects) {
             context.Token.ThrowIfCancellationRequested();
             if (item.Story is { } story && stories.Add(story)) {
-                if (stories.Count > limit) throw new InvalidDataException("Publisher story limit exceeded.");
+                if (stories.Count > limit) throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxItems), limit, message: "Publisher story limit exceeded.");
                 if (story.CharacterCount > options.Limits.MaxTextCharacters - characters)
-                    throw new InvalidDataException("Publisher publication text exceeds the configured character limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxTextCharacters), options.Limits.MaxTextCharacters, message: "Publisher publication text exceeds the configured character limit.");
                 characters += story.CharacterCount;
                 if (story.Paragraphs == null) nativeCharacters += story.Text.Length;
                 else foreach (var paragraph in story.Paragraphs) {
@@ -43,7 +43,7 @@ internal static partial class PublisherNativeCreationCodec {
                         nativeCharacters += run.Text.Length;
                     }
                     int stops = paragraph.TabStops?.Stops.Count ?? 0;
-                    if (stops > limit - tabs) throw new InvalidDataException("Publisher authored tab item limit exceeded.");
+                    if (stops > limit - tabs) throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxItems), limit, message: "Publisher authored tab item limit exceeded.");
                     tabs += stops;
                 }
             }
@@ -52,7 +52,8 @@ internal static partial class PublisherNativeCreationCodec {
             }
             if (item.Image is { } image) {
                 if (image.Length > options.MaxImageBytes)
-                    throw new InvalidDataException("Publisher encoded image byte limit exceeded.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxImageBytes), options.MaxImageBytes,
+                        image.Length, "Publisher encoded image byte limit exceeded.");
                 if (item.ImageId is { } imageId && assets.TryGetValue(imageId, out byte[]? existing)) {
                     if (!PublisherNativeCreationArtwork.ImagePayloadsEqual(existing, image, context.Token))
                         throw new InvalidDataException("One model image identifier has conflicting payloads.");

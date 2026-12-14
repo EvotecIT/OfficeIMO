@@ -9,8 +9,8 @@ internal static partial class ImageReaderAdapter {
         var builder = new ReaderInspectionMetadataBuilder(readerOptions, "image", token);
         OfficeImageMetadataInspection evidence;
         try { evidence = OfficeImageMetadata.Inspect(bytes, imageOptions.MetadataInspection, token); }
-        catch (OfficeInspectionResourceLimitException exception) {
-            throw new ReaderResourceLimitException(exception.Owner + "." + exception.LimitName, exception.Maximum, exception);
+        catch (OfficeLimitExceededException exception) {
+            throw ReaderLimit.Exceeded(exception.Owner + "." + exception.LimitName, exception.Limit, exception);
         }
         catch (Exception exception) when (exception is FormatException || exception is InvalidDataException) {
             builder.Coverage("ImageMetadata", "unavailable", "The encoded image or owner metadata budget does not permit this inspection profile.", location);

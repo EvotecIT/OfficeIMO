@@ -24,11 +24,12 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
         document.AddSheet("Data").Cell(1, 1).Value(new string('x', 1024));
         using var destination = new MemoryStream();
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.Save(destination, new ExcelSaveOptions {
                 FastPackageWriter = false,
                 MaxInMemoryPackageBytes = 64
             }));
+        Assert.Equal("MaxInMemoryPackageBytes", exception.LimitName);
 
         Assert.Contains("in-memory save limit", exception.Message, StringComparison.Ordinal);
     }
@@ -45,8 +46,9 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
         using ExcelDocument document = ExcelDocument.Load(new MemoryStream(package, writable: false));
         using var destination = new MemoryStream();
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.Save(destination, new ExcelSaveOptions { MaxInMemoryPackageBytes = 64 }));
+        Assert.Equal("MaxInMemoryPackageBytes", exception.LimitName);
 
         Assert.Contains("in-memory save limit", exception.Message, StringComparison.Ordinal);
         Assert.Equal(0, destination.Length);
@@ -58,8 +60,9 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
         using ExcelDocument document = ExcelDocument.Create(backing);
         document.AddSheet("Data").Cell(1, 1).Value(new string('x', 1024));
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToBytes(options: new ExcelSaveOptions { MaxInMemoryPackageBytes = 64 }));
+        Assert.Equal("MaxInMemoryPackageBytes", exception.LimitName);
 
         Assert.Contains("in-memory save limit", exception.Message, StringComparison.Ordinal);
     }
@@ -76,8 +79,9 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
         using ExcelDocument document = ExcelDocument.Create(backing);
         document.InsertDataSet(dataSet, autoFit: false);
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToBytes(options: new ExcelSaveOptions { MaxInMemoryPackageBytes = 64 }));
+        Assert.Equal("MaxInMemoryPackageBytes", exception.LimitName);
 
         Assert.Contains("in-memory save limit", exception.Message, StringComparison.Ordinal);
     }
@@ -95,8 +99,9 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
         document.InsertDataSet(dataSet, autoFit: false);
         using var destination = new MemoryStream();
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.Save(destination, new ExcelSaveOptions { MaxInMemoryPackageBytes = 64 }));
+        Assert.Equal("MaxInMemoryPackageBytes", exception.LimitName);
 
         Assert.Contains("in-memory save limit", exception.Message, StringComparison.Ordinal);
         Assert.Equal(0, destination.Length);
@@ -119,8 +124,9 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
         destination.Write(original, 0, original.Length);
         destination.Position = 2;
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.Save(destination, new ExcelSaveOptions { MaxInMemoryPackageBytes = 64 }));
+        Assert.Equal("MaxInMemoryPackageBytes", exception.LimitName);
 
         Assert.Contains("in-memory save limit", exception.Message, StringComparison.Ordinal);
         Assert.Equal(2, destination.Position);

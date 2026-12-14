@@ -1,8 +1,8 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
                     EndSound = true
                 }));
 
-                LegacyPptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite,
                     string.Join(Environment.NewLine, report.Findings));
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -73,12 +73,12 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(programUri, savedPart.HyperlinkRelationships.Single(relationship =>
                     relationship.Id == projectedProgram.Id?.Value).Uri));
             Assert.Empty(projected.ValidateWithSchema());
-            LegacyPptWritePreflightReport projectedPreflight = projected
+            PptWritePreflightReport projectedPreflight = projected
                 .AnalyzeLegacyPptWrite();
             Assert.False(projectedPreflight.CanWrite);
             Assert.Contains(projectedPreflight.Findings, finding =>
                 finding.Code == "ppt-write-preserved-run-program");
-            Assert.Throws<NotSupportedException>(() =>
+            Assert.Throws<OfficeConversionException>(() =>
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             Assert.Equal(bytes, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                     LossPolicy = OfficeLossPolicy.Report
@@ -103,7 +103,7 @@ namespace OfficeIMO.Tests {
                         Action = "ppaction://macro?name=Module1.First",
                         HighlightClick = true
                     });
-                LegacyPptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite,
                     string.Join(Environment.NewLine, report.Findings));
                 addedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -170,7 +170,7 @@ namespace OfficeIMO.Tests {
                 History = true
             });
 
-            LegacyPptWriteFinding finding = Assert.Single(
+            PptWriteFinding finding = Assert.Single(
                 source.AnalyzeLegacyPptWrite().Findings,
                 item => item.Code == "ppt-write-interaction");
             Assert.Contains("history", finding.Description,

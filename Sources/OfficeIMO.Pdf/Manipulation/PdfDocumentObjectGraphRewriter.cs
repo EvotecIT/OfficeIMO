@@ -4,9 +4,6 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>Serializes the active catalog-rooted object graph into a normalized full-rewrite PDF.</summary>
 internal static class PdfDocumentObjectGraphRewriter {
-    internal static bool IsOutputLimitExceeded(Exception exception) =>
-        PdfOutputLimitErrors.IsOutputLimitExceeded(exception);
-
     internal static byte[] Rewrite(
         byte[] sourcePdf,
         PdfLoadOptions? sourceReadOptions,
@@ -300,7 +297,7 @@ internal static class PdfDocumentObjectGraphRewriter {
 
     private static void ThrowIfOutputLimitExceeded(long observedBytes, long? maximumOutputBytes) {
         if (maximumOutputBytes.HasValue && observedBytes > maximumOutputBytes.Value) {
-            throw PdfOutputLimitErrors.Create("The rewritten PDF exceeds the configured output limit.");
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The rewritten PDF exceeds the configured output limit.");
         }
     }
 

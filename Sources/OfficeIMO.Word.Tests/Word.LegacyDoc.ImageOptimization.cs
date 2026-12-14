@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Mixed default fonts");
             EditNormalStyle(document, normal => normal.StyleRunProperties = new StyleRunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Courier New" }));
-            Assert.Throws<NotSupportedException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+            Assert.Throws<OfficeConversionException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
         }
 
         [Theory]
@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
                 defaults.PrependChild(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" });
             });
             EditNormalStyle(document, normal => normal.StyleRunProperties = new StyleRunProperties(new RunFonts { EastAsia = overrideFont }));
-            if (!supported) Assert.Throws<NotSupportedException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+            if (!supported) Assert.Throws<OfficeConversionException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
             else {
                 using var output = new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
                 using WordDocument reopened = WordDocument.Load(output);
@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests {
             EditNormalStyle(document, normal => normal.StyleRunProperties = new StyleRunProperties(new RunFonts {
                 AsciiTheme = ThemeFontValues.MajorAscii, HighAnsiTheme = ThemeFontValues.MinorHighAnsi
             }));
-            Assert.Throws<NotSupportedException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+            Assert.Throws<OfficeConversionException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
         }
 
         [Fact]

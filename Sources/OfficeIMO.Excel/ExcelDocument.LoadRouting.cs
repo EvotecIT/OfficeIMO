@@ -71,7 +71,7 @@ namespace OfficeIMO.Excel {
             // An ambiguous or malformed directory may be read differently by the loader, for example with a ZIP64 entry
             // count that the scan could not confirm, so it is rejected like the package security inspector does.
             if (!directory.IsValid) {
-                throw new OfficePackageSecurityException(OfficePackageSecurityRule.MalformedPackage,
+                throw OfficeInvalidFile.Package(
                     directory.Error ?? "The ZIP central directory is malformed.");
             }
 
@@ -79,7 +79,7 @@ namespace OfficeIMO.Excel {
             // entry name with a control character or one of " < > | before any part is read, so there such a package is
             // rejected as malformed. On .NET it opens, and the readers skip parts they cannot use.
             if (directory.HasNamesNetFrameworkZipRejects && IsNetFramework) {
-                throw new OfficePackageSecurityException(OfficePackageSecurityRule.MalformedPackage,
+                throw OfficeInvalidFile.Package(
                     "The ZIP package has an entry name with a control character or one of \" < > |, which .NET Framework cannot open.");
             }
 
@@ -92,7 +92,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (directory.HasEncryptedEntries) {
-                throw OfficeUnsupportedEncryption.Mark(new InvalidDataException(
+                throw OfficeUnsupportedEncryption.Mark(new NotSupportedException(
                     "The ZIP package contains encrypted entries and cannot be read as a workbook. Password-protected Excel workbooks are encrypted Office packages; open those with ExcelLoadOptions.Password or ExcelReaderOptions.Password."));
             }
         }
@@ -141,7 +141,7 @@ namespace OfficeIMO.Excel {
             OfficeCompoundDocumentDetector.DocumentKind kind;
             try { kind = OfficeCompoundDocumentDetector.Detect(bytes, out _, preserveResourceLimits: true); }
             catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw new OfficeInspectionResourceLimitException("excel", exception.LimitName, exception.MaximumValue, exception);
+                throw OfficeInspectionLimit.Exceeded("excel", exception.LimitName, exception.MaximumValue, exception);
             }
             switch (kind) {
                 case OfficeCompoundDocumentDetector.DocumentKind.ExcelWorkbook:
@@ -154,7 +154,8 @@ namespace OfficeIMO.Excel {
                     if (encryptedLoad) {
                         return false;
                     }
-                    throw new InvalidDataException("The input is a password-encrypted Office Open XML package. Use ExcelDocument.Load with ExcelLoadOptions.Password or ExcelDocument.OpenReader with ExcelReaderOptions.Password.");
+                    throw new OfficePasswordException(OfficeLimitOwners.Excel, OfficePasswordFailureReason.Required,
+                        "The workbook is encrypted. Set ExcelLoadOptions.Password, or ExcelReaderOptions.Password for a reader, to open it.");
                 case OfficeCompoundDocumentDetector.DocumentKind.Ambiguous:
                     throw new InvalidDataException("The OLE compound file contains more than one root Office document stream and cannot be routed safely.");
                 default:

@@ -1,7 +1,7 @@
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Biff;
-using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
 using Xunit;
 
@@ -83,8 +83,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, report.UnsupportedProjectionGapCount);
             Assert.False(report.HasImportErrors);
             Assert.True(report.HasUnsupportedFeatures);
-            Assert.Equal(1, report.UnsupportedSheetsByKind[LegacyXlsUnsupportedSheetKind.MacroSheet]);
-            Assert.Equal(1, report.UnsupportedSheetsByKind[LegacyXlsUnsupportedSheetKind.VbaModuleSheet]);
+            Assert.Equal(1, report.UnsupportedSheetsByKind[XlsUnsupportedSheetKind.MacroSheet]);
+            Assert.Equal(1, report.UnsupportedSheetsByKind[XlsUnsupportedSheetKind.VbaModuleSheet]);
             Assert.Equal(1, report.UnsupportedSheetsByType["0x01|MacroSheet"]);
             Assert.Equal(1, report.UnsupportedSheetsByType["0x06|VbaModuleSheet"]);
             Assert.Equal(1, report.UnsupportedSheetsByName["Macro1"]);
@@ -96,13 +96,13 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, report.ChartSheetsByVisibility["Visible"]);
             Assert.Equal(1, report.UnsupportedSheetsByKindAndVisibility["MacroSheet|Visible"]);
             Assert.Equal(1, report.UnsupportedSheetsByKindAndVisibility["VbaModuleSheet|Visible"]);
-            Assert.Equal(1, report.UnsupportedFeaturesByKind[LegacyXlsUnsupportedFeatureKind.MacroSheet]);
-            Assert.Equal(1, report.UnsupportedFeaturesByKind[LegacyXlsUnsupportedFeatureKind.VbaModuleSheet]);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.ChartSheet, report.UnsupportedFeaturesByKind.Keys);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.ChartSheet, report.PreservedFeatureRecordsByKind.Keys);
-            Assert.Equal(1, report.UnsupportedProjectionGapsByKind[LegacyXlsUnsupportedFeatureKind.MacroSheet]);
-            Assert.Equal(1, report.UnsupportedProjectionGapsByKind[LegacyXlsUnsupportedFeatureKind.VbaModuleSheet]);
-            Assert.DoesNotContain(report.UnsupportedProjectionGapsByKind, entry => entry.Key == LegacyXlsUnsupportedFeatureKind.ChartSheet);
+            Assert.Equal(1, report.UnsupportedFeaturesByKind[XlsUnsupportedFeatureKind.MacroSheet]);
+            Assert.Equal(1, report.UnsupportedFeaturesByKind[XlsUnsupportedFeatureKind.VbaModuleSheet]);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.ChartSheet, report.UnsupportedFeaturesByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.ChartSheet, report.PreservedFeatureRecordsByKind.Keys);
+            Assert.Equal(1, report.UnsupportedProjectionGapsByKind[XlsUnsupportedFeatureKind.MacroSheet]);
+            Assert.Equal(1, report.UnsupportedProjectionGapsByKind[XlsUnsupportedFeatureKind.VbaModuleSheet]);
+            Assert.DoesNotContain(report.UnsupportedProjectionGapsByKind, entry => entry.Key == XlsUnsupportedFeatureKind.ChartSheet);
             Assert.Equal(1, report.UnsupportedFeaturesByCode["XLS-BIFF-FEATURE-MACRO-SHEET-UNSUPPORTED"]);
             Assert.Equal(1, report.UnsupportedFeaturesByRecordType["MacroSheet|XLS-BIFF-FEATURE-MACRO-SHEET-UNSUPPORTED|0x0085"]);
             Assert.Equal(1, report.UnsupportedFeaturesByDetail["MacroSheet|XLS-BIFF-FEATURE-MACRO-SHEET-UNSUPPORTED|Sheet:MacroSheet"]);
@@ -133,23 +133,23 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.Equal(1, report.WorksheetCount);
             Assert.Equal(1, report.UnsupportedFeatureCount);
             Assert.Equal(1, report.PreservedFeatureRecordCount);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.DrawingObject, report.UnsupportedFeaturesByKind.Keys);
-            Assert.Equal(1, report.UnsupportedFeaturesByKind[LegacyXlsUnsupportedFeatureKind.PivotTable]);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.Chart, report.UnsupportedFeaturesByKind.Keys);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.DrawingObject, report.PreservedFeatureRecordsByKind.Keys);
-            Assert.Equal(1, report.PreservedFeatureRecordsByKind[LegacyXlsUnsupportedFeatureKind.PivotTable]);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.Chart, report.PreservedFeatureRecordsByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.DrawingObject, report.UnsupportedFeaturesByKind.Keys);
+            Assert.Equal(1, report.UnsupportedFeaturesByKind[XlsUnsupportedFeatureKind.PivotTable]);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.Chart, report.UnsupportedFeaturesByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.DrawingObject, report.PreservedFeatureRecordsByKind.Keys);
+            Assert.Equal(1, report.PreservedFeatureRecordsByKind[XlsUnsupportedFeatureKind.PivotTable]);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.Chart, report.PreservedFeatureRecordsByKind.Keys);
             Assert.Equal(1, report.PivotTableRecordCount);
             LegacyXlsPivotTableRecord pivotRecord = Assert.Single(workbook.PivotTableRecords);
             Assert.Equal(LegacyXlsPivotTableRecordKind.View, pivotRecord.Kind);
             Assert.Equal(1, report.PivotTableRecordsByKind[LegacyXlsPivotTableRecordKind.View]);
             Assert.Equal(1, report.PivotTableRecordsByName["SxView"]);
             Assert.Equal(1, report.ChartRecordCount);
-            Assert.Equal(1, report.ChartRecordsByKind[LegacyXlsChartRecordKind.Container]);
+            Assert.Equal(1, report.ChartRecordsByKind[XlsChartRecordKind.Container]);
             Assert.Equal(1, report.ChartRecordsByName["Chart"]);
             Assert.Equal(1, report.ChartRecordsByLocation["FeatureMap"]);
             Assert.Equal(6, report.DrawingRecordCount);
@@ -502,7 +502,7 @@ namespace OfficeIMO.Tests {
             LegacyXlsWorkbook workbook = result.Workbook;
             LegacyXlsImportReport report = result.ImportReport;
 
-            Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
             LegacyXlsTableStyleCollection collection = Assert.Single(workbook.TableStyleCollections);
             Assert.Equal(145U, collection.TotalStyleCount);
             Assert.Equal("TableStyleMedium2", collection.DefaultTableStyleName);
@@ -540,8 +540,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, report.TableStyleElementsByDifferentialFormatIndex["Dxf:3"]);
             Assert.Equal(1, report.TableStyleElementsByDifferentialFormatIndex["Dxf:4"]);
             Assert.Equal(1, report.TableStyleElementsByStripeSize["Size:2"]);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.TableStyle, report.UnsupportedFeaturesByKind.Keys);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.TableStyle, report.PreservedFeatureRecordsByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.TableStyle, report.UnsupportedFeaturesByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.TableStyle, report.PreservedFeatureRecordsByKind.Keys);
 
             DocumentFormat.OpenXml.Spreadsheet.TableStyles projectedTableStyles = result.Document.SdkSnapshot().WorkbookPart!
                 .WorkbookStylesPart!
@@ -578,11 +578,11 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(result.Workbook.Diagnostics, diagnostic => diagnostic.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(result.Workbook.Diagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
             Assert.Empty(result.Workbook.TableStyleCollections);
             LegacyXlsTableStyle style = Assert.Single(result.Workbook.TableStyles);
             Assert.Equal("OfficeIMO Custom Only", style.Name);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.TableStyle, result.ImportReport.UnsupportedFeaturesByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.TableStyle, result.ImportReport.UnsupportedFeaturesByKind.Keys);
 
             DocumentFormat.OpenXml.Spreadsheet.TableStyles projectedTableStyles = result.Document.SdkSnapshot().WorkbookPart!
                 .WorkbookStylesPart!
@@ -722,7 +722,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.Equal(32, workbook.PivotTableRecords.Count);
             Assert.Equal(32, report.PivotTableRecordCount);
             Assert.Equal(1, report.PivotTableRecordsByKind[LegacyXlsPivotTableRecordKind.View]);
@@ -1275,8 +1275,8 @@ namespace OfficeIMO.Tests {
             Assert.True(cache.HasSupportedPivotTableMetadata);
             Assert.True(filter.HasSupportedPivotTableMetadata);
             Assert.True(additional.HasSupportedPivotTableMetadata);
-            Assert.Equal(3, report.UnsupportedFeaturesByKind[LegacyXlsUnsupportedFeatureKind.PivotTable]);
-            Assert.Equal(3, report.PreservedFeatureRecordsByKind[LegacyXlsUnsupportedFeatureKind.PivotTable]);
+            Assert.Equal(3, report.UnsupportedFeaturesByKind[XlsUnsupportedFeatureKind.PivotTable]);
+            Assert.Equal(3, report.PreservedFeatureRecordsByKind[XlsUnsupportedFeatureKind.PivotTable]);
             Assert.Equal(1, report.UnsupportedFeaturesByDetail["PivotTable|XLS-BIFF-FEATURE-PIVOT-TABLE-UNSUPPORTED|PivotTable:Sxtbl"]);
             Assert.Equal(1, report.UnsupportedFeaturesByDetail["PivotTable|XLS-BIFF-FEATURE-PIVOT-TABLE-UNSUPPORTED|PivotTable:SxFormat"]);
             Assert.Equal(1, report.UnsupportedFeaturesByDetail["PivotTable|XLS-BIFF-FEATURE-PIVOT-TABLE-UNSUPPORTED|PivotTable:PivotChartBits"]);
@@ -1375,7 +1375,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.Equal(0, report.UnsupportedFeatureCount);
             Assert.False(report.HasUnsupportedFeatures);
             Assert.Equal(3, workbook.PivotTableRecords.Count);
@@ -1456,7 +1456,7 @@ namespace OfficeIMO.Tests {
             LegacyXlsWorkbook workbook = result.Workbook;
             LegacyXlsImportReport report = result.ImportReport;
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.Equal(7, workbook.CalculationSettings.Records.Count);
             Assert.Equal(LegacyXlsCalculationMode.Automatic, workbook.CalculationSettings.Mode);
             Assert.Equal((short)42, workbook.CalculationSettings.IterationCount);
@@ -1501,23 +1501,23 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(workbook.Worksheets);
             Assert.Equal("Data", sheet.Name);
             Assert.Empty(workbook.UnsupportedSheets);
-            LegacyXlsChartSheet chartSheet = Assert.Single(workbook.ChartSheets);
+            XlsChartSheet chartSheet = Assert.Single(workbook.ChartSheets);
             Assert.Equal("ChartOnly", chartSheet.Name);
             Assert.Equal(0x02, chartSheet.SheetType);
             Assert.Equal(1, chartSheet.ChartTextObjectCount);
             Assert.Equal(43, chartSheet.ChartRecordCount);
-            Assert.Equal(4, chartSheet.ChartRecordsByKind[LegacyXlsChartRecordKind.Container]);
-            Assert.Equal(10, chartSheet.ChartRecordsByKind[LegacyXlsChartRecordKind.Axis]);
-            Assert.Equal(3, chartSheet.ChartRecordsByKind[LegacyXlsChartRecordKind.Series]);
-            Assert.Equal(9, chartSheet.ChartRecordsByKind[LegacyXlsChartRecordKind.Formatting]);
-            Assert.Equal(3, chartSheet.ChartRecordsByKind[LegacyXlsChartRecordKind.Layout]);
-            Assert.Equal(5, chartSheet.ChartRecordsByKind[LegacyXlsChartRecordKind.ChartType]);
-            Assert.Equal(6, chartSheet.ChartRecordsByKind[LegacyXlsChartRecordKind.Text]);
-            Assert.Equal(3, chartSheet.ChartRecordsByKind[LegacyXlsChartRecordKind.FutureMetadata]);
+            Assert.Equal(4, chartSheet.ChartRecordsByKind[XlsChartRecordKind.Container]);
+            Assert.Equal(10, chartSheet.ChartRecordsByKind[XlsChartRecordKind.Axis]);
+            Assert.Equal(3, chartSheet.ChartRecordsByKind[XlsChartRecordKind.Series]);
+            Assert.Equal(9, chartSheet.ChartRecordsByKind[XlsChartRecordKind.Formatting]);
+            Assert.Equal(3, chartSheet.ChartRecordsByKind[XlsChartRecordKind.Layout]);
+            Assert.Equal(5, chartSheet.ChartRecordsByKind[XlsChartRecordKind.ChartType]);
+            Assert.Equal(6, chartSheet.ChartRecordsByKind[XlsChartRecordKind.Text]);
+            Assert.Equal(3, chartSheet.ChartRecordsByKind[XlsChartRecordKind.FutureMetadata]);
             Assert.Equal(1, chartSheet.ChartRecordsByChartType["Scatter"]);
             Assert.Equal(0, report.UnsupportedFeatureCount);
             Assert.Equal(0, report.PreservedFeatureRecordCount);
@@ -1549,21 +1549,21 @@ namespace OfficeIMO.Tests {
             Assert.Empty(report.UnsupportedChartSheetTextObjectCounts);
             Assert.Empty(report.UnsupportedChartSheetChartRecordCounts);
             Assert.Empty(report.UnsupportedChartSheetStates);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.ChartSheet, report.UnsupportedFeaturesByKind.Keys);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.ChartSheet, report.PreservedFeatureRecordsByKind.Keys);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.Chart, report.UnsupportedFeaturesByKind.Keys);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.Chart, report.PreservedFeatureRecordsByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.ChartSheet, report.UnsupportedFeaturesByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.ChartSheet, report.PreservedFeatureRecordsByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.Chart, report.UnsupportedFeaturesByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.Chart, report.PreservedFeatureRecordsByKind.Keys);
             Assert.Empty(report.UnsupportedProjectionGapsByKind);
             Assert.Empty(report.UnsupportedProjectionGapsByDetail);
             Assert.Equal(43, report.ChartRecordCount);
-            Assert.Equal(4, report.ChartRecordsByKind[LegacyXlsChartRecordKind.Container]);
-            Assert.Equal(10, report.ChartRecordsByKind[LegacyXlsChartRecordKind.Axis]);
-            Assert.Equal(3, report.ChartRecordsByKind[LegacyXlsChartRecordKind.Series]);
-            Assert.Equal(9, report.ChartRecordsByKind[LegacyXlsChartRecordKind.Formatting]);
-            Assert.Equal(3, report.ChartRecordsByKind[LegacyXlsChartRecordKind.Layout]);
-            Assert.Equal(5, report.ChartRecordsByKind[LegacyXlsChartRecordKind.ChartType]);
-            Assert.Equal(6, report.ChartRecordsByKind[LegacyXlsChartRecordKind.Text]);
-            Assert.Equal(3, report.ChartRecordsByKind[LegacyXlsChartRecordKind.FutureMetadata]);
+            Assert.Equal(4, report.ChartRecordsByKind[XlsChartRecordKind.Container]);
+            Assert.Equal(10, report.ChartRecordsByKind[XlsChartRecordKind.Axis]);
+            Assert.Equal(3, report.ChartRecordsByKind[XlsChartRecordKind.Series]);
+            Assert.Equal(9, report.ChartRecordsByKind[XlsChartRecordKind.Formatting]);
+            Assert.Equal(3, report.ChartRecordsByKind[XlsChartRecordKind.Layout]);
+            Assert.Equal(5, report.ChartRecordsByKind[XlsChartRecordKind.ChartType]);
+            Assert.Equal(6, report.ChartRecordsByKind[XlsChartRecordKind.Text]);
+            Assert.Equal(3, report.ChartRecordsByKind[XlsChartRecordKind.FutureMetadata]);
             Assert.Equal(1, report.ChartRecordsByName["ChartFrtInfo"]);
             Assert.Equal(1, report.ChartRecordsByName["Begin"]);
             Assert.Equal(1, report.ChartRecordsByName["StartBlock"]);
@@ -1736,10 +1736,10 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(report.PreservedFeatureRecordsByDetail.Keys, key => key.StartsWith("Chart|XLS-BIFF-FEATURE-CHART-UNSUPPORTED|", StringComparison.Ordinal));
             Assert.DoesNotContain(workbook.PreservedFeatureRecords, record => record.SheetName == "ChartOnly" && record.DetailCode.StartsWith("Chart:", StringComparison.Ordinal));
             Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "Begin" && record.ContainerDepthBefore == 0 && record.ContainerDepthAfter == 1 && record.ContainerTransition == "Begin");
-            Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "ChartFrtInfo" && record.Kind == LegacyXlsChartRecordKind.FutureMetadata);
-            Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "StartBlock" && record.Kind == LegacyXlsChartRecordKind.FutureMetadata);
-            Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "CatLab" && record.Kind == LegacyXlsChartRecordKind.Axis);
-            Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "EndBlock" && record.Kind == LegacyXlsChartRecordKind.FutureMetadata);
+            Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "ChartFrtInfo" && record.Kind == XlsChartRecordKind.FutureMetadata);
+            Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "StartBlock" && record.Kind == XlsChartRecordKind.FutureMetadata);
+            Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "CatLab" && record.Kind == XlsChartRecordKind.Axis);
+            Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "EndBlock" && record.Kind == XlsChartRecordKind.FutureMetadata);
             Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "Chart" && record.ChartX == 100 && record.ChartY == 200 && record.ChartWidth == 3000 && record.ChartHeight == 2200);
             Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "Axis" && record.AxisType == 0x0001 && record.AxisTypeName == "ValueOrVerticalValue");
             Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "ValueRange" && record.ValueRange != null && record.ValueRange.Minimum == 0 && record.ValueRange.Maximum == 100 && record.ValueRange.MajorUnit == 25 && record.ValueRange.MinorUnit == 5 && record.ValueRange.CrossingValue == 10 && record.ValueRange.Flags == 0x0060 && !record.ValueRange.AutoMinimum && !record.ValueRange.AutoMaximum && !record.ValueRange.AutoMajorUnit && !record.ValueRange.AutoMinorUnit && !record.ValueRange.AutoCrossingValue && record.ValueRange.LogarithmicScale && record.ValueRange.Reversed && !record.ValueRange.MaximumCrossing);
@@ -1765,7 +1765,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "AxisLineFormat" && record.AxisLineFormat != null && record.AxisLineFormat.TargetId == 0x0002 && record.AxisLineFormat.TargetName == "MinorGridlines");
             Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly"
                 && record.RecordName == "AxcExt"
-                && record.Kind == LegacyXlsChartRecordKind.Axis
+                && record.Kind == XlsChartRecordKind.Axis
                 && record.AxisExtension != null
                 && record.AxisExtension.MinimumDate == 10
                 && record.AxisExtension.MaximumDate == 120
@@ -1790,11 +1790,11 @@ namespace OfficeIMO.Tests {
             Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "Pos" && record.Position != null && record.Position.TopLeftMode == 0x0005 && record.Position.TopLeftModeName == "MDCHART" && record.Position.BottomRightMode == 0x0001 && record.Position.BottomRightModeName == "MDABS" && record.Position.SemanticTypeName == "LegendManualSize" && record.Position.X1Y1MeaningName == "ChartAreaSprcOffset" && record.Position.X2Y2MeaningName == "PointSize" && record.Position.IgnoredCoordinateStateName == "None" && record.Position.HasKnownSemanticCombination && record.Position.X1 == 15 && record.Position.Y1 == 25 && record.Position.X2 == 300 && record.Position.Y2 == 120);
             Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "BRAI" && record.DataSource != null && record.DataSource.SourceId == 0x01 && record.DataSource.SourceIdName == "ValuesOrHorizontalValues" && record.DataSource.ReferenceType == 0x02 && record.DataSource.ReferenceTypeName == "WorksheetRange" && record.DataSource.Flags == 0x0001 && record.DataSource.UsesCustomNumberFormat && record.DataSource.NumberFormatId == 14 && record.DataSource.FormulaByteCount == 9 && record.DataSource.FormulaBytesAvailable == 9 && record.DataSource.FormulaByteCountFitsPayload && record.DataSource.FormulaTextProjected && record.DataSource.FormulaText == "$B$1:$B$4");
             Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "PlotGrowth" && record.PlotGrowth != null && record.PlotGrowth.HorizontalIntegral == 1 && record.PlotGrowth.HorizontalFractional == 0x4000 && record.PlotGrowth.HorizontalGrowthPoints == 1.25 && record.PlotGrowth.VerticalIntegral == 2 && record.PlotGrowth.VerticalFractional == 0x8000 && record.PlotGrowth.VerticalGrowthPoints == 2.5);
-            Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "GelFrame" && record.Kind == LegacyXlsChartRecordKind.Formatting);
-            Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "BopPopCustom" && record.Kind == LegacyXlsChartRecordKind.ChartType && record.ChartTypeName == "CustomBarOfPieOrPieOfPie");
+            Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "GelFrame" && record.Kind == XlsChartRecordKind.Formatting);
+            Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "BopPopCustom" && record.Kind == XlsChartRecordKind.ChartType && record.ChartTypeName == "CustomBarOfPieOrPieOfPie");
             Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly"
                 && record.RecordName == "Fbi2"
-                && record.Kind == LegacyXlsChartRecordKind.Text
+                && record.Kind == XlsChartRecordKind.Text
                 && record.FontBasisOptions != null
                 && record.FontBasisOptions.WidthTwipsBasis == 640
                 && record.FontBasisOptions.HeightTwipsBasis == 480
@@ -1805,7 +1805,7 @@ namespace OfficeIMO.Tests {
                 && record.FontBasisOptions.FontIndex == 3);
             Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly"
                 && record.RecordName == "Chart3d"
-                && record.Kind == LegacyXlsChartRecordKind.ChartType
+                && record.Kind == XlsChartRecordKind.ChartType
                 && record.ChartTypeName == "ThreeDimensional"
                 && record.ThreeDimensionalOptions != null
                 && record.ThreeDimensionalOptions.RotationDegrees == 30
@@ -1823,8 +1823,8 @@ namespace OfficeIMO.Tests {
                 && record.ThreeDimensionalOptions.ChartGroupShapeName == "NotPie"
                 && !record.ThreeDimensionalOptions.UsesTwoDimensionalWalls
                 && record.ThreeDimensionalOptions.HasZeroReservedBits);
-            Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "Chart3DBarShape" && record.Kind == LegacyXlsChartRecordKind.ChartType && record.ChartTypeName == "ThreeDimensionalBarShape" && record.ThreeDimensionalBarShapeOptions != null && record.ThreeDimensionalBarShapeOptions.Riser == 0x01 && record.ThreeDimensionalBarShapeOptions.RiserName == "Ellipse" && record.ThreeDimensionalBarShapeOptions.Taper == 0x02 && record.ThreeDimensionalBarShapeOptions.TaperName == "ProjectedPoint");
-            Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "Scatter" && record.Kind == LegacyXlsChartRecordKind.ChartType && record.ChartTypeName == "Scatter" && record.ScatterOptions != null && record.ScatterOptions.BubbleSizeRatio == 150 && record.ScatterOptions.BubbleSizeRepresentation == 0x0002 && record.ScatterOptions.BubbleSizeRepresentationName == "Width" && record.ScatterOptions.HasKnownBubbleSizeRepresentation && record.ScatterOptions.HasValidBubbleSizeRatio && record.ScatterOptions.Flags == 0x0007 && record.ScatterOptions.IsBubbleChart && record.ScatterOptions.ShowNegativeBubbles && record.ScatterOptions.HasShadow);
+            Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "Chart3DBarShape" && record.Kind == XlsChartRecordKind.ChartType && record.ChartTypeName == "ThreeDimensionalBarShape" && record.ThreeDimensionalBarShapeOptions != null && record.ThreeDimensionalBarShapeOptions.Riser == 0x01 && record.ThreeDimensionalBarShapeOptions.RiserName == "Ellipse" && record.ThreeDimensionalBarShapeOptions.Taper == 0x02 && record.ThreeDimensionalBarShapeOptions.TaperName == "ProjectedPoint");
+            Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "Scatter" && record.Kind == XlsChartRecordKind.ChartType && record.ChartTypeName == "Scatter" && record.ScatterOptions != null && record.ScatterOptions.BubbleSizeRatio == 150 && record.ScatterOptions.BubbleSizeRepresentation == 0x0002 && record.ScatterOptions.BubbleSizeRepresentationName == "Width" && record.ScatterOptions.HasKnownBubbleSizeRepresentation && record.ScatterOptions.HasValidBubbleSizeRatio && record.ScatterOptions.Flags == 0x0007 && record.ScatterOptions.IsBubbleChart && record.ScatterOptions.ShowNegativeBubbles && record.ScatterOptions.HasShadow);
             Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.RecordName == "End" && record.ContainerDepthBefore == 1 && record.ContainerDepthAfter == 0 && record.ContainerTransition == "End");
             Assert.Contains(workbook.ChartRecords, record => record.SheetName == "ChartOnly" && record.ChartTypeName == "Scatter");
             Assert.DoesNotContain(workbook.Diagnostics, d => d.SheetName == "ChartOnly" && d.DetailCode != null && d.DetailCode.StartsWith("Chart:", StringComparison.Ordinal));
@@ -2347,7 +2347,7 @@ namespace OfficeIMO.Tests {
             Assert.True(BiffChartMetadataReader.TryRead(chartRecord, "Layout", chartRecords));
 
             LegacyXlsChartRecord record = Assert.Single(chartRecords);
-            Assert.Equal(LegacyXlsChartRecordKind.Layout, record.Kind);
+            Assert.Equal(XlsChartRecordKind.Layout, record.Kind);
             Assert.True(record.HasSupportedChartMetadata);
             LegacyXlsChartLayout12? layout = record.Layout12;
             Assert.NotNull(layout);
@@ -2420,7 +2420,7 @@ namespace OfficeIMO.Tests {
 
             LegacyXlsChartRecord record = Assert.Single(chartRecords);
             Assert.Equal("CrtLayout12A", record.RecordName);
-            Assert.Equal(LegacyXlsChartRecordKind.Layout, record.Kind);
+            Assert.Equal(XlsChartRecordKind.Layout, record.Kind);
             LegacyXlsChartPlotAreaLayout12? layout = record.PlotAreaLayout12;
             Assert.NotNull(layout);
             Assert.Equal(0x00000001u, layout!.Checksum);
@@ -2533,7 +2533,7 @@ namespace OfficeIMO.Tests {
 
             LegacyXlsChartRecord record = Assert.Single(chartRecords);
             Assert.Equal("Units", record.RecordName);
-            Assert.Equal(LegacyXlsChartRecordKind.Container, record.Kind);
+            Assert.Equal(XlsChartRecordKind.Container, record.Kind);
             LegacyXlsChartUnits? units = record.Units;
             Assert.NotNull(units);
             Assert.Equal(0, units!.Reserved);
@@ -2566,7 +2566,7 @@ namespace OfficeIMO.Tests {
 
             LegacyXlsChartRecord record = Assert.Single(chartRecords);
             Assert.Equal("SeriesList", record.RecordName);
-            Assert.Equal(LegacyXlsChartRecordKind.Series, record.Kind);
+            Assert.Equal(XlsChartRecordKind.Series, record.Kind);
             LegacyXlsChartSeriesList? seriesList = record.SeriesList;
             Assert.NotNull(seriesList);
             Assert.Equal(3, seriesList!.DeclaredSeriesCount);
@@ -2602,7 +2602,7 @@ namespace OfficeIMO.Tests {
 
             LegacyXlsChartRecord record = Assert.Single(chartRecords);
             Assert.Equal("SerFmt", record.RecordName);
-            Assert.Equal(LegacyXlsChartRecordKind.Formatting, record.Kind);
+            Assert.Equal(XlsChartRecordKind.Formatting, record.Kind);
             LegacyXlsChartSeriesFormat? seriesFormat = record.SeriesFormat;
             Assert.NotNull(seriesFormat);
             Assert.Equal(0x000D, seriesFormat!.Flags);
@@ -2644,7 +2644,7 @@ namespace OfficeIMO.Tests {
 
             LegacyXlsChartRecord record = Assert.Single(chartRecords);
             Assert.Equal("ClrtClient", record.RecordName);
-            Assert.Equal(LegacyXlsChartRecordKind.Formatting, record.Kind);
+            Assert.Equal(XlsChartRecordKind.Formatting, record.Kind);
             LegacyXlsChartClientColorPalette? palette = record.ClientColorPalette;
             Assert.NotNull(palette);
             Assert.Equal(3, palette!.DeclaredColorCount);
@@ -2748,7 +2748,7 @@ namespace OfficeIMO.Tests {
             Assert.True(BiffChartMetadataReader.TryRead(chartRecord, "XmlTokens", chartRecords));
 
             LegacyXlsChartRecord record = Assert.Single(chartRecords);
-            Assert.Equal(LegacyXlsChartRecordKind.Extension, record.Kind);
+            Assert.Equal(XlsChartRecordKind.Extension, record.Kind);
             Assert.True(record.HasSupportedChartMetadata);
             LegacyXlsChartXmlTokenChain? chain = record.XmlTokenChain;
             Assert.NotNull(chain);
@@ -2783,7 +2783,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.Equal(1, report.WorksheetCount);
             Assert.Equal(7, report.CellCount);
             Assert.Equal(5, report.DefinedNameCount);
@@ -2804,7 +2804,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.Equal(1, report.WorksheetCount);
             Assert.Equal(3, report.DataValidationCount);
             Assert.Equal(0, report.ConditionalFormattingCount);
@@ -2870,7 +2870,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.Equal(1, report.WorksheetCount);
             Assert.Equal(1, report.ConditionalFormattingCount);
             Assert.Equal(0, report.AutoFilterCriteriaCount);
@@ -2915,7 +2915,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.Equal(1, report.WorksheetCount);
             Assert.Equal(2, report.AutoFilterCriteriaCount);
             Assert.Equal(0, report.UnsupportedFeatureCount);
@@ -2953,7 +2953,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == LegacyXlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
             Assert.Equal(1, report.AutoFilterCriteriaCount);
             Assert.Equal(1, report.AutoFilterCriteriaByValueKind["Text"]);
             Assert.Equal(1, report.AutoFilterCriteriaByTextPattern["Contains"]);
@@ -2976,19 +2976,19 @@ namespace OfficeIMO.Tests {
 
             Assert.False(result.HasImportErrors);
             Assert.Single(result.Document.Sheets);
-            Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.VbaProject);
+            Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.VbaProject);
             Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "xls-compound-feature-vba-project-preserved");
             Assert.False(result.ImportReport.HasUnsupportedFeatures);
-            LegacyXlsCompoundFeatureRecord compoundRecord = Assert.Single(result.Workbook.CompoundFeatureRecords);
-            Assert.Equal(LegacyXlsCompoundFeatureRecordKind.VbaProject, compoundRecord.Kind);
+            XlsCompoundFeatureRecord compoundRecord = Assert.Single(result.Workbook.CompoundFeatureRecords);
+            Assert.Equal(XlsCompoundFeatureRecordKind.VbaProject, compoundRecord.Kind);
             Assert.Contains("_VBA_PROJECT_CUR", compoundRecord.Entries);
-            Assert.Equal(LegacyXlsCompoundFeatureEntryRole.VbaProjectStorage, compoundRecord.EntryRoles["_VBA_PROJECT_CUR"]);
+            Assert.Equal(XlsCompoundFeatureEntryRole.VbaProjectStorage, compoundRecord.EntryRoles["_VBA_PROJECT_CUR"]);
             Assert.Equal(0, compoundRecord.EntrySizes["_VBA_PROJECT_CUR"]);
-            Assert.Equal(LegacyXlsCompoundFeatureEntryObjectType.Storage, compoundRecord.EntryObjectTypes["_VBA_PROJECT_CUR"]);
-            LegacyXlsCompoundFeatureEntryInfo entry = Assert.Single(compoundRecord.EntryDetails);
+            Assert.Equal(XlsCompoundFeatureEntryObjectType.Storage, compoundRecord.EntryObjectTypes["_VBA_PROJECT_CUR"]);
+            XlsCompoundFeatureEntryInfo entry = Assert.Single(compoundRecord.EntryDetails);
             Assert.Equal("_VBA_PROJECT_CUR", entry.Path);
-            Assert.Equal(LegacyXlsCompoundFeatureEntryRole.VbaProjectStorage, entry.Role);
-            Assert.Equal(LegacyXlsCompoundFeatureEntryObjectType.Storage, entry.ObjectType);
+            Assert.Equal(XlsCompoundFeatureEntryRole.VbaProjectStorage, entry.Role);
+            Assert.Equal(XlsCompoundFeatureEntryObjectType.Storage, entry.ObjectType);
             Assert.True(entry.IsStorage);
             Assert.False(entry.IsStream);
             Assert.Equal(0, entry.SizeBytes);
@@ -2996,8 +2996,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, result.ImportReport.CompoundFeatureEntryCount);
             Assert.Equal(0, result.ImportReport.CompoundFeatureEntryByteCount);
             Assert.Equal(0, result.ImportReport.CompoundVbaModuleByteCount);
-            Assert.Equal(1, result.ImportReport.CompoundFeatureRecordsByKind[LegacyXlsCompoundFeatureRecordKind.VbaProject]);
-            Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByKind[LegacyXlsCompoundFeatureRecordKind.VbaProject]);
+            Assert.Equal(1, result.ImportReport.CompoundFeatureRecordsByKind[XlsCompoundFeatureRecordKind.VbaProject]);
+            Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByKind[XlsCompoundFeatureRecordKind.VbaProject]);
             Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByName["_VBA_PROJECT_CUR"]);
             Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByRole["VbaProjectStorage"]);
             Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByKindAndRole["VbaProject|VbaProjectStorage"]);
@@ -3010,7 +3010,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, result.ImportReport.CompoundVbaProjectsByModuleCount["Modules:0"]);
             Assert.Equal(1, result.ImportReport.CompoundVbaProjectsByModuleByteCount["Bytes:0"]);
             Assert.Equal(1, result.ImportReport.VbaProjectWorkbookStates["BiffMarker:Missing|NoMacrosMarker:Missing|CompoundProject:Present|Modules:Missing"]);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.VbaProject, result.ImportReport.UnsupportedFeaturesByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.VbaProject, result.ImportReport.UnsupportedFeaturesByKind.Keys);
             Assert.DoesNotContain("xls-compound-feature-vba-project-preserved", result.ImportReport.UnsupportedFeaturesByCode.Keys);
             Assert.DoesNotContain("VbaProject|xls-compound-feature-vba-project-preserved|Compound:VbaProjectStorage", result.ImportReport.UnsupportedFeaturesByDetail.Keys);
             string markdown = result.ImportReport.ToMarkdown();
@@ -3030,14 +3030,14 @@ namespace OfficeIMO.Tests {
             var sheet = new LegacyXlsWorksheet("Data", 0, 0, 0);
             sheet.SetCodeName("Sheet1");
             workbook.MutableWorksheets.Add(sheet);
-            var entryRoles = new Dictionary<string, LegacyXlsCompoundFeatureEntryRole>(StringComparer.OrdinalIgnoreCase) {
-                ["_VBA_PROJECT_CUR"] = LegacyXlsCompoundFeatureEntryRole.VbaProjectStorage,
-                ["_VBA_PROJECT_CUR/VBA"] = LegacyXlsCompoundFeatureEntryRole.VbaStorage,
-                ["_VBA_PROJECT_CUR/VBA/dir"] = LegacyXlsCompoundFeatureEntryRole.VbaDirStream,
-                ["_VBA_PROJECT_CUR/VBA/Sheet1"] = LegacyXlsCompoundFeatureEntryRole.VbaModuleStream,
-                ["_VBA_PROJECT_CUR/VBA/ThisWorkbook"] = LegacyXlsCompoundFeatureEntryRole.VbaModuleStream,
-                ["_VBA_PROJECT_CUR/VBA/LooseModule"] = LegacyXlsCompoundFeatureEntryRole.VbaModuleStream,
-                ["_VBA_PROJECT_CUR/VBA/_VBA_PROJECT"] = LegacyXlsCompoundFeatureEntryRole.VbaProjectStream
+            var entryRoles = new Dictionary<string, XlsCompoundFeatureEntryRole>(StringComparer.OrdinalIgnoreCase) {
+                ["_VBA_PROJECT_CUR"] = XlsCompoundFeatureEntryRole.VbaProjectStorage,
+                ["_VBA_PROJECT_CUR/VBA"] = XlsCompoundFeatureEntryRole.VbaStorage,
+                ["_VBA_PROJECT_CUR/VBA/dir"] = XlsCompoundFeatureEntryRole.VbaDirStream,
+                ["_VBA_PROJECT_CUR/VBA/Sheet1"] = XlsCompoundFeatureEntryRole.VbaModuleStream,
+                ["_VBA_PROJECT_CUR/VBA/ThisWorkbook"] = XlsCompoundFeatureEntryRole.VbaModuleStream,
+                ["_VBA_PROJECT_CUR/VBA/LooseModule"] = XlsCompoundFeatureEntryRole.VbaModuleStream,
+                ["_VBA_PROJECT_CUR/VBA/_VBA_PROJECT"] = XlsCompoundFeatureEntryRole.VbaProjectStream
             };
             var entrySizes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase) {
                 ["_VBA_PROJECT_CUR"] = 0,
@@ -3048,26 +3048,26 @@ namespace OfficeIMO.Tests {
                 ["_VBA_PROJECT_CUR/VBA/LooseModule"] = 300,
                 ["_VBA_PROJECT_CUR/VBA/_VBA_PROJECT"] = 20
             };
-            var entryObjectTypes = new Dictionary<string, LegacyXlsCompoundFeatureEntryObjectType>(StringComparer.OrdinalIgnoreCase) {
-                ["_VBA_PROJECT_CUR"] = LegacyXlsCompoundFeatureEntryObjectType.Storage,
-                ["_VBA_PROJECT_CUR/VBA"] = LegacyXlsCompoundFeatureEntryObjectType.Storage,
-                ["_VBA_PROJECT_CUR/VBA/dir"] = LegacyXlsCompoundFeatureEntryObjectType.Stream,
-                ["_VBA_PROJECT_CUR/VBA/Sheet1"] = LegacyXlsCompoundFeatureEntryObjectType.Stream,
-                ["_VBA_PROJECT_CUR/VBA/ThisWorkbook"] = LegacyXlsCompoundFeatureEntryObjectType.Stream,
-                ["_VBA_PROJECT_CUR/VBA/LooseModule"] = LegacyXlsCompoundFeatureEntryObjectType.Stream,
-                ["_VBA_PROJECT_CUR/VBA/_VBA_PROJECT"] = LegacyXlsCompoundFeatureEntryObjectType.Stream
+            var entryObjectTypes = new Dictionary<string, XlsCompoundFeatureEntryObjectType>(StringComparer.OrdinalIgnoreCase) {
+                ["_VBA_PROJECT_CUR"] = XlsCompoundFeatureEntryObjectType.Storage,
+                ["_VBA_PROJECT_CUR/VBA"] = XlsCompoundFeatureEntryObjectType.Storage,
+                ["_VBA_PROJECT_CUR/VBA/dir"] = XlsCompoundFeatureEntryObjectType.Stream,
+                ["_VBA_PROJECT_CUR/VBA/Sheet1"] = XlsCompoundFeatureEntryObjectType.Stream,
+                ["_VBA_PROJECT_CUR/VBA/ThisWorkbook"] = XlsCompoundFeatureEntryObjectType.Stream,
+                ["_VBA_PROJECT_CUR/VBA/LooseModule"] = XlsCompoundFeatureEntryObjectType.Stream,
+                ["_VBA_PROJECT_CUR/VBA/_VBA_PROJECT"] = XlsCompoundFeatureEntryObjectType.Stream
             };
-            var entryContentKinds = new Dictionary<string, LegacyXlsCompoundFeatureEntryContentKind>(StringComparer.OrdinalIgnoreCase) {
-                ["_VBA_PROJECT_CUR"] = LegacyXlsCompoundFeatureEntryContentKind.Storage,
-                ["_VBA_PROJECT_CUR/VBA"] = LegacyXlsCompoundFeatureEntryContentKind.Storage,
-                ["_VBA_PROJECT_CUR/VBA/dir"] = LegacyXlsCompoundFeatureEntryContentKind.VbaCompressedContainer,
-                ["_VBA_PROJECT_CUR/VBA/Sheet1"] = LegacyXlsCompoundFeatureEntryContentKind.VbaCompressedContainer,
-                ["_VBA_PROJECT_CUR/VBA/ThisWorkbook"] = LegacyXlsCompoundFeatureEntryContentKind.VbaCompressedContainer,
-                ["_VBA_PROJECT_CUR/VBA/LooseModule"] = LegacyXlsCompoundFeatureEntryContentKind.BinaryStream,
-                ["_VBA_PROJECT_CUR/VBA/_VBA_PROJECT"] = LegacyXlsCompoundFeatureEntryContentKind.VbaProjectMetadataStream
+            var entryContentKinds = new Dictionary<string, XlsCompoundFeatureEntryContentKind>(StringComparer.OrdinalIgnoreCase) {
+                ["_VBA_PROJECT_CUR"] = XlsCompoundFeatureEntryContentKind.Storage,
+                ["_VBA_PROJECT_CUR/VBA"] = XlsCompoundFeatureEntryContentKind.Storage,
+                ["_VBA_PROJECT_CUR/VBA/dir"] = XlsCompoundFeatureEntryContentKind.VbaCompressedContainer,
+                ["_VBA_PROJECT_CUR/VBA/Sheet1"] = XlsCompoundFeatureEntryContentKind.VbaCompressedContainer,
+                ["_VBA_PROJECT_CUR/VBA/ThisWorkbook"] = XlsCompoundFeatureEntryContentKind.VbaCompressedContainer,
+                ["_VBA_PROJECT_CUR/VBA/LooseModule"] = XlsCompoundFeatureEntryContentKind.BinaryStream,
+                ["_VBA_PROJECT_CUR/VBA/_VBA_PROJECT"] = XlsCompoundFeatureEntryContentKind.VbaProjectMetadataStream
             };
-            var record = new LegacyXlsCompoundFeatureRecord(
-                LegacyXlsCompoundFeatureRecordKind.VbaProject,
+            var record = new XlsCompoundFeatureRecord(
+                XlsCompoundFeatureRecordKind.VbaProject,
                 entryRoles.Keys.ToArray(),
                 entryRoles,
                 entrySizes,
@@ -3152,21 +3152,21 @@ namespace OfficeIMO.Tests {
 
             Assert.False(result.HasImportErrors);
             Assert.Single(result.Document.Sheets);
-            Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.OleObject);
+            Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.OleObject);
             Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "xls-compound-feature-ole-object-preserved");
             Assert.False(result.ImportReport.HasUnsupportedFeatures);
-            LegacyXlsCompoundFeatureRecord compoundRecord = Assert.Single(result.Workbook.CompoundFeatureRecords);
-            Assert.Equal(LegacyXlsCompoundFeatureRecordKind.OleObject, compoundRecord.Kind);
+            XlsCompoundFeatureRecord compoundRecord = Assert.Single(result.Workbook.CompoundFeatureRecords);
+            Assert.Equal(XlsCompoundFeatureRecordKind.OleObject, compoundRecord.Kind);
             Assert.Contains("ObjectPool", compoundRecord.Entries);
-            Assert.Equal(LegacyXlsCompoundFeatureEntryRole.OleObjectPoolStorage, compoundRecord.EntryRoles["ObjectPool"]);
+            Assert.Equal(XlsCompoundFeatureEntryRole.OleObjectPoolStorage, compoundRecord.EntryRoles["ObjectPool"]);
             Assert.Equal(1, result.ImportReport.CompoundFeatureRecordCount);
             Assert.Equal(1, result.ImportReport.CompoundFeatureEntryCount);
-            Assert.Equal(1, result.ImportReport.CompoundFeatureRecordsByKind[LegacyXlsCompoundFeatureRecordKind.OleObject]);
-            Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByKind[LegacyXlsCompoundFeatureRecordKind.OleObject]);
+            Assert.Equal(1, result.ImportReport.CompoundFeatureRecordsByKind[XlsCompoundFeatureRecordKind.OleObject]);
+            Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByKind[XlsCompoundFeatureRecordKind.OleObject]);
             Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByName["ObjectPool"]);
             Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByRole["OleObjectPoolStorage"]);
             Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByKindAndRole["OleObject|OleObjectPoolStorage"]);
-            Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.OleObject, result.ImportReport.UnsupportedFeaturesByKind.Keys);
+            Assert.DoesNotContain(XlsUnsupportedFeatureKind.OleObject, result.ImportReport.UnsupportedFeaturesByKind.Keys);
             Assert.DoesNotContain("xls-compound-feature-ole-object-preserved", result.ImportReport.UnsupportedFeaturesByCode.Keys);
             Assert.DoesNotContain("OleObject|xls-compound-feature-ole-object-preserved|Compound:OleObjectStorage", result.ImportReport.UnsupportedFeaturesByDetail.Keys);
             string markdown = result.ImportReport.ToMarkdown();
@@ -3186,27 +3186,27 @@ namespace OfficeIMO.Tests {
 
             Assert.False(result.HasImportErrors);
             Assert.Single(result.Document.Sheets);
-            LegacyXlsUnsupportedFeature feature = Assert.Single(result.UnsupportedFeatures, feature => feature.Kind == LegacyXlsUnsupportedFeatureKind.DigitalSignature);
+            XlsUnsupportedFeature feature = Assert.Single(result.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.DigitalSignature);
             Assert.Equal("xls-compound-feature-digital-signature-diagnosed", feature.Code);
             Assert.Contains("_signatures", feature.Description);
             Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "xls-compound-feature-digital-signature-diagnosed");
-            LegacyXlsCompoundFeatureRecord compoundRecord = Assert.Single(result.Workbook.CompoundFeatureRecords);
-            Assert.Equal(LegacyXlsCompoundFeatureRecordKind.DigitalSignature, compoundRecord.Kind);
+            XlsCompoundFeatureRecord compoundRecord = Assert.Single(result.Workbook.CompoundFeatureRecords);
+            Assert.Equal(XlsCompoundFeatureRecordKind.DigitalSignature, compoundRecord.Kind);
             Assert.Contains("_signatures", compoundRecord.Entries);
-            Assert.Equal(LegacyXlsCompoundFeatureEntryRole.DigitalSignatureStream, compoundRecord.EntryRoles["_signatures"]);
-            Assert.Equal(LegacyXlsCompoundFeatureEntryObjectType.Stream, compoundRecord.EntryObjectTypes["_signatures"]);
-            Assert.Equal(LegacyXlsCompoundFeatureEntryContentKind.DigitalSignatureStream, compoundRecord.EntryContentKinds["_signatures"]);
-            LegacyXlsCompoundFeatureEntryInfo entry = Assert.Single(compoundRecord.EntryDetails);
+            Assert.Equal(XlsCompoundFeatureEntryRole.DigitalSignatureStream, compoundRecord.EntryRoles["_signatures"]);
+            Assert.Equal(XlsCompoundFeatureEntryObjectType.Stream, compoundRecord.EntryObjectTypes["_signatures"]);
+            Assert.Equal(XlsCompoundFeatureEntryContentKind.DigitalSignatureStream, compoundRecord.EntryContentKinds["_signatures"]);
+            XlsCompoundFeatureEntryInfo entry = Assert.Single(compoundRecord.EntryDetails);
             Assert.Equal("_signatures", entry.Path);
-            Assert.Equal(LegacyXlsCompoundFeatureEntryRole.DigitalSignatureStream, entry.Role);
-            Assert.Equal(LegacyXlsCompoundFeatureEntryObjectType.Stream, entry.ObjectType);
-            Assert.Equal(LegacyXlsCompoundFeatureEntryContentKind.DigitalSignatureStream, entry.ContentKind);
+            Assert.Equal(XlsCompoundFeatureEntryRole.DigitalSignatureStream, entry.Role);
+            Assert.Equal(XlsCompoundFeatureEntryObjectType.Stream, entry.ObjectType);
+            Assert.Equal(XlsCompoundFeatureEntryContentKind.DigitalSignatureStream, entry.ContentKind);
             Assert.False(entry.IsStorage);
             Assert.True(entry.IsStream);
             Assert.Equal(1, result.ImportReport.CompoundFeatureRecordCount);
             Assert.Equal(1, result.ImportReport.CompoundFeatureEntryCount);
-            Assert.Equal(1, result.ImportReport.CompoundFeatureRecordsByKind[LegacyXlsCompoundFeatureRecordKind.DigitalSignature]);
-            Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByKind[LegacyXlsCompoundFeatureRecordKind.DigitalSignature]);
+            Assert.Equal(1, result.ImportReport.CompoundFeatureRecordsByKind[XlsCompoundFeatureRecordKind.DigitalSignature]);
+            Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByKind[XlsCompoundFeatureRecordKind.DigitalSignature]);
             Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByName["_signatures"]);
             Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByRole["DigitalSignatureStream"]);
             Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByKindAndRole["DigitalSignature|DigitalSignatureStream"]);
@@ -3214,7 +3214,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByRoleAndObjectType["DigitalSignatureStream|Stream"]);
             Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByContentKind["DigitalSignatureStream"]);
             Assert.Equal(1, result.ImportReport.CompoundFeatureEntriesByRoleAndContentKind["DigitalSignatureStream|DigitalSignatureStream"]);
-            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[LegacyXlsUnsupportedFeatureKind.DigitalSignature]);
+            Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[XlsUnsupportedFeatureKind.DigitalSignature]);
             Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByCode["xls-compound-feature-digital-signature-diagnosed"]);
             Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByDetail["DigitalSignature|xls-compound-feature-digital-signature-diagnosed|Compound:DigitalSignature"]);
             Assert.Equal(0, result.ImportReport.UnsupportedProjectionGapCount);

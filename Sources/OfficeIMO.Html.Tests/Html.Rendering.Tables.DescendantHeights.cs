@@ -360,15 +360,15 @@ public sealed class HtmlTableCellHeightDescendantTests {
         while (lower < upper) {
             options.MaxLayoutOperations = lower + (upper - lower) / 2;
             try { Execute("20px"); upper = options.MaxLayoutOperations; }
-            catch (HtmlDomLimitException error) {
-                Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitSource);
+            catch (OfficeLimitExceededException error) when (error.Owner == OfficeLimitOwners.Html) {
+                Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitName);
                 lower = options.MaxLayoutOperations + 1;
             }
         }
         options.MaxLayoutOperations = lower;
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(Execute("20px"));
-        HtmlDomLimitException limit = Assert.Throws<HtmlDomLimitException>(() => Execute("100%"));
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), limit.LimitSource);
+        OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() => Execute("100%"));
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), limit.LimitName);
     }
 
     [Fact]
@@ -376,7 +376,7 @@ public sealed class HtmlTableCellHeightDescendantTests {
         string html = "<style>table{counter-reset:item}.count::before{counter-increment:item;content:counter(item) ': '}</style>"
             + "<table style='height:200px'><tr><td style='height:50%'><span style='height:20px'><div id='fill' class='count' style='height:100%;background:lime'><a href='https://example.com/paid'>Paid</a></div></span></td><td>First note</td></tr>"
             + "<tr><td style='height:50%'><div class='count'>Due</div></td><td>Second note</td></tr></table>" + Following;
-        var result = HtmlConversionDocument.Parse(Source(html)).ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, Options()));
+        var result = HtmlConversionDocument.Parse(Source(html)).RenderPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, Options()));
         HtmlRenderDocument rendered = result.RenderResult.Document;
         string text = string.Concat(Text(rendered).OrderBy(x => x.LogicalTextOrder).Select(x => x.Text));
 
@@ -394,7 +394,7 @@ public sealed class HtmlTableCellHeightDescendantTests {
             + "</tbody><tfoot><tr style='height:15%'><td>Footer</td></tr></tfoot></table>" + Following;
         var options = Options();
         options.PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(600D / 96D), global::OfficeIMO.OfficeLength.Inches(260D / 96D));
-        var result = HtmlConversionDocument.Parse(Source(html)).ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
+        var result = HtmlConversionDocument.Parse(Source(html)).RenderPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
         HtmlRenderDocument rendered = result.RenderResult.Document;
 
         Assert.Equal(2, rendered.Pages.Count);

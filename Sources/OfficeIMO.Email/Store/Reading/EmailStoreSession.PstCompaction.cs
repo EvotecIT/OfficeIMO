@@ -88,7 +88,7 @@ public sealed partial class EmailStoreSession {
             "EMAIL_STORE_PST_COMPACT_SEARCH_ITEMS_EXCLUDED",
             string.Concat(excludedSearch.ToString(CultureInfo.InvariantCulture),
                 " search-folder item(s) are intentionally excluded by the compaction policy."),
-            effective.FailOnLoss
+            effective.LossPolicy == OfficeLossPolicy.Fail
                 ? EmailStoreDiagnosticSeverity.Error
                 : EmailStoreDiagnosticSeverity.Warning,
             destination));
@@ -112,7 +112,7 @@ public sealed partial class EmailStoreSession {
         EmailStorePstCompactionOptions effective = plan.Options;
         var conversionOptions = new EmailStorePstConversionOptions {
             FileConflict = effective.OverwriteExisting ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
-            LossPolicy = effective.FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report,
+            LossPolicy = effective.LossPolicy,
             ContinueOnError = effective.ContinueOnItemError,
             IncludeAssociatedItems = effective.IncludeAssociatedItems,
             IncludeOrphanedItems = effective.IncludeOrphanedItems,

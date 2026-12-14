@@ -9,16 +9,7 @@ public static partial class OfficeVisualPlacementExtensions {
     /// <summary>Inserts a visual proportionally inside a slide layout box.</summary>
     public static PowerPointImage AddVisualArtifact(this PowerPointSlide slide, VisualArtifact artifact,
         PowerPointLayoutBox box, OfficeVisualConversionOptions? options = null) =>
-        slide.AddVisualArtifact(artifact, box, out _, options);
-
-    /// <summary>Converts a visual and inserts it inside a slide layout box, returning the fitted conversion for inspection.</summary>
-    /// <remarks>The box controls placement size. Options control conversion fidelity and proportional or stretched fitting.</remarks>
-    public static PowerPointImage AddVisualArtifact(this PowerPointSlide slide, VisualArtifact artifact,
-        PowerPointLayoutBox box, out OfficeVisualConversionResult conversion, OfficeVisualConversionOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(slide);
-        conversion = artifact.ToOfficeVisual(options).WithSize(box.Width.ToPoints(), box.Height.ToPoints(), options?.Fit ?? OfficeImageFit.Contain);
-        return PlaceInSlideBox(slide, conversion, box);
-    }
+        Place(artifact, options, conversion => slide.AddVisualArtifact(conversion, box, options?.Fit ?? OfficeImageFit.Contain));
 
     /// <summary>Places a reusable conversion inside a slide layout box without rendering it again.</summary>
     public static PowerPointImage AddVisualArtifact(this PowerPointSlide slide, OfficeVisualConversionResult conversion,
@@ -31,19 +22,8 @@ public static partial class OfficeVisualPlacementExtensions {
 
     /// <summary>Inserts a visual proportionally inside an authored worksheet range.</summary>
     public static ExcelImage AddVisualArtifact(this ExcelSheet sheet, string range, VisualArtifact artifact,
-        OfficeVisualConversionOptions? options = null) => sheet.AddVisualArtifact(range, artifact, out _, options);
-
-    /// <summary>Converts and inserts a visual inside a worksheet range, returning the fitted conversion for inspection.</summary>
-    /// <remarks>Range dimensions control placement size. Options control conversion fidelity and proportional or stretched fitting.</remarks>
-    public static ExcelImage AddVisualArtifact(this ExcelSheet sheet, string range, VisualArtifact artifact,
-        out OfficeVisualConversionResult conversion, OfficeVisualConversionOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(sheet);
-        var bounds = sheet.GetRangeBounds(range);
-        var size = sheet.GetRangeSize(range);
-        conversion = artifact.ToOfficeVisual(options).WithSize(size.Width.ToPoints(),
-            size.Height.ToPoints(), options?.Fit ?? OfficeImageFit.Contain);
-        return PlaceInRange(sheet, bounds.r1, bounds.c1, size.Width, size.Height, conversion);
-    }
+        OfficeVisualConversionOptions? options = null) =>
+        Place(artifact, options, conversion => sheet.AddVisualArtifact(range, conversion, options?.Fit ?? OfficeImageFit.Contain));
 
     /// <summary>Places a reusable conversion inside a worksheet range without rendering it again.</summary>
     public static ExcelImage AddVisualArtifact(this ExcelSheet sheet, string range, OfficeVisualConversionResult conversion,

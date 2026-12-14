@@ -8,19 +8,24 @@ generated summary. Edit the rules or `fluent-ledger.json`, never the output.
 
 ## Regenerate
 
-Build the packages listed in `fluent-ledger.json` for every framework it names, then run the tool:
+The ledger covers every package the release publishes: the keys of `ExpectedVersionMap` in
+`Build/project.build.json`. `fluent-ledger.json` lists each of them under `packages` or under `exclusions` with the
+reason it has no authoring surface, and the tool stops when a released package is in neither list or a listed one is
+not released. A package is read only for the frameworks its project targets, so a `net10.0`-only package is skipped
+in the `netstandard2.0` pass.
+
+Build the Release solution for every configured framework, then run the tool:
 
 ```sh
-for p in $(python3 -c "import json;print(' '.join(json.load(open('Build/ApiMap/FluentLedger/fluent-ledger.json'))['packages']))"); do
-  dotnet build Sources/$p/$p.csproj -c Release -f net10.0
-  dotnet build Sources/$p/$p.csproj -c Release -f netstandard2.0
-done
+dotnet build OfficeIMO.slnx -c Release -m:2
 dotnet run --project Build/ApiMap/FluentLedger -c Release -- .
 ```
 
 `--framework <tfm>` (repeatable) overrides the configured frameworks, `--config` and `--output` override the paths.
 The configured set is `net10.0` and `netstandard2.0`; a row present in only some of them lists them in
-`frameworks`. Add `net472` on Windows to cover that build as well.
+`frameworks`. `net472` builds only on Windows, so the committed ledger does not cover it. On Windows, add
+`--framework net10.0 --framework netstandard2.0 --framework net472` to include it; a package that targets `net472`
+but was not built for it stops the run rather than being skipped.
 
 The tool reuses the surface inventory's metadata loader and source matcher (`../SurfaceAnalysis`). Source is read
 only to find each member's file and line and what its body returns.

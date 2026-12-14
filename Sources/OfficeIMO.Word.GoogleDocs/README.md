@@ -60,7 +60,22 @@ Console.WriteLine(result.WebViewLink);
 - Imports through native Docs resources or Drive-exported DOCX.
 - Handles document tabs explicitly and requires observed revision evidence before replacing an existing document.
 - Replaces selected/all tab bodies and stale headers, footers, named ranges, and related segments according to the chosen reset policy.
-- Executes comments through Drive and renderer-owned flatten/rasterize fallbacks where configured.
+- Executes comments through Drive, and flatten or rasterize fallbacks where configured.
+
+## Rasterized content
+
+Content set to `UnsupportedFeatureMode.Rasterize` is added as PNG images of the document's pages. The package does not render pages itself: set `GoogleDocsSaveOptions.PageRenderer`, usually with the `OfficeIMO.Word.Pdf` package. Without a renderer, the plan reports the content as an error and export stops before anything is sent to Google.
+
+```csharp
+using OfficeIMO.Drawing;
+using OfficeIMO.Word.Pdf;
+
+var options = new GoogleDocsSaveOptions {
+    InlineImageMode = GoogleDocsInlineImageMode.TemporaryPublicDriveLease,
+    PageRenderer = (document, token) => document.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png, MaxOutputs = 100 }, token),
+};
+options.UnsupportedFeatures.Charts = UnsupportedFeatureMode.Rasterize;
+```
 - Uses session-level default Drive and folder placement.
 - Preserves retry, warning, and failure detail through `TranslationReport`.
 - Throws Google Workspace export exceptions that retain failure category and diagnostics.

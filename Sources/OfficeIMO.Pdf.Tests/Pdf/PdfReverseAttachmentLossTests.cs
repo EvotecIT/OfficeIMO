@@ -83,7 +83,7 @@ public sealed class PdfReverseAttachmentLossTests {
             Assert.ThrowsAny<OfficeConversionException>(() => word.ThrowIfLoss());
         }
 
-        PdfHtmlConversionResult html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile());
+        PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions());
         Assert.True(html.HasLoss);
         Assert.Contains(html.Report.Warnings, static warning =>
             warning.Code == OfficeDiagnosticCodes.PdfAttachmentsOmitted &&
@@ -294,7 +294,7 @@ public sealed class PdfReverseAttachmentLossTests {
         var options = new PdfHtmlExportOptions {
             Profile = profile,
             IncludeMetadata = includeMetadata,
-            DocumentOutput = { EmitDocumentShell = emitDocumentShell }
+            DocumentOutput = { Shell = emitDocumentShell ? OfficeHtmlShell.Document : OfficeHtmlShell.Fragment }
         };
 
         PdfHtmlConversionResult result = document.ToHtmlResult(options);

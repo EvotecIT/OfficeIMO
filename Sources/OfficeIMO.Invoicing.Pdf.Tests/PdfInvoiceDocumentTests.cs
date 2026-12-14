@@ -42,7 +42,7 @@ public class PdfInvoiceDocumentTests {
         PdfCreateOptions limited = Options();
         limited.MaxGeneratedOutputBytes = 128;
 
-        Assert.Throws<InvalidDataException>(() => snapshot.SaveAsPdf(Stream.Null, limited));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => snapshot.SaveAsPdf(Stream.Null, limited)).LimitName);
     }
 
     [Fact]

@@ -151,8 +151,8 @@ public sealed class HtmlSecurityLayoutBatchTests {
         string html = "<style>" + registrations + "</style>" +
             string.Concat(Enumerable.Repeat("<span>x</span>", 6000));
 
-        Assert.Equal("MaxCssDeclarations", Assert.Throws<HtmlDomLimitException>(
-            () => HtmlComputedStyleEngine.Compute(html)).LimitSource);
+        Assert.Equal("MaxCssDeclarations", Assert.Throws<OfficeLimitExceededException>(
+            () => HtmlComputedStyleEngine.Compute(html)).LimitName);
     }
 
     [Fact]
@@ -163,8 +163,8 @@ public sealed class HtmlSecurityLayoutBatchTests {
             "<style>@property --tone { syntax:'<color>'; inherits:false; initial-value:red;"
             + " unknown:1; unknown:2; unknown:3; }</style><p>x</p>", options);
 
-        Assert.Equal("MaxCssDeclarations", Assert.Throws<HtmlDomLimitException>(
-            () => HtmlComputedStyleEngine.Compute(document)).LimitSource);
+        Assert.Equal("MaxCssDeclarations", Assert.Throws<OfficeLimitExceededException>(
+            () => HtmlComputedStyleEngine.Compute(document)).LimitName);
     }
 
     [Fact]
@@ -205,8 +205,8 @@ public sealed class HtmlSecurityLayoutBatchTests {
         string html = "<style>p::before{content:leader('" + new string('\u200b', 1000) +
             "')}</style><p>x</p>";
 
-        Assert.Equal("MaxLeaderCharacters", Assert.Throws<HtmlDomLimitException>(
-            () => HtmlRenderTestDriver.Render(html)).LimitSource);
+        Assert.Equal("MaxLeaderCharacters", Assert.Throws<OfficeLimitExceededException>(
+            () => HtmlRenderTestDriver.Render(html)).LimitName);
     }
 
     [Fact]
@@ -214,10 +214,10 @@ public sealed class HtmlSecurityLayoutBatchTests {
         string html = "<style>p::first-letter{color:red}</style><p>" +
             new string(' ', 5000) + "A</p>";
 
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), Assert.Throws<HtmlDomLimitException>(
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), Assert.Throws<OfficeLimitExceededException>(
             () => HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
                 MaxLayoutOperations = 1000
-            })).LimitSource);
+            })).LimitName);
     }
 
     [Fact]
@@ -316,14 +316,14 @@ public sealed class HtmlSecurityLayoutBatchTests {
         string html = "<style>p::before{content:leader('\u200b')}p{margin:0}</style>" +
             string.Concat(Enumerable.Repeat("<p>x</p>", 12));
 
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), Assert.Throws<HtmlDomLimitException>(
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), Assert.Throws<OfficeLimitExceededException>(
             () => HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
                 Mode = HtmlRenderMode.Continuous,
                 ViewportWidth = 100,
                 Margins = HtmlRenderMargins.All(0),
                 MaxLayoutOperations = 50000,
                 MaxLeaderCharacters = 20000
-            })).LimitSource);
+            })).LimitName);
     }
 
     [Fact]
@@ -332,9 +332,9 @@ public sealed class HtmlSecurityLayoutBatchTests {
             string.Concat(Enumerable.Repeat("<span></span>", 300)) +
             string.Concat(Enumerable.Repeat("</span>", 20));
 
-        HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { MaxLayoutOperations = 10_000 }));
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitName);
         Assert.Contains("intrinsic replaced descendant scan", error.Message, StringComparison.Ordinal);
     }
 

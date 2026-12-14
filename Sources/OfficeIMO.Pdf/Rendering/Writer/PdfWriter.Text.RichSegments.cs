@@ -45,7 +45,7 @@ internal static partial class PdfWriter {
             int leadingSpaceCount = 1, double leadingSpaceRemainder = 0, double leadingSpaceUnitAdvance = 0,
             bool contributesLineBoxDescent = true, bool isLineBoxStrut = false,
             bool preservesPaintedGlyphs = false, PdfInlineFormField? formField = null, PdfFootnoteDefinition? footnoteReference = null,
-            bool leadingIsOrdinarySpace = false, double baselineShift = 0D, string? layoutAnchor = null, double scriptLineBoxSize = 0D) {
+            bool leadingIsOrdinarySpace = false, double baselineShift = 0D, string? layoutAnchor = null, double scriptLineBoxSize = 0D, string? sourceText = null) {
             Text = text;
             Bold = bold;
             Italic = italic;
@@ -96,6 +96,7 @@ internal static partial class PdfWriter {
             PreservesPaintedGlyphs = preservesPaintedGlyphs;
             FormField = formField;
             LayoutAnchor = layoutAnchor;
+            SourceText = sourceText;
             FootnoteReference = footnoteReference;
             BaselineShift = baselineShift;
             ScriptLineBoxSize = scriptLineBoxSize;
@@ -117,6 +118,7 @@ internal static partial class PdfWriter {
             internal PdfInlineElement? InlineElement;
             internal PdfInlineFormField? FormField;
             internal string? LayoutAnchor;
+            internal string? SourceText;
             internal PdfFootnoteDefinition? FootnoteReference;
             internal RichSeg? FootnoteReferenceOrigin;
             internal PdfTextRun? SourceTabRun;
@@ -178,6 +180,7 @@ internal static partial class PdfWriter {
             PreservesPaintedGlyphs = source.PreservesPaintedGlyphs;
             FormField = source.FormField;
             LayoutAnchor = source.LayoutAnchor;
+            SourceText = source.SourceText;
             FootnoteReference = source.FootnoteReference;
             FootnoteReferenceOrigin = source.FootnoteReferenceOrigin;
             SourceTabRun = source.SourceTabRun;
@@ -226,6 +229,11 @@ internal static partial class PdfWriter {
         public string? LayoutAnchor {
             get => _extras?.LayoutAnchor;
             private set { if (value != null || _extras != null) Extras().LayoutAnchor = value; }
+        }
+        /// <summary>What the document says where this segment paints a replacement; null when it paints the source text.</summary>
+        public string? SourceText {
+            get => _extras?.SourceText;
+            private set { if (value != null || _extras != null) Extras().SourceText = value; }
         }
         public PdfFootnoteDefinition? FootnoteReference {
             get => _extras?.FootnoteReference;

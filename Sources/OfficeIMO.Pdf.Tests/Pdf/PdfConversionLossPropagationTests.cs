@@ -206,7 +206,7 @@ public sealed class PdfConversionLossPropagationTests {
             .ToBytes();
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
 
-        PdfHtmlConversionResult result = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile());
+        PdfHtmlConversionResult result = logical.ToHtmlResult(new PdfHtmlExportOptions());
 
         Assert.True(result.Report.HasLoss);
         Assert.Contains(result.Report.Warnings, static warning =>

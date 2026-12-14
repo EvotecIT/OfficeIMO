@@ -76,7 +76,7 @@ public sealed class RarLegacyGeneralLzTests {
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
         if (status == ArchiveVerificationStatus.Invalid)
-            Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
+            Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(0, destination));
         else
             Assert.ThrowsAny<NotSupportedException>(() => inspection.CopyTo(0, destination));
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
@@ -92,7 +92,7 @@ public sealed class RarLegacyGeneralLzTests {
         using var limited = ArchiveReader.Open(Fixture("authored-window-65536"),
             new ArchiveReaderOptions { MaxWindowBytes = 65535 });
         using var output = new MemoryStream();
-        var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() => limited.CopyTo(0, output));
+        var limit = Assert.Throws<OfficeLimitExceededException>(() => limited.CopyTo(0, output));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxWindowBytes), limit.LimitName);
         Assert.Equal(0, output.Length);
     }
@@ -105,7 +105,7 @@ public sealed class RarLegacyGeneralLzTests {
         Assert.Equal("43a632017af32bfcb4e65237b6e9c2a7ef53a787157e2c9a2d7327b0f2bd7e07", Digest(output));
 
         using var limited = ArchiveReader.Open(path, new ArchiveReaderOptions { MaxWindowBytes = 255 });
-        var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() => limited.OpenRead(0));
+        var limit = Assert.Throws<OfficeLimitExceededException>(() => limited.OpenRead(0));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxWindowBytes), limit.LimitName);
     }
 
@@ -120,7 +120,7 @@ public sealed class RarLegacyGeneralLzTests {
 
         using var limited = ArchiveReader.Open(path, new ArchiveReaderOptions { MaxDecompressionWorkBytes = minimum });
         using var output = new MemoryStream();
-        var limit = Assert.Throws<OfficeInspectionResourceLimitException>(() => limited.CopyTo(0, output));
+        var limit = Assert.Throws<OfficeLimitExceededException>(() => limited.CopyTo(0, output));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), limit.LimitName);
         Assert.Equal(0, output.Length);
     }

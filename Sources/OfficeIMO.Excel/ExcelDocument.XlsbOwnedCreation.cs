@@ -49,7 +49,7 @@ namespace OfficeIMO.Excel {
 
                     using (plan) {
                         long limit = GetXlsbMaterializationLimit(options);
-                        using var staged = new OfficeBoundedMemoryStream(limit);
+                        using var staged = new ExcelMemoryLimitStream(limit);
                         XlsbNewPackageWriter.WriteOwnedTabular(staged, dateSystem, source.SheetName,
                             DefaultNativeXlsbStyles.Value, DefaultNativeXlsbTheme.Value, sharedStrings, plan, limit, cancellationToken);
                         return new ArraySegment<byte>(staged.GetBuffer(), 0, checked((int)staged.Length));

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 
 namespace OfficeIMO.Reporting.Tests;
@@ -70,7 +71,7 @@ public sealed partial class CrystalReportProgramTests {
             Saved(0x40, Reference(field, 0, ordinal), Word(ordinal)), Word(0), Word(offset)));
         static byte[] Declared(string name, int capacity) => Record(0x73, Record(0x72, Record(0x71,
             Name(name), [11], Word(capacity), Dword(1), [0], Dword(2 * capacity))));
-        var limits = new OfficeLegacyImportLimits();
+        var limits = new LegacyImportLimits();
         CrystalSavedIndexCatalog Catalog(int end) {
             byte[] batch = Saved(0x6d, Dword(1), Dword(packed), Dword(0), Dword(encrypted.Length),
                 Word(3), Dword(width), Dword(0), Dword(end), new byte[10]);

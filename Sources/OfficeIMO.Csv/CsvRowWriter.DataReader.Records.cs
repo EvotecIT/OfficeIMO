@@ -54,6 +54,7 @@ public sealed partial class CsvRowWriter
                     {
                         break;
                     }
+                    ReaderRows++;
 
                     cancellationToken.ThrowIfCancellationRequested();
                 }
@@ -127,6 +128,7 @@ public sealed partial class CsvRowWriter
                 {
                     break;
                 }
+                ReaderRows++;
 
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!TryAppendInvariantRecord(output, reader, fieldKinds, layout, boxedValues, newLine, encoding, format))

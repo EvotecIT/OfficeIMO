@@ -710,6 +710,11 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
           ]
         }
@@ -17694,7 +17699,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates PDF-to-HTML options for Convert-OfficeDocument -To Html.",
-      "outputType": "PdfHtmlExportOptions",
+      "outputType": "OfficeIMO.Html.Pdf.PdfHtmlExportOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -17708,13 +17713,7 @@
             },
             {
               "name": "ImageExportMode",
-              "type": "PdfHtmlImageExportMode",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxEmbeddedImageSize",
-              "type": "long",
+              "type": "OfficeImageExportMode",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -17726,12 +17725,6 @@
             },
             {
               "name": "NoPageContainers",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoImagePlaceholders",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -17749,13 +17742,43 @@
               "pipeline": "none"
             },
             {
-              "name": "Fragment",
-              "type": "switch",
+              "name": "MaxEmbeddedImageBytes",
+              "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "DocumentTitleFallback",
+              "name": "Style",
+              "type": "OfficeVisualThemeKind",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Shell",
+              "type": "OfficeHtmlShell",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DefaultStyles",
+              "type": "OfficeHtmlStyleDelivery",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StylesheetHref",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Title",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "TitleFallback",
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
@@ -17768,21 +17791,21 @@
         {
           "title": "Create PDF-to-HTML options",
           "description": "Creates options that produce an HTML fragment without page containers.",
-          "code": "$options = New-OfficePdfHtmlOptions -Fragment -NoPageContainers"
+          "code": "$options = New-OfficePdfHtmlOptions -Shell Fragment -NoPageContainers"
         },
         {
           "title": "Publish a PDF on an intranet page",
           "description": "Converts a policy PDF to an HTML fragment that keeps its links and can be pasted into a CMS page.",
-          "code": "$options = New-OfficePdfHtmlOptions -Fragment -IncludeLinkAnnotations -NoMetadata\nConvert-OfficeDocument -Path .\\Policies\\Remote-Work-Policy.pdf -To Html -OutputPath .\\Intranet\\remote-work-policy.html -Options $options"
+          "code": "$options = New-OfficePdfHtmlOptions -Shell Fragment -IncludeLinkAnnotations -NoMetadata\nConvert-OfficeDocument -Path .\\Policies\\Remote-Work-Policy.pdf -To Html -OutputPath .\\Intranet\\remote-work-policy.html -Options $options"
         }
       ]
     },
     {
-      "name": "New-OfficePdfReadOptions",
+      "name": "New-OfficePdfLoadOptions",
       "alias": null,
       "status": "new",
-      "synopsis": "Creates PDF reading options (profile, pages, layout, authentication, load limits) for the cross-format commands.",
-      "outputType": "PSWriteOffice.Models.Pdf.PdfReadOptions",
+      "synopsis": "Creates settings for opening and reading PDF files.",
+      "outputType": "OfficeIMO.Pdf.PdfLoadOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -17823,14 +17846,6 @@
               "type": "PdfLoadOptions",
               "mandatory": false,
               "pipeline": "none"
-            },
-            {
-              "name": "OcrMergeOptions",
-              "type": "PdfOcrMergeOptions",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Used when Read-OfficeDocument -Ocr runs on a PDF.",
-              "note": "Applied by Read-OfficeDocument -As Ocr; ordinary text enrichment uses OcrOptions.ExecutionOptions."
             }
           ]
         }
@@ -17840,12 +17855,12 @@
         {
           "title": "Read only some pages",
           "description": "Creates read options for pages 1 to 3.",
-          "code": "$options = New-OfficePdfReadOptions -Page '1-3'"
+          "code": "$options = New-OfficePdfLoadOptions -Page '1-3'"
         },
         {
           "title": "Read a protected PDF quickly",
           "description": "Uses the fast profile and a prompted password to extract the text of a protected statement for search indexing.",
-          "code": "$password = Read-Host -Prompt 'Statement password' -AsSecureString\n$options = New-OfficePdfReadOptions -Profile Fast -Password $password\nRead-OfficeDocument -Path .\\Statements\\Statement-2026-09.pdf -As Text -Options $options"
+          "code": "$password = Read-Host -Prompt 'Statement password' -AsSecureString\n$options = New-OfficePdfLoadOptions -Profile Fast -Password $password\nRead-OfficeDocument -Path .\\Statements\\Statement-2026-09.pdf -As Text -Options $options"
         }
       ]
     },
@@ -18011,7 +18026,7 @@
           ]
         }
       ],
-      "notes": "Carries the Join-OfficePdf page-normalization parameters. -PageSize takes the shared OfficePageSize: a name (A3, A4, A5, Letter, Legal, Executive, Tabloid) or a size such as 210mm x 297mm. Source authentication/read policy is a separate canonical native options value: combine this factory with New-OfficePdfReadOptions -IgnorePermissionRestrictions through Merge-OfficeDocument -Options. No read policy is stored in PdfMergeOptions.",
+      "notes": "Carries the Join-OfficePdf page-normalization parameters. -PageSize takes the shared OfficePageSize: a name (A3, A4, A5, Letter, Legal, Executive, Tabloid) or a size such as 210mm x 297mm. Source authentication/read policy is a separate canonical native options value: combine this factory with New-OfficePdfLoadOptions -IgnorePermissionRestrictions through Merge-OfficeDocument -Options. No read policy is stored in PdfMergeOptions.",
       "examples": [
         {
           "title": "Merge onto A4 pages",
@@ -18026,7 +18041,7 @@
         {
           "title": "Preserve an explicit source read policy",
           "description": "Combines merge geometry with authenticated permission policy through the canonical typed options array.",
-          "code": "$merge = New-OfficePdfMergeOptions -FlattenVisualAnnotations -PageSize A4\n$read = New-OfficePdfReadOptions -IgnorePermissionRestrictions\nMerge-OfficeDocument -Path .\\Part1.pdf, .\\Part2.pdf -OutputPath .\\Merged.pdf -Options $merge, $read"
+          "code": "$merge = New-OfficePdfMergeOptions -FlattenVisualAnnotations -PageSize A4\n$read = New-OfficePdfLoadOptions -IgnorePermissionRestrictions\nMerge-OfficeDocument -Path .\\Part1.pdf, .\\Part2.pdf -OutputPath .\\Merged.pdf -Options $merge, $read"
         }
       ]
     },
@@ -19041,7 +19056,7 @@
         "Open": "Show",
         "PassThruReport": null,
         "FilePath": "Path",
-        "IgnorePermissionRestrictions": "New-OfficePdfReadOptions -IgnorePermissionRestrictions"
+        "IgnorePermissionRestrictions": "New-OfficePdfLoadOptions -IgnorePermissionRestrictions"
       },
       "hint": "Convert-OfficeDocument -Path .\\In.pdf -To Excel -OutputPath .\\Out.xlsx -Options (New-OfficePdfExcelOptions)",
       "reason": "PDF reconstruction is a file conversion; New-OfficePdfExcelOptions carries the reconstruction settings. Convert-OfficeDocument always emits the report and replaces existing output unless -NoClobber."
@@ -19067,7 +19082,7 @@
         "Open": "Show",
         "PassThruReport": null,
         "FilePath": "Path",
-        "IgnorePermissionRestrictions": "New-OfficePdfReadOptions -IgnorePermissionRestrictions"
+        "IgnorePermissionRestrictions": "New-OfficePdfLoadOptions -IgnorePermissionRestrictions"
       },
       "hint": "Convert-OfficeDocument -Path .\\In.pdf -To PowerPoint -OutputPath .\\Out.pptx -Options (New-OfficePdfPowerPointOptions)",
       "reason": "PDF reconstruction is a file conversion; New-OfficePdfPowerPointOptions carries the reconstruction settings. Convert-OfficeDocument always emits the report and replaces existing output unless -NoClobber."
@@ -19093,7 +19108,7 @@
         "Open": "Show",
         "PassThruReport": null,
         "FilePath": "Path",
-        "IgnorePermissionRestrictions": "New-OfficePdfReadOptions -IgnorePermissionRestrictions"
+        "IgnorePermissionRestrictions": "New-OfficePdfLoadOptions -IgnorePermissionRestrictions"
       },
       "hint": "Convert-OfficeDocument -Path .\\In.pdf -To Word -OutputPath .\\Out.docx -Options (New-OfficePdfWordOptions)",
       "reason": "PDF reconstruction is a file conversion; New-OfficePdfWordOptions carries the reconstruction settings. Convert-OfficeDocument always emits the report and replaces existing output unless -NoClobber."
@@ -19119,17 +19134,17 @@
         "PageRange": "Page",
         "Profile": "New-OfficePdfHtmlOptions -Profile",
         "ImageExportMode": "New-OfficePdfHtmlOptions -ImageExportMode",
-        "MaxEmbeddedImageBytes": "New-OfficePdfHtmlOptions -MaxEmbeddedImageSize",
+        "MaxEmbeddedImageBytes": "New-OfficePdfHtmlOptions -MaxEmbeddedImageBytes",
         "NoMetadata": "New-OfficePdfHtmlOptions -NoMetadata",
         "NoPageContainers": "New-OfficePdfHtmlOptions -NoPageContainers",
-        "NoImagePlaceholders": "New-OfficePdfHtmlOptions -NoImagePlaceholders",
+        "NoImagePlaceholders": "New-OfficePdfHtmlOptions -ImageExportMode None",
         "IncludeLinkAnnotations": "New-OfficePdfHtmlOptions -IncludeLinkAnnotations",
         "IncludeFormWidgets": "New-OfficePdfHtmlOptions -IncludeFormWidgets",
-        "Fragment": "New-OfficePdfHtmlOptions -Fragment",
-        "DocumentTitleFallback": "New-OfficePdfHtmlOptions -DocumentTitleFallback",
-        "IgnorePermissionRestrictions": "New-OfficePdfReadOptions -IgnorePermissionRestrictions"
+        "Fragment": "New-OfficePdfHtmlOptions -Shell Fragment",
+        "DocumentTitleFallback": "New-OfficePdfHtmlOptions -TitleFallback",
+        "IgnorePermissionRestrictions": "New-OfficePdfLoadOptions -IgnorePermissionRestrictions"
       },
-      "hint": "Convert-OfficeDocument -Path .\\In.pdf -To Html -OutputPath .\\In.html -Options (New-OfficePdfHtmlOptions -Fragment)   (string: add -AsString)",
+      "hint": "Convert-OfficeDocument -Path .\\In.pdf -To Html -OutputPath .\\In.html -Options (New-OfficePdfHtmlOptions -Shell Fragment)   (string: add -AsString)",
       "reason": "Conversion; PDF-to-HTML switches move into New-OfficePdfHtmlOptions, and the old string output (no -OutputPath) is -AsString."
     },
     {
@@ -19150,7 +19165,7 @@
       "parameters": {
         "FilePath": "Path",
         "PageRange": "Page",
-        "IgnorePermissionRestrictions": "New-OfficePdfReadOptions -IgnorePermissionRestrictions"
+        "IgnorePermissionRestrictions": "New-OfficePdfLoadOptions -IgnorePermissionRestrictions"
       },
       "hint": "Convert-OfficeDocument -Path .\\In.pdf -To Markdown -OutputPath .\\In.md   (string: -To Markdown -AsString)",
       "reason": "Conversion; the old string output (no -OutputPath) is -AsString."
@@ -19277,8 +19292,8 @@
       "parameters": {
         "OutputPath": "OutputDirectory",
         "PageRange": "Page",
-        "ReadOptions": "New-OfficePdfReadOptions -LoadOptions",
-        "IgnorePermissionRestrictions": "New-OfficePdfReadOptions -IgnorePermissionRestrictions",
+        "ReadOptions": "New-OfficePdfLoadOptions -LoadOptions",
+        "IgnorePermissionRestrictions": "New-OfficePdfLoadOptions -IgnorePermissionRestrictions",
         "PassThru": null
       },
       "hint": "Export-OfficeDocumentImage -Path .\\In.pdf -OutputDirectory .\\Pages -Dpi 150",
@@ -19406,7 +19421,7 @@
         "FilePath": "Path",
         "FullName": "LiteralPath",
         "LiteralPath": "LiteralPath",
-        "IgnorePermissionRestrictions": "New-OfficePdfReadOptions -IgnorePermissionRestrictions"
+        "IgnorePermissionRestrictions": "New-OfficePdfLoadOptions -IgnorePermissionRestrictions"
       },
       "hint": "(Get-OfficeDocumentInfo -Path .\\In.pdf -Detailed).Details",
       "reason": "Generic document info returns OfficeDocumentInfo; Detailed retains the native detached PdfDocumentInfo in Details."
@@ -19470,9 +19485,9 @@
         "AsTextBlock": null,
         "ByPage": "ByPage",
         "OutputPath": null,
-        "PageRange": "New-OfficePdfReadOptions -Page",
-        "Password": "New-OfficePdfReadOptions -Password",
-        "IgnorePermissionRestrictions": "New-OfficePdfReadOptions -IgnorePermissionRestrictions",
+        "PageRange": "New-OfficePdfLoadOptions -Page",
+        "Password": "New-OfficePdfLoadOptions -Password",
+        "IgnorePermissionRestrictions": "New-OfficePdfLoadOptions -IgnorePermissionRestrictions",
         "FilePath": "Path",
         "FullName": "LiteralPath",
         "LiteralPath": "LiteralPath"
@@ -19509,10 +19524,10 @@
       "parameters": {
         "Provider": "New-OfficeOcrOptions -Engine",
         "Engine": "New-OfficeOcrOptions -Engine",
-        "Options": "New-OfficePdfReadOptions -OcrMergeOptions",
-        "ReadOptions": "New-OfficePdfReadOptions -LoadOptions",
-        "Password": "New-OfficePdfReadOptions -Password",
-        "IgnorePermissionRestrictions": "New-OfficePdfReadOptions -IgnorePermissionRestrictions"
+        "Options": "New-OfficeOcrOptions -RecognitionOptions",
+        "ReadOptions": "New-OfficePdfLoadOptions -LoadOptions",
+        "Password": "New-OfficePdfLoadOptions -Password",
+        "IgnorePermissionRestrictions": "New-OfficePdfLoadOptions -IgnorePermissionRestrictions"
       },
       "hint": "Read-OfficeDocument -Path .\\Scan.pdf -As Ocr -OcrOptions (New-OfficeOcrOptions -Engine $engine)",
       "reason": "It reads native plus OCR text without writing a file: Read-OfficeDocument -As Ocr returns the native OCR review and applies PDF recognition settings. Writing a searchable PDF is Update-OfficePdf -Searchable."
@@ -19533,7 +19548,7 @@
         "Landscape": "New-OfficePdfMergeOptions -Orientation",
         "ResizeMode": "New-OfficePdfMergeOptions -ResizeMode",
         "ResizeMargin": "New-OfficePdfMergeOptions -ResizeMargin",
-        "IgnorePermissionRestrictions": "New-OfficePdfReadOptions -IgnorePermissionRestrictions"
+        "IgnorePermissionRestrictions": "New-OfficePdfLoadOptions -IgnorePermissionRestrictions"
       },
       "hint": "Merge-OfficeDocument -Path .\\A.pdf, .\\B.pdf -OutputPath .\\All.pdf -Options (New-OfficePdfMergeOptions -PageSize A4)",
       "reason": "Merge-OfficeDocument uses PdfMergeOptions for normalization and a separate PdfLoadOptions/PdfReadOptions value for authenticated source policy; no read policy field is stored in PdfMergeOptions. PassThruReport preserves the native PdfMergeReport; PassThru separately returns FileInfo."
@@ -19796,13 +19811,13 @@
       "parameters": {
         "FilePath": "Path",
         "Options": "Options",
-        "Profile": "New-OfficePdfReadOptions -Profile",
-        "PageRange": "New-OfficePdfReadOptions -Page",
-        "Password": "New-OfficePdfReadOptions -Password",
-        "IgnorePermissionRestrictions": "New-OfficePdfReadOptions -IgnorePermissionRestrictions",
+        "Profile": "New-OfficePdfLoadOptions -Profile",
+        "PageRange": "New-OfficePdfLoadOptions -Page",
+        "Password": "New-OfficePdfLoadOptions -Password",
+        "IgnorePermissionRestrictions": "New-OfficePdfLoadOptions -IgnorePermissionRestrictions",
         "Document": null
       },
-      "hint": "Read-OfficeDocument -Path .\\In.pdf -As Structure -Options (New-OfficePdfReadOptions -Profile Structured)",
+      "hint": "Read-OfficeDocument -Path .\\In.pdf -As Structure -Options (New-OfficePdfLoadOptions -Profile Structured)",
       "reason": "Read-OfficeDocument returns the cross-format OfficeDocumentReadResult, including normalized pages, blocks, tables and assets. For the native PdfDocumentReadResult (font metrics, geometric text blocks, native profile and live-document reads), use the existing caller-owned $pdf = Open-OfficePdf ...; try { $pdf.Read() } finally { $pdf.Dispose() }. Native inspection does not require saving a live document."
     },
     {

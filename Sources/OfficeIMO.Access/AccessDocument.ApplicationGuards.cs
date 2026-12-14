@@ -2,12 +2,12 @@ namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
         private int _applicationRecoveryLimit = new AccessLoadOptions().MaxRecoveryBytes;
 
-        private OfficeVbaWriteOptions ApplicationWriteOptions() =>
-            new OfficeVbaWriteOptions { MaximumRecoveryBytes = _applicationRecoveryLimit };
+        private OfficeVbaEditOptions ApplicationEditOptions() =>
+            new OfficeVbaEditOptions { MaxRecoveryBytes = _applicationRecoveryLimit };
 
-        private void ValidateNativeApplicationMutation(OfficeVbaWriteOptions options) {
-            if (options.MaximumProjectBytes < 1 || options.MaximumExpandedBytes < 1 || options.MaximumRecoveryBytes < 1) throw new ArgumentOutOfRangeException(nameof(options));
-            CheckRecoveryBudget(options.MaximumRecoveryBytes);
+        private void ValidateNativeApplicationMutation(OfficeVbaEditOptions options) {
+            if (options.MaxProjectBytes < 1 || options.MaxExpandedBytes < 1 || options.MaxRecoveryBytes < 1) throw new ArgumentOutOfRangeException(nameof(options));
+            CheckRecoveryBudget(options.MaxRecoveryBytes);
             if (HasUnqualifiedVbaStorage())
                 throw new NotSupportedException("An unqualified VBA or signature carrier prevents native Access editing.");
         }

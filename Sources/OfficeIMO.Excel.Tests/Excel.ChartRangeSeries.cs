@@ -11,11 +11,11 @@ namespace OfficeIMO.Tests {
         public void Test_ExcelCharts_FromRanges_RejectSuppliedCacheWithShortSeries() {
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Data");
-            var cache = new ExcelChartData(new[] { "NA", "EU", "APAC" },
-                new[] { new ExcelChartSeries("Sales", new[] { 1d, 2d }, new[] { 1d, 2d }) });
+            var cache = new OfficeChartData(new[] { "NA", "EU", "APAC" },
+                new[] { new OfficeSeries("Sales", new[] { 1d, 2d }, new[] { 1d, 2d }) });
 
             Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.ColumnClustered,
-                new[] { new ExcelChartSeriesRange("Sales", "A2:A4", "B2:B4") },
+                ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Sales", "A2:A4", "B2:B4") }),
                 new OfficeIMO.Excel.ExcelChartOptions { CachedData = cache }));
             Assert.Empty(sheet.Charts);
         }
@@ -31,11 +31,11 @@ namespace OfficeIMO.Tests {
                     ("Id", row => row.Id), ("Region", row => row.Region), ("Note", _ => "n/a"),
                     ("Sales", row => row.Sales), ("Target", row => row.Target));
 
-                sheet.AddChart(OfficeChartType.ColumnClustered, new[] {
+                sheet.AddChart(OfficeChartType.ColumnClustered, ExcelChartDataRange.From(new[] {
                     new ExcelChartSeriesRange("Sales", "B2:B4", "D2:D4"),
                     new ExcelChartSeriesRange("Target", "B2:B4", "E2:E4")
-                }, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 8, Title = "Sales by region" });
-                sheet.AddChart(OfficeChartType.Line, new[] { new ExcelChartSeriesRange("Target", "B2:B4", "E2:E4") },
+                }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 8, Title = "Sales by region" });
+                sheet.AddChart(OfficeChartType.Line, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Target", "B2:B4", "E2:E4") }),
                     new OfficeIMO.Excel.ExcelChartOptions { Row = 22, Column = 8, IncludeCachedData = false });
                 document.Save();
             }
@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
 
             using (var reloaded = ExcelDocument.Load(filePath)) {
                 ExcelChart chart = reloaded["Data"].Charts.Single(item => item.ChartType == OfficeChartType.ColumnClustered);
-                Assert.True(chart.TryGetData(out ExcelChartData data));
+                Assert.True(chart.TryGetData(out OfficeChartData data));
                 Assert.Equal(ExpectedRegions(), data.Categories);
                 Assert.Equal(new[] { 10d, 20d, 30d }, data.Series[0].Values);
             }

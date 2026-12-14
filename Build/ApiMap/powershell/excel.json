@@ -430,6 +430,11 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
           ]
         }
@@ -515,12 +520,6 @@
             },
             {
               "name": "ValidateOpenXml",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoFastPackageWriter",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -15825,7 +15824,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates Excel-to-HTML settings for Convert-OfficeDocument -To Html.",
-      "outputType": "OfficeIMO.Excel.Html.ExcelHtmlOptions",
+      "outputType": "OfficeIMO.Excel.Html.ExcelHtmlExportOptions",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -15834,7 +15833,7 @@
           "parameters": [
             {
               "name": "Profile",
-              "type": "OfficeExcelHtmlProfile",
+              "type": "ExcelHtmlExportProfile",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -15863,8 +15862,38 @@
               "pipeline": "none"
             },
             {
-              "name": "NoDefaultStyles",
-              "type": "switch",
+              "name": "Heading",
+              "type": "OfficeHeadingMode",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SheetHeadings",
+              "type": "OfficeHeadingMode",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Style",
+              "type": "OfficeVisualThemeKind",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Shell",
+              "type": "OfficeHtmlShell",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DefaultStyles",
+              "type": "OfficeHtmlStyleDelivery",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StylesheetHref",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }

@@ -34,9 +34,9 @@ public sealed class EmailProcessingBudgetSnapshot {
 /// parser from receiving a fresh attachment, property, or structural allowance.
 /// </summary>
 internal sealed class EmailProcessingBudget {
-    private readonly EmailReaderOptions _limits;
+    private readonly EmailLoadOptions _limits;
 
-    internal EmailProcessingBudget(EmailReaderOptions limits) {
+    internal EmailProcessingBudget(EmailLoadOptions limits) {
         _limits = limits ?? throw new ArgumentNullException(nameof(limits));
     }
 
@@ -51,22 +51,22 @@ internal sealed class EmailProcessingBudget {
     internal void CountInput(long bytes) {
         ArgumentOutOfRangeException.ThrowIfNegative(bytes);
         long total = checked(InputBytes + bytes);
-        Ensure(nameof(EmailReaderOptions.MaxInputBytes), total, _limits.MaxInputBytes);
+        Ensure(nameof(EmailLoadOptions.MaxInputBytes), total, _limits.MaxInputBytes);
         InputBytes = total;
     }
 
     internal void CountPart(int count = 1) {
         long total = checked((long)PartCount + count);
-        Ensure(nameof(EmailReaderOptions.MaxPartCount), total, _limits.MaxPartCount);
+        Ensure(nameof(EmailLoadOptions.MaxPartCount), total, _limits.MaxPartCount);
         PartCount = checked((int)total);
     }
 
     internal void EnsurePendingParts(int count) =>
-        Ensure(nameof(EmailReaderOptions.MaxPartCount), checked((long)PartCount + count), _limits.MaxPartCount);
+        Ensure(nameof(EmailLoadOptions.MaxPartCount), checked((long)PartCount + count), _limits.MaxPartCount);
 
     internal void CountProperty(long decodedBytes) {
         long properties = checked((long)PropertyCount + 1);
-        Ensure(nameof(EmailReaderOptions.MaxMapiPropertyCount), properties, _limits.MaxMapiPropertyCount);
+        Ensure(nameof(EmailLoadOptions.MaxMapiPropertyCount), properties, _limits.MaxMapiPropertyCount);
         EnsureDecodedPropertyBytes(decodedBytes);
         PropertyCount = checked((int)properties);
         DecodedPropertyBytes = checked(DecodedPropertyBytes + decodedBytes);
@@ -78,12 +78,12 @@ internal sealed class EmailProcessingBudget {
     }
 
     internal void EnsureDecodedPropertyBytes(long bytes) =>
-        Ensure(nameof(EmailReaderOptions.MaxDecodedPropertyBytes),
+        Ensure(nameof(EmailLoadOptions.MaxDecodedPropertyBytes),
             checked(DecodedPropertyBytes + bytes), _limits.MaxDecodedPropertyBytes);
 
     internal void CountAttachment(long bytes) {
         long count = checked((long)AttachmentCount + 1);
-        Ensure(nameof(EmailReaderOptions.MaxAttachmentCount), count, _limits.MaxAttachmentCount);
+        Ensure(nameof(EmailLoadOptions.MaxAttachmentCount), count, _limits.MaxAttachmentCount);
         EnsureAttachmentBytes(bytes);
         AttachmentCount = checked((int)count);
         AttachmentBytes = checked(AttachmentBytes + bytes);
@@ -91,7 +91,7 @@ internal sealed class EmailProcessingBudget {
 
     internal void CountAttachmentOnly() {
         long count = checked((long)AttachmentCount + 1);
-        Ensure(nameof(EmailReaderOptions.MaxAttachmentCount), count, _limits.MaxAttachmentCount);
+        Ensure(nameof(EmailLoadOptions.MaxAttachmentCount), count, _limits.MaxAttachmentCount);
         AttachmentCount = checked((int)count);
     }
 
@@ -101,14 +101,14 @@ internal sealed class EmailProcessingBudget {
     }
 
     internal void EnsureAttachmentBytes(long bytes, long pendingBytes = 0) {
-        Ensure(nameof(EmailReaderOptions.MaxAttachmentBytes), bytes, _limits.MaxAttachmentBytes);
-        Ensure(nameof(EmailReaderOptions.MaxTotalAttachmentBytes),
+        Ensure(nameof(EmailLoadOptions.MaxAttachmentBytes), bytes, _limits.MaxAttachmentBytes);
+        Ensure(nameof(EmailLoadOptions.MaxTotalAttachmentBytes),
             checked(AttachmentBytes + pendingBytes + bytes), _limits.MaxTotalAttachmentBytes);
     }
 
     internal void CountTnefAttribute() {
         long count = checked((long)TnefAttributeCount + 1);
-        Ensure(nameof(EmailReaderOptions.MaxTnefAttributeCount), count, _limits.MaxTnefAttributeCount);
+        Ensure(nameof(EmailLoadOptions.MaxTnefAttributeCount), count, _limits.MaxTnefAttributeCount);
         TnefAttributeCount = checked((int)count);
     }
 
@@ -117,6 +117,6 @@ internal sealed class EmailProcessingBudget {
         AttachmentCount, AttachmentBytes, TnefAttributeCount);
 
     private static void Ensure(string name, long actual, long maximum) {
-        if (actual > maximum) throw new EmailLimitExceededException(name, actual, maximum);
+        if (actual > maximum) throw EmailLimit.Exceeded(name, actual, maximum);
     }
 }

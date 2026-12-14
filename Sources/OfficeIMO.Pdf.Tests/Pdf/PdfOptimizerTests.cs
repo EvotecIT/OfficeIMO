@@ -50,7 +50,7 @@ public class PdfOptimizerTests {
             MaxOutputBytes = 1024L
         };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfOptimizationFileAssembler.Assemble(
                 new[] {
                     Encoding.ASCII.GetBytes("<< /Type /Catalog >>"),
@@ -63,6 +63,7 @@ public class PdfOptimizerTests {
                 PdfFileVersion.Pdf15,
                 options,
                 trailerIdEntry: string.Empty));
+        Assert.Equal("MaxOutputBytes", exception.LimitName);
 
         Assert.Contains("while it was being serialized", exception.Message, StringComparison.Ordinal);
     }

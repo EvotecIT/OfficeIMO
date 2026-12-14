@@ -547,7 +547,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double requiredCount = Math.Max(1D, Math.Ceiling(width / unitWidth));
             if (double.IsNaN(requiredCount) || double.IsInfinity(requiredCount)
                 || requiredCount * leaderPattern.Length > _options.MaxLeaderCharacters) {
-                throw new HtmlDomLimitException(
+                throw HtmlDomLimit.Exceeded(
                     HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded,
                     "Generated leader text exceeded the configured character limit.",
                     nameof(HtmlRenderOptions.MaxLeaderCharacters),

@@ -16,7 +16,7 @@ foreach (OfficeIMO.Email.EmailMessage message in result.Messages) {
         message.Attachments.Where(a => a.FileName?.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) == true)
             .Select(a => a.Index));
     message.Save("copies/" + message.ExportName + ".eml",
-        options: new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+        options: new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 }
 ```
 
@@ -114,7 +114,7 @@ Install the provider only when the application signs, encrypts, verifies, or dec
 dotnet add package OfficeIMO.Security
 ```
 
-Email reads expose an aggregate `ProcessingBudget` snapshot. MIME, MSG, embedded TNEF, and streaming payload paths share one operation ledger, so nested parsers do not receive fresh attachment, property, or structural allowances. `EmailLimitExceededException.Diagnostic` carries a stable actionable non-sensitive diagnostic automatically; store limits expose the equivalent through `EmailStoreDiagnostic.FromLimit`.
+Email reads expose an aggregate `ProcessingBudget` snapshot. MIME, MSG, embedded TNEF, and streaming payload paths share one operation ledger, so nested parsers do not receive fresh attachment, property, or structural allowances. A limit failure is an `OfficeLimitExceededException`; `EmailDiagnostic.FromLimit` and, for stores, `EmailStoreDiagnostic.FromLimit` turn it into a stable diagnostic without message content.
 
 Store table, content-search, and OAB search checkpoints are versioned persistence values bound to a complete-source SHA-256 and exact query signature. Persist the checkpoint's `Value`, parse it after restart, and expect resume to fail closed if the source bytes or query changed. Creating a durable checkpoint intentionally reads the complete selected source to establish that identity.
 
@@ -163,9 +163,9 @@ EmailDocument message = EmailDocument.Load("message.msg");
 Console.WriteLine(message.Subject);
 Console.WriteLine(message.Body.Text);
 
-var options = new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report };
+var options = new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report };
 EmailWriteResult result = message.Save("message.eml", options);
-foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
+foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
     Console.WriteLine(diagnostic.Message);
 }
 ```
@@ -175,14 +175,14 @@ Choose `Report` after reviewing the MSG metadata or other message features that 
 `Save` infers EML, MSG, OFT, or TNEF from `.eml`, `.mime`, `.msg`, `.oft`, `.tnef`, or `winmail.dat`. The convenience methods throw `InvalidDataException` instead of silently returning a partial document or output when an error diagnostic is produced. Use the explicit overload only when the destination name has another extension:
 
 ```csharp
-message.Save("artifact.bin", EmailFileFormat.OutlookMsg);
+message.Save("artifact.bin", new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
 ```
 
 The async API has the same shape:
 
 ```csharp
 EmailDocument message = await EmailDocument.LoadAsync("message.msg", cancellationToken: cancellationToken);
-var options = new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report };
+var options = new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report };
 await message.SaveAsync("message.eml", options, cancellationToken);
 ```
 
@@ -192,14 +192,14 @@ user-managed directory where claiming a new filename must be atomic and an exist
 ```csharp
 await message.SaveAsync(
     "message.eml",
-    new EmailWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail },
+    new EmailSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail },
     cancellationToken);
 ```
 
 Use `EmailDocumentReader` when the host needs custom limits, raw-source preservation, or structured diagnostics:
 
 ```csharp
-var options = new EmailReaderOptions(
+var options = new EmailLoadOptions(
     maxInputBytes: 64L * 1024L * 1024L,
     maxAttachmentBytes: 32L * 1024L * 1024L,
     includeAttachmentContent: true);
@@ -250,7 +250,7 @@ opening a destination when the host needs to present those choices:
 var writer = new EmailDocumentWriter();
 EmailConversionReport report = writer.AnalyzeConversion(message, EmailFileFormat.Eml);
 
-foreach (EmailDiagnostic diagnostic in report.Diagnostics) {
+foreach (EmailDiagnostic diagnostic in report.NativeDiagnostics) {
     Console.WriteLine($"{diagnostic.Severity}: {diagnostic.Code}: {diagnostic.Message}");
 }
 
@@ -271,9 +271,9 @@ another message or artifact model.
 ### Edit an EML subject while preserving the original message
 
 ```csharp
-EmailDocument message = EmailDocument.Load("archive.eml", new EmailReaderOptions(preserveRawSource: true));
+EmailDocument message = EmailDocument.Load("archive.eml", new EmailLoadOptions(preserveRawSource: true));
 message.Subject = "Revised archive summary";
-EmailWriteResult edit = message.Save("archive-edited.eml", new EmailWriterOptions { PreserveRawSource = true });
+EmailWriteResult edit = message.Save("archive-edited.eml", new EmailSaveOptions { PreserveRawSource = true });
 ```
 
 With both options enabled, an eligible subject-only edit of a CRLF EML reports `PreservedSourceWithSubjectEdit`.
@@ -354,8 +354,8 @@ new EmailMailboxWriter().WriteEntries(entries, destination);
 ```
 
 `ReadEntries` retains at most one decoded message and restores a seekable caller-owned stream when enumeration ends.
-`WriteEntries` writes completed entries directly, so a later enumeration or size failure can leave earlier entries in
-the destination; use the aggregate `EmailMailbox.Save` API when atomic file replacement is required.
+`WriteEntries` writes one complete mailbox. A stream that can seek holds only the new entries afterwards and is rewound; if
+the write stops early, it keeps its old content. A stream that cannot seek keeps the entries already written.
 
 ## Outlook item projections
 
@@ -603,7 +603,7 @@ a document without its original bytes is reported as not verifiable.
 ```csharp
 using OfficeIMO.Security;
 
-EmailDocument message = EmailDocument.Load("received.eml", new EmailReaderOptions(preserveRawSource: true));
+EmailDocument message = EmailDocument.Load("received.eml", new EmailLoadOptions(preserveRawSource: true));
 var keys = new EmailDkimStaticKeyResolver()
     .Add("selector1", "example.com", "v=DKIM1; k=rsa; p=MIIBIjANBgkq...");
 
@@ -796,7 +796,7 @@ foreach (ThunderbirdSummaryMessage message in summary.Messages) {
 ```
 
 Every table and row is also available through `summary.Tables` with raw cells. Parsing is bounded by
-`ThunderbirdSummaryReaderOptions`; malformed data raises `ThunderbirdSummaryFormatException` with the byte offset
+`ThunderbirdSummaryReaderOptions`; malformed data raises `OfficeInvalidFileException` with the byte offset
 and line. A trailing transaction group without an end marker, left by an interrupted write, is ignored and reported
 as a `THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE` warning in `summary.Diagnostics`, so check the diagnostics when a
 complete summary matters. The summary is an index only: message bodies stay in the sibling mbox file.
@@ -888,7 +888,7 @@ entries reports `EMAIL_STORE_OLM_SALVAGE_SEARCH_LIMIT` instead of rescanning the
 attachment entry is damaged is recovered without that attachment and marked partial.
 OLM items are written as MSG by default. Conversion loss is reported in each item's diagnostics rather than
 rejecting the item. To reject lossy items instead, pass
-`new EmailStoreSalvageOptions(writerOptions: new EmailWriterOptions())`.
+`new EmailStoreSalvageOptions(writerOptions: new EmailSaveOptions())`.
 
 ### Apple Mail and Outlook for Mac
 
@@ -910,7 +910,7 @@ or MAPI/TNEF metadata, including regenerated embedded messages. Regenerated embe
 undergo the same calendar, contact and protected-content loss checks as the outer message, including
 task payloads synthesized from `TaskCommunication.EmbeddedTask`.
 Exact preserved MIME attachment payloads are copied without regenerating their projected models.
-Select `new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report }` to export
+Select `new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }` to export
 the common message content with diagnostics for the omitted fields.
 
 Live EMLX, mbox and OLM sessions validate their source with a bounded SHA-256 before and after each
@@ -1016,7 +1016,7 @@ verify signatures, follow linked attachments or change the source.
 
 ## Resource limits
 
-`EmailReaderOptions` is immutable and applies limits before retaining decoded content. It controls source size, header size and count, MIME part count and depth, per-attachment and aggregate attachment bytes, embedded-message depth, CFB directory entries, MAPI properties and decoded property bytes, and TNEF attributes.
+`EmailLoadOptions` is immutable and applies limits before retaining decoded content. It controls source size, header size and count, MIME part count and depth, per-attachment and aggregate attachment bytes, embedded-message depth, CFB directory entries, MAPI properties and decoded property bytes, and TNEF attributes.
 
 Use `includeAttachmentContent: false` when only attachment metadata is needed. Parsing still validates the source
 structure, but ordinary decoded attachment payloads are not retained in the result model. Calendar and vCard parts

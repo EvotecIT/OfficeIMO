@@ -1147,7 +1147,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.GridLayoutPending);
 
         var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 220D, Margins = HtmlRenderMargins.All(0D), MaxGridTracks = 2 };
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render("<div style='display:grid;grid-template-columns:repeat(3,1fr)'><span>A</span></div>", options));
         Assert.Equal(HtmlRenderDiagnosticCodes.GridTrackLimitExceeded, exception.Code);
     }
@@ -1156,11 +1156,11 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlGrid_BoundsAuthoredLineNumbersBeforeIntegerArithmetic() {
         var options = new HtmlRenderOptions { MaxGridTracks = 16 };
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render("<div style='display:grid'><span style='grid-column:2147483647 / span 2'>A</span></div>", options));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.GridTrackLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxGridTracks), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxGridTracks), exception.LimitName);
     }
 
     [Fact]
@@ -1179,11 +1179,11 @@ public sealed partial class HtmlRenderingTests {
         for (int index = 0; index < 256; index++) html.Append("<span>").Append(index).Append("</span>");
         html.Append("</div>");
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render(html.ToString(), new HtmlRenderOptions { MaxLayoutOperations = 4_000 }));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), exception.LimitName);
     }
 
     [Fact]

@@ -17,9 +17,9 @@ namespace OfficeIMO.Access {
         internal AccessInspection(AccessFileFormat format, AccessFormatProfile profile, int version, int subVersion, int pageSize, long length, string hash) {
             Format = format; Profile = profile; HeaderVersion = version; HeaderSubVersion = subVersion; PageSize = pageSize; Length = length; Sha256 = hash;
             Diagnostics = Array.AsReadOnly(new[] {
-                new AccessDiagnostic("access.catalog.not-decoded", "Header inspection does not decode catalog, tables, queries, forms, reports, macros or VBA."),
-                new AccessDiagnostic("access.protection.not-assessed", "Password, encryption and signature carriers have not been assessed. The header alone cannot establish protection state."),
-                new AccessDiagnostic("access.structure.not-validated", "Page alignment is checked; catalog, allocation and page-chain integrity are not yet qualified.")
+                AccessDiagnostics.Create("access.catalog.not-decoded", "Header inspection does not decode catalog, tables, queries, forms, reports, macros or VBA."),
+                AccessDiagnostics.Create("access.protection.not-assessed", "Password, encryption and signature carriers have not been assessed. The header alone cannot establish protection state."),
+                AccessDiagnostics.Create("access.structure.not-validated", "Page alignment is checked; catalog, allocation and page-chain integrity are not yet qualified.")
             });
         }
         /// <summary>Detected family, independent of filename.</summary>
@@ -39,7 +39,7 @@ namespace OfficeIMO.Access {
         /// <summary>SHA-256 of the full bounded snapshot; no credentials or active content are interpreted.</summary>
         public string Sha256 { get; }
         /// <summary>Exact boundaries of inspection.</summary>
-        public IReadOnlyList<AccessDiagnostic> Diagnostics { get; }
+        public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
 
         internal static AccessInspection Read(byte[] bytes, AccessLoadOptions options, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -58,7 +58,7 @@ namespace OfficeIMO.Access {
             if (profile == AccessFormatProfile.Unknown) throw new NotSupportedException($"Access header version {version} for {engine} is unqualified; page size cannot be assumed.");
             int pageSize = profile == AccessFormatProfile.Jet3 ? 2048 : 4096;
             if (bytes.Length < pageSize * 3 || bytes.Length % pageSize != 0) throw new InvalidDataException("Access input is truncated or is not aligned to its generation's physical pages.");
-            if ((long)bytes.Length / pageSize > options.MaxPages) throw new InvalidDataException("Access input exceeds MaxPages.");
+            if ((long)bytes.Length / pageSize > options.MaxPages) throw new OfficeLimitExceededException(OfficeLimitOwners.Access, "MaxPages", options.MaxPages, message: "Access input exceeds MaxPages.");
             // Hash incrementally so cancellation remains observable even at the snapshot limit.
             using SHA256 hash = SHA256.Create();
             for (int offset = 0; offset < bytes.Length;) {

@@ -6,10 +6,11 @@ namespace OfficeIMO.AsciiDoc.Markdown;
 public static class AsciiDocMarkdownConverterExtensions {
     /// <summary>Converts into a detached Markdown model.</summary>
     public static MarkdownDocument ToMarkdown(this AsciiDocDocument document, AsciiDocMarkdownExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToMarkdown(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToMarkdown(options, out report, cancellationToken));
 
     /// <summary>Converts and retains native diagnostic locations and canonical source evidence.</summary>
-    public static MarkdownDocument ToMarkdown(this AsciiDocDocument document, AsciiDocMarkdownExportOptions? options,
+    internal static MarkdownDocument ToMarkdown(this AsciiDocDocument document, AsciiDocMarkdownExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         AsciiDocMarkdownExportOptions effective = AsciiDocMarkdownExportOptions.CreateEffective(options);
@@ -69,10 +70,11 @@ public static class AsciiDocMarkdownConverterExtensions {
 
     /// <summary>Converts into a detached AsciiDoc model.</summary>
     public static AsciiDocDocument ToAsciiDoc(this MarkdownDocument document, MarkdownAsciiDocExportOptions? options = null,
-        CancellationToken cancellationToken = default) => document.ToAsciiDoc(options, out _, cancellationToken);
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToAsciiDoc(options, out report, cancellationToken));
 
     /// <summary>Converts and retains native diagnostic locations and canonical source evidence.</summary>
-    public static AsciiDocDocument ToAsciiDoc(this MarkdownDocument document, MarkdownAsciiDocExportOptions? options,
+    internal static AsciiDocDocument ToAsciiDoc(this MarkdownDocument document, MarkdownAsciiDocExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         MarkdownAsciiDocExportOptions effective = MarkdownAsciiDocExportOptions.CreateEffective(options);
@@ -133,10 +135,10 @@ public static class AsciiDocMarkdownConverterExtensions {
     /// <summary>Converts a single block using the attributes and reference catalog in effect at that block.</summary>
     public static MarkdownDocument ToMarkdown(this AsciiDocBlock block, AsciiDocDocumentAttributes attributes,
         AsciiDocMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        block.ToMarkdown(attributes, options, out _, cancellationToken);
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => block.ToMarkdown(attributes, options, out report, cancellationToken));
 
     /// <summary>Converts a contextual block while retaining its diagnostics and used footnotes.</summary>
-    public static MarkdownDocument ToMarkdown(this AsciiDocBlock block, AsciiDocDocumentAttributes attributes,
+    internal static MarkdownDocument ToMarkdown(this AsciiDocBlock block, AsciiDocDocumentAttributes attributes,
         AsciiDocMarkdownExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         AsciiDocMarkdownExportOptions effective = AsciiDocMarkdownExportOptions.CreateEffective(options);

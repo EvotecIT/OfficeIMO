@@ -1,0 +1,12 @@
+{
+  "package": "OfficeIMO.Chm.Epub",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Chm.ChmEpubExportOptions.#ctor","receiver":"OfficeIMO.Chm.ChmEpubExportOptions","kind":"constructor","member":".ctor","signature":"ChmEpubExportOptions()","treatment":"keep-lifecycle"},
+    {"id":"M:OfficeIMO.Chm.ChmEpubExportOptions.Clone","receiver":"OfficeIMO.Chm.ChmEpubExportOptions","kind":"method","member":"Clone","signature":"Clone()","returns":"ChmEpubExportOptions","treatment":"keep-lifecycle","semantics":"returns-new","source":"Sources/OfficeIMO.Chm.Epub/ChmEpubExportOptions.cs:35"},
+    {"id":"P:OfficeIMO.Chm.ChmEpubExportOptions.ConversionOptions","receiver":"OfficeIMO.Chm.ChmEpubExportOptions","kind":"property","member":"ConversionOptions","signature":"ConversionOptions { get; set; }","returns":"ChmConversionOptions","treatment":"generate","proposed":"ConversionOptions(ChmConversionOptions value)","powerForge":"generated","source":"Sources/OfficeIMO.Chm.Epub/ChmEpubExportOptions.cs:17"},
+    {"id":"P:OfficeIMO.Chm.ChmEpubExportOptions.EpubOptions","receiver":"OfficeIMO.Chm.ChmEpubExportOptions","kind":"property","member":"EpubOptions","signature":"EpubOptions { get; set; }","returns":"EpubManuscriptOptions","treatment":"generate","proposed":"EpubOptions(EpubManuscriptOptions value)","powerForge":"generated","source":"Sources/OfficeIMO.Chm.Epub/ChmEpubExportOptions.cs:23"},
+    {"id":"P:OfficeIMO.Chm.ChmEpubExportOptions.Output","receiver":"OfficeIMO.Chm.ChmEpubExportOptions","kind":"property","member":"Output","signature":"Output { get; set; }","returns":"EpubSaveOptions","treatment":"generate","proposed":"Output(EpubSaveOptions value)","powerForge":"generated","source":"Sources/OfficeIMO.Chm.Epub/ChmEpubExportOptions.cs:29"}
+  ]
+}

@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Drawing.Binary;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using static OfficeIMO.PowerPoint.LegacyPpt.Write.LegacyPptWriterXml;
 
@@ -17,7 +17,24 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             LegacyPptWriterPictureBulletCatalog pictureBullets,
             bool convertUnsupportedTables,
             out LegacyPptWriterPictureCatalog catalog,
-            out LegacyPptFeature failureFeature,
+            out PptFeature failureFeature,
+            out string? reason) =>
+            TryReadPictureCatalog(view, presentation, tableFonts, pictureBullets, convertUnsupportedTables,
+                omitUnsupported: false, out catalog, out failureFeature, out reason);
+
+        /// <summary>
+        /// Reads every picture the rewrite stores. With <paramref name="omitUnsupported"/> a slide picture or background that
+        /// can't be stored is left out (see <see cref="LegacyPptWriterPictureCatalog.IsOmitted"/>) instead of failing the catalog.
+        /// </summary>
+        internal static bool TryReadPictureCatalog(
+            LegacyPptPackageView view,
+            PowerPointDocument presentation,
+            LegacyPptWriterFontCatalog tableFonts,
+            LegacyPptWriterPictureBulletCatalog pictureBullets,
+            bool convertUnsupportedTables,
+            bool omitUnsupported,
+            out LegacyPptWriterPictureCatalog catalog,
+            out PptFeature failureFeature,
             out string? reason) {
             ArgumentNullException.ThrowIfNull(view);
             ArgumentNullException.ThrowIfNull(presentation);
@@ -30,14 +47,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 IReadOnlyList<PowerPointShape> shapes = ReadSlideShapesForWrite(
                     slide, out string? shapeReason);
                 if (shapeReason != null) {
-                    failureFeature = LegacyPptFeature.RasterPictures;
+                    failureFeature = PptFeature.RasterPictures;
                     reason = shapeReason;
                     return false;
                 }
                 shapes = FlattenShapeTreeForWrite(shapes,
                     out shapeReason);
                 if (shapeReason != null) {
-                    failureFeature = LegacyPptFeature.Groups;
+                    failureFeature = PptFeature.Groups;
                     reason = shapeReason;
                     return false;
                 }
@@ -52,23 +69,26 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     string contentType;
                     if (shape is PowerPointImage picture
                         && picture is not PowerPointMedia) {
-                        failureFeature = LegacyPptFeature.RasterPictures;
+                        failureFeature = PptFeature.RasterPictures;
                         if (!TryReadPicture(picture, out imageBytes,
                                 out string? pictureContentType, out reason)) {
+                            if (omitUnsupported) { OmitPicture(catalog, shape, failureFeature, reason); continue; }
                             return false;
                         }
                         contentType = pictureContentType!;
                     } else if (shape is PowerPointChart chart) {
-                        failureFeature = LegacyPptFeature.Charts;
+                        failureFeature = PptFeature.Charts;
                         if (!TryRenderChartPicture(chart, out imageBytes,
                                 out reason)) {
+                            if (omitUnsupported) { OmitPicture(catalog, shape, failureFeature, reason); continue; }
                             return false;
                         }
                         contentType = "image/png";
                     } else if (shape is PowerPointSmartArt smartArt) {
-                        failureFeature = LegacyPptFeature.SmartArt;
+                        failureFeature = PptFeature.SmartArt;
                         if (!TryRenderSmartArtPicture(smartArt, out imageBytes,
                                 out reason)) {
+                            if (omitUnsupported) { OmitPicture(catalog, shape, failureFeature, reason); continue; }
                             return false;
                         }
                         contentType = "image/png";
@@ -76,19 +96,21 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         && shape is PowerPointTable table
                         && !TryReadTableForWrite(table, tableFonts,
                             pictureBullets, out _)) {
-                        failureFeature = LegacyPptFeature.Tables;
+                        failureFeature = PptFeature.Tables;
                         if (!TryRenderTablePicture(table, out imageBytes,
                                 out reason)) {
+                            if (omitUnsupported) { OmitPicture(catalog, shape, failureFeature, reason); continue; }
                             return false;
                         }
                         contentType = "image/png";
                     } else if (shape is PowerPointOleObject ole) {
-                        failureFeature = LegacyPptFeature.EmbeddedOle;
+                        failureFeature = PptFeature.EmbeddedOle;
                         if (!TryReadOlePreview(view, slidePart, ole,
                                 out LegacyPptWriterOlePreview? preview,
                                 out imageBytes,
                                 out string? previewContentType,
                                 out reason)) {
+                            if (omitUnsupported) { OmitPicture(catalog, shape, failureFeature, reason); continue; }
                             return false;
                         }
                         if (preview == null) continue;
@@ -98,6 +120,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     }
                     if (!catalog.TryAdd(shape, imageBytes, contentType,
                             out reason)) {
+                        if (omitUnsupported) { OmitPicture(catalog, shape, failureFeature, reason); continue; }
                         return false;
                     }
                 }
@@ -106,8 +129,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         out reason)
                     || !TryAddBackgroundPicture(catalog, slideBackground,
                         out reason)) {
-                    failureFeature = LegacyPptFeature.Backgrounds;
-                    return false;
+                    failureFeature = PptFeature.Backgrounds;
+                    if (!omitUnsupported) return false;
+                    OmitOrRefuse(PptFeature.Backgrounds, "ppt-write-background", reason);
                 }
                 LegacyPptPartView notesPart = slidePart.NotesSlide;
                 if (!notesPart.IsNone
@@ -117,14 +141,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                             out reason)
                         || !TryAddBackgroundPicture(catalog, notesBackground,
                             out reason))) {
-                    failureFeature = LegacyPptFeature.Backgrounds;
-                    return false;
+                    failureFeature = PptFeature.Backgrounds;
+                    if (!omitUnsupported) return false;
+                    OmitOrRefuse(PptFeature.Backgrounds, "ppt-write-background", reason);
                 }
             }
 
             if (!TryValidateMaterializedLayoutPictures(view,
                     materializedLayoutPictures, out reason)) {
-                failureFeature = LegacyPptFeature.Layouts;
+                failureFeature = PptFeature.Layouts;
                 return false;
             }
             foreach (LegacyPptPartView masterPart in SlideMasterPartsInRelationshipOrder(view)) {
@@ -149,9 +174,21 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     out reason)) {
                 return false;
             }
-            failureFeature = LegacyPptFeature.RasterPictures;
+            failureFeature = PptFeature.RasterPictures;
             reason = null;
             return true;
+        }
+
+        private static void OmitPicture(LegacyPptWriterPictureCatalog catalog, PowerPointShape shape,
+            PptFeature feature, string? reason) {
+            OmitOrRefuse(feature, feature switch {
+                PptFeature.Charts => "ppt-write-chart",
+                PptFeature.Tables => "ppt-write-table",
+                PptFeature.SmartArt => "ppt-write-smartart",
+                PptFeature.EmbeddedOle => "ppt-write-ole",
+                _ => "ppt-write-picture"
+            }, reason);
+            catalog.Omit(shape);
         }
 
         private static bool TryAddMasterPartPictures(
@@ -161,12 +198,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             LegacyPptWriterFontCatalog tableFonts,
             LegacyPptWriterPictureBulletCatalog pictureBullets,
             bool convertUnsupportedTables,
-            out LegacyPptFeature failureFeature, out string? reason) {
+            out PptFeature failureFeature, out string? reason) {
             IReadOnlyList<PowerPointShape> masterShapes =
                 ReadMasterShapesForWrite(presentation, masterPart,
                     out string? masterShapeReason);
             if (masterShapeReason != null) {
-                failureFeature = LegacyPptFeature.Masters;
+                failureFeature = PptFeature.Masters;
                 reason = masterShapeReason;
                 return false;
             }
@@ -180,7 +217,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     out reason)
                 || !TryAddBackgroundPicture(catalog, masterBackground,
                     out reason)) {
-                failureFeature = LegacyPptFeature.Backgrounds;
+                failureFeature = PptFeature.Backgrounds;
                 return false;
             }
             return true;
@@ -210,7 +247,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return TryRasterizeStaticVisual(drawing, "chart",
                     out pngBytes, out reason);
             } catch (Exception exception) when (exception is ArgumentException
-                                                or InvalidOperationException
+                                                or InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }
                                                 or OverflowException) {
                 reason = $"The chart cannot be rendered as a static binary PowerPoint visual: {exception.Message}";
                 return false;
@@ -229,7 +266,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return TryRasterizeStaticVisual(drawing, "table",
                     out pngBytes, out reason);
             } catch (Exception exception) when (exception is ArgumentException
-                                                or InvalidOperationException
+                                                or InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }
                                                 or OverflowException) {
                 reason = $"The table cannot be rendered as a static binary PowerPoint visual: {exception.Message}";
                 return false;
@@ -251,7 +288,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return TryRasterizeStaticVisual(drawing, "SmartArt diagram",
                     out pngBytes, out reason);
             } catch (Exception exception) when (exception is ArgumentException
-                                                or InvalidOperationException
+                                                or InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }
                                                 or OverflowException) {
                 reason = $"The SmartArt diagram cannot be rendered as a static binary PowerPoint visual: {exception.Message}";
                 return false;
@@ -277,7 +314,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return true;
             } catch (Exception exception) when (exception
                 is ArgumentException or InvalidOperationException
-                    or OverflowException or OfficeImageExportLimitException) {
+                    or OverflowException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport }) {
                 reason = $"The {ownerName} dimensions cannot be rasterized safely for binary PowerPoint conversion.";
                 return false;
             }
@@ -593,6 +630,18 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             internal bool Contains(PowerPointShape shape) =>
                 _pictures.ContainsKey(ShapeKey(shape));
+
+            private readonly HashSet<object> _omitted = new();
+
+            /// <summary>Leaves a shape whose picture can't be stored out of the rewrite.</summary>
+            internal void Omit(PowerPointShape shape) => _omitted.Add(ShapeKey(shape));
+
+            /// <summary>Whether the rewrite leaves this shape out because its picture can't be stored.</summary>
+            internal bool IsOmitted(PowerPointShape shape) => _omitted.Contains(ShapeKey(shape));
+
+            /// <summary>Whether the picture of a background fill is stored.</summary>
+            internal bool Contains(LegacyPptWriterBackground background) =>
+                _pictures.ContainsKey(BackgroundKey(background));
 
             internal LegacyPptWriterPicture Get(OfficeXmlNode element) =>
                 Get((object)element);

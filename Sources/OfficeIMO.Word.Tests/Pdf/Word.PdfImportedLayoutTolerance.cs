@@ -105,8 +105,9 @@ public partial class Word {
         string text = pdf.GetPage(1).Text;
         Assert.Matches("Body\\s*[\u25A1?]\\s*end", text);
         Assert.Matches("Cell\\s*[\u25A1?]", text);
+        Assert.Contains("Body \u0378 end", OfficeIMO.Pdf.PdfReadDocument.Open(output.ToArray()).ExtractText(), StringComparison.Ordinal);
         Assert.Contains(report.Diagnostics, diagnostic =>
-            diagnostic.Code == "uncovered-text-substituted" && diagnostic.Message.Contains("U+0378", StringComparison.Ordinal));
+            diagnostic.Code == OfficeDiagnosticCodes.TextGlyphReplaced && diagnostic.Message.Contains("U+0378", StringComparison.Ordinal));
     }
 
     [Fact]

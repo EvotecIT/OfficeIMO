@@ -10,12 +10,15 @@ public sealed partial class MhtmlDocument {
     public static OfficeContentSafetyReport InspectContentSafety(
         byte[] archiveBytes,
         OfficeContentSafetyOptions? options = null,
-        EmailReaderOptions? mimeOptions = null,
+        EmailLoadOptions? mimeOptions = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(archiveBytes);
         OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
         OfficeContentSafetyInputGuard.ValidateBytes(archiveBytes, effective);
-        MhtmlDocument document = LoadForContentSafety(archiveBytes, effective, mimeOptions, cancellationToken);
+        // An archive whose MIME structure cannot be read unambiguously is reported as a damaged MHTML file, whichever check
+        // finds it. HTML the inspection cannot model still fails with InvalidDataException, as it does for other formats.
+        MhtmlDocument document = OfficeInvalidFile.Read(OfficeLimitOwners.Mhtml,
+            () => LoadForContentSafety(archiveBytes, effective, mimeOptions, cancellationToken));
         return InspectDocumentContentSafetyAsync(document, effective, cancellationToken).GetAwaiter().GetResult();
     }
 
@@ -23,7 +26,7 @@ public sealed partial class MhtmlDocument {
     public static OfficeContentSafetyReport InspectContentSafety(
         string filePath,
         OfficeContentSafetyOptions? options = null,
-        EmailReaderOptions? mimeOptions = null,
+        EmailLoadOptions? mimeOptions = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
@@ -35,7 +38,7 @@ public sealed partial class MhtmlDocument {
         byte[] archiveBytes,
         OfficeContentCleanupSelection selection,
         OfficeContentCleanupOptions? options = null,
-        EmailReaderOptions? mimeOptions = null,
+        EmailLoadOptions? mimeOptions = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(archiveBytes);
         ArgumentNullException.ThrowIfNull(selection);
@@ -66,7 +69,7 @@ public sealed partial class MhtmlDocument {
             attachment.PreserveMimeHeadersOnWrite = true;
         }
         long outputLimit = Math.Min(options.Inspection.MaxInputBytes, options.Inspection.MaxExpandedPackageBytes);
-        byte[] output = document.ToBytes(new EmailWriterOptions {
+        byte[] output = document.ToBytes(new EmailSaveOptions {
             SignatureMutationPolicy = options.SignatureMutationPolicy,
             MaxOutputBytes = outputLimit
         });
@@ -80,7 +83,7 @@ public sealed partial class MhtmlDocument {
         string outputPath,
         OfficeContentCleanupSelection selection,
         OfficeContentCleanupOptions? options = null,
-        EmailReaderOptions? mimeOptions = null,
+        EmailLoadOptions? mimeOptions = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
@@ -95,9 +98,9 @@ public sealed partial class MhtmlDocument {
     private static MhtmlDocument LoadForContentSafety(
         byte[] archiveBytes,
         OfficeContentSafetyOptions options,
-        EmailReaderOptions? mimeOptions,
+        EmailLoadOptions? mimeOptions,
         CancellationToken cancellationToken) {
-        EmailReaderOptions readerOptions = IntersectReaderOptions(mimeOptions ?? EmailReaderOptions.Default, options);
+        EmailLoadOptions readerOptions = IntersectReaderOptions(mimeOptions ?? EmailLoadOptions.Default, options);
         using var stream = new MemoryStream(archiveBytes, writable: false);
         MhtmlDocument document = Load(stream, readerOptions, cancellationToken: cancellationToken);
         if (document._mimeDocument.Body.HtmlMimeHeaders.Any(header => IsActiveContentSecurityPolicyHeader(header.Name))) {
@@ -175,8 +178,8 @@ public sealed partial class MhtmlDocument {
         return renderOptions;
     }
 
-    private static EmailReaderOptions IntersectReaderOptions(EmailReaderOptions source, OfficeContentSafetyOptions safety) =>
-        new EmailReaderOptions(
+    private static EmailLoadOptions IntersectReaderOptions(EmailLoadOptions source, OfficeContentSafetyOptions safety) =>
+        new EmailLoadOptions(
             maxInputBytes: Math.Min(source.MaxInputBytes, safety.MaxInputBytes),
             maxHeaderBytes: source.MaxHeaderBytes,
             maxHeaderCount: source.MaxHeaderCount,

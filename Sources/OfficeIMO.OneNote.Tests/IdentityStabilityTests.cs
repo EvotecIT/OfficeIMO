@@ -118,7 +118,7 @@ public sealed class IdentityStabilityTests {
         page.DirectContent.Add(listed);
 
         var table = new OneNoteTable { BordersVisible = true };
-        table.ColumnWidths.Add(3);
+        table.ColumnWidthsHalfInches.Add(3);
         var row = new OneNoteTableRow();
         var cell = new OneNoteTableCell { ShadingColorArgb = 0xFFF0F0F0U };
         cell.Content.Add(Paragraph("Cell"));

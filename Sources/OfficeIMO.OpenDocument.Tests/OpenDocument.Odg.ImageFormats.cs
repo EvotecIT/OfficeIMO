@@ -19,7 +19,7 @@ public sealed class OpenDocumentOdgImageFormatTests {
         string path = AddResource(document, bytes, format);
         AddFill(document, path); string source = document.GetXml("styles.xml").ToString();
         using var flat = new MemoryStream(); var saved = document.SaveFlatXml(flat);
-        Assert.DoesNotContain(path, saved.Report.LossyEntries); Assert.Equal(source, document.GetXml("styles.xml").ToString());
+        Assert.DoesNotContain(path, saved.LossyEntries); Assert.Equal(source, document.GetXml("styles.xml").ToString());
         flat.Position = 0; var reopened = OdgDocument.LoadFlatXml(flat);
         using var packaged = new MemoryStream(reopened.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }));
         foreach (var read in new[] { reopened, OdgDocument.Load(packaged) }) {
@@ -93,7 +93,7 @@ public sealed class OpenDocumentOdgImageFormatTests {
         flat.Root!.Element(OdfNamespaces.Office + "styles")!.Add(new XElement(OdfNamespaces.Draw + "fill-image",
             new XAttribute(OdfNamespaces.Draw + "name", "Native"), new XElement(OdfNamespaces.Office + "binary-data", Convert.ToBase64String(bytes))));
         using var stream = new MemoryStream(); flat.Save(stream); stream.Position = 0;
-        Assert.Throws<InvalidDataException>(() => OdgDocument.LoadFlatXml(stream));
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdgDocument.LoadFlatXml(stream)).Owner);
     }
 
     [Fact]

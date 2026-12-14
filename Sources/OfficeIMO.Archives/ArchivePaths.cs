@@ -87,7 +87,7 @@ internal sealed class ArchivePaths {
     }
 
     private static Exception Invalid(bool writing, string message) =>
-        writing ? new InvalidDataException(message) : new ArchiveCorruptionException(message);
+        writing ? new InvalidDataException(message) : ArchiveCorruption.Create(message);
 
     internal static void ValidateSegment(string part, bool writing = false) {
         if (part.Length == 0 || part.Length > 255 || Encoding.UTF8.GetByteCount(part) > 255)

@@ -23,7 +23,7 @@ public sealed class AsciiDocAttributeSubstitutionOptions {
 }
 
 /// <summary>Diagnostic emitted during explicit AsciiDoc evaluation.</summary>
-public sealed class AsciiDocEvaluationDiagnostic {
+internal sealed class AsciiDocEvaluationDiagnostic {
     internal AsciiDocEvaluationDiagnostic(string code, AsciiDocDiagnosticSeverity severity, string message, int offset) {
         Code = code;
         Severity = severity;
@@ -45,7 +45,7 @@ public sealed class AsciiDocEvaluationDiagnostic {
 }
 
 /// <summary>Result of bounded attribute substitution.</summary>
-public sealed class AsciiDocAttributeSubstitutionResult {
+internal sealed class AsciiDocAttributeSubstitutionResult {
     internal AsciiDocAttributeSubstitutionResult(string value, IReadOnlyList<AsciiDocEvaluationDiagnostic> diagnostics) {
         Value = value;
         Diagnostics = diagnostics;

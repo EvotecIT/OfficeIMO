@@ -1,0 +1,15 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Csv",
+    "OfficeIMO.Email",
+    "OfficeIMO.Email.Html"
+  ],
+  "description": "The CSV data reader and data table writers, `EmailMailboxWriter.WriteEntries` and `EmailHtmlContent.WriteTo` replace what a seekable stream held instead of leaving the end of longer old content behind.",
+  "breaking": [
+    "csv/csv-data-writers-replace-stream-content",
+    "email/email-stream-writers-replace-content"
+  ]
+}

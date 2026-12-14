@@ -124,7 +124,7 @@ foreach (OfficeDocumentMetadataEntry entry in inspected.Metadata) {
 
 Format owners supply comments and replies, revision text, authored formulas with saved caches, hidden source state, inert package descriptors, and bounded content-safety observations where supported. Located metadata keeps native identifiers and semantic attributes through `ExtractStructured`, JSON, and nested document results. Coverage entries state the requested flags, selection, native profile, and omissions. Formula inspection reads stored values without recalculation; package and safety observations do not validate signatures or execute content.
 
-`Inspection` is null by default. Its options are snapshotted, and record/character budgets span nested, folder, and batch reads. Exceeding an inspection or native safety admission ceiling throws terminal `ReaderResourceLimitException`; ordinary malformed inputs retain the existing recoverable per-file behavior. Unicode and concealment observations are heuristic evidence. See [migration guidance](Migration/3.5-and-earlier.md#typed-inspection-resource-failures) for the typed native owner exception.
+`Inspection` is null by default. Its options are snapshotted, and record/character budgets span nested, folder, and batch reads. Exceeding an inspection or native safety admission ceiling throws terminal `OfficeLimitExceededException`; ordinary malformed inputs retain the existing recoverable per-file behavior. Unicode and concealment observations are heuristic evidence. See [migration guidance](Migration/3.5-and-earlier.md#typed-inspection-resource-failures) for the typed native owner exception.
 
 The six content flags default to true when inspection is enabled: `IncludeComments`,
 `IncludeRevisions`, `IncludeFormulas`, `IncludeVisibility`, `IncludePackageContent`,
@@ -406,7 +406,7 @@ options.ThrowOnInvalidTextBytes = true;
 
 `ResourceLimits` is optional; unset budgets remain unlimited. Limits span the root and its nested reads,
 all files in one folder operation, and all workers in one batch. Exceeding them throws
-`ReaderResourceLimitException` and ends the operation, including resilient folder and batch routes.
+`OfficeLimitExceededException` and ends the operation, including resilient folder and batch routes.
 `MaxChunkCharacters` counts both `Text` and `Markdown`. Nested input budgets count decoded entries,
 including intermediate archive payloads. Shared chunk/block objects and asset byte arrays count once.
 Rich-model limits are checked when the engine returns its model; retain the owning format's parser,
@@ -423,7 +423,7 @@ a path for large archives. By default an archive above 512 MiB is refused before
 skipped with a warning chunk, and once the selected members reach 512 MiB the read ends (a ZIP stops with a warning there instead,
 and a nested archive is skipped). Each read also has a
 cumulative operation budget (1 GiB input, 1 GiB selected, 2 GiB decoded, 4 GiB decompression work) that ends the read
-with `ReaderResourceLimitException`. `ReaderOptions.MaxInputBytes` lowers the archive limit, so `CreateSafeIngestion()`
+with `OfficeLimitExceededException`. `ReaderOptions.MaxInputBytes` lowers the archive limit, so `CreateSafeIngestion()`
 refuses archives above 64 MiB, and its `MaxNestedInputBytes` counts every decoded member. The
 [archive handler guide](../Sources/OfficeIMO.Reader.Archives/README.md#large-archives) lists every limit, what happens at
 each one and a worked 1 GB example in C# and PowerShell.

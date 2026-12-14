@@ -16,7 +16,7 @@ internal static partial class RtfHtmlReader {
 
         private void ApplyCharacterBorder(RtfCharacterBorder target, HtmlBorderDeclaration source) {
             target.Style = MapParagraphBorderStyle(source.Style);
-            target.Width = source.Width;
+            target.WidthTwips = source.Width;
             target.ColorIndex = source.Color == null ? null : GetOrAddColorIndex(source.Color);
         }
 

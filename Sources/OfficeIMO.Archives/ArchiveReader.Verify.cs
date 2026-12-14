@@ -61,11 +61,11 @@ namespace OfficeIMO.Archives {
                                 CopyMemberToPrivateSink(group[0], selectedBytes, Stream.Null, cancellationToken);
                                 foreach (var entry in group) MarkVerified(entry);
                             }
-                        } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException) {
+                        } catch (Exception error) when (error is InvalidDataException or OfficeInvalidFileException) {
                             foreach (var entry in group) {
                                 if (!outcomes.ContainsKey(entry.Ordinal))
                                     outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid,
-                                        "ARCHIVE_INTEGRITY", error.Message, errorOffset: (error as ArchiveCorruptionException)?.Offset));
+                                        "ARCHIVE_INTEGRITY", error.Message, errorOffset: (error as OfficeInvalidFileException)?.Offset));
                             }
                         } catch (NotSupportedException error) when (error is BZip2RandomizedBlockException or XzUnsupportedProfileException
                             or RarLegacy.Rar29Decoder.UnsupportedProfileException) {
@@ -78,19 +78,20 @@ namespace OfficeIMO.Archives {
                                 if (!outcomes.ContainsKey(entry.Ordinal))
                                     outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported, code, error.Message));
                             }
-                        } catch (ArchivePasswordException error) {
+                        } catch (OfficePasswordException error) {
                             bool sevenZip = Kind == ArchiveFormatKind.SevenZip;
+                            bool incorrect = error.Reason == OfficePasswordFailureReason.Incorrect;
                             var status = sevenZip
-                                ? (error.PasswordSupplied ? ArchiveVerificationStatus.Invalid : ArchiveVerificationStatus.Unsupported)
-                                : (error.PasswordSupplied ? ArchiveVerificationStatus.PasswordRejected : ArchiveVerificationStatus.PasswordRequired);
+                                ? (incorrect ? ArchiveVerificationStatus.Invalid : ArchiveVerificationStatus.Unsupported)
+                                : (incorrect ? ArchiveVerificationStatus.PasswordRejected : ArchiveVerificationStatus.PasswordRequired);
                             string code = Kind switch {
-                                ArchiveFormatKind.SevenZip => error.PasswordSupplied ? SevenZipAes.PasswordRejected : SevenZipAes.PasswordRequired,
-                                ArchiveFormatKind.Rar5 => error.PasswordSupplied ? Rar5EncryptionRecord.PasswordRejected : Rar5EncryptionRecord.PasswordRequired,
-                                _ => error.PasswordSupplied ? "ZIP_PASSWORD_REJECTED" : ZipArchiveContent.PasswordRequired
+                                ArchiveFormatKind.SevenZip => incorrect ? SevenZipAes.PasswordRejected : SevenZipAes.PasswordRequired,
+                                ArchiveFormatKind.Rar5 => incorrect ? Rar5EncryptionRecord.PasswordRejected : Rar5EncryptionRecord.PasswordRequired,
+                                _ => incorrect ? "ZIP_PASSWORD_REJECTED" : ZipArchiveContent.PasswordRequired
                             };
                             foreach (var entry in group) {
                                 if (outcomes.ContainsKey(entry.Ordinal)) continue;
-                                string message = sevenZip && !error.PasswordSupplied ? entry.Diagnostic?.Message ?? error.Message : error.Message;
+                                string message = sevenZip && !incorrect ? entry.Diagnostic?.Message ?? error.Message : error.Message;
                                 outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, status, code, message));
                             }
                         }
@@ -103,7 +104,7 @@ namespace OfficeIMO.Archives {
                     void MarkVerified(ArchiveEntry entry) =>
                         outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Verified, null, null, VerifiedChecks(entry)));
                 }
-            } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+            } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
         }
         private ArchiveIntegrityChecks VerifiedChecks(ArchiveEntry entry) {
             const ArchiveIntegrityChecks structure = ArchiveIntegrityChecks.Structure;

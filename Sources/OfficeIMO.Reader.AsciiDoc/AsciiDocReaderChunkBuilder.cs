@@ -17,6 +17,9 @@ internal static class AsciiDocReaderChunkBuilder {
                 .SelectMany(static item => item.AttachedBlocks));
         int emittedIndex = 0;
         int sourceIndex = -1;
+        OfficeConversionReport markdownReport = null!;
+        AsciiDocMarkdownExportOptions markdownOptions = options.MarkdownOptions.Clone();
+        markdownOptions.OnReport = report => markdownReport = report;
         foreach (AsciiDocBlockContext context in result.Document.GetBlockContexts(null, true, options.MarkdownOptions.MaxBlockNestingDepth, cancellationToken)) {
             sourceIndex++;
             cancellationToken.ThrowIfCancellationRequested();
@@ -27,7 +30,7 @@ internal static class AsciiDocReaderChunkBuilder {
             if (block is AsciiDocHeading heading) UpdateHeadingStack(headingStack, heading, ResolveText(heading.Title, context.Attributes, options));
             string headingPath = string.Join(" > ", headingStack.Select(static state => state.Title));
             string text = GetPlainText(block, context.Attributes, options, cancellationToken);
-            var markdownDocument = block.ToMarkdown(context.Attributes, options.MarkdownOptions, out OfficeConversionReport markdownReport, cancellationToken);
+            var markdownDocument = block.ToMarkdown(context.Attributes, markdownOptions, cancellationToken);
             string markdown = markdownDocument.ToMarkdown().TrimEnd();
             if (markdown.Length == 0 && block is AsciiDocAttributeEntry) markdown = block.OriginalText.TrimEnd('\r', '\n');
 
@@ -66,7 +69,10 @@ internal static class AsciiDocReaderChunkBuilder {
         ReaderAsciiDocOptions options,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        var markdownDocument = result.Document.ToMarkdown(options.MarkdownOptions, out OfficeConversionReport markdownReport, cancellationToken);
+        OfficeConversionReport markdownReport = null!;
+        AsciiDocMarkdownExportOptions markdownOptions = options.MarkdownOptions.Clone();
+        markdownOptions.OnReport = report => markdownReport = report;
+        var markdownDocument = result.Document.ToMarkdown(markdownOptions, cancellationToken);
         var attachedBlocks = new HashSet<AsciiDocBlock>(
             result.Document.BlocksOfType<AsciiDocListBlock>()
                 .SelectMany(static list => list.Items)

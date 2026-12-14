@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 .H2("Usage").Paragraph("...")
                 .TocHere(o => { o.MinLevel = 2; o.MaxLevel = 2; o.Layout = MarkdownTocLayout.Panel; o.ScrollSpy = true; o.IncludeTitle = true; o.Title = "Contents"; });
 
-            var html = md.ToHtml(new MarkdownHtmlExportOptions { Title = "Doc", Style = MarkdownHtmlStyle.Clean, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document });
+            var html = md.ToHtml(new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document, Title = "Doc" }, Style = MarkdownHtmlStyle.Clean });
 
             Assert.Contains("<nav role=\"navigation\"", html);
             Assert.Contains("class=\"md-toc", html);
@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var md = MarkdownDocument.Create()
                 .H1("Doc").H2("One").H2("Two")
                 .TocHere(o => { o.MinLevel = 2; o.MaxLevel = 3; o.Layout = MarkdownTocLayout.SidebarRight; o.Sticky = true; o.IncludeTitle = true; o.Title = "On this page"; });
-            var html = md.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.GithubAuto, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = md.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.GithubAuto });
             Assert.Contains("md-toc sidebar right sticky", html);
             Assert.Contains("On this page", html);
         }
@@ -45,7 +45,7 @@ See note[^1].
 """;
 
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown);
-            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Clean, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
+            var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Clean });
 
             Assert.Contains("class=\"md-layout two-col right\"", html);
             Assert.Contains("class=\"md-content\"", html);

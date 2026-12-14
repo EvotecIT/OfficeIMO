@@ -230,7 +230,7 @@ public sealed class DrawingPositionedTextTransformTests {
     public void TransformedClippedTextCannotAllocateAnUnboundedOffscreenLayer() {
         var drawing = new OfficeDrawing(10, 10).AddClippedPositionedText("and", 0, 0, 100000, 100000,
             0, 0, OfficeClipPath.Rectangle(10, 10), new OfficeImageFrameTransform(90, 5, 5));
-        Assert.Throws<OfficeImageExportLimitException>(() => OfficeDrawingRasterRenderer.Render(drawing,
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
             new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 10000 }));
     }
 

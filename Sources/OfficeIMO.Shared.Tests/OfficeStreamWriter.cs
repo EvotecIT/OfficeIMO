@@ -30,5 +30,21 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(3, destination.Length);
         }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task WriteAllBytesThatDoNotFitAFixedStreamLeaveItsContent(bool useAsync) {
+            using var destination = new MemoryStream(new byte[] { 9, 8, 7 }, writable: true);
+            var bytes = new byte[] { 1, 2, 3, 4, 5 };
+
+            if (useAsync) {
+                await Assert.ThrowsAsync<NotSupportedException>(() => OfficeStreamWriter.WriteAllBytesAsync(destination, bytes, CancellationToken.None));
+            } else {
+                Assert.Throws<NotSupportedException>(() => OfficeStreamWriter.WriteAllBytes(destination, bytes));
+            }
+
+            Assert.Equal(new byte[] { 9, 8, 7 }, destination.ToArray());
+        }
     }
 }

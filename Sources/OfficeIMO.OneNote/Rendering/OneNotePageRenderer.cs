@@ -29,9 +29,9 @@ internal static partial class OneNotePageRenderer {
             }
         }
 
-        double marginLeft = ResolveMargin(page.Margins.OriginX, page.Margins.Left, 1D) * PointsPerHalfInch;
-        double marginTop = ResolveMargin(page.Margins.OriginY, page.Margins.Top, 0.5D) * PointsPerHalfInch;
-        double marginRight = Math.Max(0D, (page.Margins.Right ?? 1D) * PointsPerHalfInch);
+        double marginLeft = ResolveMargin(page.Margins.OriginXHalfInches, page.Margins.LeftHalfInches, 1D) * PointsPerHalfInch;
+        double marginTop = ResolveMargin(page.Margins.OriginYHalfInches, page.Margins.TopHalfInches, 0.5D) * PointsPerHalfInch;
+        double marginRight = Math.Max(0D, (page.Margins.RightHalfInches ?? 1D) * PointsPerHalfInch);
         double bodyWidth = Math.Max(1D, width - marginLeft - marginRight);
         double flowY = marginTop;
         double pendingFlowSpace = 0D;
@@ -40,7 +40,7 @@ internal static partial class OneNotePageRenderer {
             var titleFont = new OfficeFontInfo(effective.DefaultFont.FamilyName, 17D, OfficeFontStyle.Bold);
             string titleText = OneNoteTextNormalizer.Normalize(page.Title);
             drawing.AddText(
-                effective.TextSubstitution?.Invoke(titleText, titleFont) ?? titleText,
+                titleText,
                 Clamp(marginLeft, 0D, Math.Max(0D, width - 1D)),
                 Clamp(flowY, 0D, Math.Max(0D, height - 1D)),
                 Math.Max(1D, Math.Min(bodyWidth, width - marginLeft)),
@@ -53,11 +53,11 @@ internal static partial class OneNotePageRenderer {
         }
 
         foreach (OneNoteOutline outline in page.Outlines) {
-            double x = outline.Layout?.X.HasValue == true ? outline.Layout.X.Value * PointsPerHalfInch : marginLeft;
-            double y = outline.Layout?.Y.HasValue == true ? outline.Layout.Y.Value * PointsPerHalfInch : flowY + pendingFlowSpace;
+            double x = outline.Layout?.XHalfInches.HasValue == true ? outline.Layout.XHalfInches.Value * PointsPerHalfInch : marginLeft;
+            double y = outline.Layout?.YHalfInches.HasValue == true ? outline.Layout.YHalfInches.Value * PointsPerHalfInch : flowY + pendingFlowSpace;
             double outlineWidth = ResolveWidth(outline.Layout, bodyWidth, width - x);
             double used = context.RenderElement(outline, x, y, outlineWidth, 0D);
-            if (outline.Layout?.Y.HasValue != true) {
+            if (outline.Layout?.YHalfInches.HasValue != true) {
                 flowY = Math.Max(flowY, y + used);
                 pendingFlowSpace = 6D;
             }
@@ -66,13 +66,13 @@ internal static partial class OneNotePageRenderer {
         context.ResetListNumbering();
         foreach (OneNoteElement element in page.DirectContent) {
             if (element is OneNoteImage image && image.IsBackground == true) continue;
-            double x = element.Layout?.X.HasValue == true ? element.Layout.X.Value * PointsPerHalfInch : marginLeft;
-            double y = element.Layout?.Y.HasValue == true
-                ? element.Layout.Y.Value * PointsPerHalfInch
+            double x = element.Layout?.XHalfInches.HasValue == true ? element.Layout.XHalfInches.Value * PointsPerHalfInch : marginLeft;
+            double y = element.Layout?.YHalfInches.HasValue == true
+                ? element.Layout.YHalfInches.Value * PointsPerHalfInch
                 : flowY + Math.Max(pendingFlowSpace, RenderContext.ParagraphSpaceBefore(element));
             double available = ResolveWidth(element.Layout, bodyWidth, width - x);
             double used = context.RenderElement(element, x, y, available, 0D);
-            if (element.Layout?.Y.HasValue != true) {
+            if (element.Layout?.YHalfInches.HasValue != true) {
                 flowY = Math.Max(flowY, y + used);
                 pendingFlowSpace = element is OneNoteParagraph ? RenderContext.ParagraphSpaceAfter(element) : 6D;
             }
@@ -94,16 +94,16 @@ internal static partial class OneNotePageRenderer {
             page.PageSize != OneNotePageSize.Automatic && page.PageSize != OneNotePageSize.Custom
             ? OneNotePageGeometry.GetNamedSizePoints(page.PageSize.Value, page.Orientation)
             : OneNotePageGeometry.GetNamedSizePoints(OneNotePageSize.Letter, page.Orientation);
-        double width = page.Width.HasValue ? page.Width.Value * PointsPerHalfInch : namedWidth;
-        double height = page.Height.HasValue ? page.Height.Value * PointsPerHalfInch : namedHeight;
+        double width = page.WidthHalfInches.HasValue ? page.WidthHalfInches.Value * PointsPerHalfInch : namedWidth;
+        double height = page.HeightHalfInches.HasValue ? page.HeightHalfInches.Value * PointsPerHalfInch : namedHeight;
         bool automatic = page.PageSize == null || page.PageSize == OneNotePageSize.Automatic;
         if (automatic) {
-            width = Math.Max(width, options.AutomaticPageWidthPoints);
+            width = Math.Max(width, options.AutomaticPageWidth.ToPoints());
             (double preliminaryRight, _) = EstimateContentBounds(page, options, width, imageCache);
-            width = Math.Max(width, preliminaryRight + options.AutomaticPagePaddingPoints);
+            width = Math.Max(width, preliminaryRight + options.AutomaticPagePadding.ToPoints());
             (double contentRight, double contentBottom) = EstimateContentBounds(page, options, width, imageCache);
-            width = Math.Max(width, Math.Max(options.AutomaticPageWidthPoints, contentRight + options.AutomaticPagePaddingPoints));
-            height = Math.Max(height, Math.Max(options.AutomaticPageHeightPoints, contentBottom + options.AutomaticPagePaddingPoints));
+            width = Math.Max(width, Math.Max(options.AutomaticPageWidth.ToPoints(), contentRight + options.AutomaticPagePadding.ToPoints()));
+            height = Math.Max(height, Math.Max(options.AutomaticPageHeight.ToPoints(), contentBottom + options.AutomaticPagePadding.ToPoints()));
         }
         return (Math.Max(1D, width), Math.Max(1D, height));
     }
@@ -119,9 +119,9 @@ internal static partial class OneNotePageRenderer {
             new List<OfficeImageExportDiagnostic>(),
             page.RightToLeft == true,
             imageCache);
-        double marginLeft = ResolveMargin(page.Margins.OriginX, page.Margins.Left, 1D) * PointsPerHalfInch;
-        double marginTop = ResolveMargin(page.Margins.OriginY, page.Margins.Top, 0.5D) * PointsPerHalfInch;
-        double marginRight = Math.Max(0D, (page.Margins.Right ?? 1D) * PointsPerHalfInch);
+        double marginLeft = ResolveMargin(page.Margins.OriginXHalfInches, page.Margins.LeftHalfInches, 1D) * PointsPerHalfInch;
+        double marginTop = ResolveMargin(page.Margins.OriginYHalfInches, page.Margins.TopHalfInches, 0.5D) * PointsPerHalfInch;
+        double marginRight = Math.Max(0D, (page.Margins.RightHalfInches ?? 1D) * PointsPerHalfInch);
         double bodyWidth = Math.Max(1D, canvasWidth - marginLeft - marginRight);
         double right = 0D;
         double bottom = 0D;
@@ -129,17 +129,17 @@ internal static partial class OneNotePageRenderer {
         double pendingSpace = 0D;
         if (options.Includes(OneNotePageContent.Title) && !string.IsNullOrWhiteSpace(page.Title)) flow += 54D;
         foreach (OneNoteOutline outline in page.Outlines) {
-            double x = outline.Layout?.X.HasValue == true ? outline.Layout.X.Value * PointsPerHalfInch : marginLeft;
-            double y = outline.Layout?.Y.HasValue == true ? outline.Layout.Y.Value * PointsPerHalfInch : flow + pendingSpace;
+            double x = outline.Layout?.XHalfInches.HasValue == true ? outline.Layout.XHalfInches.Value * PointsPerHalfInch : marginLeft;
+            double y = outline.Layout?.YHalfInches.HasValue == true ? outline.Layout.YHalfInches.Value * PointsPerHalfInch : flow + pendingSpace;
             double width = ResolveEstimatedWidth(outline, bodyWidth, options);
             estimator.ResetListNumbering();
             (double childRight, double childBottom) = estimator.MeasureElementsBounds(outline.Children, width);
-            double height = outline.Layout?.Height.HasValue == true
-                ? outline.Layout.Height.Value * PointsPerHalfInch
+            double height = outline.Layout?.HeightHalfInches.HasValue == true
+                ? outline.Layout.HeightHalfInches.Value * PointsPerHalfInch
                 : childBottom;
             right = Math.Max(right, x + Math.Max(width, childRight));
             bottom = Math.Max(bottom, y + height);
-            if (outline.Layout?.Y.HasValue != true) {
+            if (outline.Layout?.YHalfInches.HasValue != true) {
                 flow = Math.Max(flow, y + height);
                 pendingSpace = 6D;
             }
@@ -148,15 +148,15 @@ internal static partial class OneNotePageRenderer {
         estimator.MeasureWithTemporaryListNumbering(() => {
             foreach (OneNoteElement element in page.DirectContent) {
                 if (element is OneNoteImage background && background.IsBackground == true) continue;
-                double x = element.Layout?.X.HasValue == true ? element.Layout.X.Value * PointsPerHalfInch : marginLeft;
-                double y = element.Layout?.Y.HasValue == true
-                    ? element.Layout.Y.Value * PointsPerHalfInch
+                double x = element.Layout?.XHalfInches.HasValue == true ? element.Layout.XHalfInches.Value * PointsPerHalfInch : marginLeft;
+                double y = element.Layout?.YHalfInches.HasValue == true
+                    ? element.Layout.YHalfInches.Value * PointsPerHalfInch
                     : flow + Math.Max(pendingSpace, RenderContext.ParagraphSpaceBefore(element));
                 double elementWidth = ResolveEstimatedWidth(element, bodyWidth, options);
                 double elementHeight = estimator.MeasureElementHeight(element, elementWidth);
                 right = Math.Max(right, x + estimator.MeasureElementWidthExtent(element, elementWidth));
                 bottom = Math.Max(bottom, y + elementHeight);
-                if (element.Layout?.Y.HasValue != true) {
+                if (element.Layout?.YHalfInches.HasValue != true) {
                     flow = Math.Max(flow, y + elementHeight);
                     pendingSpace = element is OneNoteParagraph ? RenderContext.ParagraphSpaceAfter(element) : 6D;
                 }
@@ -170,10 +170,10 @@ internal static partial class OneNotePageRenderer {
         double fallback,
         OneNotePageRenderingOptions options) {
         if (element is OneNoteImage image) {
-            double? requested = image.Layout?.Width ?? image.WidthHalfInches;
-            return ResolveBoundedImageDimension(requested, fallback, options.MaxImageDimensionPoints);
+            double? requested = image.Layout?.WidthHalfInches ?? image.WidthHalfInches;
+            return ResolveBoundedImageDimension(requested, fallback, options.MaxImageDimension.ToPoints());
         }
-        if (element.Layout?.Width.HasValue == true) return Math.Max(1D, element.Layout.Width.Value * PointsPerHalfInch);
+        if (element.Layout?.WidthHalfInches.HasValue == true) return Math.Max(1D, element.Layout.WidthHalfInches.Value * PointsPerHalfInch);
         if (element is OneNoteInk ink) {
             OfficeInkBounds bounds = ink.Ink.GetBounds();
             if (!bounds.IsEmpty) return Math.Max(1D, (bounds.X + bounds.Width) * PointsPerHalfInch);
@@ -197,7 +197,7 @@ internal static partial class OneNotePageRenderer {
     private static double ResolveMargin(double? origin, double? margin, double fallback) => origin ?? margin ?? fallback;
 
     private static double ResolveWidth(OneNoteLayout? layout, double fallback, double remaining) {
-        double value = layout?.Width.HasValue == true ? layout.Width.Value * PointsPerHalfInch : fallback;
+        double value = layout?.WidthHalfInches.HasValue == true ? layout.WidthHalfInches.Value * PointsPerHalfInch : fallback;
         return Math.Max(1D, Math.Min(value, Math.Max(1D, remaining)));
     }
 

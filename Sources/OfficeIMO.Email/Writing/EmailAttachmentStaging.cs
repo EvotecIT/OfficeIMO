@@ -34,13 +34,13 @@ internal sealed class EmailAttachmentStaging : IDisposable {
     private async Task StageDocumentAsync(EmailDocument document, ISet<EmailDocument> visited,
         long maximumBytes, MutableLong totalBytes, CancellationToken cancellationToken, Action<int>? bytesRead,
         int depth, int maxDepth, MutableLong attachmentCount, int maxAttachments, bool includeTaskPayload) {
-        if (depth > maxDepth) throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxNestedMessageDepth), depth, maxDepth);
+        if (depth > maxDepth) throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxNestedMessageDepth), depth, maxDepth);
         if (!visited.Add(document)) return;
         IEnumerable<EmailAttachment> attachments = includeTaskPayload
             ? OutlookTaskCommunicationAttachmentProjection.GetAttachmentsForPreflight(document) : document.Attachments;
         foreach (EmailAttachment attachment in attachments) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (++attachmentCount.Value > maxAttachments) throw new EmailLimitExceededException("MaxAttachments", attachmentCount.Value, maxAttachments);
+            if (++attachmentCount.Value > maxAttachments) throw EmailLimit.Exceeded("MaxAttachments", attachmentCount.Value, maxAttachments);
             if (attachment.EmbeddedDocument != null) {
                 await StageDocumentAsync(attachment.EmbeddedDocument, visited, maximumBytes,
                     totalBytes, cancellationToken, bytesRead, depth + 1, maxDepth, attachmentCount, maxAttachments, includeTaskPayload).ConfigureAwait(false);
@@ -52,7 +52,7 @@ internal sealed class EmailAttachmentStaging : IDisposable {
 
             long? declaredLength = attachment.ContentSource.Length;
             if (declaredLength.HasValue && declaredLength.Value > maximumBytes - totalBytes.Value) {
-                throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes),
+                throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes),
                     checked(totalBytes.Value + declaredLength.Value), maximumBytes);
             }
 
@@ -75,7 +75,7 @@ internal sealed class EmailAttachmentStaging : IDisposable {
                     stagedLength = checked(stagedLength + read);
                     long aggregate = checked(totalBytes.Value + stagedLength);
                     if (aggregate > maximumBytes) {
-                        throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes),
+                        throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes),
                             aggregate, maximumBytes);
                     }
                     await output.WriteAsync(buffer, 0, read, cancellationToken).ConfigureAwait(false);

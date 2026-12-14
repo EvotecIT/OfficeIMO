@@ -11,7 +11,7 @@ Creates native HTML-to-Markdown import and writer settings without converting or
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeHtmlMarkdownOptions [-BaseOptions <HtmlMarkdownExportOptions>] [-Portable] [-BaseUri <string>] [-IncludeDocumentChrome] [-PreserveScriptsAndStyles] [-DropUnsupportedBlocks] [-DropUnsupportedInlineHtml] [-MaxInputCharacters <Int32>] [-Base64ImageHandling <MarkdownHtmlBase64ImageHandling>] [-Base64ImageOutputDirectory <string>] [-ListingCardMetadataMode <MarkdownHtmlListingCardMetadataMode>] [-MaxTableExpandedColumns <Int32>] [-WriteOptions <MarkdownSaveOptions>] [-WriteProfile <OfficeMarkdownWriteProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [<CommonParameters>]
+New-OfficeHtmlMarkdownOptions [-BaseOptions <HtmlMarkdownExportOptions>] [-Portable] [-BaseUri <string>] [-IncludeDocumentChrome] [-PreserveScriptsAndStyles] [-UnknownBlockHandling <MarkdownHtmlUnknownTagHandling>] [-UnknownInlineHandling <MarkdownHtmlUnknownTagHandling>] [-MaxInputCharacters <Int32>] [-ImageExportMode <OfficeImageExportMode>] [-ImageDirectory <string>] [-ListingCardMetadataMode <MarkdownHtmlListingCardMetadataMode>] [-MaxTableExpandedColumns <Int32>] [-SaveOptions <MarkdownSaveOptions>] [-WriteProfile <OfficeMarkdownWriteProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -27,38 +27,6 @@ Convert-OfficeDocument -Path ./Report.html -To Markdown -OutputPath ./Report.md 
 
 
 ## PARAMETERS
-
-### -Base64ImageHandling
-How data URI images are represented in Markdown.
-
-```yaml
-Type: MarkdownHtmlBase64ImageHandling
-Parameter Sets: Default
-Aliases: None
-Possible values: Include, Skip, SaveToFile
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Base64ImageOutputDirectory
-Literal image extraction directory; creating options does not create it.
-
-```yaml
-Type: String
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -BaseOptions
 Native settings to copy before applying explicit changes.
@@ -92,11 +60,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -DropUnsupportedBlocks
-Convert unsupported block elements to their child content instead of retaining raw HTML.
+### -ImageDirectory
+Literal directory for image files; creating options does not create it.
 
 ```yaml
-Type: SwitchParameter
+Type: String
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -108,14 +76,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -DropUnsupportedInlineHtml
-Convert unsupported inline elements instead of retaining raw HTML.
+### -ImageExportMode
+What to do with data URI images: keep them Embedded, the default, write Files to -ImageDirectory, or None to drop them.
 
 ```yaml
-Type: SwitchParameter
+Type: OfficeImageExportMode
 Parameter Sets: Default
 Aliases: None
-Possible values:
+Possible values: Auto, Embedded, Files, Placeholder, None
 
 Required: False
 Position: named
@@ -252,14 +220,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -UnorderedListMarker
-Unordered list marker.
+### -SaveOptions
+Native Markdown writer settings to copy.
 
 ```yaml
-Type: String
+Type: MarkdownSaveOptions
 Parameter Sets: Default
 Aliases: None
-Possible values: -, *, +
+Possible values:
 
 Required: False
 Position: named
@@ -268,14 +236,46 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -WriteOptions
-Native Markdown writer settings to copy.
+### -UnknownBlockHandling
+Block elements without a Markdown form: Preserve their HTML, the default, Drop them, Bypass to keep only their content, or Raise an error.
 
 ```yaml
-Type: MarkdownSaveOptions
+Type: MarkdownHtmlUnknownTagHandling
 Parameter Sets: Default
 Aliases: None
-Possible values:
+Possible values: Preserve, Drop, Bypass, Raise
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -UnknownInlineHandling
+Inline elements without a Markdown form: Preserve their HTML, the default, Drop them, Bypass to keep only their content, or Raise an error.
+
+```yaml
+Type: MarkdownHtmlUnknownTagHandling
+Parameter Sets: Default
+Aliases: None
+Possible values: Preserve, Drop, Bypass, Raise
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -UnorderedListMarker
+Unordered list marker.
+
+```yaml
+Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values: -, *, +
 
 Required: False
 Position: named

@@ -59,7 +59,7 @@ Select a named parsing profile explicitly when the caller must pin the semantic 
 ```csharp
 AsciiDocDocument preserved = AsciiDocDocument.Parse(
     source,
-    AsciiDocParseOptions.CreateProfile(AsciiDocDocumentProfile.PreserveOnly)).Document;
+    AsciiDocLoadOptions.CreateProfile(AsciiDocDocumentProfile.PreserveOnly)).Document;
 
 AsciiDocProcessorOptions bounded = AsciiDocProcessorOptions.CreateProfile(
     AsciiDocDocumentProfile.OfficeIMO);

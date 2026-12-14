@@ -487,7 +487,7 @@ namespace OfficeIMO.Tests {
             document.Sheets[0].Cell(2, 1).Value("Changed");
             using var output = new MemoryStream();
 
-            Assert.Throws<InvalidDataException>(() => document.Save(output, new ExcelSaveOptions { MaxInMemoryPackageBytes = 1024 }));
+            Assert.Equal("MaxInMemoryPackageBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(output, new ExcelSaveOptions { MaxInMemoryPackageBytes = 1024 })).LimitName);
 
             Assert.Equal(0, output.Length);
             Assert.Empty(document.DeferredPackageOpenings);

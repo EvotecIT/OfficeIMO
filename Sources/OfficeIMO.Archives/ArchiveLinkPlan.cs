@@ -33,7 +33,7 @@ internal sealed class ArchiveLinkPlan {
             throw new NotSupportedException(format + " member '" + path + "' is a " + description
                 + ". Set Links to Skip or Create, or exclude it with IncludeFile.");
         if (string.IsNullOrEmpty(target) || target!.IndexOf('\0') >= 0)
-            throw new ArchiveCorruptionException(format + " " + description + " '" + path + "' has no target.");
+            throw ArchiveCorruption.Create(format + " " + description + " '" + path + "' has no target.");
         // A target is bounded like a member name, so walking its steps stays proportional to an ordinary path.
         ArchiveLimits.Check(target.Length, _maxPathLength, nameof(ArchiveExtractionOptions.MaxPathLength));
         ArchiveLimits.Check(target.Count(character => character == '/' || character == '\\') + 1, _maxDepth,

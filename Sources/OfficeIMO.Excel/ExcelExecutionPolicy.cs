@@ -73,7 +73,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Saves the worksheet part immediately after AutoFit mutates row heights or column widths.
-        /// Disable for large report-generation pipelines that call <see cref="ExcelDocument.Save()"/> or dispose
+        /// Disable for large report-generation pipelines that call <see cref="ExcelDocument.Save(ExcelSaveOptions?, System.Threading.CancellationToken)"/> or dispose
         /// the document after a batch of worksheet mutations.
         /// </summary>
         public bool SaveWorksheetAfterAutoFit { get; set; } = true;

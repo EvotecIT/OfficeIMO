@@ -104,11 +104,11 @@ internal sealed partial class PdfReadDocument {
 
     private void EnsureNameTreeBudget(int depth, int traversedNodes) {
         if (depth > _options.Limits.MaxNameTreeDepth) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.NameTreeDepth, _options.Limits.MaxNameTreeDepth, depth);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.NameTreeDepth, _options.Limits.MaxNameTreeDepth, depth);
         }
 
         if (traversedNodes > _options.Limits.MaxNameTreeNodes) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.NameTreeNodes, _options.Limits.MaxNameTreeNodes, traversedNodes);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.NameTreeNodes, _options.Limits.MaxNameTreeNodes, traversedNodes);
         }
     }
 

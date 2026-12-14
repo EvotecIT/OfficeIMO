@@ -510,10 +510,10 @@ public partial class PdfSanitizerTests {
             Limits = new PdfReadLimits { MaxNameTreeDepth = 4 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source, readOptions).InspectSanitization());
 
-        Assert.Equal(PdfReadLimitKind.NameTreeDepth, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.NameTreeDepth), exception.LimitName);
     }
 
     [Fact]
@@ -530,10 +530,10 @@ public partial class PdfSanitizerTests {
             Limits = new PdfReadLimits { MaxNameTreeNodes = 2 }
         };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source, readOptions).InspectSanitization());
 
-        Assert.Equal(PdfReadLimitKind.NameTreeNodes, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.NameTreeNodes), exception.LimitName);
     }
 
     [Fact]
@@ -592,8 +592,9 @@ public partial class PdfSanitizerTests {
     public void Sanitize_StopsWhileSerializingAtTheConfiguredOutputLimit() {
         byte[] source = BuildActiveContentPdf();
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfSanitizer.Sanitize(source, new PdfSanitizationOptions { MaximumOutputBytes = 128L }));
+        Assert.Equal("MaxOutputBytes", exception.LimitName);
 
         Assert.Contains("while it was being serialized", exception.Message, StringComparison.Ordinal);
     }
@@ -831,10 +832,10 @@ public partial class PdfSanitizerTests {
         byte[] source = BuildSharedRetainedActionDagPdf(depth: 8);
         var readOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxIndirectObjects = 16 } };
 
-        PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source, readOptions).Sanitize());
 
-        Assert.Equal(PdfReadLimitKind.IndirectObjects, exception.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.IndirectObjects), exception.LimitName);
         Assert.Equal(16, exception.Limit);
         Assert.Equal(17, exception.Actual);
     }

@@ -33,7 +33,7 @@ namespace OfficeIMO.Access {
             foreach (int id in relationshipIds) { rows.Add(Permission(id,0x0103,983294)); rows.Add(Permission(id,0x0102,1048575)); }
             return rows.ToArray();
         }
-        private void CreateSystemTables(AccessDocument document, List<Table> users, object?[][] relationships, AccessApplicationOptions? application) {
+        private void CreateSystemTables(AccessDocument document, List<Table> users, object?[][] relationships, bool application) {
             Column[] catalogColumns = new[] {
                     new Column("Id", 4, 4), new Column("ParentId", 4, 4), new Column("Name", 10, 510, true),
                     new Column("Type", 3, 2), new Column("DateCreate", 8, 8), new Column("DateUpdate", 8, 8),
@@ -59,7 +59,7 @@ namespace OfficeIMO.Access {
                 metadata[6] = null;
                 metadata[7] = int.MinValue;
                 catalogRows.Add(metadata);
-                if (application?.IncludeSharedResources == true) {
+                if (application && document.IncludeSharedResources) {
                     resources = CreateResourceCatalog(document.CreatedAt);
                     foreach (var entry in resources.Entries()) {
                         var row = CatalogRow(entry.Id, 0x0f000001, entry.Name, 1);
@@ -71,14 +71,14 @@ namespace OfficeIMO.Access {
                 CreateComplexColumns(complexColumns, resources);
             }
             var properties = document.Properties.ToDictionary(x => x.Key, x => x.Value);
-            if (application != null) properties.Add("AccessVersion", "09.50");
+            if (application) properties.Add("AccessVersion", "09.50");
             catalogRows[3][14] = Properties(properties);
             foreach (Table table in users) {
                 object?[] row = CatalogRow(table.DefinitionPage,0x0f000001,table.Name,1);
                 row[14] = ColumnProperties(table); catalogRows.Add(row);
             }
             int storage = 0, firstRelationship = int.MinValue;
-            if (application != null) {
+            if (application) {
                 storage = Allocate();
                 var carrier = CatalogRow(storage, 0x0f000001, "MSysAccessStorage", 1);
                 carrier[7] = 10;

@@ -49,7 +49,7 @@ internal static class CashFlowForecast {
         // The chart follows the worksheet cells, so it changes with the assumptions.
         document.Calculate();
         sheet.AddChart(OfficeChartType.Line,
-            [new ExcelChartSeriesRange("Closing", "A5:A10", "F5:F10")],
+            ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Closing", "A5:A10", "F5:F10") }),
             new ExcelChartOptions { Row = 13, Column = 1, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(260), Title = "Closing cash (EUR)" });
 
         sheet.Range("A1:F27").ToImage(new ExcelImageExportOptions { Gridlines = null })

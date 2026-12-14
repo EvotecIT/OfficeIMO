@@ -192,7 +192,7 @@ internal sealed partial class IWorkReadProjection {
             Confidence = 1,
             SchemaConfidence = 1,
             CellCompleteness = sourceArea == 0 ? 1 : (double)filledCells / sourceArea,
-            ColumnGeometryConfidence = source.DefaultColumnWidth.HasValue ? 1 : 0,
+            ColumnGeometryConfidence = source.DefaultColumnWidthPoints.HasValue ? 1 : 0,
             SourceRowCount = source.RowCount,
             ExpectedCellCount = expectedCells,
             FilledCellCount = filledCells,

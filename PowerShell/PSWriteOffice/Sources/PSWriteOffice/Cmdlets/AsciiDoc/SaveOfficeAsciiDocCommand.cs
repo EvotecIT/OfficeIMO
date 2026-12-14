@@ -1,5 +1,6 @@
 using System.Management.Automation;
 using OfficeIMO.AsciiDoc;
+using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.AsciiDoc;
 
@@ -11,8 +12,8 @@ namespace PSWriteOffice.Cmdlets.AsciiDoc;
 /// $document | Save-OfficeAsciiDoc -Path .\Guide-normalized.adoc -Mode Canonical</code>
 /// </example>
 [Cmdlet(VerbsData.Save, "OfficeAsciiDoc", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
-[OutputType(typeof(AsciiDocDocument))]
-public sealed class SaveOfficeAsciiDocCommand : PSCmdlet
+[OutputType(typeof(FileInfo))]
+public sealed class SaveOfficeAsciiDocCommand : OfficeSaveCmdlet
 {
     /// <summary>AsciiDoc document to save.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
@@ -30,24 +31,23 @@ public sealed class SaveOfficeAsciiDocCommand : PSCmdlet
     [Parameter]
     public OfficeLineEnding? LineEnding { get; set; }
 
-    /// <summary>Return the saved document.</summary>
+    /// <summary>Accept the content loss the save reports. Without it, a save that would lose content is refused.</summary>
     [Parameter]
-    public SwitchParameter PassThru { get; set; }
+    public SwitchParameter AllowLoss { get; set; }
 
     /// <inheritdoc />
-    protected override void ProcessRecord()
-    {
-        var path = SessionState.Path.GetUnresolvedProviderPathFromPSPath(Path);
-        if (!ShouldProcess(path, "Save AsciiDoc document")) return;
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path) ?? SessionState.Path.CurrentFileSystemLocation.Path);
-        Document.Save(path, BuildOptions());
-        if (PassThru.IsPresent) WriteObject(Document);
+    protected override void ProcessRecord() {
+        SaveDocument(ResolveOutputPath(Path), "Save AsciiDoc document", () => Document.Save(ResolveOutputPath(Path), BuildOptions()));
     }
 
-    private AsciiDocWriterOptions BuildOptions() {
-        var options = new AsciiDocWriterOptions {
+    /// <inheritdoc />
+    protected override void SaveFailed(Exception error, string destination) => Rethrow(error);
+
+    private AsciiDocSaveOptions BuildOptions() {
+        var options = new AsciiDocSaveOptions {
             Mode = AsciiDocWriterMode.Preserve,
-            NewLine = null
+            NewLine = null,
+            LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail
         };
         if (Mode.HasValue) options.Mode = Mode.Value;
         if (LineEnding.HasValue) options.NewLine = OfficeLineEndingUtilities.ToText(LineEnding.Value);

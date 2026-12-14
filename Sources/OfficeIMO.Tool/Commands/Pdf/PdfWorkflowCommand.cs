@@ -10,10 +10,10 @@ internal static class PdfWorkflowCommand {
 OfficeIMO.Tool - PDF workflows
 
 Usage:
-  officeimo pdf extract-assets <input.pdf> [<input.pdf> ...] --output <new-folder> [--preserve-image-format] [--password-env <name>]
+  officeimo pdf extract-assets <input.pdf> [<input.pdf> ...] --output-directory <new-folder> [--preserve-image-format] [--password-env <name>]
              [--maximum-pages <count>] [--maximum-input-bytes <bytes>] [--maximum-output-bytes <bytes>]
   officeimo pdf extract <input.pdf> --pages <selection> --output <copy.pdf> [--force]
-  officeimo pdf split <input.pdf> --output <new-folder> [--pages-per-document <count>] [--force]
+  officeimo pdf split <input.pdf> --output-directory <new-folder> [--pages-per-document <count>] [--force]
   officeimo pdf decrypt <input.pdf> --password-env <owner-password-variable> --output <copy.pdf> [--force]
   officeimo pdf flatten <input.pdf> --output <copy.pdf> --acknowledge-raster-output
              [--pages <selection>] [--dpi 36..600] [--force]

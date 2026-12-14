@@ -836,10 +836,10 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
                         new XAttribute(OdfNamespaces.Text + "c", 8 * 1024 * 1024)))));
         }
 
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => source.ConvertToExcelWithEvidence());
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ConvertToExcelWithEvidence());
         Assert.Equal("opendocument", error.Owner);
         Assert.Equal("MaximumDecodedCharacters", error.LimitName);
-        Assert.Equal(16L * 1024 * 1024, error.Maximum);
+        Assert.Equal(16L * 1024 * 1024, error.Limit);
     }
 
     [Fact]
@@ -854,10 +854,10 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
                 new XElement(OdfNamespaces.Text + "s",
                     new XAttribute(OdfNamespaces.Text + "c", 16 * 1024 * 1024)))));
 
-        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => source.ConvertToExcelWithEvidence());
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ConvertToExcelWithEvidence());
         Assert.Equal("opendocument", error.Owner);
         Assert.Equal("MaximumDecodedCharacters", error.LimitName);
-        Assert.Equal(16L * 1024 * 1024, error.Maximum);
+        Assert.Equal(16L * 1024 * 1024, error.Limit);
     }
 
     [Fact]

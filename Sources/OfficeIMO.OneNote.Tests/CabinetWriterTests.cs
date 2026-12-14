@@ -21,10 +21,10 @@ public sealed class CabinetWriterTests {
         string name = BoundaryName(nonAscii, extraBytes: 1);
         Assert.Equal(257, System.Text.Encoding.UTF8.GetByteCount(name));
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        ArgumentException exception = Assert.Throws<ArgumentException>(() =>
             OneNoteCabinetArchiveWriter.Write(new[] { new OneNoteCabinetEntry(name, new byte[] { 1 }) }, 1024));
 
-        Assert.Equal("ONENOTE_CAB_ENTRY_NAME", exception.Code);
+        Assert.Contains("256 encoded UTF-8 bytes", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public sealed class CabinetWriterTests {
         Assert.Single(OneNoteCabinetArchiveReader.Read(cabinet, 1024, 1024, 10));
 
         cabinet[dataOffset + 8] ^= 0x01;
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             OneNoteCabinetArchiveReader.Read(cabinet, 1024, 1024, 10));
         Assert.Equal("ONENOTE_CAB_CHECKSUM", exception.Code);
     }

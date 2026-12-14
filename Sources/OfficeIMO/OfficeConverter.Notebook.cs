@@ -13,7 +13,7 @@ public static partial class OfficeConverter {
     private static async Task<OfficeConversionReport> ConvertNotebookAsync(string id, Stream input,
         Stream output, OfficeConversionOptions settings, CancellationToken token) {
         var load = JupyterLoadOptions.UntrustedDefaults;
-        load.MaxInputBytes = Math.Min(load.MaxInputBytes, settings.MaximumInputBytes);
+        load.MaxInputBytes = Math.Min(load.MaxInputBytes, settings.MaxInputBytes);
         if (id is "notebook-source-ipynb" or "notebook-source-pdf") {
             if (!JupyterImporter.TryGetFormatFromPath(settings.SourceName ?? string.Empty, out JupyterImportFormat format))
                 throw new NotSupportedException("The notebook source extension has no implicit import profile.");
@@ -24,7 +24,7 @@ public static partial class OfficeConverter {
                     ? value.GetString() : null;
                 return await SaveNotebookPdfAsync(source, output, settings, token, title).ConfigureAwait(false);
             }
-            if (settings.FailOnLoss) imported.ThrowIfLoss();
+            if (settings.LossPolicy == OfficeLossPolicy.Fail) imported.ThrowIfLoss();
             await source.SaveAsync(output, new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report }, token).ConfigureAwait(false);
             return imported.Report;
         }
@@ -35,19 +35,21 @@ public static partial class OfficeConverter {
                 return await SaveNotebookPdfAsync(notebook, output, settings, token).ConfigureAwait(false);
             case "notebook-html": {
                 JupyterHtmlExportOptions options = settings.JupyterHtml ?? new();
-                options.FailOnLoss |= settings.FailOnLoss;
-                return await notebook.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
+                if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
+                return settings.TargetPath is { } destination
+                    ? await JupyterHtmlConverterExtensions.SaveAsHtmlForDestinationAsync(notebook, output, destination, WithTargetConflict(options, settings), token).ConfigureAwait(false)
+                    : await notebook.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);
             }
             case "notebook-docx": {
                 JupyterWordExportOptions options = settings.JupyterWord ?? new();
-                if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                 var converted = await notebook.ToWordAsync(options, token).ConfigureAwait(false);
                 return await SaveConvertedAsync(converted,
                     word => word.SaveAsync(output, OfficeConversionOutput.WithinLimit(settings.WordSave?.Clone() ?? new(), options), token)).ConfigureAwait(false);
             }
             case "notebook-markdown": {
                 JupyterMarkdownExportOptions options = settings.JupyterMarkdown ?? new();
-                if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+                if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                 return await notebook.SaveAsMarkdownAsync(output, options, token).ConfigureAwait(false);
             }
             default:
@@ -59,7 +61,7 @@ public static partial class OfficeConverter {
         OfficeConversionOptions settings, CancellationToken token, string? sourceTitle = null) {
         JupyterPdfExportOptions options = settings.JupyterPdf ?? new();
         options.MarkdownOptions.PdfOptions.Metadata.Title ??= sourceTitle;
-        if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
+        if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
         return notebook.SaveAsPdfAsync(output, options, token);
     }
 }

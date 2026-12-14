@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "*"
+  ],
+  "description": "`OfficeLimitExceededException` replaces 24 separate exception types for input and output limits. It names the component and the limit, with the configured value and the value reached where they are known. Only the dependency-free `OfficeIMO.Html.Core` has its own type, `HtmlLimitExceededException`.",
+  "breaking": [
+    "general/one-exception-for-resource-limits"
+  ]
+}

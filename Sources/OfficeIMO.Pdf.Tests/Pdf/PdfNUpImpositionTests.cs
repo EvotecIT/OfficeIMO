@@ -254,7 +254,7 @@ public sealed class PdfNUpImpositionTests {
         var options = new PdfNUpOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(400)), 2, 1) { MaxOutputBytes = 12000 };
         PdfDocument document = PdfDocument.Load(source);
 
-        Assert.Throws<InvalidDataException>(() => document.Pages.ImposeNUp(options, PdfPageSelection.From(1, 1)));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Pages.ImposeNUp(options, PdfPageSelection.From(1, 1))).LimitName);
     }
 
     [Fact]

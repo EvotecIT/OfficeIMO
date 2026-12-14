@@ -5,7 +5,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>Dependency-free, bounded preparation of document scans with reversible coordinate mapping.</summary>
 public static partial class OfficeScanProcessor {
     /// <summary>Processes a separately owned image while preserving the source and reporting every requested transformation.</summary>
-    /// <exception cref="OfficeScanProcessingLimitException">A configured pixel, buffer, or analysis-work limit cannot be met.</exception>
+    /// <exception cref="OfficeLimitExceededException">A configured pixel, buffer, or analysis-work limit cannot be met.</exception>
     public static OfficeScanProcessingResult Process(OfficeRasterImage source, OfficeScanProcessingOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
@@ -48,7 +48,8 @@ public static partial class OfficeScanProcessor {
             int targetHeight = Math.Max(1, (int)Math.Floor(height * ratio));
             if (!OfficeRasterResampler.TryGetHighQualityWorkingSetBytes(width, height, targetWidth, targetHeight,
                     OfficeRasterResamplingMode.Area, sourcePixels * 4L, out long resizeBytes)) {
-                throw new OfficeScanProcessingLimitException("Scan downsampling exceeds the managed resampling limit.");
+                throw OfficeScanLimit.Exceeded(nameof(effective.MaximumWorkingBytes), effective.MaximumWorkingBytes, null,
+                    "Scan downsampling exceeds the managed resampling limit.");
             }
             workingBytes = Math.Max(workingBytes, resizeBytes);
             CheckMemory(workingBytes, effective);
@@ -71,9 +72,9 @@ public static partial class OfficeScanProcessor {
     }
 
     private static void CheckPixels(long pixels, OfficeScanProcessingOptions options) {
-        if (pixels <= 0 || pixels > options.MaximumPixels) throw new OfficeScanProcessingLimitException("Scan pixel count exceeds MaximumPixels.");
+        if (pixels <= 0 || pixels > options.MaximumPixels) throw OfficeScanLimit.Exceeded(nameof(options.MaximumPixels), options.MaximumPixels, Math.Max(0L, pixels), "Scan pixel count exceeds MaximumPixels.");
     }
     private static void CheckMemory(long bytes, OfficeScanProcessingOptions options) {
-        if (bytes > options.MaximumWorkingBytes) throw new OfficeScanProcessingLimitException("Scan buffers exceed MaximumWorkingBytes.");
+        if (bytes > options.MaximumWorkingBytes) throw OfficeScanLimit.Exceeded(nameof(options.MaximumWorkingBytes), options.MaximumWorkingBytes, bytes, "Scan buffers exceed MaximumWorkingBytes.");
     }
 }

@@ -61,26 +61,26 @@ public sealed class PdfImageExportContractTests {
     public void PdfBatchOptionsUsesTheSharedOutputCountBudget() {
         PdfReadDocument document = LoadTwoPageDocument();
 
-        OfficeImageExportBatchLimitException exception =
-            Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException exception =
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 document
                     .CreateImageExportOperation(new PdfImageExportOptions { MaxOutputs = 1 }).Export());
 
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputs), exception.LimitName);
         Assert.Equal(2, exception.Actual);
-        Assert.Equal(1, exception.Maximum);
+        Assert.Equal(1, exception.Limit);
     }
 
     [Fact]
     public void PdfSvgExportEnforcesTheEncodedByteBudgetDuringSerialization() {
         PdfReadPage page = LoadTwoPageDocument().Pages[0];
 
-        OfficeImageExportBatchLimitException exception =
-            Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException exception =
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 page.ToImage(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, MaxOutputBytes = 32L }));
 
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
-        Assert.Equal(32L, exception.Maximum);
+        Assert.Equal(32L, exception.Limit);
     }
 
     [Fact]
@@ -91,15 +91,15 @@ public sealed class PdfImageExportContractTests {
             .Bytes.LongLength;
         long maximumBytes = onePageBytes + 16L;
 
-        OfficeImageExportBatchLimitException exception =
-            Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+        OfficeLimitExceededException exception =
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 document
                     .CreateImageExportOperation(new PdfImageExportOptions {
                         MaxOutputBytes = maximumBytes, Format = OfficeImageExportFormat.Svg }).Export());
 
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
         Assert.True(exception.Actual > maximumBytes);
-        Assert.Equal(maximumBytes, exception.Maximum);
+        Assert.Equal(maximumBytes, exception.Limit);
     }
 
     [Fact]
@@ -341,6 +341,11 @@ public sealed class PdfImageExportContractTests {
             PdfImageExportOptions failOnConflict = options.Clone();
             failOnConflict.FileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail;
             Assert.Throws<IOException>(() => document.SaveAsImages(directory, failOnConflict));
+            Assert.Equal(new[] { path }, report.OutputFiles);
+            failOnConflict.FileConflict = OfficeIMO.OfficeFileConflictPolicy.Rename;
+            string renamed = Assert.Single(document.SaveAsImages(directory, failOnConflict).OutputFiles);
+            Assert.NotEqual(path, renamed);
+            Assert.True(File.Exists(renamed));
             using var input = new MemoryStream(BuildSinglePagePdf("1 2 FuturePaint"));
             using PdfDocument lossy = PdfDocument.Load(input);
             var strict = new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, LossPolicy = OfficeLossPolicy.Fail };
@@ -373,10 +378,10 @@ public sealed class PdfImageExportContractTests {
         };
 
         if (overflow == OfficeRasterOverflowBehavior.Throw) {
-            OfficeImageExportLimitException exception = Assert.Throws<OfficeImageExportLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 page.ToImage(options));
-            Assert.Equal(150D / 72D, exception.RequestedScale, 6);
-            Assert.Equal(budget, exception.MaximumPixels);
+            Assert.StartsWith("Scale=2.08333", exception.Detail, StringComparison.Ordinal);
+            Assert.Equal(budget, exception.Limit);
             return;
         }
 

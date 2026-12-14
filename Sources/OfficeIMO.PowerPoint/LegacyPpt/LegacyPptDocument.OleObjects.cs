@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 using OfficeIMO.Core.Internal;
-using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 
@@ -34,7 +34,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     if (_hyperlinksById.ContainsKey(ole.Id)
                         || _oleObjectsById.ContainsKey(ole.Id)) {
                         AddDiagnostic("ppt-ole-id-duplicate",
-                            LegacyPptDiagnosticSeverity.Warning,
+                            PptDiagnosticSeverity.Warning,
                             $"Embedded OLE identifier {ole.Id} occurs more than once; later objects remain preserve-only.",
                             container.Offset);
                         continue;
@@ -53,7 +53,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             LegacyPptImportOptions options) {
             if (container.Version != 0x0F || container.Instance != 0) {
                 AddDiagnostic("ppt-ole-container",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "An ExOleEmbedContainer has an invalid record header and remains preserve-only.",
                     container.Offset);
                 return null;
@@ -67,7 +67,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 || objects.Length != 1 || objects[0].Version != 1
                 || objects[0].Instance != 0 || objects[0].PayloadLength != 24) {
                 AddDiagnostic("ppt-ole-atom",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "An embedded OLE object has malformed identifying atoms and remains preserve-only.",
                     container.Offset);
                 return null;
@@ -84,7 +84,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 || !IsOleDrawAspect(drawAspectValue)
                 || colorFollowValue > 2) {
                 AddDiagnostic("ppt-ole-identity",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "An embedded OLE object uses an invalid type, identifier, persist reference, view aspect, or color-follow value.",
                     obj.Offset);
                 return null;
@@ -93,7 +93,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 || !TryReadOleString(container, 2, out string? progId)
                 || !TryReadOleString(container, 3, out string? clipboardName)) {
                 AddDiagnostic("ppt-ole-string",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"Embedded OLE identifier {id} has duplicate or malformed names and remains preserve-only.",
                     container.Offset);
                 return null;
@@ -145,7 +145,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 || references[0].Instance != 0
                 || references[0].PayloadLength != 4) {
                 AddDiagnostic("ppt-ole-shape-reference",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     "A shape has duplicate or malformed ExObjRefAtom records and remains preserve-only.",
                     shapeContainer.Offset);
                 return;
@@ -158,7 +158,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (!found) {
                 if (options.ReportUnsupportedContent) {
                     AddDiagnostic("ppt-ole-shape-target",
-                        LegacyPptDiagnosticSeverity.Warning,
+                        PptDiagnosticSeverity.Warning,
                         $"A shape references unavailable external object {id} and remains preserve-only.",
                         references[0].Offset);
                 }
@@ -166,7 +166,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             }
             if (!_referencedExternalObjectIds.Add(id)) {
                 AddDiagnostic("ppt-ole-shape-duplicate",
-                    LegacyPptDiagnosticSeverity.Warning,
+                    PptDiagnosticSeverity.Warning,
                     $"External object identifier {id} is referenced by more than one shape; later references remain preserve-only.",
                     references[0].Offset);
                 embedded = null;
@@ -197,7 +197,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 && compound != null;
             if (valid) return true;
             AddDiagnostic(diagnosticCode,
-                LegacyPptDiagnosticSeverity.Warning,
+                PptDiagnosticSeverity.Warning,
                 $"{objectName} identifier {id} has no valid compound storage and remains preserve-only: "
                 + (storageReason ?? compoundReason ?? "missing persist object"),
                 offset);
@@ -213,7 +213,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 if (linked.SlideId != 0
                     && !slideIds.Contains(linked.SlideId)) {
                     AddDiagnostic("ppt-ole-link-slide",
-                        LegacyPptDiagnosticSeverity.Warning,
+                        PptDiagnosticSeverity.Warning,
                         $"Linked OLE identifier {linked.Id} references missing slide {linked.SlideId}; the object remains preserve-only.",
                         null);
                 }
@@ -222,7 +222,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 if (control.SlideId != 0
                     && !slideIds.Contains(control.SlideId)) {
                     AddDiagnostic("ppt-activex-slide",
-                        LegacyPptDiagnosticSeverity.Warning,
+                        PptDiagnosticSeverity.Warning,
                         $"ActiveX identifier {control.Id} references missing slide {control.SlideId}; the control remains preserve-only.",
                         null);
                 }
@@ -247,7 +247,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     && atoms[0].PayloadLength == 4
                     && atoms[0].ReadUInt32(0) < greatestId) {
                     AddDiagnostic("ppt-external-object-id-seed",
-                        LegacyPptDiagnosticSeverity.Warning,
+                        PptDiagnosticSeverity.Warning,
                         $"The external-object id seed {atoms[0].ReadUInt32(0)} is below live identifier {greatestId}; new objects require a repaired seed.",
                         atoms[0].Offset);
                 }

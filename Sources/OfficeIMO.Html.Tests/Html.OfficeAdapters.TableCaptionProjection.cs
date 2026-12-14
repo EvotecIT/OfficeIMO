@@ -59,7 +59,8 @@ public partial class HtmlOfficeAdapters {
             diagnostic.Code == HtmlConversionDiagnosticCodes.ContentApproximated
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
 
-        using MarkdownDocument markdownModel = source.ToMarkdown(options: null, out OfficeConversionReport markdownResult);
+        OfficeConversionReport markdownResult = null!;
+        using MarkdownDocument markdownModel = source.ToMarkdown(new() { OnReport = r => markdownResult = r });
         string markdown = markdownModel.ToMarkdown();
         MarkdownDocument reopenedMarkdown = MarkdownDocument.Parse(markdown);
         Assert.Contains(RegulatoryTableCaption, reopenedMarkdown.ToMarkdown(), StringComparison.Ordinal);

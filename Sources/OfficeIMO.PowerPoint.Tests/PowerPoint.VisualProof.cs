@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void PowerPointHtmlResultsKeepSnapshotDiagnosticsScopedToEachConversion() {
             var options = new PowerPointHtmlExportOptions {
-                Profile = OfficeHtmlConversionProfile.PowerPointVisualReview
+                ExportProfile = PowerPointHtmlExportProfile.VisualReview
             };
             using var firstStream = new MemoryStream();
             using PowerPointDocument firstPresentation = PowerPointDocument.Create(firstStream);
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
                     report = presentation.CreateVisualProofReport();
 
                     var htmlOptions = new PowerPointHtmlExportOptions {
-                        Profile = OfficeHtmlConversionProfile.PowerPointVisualReview
+                        ExportProfile = PowerPointHtmlExportProfile.VisualReview
                     };
                     string htmlResult = presentation.ToHtml(htmlOptions, out OfficeConversionReport htmlResultReport);
                     string html = htmlResult;
@@ -114,7 +114,7 @@ namespace OfficeIMO.Tests {
             table.GetCell(0, 0).Text = "FILTERED REVIEW TABLE";
 
             string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
-                Profile = OfficeHtmlConversionProfile.PowerPointVisualReview,
+                ExportProfile = PowerPointHtmlExportProfile.VisualReview,
                 IncludeTables = false,
                 IncludeExtractionProof = false
             });

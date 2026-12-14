@@ -355,18 +355,18 @@ public static partial class PowerPointIWorkConverter {
                     return $"Keynote table '{table.Name}' contains content in a covered merged cell that the PPTX owner cannot preserve.";
                 }
                 destinationTableCells += tableCells;
-                double fallbackWidth = TableAxisExtent(table.ColumnCount, table.ColumnWidths,
-                    table.DefaultColumnWidth, null, Math.Max(144d, 72d * table.ColumnCount));
-                double fallbackHeight = TableAxisExtent(table.RowCount, table.RowHeights,
-                    table.DefaultRowHeight, null, Math.Max(36d, 24d * table.RowCount));
+                double fallbackWidth = TableAxisExtent(table.ColumnCount, table.ColumnWidthPoints,
+                    table.DefaultColumnWidthPoints, null, Math.Max(144d, 72d * table.ColumnCount));
+                double fallbackHeight = TableAxisExtent(table.RowCount, table.RowHeightPoints,
+                    table.DefaultRowHeightPoints, null, Math.Max(36d, 24d * table.RowCount));
                 double projectedWidth = table.Geometry?.WidthPoints ?? fallbackWidth;
                 double projectedHeight = table.Geometry?.HeightPoints ?? fallbackHeight;
                 if (!FitsPositiveMeasurement(projectedWidth, MaximumPointMeasurement)
                     || !FitsPositiveMeasurement(projectedHeight, MaximumPointMeasurement)
-                    || table.ColumnWidths.Count > 0 && !FitsPositiveMeasurement(
-                        AxisSourceTotal(table.ColumnCount, table.ColumnWidths, table.DefaultColumnWidth, projectedWidth), double.MaxValue)
-                    || table.RowHeights.Count > 0 && !FitsPositiveMeasurement(
-                        AxisSourceTotal(table.RowCount, table.RowHeights, table.DefaultRowHeight, projectedHeight), double.MaxValue)) {
+                    || table.ColumnWidthPoints.Count > 0 && !FitsPositiveMeasurement(
+                        AxisSourceTotal(table.ColumnCount, table.ColumnWidthPoints, table.DefaultColumnWidthPoints, projectedWidth), double.MaxValue)
+                    || table.RowHeightPoints.Count > 0 && !FitsPositiveMeasurement(
+                        AxisSourceTotal(table.RowCount, table.RowHeightPoints, table.DefaultRowHeightPoints, projectedHeight), double.MaxValue)) {
                     return $"Keynote table '{table.Name}' has sizing outside the PPTX measurement range.";
                 }
                 if (table.Geometry is { } geometry
@@ -466,8 +466,8 @@ public static partial class PowerPointIWorkConverter {
         diagnostics.AddRange(IWorkNumericDisplayDiagnostics.ForTextTables(
             projection.Slides.SelectMany(slide => slide.Tables).SelectMany(table => table.Cells), "KEYNOTE", "PPTX", cancellationToken));
         if (projection.Slides.SelectMany(slide => slide.Tables).Any(table =>
-            AxisSizingIsScaled(table.ColumnCount, table.ColumnWidths, table.DefaultColumnWidth, table.Geometry?.WidthPoints)
-            || AxisSizingIsScaled(table.RowCount, table.RowHeights, table.DefaultRowHeight, table.Geometry?.HeightPoints))) {
+            AxisSizingIsScaled(table.ColumnCount, table.ColumnWidthPoints, table.DefaultColumnWidthPoints, table.Geometry?.WidthPoints)
+            || AxisSizingIsScaled(table.RowCount, table.RowHeightPoints, table.DefaultRowHeightPoints, table.Geometry?.HeightPoints))) {
             diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_TABLE_SIZING_SCALED",
                 "Individual Keynote table sizes were scaled proportionally to preserve the drawable extent.",
@@ -483,11 +483,11 @@ public static partial class PowerPointIWorkConverter {
 
     private static bool TableSizingRequiresEmuRounding(IWorkTable table) {
         if (table.RowCount <= 0 || table.ColumnCount <= 0) return false;
-        return AxisSizingRequiresEmuRounding(table.ColumnCount, table.ColumnWidths,
-                table.DefaultColumnWidth, table.Geometry?.WidthPoints,
+        return AxisSizingRequiresEmuRounding(table.ColumnCount, table.ColumnWidthPoints,
+                table.DefaultColumnWidthPoints, table.Geometry?.WidthPoints,
                 Math.Max(144d, 72d * table.ColumnCount))
-            || AxisSizingRequiresEmuRounding(table.RowCount, table.RowHeights,
-                table.DefaultRowHeight, table.Geometry?.HeightPoints,
+            || AxisSizingRequiresEmuRounding(table.RowCount, table.RowHeightPoints,
+                table.DefaultRowHeightPoints, table.Geometry?.HeightPoints,
                 Math.Max(36d, 24d * table.RowCount));
     }
 

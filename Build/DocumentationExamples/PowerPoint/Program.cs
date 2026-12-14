@@ -1,4 +1,5 @@
 #region QuickStart
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
@@ -13,10 +14,10 @@ PowerPointLayoutBox[] halves = page.Inset(OfficeLength.Zero, OfficeLength.Centim
 PowerPointSlide slide = deck.AddSlide();
 slide.AddTitle("Revenue by region", titleBand);
 halves[0].ApplyTo(slide.AddTable(regions));
-slide.AddChart(OfficeChartType.Column, regions, nameof(Region.Name), new PowerPointChartOptions {
+slide.AddChart(OfficeChartType.Column, OfficeChartData.From(regions, nameof(Region.Name), nameof(Region.Revenue)), new PowerPointChartOptions {
     Title = "Revenue (USD m)",
     Left = halves[1].Left, Top = halves[1].Top, Width = halves[1].Width, Height = halves[1].Height
-}, nameof(Region.Revenue));
+});
 
 deck.Save();
 

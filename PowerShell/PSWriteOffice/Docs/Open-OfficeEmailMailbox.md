@@ -11,12 +11,12 @@ Reads a native mbox mailbox with bounded per-message diagnostics.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeEmailMailbox [-Path] <string> [-Options <EmailMailboxReaderOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeEmailMailbox [-Path] <string> [-LoadOptions <EmailMailboxLoadOptions>] [-AsResult] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeEmailMailbox -LiteralPath <string> [-Options <EmailMailboxReaderOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeEmailMailbox -LiteralPath <string> [-LoadOptions <EmailMailboxLoadOptions>] [-AsResult] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,8 +26,8 @@ Reads a native mbox mailbox with bounded per-message diagnostics.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeEmailMailboxReaderOptions -MaxMessageCount 5000
-Open-OfficeEmailMailbox -Path .\Archive.mbox -Options $options -AsResult
+PS> $options = New-OfficeEmailMailboxLoadOptions -MaxMessageCount 5000
+Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -AsResult
 ```
 
 
@@ -65,11 +65,11 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -Options
+### -LoadOptions
 Optional mailbox variant and input limits.
 
 ```yaml
-Type: EmailMailboxReaderOptions
+Type: EmailMailboxLoadOptions
 Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:

@@ -68,6 +68,41 @@ var reader = new OfficeDocumentReaderBuilder()
     .Build();
 ```
 
+### ODT page images move to `OfficeIMO.OpenDocument.Odt.Pdf`
+
+`OfficeIMO.Word.OpenDocument` converts between ODT and Word only and no longer references the PDF engine. To render ODT pages as images, reference `OfficeIMO.OpenDocument.Odt.Pdf` and add `using OfficeIMO.OpenDocument.Odt.Pdf;`. The methods and their options are unchanged.
+
+```csharp
+// Before
+using OfficeIMO.Word.OpenDocument;
+
+var images = odt.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png });
+
+// After
+using OfficeIMO.OpenDocument.Odt.Pdf;
+
+var images = odt.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png });
+```
+
+### Google Docs export takes a page renderer
+
+`OfficeIMO.Word.GoogleDocs` no longer references the PDF engine. Content set to `UnsupportedFeatureMode.Rasterize` needs `PageRenderer`, which returns PNG images of every page. With `OfficeIMO.Word.Pdf` that is one call to `document.ToImages`, and the image options you used for `RasterFallbackImageOptions` go into that call. Without a renderer, the plan reports an error and export stops before anything is sent to Google.
+
+```csharp
+// Before
+var options = new GoogleDocsSaveOptions {
+    RasterFallbackImageOptions = new WordImageExportOptions { MaxOutputs = 20 },
+};
+
+// After
+using OfficeIMO.Word.Pdf;
+
+var options = new GoogleDocsSaveOptions {
+    PageRenderer = (document, token) => document.ToImages(
+        new WordImageExportOptions { Format = OfficeImageExportFormat.Png, MaxOutputs = 20 }, token),
+};
+```
+
 ## Open XML SDK
 
 `OfficeIMO.Word`, `OfficeIMO.Excel` and `OfficeIMO.PowerPoint` read and write their packages themselves and no longer depend on `DocumentFormat.OpenXml`. No public member takes or returns an SDK type. A project that used SDK types through the OfficeIMO packages adds its own reference to `DocumentFormat.OpenXml`.

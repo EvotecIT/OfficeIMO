@@ -26,7 +26,7 @@ internal static class ServiceOverview {
 
         PowerPointDesignBrief brief = PowerPointDesignBrief
             .FromBrand(OfficeTheme.Modern.Palette.Accent1.ToRgbHex(), "document", "service handover")
-            .WithIdentity(eyebrow: "Northwind Operations");
+            .Identity(eyebrow: "Northwind Operations");
         PowerPointCompositionOptions options = PowerPointCompositionOptions.FromDesign(brief.CreateDesign());
         options.ApplyTheme = false;
 

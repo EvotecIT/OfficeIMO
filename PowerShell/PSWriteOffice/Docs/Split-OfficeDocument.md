@@ -11,37 +11,39 @@ Splits PDF files into consecutive groups, selected ranges or top-level bookmarke
 ## SYNTAX
 ### PathByPageCount (Default)
 ```powershell
-Split-OfficeDocument [-Path] <string[]> [-OutputDirectory] <string> [-PageCount <int>] [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Split-OfficeDocument [-Path] <string[]> [-OutputDirectory] <string> [-PageCount <int>] [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathByRange
 ```powershell
-Split-OfficeDocument [-Path] <string[]> [-OutputDirectory] <string> -Page <string[]> [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Split-OfficeDocument [-Path] <string[]> [-OutputDirectory] <string> -Page <string[]> [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathByBookmark
 ```powershell
-Split-OfficeDocument [-Path] <string[]> [-OutputDirectory] <string> -ByBookmark [-Bookmark <string[]>] [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Split-OfficeDocument [-Path] <string[]> [-OutputDirectory] <string> -ByBookmark [-Bookmark <string[]>] [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathByPageCount
 ```powershell
-Split-OfficeDocument [-OutputDirectory] <string> -LiteralPath <string[]> [-PageCount <int>] [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Split-OfficeDocument [-OutputDirectory] <string> -LiteralPath <string[]> [-PageCount <int>] [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathByRange
 ```powershell
-Split-OfficeDocument [-OutputDirectory] <string> -LiteralPath <string[]> -Page <string[]> [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Split-OfficeDocument [-OutputDirectory] <string> -LiteralPath <string[]> -Page <string[]> [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathByBookmark
 ```powershell
-Split-OfficeDocument [-OutputDirectory] <string> -LiteralPath <string[]> -ByBookmark [-Bookmark <string[]>] [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Split-OfficeDocument [-OutputDirectory] <string> -LiteralPath <string[]> -ByBookmark [-Bookmark <string[]>] [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 Each completed file is returned immediately. Native page extraction retains its permission,
 signature and preservation policies. Only the selected files are written; other folder contents remain intact.
+Inputs that would share file names, such as a/report.pdf and b/report.pdf or any two inputs with one Prefix, are refused
+before anything is written unless AutoRename numbers them.
 
 ## EXAMPLES
 
@@ -58,6 +60,22 @@ Split-OfficeDocument -LiteralPath './Manual [final].pdf' -OutputDirectory ./Chap
 
 
 ## PARAMETERS
+
+### -AutoRename
+Number the file names of an input, as in "report (1)-1.pdf", when an existing file or another input has them.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: PathByPageCount, PathByRange, PathByBookmark, LiteralPathByPageCount, LiteralPathByRange, LiteralPathByBookmark
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Bookmark
 Only these exact top-level bookmark titles; omission selects every chapter.

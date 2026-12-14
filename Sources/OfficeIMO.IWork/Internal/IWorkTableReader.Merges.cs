@@ -24,7 +24,8 @@ internal static partial class IWorkTableReader {
             pairCount = -1;
         }
         if (pairCount > maximumRanges)
-            throw new InvalidDataException($"iWork table merged-range count exceeds the configured limit of {maximumRanges} in object {model.Identifier}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, nameof(IWorkLoadOptions.MaxTableMergedRanges), maximumRanges,
+                message: $"iWork table merged-range count exceeds the configured limit of {maximumRanges} in object {model.Identifier}.");
         if (pairCount < 0) {
             RecordMergeMessageFailure(model, mergeOwner, 2, "47/2", references);
             MarkMergeStorageUnsupported(model, diagnostics, ref supportsEditableReconstruction);

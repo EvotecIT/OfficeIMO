@@ -3,6 +3,13 @@ namespace OfficeIMO.Rtf;
 internal static partial class RtfSemanticReader {
     private sealed class CharacterState : RtfTextDecodingState {
         public bool UseDefaultCharacterFormatting { get; set; }
+
+        // The separate font, size, bold and italic of right-to-left and complex scripts. The model has one set, so these only feed the loss check.
+        public string? AssociatedScript { get; set; }
+        public int? ComplexFontId { get; set; }
+        public double? ComplexFontSize { get; set; }
+        public bool? ComplexBold { get; set; }
+        public bool? ComplexItalic { get; set; }
         public bool Bold { get => DirectBold ?? false; set => DirectBold = value; }
 
         /// <summary>Authored Bold override. Null inherits from the selected style; an explicit default clears that style value.</summary>
@@ -117,6 +124,11 @@ internal static partial class RtfSemanticReader {
 
         public CharacterState Clone() {
             var clone = new CharacterState {
+                AssociatedScript = AssociatedScript,
+                ComplexFontId = ComplexFontId,
+                ComplexFontSize = ComplexFontSize,
+                ComplexBold = ComplexBold,
+                ComplexItalic = ComplexItalic,
                 UseDefaultCharacterFormatting = UseDefaultCharacterFormatting,
                 DirectBold = DirectBold,
                 DirectItalic = DirectItalic,
@@ -205,7 +217,7 @@ internal static partial class RtfSemanticReader {
             clone.PendingLegacyNumberingAfterReset.CopyFrom(PendingLegacyNumberingAfterReset);
             clone.Frame.CopyFrom(Frame);
             foreach (RtfTabStop tabStop in TabStops) {
-                clone.TabStops.Add(new RtfTabStop(tabStop.PositionTwips, tabStop.Alignment, tabStop.Leader));
+                clone.TabStops.Add(new RtfTabStop(tabStop.Position, tabStop.Alignment, tabStop.Leader));
             }
 
             CopyBorder(TopBorder, clone.TopBorder);
@@ -216,6 +228,11 @@ internal static partial class RtfSemanticReader {
         }
 
         public void ResetCharacter() {
+            AssociatedScript = null;
+            ComplexFontId = null;
+            ComplexFontSize = null;
+            ComplexBold = null;
+            ComplexItalic = null;
             UseDefaultCharacterFormatting = true;
             Bold = false;
             Italic = false;
@@ -305,7 +322,7 @@ internal static partial class RtfSemanticReader {
         }
 
         public void AddTabStop(int positionTwips, RtfTabAlignment alignment) {
-            TabStops.Add(new RtfTabStop(positionTwips, alignment, PendingTabLeader));
+            TabStops.Add(new RtfTabStop(RtfNativeUnits.FromTwips(positionTwips), alignment, PendingTabLeader));
             PendingTabAlignment = RtfTabAlignment.Left;
             PendingTabLeader = RtfTabLeader.None;
         }

@@ -229,7 +229,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 try {
                     plan = BuildMultiColumnPlan(blocks, candidate, _options.MaxColumns, throwOnLimit: true);
                     plan = ResolveColumnReservedLayout(owner!, blocks, plan, width, candidate);
-                } catch (HtmlDomLimitException error) when (error.Code == HtmlRenderDiagnosticCodes.MultiColumnLimitExceeded) {
+                } catch (OfficeLimitExceededException error) when (error.Owner == OfficeLimitOwners.Html && error.Code == HtmlRenderDiagnosticCodes.MultiColumnLimitExceeded) {
                     // An infeasible height is a search result, not a failure of
                     // the final layout. Other resource/cancellation limits still
                     // propagate, and the final plan enforces the column limit.
@@ -544,7 +544,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private void EnsureMultiColumnLimit(int count) {
         if (count <= _options.MaxColumns) return;
-        throw new HtmlDomLimitException(
+        throw HtmlDomLimit.Exceeded(
             HtmlRenderDiagnosticCodes.MultiColumnLimitExceeded,
             "Multi-column layout exceeded the configured maximum column count.",
             nameof(HtmlRenderOptions.MaxColumns),

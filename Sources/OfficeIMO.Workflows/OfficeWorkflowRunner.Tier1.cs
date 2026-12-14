@@ -23,11 +23,11 @@ public sealed partial class OfficeWorkflowRunner {
             (OfficeWorkflow.IsPublicationEpubRoute(request.Route.Id) || OfficeWorkflow.IsImportedEbookRoute(request.Route.Id) ||
              request.Route.Id == "ebook-fb2-docx")
             ? provider.Name : Path.GetFileName(request.InputPath);
-        options.TargetName = options.EpubReaderProfile == OfficeIMO.Epub.EpubReaderProfile.Kobo
+        options.TargetName = options.EpubSave?.ReaderProfile == OfficeIMO.Epub.EpubReaderProfile.Kobo
             ? Path.GetFileName(request.OutputStream?.Name ?? request.OutputPath) : "output" + request.Route.TargetExtension;
-        options.MaximumInputBytes = request.Limits.MaximumInputBytes;
-        options.MaximumOutputBytes = request.Limits.MaximumOutputBytes;
-        options.MaximumXmlCharactersInPart = request.Limits.MaximumXmlCharactersInPart;
+        options.MaxInputBytes = request.Limits.MaximumInputBytes;
+        options.MaxOutputBytes = request.Limits.MaximumOutputBytes;
+        options.MaxXmlCharactersInPart = request.Limits.MaximumXmlCharactersInPart;
         options.OutputProfile = request.OutputProfile;
         options.PdfLoad = (options.PdfLoad ?? request.PdfLoadOptions).Clone(request.Limits.MaximumInputBytes,
             options.PdfLoad?.Password ?? request.PdfLoadOptions.Password);

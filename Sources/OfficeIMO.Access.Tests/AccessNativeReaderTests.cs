@@ -98,8 +98,8 @@ namespace OfficeIMO.Access.Tests {
                 Assert.Single(limited.Tables); using AccessDataReader rows = limited.Tables[0].OpenDataReader();
                 Assert.True(rows.Read()); Assert.Equal(1, rows.GetInt32(0));
                 Assert.False(rows.IsDBNull(rows.GetOrdinal("Payload")));
-                Assert.Throws<InvalidDataException>(() => rows.GetStream(rows.GetOrdinal("Payload")));
-                Assert.Throws<InvalidDataException>(() => rows.Read());
+                Assert.Equal("MaxValueBytes", Assert.Throws<OfficeLimitExceededException>(() => rows.GetStream(rows.GetOrdinal("Payload"))).LimitName);
+                Assert.Equal("MaxRows", Assert.Throws<OfficeLimitExceededException>(() => rows.Read()).LimitName);
             }
             using AccessDocument source = AccessDocument.Load(file); using AccessDataReader reader = source.Tables["Scalars"].OpenDataReader(); Assert.True(reader.Read());
             int ordinal = reader.GetOrdinal("Payload"); Assert.Equal(20000, reader.GetBytes(ordinal, 0, null, 0, 0));

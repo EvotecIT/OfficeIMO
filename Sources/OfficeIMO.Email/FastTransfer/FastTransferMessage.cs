@@ -28,7 +28,7 @@ public sealed class FastTransferMessage {
     /// <summary>Projects this message to the common email model and returns any projection diagnostics.</summary>
     public EmailReadResult ToEmailDocument(CancellationToken cancellationToken = default) {
         var diagnostics = new List<EmailDiagnostic>();
-        var state = new MsgParserState(EmailReaderOptions.Default, diagnostics, cancellationToken);
+        var state = new MsgParserState(EmailLoadOptions.Default, diagnostics, cancellationToken);
         EmailDocument document = Project(state, "fast-transfer");
         return new EmailReadResult(document, diagnostics, 0);
     }

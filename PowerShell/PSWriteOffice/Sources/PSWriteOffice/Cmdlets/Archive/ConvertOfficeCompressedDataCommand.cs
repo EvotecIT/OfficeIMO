@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using System.Text;
 using System.Threading;
 using OfficeIMO.Archives;
 using OfficeIMO.Core.Internal;
@@ -8,17 +9,17 @@ namespace PSWriteOffice.Cmdlets.Archive;
 
 /// <summary>Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4, lzip or Brotli stream.</summary>
 /// <para>Strings are encoded as UTF-8 unless -Encoding names another encoding. With -LiteralPath, the file is compressed into
-/// -DestinationPath, which is published only when complete.</para>
+/// -OutputPath, which is published only when complete.</para>
 /// <example><summary>Compress text to gzip bytes and a file to Zstandard.</summary>
 /// <code>$bytes = ConvertTo-OfficeCompressedData -InputObject 'hello' -Method GZip
-/// ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.json.zst -Method Zstandard</code></example>
+/// ConvertTo-OfficeCompressedData -LiteralPath ./data.json -OutputPath ./data.json.zst -Method Zstandard</code></example>
 /// <example><summary>Compress a small record against a trained dictionary.</summary>
 /// <code>$dictionary = New-OfficeZstandardDictionary -Path ./samples/*.json
 /// $bytes = ConvertTo-OfficeCompressedData -InputObject $json -Method Zstandard -ZstandardDictionary $dictionary</code></example>
 /// <example><summary>Compress a large file to xz on eight threads, in 16 MB parts.</summary>
-/// <code>ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -DestinationPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8</code></example>
+/// <code>ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -OutputPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8</code></example>
 /// <example><summary>Compress a log to seekable Zstandard in 1 MB frames, so readers can decompress any range on its own.</summary>
-/// <code>ConvertTo-OfficeCompressedData -LiteralPath ./app.log -DestinationPath ./app.log.zst -Method Zstandard -PartSize 1MB -SeekTable</code></example>
+/// <code>ConvertTo-OfficeCompressedData -LiteralPath ./app.log -OutputPath ./app.log.zst -Method Zstandard -PartSize 1MB -SeekTable</code></example>
 [Cmdlet(VerbsData.ConvertTo, "OfficeCompressedData", DefaultParameterSetName = "Data")]
 [OutputType(typeof(byte[]), ParameterSetName = new[] { "Data" })]
 [OutputType(typeof(FileInfo), ParameterSetName = new[] { "File" })]
@@ -35,7 +36,7 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
 
     /// <summary>The compressed file to create. It must not exist unless -Force is given.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "File"), ValidateNotNullOrEmpty]
-    public string DestinationPath { get; set; } = string.Empty;
+    public string OutputPath { get; set; } = string.Empty;
 
     /// <summary>Replaces an existing destination file.</summary>
     [Parameter(ParameterSetName = "File")]
@@ -72,9 +73,10 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
     [Parameter, ZstandardDictionaryTransformation]
     public ZstandardDictionary? ZstandardDictionary { get; set; }
 
-    /// <summary>The text encoding name for a string. Defaults to UTF-8 without a byte order mark.</summary>
+    /// <summary>Text encoding for a string: a name such as utf8 or unicode, a code page number or an Encoding object. Defaults to UTF-8 without a byte order mark.</summary>
     [Parameter(ParameterSetName = "Data")]
-    public string? Encoding { get; set; }
+    [OfficeEncodingTransformation]
+    public Encoding? Encoding { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -87,7 +89,7 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
             if (ParameterSetName == "File") {
                 string source = OfficePath.ResolveInput(SessionState, LiteralPath, literal: true).Single();
                 options.FileName = Path.GetFileName(source);
-                string destination = ResolveOutputPath(DestinationPath);
+                string destination = ResolveOutputPath(OutputPath);
                 OfficeCompressedFile.Write(destination, Force, output => {
                     using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read);
                     ArchiveCodec.Compress(input, output, Method, options, _stop.Token);
@@ -95,7 +97,7 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
                 WriteObject(new FileInfo(destination));
                 return;
             }
-            byte[] bytes = OfficeArchiveCmdletSupport.ToBytes(InputObject, OfficeArchiveCmdletSupport.ResolveEncoding(Encoding));
+            byte[] bytes = OfficeArchiveCmdletSupport.ToBytes(InputObject, Encoding ?? new UTF8Encoding(false));
             using var compressed = new MemoryStream();
             ArchiveCodec.Compress(new MemoryStream(bytes, writable: false), compressed, Method, options, _stop.Token);
             WriteObject(compressed.ToArray(), enumerateCollection: false);
@@ -112,12 +114,12 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
 /// <summary>Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or LZMA-alone stream.</summary>
 /// <para>The method is detected from the content; Brotli and LZMA-alone have no signature and need -Method. The whole stream
 /// is decoded and its checksums verified before anything is returned or published. With -LiteralPath, the result is written
-/// to -DestinationPath.</para>
+/// to -OutputPath.</para>
 /// <example><summary>Decompress bytes to text and a file to a file.</summary>
 /// <code>ConvertFrom-OfficeCompressedData -InputObject $bytes -AsString
-/// ConvertFrom-OfficeCompressedData -LiteralPath ./data.json.zst -DestinationPath ./data.json</code></example>
+/// ConvertFrom-OfficeCompressedData -LiteralPath ./data.json.zst -OutputPath ./data.json</code></example>
 /// <example><summary>Decompress a record compressed against a saved dictionary.</summary>
-/// <code>ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.json -ZstandardDictionary ./records.dict</code></example>
+/// <code>ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -OutputPath ./record.json -ZstandardDictionary ./records.dict</code></example>
 [Cmdlet(VerbsData.ConvertFrom, "OfficeCompressedData", DefaultParameterSetName = "Data")]
 [OutputType(typeof(byte[]), typeof(string), ParameterSetName = new[] { "Data" })]
 [OutputType(typeof(FileInfo), ParameterSetName = new[] { "File" })]
@@ -134,7 +136,7 @@ public sealed class ConvertFromOfficeCompressedDataCommand : OfficeCmdlet {
 
     /// <summary>The file to create. It must not exist unless -Force is given.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "File"), ValidateNotNullOrEmpty]
-    public string DestinationPath { get; set; } = string.Empty;
+    public string OutputPath { get; set; } = string.Empty;
 
     /// <summary>Replaces an existing destination file.</summary>
     [Parameter(ParameterSetName = "File")]
@@ -148,9 +150,10 @@ public sealed class ConvertFromOfficeCompressedDataCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Data")]
     public SwitchParameter AsString { get; set; }
 
-    /// <summary>The text encoding name for -AsString. Defaults to UTF-8; a byte order mark selects its own encoding.</summary>
+    /// <summary>Text encoding for -AsString: a name such as utf8 or unicode, a code page number or an Encoding object. Defaults to UTF-8; a byte order mark selects its own encoding.</summary>
     [Parameter(ParameterSetName = "Data")]
-    public string? Encoding { get; set; }
+    [OfficeEncodingTransformation]
+    public Encoding? Encoding { get; set; }
 
     /// <summary>The Zstandard dictionary the data was compressed with, from New-OfficeZstandardDictionary or a dictionary
     /// file. It takes precedence over the one in -Options.</summary>
@@ -172,7 +175,7 @@ public sealed class ConvertFromOfficeCompressedDataCommand : OfficeCmdlet {
             try {
                 if (ParameterSetName == "File") {
                     string source = OfficePath.ResolveInput(SessionState, LiteralPath, literal: true).Single();
-                    string destination = ResolveOutputPath(DestinationPath);
+                    string destination = ResolveOutputPath(OutputPath);
                     OfficeCompressedFile.Write(destination, Force, output => {
                         using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read);
                         ArchiveCodec.Decompress(input, output, options, _stop.Token);
@@ -187,7 +190,7 @@ public sealed class ConvertFromOfficeCompressedDataCommand : OfficeCmdlet {
                     return;
                 }
                 decoded.Position = 0;
-                using var reader = new StreamReader(decoded, OfficeArchiveCmdletSupport.ResolveEncoding(Encoding), detectEncodingFromByteOrderMarks: true);
+                using var reader = new StreamReader(decoded, Encoding ?? new UTF8Encoding(false), detectEncodingFromByteOrderMarks: true);
                 WriteObject(reader.ReadToEnd());
             } finally {
                 // The caller's options object is restored, so -Method and -ZstandardDictionary never change it.

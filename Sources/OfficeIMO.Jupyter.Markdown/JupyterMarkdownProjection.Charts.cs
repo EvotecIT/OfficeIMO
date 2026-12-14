@@ -69,7 +69,7 @@ internal sealed partial class JupyterMarkdownProjection {
         try {
             svgBytes = OfficeDrawingSvgExporter.ToSvgBytes(drawing, 1D, OfficeSvgSizeUnit.Point,
                 imageCodec: null, resourceIdPrefix: null, maximumUtf8Bytes: _options.MaxImageBytes, _cancellationToken);
-        } catch (OfficeImageExportBatchLimitException) {
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.ImageExportBatch) {
             return null;
         }
         string imageUri = "data:image/svg+xml;base64," + Convert.ToBase64String(svgBytes);

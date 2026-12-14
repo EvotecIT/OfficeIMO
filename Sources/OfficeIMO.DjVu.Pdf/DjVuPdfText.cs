@@ -9,8 +9,8 @@ internal sealed class DjVuPdfTextBudget {
     internal long Characters { get; private set; }
     internal DjVuPdfTextBudget(DjVuPdfExportOptions options) => _options = options;
     internal void Admit(int characters) {
-        if (_spans >= _options.MaxTextSpans) throw new DjVuResourceLimitException(nameof(DjVuPdfExportOptions.MaxTextSpans));
-        if (characters > _options.MaxTextCharacters - Characters) throw new DjVuResourceLimitException(nameof(DjVuPdfExportOptions.MaxTextCharacters));
+        if (_spans >= _options.MaxTextSpans) throw DjVuLimit.Exceeded(nameof(DjVuPdfExportOptions.MaxTextSpans), _options.MaxTextSpans);
+        if (characters > _options.MaxTextCharacters - Characters) throw DjVuLimit.Exceeded(nameof(DjVuPdfExportOptions.MaxTextCharacters), _options.MaxTextCharacters, (long)Characters + characters);
         _spans++; Characters += characters;
     }
 }

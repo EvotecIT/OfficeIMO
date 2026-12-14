@@ -20,9 +20,8 @@ public class RtfHtmlMetadataTests {
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true,
-            FragmentOnly = false,
-            NewLine = "\n"
+            ImageExportMode = OfficeImageExportMode.Embedded,
+            DocumentOutput = { Shell = OfficeHtmlShell.Document, NewLine = "\n" }
         });
 
         Assert.Contains("<title>Clinical note</title>", html, StringComparison.Ordinal);
@@ -67,9 +66,8 @@ public class RtfHtmlMetadataTests {
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
-            EmbedImagesAsDataUri = true,
-            FragmentOnly = false,
-            NewLine = "\n"
+            ImageExportMode = OfficeImageExportMode.Embedded,
+            DocumentOutput = { Shell = OfficeHtmlShell.Document, NewLine = "\n" }
         });
 
         Assert.Contains("<meta name=\"officeimo-rtf-header-footer\" content=\"", html, StringComparison.Ordinal);

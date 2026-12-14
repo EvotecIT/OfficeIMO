@@ -5,11 +5,11 @@ namespace OfficeIMO;
 
 public static partial class OfficeConverter {
     private static void ValidateEpubReaderOutput(OfficeConversionOptions options) {
-        EpubSaveOptions.ValidateReaderSettings(options.EpubReaderProfile, options.EpubGrayscale);
-        if (options.EpubReaderProfile == EpubReaderProfile.Standard) return;
+        options.EpubSave?.Validate();
+        if (options.EpubProfile == EpubReaderProfile.Standard) return;
         if (!string.Equals(Path.GetExtension(options.TargetName), ".epub", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("EPUB reader profiles require EPUB output.", nameof(options));
-        EpubSaveOptions.ValidateReaderOutputPath(options.TargetName!, options.EpubReaderProfile);
+        EpubSaveOptions.ValidateReaderOutputPath(options.TargetName!, options.EpubProfile);
     }
 
     private static OfficeConversionReport WriteReaderProfileEpub(Stream input, Stream output,
@@ -18,8 +18,9 @@ public static partial class OfficeConverter {
         try {
             EpubWriteReport result = WriteProfileEpub(publication, output, options, token);
             return new OfficeConversionReport(options.SourceName!, options.TargetName!, itemsWritten: 1, diagnostics: result.Diagnostics);
-        } catch (Exception error) when (options.EpubReaderProfile == EpubReaderProfile.SendToKindle &&
-            error is InvalidDataException or NotSupportedException or System.Xml.XmlException && !OfficeOutputLimit.Is(error)) {
+        } catch (Exception error) when (options.EpubProfile == EpubReaderProfile.SendToKindle &&
+            error is InvalidDataException or OfficeInvalidFileException or OfficeLimitExceededException or NotSupportedException
+                or System.Xml.XmlException && !OfficeOutputLimit.Is(error)) {
             var preflight = publication.Preflight(CreateReaderSaveOptions(options), token);
             var findings = EpubPublication.ReaderPreflightDiagnostics(preflight.Checks.Where(check =>
                 check.Code.StartsWith("send-to-kindle-", StringComparison.Ordinal)));
@@ -35,7 +36,7 @@ public static partial class OfficeConverter {
         EpubWriteReport result = null!;
         OfficeConversionFailures.Run(report, () => {
             staged.Position = 0;
-            using var publication = ReadProfileEpub(staged, options.MaximumOutputBytes, token);
+            using var publication = ReadProfileEpub(staged, options.MaxOutputBytes, token);
             staged.Position = 0;
             staged.SetLength(0);
             result = WriteProfileEpub(publication, staged, options, token);
@@ -51,9 +52,11 @@ public static partial class OfficeConverter {
         OfficeConversionOptions options, CancellationToken token) =>
         publication.WriteStaged(output, CreateReaderSaveOptions(options), token);
 
-    private static EpubSaveOptions CreateReaderSaveOptions(OfficeConversionOptions options) => new() {
-        ReaderProfile = options.EpubReaderProfile,
-        GrayscaleImages = options.EpubGrayscale,
-        MaxOutputBytes = options.MaximumOutputBytes
-    };
+    // The conversion's own output limit and loss policy apply, so the nested ones never decide.
+    private static EpubSaveOptions CreateReaderSaveOptions(OfficeConversionOptions options) {
+        EpubSaveOptions save = options.EpubSave?.Clone() ?? new EpubSaveOptions();
+        save.MaxOutputBytes = options.MaxOutputBytes;
+        save.LossPolicy = OfficeLossPolicy.Report;
+        return save;
+    }
 }

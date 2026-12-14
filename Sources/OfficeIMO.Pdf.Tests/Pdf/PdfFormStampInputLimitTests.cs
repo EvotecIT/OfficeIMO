@@ -23,8 +23,8 @@ public class PdfFormStampInputLimitTests {
             using var input = new OversizedLengthStream(PdfLoadOptions.Default.Limits.MaxInputBytes + 4);
             input.Position = 3;
 
-            PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => route(input));
-            Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => route(input));
+            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
             Assert.Equal(3, input.Position);
             Assert.False(input.WasRead);
         }
@@ -52,13 +52,13 @@ public class PdfFormStampInputLimitTests {
                 input => PdfStamper.WatermarkImageToBytes(input, Array.Empty<byte>())
             };
             foreach (Action<string> route in routes) {
-                Assert.Equal(PdfReadLimitKind.InputBytes,
-                    Assert.Throws<PdfReadLimitException>(() => route(inputPath)).Kind);
+                Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                    Assert.Throws<OfficeLimitExceededException>(() => route(inputPath)).LimitName);
             }
 
-            Assert.Throws<PdfReadLimitException>(() =>
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 PdfFormFiller.FillFields(inputPath, formOutput, EmptyFields));
-            Assert.Throws<PdfReadLimitException>(() =>
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 PdfStamper.StampText(inputPath, stampOutput, "stamp"));
             Assert.False(File.Exists(formOutput));
             Assert.False(File.Exists(stampOutput));
@@ -85,11 +85,11 @@ public class PdfFormStampInputLimitTests {
             }
         };
 
-        PdfReadLimitException error = Assert.Throws<PdfReadLimitException>(() => underlay
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => underlay
             ? PdfStamper.UnderlayPage(targetStream, sourceStream, options)
             : PdfStamper.OverlayPage(targetStream, sourceStream, options));
 
-        Assert.Equal(PdfReadLimitKind.InputBytes, error.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
         Assert.InRange(sourceStream.BytesRead, 17, 19);
     }
 

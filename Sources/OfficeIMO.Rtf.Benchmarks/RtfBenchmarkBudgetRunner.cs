@@ -117,7 +117,7 @@ internal static class RtfBenchmarkBudgetRunner {
         } else if (string.Equals(operation, "Html", StringComparison.OrdinalIgnoreCase)) {
             outputBytes = Encoding.UTF8.GetByteCount(preparedDocument!.ToHtml());
         } else if (string.Equals(operation, "HtmlWebSafe", StringComparison.OrdinalIgnoreCase)) {
-            outputBytes = Encoding.UTF8.GetByteCount(preparedDocument!.ToHtml(RtfHtmlExportOptions.CreateWebSafeProfile()));
+            outputBytes = Encoding.UTF8.GetByteCount(preparedDocument!.ToHtml(new RtfHtmlExportOptions()));
         } else if (string.Equals(operation, "Markdown", StringComparison.OrdinalIgnoreCase)) {
             outputBytes = Encoding.UTF8.GetByteCount(preparedDocument!.ToMarkdown().ToMarkdown());
         } else if (string.Equals(operation, "Pdf", StringComparison.OrdinalIgnoreCase)) {

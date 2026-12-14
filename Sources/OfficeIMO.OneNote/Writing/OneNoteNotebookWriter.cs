@@ -11,7 +11,10 @@ public static class OneNoteNotebookWriter {
     /// populated in place with its root table of contents written last. Open the notebook after this method returns.
     /// Existing files are never overwritten.
     /// </summary>
-    public static void Write(OneNoteNotebook notebook, string directoryPath, OneNoteSaveOptions? options = null) {
+    public static void Write(OneNoteNotebook notebook, string directoryPath, OneNoteSaveOptions? options = null) =>
+        OfficeReportDelivery.Complete(options, "OneNote notebook", () => WriteDirectory(notebook, directoryPath, options));
+
+    private static void WriteDirectory(OneNoteNotebook notebook, string directoryPath, OneNoteSaveOptions? options) {
         ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
         string destination = Path.GetFullPath(directoryPath);
         if (destination.Length > Path.GetPathRoot(destination)!.Length) {

@@ -6,4 +6,4 @@ New-OfficeMarkdown -Path $markdownPath {
     MarkdownTaskList -Items 'Back up configuration', 'Notify users', 'Run health checks'
 }
 
-Convert-OfficeDocument -To Html -Path $markdownPath -OutputPath $htmlPath -Options (New-OfficeMarkdownHtmlOptions -DocumentMode -Title 'Operations handbook' -IncludeAnchorLinks -ExternalLinksTargetBlank)
+Convert-OfficeDocument -To Html -Path $markdownPath -OutputPath $htmlPath -Options (New-OfficeMarkdownHtmlOptions -Shell Document -Title 'Operations handbook' -IncludeAnchorLinks -ExternalLinksTargetBlank)

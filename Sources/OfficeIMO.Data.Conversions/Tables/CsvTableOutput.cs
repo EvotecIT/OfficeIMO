@@ -20,20 +20,20 @@ internal static class CsvTableOutput {
                 + " tables, but " + target + " holds one. Choose one with Select: " + string.Join(", ", names) + ".");
         }
 
-        CsvSaveOptions save = context.Options.CsvSave?.Clone() ?? (tsv ? CsvProfiles.CreateSaveOptions(CsvProfile.Tsv) : new CsvSaveOptions { NewLine = "\n" });
-        if (context.Options.Culture != null) save.Culture = context.Options.Culture;
+        CsvSaveOptions save = context.Options.CreateCsvSave(tsv);
         if (rows.IsPositional) save.IncludeHeader = false;
+        IReadOnlyList<OfficeDiagnostic> written = Array.Empty<OfficeDiagnostic>();
 #if NET8_0_OR_GREATER
         if (rows.HasUtf8Cells) {
             WriteUtf8(rows, output, save);
         } else {
-            CsvDocument.WriteDataReader(output, rows, save, leaveOpen: true, context.CancellationToken);
+            written = CsvDocument.WriteDataReader(output, rows, save, leaveOpen: true, context.CancellationToken).Diagnostics;
         }
 #else
-        CsvDocument.WriteDataReader(output, rows, save, leaveOpen: true, context.CancellationToken);
+        written = CsvDocument.WriteDataReader(output, rows, save, leaveOpen: true, context.CancellationToken).Diagnostics;
 #endif
         context.ThrowIfLossNotAllowed(source, target);
-        return context.CreateReport(source, target);
+        return context.CreateReport(source, target).WithAddedDiagnostics(written);
     }
 
 #if NET8_0_OR_GREATER

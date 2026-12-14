@@ -65,7 +65,7 @@ public sealed class PdfFormUtilityCancellationTests {
         using var input = new TrackingInput(source, nonseekable);
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = source.Length - 1 } };
 
-        Assert.Throws<PdfReadLimitException>(() => Run(operation, input, null, options));
+        Assert.Throws<OfficeLimitExceededException>(() => Run(operation, input, null, options));
 
         Assert.True(input.CanRead);
         Assert.InRange(input.BytesRead, 0, source.Length);

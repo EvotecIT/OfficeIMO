@@ -50,7 +50,7 @@ Diagnostics, progress and warnings always go to standard error, so redirecting s
 
 ```shell
 officeimo inspect report.docx | jq '.tableCount'
-officeimo workflow batch --input-directory in --output out --format ndjson 2> batch.log | jq -c 'select(.type == "item" and .item.status != "Completed")'
+officeimo workflow batch --input-directory in --output-directory out --format ndjson 2> batch.log | jq -c 'select(.type == "item" and .item.status != "Completed")'
 ```
 
 ```powershell
@@ -165,7 +165,7 @@ jobs:
       - name: Convert to PDF
         run: |
           mkdir -p reports
-          .tools/officeimo workflow batch --input-directory docs --output out/pdf \
+          .tools/officeimo workflow batch --input-directory docs --output-directory out/pdf \
             --checkpoint .officeimo/checkpoint --retry-failed --format ndjson > reports/batch.ndjson
       - name: Keep the checkpoint for a re-run
         if: failure() || cancelled()
@@ -209,7 +209,7 @@ steps:
 
   - script: |
       mkdir -p $(Build.ArtifactStagingDirectory)/reports
-      .tools/officeimo workflow batch --input-directory docs --output $(Build.ArtifactStagingDirectory)/pdf \
+      .tools/officeimo workflow batch --input-directory docs --output-directory $(Build.ArtifactStagingDirectory)/pdf \
         --checkpoint $(Agent.TempDirectory)/officeimo-checkpoint --retry-failed --format ndjson \
         > $(Build.ArtifactStagingDirectory)/reports/batch.ndjson
     displayName: Convert to PDF
@@ -248,7 +248,7 @@ jobs:
       - run: dotnet tool restore
       - run: mkdir -p artifacts
       - run: dotnet officeimo provenance check ./docs --format sarif > artifacts/provenance.sarif
-      - run: dotnet officeimo workflow batch --input-directory ./docs --output ./artifacts/pdf --format ndjson > artifacts/batch.ndjson
+      - run: dotnet officeimo workflow batch --input-directory ./docs --output-directory ./artifacts/pdf --format ndjson > artifacts/batch.ndjson
       - run: dotnet officeimo hidden-data remove ./docs/proposal.docx --output ./artifacts/proposal.docx
       - uses: actions/upload-artifact@v4
         with:

@@ -1,5 +1,6 @@
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
+using OfficeIMO;
 using OfficeIMO.Pdf;
 using OfficeIMO.Ocr.Process;
 using PSWriteOffice.Cmdlets.Reader;
@@ -30,21 +31,21 @@ public sealed class ReaderPdfPolicyWorkflowTests {
             runspace.SessionStateProxy.SetVariable("policy", policy);
             runspace.SessionStateProxy.SetVariable("layout", layout);
             using var shell = PowerShell.Create(); shell.Runspace = runspace;
-            shell.AddScript("New-OfficePdfReadOptions -LoadOptions $policy -Profile Fast -Page 2 -LayoutOptions $layout -IgnorePermissionRestrictions:$false");
-            var options = Assert.IsType<PdfReadOptions>(Assert.Single(shell.Invoke()).BaseObject);
+            shell.AddScript("New-OfficePdfLoadOptions -LoadOptions $policy -Profile Fast -Page 2 -LayoutOptions $layout -IgnorePermissionRestrictions:$false");
+            var options = Assert.IsType<PdfLoadOptions>(Assert.Single(shell.Invoke()).BaseObject);
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
-            Assert.NotSame(policy, options.LoadOptions);
-            Assert.NotSame(policy.Limits, options.LoadOptions.Limits);
-            Assert.NotSame(layout, options.LoadOptions.LayoutOptions);
-            Assert.Equal(PdfReadProfile.Fast, options.LoadOptions.Profile);
-            Assert.Equal(PdfParsingMode.Strict, options.LoadOptions.ParsingMode);
-            Assert.Equal(policy.Limits.MaxInputBytes, options.LoadOptions.Limits.MaxInputBytes);
-            Assert.Equal(PdfPermissionPolicy.Enforce, options.LoadOptions.PermissionPolicy);
+            Assert.NotSame(policy, options);
+            Assert.NotSame(policy.Limits, options.Limits);
+            Assert.NotSame(layout, options.LayoutOptions);
+            Assert.Equal(PdfReadProfile.Fast, options.Profile);
+            Assert.Equal(PdfParsingMode.Strict, options.ParsingMode);
+            Assert.Equal(policy.Limits.MaxInputBytes, options.Limits.MaxInputBytes);
+            Assert.Equal(PdfPermissionPolicy.Enforce, options.PermissionPolicy);
             Assert.Equal(PdfReadProfile.Structured, policy.Profile);
             Assert.Equal(PdfPermissionPolicy.IgnoreRestrictions, policy.PermissionPolicy);
             Assert.Null(policy.PageSelection);
             layout.ForceSingleColumn = false;
-            Assert.True(options.LoadOptions.LayoutOptions.ForceSingleColumn);
+            Assert.True(options.LayoutOptions.ForceSingleColumn);
             shell.Commands.Clear(); shell.Streams.Error.Clear();
             shell.AddCommand("Read-OfficeDocument").AddParameter("LiteralPath", path).AddParameter("Options", new object[] { options })
                 .AddParameter("As", "Text").AddParameter("ErrorAction", "Stop");
@@ -70,13 +71,10 @@ public sealed class ReaderPdfPolicyWorkflowTests {
             runspace.SessionStateProxy.SetVariable("provider", provider);
             runspace.SessionStateProxy.SetVariable("path", path);
             using var shell = PowerShell.Create(); shell.Runspace = runspace;
-            shell.AddScript("$settings = New-OfficePdfReadOptions -OcrMergeOptions @{ MaxPixelsPerPage = 1; Dpi = 72 }; try { Read-OfficeDocument -LiteralPath $path -As Ocr -Options $settings -OcrOptions $provider -ErrorAction Stop } catch { $_.Exception.Message }");
+            shell.AddScript("$ocr = New-OfficeOcrOptions -Engine $provider.Provider -RecognitionOptions @{ MaxPixelsPerPage = 1; Dpi = 72 }; try { Read-OfficeDocument -LiteralPath $path -As Ocr -OcrOptions $ocr -ErrorAction Stop } catch { $_.Exception.Message }");
             string message = Assert.IsType<string>(Assert.Single(shell.Invoke()).BaseObject);
             Assert.Contains("pixel", message, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("not-a-provider", message, StringComparison.OrdinalIgnoreCase);
-            shell.Commands.Clear(); shell.Streams.Error.Clear();
-            shell.AddScript("try { Read-OfficeDocument -LiteralPath $path -As Text -Options $settings -OcrOptions $provider -ErrorAction Stop } catch { $_.Exception.Message }");
-            Assert.Contains("As Ocr", Assert.IsType<string>(Assert.Single(shell.Invoke()).BaseObject), StringComparison.Ordinal);
             Assert.Equal(new[] { path }, Directory.GetFiles(root));
         } finally { Directory.Delete(root, true); }
     }
@@ -110,8 +108,8 @@ public sealed class ReaderPdfPolicyWorkflowTests {
             Exception? failure = Record.Exception(() => shell.Invoke());
             var errors = shell.Streams.Error.Select(error => error.Exception).ToList();
             if (failure != null) errors.Add(failure);
-            Assert.Contains(errors.SelectMany(ExceptionChain), error => error is PdfReadLimitException limit &&
-                limit.Kind == PdfReadLimitKind.InputBytes && limit.Limit == 1);
+            Assert.Contains(errors.SelectMany(ExceptionChain), error => error is OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } limit &&
+                limit.LimitName == nameof(PdfReadLimitKind.InputBytes) && limit.Limit == 1);
         } finally { Directory.Delete(root, true); }
     }
 

@@ -152,7 +152,7 @@ public sealed class EmailBodyResource {
 
     private void EnsureDeclaredLengthAllowed() {
         if (Length > _maximumBytes) {
-            throw new EmailLimitExceededException("EmailBodyProjectionOptions.MaxResourceBytes",
+            throw EmailLimit.Exceeded("EmailBodyProjectionOptions.MaxResourceBytes",
                 Length, _maximumBytes);
         }
     }
@@ -254,7 +254,7 @@ internal sealed class EmailBodyResourceBudget {
 
     private void ThrowIfExceededLocked() {
         if (_exceededActualValue.HasValue) {
-            throw new EmailLimitExceededException(
+            throw EmailLimit.Exceeded(
                 "EmailBodyProjectionOptions.MaxTotalResourceBytes",
                 _exceededActualValue.Value,
                 _maximumBytes);
@@ -308,7 +308,7 @@ internal sealed class EmailBodyResourceLimitState {
     internal void ThrowIfUnavailable() {
         lock (_gate) {
             if (_exceededActualValue.HasValue) {
-                throw new EmailLimitExceededException(
+                throw EmailLimit.Exceeded(
                     "EmailBodyProjectionOptions.MaxResourceBytes",
                     _exceededActualValue.Value,
                     _maximumBytes);
@@ -570,7 +570,7 @@ internal sealed class EmailBodyResourceReadStream : Stream {
         long actual = _maximumBytes == long.MaxValue ? long.MaxValue : _maximumBytes + 1L;
         _limitState.MarkExceeded(actual);
         _sourceFailed = true;
-        throw new EmailLimitExceededException(
+        throw EmailLimit.Exceeded(
             "EmailBodyProjectionOptions.MaxResourceBytes",
             actual,
             _maximumBytes);

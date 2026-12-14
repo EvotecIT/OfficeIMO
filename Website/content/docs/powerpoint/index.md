@@ -32,6 +32,7 @@ Use this page for the basics. The guides in this section cover slide content, ch
 
 <!-- docs-picture: powerpoint-create status-update.pptx -->
 ```csharp
+using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
@@ -52,10 +53,10 @@ body.FontSize = OfficeLength.Points(24);
 body.ApplyAutoSpacing(lineSpacingMultiplier: 1.1, spaceAfter: OfficeLength.Points(14));
 
 Week[] weeks = [new("Week 45", 310), new("Week 46", 270), new("Week 47", 240), new("Week 48", 190)];
-slide.AddChart(OfficeChartType.ColumnClustered, weeks, nameof(Week.Name), new PowerPointChartOptions {
+slide.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(weeks, nameof(Week.Name), nameof(Week.Milliseconds)), new PowerPointChartOptions {
     Title = "Median response time (ms)",
     Left = halves[1].Left, Top = halves[1].Top, Width = halves[1].Width, Height = halves[1].Height
-}, nameof(Week.Milliseconds));
+});
 
 presentation.Save();
 
@@ -103,12 +104,12 @@ Saving to `.ppt`, `.pot`, or `.pps` writes the binary format and blocks known lo
 
 ```csharp
 using OfficeIMO.PowerPoint;
-using OfficeIMO.PowerPoint.LegacyPpt;
+using OfficeIMO.PowerPoint.Legacy;
 
 using PowerPointDocument presentation = PowerPointDocument.Load("legacy-deck.ppt");
 presentation.ReplaceAll("Draft", "Approved");
 
-LegacyPptWritePreflightReport report = presentation.AnalyzeLegacyPptWrite();
+PptWritePreflightReport report = presentation.AnalyzeLegacyPptWrite();
 if (!report.CanWrite) {
     foreach (var finding in report.Findings) Console.WriteLine(finding);
     return;
@@ -116,7 +117,7 @@ if (!report.CanWrite) {
 presentation.SaveCopy("approved.ppt");
 ```
 
-`LegacyPptCapabilityCatalog` lists what each binary feature supports for import, authoring, round-trip, and conversion from PPTX. Tables, charts, and SmartArt convert to static pictures in binary files only when you accept that loss explicitly.
+`PptCapabilityCatalog` lists what each binary feature supports for import, authoring, round-trip, and conversion from PPTX. Tables, charts, and SmartArt convert to static pictures in binary files only when you accept that loss explicitly.
 
 ## Turn a list of objects into a deck
 

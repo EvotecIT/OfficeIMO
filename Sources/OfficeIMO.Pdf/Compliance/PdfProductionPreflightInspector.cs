@@ -18,7 +18,7 @@ internal static class PdfProductionPreflightInspector {
             ?? Enumerable.Range(1, document.Pages.Count).ToArray();
         pageNumbers = pageNumbers.Distinct().ToArray();
         if (pageNumbers.Length > effective.MaxPages) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPages, effective.MaxPages, pageNumbers.Length);
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPages, effective.MaxPages, pageNumbers.Length);
         }
 
         var findings = new List<PdfProductionFinding>();
@@ -45,7 +45,7 @@ internal static class PdfProductionPreflightInspector {
 
         void AddFinding(PdfProductionFinding finding) {
             if (findings.Count >= effective.MaxFindings) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, effective.MaxFindings, findings.Count + 1);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, effective.MaxFindings, findings.Count + 1);
             }
             findings.Add(finding);
         }
@@ -53,7 +53,7 @@ internal static class PdfProductionPreflightInspector {
         void AddFixup(int pageNumber, PdfPageBoundaryBox box, PdfPageBox bounds, string reason) {
             if (effective.MaxFixupProposals == 0) return;
             if (fixups.Count >= effective.MaxFixupProposals) {
-                throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts, effective.MaxFixupProposals, fixups.Count + 1);
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, effective.MaxFixupProposals, fixups.Count + 1);
             }
             fixups.Add(new PdfProductionFixupProposal(fixups.Count, pageNumber, box, bounds, reason));
         }
@@ -193,7 +193,7 @@ internal static class PdfProductionPreflightInspector {
             void ConsumePlacementWork(long units) {
                 placementWork = checked(placementWork + units);
                 if (placementWork > PdfUnderstandingPipelineOptions.DefaultMaxWorkUnitsPerPage)
-                    throw PdfReadLimitException.Create(PdfReadLimitKind.UnderstandingArtifacts,
+                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts,
                         PdfUnderstandingPipelineOptions.DefaultMaxWorkUnitsPerPage, placementWork);
             }
             IReadOnlyList<PdfImagePlacement> placements = readPage.GetImagePlacements(pageNumber,

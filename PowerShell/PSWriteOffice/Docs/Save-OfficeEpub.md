@@ -11,11 +11,11 @@ Saves a native EPUB publication, rejecting loss unless explicitly allowed.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeEpub [[-Path] <string>] -Document <EpubPublication> [-AllowLoss] [-RemoveInvalidatedSignatures] [-MaxOutputBytes <long>] [-ReaderProfile <EpubReaderProfile>] [-GrayscaleImages] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeEpub [[-Path] <string>] -Document <EpubPublication> [-AllowLoss] [-RemoveInvalidatedSignatures] [-MaxOutputBytes <long>] [-ReaderProfile <EpubReaderProfile>] [-GrayscaleImages] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Save replaces its destination after validation. PassThru returns the native write report.
+Save replaces its destination after validation. ReportVariable keeps the native write report.
 
 Use -WhatIf to preview writing the EPUB or -Confirm to prompt before writing.
 
@@ -23,7 +23,8 @@ Use -WhatIf to preview writing the EPUB or -Confirm to prompt before writing.
 
 ### EXAMPLE 1
 ```powershell
-$report = $book | Save-OfficeEpub -PassThru
+$book | Save-OfficeEpub -ReportVariable report
+            $report.Diagnostics
 ```
 
 
@@ -94,7 +95,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Return the native write report.
+Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.
 
 ```yaml
 Type: SwitchParameter
@@ -157,6 +158,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ReportVariable
+Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
+holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.
+
+```yaml
+Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
@@ -166,7 +185,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Epub.EpubWriteReport`
+- `System.IO.FileInfo`
 
 ## RELATED LINKS
 

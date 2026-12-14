@@ -26,7 +26,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     /// <summary>Import mode, tab/suggestion selection, and bounded projection limits.</summary>
     public sealed class GoogleDocsImportOptions {
         /// <summary>Default response-size limit for Drive-exported DOCX or native Docs JSON, in bytes.</summary>
-        public const long DefaultMaxResponseBytes = 64L * 1024L * 1024L;
+        public static long DefaultMaxResponseBytes => 64L * 1024L * 1024L;
         /// <summary>Gets or sets Drive-export or native Docs import; defaults to Drive export.</summary>
         public GoogleWorkspaceImportMode Mode { get; set; } = GoogleWorkspaceImportMode.DriveExport;
         /// <summary>Gets or sets native tab handling; defaults to flattening with headings.</summary>

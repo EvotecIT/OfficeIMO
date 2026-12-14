@@ -13,8 +13,11 @@ public static partial class OfficeConverter {
     private static OfficeConversionReport ConvertData(string id, Stream input, Stream output, OfficeConversionOptions settings, CancellationToken token) {
         int dash = id.IndexOf('-');
         DataConversionOptions options = settings.Data?.Clone() ?? new DataConversionOptions();
-        options.FailOnLoss |= settings.FailOnLoss;
-        options.CsvSave ??= settings.CsvSave?.Clone();
+        if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
+        if (options.CsvSave == null && settings.CsvSave != null) {
+            options.CsvSave = settings.CsvSave.Clone();
+            options.Culture ??= settings.CsvSave.Culture;
+        }
         if (!options.Formats.Contains(ExcelDataFormats.Provider)) options.Formats.Add(ExcelDataFormats.Provider);
         return DataConversion.Convert(input, DataFormat(id.Substring(0, dash))!.Value, output, DataFormat(id.Substring(dash + 1))!.Value, options, token);
     }

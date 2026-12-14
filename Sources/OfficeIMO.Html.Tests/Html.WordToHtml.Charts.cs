@@ -95,7 +95,7 @@ public sealed class HtmlWordChartTests {
                 targetRun.Append(reference);
             }
         });
-        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportFootnotes = true, ExportEndnotes = true });
+        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeFootnotes = true, IncludeEndnotes = true });
         var html = new HtmlParser().ParseDocument(result.RequireValue());
         Assert.Equal(withChart ? 1 : 0, html.QuerySelectorAll("img").Length);
         Assert.Single(html.QuerySelectorAll("a[href='#" + (footnote ? "fn1" : "en1") + "']"));
@@ -121,7 +121,7 @@ public sealed class HtmlWordChartTests {
                 chartRun.Append(reference);
             }
         });
-        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportComments = true });
+        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeComments = true });
         var html = new HtmlParser().ParseDocument(result.RequireValue());
         Assert.Single(html.QuerySelectorAll("img"));
         Assert.Single(html.QuerySelectorAll("a[href='#comment1']"));
@@ -139,7 +139,7 @@ public sealed class HtmlWordChartTests {
         var reference = footnote ? source.AddFootNote("Note text").Paragraph : source.AddEndNote("Note text").Paragraph;
         var note = footnote ? reference.FootNote!.Paragraphs!.Skip(1).First() : reference.EndNote!.Paragraphs!.Skip(1).First();
         note.AddChart(OfficeChartType.ColumnClustered,Data());
-        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportFootnotes = true, ExportEndnotes = true });
+        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeFootnotes = true, IncludeEndnotes = true });
         var html = new HtmlParser().ParseDocument(result.RequireValue());
         Assert.Single(html.QuerySelectorAll((footnote ? ".footnotes" : ".endnotes") + " img"));
         Assert.Contains("Note text", html.Body!.TextContent);
@@ -192,7 +192,7 @@ public sealed class HtmlWordChartTests {
                 }, 0));
             }
         }
-        var options = new WordHtmlExportOptions { ExportHeadersAndFooters = true, TrackedChangePolicy = WordTrackedChangeExportPolicy.Markup };
+        var options = new WordHtmlExportOptions { IncludeHeadersAndFooters = true, TrackedChangePolicy = WordTrackedChangeExportPolicy.Markup };
         for (var attempt = 0; attempt < 2; attempt++) {
             var result = document.ConvertToHtmlWithEvidence(options);
             Assert.Equal(3, new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll((header ? "header" : "footer") + " img").Length);
@@ -216,11 +216,11 @@ public sealed class HtmlWordChartTests {
             WrapInRevision(Body(package).Elements<W.Paragraph>().Single(item => item.InnerText == "Revision"), inserted: true, "Review"));
         var editedRegion = header ? (WordHeaderFooter)edited.Sections[0].PageSetup.Header : edited.Sections[0].PageSetup.Footer;
         var chart = editedRegion.Paragraphs.SelectMany(item => item.GetRuns()).Single(item => item.IsChart).Chart!;
-        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportHeadersAndFooters = true, TrackedChangePolicy = policy });
+        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeHeadersAndFooters = true, TrackedChangePolicy = policy });
         Assert.Single(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll((header ? "header" : "footer") + " img"));
         Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
         Assert.True(chart.TryGetOfficeSnapshot(out _));
-        var repeated = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportHeadersAndFooters = true, TrackedChangePolicy = policy });
+        var repeated = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeHeadersAndFooters = true, TrackedChangePolicy = policy });
         Assert.Single(new HtmlParser().ParseDocument(repeated.RequireValue()).QuerySelectorAll((header ? "header" : "footer") + " img"));
         Assert.Single(ReadPackage(edited, package => Body(package).Elements<W.Paragraph>().Single(item => item.InnerText == "Revision")
             .Elements<W.InsertedRun>().ToList()));
@@ -315,7 +315,7 @@ public sealed class HtmlWordChartTests {
             ChartParts(package).Single().ChartSpace!.Descendants<C.LineChartSeries>().Single().AddChild(new C.Smooth { Val = true }, true);
             MoveChartRunIntoHyperlink(BodyParagraphs(package).Single());
         });
-        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { MaxOutputCharacters = 5000 });
+        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, MaxOutputCharacters = 5000 });
         Assert.DoesNotContain("<a ", result.RequireValue());
         Assert.Single(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
     }
@@ -377,7 +377,7 @@ public sealed class HtmlWordChartTests {
             extended.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("r", "id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships", reference.Id!.Value!));
             reference.Parent!.ReplaceChild(extended, reference);
         });
-        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportHeadersAndFooters = true });
+        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeHeadersAndFooters = true });
         Assert.Single(result.Report.Diagnostics, diagnostic => diagnostic.Code == "word-chart-omitted");
         Assert.Empty(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("img"));
     }
@@ -396,9 +396,9 @@ public sealed class HtmlWordChartTests {
                 new DocumentFormat.OpenXml.Drawing.Paragraph(Enumerable.Range(0, 1000).Select(index =>
                     new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("Extra text"))))));
         });
-        var error = Assert.Throws<HtmlConversionLimitException>(() => edited.ToHtml(new WordHtmlExportOptions { MaxDocumentElements = 500 }));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => edited.ToHtml(new WordHtmlExportOptions { MaxDocumentElements = 500 }));
         Assert.Equal("word-element-limit-exceeded", error.Code);
-        Assert.Contains("chart", error.LimitSource, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("chart", HtmlWordLimitSource.Of(error), StringComparison.OrdinalIgnoreCase);
     }
     [Fact]
     public void Export_ReportsConfiguredAggregateLimitWhenTheFirstChartExhaustsIt() {
@@ -407,7 +407,7 @@ public sealed class HtmlWordChartTests {
         string source = new HtmlParser().ParseDocument(document.ToHtml()).QuerySelector("img")!.GetAttribute("src")!;
         long exactLimit = Convert.FromBase64String(source.Substring("data:image/svg+xml;base64,".Length)).LongLength;
         document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var error = Assert.Throws<HtmlConversionLimitException>(() => document.ToHtml(new WordHtmlExportOptions { MaxTotalEmbeddedImageBytes = exactLimit }));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => document.ToHtml(new WordHtmlExportOptions { MaxTotalEmbeddedImageBytes = exactLimit }));
         Assert.Equal("word-image-total-size-limit-exceeded", error.Code);
         Assert.Equal(exactLimit, error.Limit);
         Assert.True(error.Actual > exactLimit);
@@ -512,7 +512,7 @@ public sealed class HtmlWordChartTests {
             var header = DefaultStoryPart<HeaderPart>(package, footer: false).Header!;
             header.Elements<W.Paragraph>().Last().Append(source.CloneNode(true));
         });
-        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportHeadersAndFooters = true });
+        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeHeadersAndFooters = true });
         var dom = new HtmlParser().ParseDocument(result.RequireValue());
         Assert.NotNull(dom.QuerySelector("header"));
         Assert.Null(dom.QuerySelector("header img"));
@@ -536,7 +536,7 @@ public sealed class HtmlWordChartTests {
             owner.ChangeIdOfPart(owner.GetPartsOfType<ChartPart>().Single(), id);
             owner.RootElement!.Descendants<C.ChartReference>().Single().Id = id;
         });
-        var result = reopened.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportHeadersAndFooters = true });
+        var result = reopened.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeHeadersAndFooters = true });
         var dom = new HtmlParser().ParseDocument(result.RequireValue());
         var image = Assert.Single(dom.QuerySelectorAll(footer ? "footer img" : "header img"));
         Assert.Equal("Region", image.GetAttribute("alt"));
@@ -587,7 +587,7 @@ public sealed class HtmlWordChartTests {
         });
         document.AddChart(OfficeChartType.Doughnut,new OfficeChartData(new[] { "Pass", "Unknown", "Fail" }, new[] { series }));
         string native = ChartSpaceXml(document);
-        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { EmbedImagesAsBase64 = false });
+        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
         var image = new HtmlParser().ParseDocument(result.RequireValue()).QuerySelector("img")!;
         string svg = Encoding.UTF8.GetString(Convert.FromBase64String(image.GetAttribute("src")!.Substring("data:image/svg+xml;base64,".Length)));
         Assert.Contains("#224466", svg, StringComparison.OrdinalIgnoreCase);
@@ -624,11 +624,11 @@ public sealed class HtmlWordChartTests {
     public void Export_EnforcesImageAndOutputBudgets(string limit) {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var options = new WordHtmlExportOptions { IncludeDefaultCss = false };
+        var options = new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } };
         if (limit == "image") options.MaxEmbeddedImageBytes = 16;
         if (limit == "aggregate") options.MaxTotalEmbeddedImageBytes = 16;
         if (limit == "output") options.MaxOutputCharacters = 1024;
-        var error = Assert.Throws<HtmlConversionLimitException>(() => document.ToHtml(options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => document.ToHtml(options));
         Assert.Equal(limit == "output" ? "word-html-output-limit-exceeded" : limit == "image" ? "word-image-size-limit-exceeded" : "word-image-total-size-limit-exceeded", error.Code);
         Assert.Equal(limit == "output" ? options.MaxOutputCharacters : limit == "image" ? options.MaxEmbeddedImageBytes : options.MaxTotalEmbeddedImageBytes, error.Limit);
         Assert.True(error.Actual > error.Limit);

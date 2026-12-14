@@ -128,7 +128,7 @@ internal sealed class HtmlCssProcessingBudget {
         }
     }
 
-    internal HtmlDomLimitException TranslateSyntaxLimit(OfficeIMO.Html.Css.HtmlCssSyntaxLimitException exception) {
+    internal OfficeLimitExceededException TranslateSyntaxLimit(HtmlLimitExceededException exception) {
         string code;
         string source;
         switch (exception.LimitName) {
@@ -146,15 +146,15 @@ internal sealed class HtmlCssProcessingBudget {
                 break;
         }
 
-        return new HtmlDomLimitException(
+        return HtmlDomLimit.Exceeded(
             code,
             "CSS processing exceeded the configured conversion complexity limit.",
             source,
             exception.Actual,
-            exception.Maximum,
+            exception.Limit,
             exception);
     }
 
-    private static HtmlDomLimitException Limit(string code, string source, long actual, long limit) =>
-        new HtmlDomLimitException(code, "CSS processing exceeded the configured conversion complexity limit.", source, actual, limit);
+    private static OfficeLimitExceededException Limit(string code, string source, long actual, long limit) =>
+        HtmlDomLimit.Exceeded(code, "CSS processing exceeded the configured conversion complexity limit.", source, actual, limit);
 }

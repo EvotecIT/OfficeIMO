@@ -25,7 +25,7 @@ namespace OfficeIMO.Access {
             var next = target.Properties.FirstOrDefault(x => x.NativeId >= id);
             int offset = next == null ? End(target.Properties.Last()) : next.RecordOffset;
             int end = next != null && next.NativeId == id ? End(next) : offset;
-            using var output = new OfficeBoundedMemoryStream(maximumBytes);
+            using var output = new OfficeBoundedContentStream(maximumBytes);
             using var writer = new BinaryWriter(output);
             writer.Write(bytes, 0, offset);
             if (value != null) WriteCompactProperty(writer, (int)id, value);

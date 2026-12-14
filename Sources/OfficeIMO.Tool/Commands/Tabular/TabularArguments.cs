@@ -50,8 +50,8 @@ internal sealed class TabularArguments {
                     break;
                 case "--sheet-index":
                     string indexText = NextValue(args, ref index, token);
-                    if (!int.TryParse(indexText, out int parsedIndex) || parsedIndex < 0) {
-                        throw new TabularUsageException("--sheet-index requires a non-negative zero-based index.");
+                    if (!int.TryParse(indexText, out int parsedIndex) || parsedIndex < 1) {
+                        throw new TabularUsageException("--sheet-index requires a sheet number; the first sheet is 1.");
                     }
                     sheetIndex = parsedIndex;
                     break;

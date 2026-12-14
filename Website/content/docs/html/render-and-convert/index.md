@@ -164,7 +164,8 @@ HtmlConversionDocument source = HtmlConversionDocument.Parse("""
 <table><tr><th>Owner</th><th>Task</th></tr><tr><td>Ana</td><td>Draft plan</td></tr></table>
 """);
 
-using WordDocument document = source.ToWord(new HtmlWordExportOptions(), out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+using WordDocument document = source.ToWord(new HtmlWordExportOptions { OnReport = r => report = r });
 document.Save("meeting-notes.docx");
 
 foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
@@ -175,7 +176,7 @@ foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
 ### PowerShell
 
 ```powershell
-$options = New-OfficeHtmlWordOptions -StylesheetPath .\report.css -RenderPreAsTable
+$options = New-OfficeHtmlWordOptions -StylesheetPath .\report.css -PreformattedTextAsTable
 Convert-OfficeDocument -Path .\Report.html -To Word -OutputPath .\Report.docx -Options $options
 ```
 

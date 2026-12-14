@@ -98,7 +98,7 @@ public sealed partial class BookOnixMessage {
             throw new InvalidDataException("ONIX schema validation failed: " + args.Message, args.Exception);
         });
         cancellationToken.ThrowIfCancellationRequested();
-        using var output = new OfficeProvenanceBoundedMemoryStream(maximumBytes);
+        using var output = new OfficeIMO.Core.Internal.OfficeBoundedContentStream(maximumBytes);
         using (var writer = XmlWriter.Create(output, new XmlWriterSettings { Encoding = new UTF8Encoding(false, true), CloseOutput = false }))
             message.Save(writer);
         cancellationToken.ThrowIfCancellationRequested();

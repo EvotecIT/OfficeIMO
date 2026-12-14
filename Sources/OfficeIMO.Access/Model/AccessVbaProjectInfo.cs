@@ -15,7 +15,7 @@ namespace OfficeIMO.Access {
         /// <summary>Persisted library references; referenced libraries are never opened or loaded.</summary>
         public IReadOnlyList<AccessVbaReferenceInfo> References { get; internal set; } = Array.AsReadOnly(Array.Empty<AccessVbaReferenceInfo>());
         /// <summary>Inspection limitations, including unknown source containers or code pages.</summary>
-        public IReadOnlyList<AccessDiagnostic> Diagnostics { get; internal set; } = Array.AsReadOnly(Array.Empty<AccessDiagnostic>());
+        public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; internal set; } = Array.AsReadOnly(Array.Empty<OfficeDiagnostic>());
     }
 
     /// <summary>A declared VBA module and its available inert source.</summary>

@@ -48,7 +48,7 @@ internal static partial class PdfTextEditor {
                     tableWork += work;
                     workBudget?.Charge(work);
                     if (tableWork > limits.MaxTextSearchTableDetectionWork)
-                        throw PdfReadLimitException.Create(PdfReadLimitKind.TextSearchTableDetectionWork,
+                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.TextSearchTableDetectionWork,
                             limits.MaxTextSearchTableDetectionWork, tableWork);
                 }
                 var layoutOptions = new TextLayoutEngine.Options();
@@ -77,7 +77,7 @@ internal static partial class PdfTextEditor {
                     if (hits.Count + pageHits.Count >= maximumHits)
                         throw new InvalidOperationException("Redaction search exceeded the configured candidate limit.");
                     if (hits.Count + pageHits.Count >= limits.MaxTextSearchMatches) {
-                        throw PdfReadLimitException.Create(PdfReadLimitKind.TextSearchMatches, limits.MaxTextSearchMatches, hits.Count + pageHits.Count + 1L);
+                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.TextSearchMatches, limits.MaxTextSearchMatches, hits.Count + pageHits.Count + 1L);
                     }
                     PdfRegionText detected = BuildRegionText(new[] { segments[0].Span });
                     SpanBounds matchBounds = GetCombinedSegmentBounds(segments);
@@ -249,7 +249,7 @@ internal static partial class PdfTextEditor {
                     double distance = geometry[upper].Normal - geometry[lower].Normal;
                     if (distance > maximumFontSize * 2D) break;
                     if (++comparisons > maxComparisons) {
-                        throw PdfReadLimitException.Create(PdfReadLimitKind.TextSearchFlowComparisons, maxComparisons, comparisons);
+                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.TextSearchFlowComparisons, maxComparisons, comparisons);
                     }
                     if (lines[lower].LogicalLineBreaksBefore >= 2) continue;
                     double fontSize = Math.Max(geometry[upper].FontSize, geometry[lower].FontSize);

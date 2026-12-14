@@ -141,7 +141,7 @@ public sealed class IWorkPagesParagraphEditingTests {
         model.AddRichParagraph(new[] { new IWorkTextRunData("Alpha", bold: true), new IWorkTextRunData(" beta") });
         Reject(model, "Other text");
         model = IWorkPagesDocument.Create();
-        model.CreateNumberedList().AddRichItem(new[] { new IWorkTextRunData("Alpha", "Arial", 12, bold: true), new IWorkTextRunData(" beta", "Arial", 12) });
+        model.CreateNumberedList().AddRichItem(new[] { new IWorkTextRunData("Alpha", "Arial", OfficeLength.Points(12), bold: true), new IWorkTextRunData(" beta", "Arial", OfficeLength.Points(12)) });
         Reject(model, "Other text");
         model = IWorkPagesDocument.Create(); model.AddParagraph("Alpha beta"); model.AddTable(IWorkTableData.Create(1, 1).SetText(1, 1, "Cell"));
         Reject(model, "Other text");
@@ -165,7 +165,8 @@ public sealed class IWorkPagesParagraphEditingTests {
         Assert.Equal(nested.ComputePackageContentHash(), (Bytes: edit.ToBytes(out var nativeReport8), Report: nativeReport8).Report.OutputPackageContentHash);
         var bounded = IWorkSourceDocument.Load(original.BeginEdit().ToBytes(), options: new() { MaxProjectedTextCharacters = 1 });
         edit = bounded.BeginEdit();
-        Assert.Throws<InvalidDataException>(() => edit.SetPagesBodyParagraphText(body.SourceIdentity!, 2, "Edited text"));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => edit.SetPagesBodyParagraphText(body.SourceIdentity!, 2, "Edited text"));
+        Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
         Assert.Equal(bounded.ComputePackageContentHash(), (Bytes: edit.ToBytes(out var nativeReport9), Report: nativeReport9).Report.OutputPackageContentHash);
     }
 
@@ -176,7 +177,7 @@ public sealed class IWorkPagesParagraphEditingTests {
     }
 
     private static IWorkSourceDocument Source() {
-        var model = IWorkPagesDocument.Create(); model.AddParagraph("Alpha café 😀", fontSizePoints: 14, color: "123456");
+        var model = IWorkPagesDocument.Create(); model.AddParagraph("Alpha café 😀", fontSize: OfficeLength.Points(14), color: "123456");
         model.AddParagraph("Second body"); model.AddParagraph(""); return IWorkSourceDocument.Load(model.ToBytes());
     }
 

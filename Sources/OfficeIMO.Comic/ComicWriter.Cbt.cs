@@ -10,10 +10,10 @@ public static partial class ComicWriter {
     private const string CbtFormat = "CBT";
 
     private static OfficeConversionReport ExportCbt(Stream source, string sourceName, Stream destination,
-        long maximumInputBytes, long maximumOutputBytes, bool failOnLoss, CancellationToken token) {
+        long maximumInputBytes, long maximumOutputBytes, OfficeLossPolicy lossPolicy, CancellationToken token) {
         using var staged = new OfficeBoundedTemporaryStream(maximumOutputBytes);
         var report = WriteCbtToStage(source, sourceName, staged, maximumInputBytes, maximumOutputBytes,
-            failOnLoss, token, sourceIsPrivateSnapshot: false);
+            lossPolicy, token, sourceIsPrivateSnapshot: false);
         PublishStagedComic(staged, destination, maximumOutputBytes, token);
         return report;
     }
@@ -21,7 +21,7 @@ public static partial class ComicWriter {
     /// <summary>Writes to a private, bounded destination. The owner must verify the archive before publication.
     /// A private source snapshot may be reused unchanged for the duration of the write.</summary>
     internal static OfficeConversionReport WriteCbtToStage(Stream source, string sourceName, Stream staged,
-        long maximumInputBytes, long maximumOutputBytes, bool failOnLoss, CancellationToken token, bool sourceIsPrivateSnapshot) {
+        long maximumInputBytes, long maximumOutputBytes, OfficeLossPolicy lossPolicy, CancellationToken token, bool sourceIsPrivateSnapshot) {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumInputBytes, 1);
         var omitted = new List<string>();
@@ -60,7 +60,7 @@ public static partial class ComicWriter {
 
         var report = new OfficeConversionReport(sourceName, Path.ChangeExtension(sourceName, ".cbz"),
             itemsWritten: pages.Length, diagnostics: diagnostics);
-        if (failOnLoss) report.ThrowIfLoss();
+        if (lossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
         WriteStoredZip(staged, entries, token);
         return report;
     }

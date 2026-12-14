@@ -19,8 +19,6 @@ public sealed class OfficeOptionsTransformationAttribute : ArgumentTransformatio
     /// <inheritdoc />
     public override object Transform(EngineIntrinsics engineIntrinsics, object inputData) {
         object? value = OfficeArgumentValue.Unwrap(inputData);
-        if (OptionsType == typeof(OfficeIMO.Pdf.PdfLoadOptions) && value is Models.Pdf.PdfReadOptions pdf)
-            return pdf.Snapshot().LoadOptions;
         if (value != null && OptionsType.IsInstanceOfType(value)) return value;
         if (value is not IDictionary dictionary) throw OfficeArgumentValue.Invalid("Expected a typed options object or hashtable.");
         return ApplyTo(engineIntrinsics, Activator.CreateInstance(OptionsType)!, dictionary);

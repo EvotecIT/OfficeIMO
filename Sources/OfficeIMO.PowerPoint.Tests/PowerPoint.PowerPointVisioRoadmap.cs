@@ -7,10 +7,10 @@ using DocumentFormat.OpenXml.Drawing;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Drawing;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Write;
 using Xunit;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
@@ -484,10 +484,10 @@ namespace OfficeIMO.Tests {
 
             slide.AddLinkedOleObject(new Uri("https://example.test/data.xlsx"),
                 "Excel.Sheet.12");
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
             Assert.Contains(preflight.Findings, finding =>
-                finding.Feature == LegacyPptFeature.LinkedOle &&
+                finding.Feature == PptFeature.LinkedOle &&
                 finding.Code == "ppt-write-linked-ole");
         }
 

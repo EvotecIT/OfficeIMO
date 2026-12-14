@@ -68,7 +68,7 @@ internal static class ExcelExtractionExtensions {
         var width = Math.Max(0, c2 - c1 + 1);
         long projectedCells = (long)Math.Max(0, r2 - r1 + 1) * width;
         if (projectedCells > chunking.MaxProjectedCells - chunking.ProjectedCells)
-            throw new OfficeInspectionResourceLimitException("excel", nameof(chunking.MaxProjectedCells), chunking.MaxProjectedCells);
+            throw OfficeInspectionLimit.Exceeded("excel", nameof(chunking.MaxProjectedCells), chunking.MaxProjectedCells);
         chunking.ProjectedCells += projectedCells;
         var headers = new List<string>(width);
         bool headersResolved = false;

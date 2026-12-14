@@ -51,7 +51,7 @@ public sealed class WordHtmlDefaultDocumentTests {
     public void FragmentAndCssOptOutsRemainExplicit() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Embedded article");
-        string html = document.ToHtml(new WordHtmlExportOptions { EmitDocumentShell = false, IncludeDefaultCss = false });
+        string html = document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Fragment, DefaultStyles = OfficeHtmlStyleDelivery.None } });
         Assert.DoesNotContain("<!doctype", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<style", html, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Embedded article", html, StringComparison.Ordinal);

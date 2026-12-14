@@ -67,7 +67,8 @@ The commands write versioned JSON to standard output.
             return await FailAsync(error, OfficeImoToolExitCode.Cancelled, "Mailbox operation cancelled.").ConfigureAwait(false);
         } catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException) {
             return await FailAsync(error, OfficeImoToolExitCode.InputNotFound, exception.Message).ConfigureAwait(false);
-        } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or EmailStorePasswordException) {
+        } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or OfficeLimitExceededException
+            || OfficeIMO.Core.Internal.OfficeInputFailure.Is(exception)) {
             return await FailAsync(error, OfficeImoToolExitCode.UnsupportedInput, exception.Message).ConfigureAwait(false);
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException) {
             return await FailAsync(error, OfficeImoToolExitCode.OperationFailed, exception.Message).ConfigureAwait(false);

@@ -110,7 +110,7 @@ public sealed class ArchiveRecoveryTests {
     [Fact]
     public void RecoveryStopsAtTheEntryCountLimit() {
         byte[] zip = Archive(descriptors: false);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveRecovery.Recover(new MemoryStream(zip), new MemoryStream(), options: new ArchiveExtractionOptions { MaxEntryCount = 2 }));
     }
 
@@ -167,7 +167,7 @@ public sealed class ArchiveRecoveryTests {
         byte[] zip = Archive(descriptors: false);
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxEntryCount = 2 });
 
-        Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveRecovery.Recover(new MemoryStream(zip), new MemoryStream(), options: new ArchiveExtractionOptions { OperationBudget = budget }));
         Assert.Equal(2, budget.Usage.EntryCount);
     }
@@ -327,7 +327,7 @@ public sealed class ArchiveRecoveryTests {
         byte[] tar = Write(ArchiveFormat.Tar, ("first.txt", Text("first"), 0x1a4));
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxSelectedBytes = 0 });
 
-        Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveRecovery.Recover(new MemoryStream(tar), new MemoryStream(), options: new ArchiveExtractionOptions { OperationBudget = budget }));
     }
 
@@ -374,7 +374,7 @@ public sealed class ArchiveRecoveryTests {
     public void PlainTarRecoveryHonorsTheDecompressionWorkLimit() {
         byte[] tar = Write(ArchiveFormat.Tar, ("first.txt", Text("first"), 0x1a4));
 
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveRecovery.Recover(new MemoryStream(tar), new MemoryStream(),
+        Assert.Throws<OfficeLimitExceededException>(() => ArchiveRecovery.Recover(new MemoryStream(tar), new MemoryStream(),
             options: new ArchiveExtractionOptions { MaxDecompressionWorkBytes = 1 }));
     }
 
@@ -392,7 +392,7 @@ public sealed class ArchiveRecoveryTests {
     public void ListedRecoveryHonorsTheTemporaryStorageLimit() {
         byte[] archive = Write(ArchiveFormat.SevenZip, ("first.txt", Text("first"), 0x1a4));
 
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream(),
+        Assert.Throws<OfficeLimitExceededException>(() => ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream(),
             options: new ArchiveExtractionOptions { MaxTemporaryBytes = 0 }));
     }
 
@@ -405,7 +405,7 @@ public sealed class ArchiveRecoveryTests {
         tar[Find(tar, "second"u8.ToArray()) + 148] ^= 0x01;
         SetField(tar, Find(tar, "third"u8.ToArray()), 156, "3");
 
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveRecovery.Recover(new MemoryStream(tar), new MemoryStream(),
+        Assert.Throws<OfficeLimitExceededException>(() => ArchiveRecovery.Recover(new MemoryStream(tar), new MemoryStream(),
             options: new ArchiveExtractionOptions { MaxEntryCount = 2 }));
     }
 
@@ -436,10 +436,10 @@ public sealed class ArchiveRecoveryTests {
         // Decoding the stream and copying the member each fit this limit, but not together.
         long limit = (decoding + measured.Usage.DecompressionWorkBytes) / 2;
         Assert.True(limit > decoding && limit > content.Length);
-        Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveReader.Open(new MemoryStream(archive), new ArchiveReaderOptions { MaxDecompressionWorkBytes = limit }).ReadFiles().ToList());
 
-        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream(),
+        Assert.Throws<OfficeLimitExceededException>(() => ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream(),
             options: new ArchiveExtractionOptions { MaxDecompressionWorkBytes = limit }));
     }
 

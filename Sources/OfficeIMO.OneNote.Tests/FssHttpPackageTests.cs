@@ -35,9 +35,10 @@ public sealed class FssHttpPackageTests {
         using FileStream stream = File.OpenRead(FixturePath("testOneNoteFromOffice365.one"));
         var options = new OneNoteLoadOptions { MaxStreamObjects = 2 };
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() => FssHttpStreamObjectReader.ReadPackaging(stream, options));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => FssHttpStreamObjectReader.ReadPackaging(stream, options));
 
         Assert.Equal("ONENOTE_PACKAGE_OBJECT_LIMIT", exception.Code);
+        Assert.Equal(nameof(OneNoteLoadOptions.MaxStreamObjects), exception.LimitName);
     }
 
     [Fact]
@@ -50,7 +51,7 @@ public sealed class FssHttpPackageTests {
         byte[] data = OneNotePackageStoreWriter.Write(graph);
         DuplicateSecondUserRevisionIdentifier(data);
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             OneNoteRevisionStoreReader.Read(new MemoryStream(data)));
 
         Assert.Equal("ONENOTE_PACKAGE_REVISION_ID", exception.Code);
@@ -65,7 +66,7 @@ public sealed class FssHttpPackageTests {
         byte[] data = OneNotePackageStoreWriter.Write(graph);
         ChangeFirstNonStorageElementToStorageIndex(data);
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             OneNoteRevisionStoreReader.Read(new MemoryStream(data)));
 
         Assert.Equal("ONENOTE_PACKAGE_STORAGE_INDEX", exception.Code);
@@ -164,7 +165,7 @@ public sealed class FssHttpPackageTests {
             new OneNoteEncodedPropertySet(encoded.Data,
                 new[] { targetId, new OneNoteExtendedGuid(targetId.Identifier, targetId.Value + 1, 17) }, encoded.CellReferences));
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() => OneNoteRevisionStoreReader.Read(new MemoryStream(data)));
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => OneNoteRevisionStoreReader.Read(new MemoryStream(data)));
 
         Assert.Equal("ONENOTE_PACKAGE_MAPPING", exception.Code);
     }
@@ -251,7 +252,7 @@ public sealed class FssHttpPackageTests {
         byte[] data = WriteObjectWithTrailingNullReference(Id(), objectId);
         RemoveTrailingNullExtendedGuid(data, objectId, nullCompactId: false);
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             OneNoteRevisionStoreReader.Read(new MemoryStream(data)));
 
         Assert.Equal("ONENOTE_PACKAGE_MAPPING_COUNT", exception.Code);
@@ -284,10 +285,10 @@ public sealed class FssHttpPackageTests {
         OneNoteSection section = OneNoteSection.Load(new MemoryStream(data), new OneNoteLoadOptions { MaxAssetBytes = 300, MaxTotalAssetBytes = 600 });
 
         Assert.Equal(new[] { first, second }, section.Pages.SelectMany(page => page.Outlines).SelectMany(outline => outline.Children).OfType<OneNoteEmbeddedFile>().Select(file => file.Payload!.ToArray(300)).ToArray());
-        Assert.Equal("ONENOTE_ASSET_LIMIT", Assert.Throws<OneNoteFormatException>(() => OneNoteRevisionStoreReader.Read(
+        Assert.Equal("ONENOTE_ASSET_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => OneNoteRevisionStoreReader.Read(
             new MemoryStream(data),
             new OneNoteLoadOptions { MaxAssetBytes = 299 })).Code);
-        Assert.Equal("ONENOTE_ASSET_LIMIT", Assert.Throws<OneNoteFormatException>(() => OneNoteRevisionStoreReader.Read(
+        Assert.Equal("ONENOTE_ASSET_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => OneNoteRevisionStoreReader.Read(
             new MemoryStream(data),
             new OneNoteLoadOptions { MaxAssetBytes = 300, MaxTotalAssetBytes = 599 })).Code);
     }
@@ -303,7 +304,7 @@ public sealed class FssHttpPackageTests {
         byte[] shorter = BitConverter.GetBytes((ushort)((299 << 2) | 0b10));
         Buffer.BlockCopy(shorter, 0, data, offset, shorter.Length);
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             OneNoteRevisionStoreReader.Read(new MemoryStream(data)));
 
         Assert.Equal("ONENOTE_PACKAGE_ITEM_LENGTH", exception.Code);

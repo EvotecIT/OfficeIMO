@@ -16,17 +16,17 @@ Get-OfficeMarkdownFrontMatter [-Document <MarkdownDocument>] [-Key <string>] [-C
 
 ### Path
 ```powershell
-Get-OfficeMarkdownFrontMatter [-Path] <string> [-Options <Object[]>] [-Key <string>] [-CaseSensitive] [<CommonParameters>]
+Get-OfficeMarkdownFrontMatter [-Path] <string> [-LoadOptions <Object[]>] [-Key <string>] [-CaseSensitive] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeMarkdownFrontMatter -LiteralPath <string> [-Options <Object[]>] [-Key <string>] [-CaseSensitive] [<CommonParameters>]
+Get-OfficeMarkdownFrontMatter -LiteralPath <string> [-LoadOptions <Object[]>] [-Key <string>] [-CaseSensitive] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Get-OfficeMarkdownFrontMatter -Text <string> [-Options <Object[]>] [-Key <string>] [-CaseSensitive] [<CommonParameters>]
+Get-OfficeMarkdownFrontMatter -Text <string> [-LoadOptions <Object[]>] [-Key <string>] [-CaseSensitive] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -119,7 +119,7 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -Options
+### -LoadOptions
 Native reader options and optional native-property hashtable overrides.
 
 ```yaml

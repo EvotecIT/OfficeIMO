@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel {
             try {
                 // The reopened copy is the same imported workbook, so it keeps the source's last-modified time.
                 projectedDocument._keepModifiedTimestampOnSave = true;
-                packageBytes = projectedDocument.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx });
+                packageBytes = projectedDocument.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx, LossPolicy = OfficeLossPolicy.Report });
             } finally {
                 projectedDocument.Dispose();
             }

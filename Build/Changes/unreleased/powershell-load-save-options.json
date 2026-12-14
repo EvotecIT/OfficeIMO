@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "PSWriteOffice"
+  ],
+  "description": "PowerShell commands and parameters for options now have the same names as in C#: `…LoadOptions` for opening a file and `…SaveOptions` for writing one.",
+  "breaking": [
+    "pswriteoffice/powershell-load-and-save-options"
+  ]
+}

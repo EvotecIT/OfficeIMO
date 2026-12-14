@@ -1,3 +1,5 @@
+using OfficeIMO.Word.Legacy;
+
 namespace OfficeIMO.Word.LegacyDoc.Model {
     /// <summary>Decodes the bounded, non-complex Windows Word 6/95 FIB and its in-stream records.</summary>
     internal static class LegacyWord69Reader {
@@ -67,18 +69,24 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 storyLength += count;
             }
 
+            const string extentMessage = "The Word 6/95 FIB text extent exceeds the stream or decoded text limit.";
             if (textStart < FibSize || textEnd < textStart || usedEnd < textEnd || usedEnd > bytes.Length
-                || storyLength > textEnd - textStart || storyLength > options.MaxDecodedCharacters) {
-                throw new InvalidDataException("The Word 6/95 FIB text extent exceeds the stream or decoded text limit.");
+                || storyLength > textEnd - textStart) {
+                throw new InvalidDataException(extentMessage);
+            }
+
+            if (storyLength > options.MaxDecodedCharacters) {
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Word, nameof(LegacyDocImportOptions.MaxDecodedCharacters),
+                    options.MaxDecodedCharacters, storyLength, extentMessage);
             }
 
             if (I32(bytes, 0x164) != 0) {
                 throw new InvalidDataException("The Word 6/95 FIB declares a piece table in a non-complex document.");
             }
 
-            var findings = new List<LegacyDocUnsupportedFeature>();
-            void Report(LegacyDocUnsupportedFeatureKind kind, string code, string message) =>
-                findings.Add(new LegacyDocUnsupportedFeature(kind, code, message));
+            var findings = new List<DocUnsupportedFeature>();
+            void Report(DocUnsupportedFeatureKind kind, string code, string message) =>
+                findings.Add(new DocUnsupportedFeature(kind, code, message));
 
             var properties = new LegacyWord69Properties();
             IReadOnlyList<string> fonts = LegacyWord69Properties.ReadFonts(ReadRange(bytes, usedEnd, 0xD0), out var charsets);
@@ -102,43 +110,43 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 out var footnotes, out var endnotes, cancellationToken);
 
             if (LegacyDocField.HasUnprojectedFields(allCharacters)) {
-                Report(LegacyDocUnsupportedFeatureKind.Formatting, "doc-word69-fields-unsupported",
+                Report(DocUnsupportedFeatureKind.Formatting, "doc-word69-fields-unsupported",
                     "The Word 6/95 document contains fields whose instructions are reduced to cached text.");
             }
             if (LegacyDocField.HasUnresolvedStyleReferences(allCharacters, styleSheet)) {
-                Report(LegacyDocUnsupportedFeatureKind.Formatting, "doc-word69-field-reference-unresolved",
+                Report(DocUnsupportedFeatureKind.Formatting, "doc-word69-field-reference-unresolved",
                     "A Word 6/95 STYLEREF field has no matching qualified editable style.");
             }
             int equationPosition = LegacyDocField.FindEquationFieldCharacterPosition(allCharacters);
             if (equationPosition >= 0) {
-                findings.Add(new LegacyDocUnsupportedFeature(LegacyDocUnsupportedFeatureKind.Formatting,
+                findings.Add(new DocUnsupportedFeature(DocUnsupportedFeatureKind.Formatting,
                     "doc-word69-equation-appearance-unqualified",
                     $"The Word 6/95 EQ field at character position {equationPosition} retains its source instruction and cached result, but native Word appearance is not qualified across regional settings.",
                     "WordDocument", "Field:EQ:NativeAppearance"));
             }
 
             if (unsupportedText) {
-                Report(LegacyDocUnsupportedFeatureKind.Formatting, "doc-word69-text-codepage-unsupported",
+                Report(DocUnsupportedFeatureKind.Formatting, "doc-word69-text-codepage-unsupported",
                     "The Word 6/95 document uses a font, language or control slot outside the supported Windows-1250/1252/1257 profile.");
             }
 
             if (properties.HasUnsupportedFormatting) {
-                Report(LegacyDocUnsupportedFeatureKind.Formatting, "doc-word69-formatting-unsupported",
+                Report(DocUnsupportedFeatureKind.Formatting, "doc-word69-formatting-unsupported",
                     "The Word 6/95 document contains formatting properties outside the supported profile.");
             }
             if (I32(bytes, 0x40) != 0 || I32(bytes, 0x11C) > 2 || I32(bytes, 0x124) != 0 || I32(bytes, 0x12C) != 0) {
-                Report(LegacyDocUnsupportedFeatureKind.VbaProject, "doc-word69-wordbasic", "Legacy WordBasic command and macro content is not projected.");
+                Report(DocUnsupportedFeatureKind.VbaProject, "doc-word69-wordbasic", "Legacy WordBasic command and macro content is not projected.");
             }
-            if (I32(bytes, 0x44) != 0) Report(LegacyDocUnsupportedFeatureKind.Comment, "doc-word69-comments", "Word 6/95 annotation stories are not projected.");
+            if (I32(bytes, 0x44) != 0) Report(DocUnsupportedFeatureKind.Comment, "doc-word69-comments", "Word 6/95 annotation stories are not projected.");
             if (I32(bytes, 0x4C) != 0 || I32(bytes, 0x50) != 0) {
-                Report(LegacyDocUnsupportedFeatureKind.TextBox, "doc-word69-textboxes", "Word 6/95 text box stories are not projected.");
+                Report(DocUnsupportedFeatureKind.TextBox, "doc-word69-textboxes", "Word 6/95 text box stories are not projected.");
             }
 
             if ((flags & HasPictures) != 0 || allCharacters.Any(character => character.Character == '\u0001')) {
-                Report(LegacyDocUnsupportedFeatureKind.Picture, "doc-word69-pictures", "Word 6/95 inline graphics and embedded payloads are not projected.");
+                Report(DocUnsupportedFeatureKind.Picture, "doc-word69-pictures", "Word 6/95 inline graphics and embedded payloads are not projected.");
             }
             if (I32(bytes, 0x104) != 0 || I32(bytes, 0x10C) != 0 || I32(bytes, 0x114) != 0) {
-                Report(LegacyDocUnsupportedFeatureKind.Bookmark, "doc-word69-bookmarks", "Word 6/95 bookmark records are not projected.");
+                Report(DocUnsupportedFeatureKind.Bookmark, "doc-word69-bookmarks", "Word 6/95 bookmark records are not projected.");
             }
 
             LegacyWord69Bytes documentProperties = ReadRange(bytes, usedEnd, 0x150);
@@ -154,7 +162,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             var sections = LegacyWord69Sections.Read(bytes, usedEnd, ReadRange(bytes, usedEnd, 0x88),
                 bodyLength, textEnd - textStart, out var sectionHeaderMasks, out bool sectionUnsupported);
             if (sectionUnsupported) {
-                Report(LegacyDocUnsupportedFeatureKind.Section, "doc-word69-sections",
+                Report(DocUnsupportedFeatureKind.Section, "doc-word69-sections",
                     "The Word 6/95 document contains section properties outside the supported profile.");
             }
             sections = LegacyWord69Notes.ApplySettings(documentProperties, sections,
@@ -164,7 +172,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 allCharacters, bodyLength + I32(bytes, 0x38), I32(bytes, 0x3C), sectionHeaderMasks,
                 separatorMask, characters, paragraphs, out bool runningStoriesUnsupported, fieldMetadata);
             if (runningStoriesUnsupported) {
-                Report(LegacyDocUnsupportedFeatureKind.HeaderFooter, "doc-word69-running-stories",
+                Report(DocUnsupportedFeatureKind.HeaderFooter, "doc-word69-running-stories",
                     "The Word 6/95 document contains running stories outside the supported header/footer directory.");
             }
             bool differentOddAndEvenPages = !documentProperties.IsEmpty && (documentProperties[0] & 1) != 0;
@@ -197,7 +205,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             IReadOnlyList<LegacyDocCharacterFormatRange> Characters,
             IReadOnlyList<LegacyDocParagraphFormatRange> Paragraphs,
             LegacyDocStyleSheet StyleSheet,
-            IReadOnlyList<LegacyDocUnsupportedFeature> Findings,
+            IReadOnlyList<DocUnsupportedFeature> Findings,
             int? DefaultTabStop,
             IReadOnlyList<LegacyDocSection> Sections,
             IReadOnlyList<LegacyDocHeaderFooterStory> HeaderFooterStories,

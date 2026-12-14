@@ -27,7 +27,7 @@ A path associates a live model without writing it; a content block atomically sa
 ### EXAMPLE 1
 ```powershell
 New-OfficeAccess -Path ./Contacts.accdb {
-    AccessTable Contacts { AccessColumn ContactId -Type AutoNumber; AccessColumn DisplayName -MaxLength 100 }
+    AccessTable Contacts { AccessColumn ContactId -Type AutoNumber -PrimaryKey; AccessColumn DisplayName -MaxLength 100 }
 }
 ```
 

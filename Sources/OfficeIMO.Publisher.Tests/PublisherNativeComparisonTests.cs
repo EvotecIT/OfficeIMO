@@ -67,7 +67,8 @@ public sealed partial class PublisherNativeComparisonTests {
         // PDF's standard fonts intentionally use WinAnsi. The multilingual
         // control exercises the public Unicode-font configuration explicitly.
         if (caseId == "TableLabel") options.TextFallbacks();
-        using PdfDocument conversion = publication.ToPdf(new PublisherPdfExportOptions { PdfOptions = options }, out OfficeConversionReport report);
+        OfficeConversionReport report = null!;
+        using PdfDocument conversion = publication.ToPdf(new PublisherPdfExportOptions { PdfOptions = options, OnReport = r => report = r });
         using var bytes = new MemoryStream(conversion.ToBytes(), writable: false);
         using PdfDocument exported = PdfDocument.Load(bytes);
         Assert.Equal(contract.Expected.Pages, nativePdf.Pages.Count);

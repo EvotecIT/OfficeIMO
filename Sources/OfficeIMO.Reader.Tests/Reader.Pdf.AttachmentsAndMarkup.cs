@@ -93,7 +93,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
         var pdfOptions = new ReaderPdfOptions { LoadOptions = limited };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPdfHandler(pdfOptions).Build();
 
-        ReaderAdmissionLimitException error = Assert.Throws<ReaderAdmissionLimitException>(() => reader.ReadDocument(outer.ToBytes(), "outer.pdf"));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(outer.ToBytes(), "outer.pdf"));
 
         Assert.Equal("Pdf.AttachmentBytes", error.LimitName);
     }
@@ -110,7 +110,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
         };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPdfHandler(pdfOptions).AddMarkdownHandler().Build();
 
-        ReaderAdmissionLimitException error = Assert.Throws<ReaderAdmissionLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             reader.ReadDocument(outer, "outer.pdf", new ReaderOptions { MaxInputBytes = limit }));
 
         Assert.Equal("Pdf.DecodedStreamBytes", error.LimitName);
@@ -126,7 +126,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
         };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPdfHandler(pdfOptions).Build();
 
-        ReaderAdmissionLimitException error = Assert.Throws<ReaderAdmissionLimitException>(() => reader.ReadDocument(outer.ToBytes(), "outer.pdf"));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(outer.ToBytes(), "outer.pdf"));
 
         Assert.Equal("Pdf.DecodedStreamBytes", error.LimitName);
     }
@@ -157,7 +157,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
             ResourceLimits = new ReaderResourceLimits { MaxNestedInputBytes = inner.Length - 1 }
         };
 
-        ReaderResourceLimitException error = Assert.Throws<ReaderResourceLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             reader.ReadDocument(outer.ToBytes(), "outer.pdf", options));
 
         Assert.Equal(nameof(ReaderResourceLimits.MaxNestedInputBytes), error.LimitName);

@@ -11,7 +11,7 @@ Recovers the members of a damaged archive that pass their format's checks into a
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Repair-OfficeArchive [-LiteralPath] <string> [-DestinationPath] <string> [-Format <ArchiveFormat>] [-Force] [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Repair-OfficeArchive [-LiteralPath] <string> [-OutputPath] <string> [-Format <ArchiveFormat>] [-Force] [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -29,13 +29,13 @@ Structure in their IntegrityChecks. Check DecodingError as well as each member's
 
 ### EXAMPLE 1
 ```powershell
-Repair-OfficeArchive -LiteralPath ./download.zip -DestinationPath ./recovered.zip
+Repair-OfficeArchive -LiteralPath ./download.zip -OutputPath ./recovered.zip
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-$report = Repair-OfficeArchive -LiteralPath ./backup.tar.gz -DestinationPath ./backup-recovered.tar.gz
+$report = Repair-OfficeArchive -LiteralPath ./backup.tar.gz -OutputPath ./backup-recovered.tar.gz
 $report.SkippedRanges | Format-Table Offset, Length, Reason
 ```
 
@@ -53,23 +53,6 @@ Possible values: Default, Fastest, Fast, Best, Smallest
 
 Required: False
 Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -DestinationPath
-The recovered archive to create, in the format the report's OutputFormat names. It must not exist unless
--Force is given.
-
-```yaml
-Type: String
-Parameter Sets: __AllParameterSets
-Aliases: None
-Possible values:
-
-Required: True
-Position: 1
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -134,6 +117,23 @@ Possible values:
 
 Required: False
 Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -OutputPath
+The recovered archive to create, in the format the report's OutputFormat names. It must not exist unless
+-Force is given.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: True
+Position: 1
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

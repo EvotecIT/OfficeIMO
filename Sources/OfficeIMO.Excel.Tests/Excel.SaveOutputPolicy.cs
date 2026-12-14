@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Another creator's file", File.ReadAllText(existing));
 
                 using var tooSmall = new MemoryStream();
-                Assert.Throws<IOException>(() => document.Save(tooSmall, new ExcelSaveOptions { MaxOutputBytes = 64 }));
+                Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(tooSmall, new ExcelSaveOptions { MaxOutputBytes = 64 })).LimitName);
             } finally {
                 Directory.Delete(directory, recursive: true);
             }
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
             document.Sheets[0].Cell(2, 1).Value("Edited");
             string before = document.SourceFormatDescriptor.Id;
 
-            Assert.ThrowsAny<IOException>(() => document.Save(path, new ExcelSaveOptions { MaxOutputBytes = 64 }));
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(path, new ExcelSaveOptions { MaxOutputBytes = 64 })).LimitName);
 
             Assert.Equal(before, document.SourceFormatDescriptor.Id);
             Assert.False(File.Exists(path));
@@ -133,8 +133,8 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(source)) {
                 ExcelSheet sheet = document.AddSheet("Chart");
                 sheet.Cell(1, 1).Value("Quarter");
-                sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(
-                        new[] { "Q1" }, new[] { new ExcelChartSeries("Sales", new[] { 10D }) }),
+                sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(
+                        new[] { "Q1" }, new[] { new OfficeSeries("Sales", new[] { 10D }) }),
                     new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(280), Height = OfficeLength.Pixels(180) });
                 document.Save();
             }
@@ -195,7 +195,7 @@ namespace OfficeIMO.Tests {
             long plainLength = document.ToBytes().LongLength;
 
             using var output = new MemoryStream();
-            Assert.Throws<IOException>(() => document.Save(output, new ExcelSaveOptions { Password = "secret", MaxOutputBytes = plainLength + 1 }));
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(output, new ExcelSaveOptions { Password = "secret", MaxOutputBytes = plainLength + 1 })).LimitName);
             Assert.Equal(0, output.Length);
         }
 
@@ -212,8 +212,27 @@ namespace OfficeIMO.Tests {
             // Compression hides the length and cannot seek, as a network destination would.
             using var destination = new System.IO.Compression.DeflateStream(received, System.IO.Compression.CompressionMode.Compress, leaveOpen: true);
 
-            if (asynchronous) await Assert.ThrowsAsync<IOException>(() => document.SaveAsync(destination, options));
-            else Assert.Throws<IOException>(() => document.Save(destination, options));
+            if (asynchronous) Assert.Equal("MaxOutputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() => document.SaveAsync(destination, options))).LimitName);
+            else Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(destination, options)).LimitName);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task TabularXlsbSave_ReportsTheOutputLimitAndNotTheMemoryLimit(bool asynchronous) {
+            var table = new System.Data.DataTable("Data");
+            table.Columns.Add("Value", typeof(string));
+            for (int row = 0; row < 50; row++) table.Rows.Add("Row " + row);
+            using var document = ExcelDocument.Create();
+            document.AddSheet("Data").InsertDataTable(table);
+            var options = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, MaxOutputBytes = 64 };
+            using var destination = new MemoryStream(new byte[] { 1, 2, 3 });
+
+            var error = asynchronous
+                ? await Assert.ThrowsAsync<OfficeLimitExceededException>(() => document.SaveAsync(destination, options))
+                : Assert.Throws<OfficeLimitExceededException>(() => document.Save(destination, options));
+            Assert.Equal("MaxOutputBytes", error.LimitName);
+            Assert.Equal(new byte[] { 1, 2, 3 }, destination.ToArray());
         }
 
         [Theory]
@@ -230,7 +249,7 @@ namespace OfficeIMO.Tests {
 
             string path = Path.Combine(_directoryWithFiles, "BoundedStream-" + Guid.NewGuid().ToString("N") + ".xlsx");
             using (Stream destination = inMemory ? new MemoryStream() : File.Create(path)) {
-                Assert.ThrowsAny<IOException>(() => document.Save(destination, new ExcelSaveOptions { MaxOutputBytes = 1024 }));
+                Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(destination, new ExcelSaveOptions { MaxOutputBytes = 1024 })).LimitName);
                 Assert.Equal(0, destination.Length);
             }
             Assert.NotEmpty(document.ToBytes());

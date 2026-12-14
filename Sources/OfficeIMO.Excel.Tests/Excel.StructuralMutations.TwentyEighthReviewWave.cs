@@ -7,26 +7,26 @@ namespace OfficeIMO.Tests {
         public void Test_ModernChart_RemovedWrapperCannotMutateReusedDataAllocation() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            ExcelModernChart removed = sheet.AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
+            ExcelModernChart removed = sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
                     new[] { "A" },
-                    new[] { new ExcelChartSeries("Value", new[] { 1d }) }),
+                    new[] { new OfficeSeries("Value", new[] { 1d }) }),
                 new ExcelChartOptions { Title = "Removed" });
             ExcelChartDataRange releasedRange = removed.DataRange!;
             removed.Remove();
 
-            ExcelModernChart live = sheet.AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
+            ExcelModernChart live = sheet.AddChart(ExcelModernChartType.Funnel, new OfficeChartData(
                     new[] { "B" },
-                    new[] { new ExcelChartSeries("Value", new[] { 2d }) }),
+                    new[] { new OfficeSeries("Value", new[] { 2d }) }),
                 new ExcelChartOptions { Column = 4, Title = "Live" });
             ExcelChartDataRange liveRange = live.DataRange!;
             Assert.Equal(releasedRange.StartRow, liveRange.StartRow);
             Assert.Equal(releasedRange.StartColumn, liveRange.StartColumn);
 
-            Assert.Throws<InvalidOperationException>(() => removed.UpdateData(new ExcelChartData(
+            Assert.Throws<InvalidOperationException>(() => removed.UpdateData(new OfficeChartData(
                 new[] { "Changed" },
-                new[] { new ExcelChartSeries("Value", new[] { 99d }) })));
+                new[] { new OfficeSeries("Value", new[] { 99d }) })));
             Assert.Throws<InvalidOperationException>(() => removed.Title("Changed"));
-            Assert.Throws<InvalidOperationException>(() => removed.SetPlacement(2, 2, OfficeLength.Pixels(300), OfficeLength.Pixels(200)));
+            Assert.Throws<InvalidOperationException>(() => removed.Placement(2, 2, OfficeLength.Pixels(300), OfficeLength.Pixels(200)));
             Assert.Throws<InvalidOperationException>(() => removed.Name = "Changed");
 
             ExcelSheet dataSheet = document[liveRange.SheetName];

@@ -42,7 +42,7 @@ public static partial class PowerPointPdfConverterExtensions {
                         : source.Name
                 });
         } catch (Exception exception) when (exception is ArgumentException
-            or InvalidOperationException) {
+            or InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
             AddLayoutWarning(options, slideNumber, "unsupported-smartart",
                 "Skipped a PowerPoint SmartArt diagram because it could not be rendered as a shared PDF diagram: "
                     + exception.Message,

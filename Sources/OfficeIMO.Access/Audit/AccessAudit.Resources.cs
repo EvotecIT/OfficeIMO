@@ -1,7 +1,7 @@
 using System.Globalization;
 
 namespace OfficeIMO.Access {
-    public static partial class AccessAudit {
+    internal static partial class AccessAudit {
         private static void AddResources(IReadOnlyList<AccessResourceInfo> resources, List<AccessAuditObject> objects,
             CancellationToken cancellation) {
             var ids = new HashSet<int>();
@@ -37,7 +37,7 @@ namespace OfficeIMO.Access {
                     throw new InvalidDataException("Invalid shared resource attachment key.");
                 if (!parents.TryGetValue(key, out var properties)) continue;
                 if (remaining-- == 0)
-                    throw new InvalidDataException("Shared resource attachments exceed MaxCatalogObjects.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Access, nameof(AccessLoadOptions.MaxCatalogObjects), storage.Table.Database.MaxCatalogObjects, message: "Shared resource attachments exceed MaxCatalogObjects.");
                 counts.TryGetValue(key, out int ordinal);
                 counts[key] = ordinal + 1;
                 string prefix = Indexed("attachments", ordinal);

@@ -1,13 +1,13 @@
 namespace OfficeIMO.Bibliography;
 
 internal static class TaggedCodec {
-    internal static IList<BibliographyItem> ParseRis(string source, BibliographyReadOptions options, List<BibliographyDiagnostic> diagnostics, CancellationToken cancellationToken) =>
+    internal static IList<BibliographyItem> ParseRis(string source, BibliographyLoadOptions options, List<BibliographyDiagnostic> diagnostics, CancellationToken cancellationToken) =>
         Parse(source, BibliographyFormat.Ris, options, diagnostics, cancellationToken);
 
-    internal static IList<BibliographyItem> ParseNbib(string source, BibliographyReadOptions options, List<BibliographyDiagnostic> diagnostics, CancellationToken cancellationToken) =>
+    internal static IList<BibliographyItem> ParseNbib(string source, BibliographyLoadOptions options, List<BibliographyDiagnostic> diagnostics, CancellationToken cancellationToken) =>
         Parse(source, BibliographyFormat.Nbib, options, diagnostics, cancellationToken);
 
-    internal static string WriteRis(BibliographyDocument document, BibliographyWriteOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
+    internal static string WriteRis(BibliographyDocument document, BibliographySaveOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
         var builder = new StringBuilder();
         string[] outputKeys = CodecMappings.OutputKeys(document.Items, BibliographyFormat.Ris, cancellationToken);
         for (int itemIndex = 0; itemIndex < document.Items.Count; itemIndex++) {
@@ -36,7 +36,7 @@ internal static class TaggedCodec {
         return builder.ToString();
     }
 
-    internal static string WriteNbib(BibliographyDocument document, BibliographyWriteOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
+    internal static string WriteNbib(BibliographyDocument document, BibliographySaveOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
         var builder = new StringBuilder();
         string[] outputKeys = CodecMappings.OutputKeys(document.Items, BibliographyFormat.Nbib, cancellationToken);
         for (int itemIndex = 0; itemIndex < document.Items.Count; itemIndex++) {
@@ -62,7 +62,7 @@ internal static class TaggedCodec {
         return builder.ToString();
     }
 
-    private static IList<BibliographyItem> Parse(string source, BibliographyFormat format, BibliographyReadOptions options, List<BibliographyDiagnostic> diagnostics, CancellationToken cancellationToken) {
+    private static IList<BibliographyItem> Parse(string source, BibliographyFormat format, BibliographyLoadOptions options, List<BibliographyDiagnostic> diagnostics, CancellationToken cancellationToken) {
         var items = new List<BibliographyItem>();
         var limits = new BibliographyLimitGuard(options);
         var diagnosticGuard = new BibliographyDiagnosticGuard(options, diagnostics, items);

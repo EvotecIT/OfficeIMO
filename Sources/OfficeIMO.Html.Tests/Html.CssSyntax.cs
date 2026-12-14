@@ -1,3 +1,4 @@
+using OfficeIMO.Html;
 using System.Text.Json;
 using OfficeIMO.Html.Css;
 using Xunit;
@@ -175,11 +176,11 @@ public sealed class HtmlCssSyntaxTests {
 
     [Fact]
     public void EnforcesAtomicLimitsAndCancellation() {
-        Assert.Equal(nameof(HtmlCssSyntaxOptions.MaxInputCharacters), Assert.Throws<HtmlCssSyntaxLimitException>(() =>
+        Assert.Equal(nameof(HtmlCssSyntaxOptions.MaxInputCharacters), Assert.Throws<HtmlLimitExceededException>(() =>
             HtmlCssSyntaxParser.ParseStyleSheet("abc", new HtmlCssSyntaxOptions { MaxInputCharacters = 2 })).LimitName);
-        Assert.Equal(nameof(HtmlCssSyntaxOptions.MaxNestingDepth), Assert.Throws<HtmlCssSyntaxLimitException>(() =>
+        Assert.Equal(nameof(HtmlCssSyntaxOptions.MaxNestingDepth), Assert.Throws<HtmlLimitExceededException>(() =>
             HtmlCssSyntaxParser.ParseStyleSheet("x{a:f(g(h(i)))}", new HtmlCssSyntaxOptions { MaxNestingDepth = 2 })).LimitName);
-        Assert.Equal(nameof(HtmlCssSyntaxOptions.MaxSyntaxNodes), Assert.Throws<HtmlCssSyntaxLimitException>(() =>
+        Assert.Equal(nameof(HtmlCssSyntaxOptions.MaxSyntaxNodes), Assert.Throws<HtmlLimitExceededException>(() =>
             HtmlCssSyntaxParser.ParseStyleSheet("x{a:b;c:d}", new HtmlCssSyntaxOptions { MaxSyntaxNodes = 3 })).LimitName);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();

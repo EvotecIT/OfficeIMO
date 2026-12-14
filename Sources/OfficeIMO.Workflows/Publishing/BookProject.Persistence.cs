@@ -9,7 +9,7 @@ namespace OfficeIMO.Workflows;
 
 public sealed partial class BookProject {
     /// <summary>Maximum stored project size, including its bounded EPUB and review record.</summary>
-    public const long MaximumProjectBytes = 260L * 1024 * 1024;
+    public static long MaximumProjectBytes => 260L * 1024 * 1024;
     private const long MaximumPublicationBytes = 128L * 1024 * 1024;
     private const long MaximumReviewBytes = 1024L * 1024;
     private const string PublicationEntry = "publication.epub";
@@ -31,8 +31,8 @@ public sealed partial class BookProject {
         if (publication.LongLength > MaximumPublicationBytes) throw new InvalidDataException("The current publication exceeds its byte bound.");
         var storedEntries = new List<OfficeProvenanceZipWriteEntry> { Entry(PublicationEntry, publication, false), Entry(ReviewEntry, review, true) };
         storedEntries.AddRange(_revisions.Select(item => Entry(RevisionEntry(item.Info.Id), item.Bytes, false)));
-        return OfficeProvenanceZipWriter.Write(storedEntries,
-            MaximumPublicationBytes + MaximumReviewBytes + MaximumRevisionBytes, maximumOutputBytes: MaximumProjectBytes, cancellationToken: cancellationToken);
+        return OfficeIMO.Core.Internal.OfficeOutputLimit.ForContent("The project exceeds its byte bound.", () => OfficeProvenanceZipWriter.Write(storedEntries,
+            MaximumPublicationBytes + MaximumReviewBytes + MaximumRevisionBytes, maximumOutputBytes: MaximumProjectBytes, cancellationToken: cancellationToken));
     }
     /// <summary>Loads an .oibook project after physical ZIP, byte, schema and entry validation. No files are extracted.</summary>
     public static BookProject LoadProject(byte[] bytes, CancellationToken cancellationToken = default) {

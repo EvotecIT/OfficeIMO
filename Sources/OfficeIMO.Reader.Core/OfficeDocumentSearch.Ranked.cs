@@ -1,4 +1,4 @@
-using OfficeIMO.Reader.Internal.TextAnalysis;
+using OfficeIMO.TextAnalysis;
 
 namespace OfficeIMO.Reader;
 

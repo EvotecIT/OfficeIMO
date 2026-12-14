@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 
@@ -62,10 +63,10 @@ public sealed partial class CrystalReportProgramTests {
     public void PromptMirrorsShareTheTextBudget() {
         string mirror = Mirror(4);
         var source = SavedParameters(SavedNumber(0, 4, mirror), SavedNumber(1, 4, mirror));
-        var limits = new OfficeLegacyImportLimits { MaxTextCharacters = Encoding.UTF8.GetByteCount(mirror) };
+        var limits = new LegacyImportLimits { MaxTextCharacters = Encoding.UTF8.GetByteCount(mirror) };
 
-        var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => ReadSavedParameters(source, limits));
-        Assert.Equal(nameof(OfficeLegacyImportLimits.MaxTextCharacters), failure.LimitName);
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => ReadSavedParameters(source, limits));
+        Assert.Equal(nameof(LegacyImportLimits.MaxTextCharacters), failure.LimitName);
     }
 
     [Fact]
@@ -100,7 +101,7 @@ public sealed partial class CrystalReportProgramTests {
 
     [Fact]
     public void ContradictoryStringLengthsAreRejectedBeforeConsumingTheTextBudget() {
-        var limits = new OfficeLegacyImportLimits { MaxTextCharacters = 4 };
+        var limits = new LegacyImportLimits { MaxTextCharacters = 4 };
 
         var failure = Assert.Throws<ReportException>(() => ReadSavedCommand(SavedCommand(size: 2), limits: limits));
 
@@ -140,7 +141,7 @@ public sealed partial class CrystalReportProgramTests {
         var selection = new ReportRecordSelection.NumberAtLeastParameter("Items.Price", "Minimum");
         IReadOnlyList<ReportParameter> Read(string name) => CrystalSavedReportParameters.Read(
             SavedParameters(SavedNumber(8, 24, Mirror(24))), [new ReportParameter(name, typeof(double))],
-            [new CrystalParameterBinding(8, false)], new OfficeLegacyImportLimits(), default, fixedSelection: selection);
+            [new CrystalParameterBinding(8, false)], new LegacyImportLimits(), default, fixedSelection: selection);
         var parameters = Read("Minimum");
         var options = new ReportData();
         Assert.Equal(24d, options.Parameters.Snapshot(parameters, default)["Minimum"]);
@@ -217,7 +218,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] capture = CapturedScopes(source, damage == "source id" ? 0 : 1, [4],
             SavedNumber(8, 7, Mirror(7)), SavedNumber(9, 31, damage == "no prompt" ? null : Mirror(31)));
         return CrystalSavedReportParameters.Read(capture, [new ReportParameter("Account", typeof(double)), new ReportParameter("Region", typeof(double))],
-            [new CrystalParameterBinding(8, true), new CrystalParameterBinding(9, false)], new OfficeLegacyImportLimits(), default,
+            [new CrystalParameterBinding(8, true), new CrystalParameterBinding(9, false)], new LegacyImportLimits(), default,
             emptyChildScopes: [4], invocations: [child]);
     }
 
@@ -230,15 +231,15 @@ public sealed partial class CrystalReportProgramTests {
             : SavedParameterStream(childIds, text, SavedNumber(3, 72));
         return CrystalSavedReportParameters.Read(source,
             [new ReportParameter("DocKey", typeof(double)), new ReportParameter("ObjectId", typeof(string))],
-            [new CrystalParameterBinding(3, !display), new CrystalParameterBinding(4, !display)], new OfficeLegacyImportLimits(),
+            [new CrystalParameterBinding(3, !display), new CrystalParameterBinding(4, !display)], new LegacyImportLimits(),
             default, emptyChildScopes: childIds.Length == 0 ? null : [3, 12], displayPair: display);
     }
 
     private static IReadOnlyList<ReportParameter> ReadSavedCommand(byte[] source, bool commandBinding = true,
-        bool stringCommandProfile = true, OfficeLegacyImportLimits? limits = null, IReadOnlyList<int>? emptyChildScopes = null) =>
+        bool stringCommandProfile = true, LegacyImportLimits? limits = null, IReadOnlyList<int>? emptyChildScopes = null) =>
         CrystalSavedReportParameters.Read(source,
             new[] { new ReportParameter("Account", typeof(string), maxLength: 12) },
-            new[] { new CrystalParameterBinding(6, commandBinding) }, limits ?? new OfficeLegacyImportLimits(), default,
+            new[] { new CrystalParameterBinding(6, commandBinding) }, limits ?? new LegacyImportLimits(), default,
             stringCommandProfile, emptyChildScopes);
 
     private static byte[] SavedCommand(int identifier = 6, int size = 9, int promptingInfo = 0) => SavedParameters(
@@ -248,12 +249,12 @@ public sealed partial class CrystalReportProgramTests {
     private static object?[] PrintedValues(PreparedReport prepared) => Assert.Single(prepared.Run().Pages).Items
         .OfType<PlacedReportText>().Select(item => item.ScalarValue).ToArray();
 
-    private static IReadOnlyList<ReportParameter> ReadSavedParameters(byte[] source, OfficeLegacyImportLimits? limits = null,
+    private static IReadOnlyList<ReportParameter> ReadSavedParameters(byte[] source, LegacyImportLimits? limits = null,
         int commandId = 0, int languageId = 1, IReadOnlyList<int>? emptyChildScopes = null) =>
         CrystalSavedReportParameters.Read(source, new[] {
             new ReportParameter("Document", typeof(double)), new ReportParameter("Language", typeof(double))
         }, new[] { new CrystalParameterBinding(commandId, true), new CrystalParameterBinding(languageId, false) },
-            limits ?? new OfficeLegacyImportLimits(), default, emptyChildScopes: emptyChildScopes);
+            limits ?? new LegacyImportLimits(), default, emptyChildScopes: emptyChildScopes);
 
     private static byte[] SavedParameters(params byte[][] values) => SavedParameterStream([], values);
 

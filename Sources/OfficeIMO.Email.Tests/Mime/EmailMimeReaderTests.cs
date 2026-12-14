@@ -69,7 +69,7 @@ public sealed class EmailMimeReaderTests {
         byte[] rewritten = new EmailDocumentWriter().ToBytes(document, EmailFileFormat.Eml,
             out EmailWriteResult writeResult);
         EmailAttachment rewrittenAttachment = Assert.Single(new EmailDocumentReader().ReadDocument(rewritten).Document.Attachments);
-        Assert.DoesNotContain(writeResult.Diagnostics,
+        Assert.DoesNotContain(writeResult.NativeDiagnostics,
             diagnostic => diagnostic.Code == "EMAIL_MULTIPART_ATTACHMENT_WRITTEN_OPAQUE");
         Assert.Equal("multipart/report", rewrittenAttachment.ContentType);
         Assert.Equal("report", rewrittenAttachment.ContentTypeParameters["boundary"]);
@@ -102,7 +102,7 @@ public sealed class EmailMimeReaderTests {
         const string eml = "Subject: malformed\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
             "--x\r\nContent-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64\r\n\r\n%%%\r\n";
 
-        EmailReadResult result = new EmailDocumentReader(new EmailReaderOptions(
+        EmailReadResult result = new EmailDocumentReader(new EmailLoadOptions(
             includeAttachmentContent: includeAttachmentContent)).ReadDocument(Encoding.ASCII.GetBytes(eml));
 
         Assert.True(result.HasErrors);
@@ -418,7 +418,7 @@ public sealed class EmailMimeReaderTests {
             "Content-Disposition: attachment; filename=person.vcf\r\n\r\n" +
             "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ada Lovelace\r\nEND:VCARD\r\n--x--\r\n";
 
-        EmailDocument document = new EmailDocumentReader(new EmailReaderOptions(includeAttachmentContent: false))
+        EmailDocument document = new EmailDocumentReader(new EmailLoadOptions(includeAttachmentContent: false))
             .ReadDocument(Encoding.ASCII.GetBytes(eml)).Document;
 
         Assert.Equal(OutlookItemKind.Message, document.OutlookItemKind);
@@ -437,11 +437,11 @@ public sealed class EmailMimeReaderTests {
         EmailDocument source = new EmailDocumentReader().ReadDocument(eml).Document;
 
         EmailDocument stored = new EmailDocumentReader().ReadDocument(
-            new EmailDocumentWriter(new EmailWriterOptions {
+            new EmailDocumentWriter(new EmailSaveOptions {
                 LossPolicy = OfficeLossPolicy.Report
             }).ToBytes(source, EmailFileFormat.OutlookMsg)).Document;
         string regenerated = Encoding.UTF8.GetString(
-            new EmailDocumentWriter(new EmailWriterOptions {
+            new EmailDocumentWriter(new EmailSaveOptions {
                 LossPolicy = OfficeLossPolicy.Report
             }).ToBytes(stored, EmailFileFormat.Eml));
 
@@ -612,10 +612,10 @@ public sealed class EmailMimeReaderTests {
             "--outer\r\n" + NestedMixed(5, 1) + "--outer--\r\n";
         byte[] data = Encoding.ASCII.GetBytes(eml);
 
-        EmailLimitExceededException failure = Assert.Throws<EmailLimitExceededException>(() =>
-            new EmailDocumentReader(new EmailReaderOptions(maxPartCount: 20)).ReadDocument(data));
-        Assert.Equal(nameof(EmailReaderOptions.MaxPartCount), failure.LimitName);
-        new EmailDocumentReader(new EmailReaderOptions(maxPartCount: 100)).ReadDocument(data);
+        OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
+            new EmailDocumentReader(new EmailLoadOptions(maxPartCount: 20)).ReadDocument(data));
+        Assert.Equal(nameof(EmailLoadOptions.MaxPartCount), failure.LimitName);
+        new EmailDocumentReader(new EmailLoadOptions(maxPartCount: 100)).ReadDocument(data);
     }
 
     [Fact]

@@ -87,8 +87,7 @@ public sealed class PstMimeSourceFidelityTests {
         Assert.True(image.IsHidden);
         Assert.Equal(Png, ReadContent(image));
         // Written back as MIME, the image belongs to the HTML body again instead of being a separate attachment.
-        using var reopened = new EmailDocumentReader().ReadDocument(document.ToBytes(EmailFileFormat.Eml,
-            new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report }));
+        using var reopened = new EmailDocumentReader().ReadDocument(document.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml, LossPolicy = OfficeLossPolicy.Report }));
         Assert.True(Assert.Single(reopened.Document.Attachments).IsMimeRelated);
     });
 

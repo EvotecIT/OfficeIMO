@@ -237,7 +237,7 @@ internal ref partial struct YamlScanner {
     private void CheckScalarLength(int startRelative, int startLine, int startColumn) {
         YamlScanContext c = _c;
         if (c.Pos - startRelative > c.MaxScalarLength) {
-            throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxScalarLength), c.MaxScalarLength, new OfficeTextPosition(Absolute(startRelative), startLine + 1, startColumn + 1));
+            throw YamlLimit.Exceeded(nameof(YamlReaderOptions.MaxScalarLength), c.MaxScalarLength, new OfficeTextPosition(Absolute(startRelative), startLine + 1, startColumn + 1));
         }
     }
 
@@ -763,7 +763,7 @@ internal ref partial struct YamlScanner {
 
     private readonly void ThrowDepth() {
         YamlScanContext c = _c;
-        throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxDepth), c.MaxDepth, new OfficeTextPosition((long)c.Base + c.Pos, c.Line + 1, c.Column + 1));
+        throw YamlLimit.Exceeded(nameof(YamlReaderOptions.MaxDepth), c.MaxDepth, new OfficeTextPosition((long)c.Base + c.Pos, c.Line + 1, c.Column + 1));
     }
 
     /// <summary>Opens a block collection when the column is deeper than the current indentation.</summary>

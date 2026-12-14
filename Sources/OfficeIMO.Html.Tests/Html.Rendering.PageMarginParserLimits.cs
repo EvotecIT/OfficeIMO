@@ -24,7 +24,7 @@ public sealed partial class HtmlRenderingTests {
         var limits = new HtmlConversionLimits();
         limits.MaxCssTokens = 4;
 
-        HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlCssPageSettingsResolver.Apply(document, PageMarginTypographyOptions(), new HtmlDiagnosticReport(), limits));
 
         Assert.Equal(HtmlConversionDiagnosticCodes.CssTokenLimitExceeded, exception.Code);

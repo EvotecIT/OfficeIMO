@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.LegacyXls.Write;
 
@@ -54,19 +55,27 @@ public partial class ExcelDocument {
     private byte[] BuildNativeLegacyXls(ExcelSaveOptions? options, CancellationToken cancellationToken, out bool direct, out bool preserved, Stream? directDestination = null) {
         cancellationToken.ThrowIfCancellationRequested();
         if (EarlyBiffImportReport != null) {
-            throw new NotSupportedException("Early BIFF imports do not support legacy binary workbook output.");
+            throw OfficeBinaryWriteRefusal.Unwritable("Early BIFF imports do not support legacy binary workbook output.");
         }
         direct = false; preserved = false;
         var calculation = PrepareNativeCalculationForSave(options);
         if (SourceFormat == ExcelFileFormat.Xls && !HasLegacyPreservationTransforms(options) && GetLegacyXlsPreservationSnapshot(cancellationToken)?.TryCreatePlan(this, out var plan, cancellationToken) == true) {
             preserved = true;
             long maximumBytes = Math.Min(GetPackageMaterializationLimit(options) ?? int.MaxValue, int.MaxValue);
-            return LegacyXlsWriter.WithinWorkbookSizeLimit(maximumBytes, () => plan!.Write(null, maximumBytes, cancellationToken, calculation));
+            return RefuseUnsupportedXlsContent(() => LegacyXlsWriter.WithinWorkbookSizeLimit(maximumBytes, () => plan!.Write(null, maximumBytes, cancellationToken, calculation)));
         }
         EnsureLegacyXlsSaveDoesNotDropImportedContent(options, preserveLinkedVbaProject: true);
-        if (TryBuildDirectTabularLegacyXls(options, cancellationToken, out byte[] bytes, directDestination)) { direct = true; return bytes; }
+        byte[] bytes = Array.Empty<byte>();
+        if (RefuseUnsupportedXlsContent(() => TryBuildDirectTabularLegacyXls(options, cancellationToken, out bytes, directDestination))) { direct = true; return bytes; }
         PrepareWorkbookForSave(options, applyCalculationPolicy: false);
         cancellationToken.ThrowIfCancellationRequested();
-        return LegacyXlsWriter.WriteWorkbook(this);
+        return RefuseUnsupportedXlsContent(() => LegacyXlsWriter.WriteWorkbook(this));
     }
+
+    /// <summary>
+    /// The BIFF8 writer can't leave content out, so content it can't hold refuses the save under every loss policy, with the
+    /// writer's first problem as the report's diagnostic. Nothing has reached the destination by then.
+    /// </summary>
+    internal static T RefuseUnsupportedXlsContent<T>(Func<T> write) =>
+        OfficeBinaryWriteRefusal.Run("Excel", "XLS", "xls-write-unsupported-content", write);
 }

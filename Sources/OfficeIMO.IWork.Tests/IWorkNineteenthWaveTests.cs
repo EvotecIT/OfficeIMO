@@ -16,7 +16,8 @@ public sealed partial class IWorkBoundaryTests {
         IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 12 });
 
-        Assert.Throws<InvalidDataException>(() => source.ReadPages());
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
+        Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
     }
 
     [Fact]

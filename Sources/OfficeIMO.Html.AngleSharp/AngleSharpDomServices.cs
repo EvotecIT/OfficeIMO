@@ -55,7 +55,7 @@ public sealed class AngleSharpDomServices : IHtmlDomServices {
             // Only complete supported lists enter the owned matcher. The provider retains
             // unsupported syntax and its existing invalid-selector exception contract.
             return parsed.IsSupported ? parsed.SelectorList : null;
-        } catch (HtmlCssSelectorLimitException) {
+        } catch (HtmlLimitExceededException limitException) when (limitException.Owner == HtmlLimitOwners.CssSelector) {
             // Owned parser bounds do not narrow the provider's public query contract.
             return null;
         }

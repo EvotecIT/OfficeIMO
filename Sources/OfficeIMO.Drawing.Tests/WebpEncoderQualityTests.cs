@@ -199,7 +199,7 @@ public sealed class WebpEncoderQualityTests {
         var image = new OfficeRasterImage(128, 128, OfficeColor.FromRgba(211, 61, 32, 0));
         using var destination = new ForwardOnlyWebpStream();
 
-        Assert.Throws<OfficeImageExportBatchLimitException>(() => OfficeRasterImageEncoder.EncodeTo(image,
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeRasterImageEncoder.EncodeTo(image,
             OfficeImageExportFormat.Webp, destination, new OfficeRasterEncodingOptions(), maximumEncodedBytes: 20));
 
         Assert.InRange(destination.WriteCount, 0, 1);

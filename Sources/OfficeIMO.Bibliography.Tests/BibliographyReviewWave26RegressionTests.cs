@@ -14,7 +14,7 @@ public sealed class BibliographyReviewWave26RegressionTests {
         BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson).Document;
         document.Items[0].Title = "After";
 
-        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
+        BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items);
 
         BibliographyNativeField field = Assert.Single(reopened.NativeFields, candidate => candidate.Name == property);
@@ -41,8 +41,8 @@ public sealed class BibliographyReviewWave26RegressionTests {
         if (format == BibliographyFormat.Nbib) item.Identifiers.Insert(0, new BibliographyIdentifier("PMID", "x"));
         document.Items.Add(item);
         BibliographyCancellationTest.AssertObserved(token => {
-            if (format == BibliographyFormat.Ris) TaggedCodec.WriteRis(document, new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical }, new BibliographyConversionReport(), token);
-            else TaggedCodec.WriteNbib(document, new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical }, new BibliographyConversionReport(), token);
+            if (format == BibliographyFormat.Ris) TaggedCodec.WriteRis(document, new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical }, new BibliographyConversionReport(), token);
+            else TaggedCodec.WriteNbib(document, new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical }, new BibliographyConversionReport(), token);
         });
     }
 
@@ -59,7 +59,7 @@ public sealed class BibliographyReviewWave26RegressionTests {
         document.Items.Add(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
-            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
+            document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
         Assert.Contains(exception.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV242" && diagnostic.Field == "dates.Issued");
     }
@@ -71,7 +71,7 @@ public sealed class BibliographyReviewWave26RegressionTests {
         BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
         document.Items[0].Title = "After";
 
-        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
+        BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
 
         BibliographyDate date = Assert.Single(reopened.Dates);

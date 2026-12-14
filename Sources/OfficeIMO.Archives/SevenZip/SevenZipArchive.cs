@@ -49,7 +49,7 @@ internal sealed partial class SevenZipArchive : IDisposable {
         uint headerCrc = start.U32();
         long available = source.Length - SignatureSize;
         if (offset < 0 || size < 0 || offset > available || size > available - offset)
-            throw ArchiveCorruptionException.At("7z", 12, "The 7z next header lies outside the archive.");
+            throw ArchiveCorruption.At(12, "The 7z next header lies outside the archive.");
         var budget = new ArchiveBlockBudget(limits);
         if (size == 0) {
             if (offset != 0 || headerCrc != 0) throw SevenZipInput.Invalid("The empty 7z next header has an inconsistent offset or checksum.");
@@ -97,7 +97,7 @@ internal sealed partial class SevenZipArchive : IDisposable {
                 var decoded = new SevenZipInput(decodedHeader);
                 return ReadPlainHeader(source, limits, budget, decoded, decoded.Byte(), headerFolder.Offset, validatePaths, token,
                     encryptedHeader: headerFolder.IsEncrypted);
-            } catch (Exception corruption) when ((corruption is InvalidDataException or ArchiveCorruptionException) && headerFolder.IsEncrypted) {
+            } catch (Exception corruption) when ((corruption is InvalidDataException or OfficeInvalidFileException) && headerFolder.IsEncrypted) {
                 throw SevenZipAes.Unverified(headerSubject);
             } finally {
                 if (headerFolder.IsEncrypted) Array.Clear(decodedHeader, 0, decodedHeader.Length);

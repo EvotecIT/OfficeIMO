@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace OfficeIMO.Email;
 
 /// <summary>Settings for standalone calendar and contact export. Ordinary attachments and mail envelopes are outside this projection.</summary>
@@ -53,8 +55,9 @@ public sealed class EmailPortableContentExportOptions : OfficeOutputOptions {
 public sealed class EmailPortableContentExportResult<TDocument> where TDocument : class {
     private readonly byte[] _bytes;
     internal EmailPortableContentExportResult(TDocument document, byte[] bytes, bool retained,
-        IReadOnlyList<EmailDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics, string target, int items, TimeSpan elapsed) {
         Document = document; _bytes = bytes; RetainedSemanticSource = retained; Diagnostics = diagnostics;
+        Report = new OfficeConversionReport("Email", target, itemsWritten: items, elapsed: elapsed, diagnostics: EmailConversionReport.Project(diagnostics));
     }
     /// <summary>Editable standalone model. Editing it does not change the serialized snapshot returned by ToBytes.</summary>
     public TDocument Document { get; }
@@ -62,6 +65,8 @@ public sealed class EmailPortableContentExportResult<TDocument> where TDocument 
     public bool RetainedSemanticSource { get; }
     /// <summary>Decoding and known regeneration losses. This is not a whole-message preservation report.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
+    /// <summary>What was exported and what the calendar or contact could not hold.</summary>
+    public OfficeConversionReport Report { get; }
     /// <summary>Returns an independent copy of the UTF-8 serialized export.</summary>
     public byte[] ToBytes() => (byte[])_bytes.Clone();
 }
@@ -75,6 +80,7 @@ public static class EmailPortableContentExport {
         if (document.OutlookItemKind != OutlookItemKind.Appointment && document.OutlookItemKind != OutlookItemKind.Task)
             throw new ArgumentException("Calendar export requires an appointment or task.", nameof(document));
         var policy = EmailPortableContentExportOptions.Snapshot(options);
+        var timer = Stopwatch.StartNew();
         var diagnostics = new List<EmailDiagnostic>();
         EmailAttachment? source = IcsCalendarCodec.FindSemanticAttachment(document);
         bool retained = source != null && EmailConversionAnalyzer.HasUnchangedMimeSemanticSource(document);
@@ -95,14 +101,14 @@ public static class EmailPortableContentExport {
                 }
             }
         } else {
-            RequireProjection(document, policy, diagnostics);
+            RequireProjection(document, policy, diagnostics, "iCalendar");
             calendar = IcsDocument.Load(IcsCalendarCodec.Create(document, policy.MaxOutputBytes, cancellationToken), ReaderOptions(policy, true));
         }
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = calendar.ToBytes(new ContentLineWriterOptions { MaxOutputBytes = policy.MaxOutputBytes });
+        byte[] bytes = calendar.ToBytes(new ContentLineSaveOptions { MaxOutputBytes = policy.MaxOutputBytes });
         cancellationToken.ThrowIfCancellationRequested();
         policy.ReportCompleted(1, bytes);
-        return new EmailPortableContentExportResult<IcsDocument>(calendar, bytes, retained, diagnostics.AsReadOnly());
+        return new EmailPortableContentExportResult<IcsDocument>(calendar, bytes, retained, diagnostics.AsReadOnly(), "iCalendar", 1, timer.Elapsed);
     }
 
     /// <summary>Creates a standalone vCard stream. Distribution lists require their dedicated group model and are rejected.</summary>
@@ -113,6 +119,7 @@ public static class EmailPortableContentExport {
             document.MessageClass?.StartsWith("IPM.DistList", StringComparison.OrdinalIgnoreCase) == true)
             throw new ArgumentException("Individual vCard export requires a contact.", nameof(document));
         var policy = EmailPortableContentExportOptions.Snapshot(options);
+        var timer = Stopwatch.StartNew();
         var diagnostics = new List<EmailDiagnostic>();
         EmailAttachment? source = VCardCodec.FindSemanticAttachment(document);
         bool retained = source != null && EmailConversionAnalyzer.HasUnchangedMimeSemanticSource(document);
@@ -129,20 +136,20 @@ public static class EmailPortableContentExport {
                 }
             }
         } else {
-            RequireProjection(document, policy, diagnostics);
+            RequireProjection(document, policy, diagnostics, "vCard");
             byte[] content = VCardCodec.CreateAttachment(document, maxOutputBytes: policy.MaxOutputBytes,
                 cancellationToken: cancellationToken).Content!;
             cards = VCardDocument.Load(content, ReaderOptions(policy, true));
         }
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = cards.ToBytes(new ContentLineWriterOptions { MaxOutputBytes = policy.MaxOutputBytes });
+        byte[] bytes = cards.ToBytes(new ContentLineSaveOptions { MaxOutputBytes = policy.MaxOutputBytes });
         cancellationToken.ThrowIfCancellationRequested();
         policy.ReportCompleted(1, bytes);
-        return new EmailPortableContentExportResult<VCardDocument>(cards, bytes, retained, diagnostics.AsReadOnly());
+        return new EmailPortableContentExportResult<VCardDocument>(cards, bytes, retained, diagnostics.AsReadOnly(), "vCard", 1, timer.Elapsed);
     }
 
-    private static ContentLineReaderOptions ReaderOptions(EmailPortableContentExportOptions policy, bool generated = false) =>
-        new ContentLineReaderOptions(maxInputBytes: generated ? policy.MaxOutputBytes : checked(policy.MaxSourceBytes * 3));
+    private static ContentLineLoadOptions ReaderOptions(EmailPortableContentExportOptions policy, bool generated = false) =>
+        new ContentLineLoadOptions(maxInputBytes: generated ? policy.MaxOutputBytes : checked(policy.MaxSourceBytes * 3));
 
     private static IEnumerable<(EmailAttachmentTextResult Text, EmailAttachment Attachment)> ReadSemanticSources(EmailDocument document, bool calendar,
         EmailPortableContentExportOptions policy, CancellationToken cancellationToken) {
@@ -153,8 +160,8 @@ public static class EmailPortableContentExport {
                 ? !string.Equals(attachment.ContentType, "text/calendar", StringComparison.OrdinalIgnoreCase)
                 : !VCardCodec.IsVCardContentType(attachment.ContentType,
                     attachment.ContentTypeParameters.TryGetValue("profile", out string? profile) ? profile : null))) continue;
-            if (++count > 1000) throw new EmailLimitExceededException("MaxSemanticParts", count, 1000);
-            if (bytes == policy.MaxSourceBytes) throw new EmailLimitExceededException(nameof(policy.MaxSourceBytes), bytes + 1, policy.MaxSourceBytes);
+            if (++count > 1000) throw EmailLimit.Exceeded("MaxSemanticParts", count, 1000);
+            if (bytes == policy.MaxSourceBytes) throw EmailLimit.Exceeded(nameof(policy.MaxSourceBytes), bytes + 1, policy.MaxSourceBytes);
             EmailAttachmentTextResult text = EmailAttachmentTextReader.Read(attachment, policy.MaxSourceBytes - bytes, cancellationToken);
             bytes += text.BytesRead;
             yield return (text, attachment);
@@ -181,10 +188,11 @@ public static class EmailPortableContentExport {
     }
 
     private static void RequireProjection(EmailDocument document, EmailPortableContentExportOptions policy,
-        List<EmailDiagnostic> diagnostics) {
+        List<EmailDiagnostic> diagnostics, string target) {
         diagnostics.AddRange(EmailConversionAnalyzer.AnalyzePortableContent(document,
-            new EmailWriterOptions { LossPolicy = policy.LossPolicy, MaxOutputBytes = policy.MaxOutputBytes }));
+            new EmailSaveOptions { LossPolicy = policy.LossPolicy, MaxOutputBytes = policy.MaxOutputBytes }));
         EmailDiagnostic? stopped = diagnostics.FirstOrDefault(diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
-        if (stopped != null) throw new InvalidOperationException("Portable content export blocked: " + stopped.Code + ".");
+        if (stopped != null) throw new OfficeConversionException("Portable content export blocked: " + stopped.Code + ".",
+            new OfficeConversionReport("Email", target, diagnostics: EmailConversionReport.Project(diagnostics)));
     }
 }

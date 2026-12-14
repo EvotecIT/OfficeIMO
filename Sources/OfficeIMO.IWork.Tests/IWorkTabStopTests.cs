@@ -95,7 +95,9 @@ public sealed partial class IWorkBoundaryTests {
         using var package = ParagraphLayoutPackage(IWorkDocumentKind.Numbers, BytesField(25,
             Message(Enumerable.Range(1, 32).Select(i => BytesField(1, FloatField(1, i))).ToArray())));
         var source = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxProjectedTextItems = 20 });
-        Assert.Contains("Text item", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+        Assert.Equal("MaxProjectedTextItems", error.LimitName);
+        Assert.Contains("Text item", error.Message);
     }
 
     [Theory]
@@ -112,7 +114,9 @@ public sealed partial class IWorkBoundaryTests {
             storeFields: selectedCellStyle ? ReferenceField(5, 20) : Message(),
             selectCellTextStyle: selectedCellStyle, additionalRecords: Message(style, catalog));
         var bounded = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxProjectedTextItems = 200 });
-        Assert.Contains("Text item", Assert.Throws<InvalidDataException>(() => bounded.ReadNumbers()).Message);
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => bounded.ReadNumbers());
+        Assert.Equal("MaxProjectedTextItems", error.LimitName);
+        Assert.Contains("Text item", error.Message);
         package.Position = 0;
         var source = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxProjectedTextItems = 1000 });
         var table = Assert.Single(Assert.Single(source.ReadNumbers().Sheets).Tables);

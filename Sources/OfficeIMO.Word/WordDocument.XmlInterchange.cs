@@ -39,26 +39,29 @@ public partial class WordDocument {
     /// To export a password-protected source as clear XML, explicitly set the save password to null.
     /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the returned XML.</remarks>
     public byte[] ExportFlatOpc(WordSaveOptions? options = null) {
-        using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
-        options = WordSaveOptions.CreateEffective(options);
-        if (ResolveSavePassword(options) != null) {
-            throw new NotSupportedException("Flat OPC cannot carry password protection.");
-        }
-        byte[] bytes = ToWordBytes(WordFileFormat.Docx, options);
-        OfficePackageSecurityInspector.Validate(bytes, new OfficePackageSecurityOptions {
-            MaxPackageBytes = WordXmlInterchange.MaximumXmlBytes,
-            MaxTotalUncompressedBytes = WordXmlInterchange.MaximumXmlBytes,
-            MaxPartUncompressedBytes = WordXmlInterchange.MaximumXmlBytes
+        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+            WordSaveOptions effective = WordSaveOptions.CreateEffective(options);
+            if (ResolveSavePassword(effective) != null) {
+                throw new NotSupportedException("Flat OPC cannot carry password protection.");
+            }
+            byte[] bytes = ToWordBytes(WordFileFormat.Docx, effective);
+            OfficePackageSecurityInspector.Validate(bytes, new OfficePackageSecurityOptions {
+                MaxPackageBytes = WordXmlInterchange.MaximumXmlBytes,
+                MaxTotalUncompressedBytes = WordXmlInterchange.MaximumXmlBytes,
+                MaxPartUncompressedBytes = WordXmlInterchange.MaximumXmlBytes
+            });
+            using var package = new MemoryStream(bytes, writable: false);
+            using var xml = new OfficeBoundedMemoryStream(WordXmlInterchange.MaximumXmlBytes);
+            using (var limited = new OfficeLimitedWriteStream(xml, effective.MaxOutputBytes, leaveOpen: true))
+            using (XmlWriter writer = XmlWriter.Create(limited, new XmlWriterSettings { Encoding = new UTF8Encoding(false) })) {
+                WordFlatOpc.Export(package).Save(writer);
+            }
+            byte[] output = xml.ToArray();
+            signatures.Complete();
+            report = _saveReport.ToStream("Flat OPC", Sections.Count);
+            return output;
         });
-        using var package = new MemoryStream(bytes, writable: false);
-        using var xml = new OfficeBoundedMemoryStream(WordXmlInterchange.MaximumXmlBytes);
-        using (var limited = new OfficeLimitedWriteStream(xml, options.MaxOutputBytes, leaveOpen: true))
-        using (XmlWriter writer = XmlWriter.Create(limited, new XmlWriterSettings { Encoding = new UTF8Encoding(false) })) {
-            WordFlatOpc.Export(package).Save(writer);
-        }
-        byte[] output = xml.ToArray();
-        signatures.Complete();
-        return output;
     }
 
     private OfficeFormatDescriptor GetXmlSourceFormatDescriptor() {
@@ -86,7 +89,7 @@ public partial class WordDocument {
         OfficePackageSecurityOptions policy = options.PackageSecurity?.Snapshot() ?? OfficePackageSecurityOptions.SecureDefaults;
         const long maximumPackageBytes = WordXmlInterchange.MaximumXmlBytes;
         policy.MaxPackageBytes = maximumPackageBytes;
-        using var package = new OfficeBoundedMemoryStream(maximumPackageBytes);
+        using var package = new OfficeBoundedContentStream(maximumPackageBytes);
         bool isFlatOpc = xml.Root!.Name == WordXmlInterchange.FlatOpcPackage;
         IReadOnlyList<OfficeDiagnostic> diagnostics = Array.Empty<OfficeDiagnostic>();
         string? mainContentType = null;
@@ -109,7 +112,7 @@ public partial class WordDocument {
         document._flatOpcMainContentType = mainContentType;
         document._xmlSourceDiagnostics = diagnostics;
         if (document.SourcePackageSecurityReport != null) document.SourcePackageSecurityScope = "reconstructed-open-xml-package";
-        if (options.FailOnLoss && diagnostics.Count > 0) {
+        if (options.LossPolicy == OfficeLossPolicy.Fail && diagnostics.Count > 0) {
             var report = document.CreateLoadReport(sourcePath ?? "Word XML stream", TimeSpan.Zero);
             document.Dispose();
             report.ThrowIfLoss();

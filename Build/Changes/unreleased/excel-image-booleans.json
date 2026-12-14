@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Pictures of worksheets show TRUE and FALSE for logical values, as Excel does, instead of 1 and 0."
+}

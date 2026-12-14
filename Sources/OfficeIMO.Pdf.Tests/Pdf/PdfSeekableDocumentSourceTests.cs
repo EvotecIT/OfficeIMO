@@ -77,12 +77,12 @@ public sealed class PdfSeekableDocumentSourceTests {
             PdfDocumentSourceLifetimeTests.CreateTextPdf(3), title: "Revision title");
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxRevisions = 1 } };
         using PdfDocument canonical = PdfDocument.Load(pdf, options);
-        PdfReadLimitException expected = Assert.Throws<PdfReadLimitException>(() => canonical.Inspect());
+        OfficeLimitExceededException expected = Assert.Throws<OfficeLimitExceededException>(() => canonical.Inspect());
         using var input = OpenWindow(pdf, 43);
-        PdfReadLimitException actual = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeLimitExceededException actual = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(input, new PdfLoadOptions { Limits = options.Limits, InputMode = PdfInputMode.Seekable, InputLength = pdf.Length }));
 
-        Assert.Equal(PdfReadLimitKind.Revisions, actual.Kind);
+        Assert.Equal(nameof(PdfReadLimitKind.Revisions), actual.LimitName);
         Assert.Equal(expected.Limit, actual.Limit);
         Assert.Equal(expected.Actual, actual.Actual);
         Assert.Equal(43, input.Position);
@@ -99,9 +99,9 @@ public sealed class PdfSeekableDocumentSourceTests {
             using var shared = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete);
             var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxRevisions = 1 }, InputMode = PdfInputMode.Seekable };
 
-            PdfReadLimitException actual = Assert.Throws<PdfReadLimitException>(() => PdfDocument.Load(path, options));
+            OfficeLimitExceededException actual = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(path, options));
 
-            Assert.Equal(PdfReadLimitKind.Revisions, actual.Kind);
+            Assert.Equal(nameof(PdfReadLimitKind.Revisions), actual.LimitName);
             Assert.Equal(1, actual.Limit);
         } finally {
             File.Delete(path);

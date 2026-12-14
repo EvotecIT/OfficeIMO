@@ -30,8 +30,8 @@ public sealed class HtmlSiteBundleTests {
         HtmlRenderResult rendered;
         if (encoder == HtmlRenderEncoder.Pdf) {
             HtmlPdfRenderRequestResult result = asynchronous
-                ? await bundle.HtmlDocument.ToPdfAsync(request)
-                : bundle.HtmlDocument.ToPdf(request);
+                ? await bundle.HtmlDocument.RenderPdfAsync(request)
+                : bundle.HtmlDocument.RenderPdf(request);
             rendered = result.RenderResult;
         } else {
             rendered = asynchronous
@@ -119,8 +119,8 @@ public sealed class HtmlSiteBundleTests {
         HtmlRenderRequest pdfRequest = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, pdfOptions);
         HtmlPdfRenderRequestResult pdfResult = asynchronous
-            ? await bundle.ToPdfAsync(pdfRequest)
-            : bundle.ToPdf(pdfRequest);
+            ? await bundle.RenderPdfAsync(pdfRequest)
+            : bundle.RenderPdf(pdfRequest);
         byte[] pdf = pdfResult.ToBytes();
         using var reopened = UglyToad.PdfPig.PdfDocument.Open(pdf);
         Assert.Equal("ARCHIVED", reopened.GetPage(1).Text.Trim());
@@ -156,8 +156,8 @@ public sealed class HtmlSiteBundleTests {
             Assert.Empty(rendered.Document.Pages.SelectMany(page => page.Visuals).OfType<HtmlRenderImage>());
         } else {
             HtmlPdfRenderRequestResult result = asynchronous
-                ? await bundle.ToPdfAsync(request)
-                : bundle.ToPdf(request);
+                ? await bundle.RenderPdfAsync(request)
+                : bundle.RenderPdf(request);
             Assert.Empty(PdfCore.PdfReadDocument.Open(result.ToBytes()).Pages[0].GetImages());
             rendered = result.RenderResult;
         }
@@ -263,7 +263,7 @@ public sealed class HtmlSiteBundleTests {
         Assert.True(zip.CanRead);
         var htmlOptions = new HtmlConversionDocumentOptions();
         htmlOptions.Limits.MaxInputCharacters = 1;
-        await Assert.ThrowsAsync<HtmlDomLimitException>(() => HtmlSiteBundle.LoadAsync(zip, htmlOptions: htmlOptions));
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => HtmlSiteBundle.LoadAsync(zip, htmlOptions: htmlOptions));
         Assert.Equal(7, zip.Position);
     }
 

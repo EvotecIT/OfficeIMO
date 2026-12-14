@@ -23,6 +23,7 @@ internal sealed class ReaderToolArguments {
     internal string? InputPath { get; private set; }
     internal string? SourceName { get; private set; }
     internal string? OutputPath { get; private set; }
+    private bool OutputDirectorySpecified { get; set; }
     internal string? AssetsPath { get; private set; }
     internal int Concurrency { get; private set; } = 4;
     internal int MaxFiles { get; private set; } = 500;
@@ -63,6 +64,10 @@ internal sealed class ReaderToolArguments {
                 case "--output":
                 case "-o":
                     parsed.OutputPath = NextValue(args, ref index, token);
+                    break;
+                case "--output-directory":
+                    parsed.OutputPath = NextValue(args, ref index, token);
+                    parsed.OutputDirectorySpecified = true;
                     break;
                 case "--assets":
                     parsed.AssetsPath = NextValue(args, ref index, token);
@@ -144,14 +149,17 @@ internal sealed class ReaderToolArguments {
             if (ConcurrencySpecified || FolderLimitSpecified || RecursionSpecified || ContinueOnError) {
                 throw new ReaderToolUsageException("Folder traversal options are only valid with the folder command.");
             }
+            if (OutputDirectorySpecified) {
+                throw new ReaderToolUsageException("The read command writes one file: use --output <file|->.");
+            }
             return;
         }
 
         if (InputPath == "-") {
             throw new ReaderToolUsageException("The folder command does not read from standard input.");
         }
-        if (string.IsNullOrWhiteSpace(OutputPath) || OutputPath == "-") {
-            throw new ReaderToolUsageException("The folder command requires --output <directory>.");
+        if (!OutputDirectorySpecified || string.IsNullOrWhiteSpace(OutputPath) || OutputPath == "-") {
+            throw new ReaderToolUsageException("The folder command requires --output-directory <directory>.");
         }
         if (SourceName != null) {
             throw new ReaderToolUsageException("--name is only valid when reading standard input.");

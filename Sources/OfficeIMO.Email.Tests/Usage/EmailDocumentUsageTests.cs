@@ -21,7 +21,7 @@ public sealed class EmailDocumentUsageTests {
             Assert.Equal(EmailFileFormat.OutlookMsg, converted.Format);
             Assert.Equal("Simple API", converted.Subject);
             Assert.True(write.BytesWritten > 0);
-            Assert.DoesNotContain(write.Diagnostics,
+            Assert.DoesNotContain(write.NativeDiagnostics,
                 diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
         } finally {
             Directory.Delete(directory, true);
@@ -39,7 +39,7 @@ public sealed class EmailDocumentUsageTests {
             EmailDocument document = await EmailDocument.LoadAsync(sourcePath);
 
             await document.SaveAsync(inferredPath);
-            document.Save(explicitPath, EmailFileFormat.Eml);
+            document.Save(explicitPath, new EmailSaveOptions { Format = EmailFileFormat.Eml });
 
             Assert.Equal(EmailFileFormat.OutlookMsg,
                 EmailDocumentReader.DetectFormat(File.ReadAllBytes(inferredPath)));
@@ -47,7 +47,7 @@ public sealed class EmailDocumentUsageTests {
                 EmailDocumentReader.DetectFormat(File.ReadAllBytes(explicitPath)));
             NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
                 document.Save(Path.Combine(directory, "ambiguous.bin")));
-            Assert.Contains("explicit EmailFileFormat", exception.Message, StringComparison.Ordinal);
+            Assert.Contains("EmailSaveOptions.Format", exception.Message, StringComparison.Ordinal);
         } finally {
             Directory.Delete(directory, true);
         }
@@ -64,7 +64,7 @@ public sealed class EmailDocumentUsageTests {
             File.WriteAllBytes(asynchronousPath, existingContent);
             var document = new EmailDocument { Subject = "Conflict policy" };
 
-            var keepExisting = new EmailWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail };
+            var keepExisting = new EmailSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail };
             Assert.Throws<IOException>(() =>
                 document.Save(synchronousPath, keepExisting));
             await Assert.ThrowsAsync<IOException>(() =>
@@ -93,35 +93,9 @@ public sealed class EmailDocumentUsageTests {
             var document = new EmailDocument { Subject = "Invalid conflict policy" };
 
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                document.Save(outputPath, new EmailWriterOptions { FileConflict = (OfficeFileConflictPolicy)42 }));
+                document.Save(outputPath, new EmailSaveOptions { FileConflict = (OfficeFileConflictPolicy)42 }));
 
             Assert.False(File.Exists(outputPath));
-        } finally {
-            Directory.Delete(directory, true);
-        }
-    }
-
-    [Fact]
-    public async Task ExistingDefaultLiteralSaveCallsRemainSourceCompatible() {
-        string directory = CreateTempDirectory();
-        try {
-            var document = new EmailDocument { Subject = "Source compatibility" };
-            var options = new EmailWriterOptions();
-            CancellationToken cancellationToken = default;
-
-            Assert.Throws<NotSupportedException>(() =>
-                document.Save(Path.Combine(directory, "sync-all-defaults.bin"), default, default));
-            Assert.Throws<NotSupportedException>(() =>
-                document.Save(Path.Combine(directory, "sync-default-format.bin"), default, options));
-            document.Save(Path.Combine(directory, "sync-default-options.bin"), EmailFileFormat.Eml, default);
-            await Assert.ThrowsAsync<NotSupportedException>(() =>
-                document.SaveAsync(Path.Combine(directory, "async-all-defaults.bin"),
-                    default, default, default));
-            await Assert.ThrowsAsync<NotSupportedException>(() =>
-                document.SaveAsync(Path.Combine(directory, "async-default-format.bin"),
-                    default, options, cancellationToken));
-            await document.SaveAsync(Path.Combine(directory, "async-default-options.bin"),
-                EmailFileFormat.Eml, default, cancellationToken);
         } finally {
             Directory.Delete(directory, true);
         }
@@ -131,10 +105,11 @@ public sealed class EmailDocumentUsageTests {
     public void LoadFailsClearlyWhileTheAdvancedReaderRetainsDiagnostics() {
         byte[] invalid = Encoding.UTF8.GetBytes("This is not an email artifact.");
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => EmailDocument.Load(invalid));
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => EmailDocument.Load(invalid));
         EmailReadResult result = new EmailDocumentReader().ReadDocument(invalid);
 
         Assert.Contains("EMAIL_FORMAT_UNKNOWN", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(OfficeLimitOwners.Email, exception.Owner);
         Assert.True(result.HasErrors);
         Assert.Equal(EmailFileFormat.Unknown, result.Document.Format);
     }

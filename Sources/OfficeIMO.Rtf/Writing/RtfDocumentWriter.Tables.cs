@@ -171,7 +171,7 @@ internal static partial class RtfDocumentWriter {
             builder.Append(ToRtfTableWidthUnitValue(row.PreferredWidthUnit.Value));
         }
 
-        AppendOptionalTwips(builder, @"\trwWidth", row.PreferredWidth);
+        AppendOptionalTwips(builder, @"\trwWidth", row.PreferredWidthValue);
     }
 
     private static void WriteTableRowShadingPattern(StringBuilder builder, RtfShadingPattern pattern) {
@@ -228,7 +228,7 @@ internal static partial class RtfDocumentWriter {
             RtfTableCellBorderStyle.Dashed => @"\brdrdash",
             _ => @"\brdrs"
         });
-        AppendOptionalTwips(builder, @"\brdrw", border.Width);
+        AppendOptionalTwips(builder, @"\brdrw", border.WidthTwips);
         AppendOptionalTwips(builder, @"\brdrcf", border.ColorIndex);
     }
 
@@ -250,7 +250,7 @@ internal static partial class RtfDocumentWriter {
             builder.Append(ToRtfTableWidthUnitValue(cell.PreferredWidthUnit.Value));
         }
 
-        AppendOptionalTwips(builder, @"\clwWidth", cell.PreferredWidth);
+        AppendOptionalTwips(builder, @"\clwWidth", cell.PreferredWidthValue);
         if (cell.HideCellMark) {
             builder.Append(@"\clhidemark");
         }
@@ -338,7 +338,7 @@ internal static partial class RtfDocumentWriter {
             RtfTableCellBorderStyle.Dashed => @"\brdrdash",
             _ => @"\brdrs"
         });
-        AppendOptionalTwips(builder, @"\brdrw", border.Width);
+        AppendOptionalTwips(builder, @"\brdrw", border.WidthTwips);
         AppendOptionalTwips(builder, @"\brdrcf", border.ColorIndex);
     }
 

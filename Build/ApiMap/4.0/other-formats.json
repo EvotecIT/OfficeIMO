@@ -27,7 +27,7 @@
         "AccessApplicationObject.SetEventBinding(...)",
         "AccessApplicationObject.SetCodeBehind(...)"
       ],
-      "replacement": "Recompile callers of `Forms`, `Reports`, `Macros` and `Resources`. `AccessResourceCollection` still implements `IReadOnlyList<AccessResourceInfo>`. Use `AccessApplicationObject` for catalog identity and native streams.\n\n- Use `AccessDesigner` for items in `document.Forms` and `document.Reports`. Read `designer.Definition` and call `designer.SetEventBinding(...)` on that type. Replace `form.SetCodeBehind(...)` with `form.CodeBehind(source, options, token)`, which returns the designer. `Save` writes the staged source without compiling or executing it. `SetVbaProject(...)` keeps its name.\n- Use `AccessMacro` for items in `document.Macros`. Replace `ActionMacro` with `macro.Definition`. For standalone and embedded macros, `AccessActionMacroInfo.Actions` now contains `AccessMacroAction` objects. Use `action.Name` where you previously read a string.\n- For table data macros, use `AccessDataMacroInfo.EventKind` for recognized events and `NativePropertyName` for the stored key. `Event` now returns `BeforeChange` for `ValidateUpdate` and `BeforeDelete` for `ValidateDelete`."
+      "replacement": "Recompile callers of `Forms`, `Reports`, `Macros` and `Resources`. `AccessResourceCollection` still implements `IReadOnlyList<AccessResourceInfo>`. Use `AccessApplicationObject` for catalog identity and native streams.\n\n- Items in `document.Forms` and `document.Reports` are `AccessDesigner` objects. Read `designer.Definition` and call `designer.SetEventBinding(...)` on that type. Replace `form.SetCodeBehind(...)` with `form.CodeBehind(source, options, token)`, which returns the designer. `Save` writes the staged source without compiling or executing it. `SetVbaProject(...)` keeps its name.\n- `AccessDesignerNode.Width` and `Height` return `OfficeLength?` instead of a number of twips. `AccessDesignerEvent.Name` is now the enum `Kind`.\n- Items in `document.Macros` are `AccessMacro` objects. Replace `ActionMacro` with `macro.Definition`. For standalone and embedded macros, `AccessActionMacroInfo.Actions` now contains `AccessMacroAction` objects. Use `action.Name` where you previously read a string.\n- For table data macros, `AccessDataMacroInfo.Event` is now an `AccessDataMacroEvent`, null for an unrecognized event. `NativePropertyName` keeps the stored key. `Statements` contains `AccessDataMacroStatement` objects instead of strings and is null when the definition is not recognized."
     },
     {
       "id": "access-row-edits",
@@ -40,12 +40,34 @@
     },
     {
       "id": "access-associated-saves",
-      "title": "Access associated saves",
-      "action": "remove",
+      "title": "Access save options",
+      "action": "change",
       "old": [
-        "FileConflictPolicy"
+        "AccessSaveOptions.FileConflictPolicy",
+        "AccessSaveOptions.AllowLoss"
       ],
-      "replacement": "Use `AccessSaveOptions.FileConflict` with `OfficeFileConflictPolicy`. A created document uses `Fail` by default on its first save, then replaces its own file on `Save()`. A loaded document writes changes back on `Save()` and leaves an unchanged file alone. Use `Save(path)` for a copy. Handle `IOException` if another writer changed the file. If the destination changes during publication, the writer attempts to restore the displaced file. If restoration fails, the IOException identifies the backup path. Close active writers, inspect both files and recover the intended copy before retrying."
+      "replacement": "`AccessSaveOptions` derives from `OfficeOutputOptions`, like the save options of the other formats. Saving to a path now replaces an existing file, where 3.x refused it. Set `FileConflict = OfficeFileConflictPolicy.Fail` to keep the refusal. A save still fails when content would be lost. `LossPolicy = OfficeLossPolicy.Report` replaces `AllowLoss = true`.\n\nA loaded document writes changes back on `Save()` and leaves an unchanged file alone. Use `Save(path)` for a copy. Handle `IOException` if another writer changed the file. If the destination changes during publication, the writer attempts to restore the displaced file. If restoration fails, the IOException identifies the backup path. Close active writers, inspect both files and recover the intended copy before retrying.",
+      "new": [
+        "AccessSaveOptions.FileConflict",
+        "AccessSaveOptions.LossPolicy"
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "database.Save(\"copy.accdb\", new AccessSaveOptions { AllowLoss = true });",
+        "after": "database.Save(\"copy.accdb\", new AccessSaveOptions { LossPolicy = OfficeLossPolicy.Report, FileConflict = OfficeFileConflictPolicy.Fail });"
+      }
+    },
+    {
+      "id": "access-diagnostics",
+      "title": "Access diagnostics",
+      "action": "change",
+      "old": [
+        "AccessDiagnostic"
+      ],
+      "new": [
+        "OfficeDiagnostic"
+      ],
+      "replacement": "`AccessDocument.Diagnostics`, `AccessOperationReport.Diagnostics` and the diagnostics on tables, columns and queries contain `OfficeDiagnostic` objects. `Code` and `Message` keep their names. `Location` identifies the affected object where `ObjectId` did."
     },
     {
       "id": "opendocument-set-methods",
@@ -144,6 +166,18 @@
       ]
     },
     {
+      "id": "odg-background-no-fill",
+      "title": "`OdgBackground.UseNoFill`",
+      "action": "rename",
+      "old": [
+        "OdgBackground.UseNoFill"
+      ],
+      "new": [
+        "OdgBackground.NoFill"
+      ],
+      "replacement": "`page.Background.UseNoFill()` is `page.Background.NoFill()`, and it returns the background so calls can be chained."
+    },
+    {
       "id": "iwork-set-methods",
       "title": "iWork `Set...` methods",
       "action": "rename",
@@ -152,6 +186,233 @@
         "IWorkPagesDocument.SetFooter"
       ],
       "replacement": "`pages.Header(...)` and `pages.Footer(...)` replace `IWorkPagesDocument.SetHeader(...)` and `SetFooter(...)`, with the same overloads. `IWorkTableData.SetText`, `SetNumber` and `SetBoolean(row, column, value)` and the edit session's `SetNumbersCellNumber`, `SetNumbersCellBoolean`, `SetPagesBodyParagraphText` and `SetKeynoteTextBoxParagraphText` keep their names because they write to an address."
+    },
+    {
+      "id": "iwork-lengths",
+      "title": "iWork lengths",
+      "action": "change",
+      "old": [
+        "WidthPoints",
+        "HeightPoints",
+        "LeftPoints",
+        "TopPoints",
+        "FontSizePoints",
+        "IWorkTable.GetRowHeight",
+        "IWorkTable.GetColumnWidth",
+        "IWorkKeynoteSlideBuilder.AddText",
+        "IWorkPagesDocument.Create"
+      ],
+      "new": [
+        "OfficeLength"
+      ],
+      "replacement": "iWork lengths are `OfficeLength` values without a unit in their names. Read models (`IWorkPageLayout`, `IWorkGeometry`, `IWorkCanvasSize`, `IWorkTextBoxAutoHeightAnchor`, `IWorkTextStyle`, `IWorkParagraphStyle`, `IWorkTabStop`, `IWorkListLayout`, `IWorkTextBoxLayout`, `IWorkCellPadding`) drop the `Points` suffix, and `IWorkTable.DefaultRowHeight`, `DefaultColumnWidth`, `RowHeights`, `ColumnWidths`, `GetRowHeight` and `GetColumnWidth` return `OfficeLength`. Creation and editing methods take `OfficeLength` positions, sizes, font sizes and distances: `left`, `top`, `width`, `height`, `fontSize`, `columnWidth`, `rowHeight`, `spaceBefore`, `spaceAfter`, `position` and `distance` replace the `...Points` parameters, and optional ones default to `null` with the previous default. iWork stores float points; the model keeps the stored values, so documents round-trip unchanged. A length passed in converts to the nearest float point, which is exact below about 1,000 points. Line-spacing multipliers, em-based tracking and indents, marker scale and rotation stay numbers.",
+      "renames": [
+        {
+          "old": "IWorkCanvasSize.HeightPoints",
+          "new": "IWorkCanvasSize.Height"
+        },
+        {
+          "old": "IWorkCanvasSize.WidthPoints",
+          "new": "IWorkCanvasSize.Width"
+        },
+        {
+          "old": "IWorkCellPadding.BottomPoints",
+          "new": "IWorkCellPadding.Bottom"
+        },
+        {
+          "old": "IWorkCellPadding.LeftPoints",
+          "new": "IWorkCellPadding.Left"
+        },
+        {
+          "old": "IWorkCellPadding.RightPoints",
+          "new": "IWorkCellPadding.Right"
+        },
+        {
+          "old": "IWorkCellPadding.TopPoints",
+          "new": "IWorkCellPadding.Top"
+        },
+        {
+          "old": "IWorkGeometry.HeightPoints",
+          "new": "IWorkGeometry.Height"
+        },
+        {
+          "old": "IWorkGeometry.LeftPoints",
+          "new": "IWorkGeometry.Left"
+        },
+        {
+          "old": "IWorkGeometry.TopPoints",
+          "new": "IWorkGeometry.Top"
+        },
+        {
+          "old": "IWorkGeometry.WidthPoints",
+          "new": "IWorkGeometry.Width"
+        },
+        {
+          "old": "IWorkKeynoteTable.FontSizePoints",
+          "new": "IWorkKeynoteTable.FontSize"
+        },
+        {
+          "old": "IWorkKeynoteTextBox.FontSizePoints",
+          "new": "IWorkKeynoteTextBox.FontSize"
+        },
+        {
+          "old": "IWorkListLayout.MarkerIndentPoints",
+          "new": "IWorkListLayout.MarkerIndent"
+        },
+        {
+          "old": "IWorkNumbersTable.FontSizePoints",
+          "new": "IWorkNumbersTable.FontSize"
+        },
+        {
+          "old": "IWorkPageLayout.BottomMarginPoints",
+          "new": "IWorkPageLayout.BottomMargin"
+        },
+        {
+          "old": "IWorkPageLayout.FooterMarginPoints",
+          "new": "IWorkPageLayout.FooterMargin"
+        },
+        {
+          "old": "IWorkPageLayout.HeaderMarginPoints",
+          "new": "IWorkPageLayout.HeaderMargin"
+        },
+        {
+          "old": "IWorkPageLayout.HeightPoints",
+          "new": "IWorkPageLayout.Height"
+        },
+        {
+          "old": "IWorkPageLayout.LeftMarginPoints",
+          "new": "IWorkPageLayout.LeftMargin"
+        },
+        {
+          "old": "IWorkPageLayout.RightMarginPoints",
+          "new": "IWorkPageLayout.RightMargin"
+        },
+        {
+          "old": "IWorkPageLayout.TopMarginPoints",
+          "new": "IWorkPageLayout.TopMargin"
+        },
+        {
+          "old": "IWorkPageLayout.WidthPoints",
+          "new": "IWorkPageLayout.Width"
+        },
+        {
+          "old": "IWorkPagesDocument.BottomMarginPoints",
+          "new": "IWorkPagesDocument.BottomMargin"
+        },
+        {
+          "old": "IWorkPagesDocument.FooterDistancePoints",
+          "new": "IWorkPagesDocument.FooterDistance"
+        },
+        {
+          "old": "IWorkPagesDocument.HeaderDistancePoints",
+          "new": "IWorkPagesDocument.HeaderDistance"
+        },
+        {
+          "old": "IWorkPagesDocument.LeftMarginPoints",
+          "new": "IWorkPagesDocument.LeftMargin"
+        },
+        {
+          "old": "IWorkPagesDocument.RightMarginPoints",
+          "new": "IWorkPagesDocument.RightMargin"
+        },
+        {
+          "old": "IWorkPagesDocument.TopMarginPoints",
+          "new": "IWorkPagesDocument.TopMargin"
+        },
+        {
+          "old": "IWorkPagesNumberedList.FontSizePoints",
+          "new": "IWorkPagesNumberedList.FontSize"
+        },
+        {
+          "old": "IWorkPagesParagraphLayout.SpaceAfterPoints",
+          "new": "IWorkPagesParagraphLayout.SpaceAfter"
+        },
+        {
+          "old": "IWorkPagesParagraphLayout.SpaceBeforePoints",
+          "new": "IWorkPagesParagraphLayout.SpaceBefore"
+        },
+        {
+          "old": "IWorkPagesTable.FontSizePoints",
+          "new": "IWorkPagesTable.FontSize"
+        },
+        {
+          "old": "IWorkParagraphStyle.FirstLineIndentPoints",
+          "new": "IWorkParagraphStyle.FirstLineIndent"
+        },
+        {
+          "old": "IWorkParagraphStyle.LeftIndentPoints",
+          "new": "IWorkParagraphStyle.LeftIndent"
+        },
+        {
+          "old": "IWorkParagraphStyle.RightIndentPoints",
+          "new": "IWorkParagraphStyle.RightIndent"
+        },
+        {
+          "old": "IWorkParagraphStyle.SpaceAfterPoints",
+          "new": "IWorkParagraphStyle.SpaceAfter"
+        },
+        {
+          "old": "IWorkParagraphStyle.SpaceBeforePoints",
+          "new": "IWorkParagraphStyle.SpaceBefore"
+        },
+        {
+          "old": "IWorkTabStop.PositionPoints",
+          "new": "IWorkTabStop.Position"
+        },
+        {
+          "old": "IWorkTable.DefaultColumnWidthPoints",
+          "new": "IWorkTable.DefaultColumnWidth"
+        },
+        {
+          "old": "IWorkTable.DefaultRowHeightPoints",
+          "new": "IWorkTable.DefaultRowHeight"
+        },
+        {
+          "old": "IWorkTextBoxAutoHeightAnchor.CenterYPoints",
+          "new": "IWorkTextBoxAutoHeightAnchor.CenterY"
+        },
+        {
+          "old": "IWorkTextBoxAutoHeightAnchor.LeftPoints",
+          "new": "IWorkTextBoxAutoHeightAnchor.Left"
+        },
+        {
+          "old": "IWorkTextBoxAutoHeightAnchor.WidthPoints",
+          "new": "IWorkTextBoxAutoHeightAnchor.Width"
+        },
+        {
+          "old": "IWorkTextBoxLayout.BottomInsetPoints",
+          "new": "IWorkTextBoxLayout.BottomInset"
+        },
+        {
+          "old": "IWorkTextBoxLayout.LeftInsetPoints",
+          "new": "IWorkTextBoxLayout.LeftInset"
+        },
+        {
+          "old": "IWorkTextBoxLayout.RightInsetPoints",
+          "new": "IWorkTextBoxLayout.RightInset"
+        },
+        {
+          "old": "IWorkTextBoxLayout.TopInsetPoints",
+          "new": "IWorkTextBoxLayout.TopInset"
+        },
+        {
+          "old": "IWorkTextRunData.FontSizePoints",
+          "new": "IWorkTextRunData.FontSize"
+        },
+        {
+          "old": "IWorkTextStyle.CharacterSpacingPoints",
+          "new": "IWorkTextStyle.CharacterSpacing"
+        },
+        {
+          "old": "IWorkTextStyle.FontSizePoints",
+          "new": "IWorkTextStyle.FontSize"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var deck = IWorkKeynoteDocument.Create(1024, 768);\ndeck.AddSlide().AddText(\"Title\", 60, 80, 840, 120, fontSizePoints: 40);\ndouble width = geometry.WidthPoints;",
+        "after": "var deck = IWorkKeynoteDocument.Create(OfficeLength.Points(1024), OfficeLength.Points(768));\ndeck.AddSlide().AddText(\"Title\", OfficeLength.Points(60), OfficeLength.Points(80),\n    OfficeLength.Points(840), OfficeLength.Points(120), fontSize: OfficeLength.Points(40));\nOfficeLength width = geometry.Width;"
+      }
     },
     {
       "id": "iwork-conversion",
@@ -238,6 +499,63 @@
       "replacement": "`math.Expression(expression)` and `run.MathExpression(expression)` replace `OneNoteMath.SetExpression(...)` and `OneNoteTextRun.SetMathExpression(...)`, and still refresh the text projections. Assigning `OneNoteMath.Expression` directly does not. `SetRawData(...)` on opaque properties and objects keeps its name."
     },
     {
+      "id": "onenote-lengths",
+      "title": "OneNote lengths",
+      "action": "change",
+      "old": [
+        "OneNotePage.Width",
+        "OneNotePageMargins",
+        "OneNoteLayout",
+        "OneNoteTextStyle.FontSize",
+        "WidthHalfInches",
+        "HeightHalfInches",
+        "MaxImageDimensionPoints",
+        "AutomaticPageWidthPoints",
+        "OneNoteParagraphStyle.SpaceBefore",
+        "OneNoteTable.ColumnWidths",
+        "OneNoteOutline.IndentDistances"
+      ],
+      "new": [
+        "OfficeLength"
+      ],
+      "replacement": "OneNote page sizes, page margins, layout offsets and sizes, paragraph and list spacing, exact line spacing, outline and cell indents, table column widths, original picture sizes and run font sizes are `OfficeLength` values; `ColumnWidths` and `IndentDistances` are lists of `OfficeLength`. The file stores half-inches (and points for font sizes); the model keeps the stored values, so a section read and written back is unchanged, and converts at the public properties. `OneNoteImage.WidthHalfInches` and `HeightHalfInches` are `Width` and `Height`. On `OneNotePageRenderingOptions`, `MaxImageDimensionPoints`, `AutomaticPageWidthPoints`, `AutomaticPageHeightPoints` and `AutomaticPagePaddingPoints` are `MaxImageDimension`, `AutomaticPageWidth`, `AutomaticPageHeight` and `AutomaticPagePadding`, and `DefaultMaxImageDimensionPoints` is `DefaultMaxImageDimension`.",
+      "renames": [
+        {
+          "old": "OneNoteImage.WidthHalfInches",
+          "new": "OneNoteImage.Width"
+        },
+        {
+          "old": "OneNoteImage.HeightHalfInches",
+          "new": "OneNoteImage.Height"
+        },
+        {
+          "old": "OneNotePageRenderingOptions.MaxImageDimensionPoints",
+          "new": "OneNotePageRenderingOptions.MaxImageDimension"
+        },
+        {
+          "old": "OneNotePageRenderingOptions.DefaultMaxImageDimensionPoints",
+          "new": "OneNotePageRenderingOptions.DefaultMaxImageDimension"
+        },
+        {
+          "old": "OneNotePageRenderingOptions.AutomaticPageWidthPoints",
+          "new": "OneNotePageRenderingOptions.AutomaticPageWidth"
+        },
+        {
+          "old": "OneNotePageRenderingOptions.AutomaticPageHeightPoints",
+          "new": "OneNotePageRenderingOptions.AutomaticPageHeight"
+        },
+        {
+          "old": "OneNotePageRenderingOptions.AutomaticPagePaddingPoints",
+          "new": "OneNotePageRenderingOptions.AutomaticPagePadding"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "page.Width = 17;\npage.Margins.Left = 1.5;\nrun.Style.FontSize = 12;\noptions.AutomaticPagePaddingPoints = 24;",
+        "after": "page.Width = OfficeLength.Inches(8.5);\npage.Margins.Left = OfficeLength.Inches(0.75);\nrun.Style.FontSize = OfficeLength.Points(12);\noptions.AutomaticPagePadding = OfficeLength.Points(24);"
+      }
+    },
+    {
       "id": "onenote-raster-options",
       "title": "OneNote raster options",
       "action": "remove",
@@ -248,12 +566,15 @@
     },
     {
       "id": "onenotevisualhtmlexportoptions-pagerendering",
-      "title": "`OneNoteVisualHtmlExportOptions.PageRendering`",
+      "title": "OneNote page rendering options in HTML",
       "action": "change",
       "old": [
         "OneNoteVisualHtmlExportOptions.PageRendering"
       ],
-      "replacement": "Setting it to `null` and converting throws `ArgumentNullException` instead of `InvalidOperationException`."
+      "replacement": "`PageRendering` is on `OneNoteHtmlExportOptions`. Setting it to `null` throws `ArgumentNullException` instead of `InvalidOperationException` during the conversion.",
+      "new": [
+        "OneNoteHtmlExportOptions.PageRendering"
+      ]
     },
     {
       "id": "publisher",
@@ -344,7 +665,7 @@
         "DjVuImageExportOptions",
         "OfficeOutputOptions.LossPolicy"
       ],
-      "replacement": "- Project: `ProjectReportWorkflow.ToSvg` and `ToPng` → `view.ToImages(new ProjectImageExportOptions { Format = ... })`; `UseQuality(Print)` gives 300 DPI. `RasterOverflowBehavior` defaults to `ReduceScale`.\n- Publisher: `ToSvg`, `PublisherSvgOptions` and `PublisherConversionReport` → `ToImages(new PublisherImageExportOptions { Format = Svg, SvgSizeUnit, SvgResourceIdPrefix })`. SVG roots are pixel-sized by default.\n- DjVu: `ToImage(imageOptions, renderOptions)` → `ToImage(DjVuImageExportOptions)`; `Background` → `BackgroundColor`; `MaxPixels` → `MaxRasterPixels`; `MaxBytes` → `MaxWorkingBytes`; `ApplyRotation = false` → `Rotation = None`.\n- Bibliography: `CslRenderOptions.RequireNoDataLoss` → `LossPolicy`.\n- The OfficeIMO.Tool `--dpi` and MCP `dpi` inputs keep their names and convert to `Scale = dpi / 96`."
+      "replacement": "- Project: `ProjectReportWorkflow.ToSvg` and `ToPng` → `view.ToImages(new ProjectImageExportOptions { Format = ... })`; `Quality(OfficeImageExportQuality.Print)` gives 300 DPI. `RasterOverflowBehavior` defaults to `ReduceScale`.\n- Publisher: `ToSvg`, `PublisherSvgOptions` and `PublisherConversionReport` → `ToImages(new PublisherImageExportOptions { Format = Svg, SvgSizeUnit, SvgResourceIdPrefix })`. SVG roots are pixel-sized by default.\n- DjVu: `ToImage(imageOptions, renderOptions)` → `ToImage(DjVuImageExportOptions)`; `Background` → `BackgroundColor`; `MaxPixels` → `MaxRasterPixels`; `MaxBytes` → `MaxWorkingBytes`; `ApplyRotation = false` → `Rotation = None`.\n- Bibliography: `CslRenderOptions.RequireNoDataLoss` → `LossPolicy`.\n- The OfficeIMO.Tool `--dpi` and MCP `dpi` inputs keep their names and convert to `Scale = dpi / 96`."
     },
     {
       "id": "opendocument-pdf-options",
@@ -468,21 +789,25 @@
     },
     {
       "id": "bibliography-write-options-base",
-      "title": "`BibliographyWriteOptions`",
+      "title": "`BibliographySaveOptions`",
       "action": "change",
       "old": [
         "BibliographyWriteOptions.LineEnding",
         "BibliographyWriteOptions.FailOnLoss"
       ],
       "new": [
-        "BibliographyWriteOptions.NewLine",
+        "BibliographySaveOptions.NewLine",
         "OfficeOutputOptions.LossPolicy",
         "OfficeOutputOptions.FileConflict",
         "OfficeOutputOptions.MaxOutputBytes",
-        "BibliographyWriteOptions.Clone"
+        "BibliographySaveOptions.Clone"
       ],
-      "replacement": "`BibliographyWriteOptions` derives from `OfficeOutputOptions`. `LineEnding` is `NewLine`, and `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `LossPolicy` keeps the `Report` default here because `Write` returns the conversion report with the output. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.",
+      "replacement": "`BibliographyWriteOptions` → `BibliographySaveOptions`, which derives from `OfficeOutputOptions`. `LineEnding` is `NewLine`, and `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `LossPolicy` keeps the `Report` default here because saving a bibliography in another format usually leaves something out; the report lists it. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.",
       "renames": [
+        {
+          "old": "BibliographyWriteOptions",
+          "new": "BibliographySaveOptions"
+        },
         {
           "old": "LineEnding",
           "new": "NewLine"
@@ -816,6 +1141,218 @@
         "before": "source.SaveAsWord(\"report.docx\", new PagesWordExportOptions {\n    ConversionOptions = new IWorkConversionOptions { AllowPartialEditableReconstruction = true }\n});",
         "after": "source.SaveAsWord(\"report.docx\", new IWorkConversionOptions {\n    KeepPartialEditableContent = true,\n    FileConflict = OfficeFileConflictPolicy.Fail\n});"
       }
+    },
+    {
+      "id": "onix-product-metadata",
+      "title": "ONIX product metadata",
+      "action": "rename",
+      "old": [
+        "BookOnixExportOptions"
+      ],
+      "new": [
+        "BookOnixProductMetadata"
+      ],
+      "replacement": "`BookOnixExportOptions` describes the product record, not how a file is written, so it is now `BookOnixProductMetadata`. Its members are unchanged, and the first parameter of `BookProject.ExportOnix` is `metadata`.",
+      "renames": [
+        {
+          "old": "BookOnixExportOptions",
+          "new": "BookOnixProductMetadata"
+        }
+      ]
+    },
+    {
+      "id": "onenote-html-options",
+      "title": "OneNote HTML options",
+      "action": "change",
+      "old": [
+        "HtmlOneNoteExportOptions.FailOnLoss",
+        "HtmlOneNoteExportOptions.ImportImages",
+        "OfficeWorkflowRouteOptions.OneNoteHtmlRendering",
+        "OneNoteHtmlExportOptions.EmbedImages",
+        "OneNoteHtmlExportOptions.FailOnLoss",
+        "OneNoteHtmlExportOptions.Fragment",
+        "OneNoteVisualHtmlExportOptions.DiagnosticSink",
+        "OneNoteVisualHtmlExportOptions.DocumentTitle",
+        "OneNoteVisualHtmlExportOptions.FailOnLoss",
+        "OneNoteVisualHtmlExportOptions.Fragment",
+        "OneNoteVisualHtmlExportOptions.IncludeDefaultStyles",
+        "OneNoteVisualHtmlExportOptions.Language"
+      ],
+      "new": [],
+      "replacement": "- The OneNote HTML options derive from `OfficeOutputOptions`; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.\n- `OneNoteHtmlExportOptions`: `ProjectionOptions` and `HtmlOptions` are never `null`, so set their members. `Fragment = true` → `HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }`. `EmbedImages = false` → `ProjectionOptions = { ImageExportMode = OfficeImageExportMode.Placeholder }`. A new `MarkdownHtmlExportOptions` assigned to `HtmlOptions` writes a fragment, so set `Shell` on it when you want a page.\n- `OneNoteVisualHtmlExportOptions` is merged into `OneNoteHtmlExportOptions`: `DocumentTitle`, `Language`, `IncludeDefaultStyles` and `Fragment` are in `HtmlOptions.DocumentOutput`. `DiagnosticSink` is gone; the findings are in the `OfficeConversionReport` that `OnReport` receives from `ToHtml(options)`.\n- `HtmlOneNoteExportOptions.ImportImages` → `IncludeImages`.\n- `OfficeWorkflowRouteOptions.OneNoteHtmlRendering` → `OneNoteHtml.HtmlOptions`. The HTML route reads its projection settings from `OneNoteHtml.ProjectionOptions`; `OneNoteMarkdown` is for Markdown.",
+      "renames": [
+        {
+          "old": "OneNoteHtmlExportOptions.Fragment",
+          "new": "OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.Shell"
+        },
+        {
+          "old": "OneNoteHtmlExportOptions.EmbedImages",
+          "new": "OneNoteHtmlExportOptions.ProjectionOptions.ImageExportMode"
+        },
+        {
+          "old": "OneNoteHtmlExportOptions.FailOnLoss",
+          "new": "OneNoteHtmlExportOptions.LossPolicy"
+        },
+        {
+          "old": "OneNoteVisualHtmlExportOptions.DocumentTitle",
+          "new": "OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.Title"
+        },
+        {
+          "old": "OneNoteVisualHtmlExportOptions.Language",
+          "new": "OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.Language"
+        },
+        {
+          "old": "OneNoteVisualHtmlExportOptions.IncludeDefaultStyles",
+          "new": "OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.DefaultStyles"
+        },
+        {
+          "old": "OneNoteVisualHtmlExportOptions.Fragment",
+          "new": "OneNoteHtmlExportOptions.HtmlOptions.DocumentOutput.Shell"
+        },
+        {
+          "old": "OneNoteVisualHtmlExportOptions.FailOnLoss",
+          "new": "OneNoteHtmlExportOptions.LossPolicy"
+        },
+        {
+          "old": "HtmlOneNoteExportOptions.ImportImages",
+          "new": "HtmlOneNoteExportOptions.IncludeImages"
+        },
+        {
+          "old": "HtmlOneNoteExportOptions.FailOnLoss",
+          "new": "HtmlOneNoteExportOptions.LossPolicy"
+        },
+        {
+          "old": "OfficeWorkflowRouteOptions.OneNoteHtmlRendering",
+          "new": "OfficeWorkflowRouteOptions.OneNoteHtml.HtmlOptions"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "string html = section.ToHtml(new OneNoteHtmlExportOptions { Fragment = true, EmbedImages = false });\nstring pages = section.ToVisualHtml(new OneNoteVisualHtmlExportOptions { DocumentTitle = \"Notebook\" });",
+        "after": "string html = section.ToHtml(new OneNoteHtmlExportOptions {\n    ProjectionOptions = { ImageExportMode = OfficeImageExportMode.Placeholder },\n    HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }\n});\nstring pages = section.ToHtml(new OneNoteHtmlExportOptions {\n    Mode = OneNoteHtmlProjectionMode.VisualPages,\n    HtmlOptions = { DocumentOutput = { Title = \"Notebook\" } }\n});"
+      }
+    },
+    {
+      "id": "onenote-visual-output",
+      "title": "OneNote visual PDF and HTML",
+      "action": "merge",
+      "old": [
+        "ToVisualPdf",
+        "ToVisualPdfAsync",
+        "SaveAsVisualPdf",
+        "SaveAsVisualPdfAsync",
+        "ToVisualHtml",
+        "ToVisualHtmlAsync",
+        "SaveAsVisualHtml",
+        "SaveAsVisualHtmlAsync",
+        "OneNoteVisualPdfExportOptions",
+        "OneNoteVisualHtmlExportOptions",
+        "OneNotePdfExportOptions.ProjectionMode",
+        "OfficeWorkflowRouteOptions.OneNoteVisualPdf",
+        "OfficeWorkflowRouteOptions.OneNoteVisualHtml"
+      ],
+      "new": [
+        "OneNotePdfExportOptions.Mode",
+        "OneNotePdfExportOptions.PageRendering",
+        "OneNoteHtmlExportOptions.Mode",
+        "OneNoteHtmlExportOptions.PageRendering",
+        "OneNoteHtmlExportOptions.IncludeAccessibleText"
+      ],
+      "replacement": "`ToPdf`, `SaveAsPdf`, `ToHtml` and `SaveAsHtml` write both kinds of output, and `Mode` on their options chooses: `SemanticDocument`, the default, or `VisualPages`. PDF settings are in `MarkdownOptions.PdfOptions` in both modes. Visual pages have no running header or footer.",
+      "renames": [
+        {
+          "old": "section.ToVisualPdf(options)",
+          "new": "section.ToPdf(options)",
+          "note": "With `Mode = OneNotePdfProjectionMode.VisualPages`. `SaveAsVisualPdf` and the async methods follow."
+        },
+        {
+          "old": "section.ToVisualHtml(options)",
+          "new": "section.ToHtml(options)",
+          "note": "With `Mode = OneNoteHtmlProjectionMode.VisualPages`. `SaveAsVisualHtml` and the async methods follow."
+        },
+        {
+          "old": "OneNoteVisualPdfExportOptions.PdfOptions",
+          "new": "OneNotePdfExportOptions.MarkdownOptions.PdfOptions"
+        },
+        {
+          "old": "OneNoteVisualPdfExportOptions.PageRendering",
+          "new": "OneNotePdfExportOptions.PageRendering"
+        },
+        {
+          "old": "OneNoteVisualHtmlExportOptions.PageRendering",
+          "new": "OneNoteHtmlExportOptions.PageRendering"
+        },
+        {
+          "old": "OneNoteVisualHtmlExportOptions.IncludeAccessibleText",
+          "new": "OneNoteHtmlExportOptions.IncludeAccessibleText"
+        },
+        {
+          "old": "OneNotePdfExportOptions.ProjectionMode",
+          "new": "OneNotePdfExportOptions.Mode"
+        },
+        {
+          "old": "OfficeWorkflowRouteOptions.OneNoteVisualPdf",
+          "new": "OfficeWorkflowRouteOptions.OneNotePdf"
+        },
+        {
+          "old": "OfficeWorkflowRouteOptions.OneNoteVisualHtml",
+          "new": "OfficeWorkflowRouteOptions.OneNoteHtml"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "section.SaveAsVisualPdf(\"Planning.pdf\", new OneNoteVisualPdfExportOptions { PdfOptions = { Metadata = { Title = \"Planning\" } } });",
+        "after": "section.SaveAsPdf(\"Planning.pdf\", new OneNotePdfExportOptions {\n    Mode = OneNotePdfProjectionMode.VisualPages,\n    MarkdownOptions = { PdfOptions = { Metadata = { Title = \"Planning\" } } }\n});"
+      }
+    },
+    {
+      "id": "jupyter-html-options",
+      "title": "Notebook HTML options",
+      "action": "change",
+      "old": [
+        "JupyterHtmlExportOptions.FailOnLoss",
+        "JupyterHtmlExportOptions.Fragment",
+        "JupyterHtmlExportOptions.Style"
+      ],
+      "new": [],
+      "replacement": "`JupyterHtmlExportOptions` derives from `OfficeOutputOptions`; `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`. The page settings are in `HtmlOptions`, a `MarkdownHtmlExportOptions` preset to a complete, offline page in the `Clean` style: `Fragment = true` → `HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }`, and `Style` → `HtmlOptions.Style`. The title and author stay in `ProjectionOptions`.",
+      "renames": [
+        {
+          "old": "JupyterHtmlExportOptions.Fragment",
+          "new": "JupyterHtmlExportOptions.HtmlOptions.DocumentOutput.Shell"
+        },
+        {
+          "old": "JupyterHtmlExportOptions.Style",
+          "new": "JupyterHtmlExportOptions.HtmlOptions.Style"
+        },
+        {
+          "old": "JupyterHtmlExportOptions.FailOnLoss",
+          "new": "JupyterHtmlExportOptions.LossPolicy"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "notebook.SaveAsHtml(\"analysis.html\", new JupyterHtmlExportOptions {\n    Style = MarkdownHtmlStyle.GithubLight,\n    FailOnLoss = true\n});",
+        "after": "notebook.SaveAsHtml(\"analysis.html\", new JupyterHtmlExportOptions {\n    HtmlOptions = { Style = MarkdownHtmlStyle.GithubLight },\n    LossPolicy = OfficeLossPolicy.Fail\n});"
+      }
+    },
+    {
+      "id": "bibliography-load-options",
+      "title": "`BibliographyLoadOptions`",
+      "action": "rename",
+      "old": [
+        "BibliographyReadOptions"
+      ],
+      "new": [
+        "BibliographyLoadOptions"
+      ],
+      "replacement": "`BibliographyReadOptions` → `BibliographyLoadOptions`. The members, defaults and limits are unchanged.",
+      "renames": [
+        {
+          "old": "BibliographyReadOptions",
+          "new": "BibliographyLoadOptions"
+        }
+      ]
     }
   ]
 }

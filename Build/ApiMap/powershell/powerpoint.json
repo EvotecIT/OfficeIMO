@@ -407,7 +407,9 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Saves a live presentation, optionally to a new path.",
-      "outputType": "System.IO.FileInfo (with -PassThru)",
+      "outputType": [
+        "System.IO.FileInfo"
+      ],
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -451,6 +453,11 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
           ]
         }
@@ -3969,7 +3976,7 @@
               "pipeline": "none"
             },
             {
-              "name": "Index",
+              "name": "Position",
               "type": "int",
               "mandatory": true,
               "position": 1,
@@ -3994,12 +4001,12 @@
         {
           "title": "Make a section the first one",
           "description": "Moves the Summary section and its slides to the start of the deck.",
-          "code": "Move-OfficePowerPointSection -Document $deck -Name 'Summary' -Index 0"
+          "code": "Move-OfficePowerPointSection -Document $deck -Name 'Summary' -Position 1"
         },
         {
           "title": "Move a section while editing a deck",
           "description": "Moves a section inside an Open-OfficePowerPoint block, which saves the deck when it ends.",
-          "code": "Open-OfficePowerPoint -Path .\\Reports\\Q3-Review.pptx {\n    Move-OfficePowerPointSection -Name 'Appendix' -Index 3\n}"
+          "code": "Open-OfficePowerPoint -Path .\\Reports\\Q3-Review.pptx {\n    Move-OfficePowerPointSection -Name 'Appendix' -Position 4\n}"
         }
       ],
       "notes": "Inside a New-/Open-OfficePowerPoint block -Document can be left out; the block's presentation is used."
@@ -5592,7 +5599,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates PowerPoint-to-HTML settings for Convert-OfficeDocument -To Html -Options.",
-      "outputType": "PowerPointHtmlExportOptions",
+      "outputType": "OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -5654,26 +5661,44 @@
               "pipeline": "none"
             },
             {
-              "name": "NoHeading",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoSlideHeadings",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "NoRenderDiagnostics",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "NoDefaultStyles",
-              "type": "switch",
+              "name": "Heading",
+              "type": "OfficeHeadingMode",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SlideHeadings",
+              "type": "OfficeHeadingMode",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Style",
+              "type": "OfficeVisualThemeKind",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Shell",
+              "type": "OfficeHtmlShell",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DefaultStyles",
+              "type": "OfficeHtmlStyleDelivery",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "StylesheetHref",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }

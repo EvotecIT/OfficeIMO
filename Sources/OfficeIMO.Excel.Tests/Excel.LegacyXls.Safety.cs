@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Model;
@@ -131,7 +132,7 @@ namespace OfficeIMO.Tests {
 
             typeof(ExcelDocument)
                 .GetField("_legacyXlsUnsupportedFeatures", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-                .SetValue(document, Array.Empty<LegacyXlsUnsupportedFeature>());
+                .SetValue(document, Array.Empty<XlsUnsupportedFeature>());
 
             ExcelFeatureReport report = document.InspectFeatures();
             ExcelFeatureFinding finding = Assert.Single(
@@ -150,7 +151,8 @@ namespace OfficeIMO.Tests {
                 "LegacyDocCorpus",
                 "ComSimpleParagraphs.doc");
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(path));
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(path));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("legacy Word document", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
@@ -163,7 +165,8 @@ namespace OfficeIMO.Tests {
                 "LegacyPptCorpus",
                 "BasicPowerPoint.ppt");
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ExcelDocument.Load(path));
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => ExcelDocument.Load(path));
+            Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
 
             Assert.Contains("legacy PowerPoint presentation", exception.Message, StringComparison.OrdinalIgnoreCase);
         }

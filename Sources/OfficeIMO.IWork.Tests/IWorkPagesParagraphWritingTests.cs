@@ -46,11 +46,11 @@ public sealed class IWorkPagesParagraphWritingTests {
 
     [Fact]
     public void Spacing_tabs_and_tab_characters_survive_native_readback_and_saved_Word_without_leaking_to_the_next_paragraph() {
-        var layout = new IWorkPagesParagraphLayout(1.5f, 6, 9, Stops().AsEnumerable().Reverse());
+        var layout = new IWorkPagesParagraphLayout(1.5f, OfficeLength.Points(6), OfficeLength.Points(9), Stops().AsEnumerable().Reverse());
         var document = IWorkPagesDocument.Create();
         document.AddParagraph("Start\tLeft\tCenter\tRight\t123.45 😀", layout);
         document.AddParagraph("Default reset");
-        document.AddRichParagraph(new[] { new IWorkTextRunData("", fontSizePoints: 18) }, new(2, 12, 18));
+        document.AddRichParagraph(new[] { new IWorkTextRunData("", fontSize: OfficeLength.Points(18)) }, new(2, OfficeLength.Points(12), OfficeLength.Points(18)));
         byte[] bytes = document.ToBytes();
         var projection = IWorkSourceDocument.Load(new MemoryStream(bytes)).ReadPages();
         Assert.Empty(projection.Diagnostics); Assert.Empty(projection.SourceDeclarationIssues); Assert.Empty(projection.SourceReferenceIssues);
@@ -125,12 +125,12 @@ public sealed class IWorkPagesParagraphWritingTests {
     public void Invalid_layouts_and_paragraphs_fail_without_model_mutation_and_Keynote_rejects_reused_tabbed_runs() {
         Assert.Throws<ArgumentOutOfRangeException>(() => new IWorkPagesParagraphLayout(0));
         Assert.Throws<ArgumentOutOfRangeException>(() => new IWorkPagesParagraphLayout(float.NaN));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new IWorkPagesParagraphLayout(spaceBeforePoints: -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new IWorkPagesParagraphLayout(spaceAfterPoints: float.PositiveInfinity));
-        Assert.Throws<ArgumentOutOfRangeException>(() => IWorkTabStop.Create(-1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => IWorkTabStop.Create(float.NaN));
-        Assert.Throws<ArgumentOutOfRangeException>(() => IWorkTabStop.Create(1, (IWorkTabAlignment)(-1)));
-        Assert.Throws<ArgumentException>(() => new IWorkPagesParagraphLayout(tabStops: new[] { IWorkTabStop.Create(1), IWorkTabStop.Create(1, IWorkTabAlignment.Right) }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new IWorkPagesParagraphLayout(spaceBefore: OfficeLength.Points(-1)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new IWorkPagesParagraphLayout(spaceAfter: OfficeLength.Points(float.PositiveInfinity)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => IWorkTabStop.Create(OfficeLength.Points(-1)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => IWorkTabStop.Create(OfficeLength.Points(float.NaN)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => IWorkTabStop.Create(OfficeLength.Points(1), (IWorkTabAlignment)(-1)));
+        Assert.Throws<ArgumentException>(() => new IWorkPagesParagraphLayout(tabStops: new[] { IWorkTabStop.Create(OfficeLength.Points(1)), IWorkTabStop.Create(OfficeLength.Points(1), IWorkTabAlignment.Right) }));
         Assert.Throws<ArgumentException>(() => new IWorkPagesParagraphLayout(tabStops: new IWorkTabStop[] { null! }));
         var document = IWorkPagesDocument.Create();
         var layout = new IWorkPagesParagraphLayout();
@@ -140,29 +140,29 @@ public sealed class IWorkPagesParagraphWritingTests {
         Assert.Empty(document.Paragraphs);
         var paragraph = document.AddParagraph("Value\there", layout);
         var keynote = IWorkKeynoteDocument.Create(); var slide = keynote.AddSlide();
-        Assert.Throws<ArgumentException>(() => slide.AddRichText(paragraph.Runs, 0, 0, 200, 100));
+        Assert.Throws<ArgumentException>(() => slide.AddRichText(paragraph.Runs, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(200), OfficeLength.Points(100)));
         Assert.Empty(slide.TextBoxes);
     }
 
     private static IWorkTabStop[] Stops() => Enumerable.Range(0, 4)
-        .Select(index => IWorkTabStop.Create((index + 1) * 36, (IWorkTabAlignment)index)).ToArray();
+        .Select(index => IWorkTabStop.Create(OfficeLength.Points((index + 1) * 36), (IWorkTabAlignment)index)).ToArray();
 
     internal static IWorkPagesDocument Example() {
         var document = IWorkPagesDocument.Create();
-        document.AddParagraph("Native paragraph layout", fontSizePoints: 18);
+        document.AddParagraph("Native paragraph layout", fontSize: OfficeLength.Points(18));
         document.AddParagraph("Relative spacing 1.5: this paragraph has six points before and nine points after. Its text wraps across lines so the native line spacing can be inspected alongside the exported paragraph settings.",
-            new IWorkPagesParagraphLayout(1.5f, 6, 9));
+            new IWorkPagesParagraphLayout(1.5f, OfficeLength.Points(6), OfficeLength.Points(9)));
         document.AddParagraph("Start\tLeft\tCenter\tRight\t123.45", new IWorkPagesParagraphLayout(tabStops: new[] {
-            IWorkTabStop.Create(90), IWorkTabStop.Create(180, IWorkTabAlignment.Center),
-            IWorkTabStop.Create(270, IWorkTabAlignment.Right), IWorkTabStop.Create(360, IWorkTabAlignment.Decimal)
+            IWorkTabStop.Create(OfficeLength.Points(90)), IWorkTabStop.Create(OfficeLength.Points(180), IWorkTabAlignment.Center),
+            IWorkTabStop.Create(OfficeLength.Points(270), IWorkTabAlignment.Right), IWorkTabStop.Create(OfficeLength.Points(360), IWorkTabAlignment.Decimal)
         }));
         document.AddParagraph("Double spacing: this paragraph has twelve points before and eighteen points after. Wrapped lines make the relative spacing visible without changing the font or body width.",
-            new IWorkPagesParagraphLayout(2, 12, 18));
-        document.AddParagraph("", new IWorkPagesParagraphLayout(1.5f, 6, 6), fontSizePoints: 18);
+            new IWorkPagesParagraphLayout(2, OfficeLength.Points(12), OfficeLength.Points(18)));
+        document.AddParagraph("", new IWorkPagesParagraphLayout(1.5f, OfficeLength.Points(6), OfficeLength.Points(6)), fontSize: OfficeLength.Points(18));
         document.AddRichParagraph(new[] {
-            new IWorkTextRunData("Rich layout", fontSizePoints: 14, bold: true),
-            new IWorkTextRunData(" plain Zażółć 😀", fontSizePoints: 12)
-        }, new IWorkPagesParagraphLayout(1.25f, spaceAfterPoints: 6));
+            new IWorkTextRunData("Rich layout", fontSize: OfficeLength.Points(14), bold: true),
+            new IWorkTextRunData(" plain Zażółć 😀", fontSize: OfficeLength.Points(12))
+        }, new IWorkPagesParagraphLayout(1.25f, spaceAfter: OfficeLength.Points(6)));
         document.AddParagraph("Default reset paragraph.");
         return document;
     }

@@ -20,9 +20,9 @@ dotnet add package OfficeIMO.Rtf.Pdf
 
 ## Paragraph layout
 
-Pair kerning is disabled unless a run supplies a positive `KerningHalfPoints` threshold. The threshold is expressed in half-points; kerning applies when the effective font size meets or exceeds it. The size includes inherited RTF formatting or the PDF default when no run size resolves. Source `\kerning0` disables kerning.
+Pair kerning is disabled unless a run supplies a positive `Kerning` threshold. Kerning applies when the effective font size meets or exceeds it. The size includes inherited RTF formatting or the PDF default when no run size resolves. Source `\kerning0` disables kerning.
 
-PDF export distinguishes minimum, exact, and multiple line spacing using the [RTF sign and unit rules](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.rtf-guide.md#paragraph-spacing-and-inheritance). Body paragraphs, individual table-cell paragraphs, and appended note paragraphs retain supported alignment, indents, before/after spacing, line spacing, and tab stops. An ordinary RTF paragraph without after-spacing does not acquire the PDF builder's convenience gap.
+PDF export distinguishes minimum, exact, and multiple line spacing using the [RTF line-spacing rules](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.rtf-guide.md#paragraph-spacing-and-inheritance). Body paragraphs, individual table-cell paragraphs, and appended note paragraphs retain supported alignment, indents, before/after spacing, line spacing, and tab stops. An ordinary RTF paragraph without after-spacing does not acquire the PDF builder's convenience gap.
 
 Bar tab stops draw vertical rules at their declared positions without moving the text cursor, including paragraphs with no tab character and supported rich running stories. The shared PDF engine supplies their default appearance; `BarTabAppearanceApproximated` records `Approximation` loss because native RTF pen widths and line extents are not independently qualified. Bar rules in nested tables or caller-selected plain running text are omitted and reported as `BarTabOmitted` with `Omission` loss. `ThrowIfLoss()` rejects both diagnostics.
 
@@ -68,7 +68,8 @@ PdfDocumentReadResult pages = pdf.Read(new PdfLoadOptions {
     PageSelection = PdfPageSelection.Parse("1-10"),
     Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 10 }
 });
-var converted = pages.ToRtf(new PdfRtfExportOptions(), out OfficeConversionReport report);
+OfficeConversionReport report = null!;
+var converted = pages.ToRtf(new PdfRtfExportOptions { OnReport = r => report = r });
 
 converted.Save("source.rtf");
 foreach (var warning in ((PdfRtfConversionReport)report).Warnings) {

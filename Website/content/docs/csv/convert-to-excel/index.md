@@ -5,7 +5,7 @@ order: 54
 packages:
   - OfficeIMO.Excel.Csv
   - OfficeIMO.Csv
-limits: "Conversion reports list omitted headers and schema projection; set `FailOnLoss` in the export options to reject them before writing."
+limits: "Conversion reports list omitted headers and schema projection; set `LossPolicy` to `OfficeLossPolicy.Fail` in `ExcelCsvOptions` to reject them before writing."
 search_terms:
   - csv to excel
   - csv to xlsx

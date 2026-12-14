@@ -6,7 +6,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Creates native HTML-to-Word options for Convert-OfficeDocument.</summary>
 /// <example><summary>Apply an explicit stylesheet while keeping document-linked stylesheets disabled.</summary>
-/// <code>$options = New-OfficeHtmlWordOptions -StylesheetPath ./report.css -RenderPreAsTable
+/// <code>$options = New-OfficeHtmlWordOptions -StylesheetPath ./report.css -PreformattedTextAsTable
 /// Convert-OfficeDocument -Path ./Report.html -To Word -OutputPath ./Report.docx -Options $options</code></example>
 [Cmdlet(VerbsCommon.New, "OfficeHtmlWordOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(HtmlWordExportOptions))]
@@ -32,9 +32,9 @@ public sealed class NewOfficeHtmlWordOptionsCommand : OfficeCmdlet {
     /// <summary>Allow heading numbering during import.</summary>
     [Parameter]
     public SwitchParameter SupportsHeadingNumbering { get; set; }
-    /// <summary>Render preformatted blocks inside a single-cell table.</summary>
+    /// <summary>Place preformatted blocks in a single-cell table.</summary>
     [Parameter]
-    public SwitchParameter RenderPreAsTable { get; set; }
+    public SwitchParameter PreformattedTextAsTable { get; set; }
     /// <summary>Position of an imported table caption.</summary>
     [Parameter]
     public WordHtmlTableCaptionPosition TableCaptionPosition { get; set; }
@@ -63,7 +63,7 @@ public sealed class NewOfficeHtmlWordOptionsCommand : OfficeCmdlet {
         if (BoundSwitch(nameof(IncludeListStyles)) is bool lists) options.IncludeListStyles = lists;
         if (BoundSwitch(nameof(ContinueNumbering)) is bool numbering) options.ContinueNumbering = numbering;
         if (BoundSwitch(nameof(SupportsHeadingNumbering)) is bool headings) options.SupportsHeadingNumbering = headings;
-        if (BoundSwitch(nameof(RenderPreAsTable)) is bool pre) options.RenderPreAsTable = pre;
+        if (BoundSwitch(nameof(PreformattedTextAsTable)) is bool pre) options.PreformattedTextAsTable = pre;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(TableCaptionPosition))) options.TableCaptionPosition = TableCaptionPosition;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(SectionTagHandling))) options.SectionTagHandling = SectionTagHandling;
         if (DefaultParagraphStyle != null) options.DefaultParagraphStyleId = DefaultParagraphStyle;

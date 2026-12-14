@@ -1,10 +1,11 @@
+using OfficeIMO.Legacy;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Reads caller-bound report parameters from qualified native declarations.</summary>
 internal static class CrystalParameterReader {
-    internal static IReadOnlyList<ReportParameter> ReadRootDeclarations(byte[] data, OfficeLegacyImportLimits limits, CancellationToken token) {
+    internal static IReadOnlyList<ReportParameter> ReadRootDeclarations(byte[] data, LegacyImportLimits limits, CancellationToken token) {
         int characters = limits.MaxTextCharacters;
         int items = limits.MaxItems;
         var fields = CrystalDatabaseField.ReadDeclarations(data, limits, token, ref characters);
@@ -26,7 +27,7 @@ internal static class CrystalParameterReader {
             }
             if (tag != 0x007a) continue;
             Require(schema == 0x0701, "Parameter record schema");
-            if (items <= 0) throw new OfficeInspectionResourceLimitException("crystal-report-parameters", nameof(limits.MaxItems), limits.MaxItems);
+            if (items <= 0) throw OfficeInspectionLimit.Exceeded("crystal-report-parameters", nameof(limits.MaxItems), limits.MaxItems);
             items--;
             var declaration = ReadDeclaration(record, fields, limits, ref characters, ref items,
                 out _, allowLinkedProfile: false, childBand: null, isChild: false, allowModernOptional: inventoryMajor == 14,
@@ -39,7 +40,7 @@ internal static class CrystalParameterReader {
     }
 
     internal static (ReportParameter Parameter, CrystalParameterBinding Binding) Read(CrystalRecordReader record,
-        IReadOnlyList<CrystalDatabaseField> fields, OfficeLegacyImportLimits limits, ref int remainingCharacters, ref int remainingItems,
+        IReadOnlyList<CrystalDatabaseField> fields, LegacyImportLimits limits, ref int remainingCharacters, ref int remainingItems,
         IReadOnlyDictionary<int, CrystalSubreportLink>? parameterLinks, ReportBandKind? childBand, bool isChild, bool isVersionFourteen) {
         var declaration = ReadDeclaration(record, fields, limits, ref remainingCharacters, ref remainingItems,
             out bool usesCommandBinding, allowLinkedProfile: parameterLinks is not null, childBand: childBand, isChild: isChild,
@@ -56,7 +57,7 @@ internal static class CrystalParameterReader {
     }
 
     internal static (int Identifier, ReportParameter Parameter, string? RetainedAlias) ReadDeclaration(CrystalRecordReader record,
-        IReadOnlyList<CrystalDatabaseField> fields, OfficeLegacyImportLimits limits, ref int remainingCharacters,
+        IReadOnlyList<CrystalDatabaseField> fields, LegacyImportLimits limits, ref int remainingCharacters,
         ref int remainingItems, out bool usesCommandBinding, bool allowLinkedProfile, ReportBandKind? childBand, bool isChild,
         bool allowModernOptional = false, bool lookupByDeclaration = false, int inventoryMajor = 0, bool allowProcedure = false, bool fieldSelection = false) {
         var metadata = record.ReadRecord(0x0071, 0x0700);
@@ -89,7 +90,7 @@ internal static class CrystalParameterReader {
         int choiceCount = record.ReadUInt16();
         Require(choiceCount == 0 || type is 6 or 11, "Parameter choices");
         if (choiceCount > remainingItems) {
-            throw new OfficeInspectionResourceLimitException("crystal-report-parameters", nameof(limits.MaxItems), limits.MaxItems);
+            throw OfficeInspectionLimit.Exceeded("crystal-report-parameters", nameof(limits.MaxItems), limits.MaxItems);
         }
         remainingItems -= choiceCount;
         var choices = new object[choiceCount];

@@ -63,7 +63,7 @@ internal static class WorkflowJobCommand {
         job.ResolveEnvironmentVariable = Environment.GetEnvironmentVariable;
         job.AllowEmpty |= allowEmpty;
         job.ReportPath = reportPath == null ? null : Path.GetFullPath(reportPath);
-        OfficeBatchReport result = await OfficeConverter.ConvertAsync(job, progress, token).ConfigureAwait(false);
+        OfficeBatchReport result = await OfficeConverter.ConvertBatchAsync(job, progress, token).ConfigureAwait(false);
         progress.Complete(result, allowEmpty, result.RecordingError);
         return result.RecordingError == null ? WorkflowBatchCommand.ExitCode(result, allowEmpty) : (int)OfficeImoToolExitCode.OperationFailed;
     }

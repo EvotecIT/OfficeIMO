@@ -50,8 +50,7 @@ internal static class OfficeOutputBytes {
         try {
             return strict.GetBytes(text);
         } catch (System.Text.EncoderFallbackException) {
-            loss = new OfficeDiagnostic(OfficeDiagnosticCodes.ContentOmitted, OfficeDiagnosticSeverity.Warning,
-                "The " + encoding.WebName + " encoding cannot represent every character of the document.", "Encoding", format, OfficeConversionLossKind.Omission);
+            loss = EncodingLoss(encoding, format);
             if (options.LossPolicy == OfficeLossPolicy.Fail)
                 new OfficeConversionReport(format, format, diagnostics: new List<OfficeDiagnostic> { loss }).ThrowIfLoss();
             return encoding.GetBytes(text);
@@ -81,13 +80,84 @@ internal static class OfficeOutputBytes {
             : OfficeFileCommit.WriteAllBytesAsync(path, bytes, policy, cancellationToken);
     }
 
-    internal static void ToStream(Stream destination, byte[] bytes, OfficeOutputOptions options) {
+    /// <summary>Writes <paramref name="bytes"/> to a stream, with the cancellation rule of <see cref="OfficeStreamWriter"/>.</summary>
+    internal static void ToStream(Stream destination, byte[] bytes, OfficeOutputOptions options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(destination);
-        OfficeStreamWriter.WriteAllBytes(destination, Check(bytes, options));
+        Check(bytes, options);
+        OfficeStreamWriter.WriteAllBytes(destination, bytes, cancellationToken);
     }
 
+    /// <inheritdoc cref="ToStream"/>
     internal static Task ToStreamAsync(Stream destination, byte[] bytes, OfficeOutputOptions options, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         return OfficeStreamWriter.WriteAllBytesAsync(destination, Check(bytes, options), cancellationToken);
+    }
+
+    /// <summary>Encodes text and adds a character the encoding can't represent to the report of the save.</summary>
+    internal static byte[] Encode(string text, System.Text.Encoding encoding, OfficeOutputOptions options, string format, OfficeSaveReport saved) {
+        byte[] bytes = Encode(text, encoding, options, format, out OfficeDiagnostic? loss);
+        if (loss != null) saved.Add(loss);
+        return bytes;
+    }
+
+    internal static OfficeDiagnostic EncodingLoss(System.Text.Encoding encoding, string format) =>
+        new(OfficeDiagnosticCodes.ContentOmitted, OfficeDiagnosticSeverity.Warning,
+            "The " + encoding.WebName + " encoding cannot represent every character of the document.", "Encoding", format, OfficeConversionLossKind.Omission);
+
+    /// <summary>Encodes a document, publishes it at a path and returns the report of the save.</summary>
+    internal static OfficeConversionReport SaveToPath(string format, string path, OfficeOutputOptions options, int itemsWritten,
+        Func<OfficeSaveReport, byte[]> encode, CancellationToken cancellationToken, bool requireAtomicReplacement = false) {
+        OfficeSaveReport saved = Begin(format, path, cancellationToken);
+        byte[] bytes = encode(saved);
+        ToPath(path, bytes, options, cancellationToken, requireAtomicReplacement);
+        ReportCompleted(options, itemsWritten, bytes, path);
+        return saved.ToPath(path, itemsWritten);
+    }
+
+    /// <inheritdoc cref="SaveToPath"/>
+    internal static async Task<OfficeConversionReport> SaveToPathAsync(string format, string path, OfficeOutputOptions options, int itemsWritten,
+        Func<OfficeSaveReport, byte[]> encode, CancellationToken cancellationToken, bool requireAtomicReplacement = false) {
+        OfficeSaveReport saved = Begin(format, path, cancellationToken);
+        byte[] bytes = encode(saved);
+        await ToPathAsync(path, bytes, options, cancellationToken, requireAtomicReplacement).ConfigureAwait(false);
+        ReportCompleted(options, itemsWritten, bytes, path);
+        return saved.ToPath(path, itemsWritten);
+    }
+
+    /// <summary>Encodes a document, writes it to a stream and returns the report of the save.</summary>
+    internal static OfficeConversionReport SaveToStream(string format, Stream stream, OfficeOutputOptions options, int itemsWritten,
+        Func<OfficeSaveReport, byte[]> encode, CancellationToken cancellationToken) {
+        OfficeSaveReport saved = Begin(format, stream, cancellationToken);
+        byte[] bytes = encode(saved);
+        ToStream(stream, bytes, options, cancellationToken);
+        ReportCompleted(options, itemsWritten, bytes);
+        return saved.ToStream(format, itemsWritten);
+    }
+
+    /// <inheritdoc cref="SaveToStream"/>
+    internal static async Task<OfficeConversionReport> SaveToStreamAsync(string format, Stream stream, OfficeOutputOptions options, int itemsWritten,
+        Func<OfficeSaveReport, byte[]> encode, CancellationToken cancellationToken) {
+        OfficeSaveReport saved = Begin(format, stream, cancellationToken);
+        byte[] bytes = encode(saved);
+        await ToStreamAsync(stream, bytes, options, cancellationToken).ConfigureAwait(false);
+        ReportCompleted(options, itemsWritten, bytes);
+        return saved.ToStream(format, itemsWritten);
+    }
+
+    private static void ReportCompleted(OfficeOutputOptions options, int items, byte[] bytes, string? path = null) =>
+        options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, items, items,
+            destinationPath: path == null ? null : Path.GetFullPath(path), completedBytes: bytes.LongLength));
+
+    private static OfficeSaveReport Begin(string format, string path, CancellationToken cancellationToken) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        OfficeDestinationFormat.RequireFormat(path, format);
+        return new OfficeSaveReport(format);
+    }
+
+    private static OfficeSaveReport Begin(string format, Stream stream, CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(stream);
+        cancellationToken.ThrowIfCancellationRequested();
+        return new OfficeSaveReport(format);
     }
 }

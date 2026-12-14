@@ -85,7 +85,9 @@ public sealed partial class IWorkBoundaryTests {
             Message(VarintField(11, 2), StringField(16, "•"), StringField(23, new string('F', 100))),
             inherited: false, indent: 0, aliases: true);
         var source = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxProjectedTextCharacters = 250 });
-        Assert.Contains("text character", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
+        Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
+        Assert.Contains("text character", error.Message,
             StringComparison.OrdinalIgnoreCase);
     }
 }

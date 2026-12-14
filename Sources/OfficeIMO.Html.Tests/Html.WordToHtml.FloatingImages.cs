@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
             var sourceAnchor = image.ImageDrawingNode.Child(WordXml.Wp, "anchor");
             sourceAnchor.SetAttribute("distT", "190500");
             sourceAnchor.SetAttribute("distB", "95250");
-            string html = document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = false });
+            string html = document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
 
             HtmlToWordResult conversion = HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence(
                 new HtmlWordExportOptions { UnsupportedCssHandling = WordHtmlUnsupportedCssHandling.Error });
@@ -137,7 +137,7 @@ namespace OfficeIMO.Tests {
             }
             AlignPicture(document.Images.Last(), "left");
 
-            string html = document.ToHtml(new WordHtmlExportOptions { EmbedImagesAsBase64 = true });
+            string html = document.ToHtml(new WordHtmlExportOptions { ImageExportMode = OfficeImageExportMode.Embedded });
 
             IElement picture = Assert.Single(new HtmlParser().ParseDocument(html).QuerySelectorAll("svg"));
             Assert.StartsWith("float:left;", picture.GetAttribute("style"), StringComparison.Ordinal);

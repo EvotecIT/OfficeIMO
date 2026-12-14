@@ -15,14 +15,14 @@ public sealed partial class IWorkKeynoteDocument {
         Slides = _slides.AsReadOnly();
     }
 
-    /// <summary>Gets the presentation canvas size in points.</summary>
+    /// <summary>Gets the presentation canvas size.</summary>
     public IWorkCanvasSize SlideSize { get; }
     /// <summary>Gets the slides in presentation order.</summary>
     public IReadOnlyList<IWorkKeynoteSlideBuilder> Slides { get; }
 
     /// <summary>Creates an empty presentation with a 960 by 540 point canvas by default.</summary>
-    public static IWorkKeynoteDocument Create(float widthPoints = 960, float heightPoints = 540) =>
-        new(widthPoints, heightPoints);
+    public static IWorkKeynoteDocument Create(OfficeLength? width = null, OfficeLength? height = null) =>
+        new(IWorkUnits.ToPoints(width, 960f), IWorkUnits.ToPoints(height, 540f));
 
     /// <summary>Adds a blank slide with an opaque six-digit sRGB background color.</summary>
     public IWorkKeynoteSlideBuilder AddSlide(string backgroundColor = "FFFFFF") {
@@ -31,32 +31,72 @@ public sealed partial class IWorkKeynoteDocument {
         return slide;
     }
 
-    /// <summary>Encodes a deterministic native single-file Keynote package without a template or native application.</summary>
+    /// <summary>Saves the presentation back to its associated file.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A new package drops nothing.</returns>
     /// <remarks>At least one slide is required. Bounds apply before output is returned; no font files are embedded.</remarks>
-    public byte[] ToBytes(IWorkKeynoteSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        IWorkKeynotePackageWriter.Write(this, IWorkKeynoteSaveOptions.Snapshot(options), cancellationToken);
+    public OfficeConversionReport Save(IWorkKeynoteSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
 
-    /// <summary>Writes a completed package and leaves the stream open; a seekable stream's previous contents are replaced.</summary>
-    /// <remarks>Encoding finishes before the first write. Cancellation or an I/O failure during copying can leave partial stream data.</remarks>
-    public void Save(Stream destination, IWorkKeynoteSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(destination);
-        if (!destination.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(destination));
-        byte[] bytes = ToBytes(options, cancellationToken);
-        OfficeStreamWriter.WriteAllBytesWithCancellation(destination, bytes, cancellationToken);
+    /// <summary>Saves the presentation to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A new package drops nothing.</returns>
+    public OfficeConversionReport Save(string path, IWorkKeynoteSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = IWorkKeynoteSaveOptions.Snapshot(options);
+        OfficeConversionReport report = OfficeOutputBytes.SaveToPath("Keynote", path, options, _slides.Count, saved => IWorkKeynotePackageWriter.Write(this, options, cancellationToken), cancellationToken, requireAtomicReplacement: true);
+        FilePath = report.OutputPath;
+        return report;
     }
 
-    /// <summary>Atomically saves a native Keynote package; an existing file is handled by <see cref="OfficeOutputOptions.FileConflict"/>.</summary>
-    /// <remarks>Validation and encoding finish before staging. Cancellation and failed staging preserve the existing destination.</remarks>
-    public void Save(string path, IWorkKeynoteSaveOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(path);
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        string fullPath = Path.GetFullPath(path);
-        IWorkKeynoteSaveOptions settings = IWorkKeynoteSaveOptions.Snapshot(options);
-        byte[] bytes = ToBytes(settings, cancellationToken);
-        OfficeFileCommit.WriteAtomically(fullPath, stream => IWorkNativePackageWriter.Copy(bytes, stream, cancellationToken), cancellationToken,
-            settings.ConflictPolicy());
-        FilePath = fullPath;
+    /// <summary>Saves the presentation to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A new package drops nothing.</returns>
+    public OfficeConversionReport Save(Stream stream, IWorkKeynoteSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = IWorkKeynoteSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStream("Keynote", stream, options, _slides.Count, saved => IWorkKeynotePackageWriter.Write(this, options, cancellationToken), cancellationToken);
     }
 
+    /// <summary>Asynchronously saves the presentation back to its associated file.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A new package drops nothing.</returns>
+    public Task<OfficeConversionReport> SaveAsync(IWorkKeynoteSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
+
+    /// <summary>Asynchronously saves the presentation to a file, which becomes the associated file.</summary>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A new package drops nothing.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(string path, IWorkKeynoteSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = IWorkKeynoteSaveOptions.Snapshot(options);
+        OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("Keynote", path, options, _slides.Count, saved => IWorkKeynotePackageWriter.Write(this, options, cancellationToken), cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
+        FilePath = report.OutputPath;
+        return report;
+    }
+
+    /// <summary>Asynchronously saves the presentation to a stream, which stays open. The associated file does not change.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>What was written. A new package drops nothing.</returns>
+    public Task<OfficeConversionReport> SaveAsync(Stream stream, IWorkKeynoteSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = IWorkKeynoteSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.SaveToStreamAsync("Keynote", stream, options, _slides.Count, saved => IWorkKeynotePackageWriter.Write(this, options, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Returns the presentation as encoded bytes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(IWorkKeynoteSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
+        cancellationToken.ThrowIfCancellationRequested();
+        options = IWorkKeynoteSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.Check(IWorkKeynotePackageWriter.Write(this, options, cancellationToken), options);
+    }
 }

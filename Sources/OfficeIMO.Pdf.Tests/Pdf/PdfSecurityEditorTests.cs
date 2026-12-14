@@ -25,7 +25,7 @@ public class PdfSecurityEditorTests {
         Assert.Equal(result.PreservationReport.Original.PageCount, output.PageCount);
         Assert.Equal(result.PreservationReport.Original.Attachments.Count, output.Attachments.Count);
         Assert.Equal(result.PreservationReport.Original.Outlines.Count, output.Outlines.Count);
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfInspector.Inspect(result.Pdf, new PdfLoadOptions { Password = "wrong" }));
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfInspector.Inspect(result.Pdf, new PdfLoadOptions { Password = "wrong" })).Reason);
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public class PdfSecurityEditorTests {
         Assert.Equal(PdfStandardPermissions.FillForms, userInfo.Security.AllowedStandardPermissions);
         Assert.Equal(PdfPasswordAuthenticationRole.User, userInfo.Security.PasswordAuthenticationRole);
         Assert.Equal(PdfPasswordAuthenticationRole.Owner, ownerInfo.Security.PasswordAuthenticationRole);
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfInspector.Inspect(result.Pdf, new PdfLoadOptions { Password = "old-open" }));
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfInspector.Inspect(result.Pdf, new PdfLoadOptions { Password = "old-open" })).Reason);
         Assert.Throws<PdfPermissionDeniedException>(() =>
             PdfTextExtractor.ExtractAllText(result.Pdf, (PdfTextLayoutOptions?)null, new PdfLoadOptions { Password = "new-open" }));
         Assert.Contains(

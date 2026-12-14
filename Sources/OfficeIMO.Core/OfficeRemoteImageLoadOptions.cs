@@ -5,7 +5,7 @@ namespace OfficeIMO.Drawing;
 /// </summary>
 public sealed class OfficeRemoteImageLoadOptions {
     /// <summary>Default maximum response size: 10 MiB.</summary>
-    public const long DefaultMaximumBytes = 10L * 1024L * 1024L;
+    public static long DefaultMaximumBytes => 10L * 1024L * 1024L;
 
     /// <summary>Maximum response size in bytes.</summary>
     public long MaximumBytes { get; set; } = DefaultMaximumBytes;
@@ -28,6 +28,15 @@ public sealed class OfficeRemoteImageLoadOptions {
     /// must match one of these host names (case-insensitive).
     /// </summary>
     public ISet<string> AllowedHosts { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    internal OfficeRemoteImageLoadOptions Copy() {
+        var copy = new OfficeRemoteImageLoadOptions {
+            MaximumBytes = MaximumBytes, Timeout = Timeout, MaximumRedirects = MaximumRedirects,
+            AllowPrivateNetworkAddresses = AllowPrivateNetworkAddresses
+        };
+        foreach (string host in AllowedHosts) copy.AllowedHosts.Add(host);
+        return copy;
+    }
 
     internal Snapshot CreateSnapshot() {
         if (MaximumBytes <= 0) {

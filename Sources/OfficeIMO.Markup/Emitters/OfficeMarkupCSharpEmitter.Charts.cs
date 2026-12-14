@@ -226,13 +226,13 @@ public sealed partial class OfficeMarkupCSharpEmitter {
     private static void EmitExcelChartData(OfficeMarkupChartBlock chart, string variableName, StringBuilder sb) {
         var headers = chart.Data[0];
         var categories = chart.Data.Skip(1).Select(row => row.Count > 0 ? row[0] : string.Empty).ToList();
-        sb.AppendLine($"var {variableName} = new ExcelChartData(");
+        sb.AppendLine($"var {variableName} = new OfficeChartData(");
         sb.AppendLine($"    new[] {{ {string.Join(", ", categories.Select(CsString))} }},");
         sb.AppendLine("    new[] {");
         for (int seriesIndex = 1; seriesIndex < headers.Count; seriesIndex++) {
             var values = chart.Data.Skip(1).Select(row => NumericLiteral(row.Count > seriesIndex ? row[seriesIndex] : "0"));
             var comma = seriesIndex == headers.Count - 1 ? string.Empty : ",";
-            sb.AppendLine($"        new ExcelChartSeries({CsString(headers[seriesIndex])}, new[] {{ {string.Join(", ", values)} }}){comma}");
+            sb.AppendLine($"        new OfficeSeries({CsString(headers[seriesIndex])}, new[] {{ {string.Join(", ", values)} }}){comma}");
         }
 
         sb.AppendLine("    });");

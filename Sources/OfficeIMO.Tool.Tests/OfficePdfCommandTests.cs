@@ -267,8 +267,8 @@ public sealed class OfficePdfCommandTests {
                 output,
                 error);
 
-            Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, exitCode);
-            Assert.Contains("XmlException", error.ToString(), StringComparison.Ordinal);
+            Assert.Equal((int)OfficeImoToolExitCode.UnsupportedInput, exitCode);
+            Assert.Contains("exceeded a limit", error.ToString(), StringComparison.Ordinal);
             Assert.False(File.Exists(outputPath));
             Assert.Empty(Directory.EnumerateFiles(directory, ".officeimo-*.tmp"));
         } finally {
@@ -302,7 +302,7 @@ public sealed class OfficePdfCommandTests {
                 error);
 
             Assert.Equal((int)OfficeImoToolExitCode.UnsupportedInput, exitCode);
-            Assert.Contains("content-types", error.ToString(), StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("[Content_Types].xml", error.ToString(), StringComparison.Ordinal);
             Assert.False(File.Exists(outputPath));
             Assert.Empty(Directory.EnumerateFiles(directory, ".officeimo-*.tmp"));
         } finally {

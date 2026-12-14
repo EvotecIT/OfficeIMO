@@ -76,7 +76,7 @@ public sealed class AppleMailboxPackageTests {
             using var result = new MemoryStream();
             input.CopyTo(result);
             Assert.Equal(expected, result.ToArray());
-            Assert.Throws<EmailStoreLimitExceededException>(() => session.ReadItem(reference, options));
+            Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference, options));
         }
         Assert.Throws<ObjectDisposedException>(() => content.OpenRead());
         Assert.Throws<ObjectDisposedException>(() => outstanding.ReadByte());
@@ -149,7 +149,7 @@ public sealed class AppleMailboxPackageTests {
         if (empty) Directory.CreateDirectory(System.IO.Path.Combine(tree.Path, "Account", "Empty.mbox"));
         else tree.Write("Account/Inbox.mbox/Messages/1.eml", "Subject: Limit\r\n\r\nBody");
 
-        EmailStoreLimitExceededException error = Assert.Throws<EmailStoreLimitExceededException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             EmailStoreSession.Open(tree.Path, new EmailStoreReaderOptions(maxFolderCount: 1)));
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxFolderCount), error.LimitName);
         Assert.Equal(2, error.Actual);
@@ -161,7 +161,7 @@ public sealed class AppleMailboxPackageTests {
         tree.Write("Exported.mbox/mbox", Mbox("First"));
         tree.Write("message.eml", "Subject: Second\r\n\r\nBody");
 
-        EmailStoreLimitExceededException error = Assert.Throws<EmailStoreLimitExceededException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             EmailStoreSession.Open(tree.Path, new EmailStoreReaderOptions(maxItemCount: 1)));
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxItemCount), error.LimitName);
     }
@@ -171,7 +171,7 @@ public sealed class AppleMailboxPackageTests {
         using var tree = new MailboxTree();
         tree.Write("unrelated.txt", "not a message");
         Directory.CreateDirectory(System.IO.Path.Combine(tree.Path, "Empty"));
-        EmailStoreLimitExceededException error = Assert.Throws<EmailStoreLimitExceededException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             EmailStoreSession.Open(tree.Path, new EmailStoreReaderOptions(maxDirectoryEntryCount: 1)));
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxDirectoryEntryCount), error.LimitName);
         Assert.Equal(2, error.Actual);

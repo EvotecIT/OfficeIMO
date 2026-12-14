@@ -42,7 +42,7 @@ internal static partial class OneNotePackageStoreReader {
         var ids = new HashSet<PackageGuidKey>();
         foreach (FssHttpStreamObject item in package.Children) {
             if (item.Type != DataElement || !item.Compound) {
-                throw new OneNoteFormatException("ONENOTE_PACKAGE_DATA_ELEMENT", "The data-element package contains an unexpected stream object.", item.HeaderOffset);
+                throw OneNoteInput.Invalid("ONENOTE_PACKAGE_DATA_ELEMENT", "The data-element package contains an unexpected stream object.", item.HeaderOffset);
             }
             byte[] prefix = FssHttpStreamObjectReader.ReadData(stream, item, 128, "data-element prefix");
             var cursor = new FssHttpDataCursor(prefix, item.DataOffset);
@@ -51,12 +51,12 @@ internal static partial class OneNotePackageStoreReader {
             ulong type = cursor.ReadCompactUInt64();
             cursor.EnsureEnd("data-element prefix");
             if (id.Identifier == Guid.Empty || !ids.Add(new PackageGuidKey(id))) {
-                throw new OneNoteFormatException("ONENOTE_PACKAGE_DATA_ELEMENT_ID", "A data-element identifier is empty or duplicated.", item.DataOffset);
+                throw OneNoteInput.Invalid("ONENOTE_PACKAGE_DATA_ELEMENT_ID", "A data-element identifier is empty or duplicated.", item.DataOffset);
             }
             elements.Add(new PackageDataElement(id, type, item));
         }
         if (elements.Count > options.MaxStreamObjects) {
-            throw new OneNoteFormatException("ONENOTE_PACKAGE_DATA_ELEMENT_LIMIT", "The data-element count exceeds the configured stream-object limit.", package.HeaderOffset);
+            throw OneNoteInput.Limit("ONENOTE_PACKAGE_DATA_ELEMENT_LIMIT", nameof(OneNoteLoadOptions.MaxStreamObjects), options.MaxStreamObjects, "The data-element count exceeds the configured stream-object limit.");
         }
         return elements;
     }
@@ -71,7 +71,7 @@ internal static partial class OneNotePackageStoreReader {
         foreach (PackageRevisionElement revision in revisionElements) {
             var key = new PackageGuidKey(revision.Manifest.Id);
             if (revisionById.ContainsKey(key)) {
-                throw new OneNoteFormatException(
+                throw OneNoteInput.Invalid(
                     "ONENOTE_PACKAGE_REVISION_ID",
                     "A package revision-manifest identifier is duplicated.",
                     revision.Element.Node.HeaderOffset);
@@ -191,9 +191,9 @@ internal static partial class OneNotePackageStoreReader {
         string message,
         long offset) {
         using IEnumerator<T> matches = source.Where(predicate).GetEnumerator();
-        if (!matches.MoveNext()) throw new OneNoteFormatException(code, message, offset);
+        if (!matches.MoveNext()) throw OneNoteInput.Invalid(code, message, offset);
         T value = matches.Current;
-        if (matches.MoveNext()) throw new OneNoteFormatException(code, message, offset);
+        if (matches.MoveNext()) throw OneNoteInput.Invalid(code, message, offset);
         return value;
     }
 

@@ -302,7 +302,7 @@ namespace OfficeIMO.Tests {
             document.AddParagraph("Legacy stream target");
             using var legacyStream = new MemoryStream();
 
-            await document.SaveAsync(legacyStream, WordFileFormat.Doc);
+            await document.SaveAsync(legacyStream, new WordSaveOptions { Format = WordFileFormat.Doc });
             byte[] legacyBytes = legacyStream.ToArray();
 
             document.AddParagraph("Must not overwrite the DOC stream as DOCX");

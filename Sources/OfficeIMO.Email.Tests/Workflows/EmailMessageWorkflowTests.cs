@@ -25,7 +25,7 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
         Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(entry.OutputPath!));
         Assert.Equal("Invoice", view.Subject);
         Assert.False(view.Save(Path.Combine(_root, "copy." + extension)).HasErrors);
-        Assert.False(view.Save(Path.Combine(_root, "portable.eml"), options: new EmailWriterOptions {
+        Assert.False(view.Save(Path.Combine(_root, "portable.eml"), options: new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).HasErrors);
     }
@@ -154,7 +154,7 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
             "<div style=\"background-image:url(cid:logo)\">Inline background</div>" +
             "<img srcset=\"cid:logo 1x, cid:logo 2x\"><p>Résumé \U0001f642</p>";
         using var stream = new MemoryStream();
-        Assert.False(source.Save(stream, format).HasErrors);
+        Assert.False(source.Save(stream, new EmailSaveOptions { Format = format }).HasErrors);
         stream.Position = 0;
         EmailDocument document = EmailDocument.Load(stream);
         string? authoredHtml = document.Body.Html;
@@ -206,6 +206,10 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
 
         Assert.Contains("data:image/png;base64,", content.Html);
         Assert.DoesNotContain("cid:", content.Html, StringComparison.OrdinalIgnoreCase);
+        using var reused = new MemoryStream();
+        reused.Write(new byte[100_000], 0, 100_000);
+        content.WriteTo(reused);
+        Assert.Equal(content.Html, Encoding.UTF8.GetString(reused.ToArray()));
         Assert.Equal(1, inline.OpenCount);
         Assert.Equal(1, inline.DisposeCount);
         Assert.Equal(0, regular.OpenCount);

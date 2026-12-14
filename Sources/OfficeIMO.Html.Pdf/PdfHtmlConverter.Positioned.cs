@@ -86,7 +86,7 @@ public static partial class PdfHtmlConverterExtensions {
                         : OfficeConversionLossKind.Approximation);
             }
 
-            if (options.IncludeImagePlaceholders) {
+            if (options.ImageExportMode != OfficeImageExportMode.None) {
                 AppendPositionedImagePlaceholders(builder, page, page.Images, options);
             }
         }
@@ -242,7 +242,7 @@ public static partial class PdfHtmlConverterExtensions {
                 builder.Append(';');
             }
             builder.Append("\">");
-        } else if (options.ImageExportMode == PdfHtmlImageExportMode.PlaceholderOnly) {
+        } else if (options.ImageExportMode == OfficeImageExportMode.Placeholder) {
             // Without explicit placeholder output the frame stays empty; the report records the omitted image.
             builder.Append("<figcaption>Image: ");
             AppendHtmlText(builder, image.ResourceName);

@@ -160,7 +160,7 @@ internal sealed partial class RdlWriter {
     }
 
     private static byte[] Serialize(XElement report, CancellationToken token) {
-        using var buffer = new OfficeBoundedMemoryStream(RdlReport.MaxXmlCharacters * 3);
+        using var buffer = new OfficeBoundedContentStream(RdlReport.MaxXmlCharacters * 3);
         using (var xml = XmlWriter.Create(buffer, new XmlWriterSettings {
             Encoding = Utf8, Indent = true, NewLineChars = "\n", NewLineHandling = NewLineHandling.Entitize
         })) {

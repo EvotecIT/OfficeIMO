@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             Assert.Single(footNotes!);
             Assert.Equal("desc", footNotes![0].Paragraphs![1].Text);
 
-            string roundTrip = doc.ToHtml(new WordHtmlExportOptions { ExportFootnotes = true });
+            string roundTrip = doc.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true });
             Assert.Contains("<abbr", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("title=\"desc\"", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.Contains(">text</abbr>", roundTrip, StringComparison.OrdinalIgnoreCase);
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
             var options = new HtmlWordExportOptions { NoteReferenceType = WordHtmlNoteReferenceType.Endnote };
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(options);
 
-            string roundTrip = doc.ToHtml(new WordHtmlExportOptions { ExportEndnotes = true });
+            string roundTrip = doc.ToHtml(new WordHtmlExportOptions { IncludeEndnotes = true });
 
             Assert.Contains("<abbr", roundTrip, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("title=\"desc\"", roundTrip, StringComparison.OrdinalIgnoreCase);

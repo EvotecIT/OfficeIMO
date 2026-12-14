@@ -29,9 +29,9 @@ namespace OfficeIMO.Tests {
                     });
             }
 
-            Assert.Throws<CryptographicException>(() =>
+            Assert.Throws<OfficePasswordException>(() =>
                 LegacyPptDocument.Load(encryptedBytes));
-            Assert.Throws<CryptographicException>(() =>
+            Assert.Throws<OfficePasswordException>(() =>
                 LegacyPptDocument.Load(encryptedBytes,
                     new LegacyPptImportOptions { Password = "wrong" }));
 
@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests {
                 encryptionHeader, 0, encryptionHeader.Length);
             OfficeBinaryRc4CryptoApiSession session =
                 OfficeBinaryRc4CryptoApiSession.Open(encryptionHeader,
-                    password);
+                    password, OfficeLimitOwners.PowerPoint);
 
             var inspected = new List<(uint PersistId, int ValueOffset,
                 uint StreamOffset, int RecordLength)>();
@@ -174,13 +174,14 @@ namespace OfficeIMO.Tests {
             byte[] encryptedBytes = CreateEncryptedLegacyPresentation(
                 password);
 
-            InvalidDataException exception = Assert.Throws<
-                InvalidDataException>(() => LegacyPptDocument.Load(
+            OfficeLimitExceededException exception = Assert.Throws<
+                OfficeLimitExceededException>(() => LegacyPptDocument.Load(
                     encryptedBytes, new LegacyPptImportOptions {
                         Password = password,
                         MaxDecodedStorageBytes = 1
                     }));
 
+            Assert.Equal("MaxDecodedStorageBytes", exception.LimitName);
             Assert.Contains("aggregate decoded embedded-storage",
                 exception.Message, StringComparison.OrdinalIgnoreCase);
         }
@@ -216,15 +217,17 @@ namespace OfficeIMO.Tests {
             }
 
             using (var stream = new MemoryStream(plainBytes)) {
-                InvalidDataException failure = Assert.Throws<InvalidDataException>(
+                OfficeInvalidFileException failure = Assert.Throws<OfficeInvalidFileException>(
                     () => PowerPointDocument.LoadEncrypted(stream,
                         "ignored-password"));
+                Assert.Equal(OfficeLimitOwners.PowerPoint, failure.Owner);
                 Assert.Contains("not password-encrypted", failure.Message);
             }
             using (var stream = new MemoryStream(plainBytes)) {
-                InvalidDataException failure = await Assert.ThrowsAsync<
-                    InvalidDataException>(() => PowerPointDocument
+                OfficeInvalidFileException failure = await Assert.ThrowsAsync<
+                    OfficeInvalidFileException>(() => PowerPointDocument
                     .LoadEncryptedAsync(stream, "ignored-password"));
+                Assert.Equal(OfficeLimitOwners.PowerPoint, failure.Owner);
                 Assert.Contains("not password-encrypted", failure.Message);
             }
 
@@ -232,15 +235,17 @@ namespace OfficeIMO.Tests {
                 Guid.NewGuid() + ".ppt");
             try {
                 File.WriteAllBytes(path, plainBytes);
-                InvalidDataException pathFailure = Assert.Throws<
-                    InvalidDataException>(() => PowerPointDocument
+                OfficeInvalidFileException pathFailure = Assert.Throws<
+                    OfficeInvalidFileException>(() => PowerPointDocument
                     .LoadEncrypted(path, "ignored-password"));
+                Assert.Equal(OfficeLimitOwners.PowerPoint, pathFailure.Owner);
                 Assert.Contains("not password-encrypted",
                     pathFailure.Message);
-                InvalidDataException asyncPathFailure = await Assert
-                    .ThrowsAsync<InvalidDataException>(() =>
+                OfficeInvalidFileException asyncPathFailure = await Assert
+                    .ThrowsAsync<OfficeInvalidFileException>(() =>
                         PowerPointDocument.LoadEncryptedAsync(path,
                             "ignored-password"));
+                Assert.Equal(OfficeLimitOwners.PowerPoint, asyncPathFailure.Owner);
                 Assert.Contains("not password-encrypted",
                     asyncPathFailure.Message);
             } finally {
@@ -279,7 +284,7 @@ namespace OfficeIMO.Tests {
                 }
 
                 byte[] savedBytes = File.ReadAllBytes(path);
-                Assert.Throws<CryptographicException>(() =>
+                Assert.Throws<OfficePasswordException>(() =>
                     LegacyPptDocument.Load(savedBytes));
                 LegacyPptDocument reopened =
                     LegacyPptDocument.Load(savedBytes,
@@ -432,7 +437,7 @@ namespace OfficeIMO.Tests {
                     });
             }
 
-            Assert.Throws<CryptographicException>(() =>
+            Assert.Throws<OfficePasswordException>(() =>
                 LegacyPptDocument.Load(encryptedEdited,
                     new LegacyPptImportOptions { Password = sourcePassword }));
             LegacyPptDocument edited = LegacyPptDocument.Load(

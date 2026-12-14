@@ -4,6 +4,7 @@ using System.Management.Automation;
 using System.Security;
 using OfficeIMO;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Internal;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
 
@@ -11,7 +12,9 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 
 /// <summary>Splits PDF files into consecutive groups, selected ranges or top-level bookmarked chapters.</summary>
 /// <para>Each completed file is returned immediately. Native page extraction retains its permission,
-/// signature and preservation policies. Only the selected files are written; other folder contents remain intact.</para>
+/// signature and preservation policies. Only the selected files are written; other folder contents remain intact.
+/// Inputs that would share file names, such as a/report.pdf and b/report.pdf or any two inputs with one Prefix, are refused
+/// before anything is written unless AutoRename numbers them.</para>
 /// <example>
 /// <summary>Split each incoming scan into two-page records.</summary>
 /// <code>Get-ChildItem ./Scans -Filter *.pdf | Split-OfficeDocument -OutputDirectory ./Records -PageCount 2 -NoClobber</code>
@@ -100,6 +103,10 @@ public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
     [Parameter]
     public SwitchParameter NoClobber { get; set; }
 
+    /// <summary>Number the file names of an input, as in "report (1)-1.pdf", when an existing file or another input has them.</summary>
+    [Parameter]
+    public SwitchParameter AutoRename { get; set; }
+
     /// <summary>Maximum concurrent input files.</summary>
     [Parameter]
     [ValidateRange(1, 1024)]
@@ -116,6 +123,7 @@ public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
     protected override Task BeginProcessingAsync() {
         bool bookmarks = ParameterSetName.EndsWith("ByBookmark", StringComparison.Ordinal);
         if (bookmarks && !ByBookmark.IsPresent) throw new PSArgumentException("ByBookmark must be enabled.");
+        if (NoClobber && AutoRename) throw new PSArgumentException("NoClobber and AutoRename cannot be combined.");
         _selections = Page?.Select(PdfPageSelection.Parse).ToArray();
         if (Prefix != null && (Prefix != OfficePortableFileName.SanitizeBaseName(Prefix) || string.IsNullOrWhiteSpace(Prefix)))
             throw new PSArgumentException("Prefix must be a portable file-name base without directory components.");
@@ -142,17 +150,23 @@ public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
         string destination = _destination;
         string? prefix = Prefix;
         int pageCount = PageCount, width = IndexWidth;
-        bool pad = PadIndex, noClobber = NoClobber;
+        bool pad = PadIndex, refuseExisting = NoClobber || AutoRename;
         string[] titles = Bookmark?.ToArray() ?? Array.Empty<string>();
         string[] sources = _paths.ToArray();
-        string[] admitted = _paths.Where(path => {
+        var stems = new OfficeOutputStems(destination, AutoRename);
+        var selected = new List<(string Source, string Preferred, string Stem)>();
+        foreach (string path in sources.GroupBy(OfficePathIdentity.GetPathIdentityKey).Select(same => same.First())) {
             if (OfficeConverter.FormatForExtension(System.IO.Path.GetExtension(path)) != OfficeDocumentFormat.Pdf) {
                 WriteError(OfficeError.Create(new NotSupportedException("Native splitting currently supports PDF files."), "split-unsupported", path));
-                return false;
+                continue;
             }
-            return ShouldProcess(destination, "Split " + path);
-        }).ToArray();
-        await OfficeBatch.RunAsync(admitted, async (source, token) => {
+            string preferred = prefix ?? OfficePortableFileName.SanitizeBaseName(System.IO.Path.GetFileNameWithoutExtension(path));
+            if (string.IsNullOrWhiteSpace(preferred)) preferred = "document";
+            selected.Add((path, preferred, stems.Claim(path, preferred)));
+        }
+        var admitted = selected.Where(item => ShouldProcess(destination, "Split " + item.Source)).ToArray();
+        await OfficeBatch.RunAsync(admitted, async (item, token) => {
+            string source = item.Source;
             using PdfDocument document = await PdfDocument.LoadAsync(source, load.Clone(), token).ConfigureAwait(false);
             int count = document.Inspect(null, token).PageCount;
             PdfPageSelection[] groups;
@@ -172,25 +186,23 @@ public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
                 groups = ranges.ToArray();
             }
             foreach (var group in groups) { token.ThrowIfCancellationRequested(); group.Resolve(count); }
-            string stem = prefix ?? OfficePortableFileName.SanitizeBaseName(System.IO.Path.GetFileNameWithoutExtension(source));
-            if (string.IsNullOrWhiteSpace(stem)) stem = "document";
             int digits = width > 0 ? width : pad ? count.ToString(CultureInfo.InvariantCulture).Length : 0;
-            string[] outputs = Enumerable.Range(1, groups.Length).Select(index => System.IO.Path.Combine(destination,
-                stem + "-" + index.ToString(digits > 0 ? "D" + digits.ToString(CultureInfo.InvariantCulture) : "D", CultureInfo.InvariantCulture) + ".pdf")).ToArray();
+            string[] outputs = stems.Files(source, item.Preferred, item.Stem, stem => Enumerable.Range(1, groups.Length).Select(index =>
+                stem + "-" + index.ToString(digits > 0 ? "D" + digits.ToString(CultureInfo.InvariantCulture) : "D", CultureInfo.InvariantCulture) + ".pdf"));
             foreach (string output in outputs) {
                 if (sources.Any(input => OfficePath.AreEquivalent(input, output)))
                     throw new IOException("A split output would overwrite an input document: " + output);
-                OfficePath.ValidateDestination(output, noClobber);
+                OfficePath.ValidateDestination(output, refuseExisting);
             }
             for (int index = 0; index < groups.Length; index++) {
                 token.ThrowIfCancellationRequested();
                 using PdfDocument part = document.Pages.Extract(groups[index], token);
                 await part.SaveAsync(outputs[index], new PdfSaveOptions {
-                    FileConflict = noClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace
+                    FileConflict = refuseExisting ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace
                 }, token).ConfigureAwait(false);
                 WriteObject(new FileInfo(outputs[index]));
             }
             return null;
-        }, ThrottleLimit, CancelToken, this, "Split documents", "split-failed");
+        }, ThrottleLimit, CancelToken, this, "Split documents", "split-failed", item => item.Source);
     }
 }

@@ -91,7 +91,7 @@ Describe 'Visio cmdlets' {
 
         Add-OfficeVisioRectangle -Page $document.Pages[0] -X 5in -Y 2in -Width 2in -Height 1in -Text 'Second save' | Out-Null
         $returned = $document | Save-OfficeVisio -PassThru
-        [object]::ReferenceEquals($document, $returned) | Should -BeTrue
+        $returned.FullName | Should -Be $path
         $document.Pages[0].Shapes.Count | Should -Be 2
     }
 

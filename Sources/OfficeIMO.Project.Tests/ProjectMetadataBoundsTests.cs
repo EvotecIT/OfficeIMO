@@ -31,7 +31,7 @@ public sealed class ProjectMetadataBoundsTests {
         byte[] mpp = OfficeCompoundFileWriter.Rewrite(file!, new Dictionary<string, byte[]> {
             [OfficeOlePropertySetWriter.SummaryInformationStreamName] = metadata
         });
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(new MemoryStream(mpp), new ProjectLoadOptions { MaxInputBytes = mpp.Length }));
+        Assert.Equal(OfficeLimitOwners.Project, Assert.Throws<OfficeInvalidFileException>(() => ProjectDocument.Load(new MemoryStream(mpp), new ProjectLoadOptions { MaxInputBytes = mpp.Length })).Owner);
     }
     [Theory]
     [InlineData(0x41)] [InlineData(0x1e)] [InlineData(0x1f)] [InlineData(5)]

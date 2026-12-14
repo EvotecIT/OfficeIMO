@@ -28,7 +28,7 @@ public partial class Word {
             }
         });
 
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => document.ToBytes(WordFileFormat.Doc));
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(WordFileFormat.Doc));
         Assert.Contains("multiple", error.Message, StringComparison.Ordinal);
     }
 
@@ -69,7 +69,7 @@ public partial class Word {
         AddHeading1Position(document);
         Assert.Empty(document.ValidateDocument());
         if (referenced) {
-            NotSupportedException error = Assert.Throws<NotSupportedException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+            OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
             Assert.Contains("position", error.Message, StringComparison.Ordinal);
             return;
         }

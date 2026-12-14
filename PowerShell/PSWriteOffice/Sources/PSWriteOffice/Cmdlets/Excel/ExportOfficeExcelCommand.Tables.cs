@@ -325,6 +325,14 @@ public sealed partial class ExportOfficeExcelCommand {
         return table;
     }
 
+    /// <summary>Saves and closes the workbook, warns about lost content and returns the written path.</summary>
+    private string SaveWorkbook(ExcelDocument document, string path, ExcelSaveOptions? options) {
+        OfficeConversionReport report = ExcelDocumentService.SaveDocument(document, Open.IsPresent, path, saveOptions: options);
+        string written = report.OutputPath ?? path;
+        if (report.HasLoss) WriteWarning(OfficeSaveCmdlet.LossWarning(written, report));
+        return written;
+    }
+
     private void WritePassThru(string resolvedPath)
     {
         if (PassThru.IsPresent)

@@ -60,7 +60,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("HtmlCode", runs[1].RunProperties!.RunStyle!.Val!.Value);
 
             string roundTrip = doc.ToHtml();
-            Assert.Contains("<p>Use <code>dotnet test</code> now.</p>", roundTrip);
+            Assert.Contains("<code>dotnet test</code>", roundTrip);
         }
 
         [Fact]

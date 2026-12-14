@@ -30,8 +30,37 @@ public sealed class WordMarkdownTemplatePathTests {
             output.AddParagraph("Caller-owned output");
             Assert.NotEmpty(output.ToBytes());
             Assert.Equal(path, options.TemplatePath);
-            Assert.Null(options.Template);
+            Assert.Throws<ArgumentException>(() => output.AddMarkdown(markdown, options));
             Assert.Equal(original, File.ReadAllBytes(path));
+        } finally {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheConversionsLossPolicyDecidesWhetherATemplatesMacrosAreDropped(bool asynchronous) {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-markdown-template-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try {
+            string path = Path.Combine(root, "template.docm"), target = Path.Combine(root, "result.docx");
+            using (WordDocument template = WordDocument.Create(path)) {
+                template.AddMacro(Path.Combine(AppContext.BaseDirectory, "Documents", "vbaProject.bin"));
+                template.Save();
+            }
+            using MarkdownDocument markdown = MarkdownDocument.Parse("Text");
+            Task<OfficeConversionReport> Save(OfficeLossPolicy policy) {
+                var options = new MarkdownWordExportOptions { TemplatePath = path, LossPolicy = policy };
+                return asynchronous ? markdown.SaveAsWordAsync(target, options) : Task.FromResult(markdown.SaveAsWord(target, options));
+            }
+
+            await Assert.ThrowsAsync<OfficeConversionException>(() => Save(OfficeLossPolicy.Fail));
+            Assert.False(File.Exists(target));
+
+            Assert.True((await Save(OfficeLossPolicy.Report)).HasLoss);
+            using WordDocument saved = WordDocument.Load(target);
+            Assert.False(saved.HasMacros);
         } finally {
             Directory.Delete(root, true);
         }

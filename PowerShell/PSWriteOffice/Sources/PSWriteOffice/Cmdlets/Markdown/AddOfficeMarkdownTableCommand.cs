@@ -17,8 +17,9 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <example>
 ///   <summary>Append multiple tables to the same document.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$doc = New-OfficeMarkdown -Path .\Report.md -NoSave -PassThru
-///   $doc | MarkdownTable -InputObject $summary -PassThru | MarkdownTable -InputObject $details</code>
+///   <code>$doc = New-OfficeMarkdown -Path .\Report.md
+/// $doc | MarkdownTable -InputObject $summary -PassThru | MarkdownTable -InputObject $details
+/// Save-OfficeMarkdown -Document $doc</code>
 ///   <para>Creates two tables in sequence within the same Markdown document.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownTable", DefaultParameterSetName = ParameterSetContext)]

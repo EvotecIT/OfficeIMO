@@ -20,7 +20,7 @@ namespace OfficeIMO.Visio {
     [PowerForge.Fluent.Fluent]
     public sealed class VisioLoadLimits {
         /// <summary>Default maximum VSDX bytes buffered while loading: 512 MiB.</summary>
-        public const long DefaultMaxInputBytes = 512L * 1024L * 1024L;
+        public static long DefaultMaxInputBytes => 512L * 1024L * 1024L;
 
         /// <summary>
         /// Maximum VSDX bytes buffered by stream and asynchronous load APIs. Default: 512 MiB. Set to null to disable this guard.

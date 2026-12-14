@@ -46,18 +46,20 @@ public sealed partial class AsciiDocDocument {
     internal bool IsStructureModified => _structureWasModified;
 
     /// <summary>Parses an AsciiDoc string into the typed document model with syntax and recovery diagnostics.</summary>
-    public static AsciiDocParseResult Parse(string source, AsciiDocParseOptions? options = null, System.Threading.CancellationToken cancellationToken = default) =>
+    public static AsciiDocParseResult Parse(string source, AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) =>
         AsciiDocParser.Parse(source, options, cancellationToken);
 
     /// <summary>
     /// Loads an AsciiDoc file with its lossless syntax and recovery diagnostics, using the selected encoding or Unicode BOM detection with a UTF-8 default.
     /// Retains decoded characters and line endings, not original encoding or BOM bytes.
     /// </summary>
-    public static AsciiDocParseResult Load(string path, AsciiDocParseOptions? options = null, Encoding? encoding = null, System.Threading.CancellationToken cancellationToken = default) {
+    public static AsciiDocParseResult Load(string path, AsciiDocLoadOptions? options = null, Encoding? encoding = null, System.Threading.CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return Load(stream, options, encoding, cancellationToken);
+        AsciiDocParseResult result = Load(stream, options, encoding, cancellationToken);
+        result.Document.FilePath = Path.GetFullPath(path);
+        return result;
     }
 
     /// <summary>Enumerates blocks of a requested semantic type.</summary>
@@ -118,12 +120,14 @@ public sealed partial class AsciiDocDocument {
 
     /// <summary>Writes this document using the requested mode.</summary>
     public string ToAsciiDoc(AsciiDocWriterMode mode) =>
-        AsciiDocWriter.Write(this, new AsciiDocWriterOptions { Mode = mode });
+        AsciiDocWriter.Write(this, new AsciiDocSaveOptions { Mode = mode });
 
     /// <summary>Writes this document with explicit options.</summary>
-    public string ToAsciiDoc(AsciiDocWriterOptions? options) {
-        options = AsciiDocWriterOptions.Snapshot(options);
-        return OfficeOutputBytes.Check(AsciiDocWriter.Write(this, options), options.EffectiveEncoding, options);
+    public string ToAsciiDoc(AsciiDocSaveOptions? options) {
+        AsciiDocSaveOptions effective = AsciiDocSaveOptions.Snapshot(options);
+        return OfficeReportDelivery.Complete(options, "AsciiDoc", () => WriteText(effective));
     }
 
+    private string WriteText(AsciiDocSaveOptions options) =>
+        OfficeOutputBytes.Check(AsciiDocWriter.Write(this, options), options.EffectiveEncoding, options);
 }

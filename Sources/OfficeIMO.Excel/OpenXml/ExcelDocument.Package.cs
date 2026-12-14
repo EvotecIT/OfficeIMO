@@ -373,6 +373,13 @@ namespace OfficeIMO.Excel {
                     packageContentTypesKnownNormalized: true,
                     unchangedPackageBytes: unchangedPackageBytes,
                     persistenceMode: persistenceMode);
+                // A Word or PowerPoint package opens as a package too, but its main part is not a workbook.
+                ExcelPartRef workbook = document.WorkbookPartRoot;
+                if (workbook.Root.LocalName != "workbook") {
+                    throw OfficeInvalidFile.Package(
+                        $"The file is not an Excel workbook. Its main part '{workbook.Name}' has the content type '{workbook.ContentType}'.",
+                        partName: workbook.Name);
+                }
             } catch {
                 package.Dispose();
                 throw;

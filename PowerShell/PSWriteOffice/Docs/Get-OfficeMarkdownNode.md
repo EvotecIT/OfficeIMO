@@ -16,17 +16,17 @@ Get-OfficeMarkdownNode [-Document <MarkdownDocument>] [-NodeType <string>] [-Max
 
 ### Path
 ```powershell
-Get-OfficeMarkdownNode [-Path] <string> [-Options <Object[]>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-Raw] [<CommonParameters>]
+Get-OfficeMarkdownNode [-Path] <string> [-LoadOptions <Object[]>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-Raw] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeMarkdownNode -LiteralPath <string> [-Options <Object[]>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-Raw] [<CommonParameters>]
+Get-OfficeMarkdownNode -LiteralPath <string> [-LoadOptions <Object[]>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-Raw] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Get-OfficeMarkdownNode -Text <string> [-Options <Object[]>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-Raw] [<CommonParameters>]
+Get-OfficeMarkdownNode -Text <string> [-LoadOptions <Object[]>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-Raw] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -98,6 +98,22 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
+### -LoadOptions
+Native reader options and optional native-property hashtable overrides.
+
+```yaml
+Type: Object[]
+Parameter Sets: Path, LiteralPath, Text
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -MaxDepth
 Maximum traversal depth. Zero returns only the document root.
 
@@ -120,22 +136,6 @@ Optional wildcard pattern matched against node type names.
 ```yaml
 Type: String
 Parameter Sets: Document, Path, LiteralPath, Text
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Options
-Native reader options and optional native-property hashtable overrides.
-
-```yaml
-Type: Object[]
-Parameter Sets: Path, LiteralPath, Text
 Aliases: None
 Possible values:
 

@@ -73,7 +73,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void PublicMacroApi_RequiresExplicitMacroEnabledStreamOutput() {
+        public void MacroStreamsNeedAMacroEnabledFormatOrAcceptedLoss() {
             byte[] project = CreateVbaTestProject("StreamModule",
                 "Sub StreamMacro()\nEnd Sub");
             using PowerPointDocument presentation =
@@ -81,14 +81,14 @@ namespace OfficeIMO.Tests {
             presentation.AddSlide().AddTitle("Macro stream output");
             presentation.VbaProject(project);
 
-            AssertMacroFreeBytes(presentation.ToBytes());
+            Assert.Throws<OfficeConversionException>(() => presentation.ToBytes());
             AssertMacroEnabledBytes(
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm }), project);
             using var inferredStream = new MemoryStream();
-            presentation.Save(inferredStream);
+            Assert.True(presentation.Save(inferredStream, new PowerPointSaveOptions { LossPolicy = OfficeLossPolicy.Report }).HasLoss);
             AssertMacroFreeBytes(inferredStream.ToArray());
             using var stream = new MemoryStream();
-            presentation.Save(stream, PowerPointFileFormat.Pptm);
+            presentation.Save(stream, new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm });
             AssertMacroEnabledBytes(stream.ToArray(), project);
             byte[] encrypted = presentation.ToEncryptedBytes(
                 "macro-stream-pass", PowerPointFileFormat.Pptm);
@@ -99,14 +99,11 @@ namespace OfficeIMO.Tests {
                 "macro-save-pass", PowerPointFileFormat.Pptm);
             AssertEncryptedMacroEnabledBytes(encryptedStream.ToArray(),
                 "macro-save-pass", project);
-            using var safeEncryptedStream = new MemoryStream();
-            presentation.SaveEncrypted(safeEncryptedStream,
-                "macro-safe-pass");
-            AssertEncryptedMacroFreeBytes(safeEncryptedStream.ToArray(),
-                "macro-safe-pass");
+            Assert.Throws<OfficeConversionException>(() =>
+                presentation.Save(new MemoryStream(), new PowerPointSaveOptions { Password = "macro-safe-pass" }));
 
             using PowerPointDocument pptx = PowerPointDocument.Load(
-                new MemoryStream(presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx })));
+                new MemoryStream(presentation.ToBytes(new PowerPointSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
             Assert.False(pptx.HasVbaProject);
             Assert.Equal(PresentationDocumentType.Presentation,
                 PowerPointPackageFixture.DocumentType(pptx));
@@ -223,17 +220,6 @@ namespace OfficeIMO.Tests {
         private static void AssertMacroFreeBytes(byte[] bytes) {
             using PowerPointDocument loaded = PowerPointDocument.Load(
                 new MemoryStream(bytes));
-            Assert.Equal(PresentationDocumentType.Presentation,
-                PowerPointPackageFixture.DocumentType(loaded));
-            Assert.Equal(PowerPointFileFormat.Pptx, loaded.SourceFormat);
-            Assert.False(loaded.HasVbaProject);
-        }
-
-        private static void AssertEncryptedMacroFreeBytes(byte[] bytes,
-            string password) {
-            using PowerPointDocument loaded =
-                PowerPointDocument.LoadEncrypted(
-                    new MemoryStream(bytes), password);
             Assert.Equal(PresentationDocumentType.Presentation,
                 PowerPointPackageFixture.DocumentType(loaded));
             Assert.Equal(PowerPointFileFormat.Pptx, loaded.SourceFormat);

@@ -109,7 +109,7 @@ public sealed class NotebookSaveSafetyTests {
         };
         using var package = new MemoryStream(OneNoteCabinetArchiveWriter.Write(entries, 1024 * 1024), writable: false);
 
-        Assert.Equal("ONENOTE_ROOT_TOC_AMBIGUOUS", Assert.Throws<OneNoteFormatException>(
+        Assert.Equal("ONENOTE_ROOT_TOC_AMBIGUOUS", Assert.Throws<OfficeInvalidFileException>(
             () => OneNotePackageReader.Read(package)).Code);
     }
 

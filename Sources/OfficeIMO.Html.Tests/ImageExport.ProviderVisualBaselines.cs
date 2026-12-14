@@ -138,7 +138,7 @@ public sealed class ImageExportProviderVisualBaselineTests {
             PageSize = OneNotePageSize.IndexCard
         };
         var outline = new OneNoteOutline {
-            Layout = new OneNoteLayout { X = 0.4D, Y = 2.1D, Width = 4.8D }
+            Layout = new OneNoteLayout { X = OfficeLength.Inches(0.2), Y = OfficeLength.Inches(1.05), Width = OfficeLength.Inches(2.4) }
         };
         var paragraph = new OneNoteParagraph();
         var introduction = new OneNoteTextRun { Text = "Key finding: " };

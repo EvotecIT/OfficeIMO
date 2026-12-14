@@ -122,7 +122,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
     }
 
     [Fact]
-    public void NativeImageFileBatchNoClobberRetainsTheFirstSharedFilenameAndReportsTheCollision() {
+    public void NativeImageFileBatchRefusesASharedFilenameBeforeWriting() {
         string root = Directory.CreateTempSubdirectory("officeimo-native-image-collision-").FullName;
         try {
             string first = Path.Combine(root, "first", "report.html"), second = Path.Combine(root, "second", "report.html");
@@ -139,13 +139,8 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 $collision.Count
                 """);
             var result = shell.Invoke();
-            Assert.Equal(2, result.Count);
-            var image = Assert.IsType<OfficeImageExportResult>(result[0].BaseObject);
-            Assert.Equal(1, result[1].BaseObject);
-            Assert.Equal(Path.Combine(outputDirectory, "report-1.svg"), image.SavedPath);
-            Assert.Equal(image.Bytes, File.ReadAllBytes(image.SavedPath!));
-            Assert.Contains("#112233", File.ReadAllText(image.SavedPath!), StringComparison.OrdinalIgnoreCase);
-            Assert.Single(Directory.GetFiles(outputDirectory));
+            Assert.Equal(1, Assert.Single(result).BaseObject);
+            Assert.False(Directory.Exists(outputDirectory) && Directory.EnumerateFileSystemEntries(outputDirectory).Any());
         } finally { Directory.Delete(root, true); }
     }
 }

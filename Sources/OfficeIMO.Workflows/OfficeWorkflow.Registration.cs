@@ -29,7 +29,7 @@ public static partial class OfficeWorkflow {
 
     private sealed class BuiltinWorkflowRoute(string id) : WorkflowRoute(id), IOfficeConversionCheckpointOwner {
         public string CaptureConfiguration(OfficeConversionOptions options) =>
-            "FailOnLoss=" + options.FailOnLoss + "\n" + OfficeWorkflowCheckpointSettings.Capture(options, Id);
+            "LossPolicy=" + options.LossPolicy + "\n" + OfficeWorkflowCheckpointSettings.Capture(options, Id);
 
     }
 

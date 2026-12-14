@@ -28,7 +28,7 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// }
 /// </code></example>
 /// <example><summary>Run two selected cells in a live notebook.</summary><code>
-/// $notebook | Invoke-OfficeNotebook -CellIndex 0, 2 -TimeoutSeconds 15
+/// $notebook | Invoke-OfficeNotebook -CellIndex 1, 3 -TimeoutSeconds 15
 /// </code></example>
 /// <example><summary>Run the cells in Windows PowerShell as a separate process.</summary><code>
 /// $report = Invoke-OfficeNotebook -LiteralPath ./lab.ipynb -PowerShellPath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
@@ -58,8 +58,8 @@ public sealed class InvokeOfficeNotebookCommand : AsyncPSCmdlet {
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document"), ValidateNotNull]
     public JupyterDocument Document { get; set; } = null!;
 
-    /// <summary>Zero-based cell indexes. Selected PowerShell cells run in notebook order.</summary>
-    [Parameter, ValidateNotNullOrEmpty, ValidateRange(0, int.MaxValue)]
+    /// <summary>Cell positions, starting at 1. Selected PowerShell cells run in notebook order.</summary>
+    [Parameter, ValidateNotNullOrEmpty, ValidateRange(1, int.MaxValue)]
     public int[]? CellIndex { get; set; }
 
     /// <summary>Maximum seconds per cell. The default is 60. Set to 0 to run without a per-cell timeout.</summary>
@@ -141,7 +141,7 @@ public sealed class InvokeOfficeNotebookCommand : AsyncPSCmdlet {
                 owned = await JupyterDocument.LoadAsync(input, cancellationToken: CancelToken).ConfigureAwait(false);
             JupyterDocument notebook = owned ?? Document;
             var executionOptions = new JupyterExecutionOptions {
-                CellIndices = CellIndex,
+                CellIndices = CellIndex?.Select(position => position - 1).ToArray(),
                 CellTimeout = TimeoutSeconds == 0 ? null : TimeSpan.FromSeconds(TimeoutSeconds),
                 ContinueOnError = ContinueOnError.IsPresent,
                 IncludeUnspecifiedLanguage = IncludeUnspecifiedLanguage.IsPresent,

@@ -64,7 +64,7 @@ public partial class WordRtfConverterTests {
         Assert.Equal(new[] { "Implicit body", "Explicit body" }, parsed.Paragraphs.Select(paragraph => paragraph.ToPlainText()));
         RtfRun implicitRun = parsed.ResolveRunFormatting(parsed.Paragraphs[0], Assert.Single(parsed.Paragraphs[0].Runs));
         if (hasDefault) {
-            Assert.Equal(18D, implicitRun.FontSize);
+            Assert.Equal(OfficeLength.Points(18), implicitRun.FontSize);
             Assert.Equal("#D42137", parsed.GetColor(Assert.IsType<int>(implicitRun.ForegroundColorIndex))!.ToString());
         } else {
             Assert.Null(implicitRun.FontSize);
@@ -80,7 +80,7 @@ public partial class WordRtfConverterTests {
         Assert.Equal(character.Id, body.LinkedStyleId);
         Assert.Equal(body.Id, character.LinkedStyleId);
         RtfRun explicitRun = parsed.ResolveRunFormatting(parsed.Paragraphs[1], Assert.Single(parsed.Paragraphs[1].Runs));
-        Assert.Equal(18D, explicitRun.FontSize);
+        Assert.Equal(OfficeLength.Points(18), explicitRun.FontSize);
         Assert.Equal("#D42137", parsed.GetColor(Assert.IsType<int>(explicitRun.ForegroundColorIndex))!.ToString());
         Assert.True(explicitRun.Italic);
     }
@@ -135,8 +135,8 @@ public partial class WordRtfConverterTests {
         RtfRun lower = parsed.ResolveRunFormatting(parsed.Paragraphs[1], Assert.Single(parsed.Paragraphs[1].Runs));
         Assert.Equal(upperCharacter.Id, upper.StyleId);
         Assert.Equal(lowerCharacter.Id, lower.StyleId);
-        Assert.Equal(18D, upper.FontSize);
-        Assert.Equal(24D, lower.FontSize);
+        Assert.Equal(OfficeLength.Points(18), upper.FontSize);
+        Assert.Equal(OfficeLength.Points(24), lower.FontSize);
         Assert.Equal("#D42137", parsed.GetColor(Assert.IsType<int>(upper.ForegroundColorIndex))!.ToString());
         Assert.Equal("#1269A3", parsed.GetColor(Assert.IsType<int>(lower.ForegroundColorIndex))!.ToString());
         Assert.True(upper.Bold);

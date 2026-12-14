@@ -1,16 +1,18 @@
+using OfficeIMO.Legacy;
+
 namespace OfficeIMO.Excel.Legacy;
 
 internal sealed class QuattroProAdapter : WkRecordSpreadsheetAdapterBase {
-    public override LegacySpreadsheetFormat Format => LegacySpreadsheetFormat.QuattroPro;
+    public override SpreadsheetFormat Format => SpreadsheetFormat.QuattroPro;
     public override string ProfileId => "quattro-pro-selected";
-    public override string GetProfileId(byte[] data, OfficeLegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) {
+    public override string GetProfileId(byte[] data, LegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         return OfficeLegacyImportBuffer.StartsWith(data, 0x00, 0x00, 0x02, 0x00, 0x20, 0x51)
             ? "quattro-pro-wq1-records" : OfficeLegacyImportBuffer.StartsWith(data, 0x00, 0x00, 0x02, 0x00, 0x21, 0x51)
                 ? "quattro-pro-wq2-records" : LaterRecordSpreadsheetReader.IsQuattro(data) ? "quattro-pro-wb1-records" : "quattro-pro-wb-qpw-salvage";
     }
 
-    public override int Probe(byte[] data, string? sourceName, OfficeLegacyImportLimits limits, System.Threading.CancellationToken cancellationToken, out string reason) {
+    public override int Probe(byte[] data, string? sourceName, LegacyImportLimits limits, System.Threading.CancellationToken cancellationToken, out string reason) {
         cancellationToken.ThrowIfCancellationRequested();
         bool wq = OfficeLegacyImportBuffer.StartsWith(data, 0x00, 0x00, 0x02, 0x00, 0x20, 0x51) ||
                   OfficeLegacyImportBuffer.StartsWith(data, 0x00, 0x00, 0x02, 0x00, 0x21, 0x51);
@@ -33,7 +35,7 @@ internal sealed class QuattroProAdapter : WkRecordSpreadsheetAdapterBase {
         return 0;
     }
 
-    public override LegacySpreadsheetModel Parse(byte[] data, OfficeLegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) {
+    public override LegacySpreadsheetModel Parse(byte[] data, LegacyImportLimits limits, System.Threading.CancellationToken cancellationToken) {
         if (LaterRecordSpreadsheetReader.IsQuattro(data)) return LaterRecordSpreadsheetReader.Read(data, limits, cancellationToken, LaterSpreadsheetProfile.QuattroWb1);
         if (OfficeLegacyImportBuffer.StartsWith(data, 0x00, 0x00, 0x02, 0x00, 0x20, 0x51)) {
             return ParseWkRecords(data, limits, "Quattro Pro WQ1", 0x20, 0x51, cancellationToken, WkRecordLayout.QuattroWq1, translateFormulas: false);
@@ -47,7 +49,7 @@ internal sealed class QuattroProAdapter : WkRecordSpreadsheetAdapterBase {
         if (inspectionIncomplete) {
             model.Findings.Add(Loss("LEGACY_COMPOUND_INVENTORY_INCOMPLETE", "Security", "The compound directory could not be inspected within configured safety limits; active-content inventory is indeterminate and no compound stream was activated."));
         }
-        if (model.InertContent != OfficeLegacyInertContentKind.None) {
+        if (model.InertContent != LegacyInertContentKind.None) {
             model.Findings.Add(Inert("QUATTRO_COMPOUND_CONTENT_INERT", "Security", "Active or externally resolved Quattro Pro compound streams were inventoried but never activated, executed, or refreshed."));
         }
         return model;

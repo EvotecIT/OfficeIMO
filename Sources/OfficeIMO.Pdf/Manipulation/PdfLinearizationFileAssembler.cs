@@ -91,7 +91,7 @@ internal static class PdfLinearizationFileAssembler {
             throw new InvalidOperationException("Linearized PDF fixed-width planning changed between assembly passes.");
         }
         if (options.MaxOutputBytes.HasValue && fileLength > options.MaxOutputBytes.Value) {
-            throw PdfOutputLimitErrors.Create("The optimized PDF exceeded the configured output limit while it was being serialized.");
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The optimized PDF exceeded the configured output limit while it was being serialized.");
         }
 
         using var output = new MemoryStream(checked((int)fileLength));
@@ -182,7 +182,7 @@ internal static class PdfLinearizationFileAssembler {
     private static long AddRetainedBytes(long current, long added, long? maximumOutputBytes) {
         long total = checked(current + added);
         if (maximumOutputBytes.HasValue && total > maximumOutputBytes.Value) {
-            throw PdfOutputLimitErrors.Create("The optimized PDF exceeded the configured output limit while it was being serialized.");
+            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The optimized PDF exceeded the configured output limit while it was being serialized.");
         }
         return total;
     }

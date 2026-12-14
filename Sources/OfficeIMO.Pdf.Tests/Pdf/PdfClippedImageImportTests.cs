@@ -83,7 +83,7 @@ public sealed class PdfClippedImageImportTests {
             "q 60 90 40 40 re W n q 80 0 0 40 20 90 cm /Im1 Do Q Q\n" +
             "q 40 0 40 20 re W n q 80 0 0 20 40 0 cm /Im1 Do Q Q\n"));
 
-        string html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile()).Value;
+        string html = logical.ToHtmlResult(new PdfHtmlExportOptions()).Value;
         foreach (string output in new[] { logical.ExtractMarkdown(), html }) {
             List<byte[]> images = ExtractDataUris(output).ToList();
             Assert.Equal(2, images.Count);
@@ -111,14 +111,14 @@ public sealed class PdfClippedImageImportTests {
     [Fact]
     public void RtfPictureSizeAppliesThePageUserUnit() {
         // /UserUnit 2 makes the 80 x 40 unit placement (and its 40 x 40 unit crop) twice as large in physical points.
-        foreach ((string clip, int widthTwips) in new[] { ("0 0 160 160", 80 * 2 * 20), ("20 30 40 40", 40 * 2 * 20) }) {
+        foreach ((string clip, double width) in new[] { ("0 0 160 160", 80 * 2d), ("20 30 40 40", 40 * 2d) }) {
             PdfDocumentReadResult logical = PdfDocumentReadResult.Load(CreateImagePdf(
                 "q " + clip + " re W n q 80 0 0 40 20 30 cm /Im1 Do Q Q\n", pageEntries: "/UserUnit 2"));
 
             using RtfDocument rtf = logical.ToRtf();
             RtfImage picture = Assert.IsType<RtfImage>(Assert.Single(rtf.Paragraphs.SelectMany(static paragraph => paragraph.Inlines)));
-            Assert.Equal(widthTwips, picture.DesiredWidthTwips);
-            Assert.Equal(40 * 2 * 20, picture.DesiredHeightTwips);
+            Assert.Equal(OfficeLength.Points(width), picture.DesiredWidth);
+            Assert.Equal(OfficeLength.Points(40 * 2), picture.DesiredHeight);
         }
     }
 
@@ -130,7 +130,7 @@ public sealed class PdfClippedImageImportTests {
 
         Assert.Contains("Visible text", logical.Text, StringComparison.Ordinal);
         PdfLogicalImage image = Assert.Single(Assert.Single(logical.Pages).Images);
-        Assert.Throws<PdfReadLimitException>(() => image.SourceImage.Bytes);
+        Assert.Throws<OfficeLimitExceededException>(() => image.SourceImage.Bytes);
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class PdfClippedImageImportTests {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(CreateImagePdf(
             "q 20 30 40 40 re W n q 80 0 0 40 20 30 cm /Im1 Do Q Q\n", jpeg2000: true));
 
-        string html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile()).Value;
+        string html = logical.ToHtmlResult(new PdfHtmlExportOptions()).Value;
 
         Assert.Contains("data:image/png;base64,", html, StringComparison.Ordinal);
         AssertPixels(Assert.Single(ExtractDataUris(html)), ImageSize / 2, ImageSize, Red, Red);
@@ -175,7 +175,7 @@ public sealed class PdfClippedImageImportTests {
             AssertPixels(image.ToBytes(), ImageSize / 2, ImageSize, Blue, Blue);
         }
 
-        string html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile()).Value;
+        string html = logical.ToHtmlResult(new PdfHtmlExportOptions()).Value;
         Assert.Contains("height=\"10\" style=\"transform:scale(-1,1);\">", html, StringComparison.Ordinal);
     }
 
@@ -189,7 +189,7 @@ public sealed class PdfClippedImageImportTests {
             "BT /F1 12 Tf 20 85 Td (Between the crops) Tj ET\n" +
             "q 60 20 40 40 re W n q " + lowerMatrix + " cm /Im1 Do Q Q\n"));
 
-        string html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile()).Value;
+        string html = logical.ToHtmlResult(new PdfHtmlExportOptions()).Value;
         foreach (string output in new[] { logical.ExtractMarkdown(), html }) {
             int text = output.IndexOf("Between the crops", StringComparison.Ordinal);
             Assert.True(text > 0, output);
@@ -212,7 +212,7 @@ public sealed class PdfClippedImageImportTests {
             Assert.All(word.Value.Paragraphs, static paragraph => Assert.DoesNotContain("PDF image", paragraph.Text, StringComparison.Ordinal));
         }
 
-        PdfHtmlConversionResult html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile());
+        PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions());
         Assert.DoesNotContain("<img", html.Value, StringComparison.Ordinal);
         Assert.DoesNotContain("Im1", html.Value, StringComparison.Ordinal);
         Assert.Contains(html.Report.Warnings, static warning =>
@@ -246,7 +246,7 @@ public sealed class PdfClippedImageImportTests {
             AssertPixels(image.GetImageBytes(), width, height, left, right);
         }
 
-        PdfHtmlConversionResult html = logical.ToHtmlResult(PdfHtmlExportOptions.CreateSemanticProfile());
+        PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions());
         AssertPixels(Assert.Single(ExtractDataUris(html.Value)), width, height, left, right);
         Assert.DoesNotContain("<figcaption", html.Value, StringComparison.Ordinal);
 

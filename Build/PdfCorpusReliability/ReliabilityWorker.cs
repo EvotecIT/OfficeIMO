@@ -157,11 +157,11 @@ internal static class ReliabilityWorker {
                 _ = document.Pages.Count;
                 usedPassword = candidate;
                 return document;
-            } catch (Exception exception) when (exception is PdfInvalidPasswordException or PdfPasswordRequiredException) {
+            } catch (Exception exception) when (exception is OfficePasswordException) {
                 last = exception;
             }
         }
-        throw last ?? new PdfInvalidPasswordException("No published password candidate opened the document.");
+        throw last ?? new OfficePasswordException(OfficeLimitOwners.Pdf, OfficePasswordFailureReason.Incorrect, "No published password candidate opened the document.");
     }
 
     private static void RenderSample(PdfDocument document, int pageCount, WorkerRequest request, WorkerResponse response) {

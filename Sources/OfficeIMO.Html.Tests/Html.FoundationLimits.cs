@@ -17,9 +17,9 @@ public sealed class HtmlFoundationLimitTests {
     [InlineData(9, 4, "MaxHtmlDepth")]
     public void TemplateBudgetsAgreeForNativeOwnedAndConversionInputs(int nodes, int depth, string limit) {
         var options = Options(nodes, depth);
-        Assert.Equal(limit, Assert.Throws<HtmlDomLimitException>(() => HtmlConversionDocument.Parse(TemplateSource, options)).LimitSource);
-        Assert.Equal(limit, Assert.Throws<HtmlDomLimitException>(() => HtmlConversionDocument.FromDocument(Parse(TemplateSource), options)).LimitSource);
-        Assert.Throws<HtmlParseLimitException>(() => AngleSharpHtmlParser.Instance.ParseDocument(TemplateSource, new HtmlParseOptions { MaxNodes = nodes, MaxDepth = depth }));
+        Assert.Equal(limit, Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.Parse(TemplateSource, options)).LimitName);
+        Assert.Equal(limit, Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.FromDocument(Parse(TemplateSource), options)).LimitName);
+        Assert.Throws<HtmlLimitExceededException>(() => AngleSharpHtmlParser.Instance.ParseDocument(TemplateSource, new HtmlParseOptions { MaxNodes = nodes, MaxDepth = depth }));
     }
 
     [Fact]
@@ -37,11 +37,11 @@ public sealed class HtmlFoundationLimitTests {
     public void NativeTemplateContentsRetainStylesheetAndSemanticBudgets() {
         var css = Options();
         css.Limits.MaxCssBytes = 4;
-        Assert.Throws<HtmlDomLimitException>(() => HtmlConversionDocument.Parse("<template><style>p{color:red}</style></template>", css));
+        Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.Parse("<template><style>p{color:red}</style></template>", css));
         var metadata = Options();
         metadata.Limits.MaxSemanticMetadataCharacters = 4;
-        Assert.Equal("MaxSemanticMetadataCharacters", Assert.Throws<HtmlDomLimitException>(() => HtmlConversionDocument.Parse("<template><p data-officeimo-kind='oversized'>x</p></template>", metadata)).LimitSource);
-        Assert.Equal("MaxHtmlDepth", Assert.Throws<HtmlDomLimitException>(() => HtmlConversionDocument.Parse("<template><iframe srcdoc='<div><span>x</span></div>'></iframe></template>", Options(depth: 6))).LimitSource);
+        Assert.Equal("MaxSemanticMetadataCharacters", Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.Parse("<template><p data-officeimo-kind='oversized'>x</p></template>", metadata)).LimitName);
+        Assert.Equal("MaxHtmlDepth", Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.Parse("<template><iframe srcdoc='<div><span>x</span></div>'></iframe></template>", Options(depth: 6))).LimitName);
     }
 
     [Theory]
@@ -98,9 +98,9 @@ public sealed class HtmlFoundationLimitTests {
         owned.AppendChild(root);
         if (kind == "text") root.TextContent = value;
         if (kind == "attribute") root.SetAttribute("title", value);
-        Assert.Equal("MaxInputCharacters", Assert.Throws<HtmlDomLimitException>(() => HtmlConversionDocument.FromDocument(owned, Options(characters: 128))).LimitSource);
-        Assert.Equal("MaxInputCharacters", Assert.Throws<HtmlDomLimitException>(() => HtmlNormalizer.Normalize(owned, new HtmlNormalizationOptions { Limits = Options(characters: 128).Limits })).LimitSource);
-        Assert.Equal("MaxInputCharacters", Assert.Throws<HtmlDomLimitException>(() => HtmlResourcePipeline.BuildManifest(owned, new HtmlResourcePipelineOptions { Limits = Options(characters: 128).Limits })).LimitSource);
+        Assert.Equal("MaxInputCharacters", Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.FromDocument(owned, Options(characters: 128))).LimitName);
+        Assert.Equal("MaxInputCharacters", Assert.Throws<OfficeLimitExceededException>(() => HtmlNormalizer.Normalize(owned, new HtmlNormalizationOptions { Limits = Options(characters: 128).Limits })).LimitName);
+        Assert.Equal("MaxInputCharacters", Assert.Throws<OfficeLimitExceededException>(() => HtmlResourcePipeline.BuildManifest(owned, new HtmlResourcePipelineOptions { Limits = Options(characters: 128).Limits })).LimitName);
     }
 
     [Fact]
@@ -109,9 +109,9 @@ public sealed class HtmlFoundationLimitTests {
         HtmlElement root = owned.CreateElement("invalid@foreign", "urn:foreign");
         owned.AppendChild(root);
         for (int i = 0; i < 20; i++) root.AppendChild(owned.CreateTextNode("1234567890"));
-        Assert.Equal("MaxInputCharacters", Assert.Throws<HtmlDomLimitException>(() => HtmlConversionDocument.FromDocument(owned, Options(characters: 128))).LimitSource);
-        Assert.Equal("MaxInputCharacters", Assert.Throws<HtmlDomLimitException>(() => HtmlNormalizer.Normalize(owned, new HtmlNormalizationOptions { Limits = Options(characters: 128).Limits })).LimitSource);
-        Assert.Equal("MaxInputCharacters", Assert.Throws<HtmlDomLimitException>(() => HtmlResourcePipeline.BuildManifest(owned, new HtmlResourcePipelineOptions { Limits = Options(characters: 128).Limits })).LimitSource);
+        Assert.Equal("MaxInputCharacters", Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.FromDocument(owned, Options(characters: 128))).LimitName);
+        Assert.Equal("MaxInputCharacters", Assert.Throws<OfficeLimitExceededException>(() => HtmlNormalizer.Normalize(owned, new HtmlNormalizationOptions { Limits = Options(characters: 128).Limits })).LimitName);
+        Assert.Equal("MaxInputCharacters", Assert.Throws<OfficeLimitExceededException>(() => HtmlResourcePipeline.BuildManifest(owned, new HtmlResourcePipelineOptions { Limits = Options(characters: 128).Limits })).LimitName);
     }
 
     [Theory]
@@ -123,8 +123,8 @@ public sealed class HtmlFoundationLimitTests {
         owned.CreateTextNode(new string('y', 4096));
         if (freeze) owned.Freeze();
         var bounded = Options(characters: 128).Limits;
-        Assert.Equal("MaxInputCharacters", Assert.Throws<HtmlDomLimitException>(() => HtmlNormalizer.Normalize(owned, new HtmlNormalizationOptions { Limits = bounded })).LimitSource);
-        Assert.Equal("MaxInputCharacters", Assert.Throws<HtmlDomLimitException>(() => HtmlResourcePipeline.BuildManifest(owned, new HtmlResourcePipelineOptions { Limits = bounded })).LimitSource);
+        Assert.Equal("MaxInputCharacters", Assert.Throws<OfficeLimitExceededException>(() => HtmlNormalizer.Normalize(owned, new HtmlNormalizationOptions { Limits = bounded })).LimitName);
+        Assert.Equal("MaxInputCharacters", Assert.Throws<OfficeLimitExceededException>(() => HtmlResourcePipeline.BuildManifest(owned, new HtmlResourcePipelineOptions { Limits = bounded })).LimitName);
         Assert.Contains("Visible", HtmlNormalizer.Normalize(owned, new HtmlNormalizationOptions { Limits = Options().Limits }));
         Assert.NotNull(HtmlResourcePipeline.BuildManifest(owned, new HtmlResourcePipelineOptions { Limits = Options().Limits }));
         Assert.Equal(1024, owned.QuerySelector("template")!.TemplateContent!.QuerySelector("span")!.TextContent.Length);
@@ -150,7 +150,7 @@ public sealed class HtmlFoundationLimitTests {
         });
         string expected = owned.OuterHtml;
         Assert.Equal(expected, HtmlConversionDocument.FromDocument(owned, Options(characters: expected.Length)).SourceHtml);
-        Assert.Equal("MaxInputCharacters", Assert.Throws<HtmlDomLimitException>(() => HtmlConversionDocument.FromDocument(owned, Options(characters: expected.Length - 1))).LimitSource);
+        Assert.Equal("MaxInputCharacters", Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.FromDocument(owned, Options(characters: expected.Length - 1))).LimitName);
     }
 
     [Fact]

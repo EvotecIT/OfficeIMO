@@ -22,7 +22,7 @@ Creates discoverable layout, resource-limit, and rendering settings for HTML ima
 ### EXAMPLE 1
 ```powershell
 PS> $render = New-OfficeHtmlRenderOptions -ViewportWidth 1280 -ViewportHeight 720 -MaxPageCount 10
-Export-OfficeHtmlImage -Path .\Report.html -OutputPath .\Report.svg -RenderOptions $render
+Export-OfficeDocumentImage -Path .\Report.html -OutputPath .\Report.svg -Options $render
 ```
 
 

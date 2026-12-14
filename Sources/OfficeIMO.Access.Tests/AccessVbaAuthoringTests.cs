@@ -85,11 +85,11 @@ namespace OfficeIMO.Access.Tests {
                 Assert.Throws<InvalidOperationException>(() => document.SetVbaProject(project));
             using CancellationTokenSource cancelled = new CancellationTokenSource(); cancelled.Cancel();
             Assert.Throws<OperationCanceledException>(() => document.SetVbaProject(project, cancellationToken: cancelled.Token));
-            Assert.Throws<InvalidDataException>(() => document.SetVbaProject(project, new OfficeVbaWriteOptions { MaximumProjectBytes = 1 }));
+            Assert.Throws<InvalidDataException>(() => document.SetVbaProject(project, new OfficeVbaEditOptions { MaxProjectBytes = 1 }));
             Assert.False(document.IsModified); Assert.Equal(original, Save(document));
             document.SetVbaProject(project);
             using MemoryStream destination = new MemoryStream(); destination.WriteByte(42); destination.Position = 1;
-            Assert.Throws<InvalidDataException>(() => document.Save(destination, new AccessSaveOptions { MaxOutputBytes = 4096 }));
+            Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(destination, new AccessSaveOptions { MaxOutputBytes = 4096 })).LimitName);
             Assert.Equal(new byte[] { 42 }, destination.ToArray()); Assert.Equal(1, destination.Position);
         }
 

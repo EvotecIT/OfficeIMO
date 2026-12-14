@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Excel.Legacy;
 
@@ -9,7 +10,7 @@ internal sealed partial class LaterRecordSpreadsheetReader {
             _cancellation.ThrowIfCancellationRequested(); Require(p, 2, end);
             int type = U16(_data, p); p += 2;
             if ((type & 0x0fff) != 0 || type >> 12 > 1) {
-                if ((type & 0x3ff) != 0) _model.InertContent |= OfficeLegacyInertContentKind.ExternalLinks;
+                if ((type & 0x3ff) != 0) _model.InertContent |= LegacyInertContentKind.ExternalLinks;
                 throw new InvalidDataException("Named, deleted, external and collection references are outside the qualified formula profile.");
             }
             bool range = type == 0x1000;

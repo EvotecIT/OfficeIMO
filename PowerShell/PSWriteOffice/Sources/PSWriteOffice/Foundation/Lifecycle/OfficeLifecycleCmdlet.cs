@@ -23,8 +23,12 @@ public abstract class OfficeLifecycleCmdlet<TDocument> : OfficeCmdlet, IDisposab
     /// <param name="factory">Creates an in-memory/new staged document or loads without autosave.</param>
     /// <param name="save">Saves natively to the private path, honoring AllowLoss and returning any save diagnostics.</param>
     /// <param name="sourcePath">Optional separate input for an Open block that saves an output copy.</param>
+    /// <param name="saveOptions">The save settings the caller supplied: FileConflict Fail or Rename applies to the published file, and LossPolicy Report accepts losses.</param>
     protected void RunDocument(string? path, bool isNew, bool force, Func<string?, TDocument> factory,
-        Func<TDocument, string, bool, OfficeConversionReport?> save, string? sourcePath = null) {
+        Func<TDocument, string, bool, OfficeConversionReport?> save, string? sourcePath = null, OfficeOutputOptions? saveOptions = null) {
+        OfficeFileConflictPolicy conflict = saveOptions is { FileConflict: OfficeFileConflictPolicy.Fail or OfficeFileConflictPolicy.Rename }
+            ? saveOptions.FileConflict : isNew && !force ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace;
+        bool allowLoss = AllowLoss || saveOptions?.LossPolicy == OfficeLossPolicy.Report;
         string? resolved = null;
         try {
             if (path != null) resolved = ResolveOutputPath(path);
@@ -32,7 +36,7 @@ public abstract class OfficeLifecycleCmdlet<TDocument> : OfficeCmdlet, IDisposab
             if (Content == null && (PassThru || Show)) throw new ArgumentException("PassThru and Show require a content block; without a block the live document is returned.");
             if (resolved != null) {
                 if (!isNew && !File.Exists(sourcePath ?? resolved)) throw new FileNotFoundException("The input does not exist.", sourcePath ?? resolved);
-                OfficePath.ValidateDestination(resolved, isNew && !force);
+                OfficePath.ValidateDestination(resolved, conflict == OfficeFileConflictPolicy.Fail);
             }
         } catch (ArgumentException error) { InvalidArgument(error, path); return; }
         // Opening a live document and editing in memory have no filesystem effect.
@@ -44,10 +48,12 @@ public abstract class OfficeLifecycleCmdlet<TDocument> : OfficeCmdlet, IDisposab
         }
         if (!ShouldProcess(resolved!, isNew ? "Create document" : "Save document")) return;
         try {
-            FileInfo result = OfficeContentLifecycle.Run(resolved!, isNew, isNew && !force, AllowLoss,
-                p => factory(p), document => InvokeContent(document), save, _stop.Token, error => ThrowTerminatingError(OfficeError.NativeSave(error, resolved)), sourcePath);
-            if (Show) OfficeShow.Open(result.FullName);
-            if (PassThru) WriteObject(result);
+            OfficeContentSave saved = OfficeContentLifecycle.Run(resolved!, isNew, conflict, allowLoss,
+                p => factory(p), document => InvokeContent(document),
+                (document, stage, loss) => OfficeContentLifecycle.SaveStage(saveOptions, () => save(document, stage, loss)), _stop.Token, error => ThrowTerminatingError(OfficeError.NativeSave(error, resolved)), sourcePath);
+            if (saved.Report is { HasLoss: true } report) WriteWarning(OfficeSaveCmdlet.LossWarning(saved.File.FullName, report));
+            if (Show) OfficeShow.Open(saved.File.FullName);
+            if (PassThru) WriteObject(saved.File);
         } catch (PipelineStoppedException) { throw; }
         catch (OperationCanceledException) when (_stop.IsCancellationRequested) { throw new PipelineStoppedException(); }
         // Block failures propagate unchanged; never turn a terminating authoring error into a success result.

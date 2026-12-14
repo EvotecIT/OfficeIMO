@@ -13,10 +13,10 @@ public sealed class EmailDataInspectionOptions {
         if (maxHeadersInspected <= 0 || maxHeadersInspected > 100000) throw new ArgumentOutOfRangeException(nameof(maxHeadersInspected));
         MaxSamples = maxSamples; MaxPreviewCharacters = maxPreviewCharacters; MaxHeadersInspected = maxHeadersInspected;
         OpenOptions = openOptions ?? new EmailDataOpenOptions(
-            email: new EmailReaderOptions(maxInputBytes: 16L * 1024 * 1024,
+            email: new EmailLoadOptions(maxInputBytes: 16L * 1024 * 1024,
                 maxDecodedPropertyBytes: 16L * 1024 * 1024, includeAttachmentContent: false,
                 includeEmbeddedMessages: false),
-            contentLines: new ContentLineReaderOptions(maxComponents: 10000, maxProperties: 100000),
+            contentLines: new ContentLineLoadOptions(maxComponents: 10000, maxProperties: 100000),
             store: new EmailStoreReaderOptions(maxInputBytes: 4L * 1024 * 1024 * 1024,
                 maxNodeCount: 1000000, maxFolderCount: 1000, maxItemCount: 10000,
                 maxDecodedPropertyBytesPerItem: 16L * 1024 * 1024, retainAttachmentContent: false,

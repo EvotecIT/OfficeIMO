@@ -22,14 +22,23 @@ internal sealed partial class OfficeImoMcpTools {
     [McpServerTool(Name = "officeimo_export_access", Title = "Export an Access table or attachment column",
         ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(AgentAccessExport))]
-    [Description("Export a local scalar Access table to a new CSV or XLSX file. Choose an attachment column to write its files to a new directory instead. Stored names are untrusted metadata. Never open or execute extracted attachments automatically.")]
+    [Description("Export a local scalar Access table to a new CSV or XLSX file at outputPath. Choose an attachment column to write its files to a new outputDirectory instead. Stored names are untrusted metadata. Never open or execute extracted attachments automatically.")]
     public Task<CallToolResult> ExportAccessAsync(
         [Description("Authorized source MDB or ACCDB path.")] string path,
-        [Description("New file path or a new directory for attachments.")] string outputPath,
         [Description("One local user table.")] string table,
+        [Description("New .csv or .xlsx file for the table. Not used with attachmentColumn.")] string? outputPath = null,
         [Description("Optional attachment field. Total decoded size is limited to 64 MiB.")] string? attachmentColumn = null,
+        [Description("New directory for the attachments. Required with attachmentColumn.")] string? outputDirectory = null,
         [Description("Maximum rows, 1 through 100000.")] int maxRows = 10000,
         CancellationToken cancellationToken = default) =>
-        ExecuteAsync(() => _service.ExportAccessAsync(path, outputPath, table, attachmentColumn, maxRows, cancellationToken),
+        ExecuteAsync(() => _service.ExportAccessAsync(path, AccessDestination(outputPath, outputDirectory, attachmentColumn), table,
+                attachmentColumn, maxRows, cancellationToken),
             result => $"Exported {result.RowsWritten} rows and {result.AttachmentsWritten} attachments.");
+
+    private static string AccessDestination(string? outputPath, string? outputDirectory, string? attachmentColumn) =>
+        attachmentColumn == null
+            ? outputDirectory == null && !string.IsNullOrWhiteSpace(outputPath) ? outputPath!
+                : throw new AgentUsageException("A table export writes one file: set outputPath and leave outputDirectory out.")
+            : outputPath == null && !string.IsNullOrWhiteSpace(outputDirectory) ? outputDirectory!
+                : throw new AgentUsageException("An attachment export writes a folder: set outputDirectory and leave outputPath out.");
 }

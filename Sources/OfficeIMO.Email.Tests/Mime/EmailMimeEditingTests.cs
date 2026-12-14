@@ -15,10 +15,10 @@ public sealed class EmailMimeEditingTests {
     [Fact]
     public async Task SubjectOnlyEditPreservesDigestBytesAndStructuredAddresses() {
         byte[] source = Encoding.ASCII.GetBytes(Digest);
-        using EmailReadResult read = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true)).ReadDocument(source);
+        using EmailReadResult read = new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true)).ReadDocument(source);
         EmailDocument document = read.Document;
         document.Subject = "Revised archive summary";
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { PreserveRawSource = true });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
 
         Assert.False(writer.AnalyzeConversion(document).HasPotentialDataLoss);
         using var output = new MemoryStream();
@@ -42,12 +42,12 @@ public sealed class EmailMimeEditingTests {
 
     [Fact]
     public void BodyEditRequiresExplicitAcceptanceOfSourceStructureLoss() {
-        using EmailReadResult read = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true))
+        using EmailReadResult read = new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true))
             .ReadDocument(Encoding.ASCII.GetBytes(Digest));
         EmailDocument document = read.Document;
         document.Subject = "Edited";
         document.Body.Text = "New parent content";
-        var strict = new EmailDocumentWriter(new EmailWriterOptions { PreserveRawSource = true });
+        var strict = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
 
         EmailConversionReport report = strict.AnalyzeConversion(document);
         Assert.False(report.CanWrite);
@@ -58,13 +58,13 @@ public sealed class EmailMimeEditingTests {
         Assert.Equal(EmailConversionLossDisposition.Blocked, blocked.LossDisposition);
         Assert.Equal(0, output.Length);
 
-        var permissive = new EmailDocumentWriter(new EmailWriterOptions {
+        var permissive = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report,
             PreserveRawSource = true
         });
         EmailWriteResult accepted = permissive.Write(document, output);
         Assert.Equal(EmailConversionLossDisposition.Accepted, accepted.LossDisposition);
-        Assert.Contains(accepted.Diagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeStructureNotPreserved);
+        Assert.Contains(accepted.NativeDiagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeStructureNotPreserved);
         output.Position = 0;
         using MimeMessage regenerated = MimeMessage.Load(output);
         Assert.Equal("New parent content", Assert.IsType<string>(regenerated.TextBody).Trim());
@@ -83,7 +83,7 @@ public sealed class EmailMimeEditingTests {
 
         Assert.Empty(data);
         Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
-        Assert.Contains(result.Diagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeStructureNotPreserved &&
+        Assert.Contains(result.NativeDiagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeStructureNotPreserved &&
             item.Location == "attachment/0/message/part[1]");
     }
 
@@ -93,10 +93,10 @@ public sealed class EmailMimeEditingTests {
             "--m\r\nContent-Type: text/plain\r\n\r\nOuter body\r\n" +
             "--m\r\nContent-Type: message/rfc822\r\n\r\nSubject: Child\r\n" +
             "Bcc: hidden@example.test\r\n\r\nChild body\r\n--m--\r\n";
-        using EmailReadResult read = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true))
+        using EmailReadResult read = new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true))
             .ReadDocument(Encoding.ASCII.GetBytes(source));
         read.Document.Subject = "Revised";
-        var writer = new EmailDocumentWriter(new EmailWriterOptions { PreserveRawSource = true });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
 
         byte[] data = writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailWriteResult result);
 

@@ -43,19 +43,3 @@ public sealed class HtmlParseOptions {
     /// <summary>Copies the settings so a provider can retain a stable request.</summary>
     public HtmlParseOptions Clone() => new HtmlParseOptions { MaxInputCharacters = MaxInputCharacters, MaxNodes = MaxNodes, MaxDepth = MaxDepth };
 }
-
-/// <summary>A parser could not complete within a caller-specified source or tree budget.</summary>
-public sealed class HtmlParseLimitException : InvalidOperationException {
-    /// <summary>Creates a limit failure with observed and configured values.</summary>
-    public HtmlParseLimitException(string limitName, long actual, long maximum) : base($"HTML {limitName} limit exceeded ({actual} > {maximum}).") {
-        LimitName = limitName;
-        Actual = actual;
-        Maximum = maximum;
-    }
-    /// <summary>The exhausted parser option.</summary>
-    public string LimitName { get; }
-    /// <summary>The observed amount of work or input.</summary>
-    public long Actual { get; }
-    /// <summary>The configured maximum.</summary>
-    public long Maximum { get; }
-}

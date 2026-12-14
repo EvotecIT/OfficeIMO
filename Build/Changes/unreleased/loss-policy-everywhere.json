@@ -1,0 +1,20 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4512,
+  "packages": [
+    "OfficeIMO",
+    "OfficeIMO.Word",
+    "OfficeIMO.Visio",
+    "OfficeIMO.Email",
+    "OfficeIMO.Comic",
+    "OfficeIMO.Mobi",
+    "OfficeIMO.Jupyter.Import",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Every setting that decides what a lossy result does is an `OfficeLossPolicy`. Word loads, Visio drawings, PST changes, comic and Kindle writers and notebook scripts took a Boolean before. Saved conversion jobs move to schema v3. The PDF types that only carried conversion evidence are internal.",
+  "breaking": [
+    "general/loss-policy-everywhere",
+    "pdf/pdf-conversion-evidence-types"
+  ]
+}

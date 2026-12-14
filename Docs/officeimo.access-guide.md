@@ -5,6 +5,9 @@ This guide covers the `OfficeIMO.Access` API beyond the [package README](../Sour
 ## Create a native database
 
 ```csharp
+using OfficeIMO;
+using OfficeIMO.Access;
+
 using AccessDocument database = AccessDocument.Create(new AccessCreateOptions {
     Format = AccessFileFormat.Accdb,
     DatabaseTitle = "Contacts"
@@ -126,7 +129,7 @@ Caller-owned streams stay open. Seekable input is read from the start and its po
 
 ```csharp
 using AccessDocument source = AccessDocument.Load("application.accdb");
-foreach (AccessApplicationObject form in source.Forms) {
+foreach (AccessDesigner form in source.Forms) {
     Console.WriteLine($"{form.Name}: {form.Definition?.RecordSource}");
     foreach (AccessStorageStream stream in form.Streams)
         Console.WriteLine($"{stream.Path}: {stream.Payload.GetBytes().Length} bytes");
@@ -140,6 +143,31 @@ foreach (AccessVbaReferenceInfo reference in source.VbaProject.References)
 ACE version-21 designers expose qualified sections, controls, sources and Open, Click and AfterUpdate bindings. Jet version-19 designers and unsupported properties retain exact bytes. Standalone and embedded `StopMacro` definitions, table data-macro XML and resource metadata have separate APIs. Stored VBA references are inventoried without resolving libraries; implicit built-in references are outside this inventory. Missing compiled-source text stays unavailable.
 
 `ApplicationStreams` retains storage paths and exact payloads, `Dependencies` contains observed references with explicit unresolved entries, and `ChangeJournal` records model mutations and rolls them back with the edit scope. Dependency inspection is partial; it does not parse arbitrary SQL or VBA. Set `DecodeApplicationObjects = false` when only the table catalog is needed.
+
+## Design forms and reports
+
+Add forms, reports, macros and modules directly to a new database. Define tables, queries and relationships first. The [package README](../Sources/OfficeIMO.Access/README.md#create-a-bound-form-and-report) covers layouts, groups, expressions and events in detail.
+
+```csharp
+using OfficeIMO;
+using OfficeIMO.Access;
+using OfficeIMO.Drawing;
+
+using AccessDocument database = AccessDocument.Create();
+AccessTable stock = database.Tables.Add("Stock");
+AccessColumn item = stock.Columns.Add("Item", AccessDataType.ShortText, 120);
+AccessColumn units = stock.Columns.Add("Units", AccessDataType.Int32);
+
+AccessDesigner report = database.Reports.Add("StockReport", new AccessDesign("Stock", OfficeLength.Inches(5), OfficeLength.Inches(0.35))
+    .TextBox("ItemText", item, AccessBounds.Inches(0.1, 0.05, 2.5, 0.25))
+    .TextBox("UnitsText", units, AccessBounds.Inches(3, 0.05, 1, 0.25)));
+
+report.Controls["ItemText"].Bounds = AccessBounds.Inches(0.2, 0.05, 2.6, 0.25);
+report.Caption = "Stock on hand";
+database.Save("stock.accdb");
+```
+
+Change one property through `Controls`, `Sections`, `Caption` and `Width`. Use `EditLayout` for structural changes such as adding a control or a group. Both check the stored layout and fail with the reason when this database's layout cannot be edited.
 
 ## Edit native VBA
 
@@ -161,10 +189,10 @@ database.Save("edited.accdb");
 
 The executable public workflow is `dotnet run --project Sources/OfficeIMO.Access.Verification -- --edit-vba Sources/OfficeIMO.Access.Tests/Fixtures <new-output-folder>`. On a Windows machine with Access installed, `Sources/OfficeIMO.Access.Verification/Test-NativeVbaEditing.ps1 -OutputRoot <output-folder>` independently reopens and compiles those synthetic outputs with macros disabled.
 
-Existing form/report code-behind is available through its native module name, such as `Form_Orders` or `Report_Invoices`, with `OfficeVbaModuleKind.Document`. Replace its source with `SetModuleSource`; its native `VB_Base` and host binding are preserved. `CodeBehind` creates or replaces code-behind on an existing native form or report, including its first class module. A new class requires an ASCII VBA identifier of at most 31 characters including `Form_` or `Report_`; other object names reject creation. Host module rename/removal remains unqualified. Its `OfficeVbaWriteOptions` limits apply to both the existing project load and the staged output.
+Existing form/report code-behind is available through its native module name, such as `Form_Orders` or `Report_Invoices`, with `OfficeVbaModuleKind.Document`. Replace its source with `SetModuleSource`; its native `VB_Base` and host binding are preserved. `CodeBehind` creates or replaces code-behind on an existing native form or report, including its first class module. A new class requires an ASCII VBA identifier of at most 31 characters including `Form_` or `Report_`; other object names reject creation. Host module rename/removal remains unqualified. Its `OfficeVbaEditOptions` limits apply to both the existing project load and the staged output.
 
 ```csharp
-AccessApplicationObject form = database.Forms["Orders"];
+AccessDesigner form = database.Forms["Orders"];
 form.CodeBehind("Option Explicit\r\nPrivate Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\n");
 form.SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
 form.SetEventBinding(AccessEventKind.AfterUpdate, "=Len(\"inert\")", "CustomerChoice");
@@ -175,7 +203,7 @@ Event authoring is qualified for ACE expanded version-21 designers: form/report 
 
 The executable host workflow is `dotnet run --project Sources/OfficeIMO.Access.Verification -- --edit-vba-hosts Sources/OfficeIMO.Access.Tests/Fixtures <new-output-folder>`. `Test-NativeVbaHosts.ps1 -OutputRoot <output-folder>` and `Test-NativeVbaHostEvents.ps1 -OutputRoot <output-folder>` independently verify native class source, event state and VBE compilation with macros disabled.
 
-Native editing is qualified for unprotected Jet 4 and ACE 12/14 application storage. Module catalog IDs, storage slots, permission records and unrelated application payloads remain preserved. Unknown permission/index/signature carriers reject editing; signature validation and signed-project authoring are unavailable. The default `MaximumRecoveryBytes` is 64 MiB. Old unreachable pages remain allocated; this operation does not compact the database.
+Native editing is qualified for unprotected Jet 4 and ACE 12/14 application storage. Module catalog IDs, storage slots, permission records and unrelated application payloads remain preserved. Unknown permission/index/signature carriers reject editing; signature validation and signed-project authoring are unavailable. The default `MaxRecoveryBytes` is 64 MiB. Old unreachable pages remain allocated; this operation does not compact the database.
 
 Close readers before applying a project. Update scopes roll back staged VBA, inventory and catalog changes together. Saving over the retained source with an explicit replacement policy uses a guarded atomic commit; an external change during staging is preserved and causes the save to fail.
 
@@ -260,7 +288,7 @@ var result = database.Save("sales.accdb");
 Console.WriteLine($"{result.Source} to {result.Target} in {result.Elapsed}");
 ```
 
-A strict save refuses omissions. If the assessment identifies only field captions or descriptions that you accept losing, set `AllowLoss = true` in the options passed to `Save`. Check the returned report's `HasLoss` and `Diagnostics`. Unmapped data, permissions, queries and application objects still block output. The [conversion profile](../Sources/OfficeIMO.Access/SUPPORT.md#mdb-and-accdb-feature-assessment) lists the supported databases.
+A strict save refuses omissions. If the assessment identifies only field captions or descriptions that you accept losing, set `LossPolicy = OfficeLossPolicy.Report` in the `AccessSaveOptions` passed to `Save`. Check the returned report's `HasLoss` and `Diagnostics`. Unmapped data, permissions, queries and application objects still block output. The [conversion profile](../Sources/OfficeIMO.Access/SUPPORT.md#mdb-and-accdb-feature-assessment) lists the supported databases.
 
 ## Audit, compare and export
 
@@ -269,11 +297,27 @@ Use the Access command group in OfficeIMO.Tool to inspect an application, extrac
 ```sh
 officeimo access inspect application.accdb
 officeimo access export-table application.accdb --table Contacts --output contacts.xlsx
-officeimo access export-attachments application.accdb --table Documents --column Files --output attachment-copy
+officeimo access export-attachments application.accdb --table Documents --column Files --output-directory attachment-copy
 officeimo access compare application.accdb application-edited.accdb --table Contacts
 ```
 
-The commands write JSON to standard output. Table export accepts a new CSV or XLSX file. Attachment export accepts a new directory and returns a manifest identifying the generated file names, stored names, and source rows. Run the matching inspection and comparison from .NET with `AccessAudit.Inspect` and `AccessAudit.Compare`. See [audit and extraction limits](../Sources/OfficeIMO.Access/SUPPORT.md#audit-comparison-and-extraction).
+The commands write JSON to standard output. Table export accepts a new CSV or XLSX file. Attachment export accepts a new directory and returns a manifest identifying the generated file names, stored names, and source rows. The same operations are methods on the document and table in .NET:
+
+```csharp
+using AccessDocument before = AccessDocument.Load("application.accdb");
+using AccessDocument after = AccessDocument.Load("application-edited.accdb");
+
+AccessAuditSnapshot audit = before.Audit();
+Console.WriteLine($"{audit.Objects.Count} objects, {audit.References.Count} references");
+
+AccessAuditComparison changes = before.CompareTo(after, new AccessCompareOptions { TableName = "Contacts", MaxRows = 10_000 });
+foreach (var change in changes.ObjectChanges) Console.WriteLine($"{change.Kind} {change.Name}: {change.Change}");
+foreach (var row in changes.RowChanges) Console.WriteLine($"{row.Key}: {row.Change}");
+
+after.Tables["Documents"].ExportAttachments("Files", "attachment-copy");
+```
+
+`OfficeIMO.Workflows` adds `table.SaveAsCsv` and `table.SaveAsExcel`. See [audit and extraction limits](../Sources/OfficeIMO.Access/SUPPORT.md#audit-comparison-and-extraction).
 
 ## Preserve an unchanged database
 
@@ -284,7 +328,7 @@ source.AssessSave("archive.mdb").ThrowIfLoss();
 source.Save("archive.mdb");
 ```
 
-Same-profile preservation copies the immutable loaded snapshot byte for byte, including opaque application, compiled, signed and protected content. It does not validate signatures or decode protected content. `ValidateSourceIdentity` runs before saving a loaded path. Path output uses an atomic staged commit and defaults to `OfficeFileConflictPolicy.Fail`; pass `FileConflict = OfficeFileConflictPolicy.Replace` to replace a destination. Caller streams remain open; seekable output is rewound and truncated. Unsupported output and pre-cancellation leave the destination untouched; arbitrary stream I/O failures cannot provide file-style rollback.
+Same-profile preservation copies the immutable loaded snapshot byte for byte, including opaque application, compiled, signed and protected content. It does not validate signatures or decode protected content. `ValidateSourceIdentity` runs before saving a loaded path. Path output uses an atomic staged commit. It replaces an existing file by default, like the other formats; pass `FileConflict = OfficeFileConflictPolicy.Fail` to refuse it or `Rename` to write a numbered copy. Caller streams remain open; seekable output is rewound and truncated. Unsupported output and pre-cancellation leave the destination untouched; arbitrary stream I/O failures cannot provide file-style rollback.
 
 `AssessSave` returns an immutable report tied to the document identity and revision and checks native output limits before destination I/O. It names known profile losses for complex fields, rich text, calculated fields, Large Number and Date/Time Extended. General schema editing, conversion beyond the table profile, authored queries/designers/macros and protection and signature operations remain unsupported. Allowing conversion loss does not enable an unavailable codec. Persistence is explicit; `SaveOnDispose` is unavailable.
 

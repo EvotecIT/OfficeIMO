@@ -23,7 +23,7 @@ public partial class Word {
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Visible gaps";
         string output = Path.Combine(Path.GetTempPath(), "OfficeIMO-gap-" + Guid.NewGuid().ToString("N") + ".doc");
         try {
-            var error = Assert.Throws<NotSupportedException>(() => document.Save(output));
+            var error = Assert.Throws<OfficeConversionException>(() => document.Save(output));
             Assert.Contains("table gap shading", error.Message);
             Assert.False(File.Exists(output));
         } finally {

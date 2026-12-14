@@ -100,14 +100,15 @@ Authored stylesheets and inline CSS take precedence over the theme. Headings, bo
 ```csharp
 using OfficeIMO.Html;
 using OfficeIMO.Html.Dom;
+using OfficeIMO.Html.Providers;
 using OfficeIMO.Html.Pdf;
 using OfficeIMO.Markdown.Html;
 
-HtmlDocument source = HtmlDocumentEngine.Default.ParseDocument(
-    "<table><tbody><tr id='items'><th>Item</th></tr></tbody></table>");
+HtmlDocument source = HtmlConversionDocument.Parse(
+    "<table><tbody><tr id='items'><th>Item</th></tr></tbody></table>").Document;
 HtmlElement row = source.QuerySelector("#items")!;
-HtmlDocumentFragment cells = HtmlDocumentEngine.Default.ParseFragment(
-    "<td>Quarterly report</td><td>Approved</td>", row);
+HtmlDocumentFragment cells = AngleSharpHtmlParser.Instance.ParseFragment(
+    "<td>Quarterly report</td><td>Approved</td>", row, new HtmlParseOptions());
 
 HtmlDocument edited = source.Edit(document => {
     HtmlElement targetRow = document.QuerySelector("#items")!;
@@ -119,8 +120,8 @@ string markdown = markdownDocument.ToMarkdown();
 byte[] preview = conversion.ToImage().Bytes;
 ```
 
-`HtmlDocumentEngine` is the provider-neutral document entry point. The default engine
-uses the packaged AngleSharp provider, while its constructor accepts any
+`HtmlConversionDocument.Parse` is the document entry point and `Document` is its parsed
+tree. Fragments come from the parser provider, `AngleSharpHtmlParser.Instance` or any other
 `IHtmlParserProvider`. Full documents and contextual fragments are immutable owned
 snapshots. Fragment parsing uses the supplied element and ancestor context, including
 table insertion modes, foreign namespaces and ancestor forms. Import a returned
@@ -131,7 +132,6 @@ the original document, retained node handles and cached conversion results remai
 unchanged. `Clone` returns a mutable tree for a single owner, while
 `HtmlConversionDocument.FromDocument` captures the attached tree, including template
 contents, as an immutable conversion snapshot.
-`CreateDocumentForConversion` returns a mutable, policy-normalized owned tree.
 Use `NodeId` within an edit lineage and `SnapshotId` to distinguish tree instances.
 General-purpose `HtmlDocument.Clone` retains detached nodes and original source
 offsets. Conversion capture and conversion edits omit detached editing history;
@@ -251,23 +251,21 @@ replaced public DOM signatures.
 Office adapters use `OfficeHtmlDocumentShell` and `OfficeVisualThemeKind` for consistent semantic, editable round-trip, positioned-review, and print-review output. The embedded stylesheet supplies explicit palettes, readable typography, responsive page regions, tables, forms, figures, code, adapter panels, and print rules without making each adapter maintain a separate CSS implementation.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 
 string review = OfficeHtmlDocumentShell.WrapBody(
     "<main class=\"officeimo-document\"><h1>Review</h1></main>",
     new OfficeHtmlDocumentOptions {
-        EmitDocumentShell = true,
         Title = "Conversion review",
         Language = "en-GB",
-        Theme = OfficeVisualThemeKind.Report,
-        IncludeDefaultStyles = true,
-        BodyClass = "customer-review",
-        NewLine = "\n"
-    });
+        BodyClass = "customer-review"
+    },
+    OfficeVisualThemeKind.Report);
 ```
 
-Set `EmitDocumentShell = false` to return a fragment. Adapter save options expose this object through `DocumentOutput`; their older title, language, theme, style, fragment, and newline properties remain synchronized aliases. Adapter-required body classes are retained and `BodyClass` values are appended with stable de-duplication. The shell is presentation only. Parsing, resource policy, layout interpretation, conversion diagnostics, and static execution boundaries remain owned by the managed HTML engine and the destination adapter.
+Pass an `OfficeTheme` as the last argument to use your own colors and fonts. Export options hold the same object as `DocumentOutput`, next to their own `Style` and `Theme`. Set `Shell = OfficeHtmlShell.Fragment` to return a fragment. `DefaultStyles` decides how the stylesheet reaches the page: `Inline`, `Link` to `StylesheetHref`, `ExternalFile` written beside an HTML file saved to a path, or `None`. Adapter-required body classes are retained and `BodyClass` values are appended with stable de-duplication. The shell is presentation only. Parsing, resource policy, layout interpretation, conversion diagnostics, and static execution boundaries remain owned by the managed HTML engine and the destination adapter.
 
 `HtmlTargetCapabilityContracts` describes conversion routes directionally. `HtmlToTarget` and `TargetToHtml` have independent entry points, result contracts, I/O boundaries, diagnostics, profiles, and feature classifications; a missing reverse route is represented by `TargetToHtml == null`. Catalog collections and finalized gallery or conversion results are defensive snapshots; mutable reports remain available only while callers or converters assemble a result.
 
@@ -385,7 +383,7 @@ immutable options snapshot. The retained result records the exact profile, surfa
 source offsets, clipping, requested scale and background, declared providers, and
 loss diagnostics before an encoder consumes it. Layout loss checks do not include diagnostics
 produced later by an encoder. PDF conversion exposes the combined report through
-`HtmlPdfRenderRequestResult.Output`; each encoded image exposes its own `Diagnostics`.
+`HtmlPdfRenderRequestResult.Report`; each encoded image exposes its own `Diagnostics`.
 Check the completed output when accepting an artifact.
 
 ```csharp

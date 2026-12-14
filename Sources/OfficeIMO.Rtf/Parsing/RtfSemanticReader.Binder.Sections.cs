@@ -331,14 +331,14 @@ internal static partial class RtfSemanticReader {
         private bool TryApplyCurrentPageBorderWidth(CharacterState state, int? width) {
             RtfPageBorder? border = GetCurrentPageBorder(state);
             if (border == null) return false;
-            border.Width = width;
+            border.WidthTwips = width;
             return true;
         }
 
         private bool TryApplyCurrentPageBorderSpace(CharacterState state, int? space) {
             RtfPageBorder? border = GetCurrentPageBorder(state);
             if (border == null) return false;
-            border.Space = space;
+            border.SpacePoints = space;
             return true;
         }
 

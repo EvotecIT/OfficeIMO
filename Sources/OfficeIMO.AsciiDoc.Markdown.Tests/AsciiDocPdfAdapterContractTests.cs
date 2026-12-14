@@ -5,13 +5,13 @@ public sealed class AsciiDocPdfAdapterContractTests {
     public void ParserDiagnostics_FlowIntoFinalPdfResult() {
         AsciiDocDocument document = AsciiDocDocument.Parse("= Parser proof\n\n----\nunterminated block\n").Document;
 
-        var result = document.ConvertToPdfWithEvidence(null, default);
-        var warning = Assert.Single(result.Warnings, item => item.Code == "ADOC001");
+        OfficeConversionReport report = null!;
+        using OfficeIMO.Pdf.PdfDocument pdf = document.ToPdf(new AsciiDocPdfExportOptions { OnReport = r => report = r });
+        OfficeDiagnostic diagnostic = Assert.Single(report.Diagnostics, item => item.Code == "ADOC001");
 
-        Assert.Equal("OfficeIMO.AsciiDoc.Pdf", warning.Converter);
-        Assert.Equal(OfficeIMO.Pdf.PdfConversionWarningSeverity.Error, warning.Severity);
-        Assert.Equal("parse", warning.Details["stage"]);
-        Assert.True(result.HasLoss);
+        Assert.Equal("OfficeIMO.AsciiDoc.Pdf", diagnostic.Format);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.True(report.HasLoss);
     }
 
     [Fact]

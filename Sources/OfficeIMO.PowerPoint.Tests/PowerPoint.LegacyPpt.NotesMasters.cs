@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint.LegacyPpt;
@@ -40,7 +41,7 @@ namespace OfficeIMO.Tests {
                         shapeType: A.ShapeTypeValues.Ellipse));
             });
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -94,7 +95,7 @@ namespace OfficeIMO.Tests {
                     .Append(new P.GraphicFrame());
             });
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
@@ -136,7 +137,7 @@ namespace OfficeIMO.Tests {
                             new A.RgbColorModelHex { Val = "334455" })));
             });
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -217,7 +218,7 @@ namespace OfficeIMO.Tests {
                     notesPart.NotesSlide!.CommonSlideData!, imageBytes);
             });
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -298,7 +299,7 @@ namespace OfficeIMO.Tests {
             SetFixturePictureBackground(importedPart.RelatedPart(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster"), imageBytes);
             SetFixturePictureBackground(importedPart.RelatedPart(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "handoutMaster"), imageBytes);
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -352,7 +353,7 @@ namespace OfficeIMO.Tests {
             SetFixturePictureBackground(notesPart, imageBytes);
 
             Assert.True(imported.HasOnlyLegacyPptPreservableChanges);
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -379,7 +380,7 @@ namespace OfficeIMO.Tests {
                     .Append(new P.GraphicFrame());
             });
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);

@@ -122,7 +122,7 @@ public partial class Word {
         second.AddParagraph("SECOND SECTION");
         if (endnotes) second.AddEndnoteProperties(numberingFormat: WordNumberFormat.UpperLetter);
         else second.AddFootnoteProperties(numberingFormat: WordNumberFormat.UpperLetter);
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
         Assert.Contains("whole document", error.Message);
     }
 

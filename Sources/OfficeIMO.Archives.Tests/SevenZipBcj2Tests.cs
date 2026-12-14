@@ -44,11 +44,11 @@ public sealed class SevenZipBcj2Tests {
     public void ReportsTheDerivedPackedStreamCeilingSeparatelyFromTheEntryLimit() {
         using var stream = new MemoryStream(Fixture("separate-folder-reset.7z"), writable: false);
 
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var error = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveFormatReader.ListSevenZip(stream, new ArchiveMemberReadOptions { MaxEntryCount = 1 }));
 
         Assert.Equal("7z packed stream count", error.LimitName);
-        Assert.Equal(4, error.Maximum);
+        Assert.Equal(4, error.Limit);
     }
 
     [Theory]
@@ -88,7 +88,7 @@ public sealed class SevenZipBcj2Tests {
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
 
-        var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(selected.Ordinal, destination));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(selected.Ordinal, destination));
 
         Assert.Contains("member checksum", error.Message);
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
@@ -105,7 +105,7 @@ public sealed class SevenZipBcj2Tests {
     [InlineData("independent-extra-service.7z", "lane 3 has unused bytes")]
     [InlineData("terminal-permuted-bad-packed-crc.7z", "packed stream checksum")]
     public void RejectsCorruptionAtTheDeclaredLaneBoundary(string archive, string diagnostic) {
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadSevenZip(Fixture(archive)));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadSevenZip(Fixture(archive)));
 
         Assert.Contains(diagnostic, error.Message);
     }
@@ -123,7 +123,7 @@ public sealed class SevenZipBcj2Tests {
         using var inspection = ArchiveReader.Open(stream, new ArchiveReaderOptions { MaxWindowBytes = 10 });
         var entry = Assert.Single(inspection.Entries);
 
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(entry.Ordinal));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => inspection.OpenRead(entry.Ordinal));
 
         Assert.Equal(nameof(ArchiveReaderOptions.MaxWindowBytes), error.LimitName);
         Assert.Equal(0, inspection.ResourceUsage.ExpandedBytes);
@@ -138,7 +138,7 @@ public sealed class SevenZipBcj2Tests {
         Assert.Equal(9L * 1024 * 1024, entry.Length);
         using var destination = new MemoryStream();
 
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.CopyTo(entry.Ordinal, destination));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => inspection.CopyTo(entry.Ordinal, destination));
 
         Assert.Equal(nameof(ArchiveReaderOptions.MaxTemporaryBytes), error.LimitName);
         Assert.Equal(0, inspection.ResourceUsage.ExpandedBytes);
@@ -153,7 +153,7 @@ public sealed class SevenZipBcj2Tests {
         using var tooSmall = ArchiveReader.Open(tooSmallSource,
             new ArchiveReaderOptions { MaxTemporaryBytes = 2 * size - 1 });
         int[] selection = { Assert.Single(tooSmall.Entries).Ordinal };
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
+        var error = Assert.Throws<OfficeLimitExceededException>(() => {
             using var batch = tooSmall.ReadMembers(selection, size, ArchiveMemberStorage.TemporaryFile);
         });
         Assert.Equal(nameof(ArchiveReaderOptions.MaxTemporaryBytes), error.LimitName);
@@ -184,7 +184,7 @@ public sealed class SevenZipBcj2Tests {
         int spill = tooSmall.Entries.Single(entry => entry.RawName == "large.bin").Ordinal;
         int later = tooSmall.Entries.Single(entry => entry.RawName == "later.bin").Ordinal;
         int[] selection = spillLast ? new[] { later, spill } : new[] { spill, later };
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
+        var error = Assert.Throws<OfficeLimitExceededException>(() => {
             using var batch = tooSmall.ReadMembers(selection, 2 * size, ArchiveMemberStorage.TemporaryFile);
         });
         Assert.Equal(nameof(ArchiveReaderOptions.MaxTemporaryBytes), error.LimitName);
@@ -239,7 +239,7 @@ public sealed class SevenZipBcj2Tests {
     public void ChargesUpstreamDecoderWorkBeyondTheBcj2Scan() {
         var options = new ArchiveMemberReadOptions { MaxDecompressionWorkBytes = 32 * 1024 };
 
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+        var error = Assert.Throws<OfficeLimitExceededException>(() =>
             ArchiveFormatReader.ReadSevenZip(Fixture("graph-main-only-lzma2.7z"), options));
 
         Assert.Equal(nameof(ArchiveMemberReadOptions.MaxDecompressionWorkBytes), error.LimitName);

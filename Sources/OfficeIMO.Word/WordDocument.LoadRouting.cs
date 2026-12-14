@@ -39,7 +39,7 @@ namespace OfficeIMO.Word {
             string? error;
             try { kind = OfficeCompoundDocumentDetector.Detect(bytes, out error, preserveResourceLimits: true); }
             catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw new OfficeInspectionResourceLimitException("word", exception.LimitName, exception.MaximumValue, exception);
+                throw OfficeInspectionLimit.Exceeded("word", exception.LimitName, exception.MaximumValue, exception);
             }
             switch (kind) {
                 case OfficeCompoundDocumentDetector.DocumentKind.WordDocument:
@@ -49,7 +49,8 @@ namespace OfficeIMO.Word {
                 case OfficeCompoundDocumentDetector.DocumentKind.PowerPointDocument:
                     throw new InvalidDataException("The input contains a legacy PowerPoint presentation, not a Word document. Load it with OfficeIMO.PowerPoint.PowerPointDocument.");
                 case OfficeCompoundDocumentDetector.DocumentKind.EncryptedOpenXmlPackage:
-                    throw new InvalidDataException("The input is a password-encrypted Office Open XML package. Use WordDocument.Load with WordLoadOptions.Password.");
+                    throw new OfficePasswordException(OfficeLimitOwners.Word, OfficePasswordFailureReason.Required,
+                        "The document is encrypted. Set WordLoadOptions.Password to open it.");
                 case OfficeCompoundDocumentDetector.DocumentKind.Ambiguous:
                     throw new InvalidDataException("The OLE compound file contains more than one root Office document stream and cannot be routed safely.");
                 default:

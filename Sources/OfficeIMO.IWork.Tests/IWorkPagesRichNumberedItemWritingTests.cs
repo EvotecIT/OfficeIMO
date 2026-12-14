@@ -47,11 +47,11 @@ public sealed class IWorkPagesRichNumberedItemWritingTests {
     [Fact]
     public void Rich_runs_are_snapshotted_and_empty_ranges_do_not_change_visible_styling() {
         var document = IWorkPagesDocument.Create(); var list = document.CreateNumberedList();
-        var runs = new List<IWorkTextRunData> { new("", fontName: "Times New Roman"), new("Visible", "Arial", 12, bold: true) };
+        var runs = new List<IWorkTextRunData> { new("", fontName: "Times New Roman"), new("Visible", "Arial", OfficeLength.Points(12), bold: true) };
         var paragraph = list.AddRichItem(runs); byte[] baseline = document.ToBytes(); runs.Clear();
         Assert.Single(paragraph.Runs); Assert.Equal("Visible", paragraph.Text); Assert.Equal(baseline, document.ToBytes());
         Assert.Throws<NotSupportedException>(() => ((IList<IWorkTextRunData>)paragraph.Runs).Clear());
-        var blank = list.AddRichItem(new[] { new IWorkTextRunData("", "Arial", 12, italic: true) });
+        var blank = list.AddRichItem(new[] { new IWorkTextRunData("", "Arial", OfficeLength.Points(12), italic: true) });
         Assert.Equal(2, blank.ListNumber); Assert.Single(blank.Runs); Assert.Equal("", blank.Text);
         var projection = IWorkSourceDocument.Load(document.ToBytes()).ReadPages();
         Assert.Equal(new int?[] { 1, 2 }, projection.Body.Paragraphs.Where(item => item.ListNumber.HasValue).Select(item => item.ListNumber));
@@ -60,15 +60,15 @@ public sealed class IWorkPagesRichNumberedItemWritingTests {
     [Fact]
     public void Invalid_rich_runs_preserve_document_and_counter_state() {
         var document = IWorkPagesDocument.Create(); var list = document.CreateNumberedList();
-        var valid = new[] { new IWorkTextRunData("Item", "Arial", 12) };
+        var valid = new[] { new IWorkTextRunData("Item", "Arial", OfficeLength.Points(12)) };
         Assert.Throws<InvalidOperationException>(() => list.AddRichItem(valid, level: 1));
         list.AddItem("Before", restartAt: 7); byte[] baseline = document.ToBytes();
         Assert.Throws<ArgumentNullException>(() => list.AddRichItem(null!));
         Assert.Throws<ArgumentException>(() => list.AddRichItem(Array.Empty<IWorkTextRunData>()));
         Assert.Throws<ArgumentException>(() => list.AddRichItem(new IWorkTextRunData[] { null! }));
         foreach (string text in new[] { "Line\nbreak", "Line\u2028break", "Line\u2029break" })
-            Assert.Throws<ArgumentException>(() => list.AddRichItem(new[] { new IWorkTextRunData(text, "Arial", 12) }, restartAt: 100));
-        Assert.Throws<ArgumentException>(() => list.AddRichItem(new[] { new IWorkTextRunData("Size", "Arial", 14.25f) }));
+            Assert.Throws<ArgumentException>(() => list.AddRichItem(new[] { new IWorkTextRunData(text, "Arial", OfficeLength.Points(12)) }, restartAt: 100));
+        Assert.Throws<ArgumentException>(() => list.AddRichItem(new[] { new IWorkTextRunData("Size", "Arial", OfficeLength.Points(14.25f)) }));
         Assert.Throws<ArgumentOutOfRangeException>(() => list.AddRichItem(valid, level: 9));
         Assert.Throws<ArgumentOutOfRangeException>(() => list.AddRichItem(valid, restartAt: 0));
         Assert.Equal(baseline, document.ToBytes()); Assert.Single(list.Items); Assert.Single(document.BodyBlocks);
@@ -78,8 +78,8 @@ public sealed class IWorkPagesRichNumberedItemWritingTests {
     [Fact]
     public void Rich_item_runs_use_the_existing_native_save_budget_before_stream_mutation() {
         var document = IWorkPagesDocument.Create(); var list = document.CreateNumberedList();
-        list.AddRichItem(new[] { new IWorkTextRunData("One", "Arial", 12, bold: true),
-            new IWorkTextRunData(" two", "Arial", 12), new IWorkTextRunData(" three", "Arial", 12, italic: true) });
+        list.AddRichItem(new[] { new IWorkTextRunData("One", "Arial", OfficeLength.Points(12), bold: true),
+            new IWorkTextRunData(" two", "Arial", OfficeLength.Points(12)), new IWorkTextRunData(" three", "Arial", OfficeLength.Points(12), italic: true) });
         using var output = new MemoryStream(); output.WriteByte(9);
         Assert.Throws<InvalidDataException>(() => document.Save(output, new() { MaxTextRuns = 2 }));
         Assert.Equal(new byte[] { 9 }, output.ToArray());
@@ -89,22 +89,22 @@ public sealed class IWorkPagesRichNumberedItemWritingTests {
     internal static IWorkPagesDocument Example() {
         var document = IWorkPagesDocument.Create(); document.AddParagraph("Rich numbered items 😀");
         var list = document.CreateNumberedList();
-        list.AddRichItem(new[] { new IWorkTextRunData("Bold first 😀", "Arial", 12, "003366", bold: true),
-            new IWorkTextRunData(" plain reset", "Arial", 12) }, restartAt: 7);
-        list.AddRichItem(new[] { new IWorkTextRunData("Child italic", "Arial", 12, "008000", italic: true),
-            new IWorkTextRunData(", underline", "Arial", 12, "003366", underline: true),
-            new IWorkTextRunData(", strike", "Arial", 12, strikethrough: true) }, level: 1);
-        list.AddRichItem(new[] { new IWorkTextRunData("Combined decoration", "Arial", 12, "660066", bold: true,
-            italic: true, underline: true, strikethrough: true), new IWorkTextRunData(" reset", "Arial", 12) }, level: 1, restartAt: 5);
+        list.AddRichItem(new[] { new IWorkTextRunData("Bold first 😀", "Arial", OfficeLength.Points(12), "003366", bold: true),
+            new IWorkTextRunData(" plain reset", "Arial", OfficeLength.Points(12)) }, restartAt: 7);
+        list.AddRichItem(new[] { new IWorkTextRunData("Child italic", "Arial", OfficeLength.Points(12), "008000", italic: true),
+            new IWorkTextRunData(", underline", "Arial", OfficeLength.Points(12), "003366", underline: true),
+            new IWorkTextRunData(", strike", "Arial", OfficeLength.Points(12), strikethrough: true) }, level: 1);
+        list.AddRichItem(new[] { new IWorkTextRunData("Combined decoration", "Arial", OfficeLength.Points(12), "660066", bold: true,
+            italic: true, underline: true, strikethrough: true), new IWorkTextRunData(" reset", "Arial", OfficeLength.Points(12)) }, level: 1, restartAt: 5);
         document.AddParagraph("Plain gap");
-        list.AddRichItem(new[] { new IWorkTextRunData("Colored first", "Arial", 12, "CC0000"),
-            new IWorkTextRunData(" parent eight", "Arial", 12) });
-        list.AddRichItem(new[] { new IWorkTextRunData("Underlined child", "Arial", 12, underline: true),
-            new IWorkTextRunData(" reset", "Arial", 12) }, level: 1);
+        list.AddRichItem(new[] { new IWorkTextRunData("Colored first", "Arial", OfficeLength.Points(12), "CC0000"),
+            new IWorkTextRunData(" parent eight", "Arial", OfficeLength.Points(12)) });
+        list.AddRichItem(new[] { new IWorkTextRunData("Underlined child", "Arial", OfficeLength.Points(12), underline: true),
+            new IWorkTextRunData(" reset", "Arial", OfficeLength.Points(12)) }, level: 1);
         list.AddItem("Plain parent nine");
-        document.CreateNumberedList().AddRichItem(new[] { new IWorkTextRunData("Separate Zażółć café", "Arial", 12, italic: true) }, restartAt: 3);
-        list.AddRichItem(new[] { new IWorkTextRunData("Resumed", "Arial", 12, underline: true),
-            new IWorkTextRunData(" parent ten", "Arial", 12) });
+        document.CreateNumberedList().AddRichItem(new[] { new IWorkTextRunData("Separate Zażółć café", "Arial", OfficeLength.Points(12), italic: true) }, restartAt: 3);
+        list.AddRichItem(new[] { new IWorkTextRunData("Resumed", "Arial", OfficeLength.Points(12), underline: true),
+            new IWorkTextRunData(" parent ten", "Arial", OfficeLength.Points(12)) });
         return document;
     }
 

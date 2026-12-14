@@ -3,24 +3,24 @@ namespace OfficeIMO.Email;
 
 /// <summary>Serializes <see cref="EmailDocument"/> instances into deterministic email artifacts.</summary>
 public sealed class EmailDocumentWriter {
-    private readonly EmailWriterOptions _options;
+    private readonly EmailSaveOptions _options;
     private readonly bool _preservesAppleMailMetadata;
 
     /// <summary>Creates a writer with the default deterministic policy.</summary>
-    public EmailDocumentWriter() : this(new EmailWriterOptions()) { }
+    public EmailDocumentWriter() : this(new EmailSaveOptions()) { }
 
     /// <summary>Creates a writer that works on its own validated copy of the options.</summary>
-    public EmailDocumentWriter(EmailWriterOptions options) : this(options, preservesAppleMailMetadata: false) { }
+    public EmailDocumentWriter(EmailSaveOptions options) : this(options, preservesAppleMailMetadata: false) { }
 
     // Only the EMLX envelope writer can account for its out-of-band Apple Mail metadata.
-    internal EmailDocumentWriter(EmailWriterOptions options, bool preservesAppleMailMetadata) {
+    internal EmailDocumentWriter(EmailSaveOptions options, bool preservesAppleMailMetadata) {
         ArgumentNullException.ThrowIfNull(options);
-        _options = EmailWriterOptions.Snapshot(options);
+        _options = EmailSaveOptions.Snapshot(options);
         _preservesAppleMailMetadata = preservesAppleMailMetadata;
     }
 
     /// <summary>A copy of the settings this writer uses.</summary>
-    public EmailWriterOptions Options => _options.Clone();
+    public EmailSaveOptions Options => _options.Clone();
 
     /// <summary>Writes an artifact to a file.</summary>
     public EmailWriteResult Write(EmailDocument document, string filePath, EmailFileFormat format = EmailFileFormat.Eml) {
@@ -46,9 +46,12 @@ public sealed class EmailDocumentWriter {
 
     /// <summary>Writes an artifact to memory.</summary>
     public byte[] ToBytes(EmailDocument document, EmailFileFormat format = EmailFileFormat.Eml) {
-        byte[] data = ToBytes(document, format, out EmailWriteResult result);
-        ThrowIfBlocked(result);
-        return data;
+        return OfficeReportDelivery.Run(_options, (out OfficeConversionReport report) => {
+            byte[] data = ToBytes(document, format, out EmailWriteResult result);
+            result.ThrowIfFailed("The email artifact could not be serialized");
+            report = result;
+            return data;
+        });
     }
 
     /// <summary>Asynchronously writes an artifact to a file.</summary>
@@ -100,7 +103,7 @@ public sealed class EmailDocumentWriter {
     /// Writes an artifact to memory and returns the same preservation, lifetime, diagnostic, and loss evidence used
     /// by file and stream writes. Attachment sources are fully consumed within this call and are not retained.
     /// </summary>
-    public byte[] ToBytes(EmailDocument document, EmailFileFormat format, out EmailWriteResult result) {
+    internal byte[] ToBytes(EmailDocument document, EmailFileFormat format, out EmailWriteResult result) {
         WritePreparation preparation = Prepare(document, format);
         if (!preparation.CanWrite) {
             result = preparation.CreateBlockedResult();
@@ -122,7 +125,7 @@ public sealed class EmailDocumentWriter {
     private EmailWriteResult Completed(EmailWriteResult result, string? path = null) {
         _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, destinationPath: path,
             completedBytes: result.BytesWritten));
-        return result;
+        return result.At(path);
     }
 
     private WritePreparation Prepare(EmailDocument document, EmailFileFormat format) {
@@ -213,7 +216,7 @@ public sealed class EmailDocumentWriter {
 
     private void EnsureOutputLimit(long length) {
         if (length > _options.MaxOutputBytes) {
-            throw new EmailLimitExceededException(nameof(EmailWriterOptions.MaxOutputBytes), length, _options.MaxOutputBytes);
+            throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), length, _options.MaxOutputBytes);
         }
     }
 
@@ -225,13 +228,6 @@ public sealed class EmailDocumentWriter {
             throw new NotSupportedException("The requested email artifact format cannot be serialized.");
         }
         return EmailConversionAnalyzer.Analyze(document, format, _options, _preservesAppleMailMetadata);
-    }
-
-    private static void ThrowIfBlocked(EmailWriteResult result) {
-        if (!result.HasErrors) return;
-        EmailDiagnostic diagnostic = result.Diagnostics.First(item => item.Severity == EmailDiagnosticSeverity.Error);
-        throw new InvalidDataException(string.Concat("The email artifact could not be serialized: ",
-            diagnostic.Code, ": ", diagnostic.Message));
     }
 
     private sealed class WritePreparation {

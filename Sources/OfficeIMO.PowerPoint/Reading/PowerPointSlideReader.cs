@@ -17,7 +17,7 @@ namespace OfficeIMO.PowerPoint {
     ///     <para>
     ///         Relationships are read per slide when the slide is read, not for the whole package when it opens.
     ///         The package is opened without the repair step a model load applies, so a package whose relationship
-    ///         targets are not valid URIs fails when the part that holds them is read; <see cref="PowerPointDocument.Load(string, PowerPointLoadOptions?)"/>
+    ///         targets are not valid URIs fails when the part that holds them is read; <see cref="PowerPointDocument.Load(string, PowerPointLoadOptions?, CancellationToken)"/>
     ///         reads such packages.
     ///         The reader keeps the package open until it is disposed. A file is opened for shared reading; a caller
     ///         stream stays open and owned by the caller.
@@ -80,6 +80,10 @@ namespace OfficeIMO.PowerPoint {
         /// </param>
         /// <param name="cancellationToken">Cancellation for opening the package.</param>
         public static PowerPointSlideReader Open(string path, PowerPointLoadOptions? options,
+            CancellationToken cancellationToken) =>
+            OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => OpenCore(path, options, cancellationToken));
+
+        private static PowerPointSlideReader OpenCore(string path, PowerPointLoadOptions? options,
             CancellationToken cancellationToken) {
             ArgumentNullException.ThrowIfNull(path);
             if (!File.Exists(path)) throw new FileNotFoundException($"File '{path}' doesn't exist.", path);
@@ -101,6 +105,10 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="options">Input limits, as for <see cref="Open(string, PowerPointLoadOptions?, CancellationToken)"/>.</param>
         /// <param name="cancellationToken">Cancellation for opening the package.</param>
         public static PowerPointSlideReader Open(Stream stream, PowerPointLoadOptions? options,
+            CancellationToken cancellationToken) =>
+            OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => OpenCore(stream, options, cancellationToken));
+
+        private static PowerPointSlideReader OpenCore(Stream stream, PowerPointLoadOptions? options,
             CancellationToken cancellationToken) {
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
@@ -133,7 +141,7 @@ namespace OfficeIMO.PowerPoint {
             stream.Position = 0;
             long length = stream.Length;
             if (resolved.MaxInputBytes.HasValue && length > resolved.MaxInputBytes.Value) {
-                throw new InvalidDataException($"Stream exceeds the configured maximum size ({resolved.MaxInputBytes.Value} bytes).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxInputBytes", resolved.MaxInputBytes, message: $"Stream exceeds the configured maximum size ({resolved.MaxInputBytes.Value} bytes).");
             }
             if (!HasZipSignature(stream)) {
                 throw new NotSupportedException("Streaming slide reads require an Open XML presentation package. Load binary PPT files with PowerPointDocument.Load.");

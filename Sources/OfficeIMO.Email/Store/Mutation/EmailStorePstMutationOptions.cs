@@ -9,7 +9,7 @@ public sealed class EmailStorePstMutationOptions {
         int maxFolderCount = 100_000,
         int maxItemCount = 1_000_000,
         int maxNestedMessageDepth = 32,
-        bool failOnLoss = true,
+        OfficeLossPolicy lossPolicy = OfficeLossPolicy.Fail,
         bool verifyAfterWrite = true,
         EmailSemanticComparisonOptions? verificationOptions = null,
         int maxVerificationIssues = 1_000,
@@ -24,7 +24,7 @@ public sealed class EmailStorePstMutationOptions {
         MaxFolderCount = maxFolderCount;
         MaxItemCount = maxItemCount;
         MaxNestedMessageDepth = maxNestedMessageDepth;
-        FailOnLoss = failOnLoss;
+        LossPolicy = lossPolicy;
         VerifyAfterWrite = verifyAfterWrite;
         VerificationOptions = verificationOptions;
         MaxVerificationIssues = maxVerificationIssues;
@@ -43,8 +43,8 @@ public sealed class EmailStorePstMutationOptions {
     /// <summary>Maximum embedded-message nesting depth read, written, and compared.</summary>
     public int MaxNestedMessageDepth { get; }
 
-    /// <summary>Whether any fidelity warning or error prevents replacement of the original PST.</summary>
-    public bool FailOnLoss { get; }
+    /// <summary>What a fidelity warning or error does. <see cref="OfficeLossPolicy.Fail"/>, the default, leaves the destination untouched.</summary>
+    public OfficeLossPolicy LossPolicy { get; }
 
     /// <summary>Whether every resulting item is reopened and semantically compared before replacement.</summary>
     public bool VerifyAfterWrite { get; }

@@ -11,7 +11,7 @@ internal static class YamlValueEquivalence {
             a = YamlDocument.Parse(before, options);
             b = YamlDocument.Parse(after, options);
             return SameValues(a, b);
-        } catch (YamlException) {
+        } catch (Exception exception) when (exception is YamlException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Yaml }) {
             return false;
         } finally {
             a?.Dispose();

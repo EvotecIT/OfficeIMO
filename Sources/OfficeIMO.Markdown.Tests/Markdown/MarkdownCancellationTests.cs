@@ -28,9 +28,9 @@ public sealed class MarkdownCancellationTests {
             if (existingImage) File.WriteAllBytes(image, sentinel);
             using var cancelled = new CancellationTokenSource();
             var options = new HtmlMarkdownExportOptions {
-                Base64Images = MarkdownHtmlBase64ImageHandling.SaveToFile,
-                Base64ImageOutputDirectory = root,
-                Base64ImageFileNameGenerator = (_, _) => { cancelled.Cancel(); return "image.png"; }
+                ImageExportMode = OfficeImageExportMode.Files,
+                ImageDirectory = root,
+                ImageFileNameGenerator = (_, _) => { cancelled.Cancel(); return "image.png"; }
             };
             var document = HtmlConversionDocument.Parse("<p><img src=\"data:image/png;base64,AQID\"></p>");
             Assert.ThrowsAny<OperationCanceledException>(() => document.ToMarkdown(options, cancelled.Token));

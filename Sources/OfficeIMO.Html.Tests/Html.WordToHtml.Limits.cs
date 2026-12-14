@@ -18,11 +18,12 @@ namespace OfficeIMO.Tests {
             document.AddParagraph("Comment anchor").AddComment("Reviewer", "R", hiddenText);
 
             var options = new WordHtmlExportOptions {
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = 4096,
-                ExportHeadersAndFooters = false,
-                ExportFootnotes = false,
-                ExportEndnotes = false,
-                ExportComments = false
+                IncludeHeadersAndFooters = false,
+                IncludeFootnotes = false,
+                IncludeEndnotes = false,
+                IncludeComments = false
             };
 
             string html = document.ConvertToHtmlWithEvidence(options).RequireValue();
@@ -50,9 +51,9 @@ namespace OfficeIMO.Tests {
 
             string html = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 MaxOutputCharacters = 4096,
-                ExportFootnotes = true,
-                ExportComments = true,
-                IncludeDefaultCss = false
+                IncludeFootnotes = true,
+                IncludeComments = true,
+                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }
             }).RequireValue();
 
             Assert.Contains("Visible body", html, StringComparison.Ordinal);
@@ -71,10 +72,10 @@ namespace OfficeIMO.Tests {
             }));
 
             var omitted = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                ExportHeadersAndFooters = false
+                IncludeHeadersAndFooters = false
             });
             var exported = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                ExportHeadersAndFooters = true
+                IncludeHeadersAndFooters = true
             });
 
             Assert.Contains(omitted.Report.Diagnostics, diagnostic =>

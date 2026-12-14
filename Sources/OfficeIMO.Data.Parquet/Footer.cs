@@ -51,7 +51,9 @@ internal sealed class Footer {
         if (offset < 4 || length == 0) throw Wire.Invalid("The footer offset is outside the file.");
         input.Position = offset;
         using var section = new HeaderWindow(input, length, token);
-        var metadata = Compact.Read(section, length, Math.Min(length, options.MaxMetadataItems));
+        // Every item takes at least one byte, so a count above the footer length is damage rather than the configured limit.
+        var metadata = Compact.Read(section, length, Math.Min(length, options.MaxMetadataItems),
+            options.MaxMetadataItems <= length ? nameof(ParquetReadOptions.MaxMetadataItems) : null);
         if (section.Position != section.Length) throw Wire.Invalid("Trailing bytes in the file metadata.");
         return new Footer(metadata, offset, options);
     }

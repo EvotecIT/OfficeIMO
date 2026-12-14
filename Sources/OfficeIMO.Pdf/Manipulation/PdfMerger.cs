@@ -693,7 +693,7 @@ internal static partial class PdfMerger {
             retainedObjects += source.Collector.ObjectIds.Count;
             if (outputOrder is null) pages += source.PageObjectNumbers.Length;
             if (retainedObjects > int.MaxValue || pages > int.MaxValue) {
-                throw PdfOutputLimitErrors.Create("The merged PDF exceeds the supported in-memory collection limits.");
+                throw new InvalidDataException("The merged PDF exceeds the supported in-memory collection limits.");
             }
         }
         retainedObjectCount = (int)retainedObjects;

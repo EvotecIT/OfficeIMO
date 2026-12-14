@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.OneNote;
@@ -8,5 +9,10 @@ namespace OfficeIMO.OneNote;
 /// </summary>
 public static partial class OneNoteImageExportExtensions {
     /// <summary>Creates the reusable Drawing scene for a page.</summary>
-    public static OfficeDrawing ToDrawing(this OneNotePage page, OneNotePageRenderingOptions? options = null) => OneNotePageRenderer.Render(page, options);
+    public static OfficeDrawing ToDrawing(this OneNotePage page, OneNotePageRenderingOptions? options = null) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            OneNotePageVisualSnapshot snapshot = OneNotePageRenderer.CreateSnapshot(page, options);
+            report = OfficeImageExportEvidence.CreateReport("OneNote", (options ?? new OneNotePageRenderingOptions()).Format, snapshot.Diagnostics, 1);
+            return snapshot.Drawing;
+        });
 }

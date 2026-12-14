@@ -8,7 +8,7 @@ packages:
 cmdlets:
   - Open-OfficeEmailMailbox
   - Save-OfficeEmailMailbox
-  - New-OfficeEmailMailboxReaderOptions
+  - New-OfficeEmailMailboxLoadOptions
 commands:
   - officeimo agent search-email
 limits: "Store conversion always writes a new PST; it never rewrites the source PST or OST in place."
@@ -92,7 +92,7 @@ foreach (EmailMailboxEntry entry in mailbox.Messages) {
 ### PowerShell
 
 ```powershell
-$options = New-OfficeEmailMailboxReaderOptions -MaxMessageCount 5000
+$options = New-OfficeEmailMailboxLoadOptions -MaxMessageCount 5000
 $mailbox = Open-OfficeEmailMailbox -Path .\archive.mbox -Options $options
 $mailbox.Messages | ForEach-Object { $_.Document.Subject }
 $mailbox | Save-OfficeEmailMailbox -Path .\copy.mbox

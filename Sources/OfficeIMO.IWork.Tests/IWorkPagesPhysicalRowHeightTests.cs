@@ -8,7 +8,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Native_Pages_physical_row_heights_exclude_Word_added_bottom_padding() {
         using var result = IWorkSourceDocument.Load(CorpusFixture("native-exports/pages-table-borders-v15.4.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         IWorkTable source = Assert.Single(result.Projection.Tables);
-        Assert.Equal(new double?[] { 32, 31, 32, 32 }, Enumerable.Range(1, 4).Select(source.GetRowHeight));
+        Assert.Equal(new double?[] { 32, 31, 32, 32 }, Enumerable.Range(1, 4).Select(source.GetRowHeightPoints));
         result.Report.RequireCompleteEditableReconstruction();
 
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
@@ -18,7 +18,7 @@ public sealed partial class IWorkBoundaryTests {
         for (int row = 0; row < table.Rows.Count; row++) {
             var cells = table.Rows[row].Cells;
             Assert.All(cells, cell => Assert.Equal((short)80, checked((short?)(cell.MarginBottom?.ToTwips()))));
-            Assert.Equal(source.GetRowHeight(row + 1), (checked((int?)(table.Rows[row].Height?.ToTwips()))!.Value + 80) / 20d);
+            Assert.Equal(source.GetRowHeightPoints(row + 1), (checked((int?)(table.Rows[row].Height?.ToTwips()))!.Value + 80) / 20d);
         }
         Assert.Empty(reopened.ValidateDocument());
     }

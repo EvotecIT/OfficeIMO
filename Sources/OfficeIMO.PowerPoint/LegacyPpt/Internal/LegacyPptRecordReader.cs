@@ -73,7 +73,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             LegacyPptImportOptions options, int depth,
             LegacyPptRecordTraversalBudget budget) {
             if (depth > options.MaxRecordDepth) {
-                throw new InvalidDataException($"The PowerPoint record nesting depth exceeds {options.MaxRecordDepth}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxRecordDepth", options.MaxRecordDepth, message: $"The PowerPoint record nesting depth exceeds {options.MaxRecordDepth}.");
             }
             budget.Consume();
             if (offset < 0 || offset > boundary - 8 || boundary > source.Length) {

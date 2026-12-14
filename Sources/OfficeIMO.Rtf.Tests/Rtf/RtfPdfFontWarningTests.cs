@@ -96,7 +96,7 @@ public sealed class RtfPdfFontWarningTests {
         document.Settings.DefaultFont(document.AddFont(defaultFamily));
         RtfRun run = document.AddParagraph().AddText("AB");
         run.FontId = document.AddFont(runFamily);
-        run.FontSize = 10;
+        run.FontSize = OfficeLength.Points(10);
         return document;
     }
 

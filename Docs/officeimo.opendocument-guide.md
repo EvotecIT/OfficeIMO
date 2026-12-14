@@ -27,7 +27,7 @@ Use the same numbering controls on a top-level list or on a list returned by `Od
 
 ```csharp
 var steps = document.AddList(true);
-steps.SetNumbering(OdtNumberFormat.UpperRoman, "(", ")", OdtLabelSpacing.Space);
+steps.Numbering(OdtNumberFormat.UpperRoman, "(", ")", OdtLabelSpacing.Space);
 steps.AddItem("First").StartValue = 4;
 document.AddParagraph("Between");
 var next = document.AddList(true);
@@ -36,7 +36,7 @@ next.AddItem("Second");
 next.AddItem("Restart").StartValue = 9;
 ```
 
-The labels are `(IV)`, `(V)` and `(IX)`. Numbering supports decimal, upper- and lowercase letters and Roman numerals. A tab, a space or no separator follows the suffix. `ContinueFrom` shares the preceding style and references its XML identifier. `SetNumbering` assigns a private style to the edited list. To compare the printed labels in ODT and DOCX, set `OFFICEIMO_TEST_SOFFICE` to the executable path and run `WordOdtListLevelTests` on .NET 10 with `pdftotext` on PATH.
+The labels are `(IV)`, `(V)` and `(IX)`. Numbering supports decimal, upper- and lowercase letters and Roman numerals. A tab, a space or no separator follows the suffix. `ContinueFrom` shares the preceding style and references its XML identifier. `Numbering` assigns a private style to the edited list. To compare the printed labels in ODT and DOCX, set `OFFICEIMO_TEST_SOFFICE` to the executable path and run `WordOdtListLevelTests` on .NET 10 with `pdftotext` on PATH.
 
 Add a native ODT field in paragraph order with the value currently shown in the document:
 
@@ -812,7 +812,7 @@ page.MasterBackground.FillColor = OdfColor.Parse("#F8FBFF");
 page.MasterBackgroundSize = OdgBackgroundSize.Full;
 page.Background.FillColor = OdfColor.Parse("#DDEEFF");
 var copy = drawing.ClonePage(0, "Detail");
-copy.Background.UseNoFill(); // Uses the shared master paint.
+copy.Background.NoFill(); // Uses the shared master paint.
 copy.MasterPageName = drawing.CloneMasterPage(page.MasterPageName, "DetailMaster");
 copy.MasterBackground.Bitmap(File.ReadAllBytes("background.png"));
 copy.MasterBackground.FillOpacity = 0.5;
@@ -820,7 +820,7 @@ drawing.Save("backgrounds.odg");
 drawing.SaveFlatXml("backgrounds.fodg");
 ```
 
-`UseNoFill()` selects native no-fill while retaining inactive declarations. A null color or gradient binding selects no-fill and clears that local value. Page no-fill retains master paint; master no-fill removes master paint. Null opacity or band count removes the local override and exposes inherited values. Uniform opacity edits reject active opacity gradients. Gradient bindings use existing common `Styles.Gradients` definitions; definition edits remain shared. `Bitmap` accepts complete rasters inside the shared drawing/PDF profile, snapshots and deduplicates embedded bytes, and creates an independent fill-image binding. It selects stretch mode without changing opacity or paint area. Linked content is never fetched.
+`NoFill()` selects native no-fill while retaining inactive declarations. A null color or gradient binding selects no-fill and clears that local value. Page no-fill retains master paint; master no-fill removes master paint. Null opacity or band count removes the local override and exposes inherited values. Uniform opacity edits reject active opacity gradients. Gradient bindings use existing common `Styles.Gradients` definitions; definition edits remain shared. `Bitmap` accepts complete rasters inside the shared drawing/PDF profile, snapshots and deduplicates embedded bytes, and creates an independent fill-image binding. It selects stretch mode without changing opacity or paint area. Linked content is never fetched.
 
 `page.ToDrawing()` paints solid, native two-color gradient and stretched embedded raster backgrounds beneath master artwork and page shapes. Drawing-page styles resolve in their owning parts and through named parents. Page paint overrides the master; page `fill="none"` retains the master fill in the qualified native Draw profile. `MasterBackgroundSize` selects the full page or the area inside the master's absolute nonnegative margins; the default is `Border`, and this area also applies to page-local fill. A conflicting imported page-area declaration and presentation-only visibility flags remain preserved with unsupported-effect diagnostics.
 
@@ -974,12 +974,12 @@ Typed objects remain backed by the source XML. A targeted edit rewrites its owni
 ```csharp
 OdtDocument document = OdtDocument.Load("input.odt");
 document.Paragraphs[0].Text = "Updated text";
-OdfSaveResult result = document.Save("output.odt", new OdfSaveOptions {
+OdfSaveReport result = document.Save("output.odt", new OdfSaveOptions {
     CompatibilityProfile = OdfCompatibilityProfile.PreserveSource
 });
 
-IReadOnlyList<string> rewritten = result.Report.RewrittenEntries;
-IReadOnlyList<string> lossy = result.Report.LossyEntries;
+IReadOnlyList<string> rewritten = result.RewrittenEntries;
+IReadOnlyList<string> lossy = result.LossyEntries;
 ```
 
 `Serialize`, `ToBytes`, `SaveCopy`, and `SaveCopyAsync` produce independent outputs without accepting pending edits or changing the source version, signatures, path, or encryption state. Stream saves also remain independent when a source path is attached. Use `Save` or `SaveAsync` with a path to accept changes and associate the document with that destination.
@@ -994,9 +994,9 @@ Distinct first-page master-page headers and footers require ODF 1.4. Saving thos
 
 Set `OdfLoadOptions.DeferBinaryPayloads` to retain unencrypted non-XML package entries in a bounded, immutable compressed snapshot. XML and RDF control parts still load normally. ZIP path, entry count, declared expansion, ratio and XML limits apply during load. The caller can close or change its input stream after loading.
 
-Configured package-byte, entry-count, entry-byte, total-byte, path-depth and XML-depth ceilings throw `OfficeInspectionResourceLimitException` with owner `opendocument`, the native limit name and effective maximum. Native text getters use the same classification for decoded-character, traversal and repeated-table-item safety ceilings. Malformed ZIP/XML, unsafe paths, inconsistent lengths and CRC failures retain their malformed-input contract. Compression-ratio refusal uses `OfficePackageSecurityException` with `Rule = CompressionRatio`, the entry path and exact numeric policy values. Encrypted-package resource failures retain `OdfEncryptedPackageException.Reason = ResourceLimitExceeded`.
+Configured package-byte, entry-count, entry-byte, total-byte, path-depth and XML-depth ceilings throw `OfficeLimitExceededException` with owner `opendocument`, the native limit name and effective maximum. Native text getters use the same classification for decoded-character, traversal and repeated-table-item safety ceilings. Malformed ZIP/XML, unsafe paths, inconsistent lengths and CRC failures retain their malformed-input contract. Compression-ratio refusal uses `OfficePackageSecurityException` with `Rule = CompressionRatio`, the entry path and exact numeric policy values. Encrypted-package resource failures retain `OdfEncryptedPackageException.Reason = ResourceLimitExceeded`.
 
-`MaxXmlCharacters` is enforced by System.Xml. Its `XmlException` shares the malformed-XML boundary and is wrapped as `InvalidDataException`; it has no separate native resource identity. A bounded ingestion profile can make that character ceiling unreachable by keeping each admitted XML entry's byte ceiling, including decrypted XML, at or below `MaxXmlCharacters`. For flat XML, also keep `MaxPackageBytes` at or below that character ceiling. DTD processing is prohibited. This profile does not remove the independent native text-expansion and traversal ceilings.
+`MaxXmlCharacters` is enforced by System.Xml. Its `XmlException` shares the malformed-XML boundary and is reported as `OfficeInvalidFileException`; it has no separate native resource identity. A bounded ingestion profile can make that character ceiling unreachable by keeping each admitted XML entry's byte ceiling, including decrypted XML, at or below `MaxXmlCharacters`. For flat XML, also keep `MaxPackageBytes` at or below that character ceiling. DTD processing is prohibited. This profile does not remove the independent native text-expansion and traversal ceilings.
 
 Both eager and selected deferred ZIP reads prove actual decoded EOF and length and check the ZIP CRC before returning complete bytes. The raw range reader avoids runtime declared-size clamps that could otherwise hide extra decoded bytes. CRC detects corruption; it does not authenticate a package. That canonical range reader requires compressed bytes: file loads use one compressed buffer bounded by `MaxPackageBytes` (256 MiB by default), while stream loads reuse their already owned input buffer. Eager loads release it after loading; deferred entries retain it for later reads.
 
@@ -1046,7 +1046,7 @@ document.Save("protected-updated.odt", new OdfSaveOptions {
 
 The password is UTF-8, used only for the current load or save, and is not retained. Input accepts 10,000 through 10,000,000 PBKDF2 iterations per entry and preflights the complete manifest against `OdfLoadOptions.MaxTotalKdfIterations` (10,000,000 by default) before deriving any entry key. Output uses AES-256-CBC, a SHA-256 password start key, per-entry PBKDF2-HMAC-SHA1 with 100,000 iterations by default, and SHA-256/1K checksums. Each encrypted entry receives fresh salt and initialization-vector material.
 
-Encrypted input fails with a classified `OdfEncryptedPackageException` when a password is missing or incorrect, the profile is unsupported, metadata is malformed, or decrypted content exceeds configured limits. Saving an encrypted source without `OdfSaveOptions.Encryption` also fails so protection is not removed accidentally. To write plaintext intentionally, set `EncryptionHandling = OdfEncryptionHandling.Remove`.
+A missing or incorrect password throws `OfficePasswordException`, and decrypted content that exceeds a configured limit throws `OfficeLimitExceededException`. `OdfEncryptedPackageException` reports an unsupported profile or malformed encryption metadata. Saving an encrypted source without `OdfSaveOptions.Encryption` also fails so protection is not removed accidentally. To write plaintext intentionally, set `EncryptionHandling = OdfEncryptionHandling.Remove`.
 
 ## Supported editing surface
 

@@ -39,27 +39,26 @@ namespace OfficeIMO.Access.Verification {
                 table.Columns.Add("ZoneId", AccessDataType.Byte);
                 table.Columns.Add("ShiftId", AccessDataType.Int16);
                 foreach (var row in rows) table.AppendRow(row);
-                using var app = model.BuildApplication();
-                var fields = app.Tables["Samples"].Columns;
+                var fields = model.Tables["Samples"].Columns;
                 AccessDesign Layout(string group, string sort) => new AccessDesign("Items", 3600, 420)
                     .GroupBy(fields[group], 420)
                     .OrderBy(fields[sort])
                     .Label("Heading", "Batch", 0, 0, 1800, 360, AccessSection.GroupHeader)
                     .TextBox("LineNumber", fields["LineId"], 0, 0, 1200, 360);
-                app.Reports.Add("ByHistoric", Layout("Historic", "LineId"));
-                app.Reports.Add("ByHistoricDetail", Layout("Price", "Historic"));
-                app.Reports.Add("ByTime", Layout("RecordedAt", "Price"));
-                app.Reports.Add("ByPrice", Layout("Price", "RecordedAt"));
-                app.Reports.Add("ByNumber", Layout("Price", "LineId"));
-                app.Reports.Add("ByReading", Layout("Reading", "LineId"));
-                app.Reports.Add("ByReadingDetail", Layout("Price", "Reading"));
-                app.Reports.Add("ByDistance", Layout("Distance", "ShiftId"));
-                app.Reports.Add("ByShift", Layout("ShiftId", "Distance"));
-                app.Reports.Add("ByCode", Layout("Code", "LineId"));
-                app.Reports.Add("ByCodeDetail", Layout("ZoneId", "Code"));
-                app.Reports.Add("ByZone", Layout("ZoneId", "LineId"));
-                app.Reports.Add("ByZoneDetail", Layout("Price", "ZoneId"));
-                app.Save(file);
+                model.Reports.Add("ByHistoric", Layout("Historic", "LineId"));
+                model.Reports.Add("ByHistoricDetail", Layout("Price", "Historic"));
+                model.Reports.Add("ByTime", Layout("RecordedAt", "Price"));
+                model.Reports.Add("ByPrice", Layout("Price", "RecordedAt"));
+                model.Reports.Add("ByNumber", Layout("Price", "LineId"));
+                model.Reports.Add("ByReading", Layout("Reading", "LineId"));
+                model.Reports.Add("ByReadingDetail", Layout("Price", "Reading"));
+                model.Reports.Add("ByDistance", Layout("Distance", "ShiftId"));
+                model.Reports.Add("ByShift", Layout("ShiftId", "Distance"));
+                model.Reports.Add("ByCode", Layout("Code", "LineId"));
+                model.Reports.Add("ByCodeDetail", Layout("ZoneId", "Code"));
+                model.Reports.Add("ByZone", Layout("ZoneId", "LineId"));
+                model.Reports.Add("ByZoneDetail", Layout("Price", "ZoneId"));
+                model.Save(file);
                 using var loaded = AccessDocument.Load(file);
                 foreach (var report in loaded.Reports) {
                     var plan = report.PrepareReport();
@@ -68,7 +67,7 @@ namespace OfficeIMO.Access.Verification {
                             ((string?)row[field])?.TrimEnd(' ').ToUpperInvariant()) :
                         row[field] is DateTime date ? date.ToOADate() : row[field];
                     var ordered = rows.OrderBy(r => Key(r, plan.GroupField!)).ThenBy(r => Key(r, plan.OrderField!));
-                    var sections = plan.Evaluate("Samples", ordered, CultureInfo.InvariantCulture, time);
+                    var sections = plan.Evaluate(ordered, CultureInfo.InvariantCulture, time);
                     var lines = sections.Select(s => s.Section == AccessSection.GroupHeader ? 0 : (int)s.Values["LineNumber"]!);
                     File.WriteAllText($"{file}.{report.Name}.json", JsonSerializer.Serialize(lines));
                 }

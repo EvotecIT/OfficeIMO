@@ -53,7 +53,7 @@ public class ParquetBenchmarks {
         using var columns = ParquetDocument.OpenColumns(new MemoryStream(_file, false), new ParquetReadOptions { Columns = new[] { "id" } });
         long sum = 0;
         for (int group = 0; group < columns.RowGroupCount; group++)
-            foreach (int id in columns.ReadColumn<int>(group, 0).Values) sum += id;
+            foreach (int id in columns.ReadColumn<int>(group, 0).Values.ToArray()) sum += id;
         return sum;
     }
 

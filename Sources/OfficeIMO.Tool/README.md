@@ -57,7 +57,7 @@ Registry clients place the download-consent flag before the package argument. Th
 ## PDF asset extraction
 
 ```text
-officeimo pdf extract-assets artwork.pdf --output artwork-assets
+officeimo pdf extract-assets artwork.pdf --output-directory artwork-assets
 ```
 
 The new folder contains images, embedded fonts, ICC profiles, page SVGs and matching HTML and JSON reports. The reports record image placement DPI, page boxes in millimetres, spot colorants and font subset status. Use `--preserve-image-format` to keep the standard image extraction behavior. The local MCP tool is `officeimo_pdf_extract_assets`.
@@ -70,7 +70,7 @@ Create a separate PDF, split folder, or searchable scan with an explicit destina
 
 ```text
 officeimo pdf extract report.pdf --pages last,1-3 --output selected.pdf
-officeimo pdf split report.pdf --pages-per-document 10 --output report-parts
+officeimo pdf split report.pdf --pages-per-document 10 --output-directory report-parts
 officeimo pdf decrypt protected.pdf --password-env PDF_OWNER_PASSWORD --output clear.pdf
 officeimo pdf flatten report.pdf --output raster.pdf --acknowledge-raster-output --dpi 150
 officeimo pdf optimize report.pdf --output optimized.pdf
@@ -131,7 +131,7 @@ officeimo access convert inventory.accdb --output inventory.mdb
 officeimo access edit inventory.accdb --changes edits.json --output revised.accdb --dry-run
 officeimo access edit inventory.accdb --changes edits.json --output revised.accdb
 officeimo access export-table inventory.accdb --table Items --output items.xlsx
-officeimo access export-attachments inventory.accdb --table Assets --column Files --output attachments
+officeimo access export-attachments inventory.accdb --table Assets --column Files --output-directory attachments
 officeimo access compare original.accdb edited.accdb --table Items
 ```
 
@@ -157,9 +157,9 @@ Use `--max-rows` to limit selected table scans and `--max-attachment-bytes` to l
 ## OneNote attachments
 
 ```shell
-officeimo onenote extract-files Notes.one --output attachments
-officeimo onenote extract-files "Notebook/Open Notebook.onetoc2" --output attachments --include all
-officeimo onenote extract-files Notebook.onepkg --output attachments --include attachments,images --max-file-bytes 104857600
+officeimo onenote extract-files Notes.one --output-directory attachments
+officeimo onenote extract-files "Notebook/Open Notebook.onetoc2" --output-directory attachments --include all
+officeimo onenote extract-files Notebook.onepkg --output-directory attachments --include attachments,images --max-file-bytes 104857600
 ```
 
 The command reads a section (`.one`), a notebook table of contents (`.onetoc2`) with the sections in its folder, or a notebook package (`.onepkg`), and never changes it. Attachments are written by default; `--include` takes `attachments`, `images`, `media` or `all`. Each file is written as `<sha256><extension>`, so a file attached on several pages is stored once and files already in the folder are kept. Files over `--max-file-bytes` (512 MiB by default) and files whose content is not stored in the section are listed with a skip reason.
@@ -232,13 +232,13 @@ DOC conversion blocks known legacy import loss by default; `--allow-legacy-loss`
 Batch conversion uses the existing executable workflow catalog and the structured-data routes. PDF routes include DOC, DOCX, TXT, XLSX, PPTX, HTML, Markdown, RTF, Draw, DjVu and Publisher; data targets are `json`, `jsonl`, `yaml`, `toml`, `xml`, `csv`, `tsv` and `xlsx`. `--route <id>` selects one route and, without `--target`, its target. Files without an eligible route are skipped and counted on standard error; `--verbose` lists them, and the report always does. Checkpoints are optional. Resolve relative paths from the directory where the command runs:
 
 ```powershell
-officeimo workflow batch --input-directory ./Documents --output ./PDF
+officeimo workflow batch --input-directory ./Documents --output-directory ./PDF
 # Enable durable checkpoints; rerun to verify and reuse completed artifacts.
-officeimo workflow batch --input-directory ./Documents --output ./PDF --checkpoint ./PDF-State
-officeimo workflow batch --input-directory ./Documents --output ./PDF --checkpoint ./PDF-State --retry-failed
+officeimo workflow batch --input-directory ./Documents --output-directory ./PDF --checkpoint ./PDF-State
+officeimo workflow batch --input-directory ./Documents --output-directory ./PDF --checkpoint ./PDF-State --retry-failed
 # Explicit files and other existing conversion targets use the same command.
-officeimo workflow batch report.pdf appendix.pdf --output ./HTML --target html
-officeimo workflow batch --input-directory ./config --output ./json --route toml-json
+officeimo workflow batch report.pdf appendix.pdf --output-directory ./HTML --target html
+officeimo workflow batch --input-directory ./config --output-directory ./json --route toml-json
 
 officeimo workflow printers
 officeimo workflow printers --capabilities "Office printer"
@@ -268,7 +268,7 @@ Save reviewed batch settings without executing them, inspect the plan, then run
 the same local job from any working directory:
 
 ```text
-officeimo workflow batch --input-directory ./documents --output ./pdf --checkpoint ./conversion-state --save-job ./monthly.officeimojob.json
+officeimo workflow batch --input-directory ./documents --output-directory ./pdf --checkpoint ./conversion-state --save-job ./monthly.officeimojob.json
 officeimo workflow job plan ./monthly.officeimojob.json
 officeimo workflow job run ./monthly.officeimojob.json --format ndjson
 officeimo workflow job run ./monthly.officeimojob.json --retry-failed
@@ -430,7 +430,7 @@ officeimo inspect deck.pptx
 # List a split ZIP in volume order and verify one member
 officeimo archive list backup.z01 --volume backup.z02 --volume backup.zip
 officeimo archive verify backup.part1.rar --volume backup.part2.rar --ordinal 0
-officeimo archive extract bundle.7z --output unpacked --entry notes/readme.txt
+officeimo archive extract bundle.7z --output-directory unpacked --entry notes/readme.txt
 
 # Read an encrypted archive using a password already set in the environment
 officeimo archive verify private.7z --password-env OFFICEIMO_ARCHIVE_PASSWORD
@@ -460,7 +460,7 @@ officeimo workflow optimize-images input.docx --output optimized.docx --mode bot
 officeimo workflow optimize-images first.docx second.docx --output-directory optimized --output-format pdf --mode both
 
 # Export selected PDF pages to validated images
-officeimo workflow export-pages report.pdf --output .\report-pages --pages 1-3,last --image-format png
+officeimo workflow export-pages report.pdf --output-directory .\report-pages --pages 1-3,last --image-format png
 
 # Assemble an ordered PDF from files, folders, images, and archive bundles
 officeimo workflow assemble cover.png report.docx appendices .\attachments.zip --output complete.pdf
@@ -502,7 +502,7 @@ All `convert`, `read`, `extract`, `reader` and `agent convert` destinations are 
 ## Export folders with a report
 
 ```sh
-officeimo reader folder ./documents --output ./extracted --format json --continue-on-error
+officeimo reader folder ./documents --output-directory ./extracted --format json --continue-on-error
 ```
 
 `--format` selects the files written to the output directory. With
@@ -627,7 +627,7 @@ Removal preserves the input format, keeps malformed carriers by default, and rou
 Tabular conversion writes through an atomic sibling staging file and refuses to replace an
 existing destination unless `--force` is supplied. Workbook output is limited to `.xlsx`,
 `.xlsb`, and `.xls`; CSV and TSV are supported as delimited output. Select a workbook sheet
-with `--sheet <name>` or `--sheet-index <zero-based-index>`. Recognized `.tsv` inputs always
+with `--sheet <name>` or `--sheet-index <number>`, where 1 is the first sheet. Recognized `.tsv` inputs always
 use a tab unless `--delimiter` explicitly overrides it. `--delimiter` controls input parsing;
 `--output-delimiter` independently controls CSV or TSV serialization, whose default comes
 from the output extension. Sheet-list and schema output escape backslashes and control
@@ -725,7 +725,7 @@ Use `OFFICEIMO_MCP_ALLOWED_ROOTS` to set a platform path-separator-delimited lis
 
 `officeimo_convert` accepts authorized `.pages`, `.numbers` and `.key` directory packages as well as ZIP files for the matching Office format or PDF. The shared iWork workflow bounds capture and rejects linked package members, root replacement, changed membership/content, and destinations inside or aliasing the source package. The returned `sourceSha256` describes the workflow's private transport ZIP, while `workflow.conversionEvidence.facts.packageContentSha256` describes normalized package content. Completed conversion evidence and its directory source ID survive a later publication failure; a failure before capture has no source ID.
 
-For PDF-to-EPUB conversion with `officeimo_convert`, set `format` to `epub`.
+For PDF-to-EPUB conversion with `officeimo_convert`, give the output path the `.epub` extension.
 `epubLayout` accepts `Auto`, `Reflowable`, or `FixedLayout`. Auto combines
 reflowable text and fixed-layout images when the source contains both.
 With Tesseract configured at server startup, `ocr`, `ocrLanguage`, and `ocrPages`
@@ -763,7 +763,7 @@ The server exposes:
 - `officeimo_search`
 - `officeimo_search_email`
 - `officeimo_fetch`
-- `officeimo_convert` — Markdown or Reader JSON, iWork packages, and every catalog route the CLI runs, selected by the source extension and `format`
+- `officeimo_convert` — Markdown or Reader JSON, iWork packages, data files, and every catalog route the CLI runs, selected by the source and output extensions. The output extension selects the format; pass `format` only to confirm it or to ask for `reader-json`, and a format that does not fit the extension is refused. `json` from YAML, TOML, CSV, TSV, XML, JSONL or XLSX is the data itself; `reader-json` is the Reader document.
 - `officeimo_capabilities`
 - `officeimo_pdf` — extract, decrypt, raster flatten, optimize, or sanitize into a separate PDF
 - `officeimo_pdf_convert_to_pdfa` — PDF/A copy with its changes, or the violations when the source cannot be converted; exact counts with entries bounded by the output budget

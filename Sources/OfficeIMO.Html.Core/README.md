@@ -146,7 +146,7 @@ even where the full conversion package may already render some of them through i
 implementation.
 
 `HtmlCssMathOptions` bounds input, tokens, nesting, operations, and comparison arguments.
-Limit exhaustion throws `HtmlCssMathLimitException`; cancellation publishes no partial tree.
+Limit exhaustion throws `HtmlLimitExceededException`; cancellation publishes no partial tree.
 The parser requires CSS whitespace around binary `+` and `-`, keeps unitless zero valid as a
 standalone length, and rejects unitless zero as a length inside math expressions. Division by
 zero remains a typed expression and resolves with `NonFiniteValue`, allowing property and
@@ -208,9 +208,9 @@ trivia, not whitespace.
 
 `HtmlCssTokenizationOptions` defaults to 8,388,608 UTF-16 characters and one million
 tokens, excluding `EndOfFile`. Set either limit to `null` for caller-bounded input.
-An exceeded budget throws `HtmlCssTokenizationLimitException`; cancellation throws
+An exceeded budget throws `HtmlLimitExceededException`; cancellation throws
 `OperationCanceledException`. Neither operation returns a partial list.
 
 `HtmlCssSyntaxOptions` adds nesting and syntax-node limits to the same input and token
-bounds. An exceeded syntax limit throws `HtmlCssSyntaxLimitException`. A canceled or
+bounds. An exceeded syntax limit throws `HtmlLimitExceededException`. A canceled or
 failed syntax parse publishes no partial document.

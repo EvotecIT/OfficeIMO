@@ -29,12 +29,12 @@ internal sealed class SpreadsheetXmlContext {
     internal SpreadsheetXmlContext(ExcelSpreadsheetXmlOptions options) => Options = options;
     internal void Cell() {
         Options.CancellationToken.ThrowIfCancellationRequested();
-        if (_cells >= Options.MaxCells) throw new InvalidDataException("XML Spreadsheet exceeds MaxCells.");
+        if (_cells >= Options.MaxCells) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxCells", Options.MaxCells, message: "XML Spreadsheet exceeds MaxCells.");
         _cells++;
     }
     internal void DefinedName(string name, uint? scope) {
         Options.CancellationToken.ThrowIfCancellationRequested();
-        if (_names >= Options.MaxNames) throw new InvalidDataException("XML Spreadsheet exceeds MaxNames.");
+        if (_names >= Options.MaxNames) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxNames", Options.MaxNames, message: "XML Spreadsheet exceeds MaxNames.");
         if (!_definedNameScopes.TryGetValue(name, out HashSet<uint?>? scopes))
             _definedNameScopes[name] = scopes = new HashSet<uint?>();
         if (!scopes.Add(scope)) throw new InvalidDataException("Duplicate XML Spreadsheet defined name.");

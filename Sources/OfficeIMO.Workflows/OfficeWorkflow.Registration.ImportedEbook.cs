@@ -18,7 +18,7 @@ public static partial class OfficeWorkflow {
     private static IEnumerable<IOfficeConversionRoute> CreateImportedEbookRoutes() {
         var routes = new List<IOfficeConversionRoute>();
         AddImportedEbookRoutes(routes, "cbr", static (source, options, token) =>
-            ComicReader.Import(source, options.SourceName!, options.MaximumInputBytes, options.SourcePassword, token),
+            ComicReader.Import(source, options.SourceName!, options.MaxInputBytes, options.SourcePassword, token),
             maximumWorkingHtmlBytes: 192 * 1024 * 1024);
         AddImportedEbookRoutes(routes, "cb7", ComicReader.Import, maximumWorkingHtmlBytes: 192 * 1024 * 1024);
         AddImportedEbookRoutes(routes, "cbz", ComicReader.Import, maximumWorkingHtmlBytes: 192 * 1024 * 1024);
@@ -36,7 +36,7 @@ public static partial class OfficeWorkflow {
         Func<Stream, string, long, CancellationToken, OfficeConversionResult<EpubPublication>> import,
         int maximumWorkingHtmlBytes, int? maximumHtmlNodes = null) =>
         AddImportedEbookRoutes(routes, format,
-            (source, options, token) => import(source, options.SourceName!, options.MaximumInputBytes, token),
+            (source, options, token) => import(source, options.SourceName!, options.MaxInputBytes, token),
             maximumWorkingHtmlBytes, maximumHtmlNodes);
 
     private static void AddImportedEbookRoutes(List<IOfficeConversionRoute> routes, string format,
@@ -55,12 +55,12 @@ public static partial class OfficeWorkflow {
         public Task<OfficeConversionReport> ConvertAsync(Stream source, Stream destination,
             OfficeConversionOptions options, CancellationToken cancellationToken = default) {
             var imported = import(source, options, cancellationToken);
-            if (options.FailOnLoss) imported.Report.ThrowIfLoss();
+            if (options.LossPolicy == OfficeLossPolicy.Fail) imported.Report.ThrowIfLoss();
             var diagnostics = new List<OfficeDiagnostic>(imported.Report.Diagnostics);
             long itemsWritten = 1;
             if (target == "epub") {
                 EpubWriteReport write = imported.Value.WriteStaged(destination,
-                    new EpubSaveOptions { MaxOutputBytes = options.MaximumOutputBytes }, cancellationToken);
+                    new EpubSaveOptions { MaxOutputBytes = options.MaxOutputBytes }, cancellationToken);
                 diagnostics.AddRange(write.Diagnostics);
             } else {
                 if (imported.Value.PageProgressionDirection is "ltr" or "rtl")
@@ -101,7 +101,9 @@ public static partial class OfficeWorkflow {
                         HtmlConversionDocument markup = CreateMarkdownProjection(book, options, diagnostics, cancellationToken);
                         var markdownOptions = new HtmlMarkdownExportOptions();
                         markdownOptions.PassThroughTags.Add("a");
-                        using MarkdownDocument markdown = markup.ToMarkdown(markdownOptions, out OfficeConversionReport converted, cancellationToken);
+                        OfficeConversionReport converted = null!;
+                        markdownOptions.OnReport = r => converted = r;
+                        using MarkdownDocument markdown = markup.ToMarkdown(markdownOptions, cancellationToken);
                         var metadata = EpubImportedPublication.MetadataFields(book)
                             .GroupBy(item => item.Name, StringComparer.Ordinal)
                             .ToDictionary(group => group.Key, group => group.Count() == 1
@@ -114,7 +116,7 @@ public static partial class OfficeWorkflow {
             }
             var report = new OfficeConversionReport(options.SourceName!, options.TargetName!,
                 itemsWritten: itemsWritten, diagnostics: diagnostics);
-            if (options.FailOnLoss || diagnostics.Any(item => item.LossKind == OfficeConversionLossKind.Failure))
+            if (options.LossPolicy == OfficeLossPolicy.Fail || diagnostics.Any(item => item.LossKind == OfficeConversionLossKind.Failure))
                 report.ThrowIfLoss();
             return Task.FromResult(report);
         }
@@ -128,9 +130,9 @@ public static partial class OfficeWorkflow {
                 html.Position = 0;
                 using var text = new StreamReader(html, Encoding.UTF8);
                 return HtmlConversionDocument.Parse(text.ReadToEnd(), ProjectionHtmlOptions(maximumWorkingHtmlBytes), token);
-            } catch (HtmlDomLimitException error) {
-                throw Reject(error.Code, "The combined ebook HTML exceeds the Markdown limit (" + error.LimitSource + ").", error);
-            } catch (InvalidDataException error) when (OfficeOutputLimit.Is(error)) {
+            } catch (OfficeLimitExceededException error) when (error.Owner == OfficeLimitOwners.Html) {
+                throw Reject(error.Code!, "The combined ebook HTML exceeds the Markdown limit (" + error.LimitName + ").", error);
+            } catch (OfficeLimitExceededException error) when (OfficeOutputLimit.Is(error)) {
                 throw Reject("EBOOK_MARKDOWN_WORKING_HTML_LIMIT",
                     $"The combined ebook HTML exceeds the Markdown working limit of {maximumWorkingHtmlBytes} bytes.", error);
             }
@@ -164,10 +166,10 @@ public static partial class OfficeWorkflow {
         public async Task<bool> TryValidateArtifactAsync(Stream output, OfficeConversionOptions options, CancellationToken token) {
             if (target == "epub") {
                 output.Position = 0;
-                await ValidateManuscriptArtifactAsync(output, options.MaximumOutputBytes, null, token).ConfigureAwait(false);
+                await ValidateManuscriptArtifactAsync(output, options.MaxOutputBytes, null, token).ConfigureAwait(false);
             } else if (target == "html") {
                 output.Position = 0;
-                int maximumCharacters = (int)Math.Min(options.MaximumOutputBytes, int.MaxValue);
+                int maximumCharacters = (int)Math.Min(options.MaxOutputBytes, int.MaxValue);
                 await HtmlConversionDocument.LoadAsync(output, ProjectionHtmlOptions(maximumCharacters), cancellationToken: token).ConfigureAwait(false);
             } else {
                 return false;

@@ -38,12 +38,12 @@ public sealed partial class EpubPublication {
         var diagnostics = new List<OfficeDiagnostic>();
         if (rewriteArchive && _originalHasZipSignature) {
             if (!removeSignatures) throw new InvalidOperationException("Edits invalidate the ZIP directory signature. Explicit signature removal is required.");
-            diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("EPUB_WRITE_ZIP_SIGNATURE_REMOVED", global::OfficeIMO.OfficeDiagnosticSeverity.Warning, "Invalidated ZIP central-directory signature was removed by explicit policy.", null, "OfficeIMO.Epub", OfficeConversionLossKind.Omission));
+            diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("EPUB_WRITE_ZIP_SIGNATURE_REMOVED", global::OfficeIMO.OfficeDiagnosticSeverity.Information, "Invalidated ZIP central-directory signature was removed by explicit policy.", null, "OfficeIMO.Epub"));
         }
         if (changed && _originalEntries.ContainsKey("META-INF/signatures.xml")) {
             if (!removeSignatures) throw new InvalidOperationException("Edits invalidate package signatures. Explicit signature removal is required.");
             entries.Remove("META-INF/signatures.xml");
-            diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("EPUB_WRITE_SIGNATURE_REMOVED", global::OfficeIMO.OfficeDiagnosticSeverity.Warning, "Invalidated META-INF/signatures.xml was removed by explicit policy.", "META-INF/signatures.xml", "OfficeIMO.Epub", OfficeConversionLossKind.Omission));
+            diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("EPUB_WRITE_SIGNATURE_REMOVED", global::OfficeIMO.OfficeDiagnosticSeverity.Information, "Invalidated META-INF/signatures.xml was removed by explicit policy.", "META-INF/signatures.xml", "OfficeIMO.Epub"));
         }
         if (changed && _encryption.Any(item => item.RequiresDecryption)) throw new NotSupportedException("Editing packages with unsupported resource encryption is unavailable.");
         ApplyFontObfuscation(entries, newObfuscatedFonts, cancellationToken);
@@ -73,7 +73,7 @@ public sealed partial class EpubPublication {
             throw new InvalidDataException("Package mimetype must contain exactly application/epub+zip.");
         ApplyReaderProfile(entries, profile, grayscale, maxExpanded, diagnostics, cancellationToken);
         int outputEntryCount = !rewriteArchive && _originalBytes != null ? _originalEntryCount : entries.Count;
-        if (outputEntryCount > Math.Min(maxEntries, _maximumEntries)) throw new InvalidDataException("Output exceeds MaxEntries or the retained entry-count limit.");
+        if (outputEntryCount > Math.Min(maxEntries, _maximumEntries)) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntries", Math.Min(maxEntries, _maximumEntries), message: "Output exceeds MaxEntries or the retained entry-count limit.");
         ValidatePublication(package, entries, diagnostics, cancellationToken, changed);
         if (changed) {
             EnsurePackageBudget(package, entries.Where(entry => entry.Key != PackagePath).Sum(entry => entry.Value.LongLength) - RetainedPayloadBytes);
@@ -83,7 +83,7 @@ public sealed partial class EpubPublication {
         foreach (var entry in entries) {
             cancellationToken.ThrowIfCancellationRequested();
             if (entry.Value.LongLength > _maximumEntryBytes) throw new InvalidDataException("Output resource exceeds the retained entry-byte limit.");
-            if (entry.Value.LongLength > maxExpanded - expanded) throw new InvalidDataException("Output exceeds MaxExpandedBytes.");
+            if (entry.Value.LongLength > maxExpanded - expanded) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxExpandedBytes", maxExpanded, message: "Output exceeds MaxExpandedBytes.");
             expanded += entry.Value.LongLength;
         }
         EpubPreflightReport? RunReaderPreflight(long size) {
@@ -93,12 +93,12 @@ public sealed partial class EpubPublication {
             return preflight;
         }
         if (!rewriteArchive && _originalBytes != null) {
-            if (_originalExpandedBytes > maxExpanded) throw new InvalidDataException("Output exceeds MaxExpandedBytes.");
-            if (_originalBytes.LongLength > maxOutput) throw new InvalidDataException("Output exceeds MaxOutputBytes.");
+            if (_originalExpandedBytes > maxExpanded) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxExpandedBytes", maxExpanded, message: "Output exceeds MaxExpandedBytes.");
+            if (_originalBytes.LongLength > maxOutput) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Output exceeds MaxOutputBytes.", maxOutput);
             EpubPreflightReport? readerPreflight = RunReaderPreflight(_originalBytes.LongLength);
-            if (destination != null) WritePayload(destination, _originalBytes, cancellationToken);
+            if (destination != null) OfficeStreamWriter.CopyBytes(destination, _originalBytes, cancellationToken);
             return (destination == null ? (byte[])_originalBytes.Clone() : null, new EpubWriteReport(true,
-                entries.Keys.OrderBy(path => path, StringComparer.Ordinal), Array.Empty<string>(), Array.Empty<string>(), diagnostics, readerProfile: profile, readerPreflight: readerPreflight));
+                entries.Keys.OrderBy(path => path, StringComparer.Ordinal).ToArray(), Array.Empty<string>(), Array.Empty<string>(), diagnostics, readerProfile: profile, readerPreflight: readerPreflight));
         }
         OfficeProvenanceZipWriteEntry[] writeEntries = new[] { "mimetype" }
             .Concat(entries.Keys.Where(path => path != "mimetype").OrderBy(path => path, StringComparer.Ordinal))
@@ -127,19 +127,41 @@ public sealed partial class EpubPublication {
         foreach (string path in _originalEntries.Keys.Except(retainedOrigins, StringComparer.Ordinal)
             .Where(path => path != "META-INF/signatures.xml").OrderBy(path => path, StringComparer.Ordinal)) diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic(
             "EPUB_WRITE_ENTRY_REMOVED",
-            global::OfficeIMO.OfficeDiagnosticSeverity.Warning,
+            global::OfficeIMO.OfficeDiagnosticSeverity.Information,
             "Original entry was explicitly removed by editing.",
             path,
-            "OfficeIMO.Epub",
-            OfficeConversionLossKind.Omission));
+            "OfficeIMO.Epub"));
         EpubPreflightReport? finalPreflight = RunReaderPreflight(output?.LongLength ?? destination!.Length);
         var report = new EpubWriteReport(false, preserved, regenerated, removed, diagnostics, renamed, merged, profile, finalPreflight);
         if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
         return (output, report);
     }
 
+    /// <summary>Saves the publication back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The entries written, kept and removed.</returns>
+    public EpubWriteReport Save(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(FilePath ?? throw new InvalidOperationException("The publication has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Asynchronously saves the publication back to the file it was opened from.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <returns>The entries written, kept and removed.</returns>
+    public Task<EpubWriteReport> SaveAsync(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        SaveAsync(FilePath ?? throw new InvalidOperationException("The publication has no associated file. Pass a path or a stream."), options, cancellationToken);
+
+    /// <summary>Returns the publication as EPUB bytes.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the encoding.</param>
+    public byte[] ToBytes(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
+        return Write(options, cancellationToken).Bytes;
+    }
+
     /// <summary>Atomically saves a completed artifact to a file, preserving an existing destination on validation/cancellation failure.</summary>
     public EpubWriteReport Save(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "EPUB", new[] { ".epub" });
         options = EpubSaveOptions.Snapshot(options);
         EpubSaveOptions.ValidateReaderOutputPath(path, options.ReaderProfile, options.GrayscaleImages);
         string fullPath = Path.GetFullPath(path);
@@ -147,25 +169,25 @@ public sealed partial class EpubPublication {
         cancellationToken.ThrowIfCancellationRequested();
         OfficeOutputBytes.ToPath(fullPath, result.Bytes, options, cancellationToken, requireAtomicReplacement: true);
         FilePath = fullPath;
-        return result.Report;
+        return (EpubWriteReport)result.Report.WithOutputPath(fullPath);
     }
     /// <summary>Writes a staged complete artifact to a caller-owned stream. Seekable streams are replaced and rewound.</summary>
     public EpubWriteReport Save(Stream stream, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         EpubWriteResult result = Write(options, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        OfficeStreamWriter.Write(stream, destination => WritePayload(destination, result.Bytes, cancellationToken));
+        OfficeStreamWriter.WriteAllBytes(stream, result.Bytes, cancellationToken);
         return result.Report;
     }
     /// <summary>Asynchronously atomically saves a completed artifact to a file.</summary>
     public async Task<EpubWriteReport> SaveAsync(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "EPUB", new[] { ".epub" });
         options = EpubSaveOptions.Snapshot(options);
         EpubSaveOptions.ValidateReaderOutputPath(path, options.ReaderProfile, options.GrayscaleImages);
         string fullPath = Path.GetFullPath(path);
         EpubWriteResult result = Write(options, cancellationToken);
         await OfficeOutputBytes.ToPathAsync(fullPath, result.Bytes, options, cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
         FilePath = fullPath;
-        return result.Report;
+        return (EpubWriteReport)result.Report.WithOutputPath(fullPath);
     }
     /// <summary>Asynchronously writes a staged artifact without closing the destination stream.</summary>
     public async Task<EpubWriteReport> SaveAsync(Stream stream, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
@@ -173,12 +195,5 @@ public sealed partial class EpubPublication {
         EpubWriteResult result = Write(options, cancellationToken);
         await OfficeStreamWriter.WriteAllBytesAsync(stream, result.Bytes, cancellationToken).ConfigureAwait(false);
         return result.Report;
-    }
-    private static void WritePayload(Stream destination, byte[] bytes, CancellationToken token) {
-        for (int offset = 0; offset < bytes.Length; offset += 81920) {
-            token.ThrowIfCancellationRequested();
-            destination.Write(bytes, offset, Math.Min(81920, bytes.Length - offset));
-        }
-        token.ThrowIfCancellationRequested();
     }
 }

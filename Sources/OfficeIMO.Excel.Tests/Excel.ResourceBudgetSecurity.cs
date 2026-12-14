@@ -31,12 +31,12 @@ public sealed class ExcelResourceBudgetSecurityTests {
             var options = new ExcelReaderOptions { MaxRangeCells = 100 };
             using var reader = ExcelDocumentReader.Open(path, options);
 
-            OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 reader.GetSheet("Data").ReadRange("A1:Z100"));
 
             Assert.Equal("excel", exception.Owner);
             Assert.Equal(nameof(ExcelReaderOptions.MaxRangeCells), exception.LimitName);
-            Assert.Equal(options.MaxRangeCells, exception.Maximum);
+            Assert.Equal(options.MaxRangeCells, exception.Limit);
             Assert.Contains("2600", exception.InnerException!.Message, StringComparison.Ordinal);
         } finally {
             DeleteIfExists(path);
@@ -50,12 +50,12 @@ public sealed class ExcelResourceBudgetSecurityTests {
             var options = new ExcelReaderOptions { MaxRangeCells = 100 };
             using var reader = ExcelDocumentReader.Open(path, options);
 
-            OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 reader.GetSheet("Data").ReadRangeAsDataTable("A1:XFD1048576"));
 
             Assert.Equal("excel", exception.Owner);
             Assert.Equal(nameof(ExcelReaderOptions.MaxRangeCells), exception.LimitName);
-            Assert.Equal(options.MaxRangeCells, exception.Maximum);
+            Assert.Equal(options.MaxRangeCells, exception.Limit);
             Assert.Contains("17179869184", exception.InnerException!.Message, StringComparison.Ordinal);
         } finally {
             DeleteIfExists(path);
@@ -69,12 +69,12 @@ public sealed class ExcelResourceBudgetSecurityTests {
             var options = new ExcelReaderOptions { MaxRangeCells = 100 };
             using var reader = ExcelDocumentReader.Open(path, options);
 
-            OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 reader.GetSheet("Data").ReadObjects("A1:XFD1048576"));
 
             Assert.Equal("excel", exception.Owner);
             Assert.Equal(nameof(ExcelReaderOptions.MaxRangeCells), exception.LimitName);
-            Assert.Equal(options.MaxRangeCells, exception.Maximum);
+            Assert.Equal(options.MaxRangeCells, exception.Limit);
             Assert.Contains("17179869184", exception.InnerException!.Message, StringComparison.Ordinal);
         } finally {
             DeleteIfExists(path);
@@ -88,12 +88,12 @@ public sealed class ExcelResourceBudgetSecurityTests {
             var options = new ExcelReaderOptions { MaxRangeCells = 100 };
             using var reader = ExcelDocumentReader.Open(path, options);
 
-            OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 reader.GetSheet("Data").ReadObjects<BudgetRow>("A1:Z100").ToList());
 
             Assert.Equal("excel", exception.Owner);
             Assert.Equal(nameof(ExcelReaderOptions.MaxRangeCells), exception.LimitName);
-            Assert.Equal(options.MaxRangeCells, exception.Maximum);
+            Assert.Equal(options.MaxRangeCells, exception.Limit);
             Assert.Contains("2600", exception.InnerException!.Message, StringComparison.Ordinal);
         } finally {
             DeleteIfExists(path);
@@ -126,12 +126,12 @@ public sealed class ExcelResourceBudgetSecurityTests {
             var options = new ExcelReaderOptions { MaxRangeCells = 100 };
             using var reader = ExcelDocumentReader.Open(path, options);
 
-            OfficeInspectionResourceLimitException exception = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 reader.GetSheet("Data").ReadUsedRange());
 
             Assert.Equal("excel", exception.Owner);
             Assert.Equal(nameof(ExcelReaderOptions.MaxRangeCells), exception.LimitName);
-            Assert.Equal(options.MaxRangeCells, exception.Maximum);
+            Assert.Equal(options.MaxRangeCells, exception.Limit);
             Assert.Contains("17179869184", exception.InnerException!.Message, StringComparison.Ordinal);
         } finally {
             DeleteIfExists(path);
@@ -154,9 +154,9 @@ public sealed class ExcelResourceBudgetSecurityTests {
             var options = new ExcelReaderOptions { MaxPendingTypedRows = 1 };
             using var reader = ExcelDocumentReader.Open(path, options);
 
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            var error = Assert.Throws<OfficeLimitExceededException>(() =>
                 reader.GetSheet("Data").ReadObjectsStream<BudgetRow>("A1:A4").ToList());
-            Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxPendingTypedRows), error.LimitName); Assert.Equal(1, error.Maximum);
+            Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxPendingTypedRows), error.LimitName); Assert.Equal(1, error.Limit);
         } finally {
             DeleteIfExists(path);
         }

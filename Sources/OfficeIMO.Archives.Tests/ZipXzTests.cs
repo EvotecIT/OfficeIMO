@@ -80,7 +80,7 @@ public sealed class ZipXzTests {
         using var inspection = ArchiveReader.Open(source);
         using var destination = new MemoryStream();
         destination.WriteByte(0x5b);
-        Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
+        Assert.Throws<OfficeInvalidFileException>(() => inspection.CopyTo(0, destination));
         Assert.Equal(new byte[] { 0x5b }, destination.ToArray());
     }
 
@@ -133,7 +133,7 @@ public sealed class ZipXzTests {
     public void XzVerificationHonorsTheDecoderWindowLimit() {
         using var source = new MemoryStream(Fixture("native-seek.zip"), writable: false);
         using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { MaxWindowBytes = 1 });
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.Verify());
+        var error = Assert.Throws<OfficeLimitExceededException>(() => inspection.Verify());
         Assert.Equal(nameof(ArchiveReaderOptions.MaxWindowBytes), error.LimitName);
     }
 

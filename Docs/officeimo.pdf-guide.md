@@ -105,7 +105,7 @@ PdfDocument.Create(pdf => pdf.Page(page => page
                 Margins = { Left = OfficeIMO.OfficeLength.Centimeters(1.6), Top = OfficeIMO.OfficeLength.Centimeters(1.6), Right = OfficeIMO.OfficeLength.Centimeters(1.6), Bottom = OfficeIMO.OfficeLength.Centimeters(1.6) }
             },
             DefaultFont = PdfStandardFont.Helvetica,
-            DefaultFontSize = 10
+            DefaultFontSize = OfficeIMO.OfficeLength.Points(10)
         })
     .Meta(
         title: "Service report",
@@ -225,10 +225,10 @@ Headers and footers can contain the same bounded paragraph, table, image and dra
 var document = PdfDocument.Create(document => document.Page(page => {
     page.Header(header => header.Content(content => content
         .Table(new[] { new[] { "Project", "Status" }, new[] { "Migration", "Active" } }),
-        distanceFromEdge: 18, bodyGap: 6));
+        distanceFromEdge: OfficeLength.Points(18), bodyGap: OfficeLength.Points(6)));
     page.Footer(footer => footer.Content(context => content => content
         .Paragraph(paragraph => paragraph.AddText($"Page {context.PageNumber} of {context.DocumentPages}")),
-        distanceFromEdge: 18));
+        distanceFromEdge: OfficeLength.Points(18)));
     page.Content(content => content.Paragraph(paragraph => paragraph.AddText("Report content")));
 }));
 document.Save("report.pdf");
@@ -306,7 +306,7 @@ PdfDocument.Create(pdf => pdf.Content(content => content
             .Element(element => element
                 .Background(OfficeColor.FromRgb(248, 250, 252))
                 .Border(OfficeColor.FromRgb(148, 163, 184))
-                .Padding(10)
+                .Padding(OfficeLength.Points(10))
                 .KeepTogether()
                 .Content(summary => summary
                     .Paragraph(p => p.AddText("A styled, keep-together summary.")))))
@@ -315,7 +315,7 @@ PdfDocument.Create(pdf => pdf.Content(content => content
                 columns.Paragraph(p => p.AddText("First column"));
                 columns.ColumnBreak();
                 columns.Paragraph(p => p.AddText("Second column"));
-            }, new PdfMultiColumnOptions { ColumnCount = 2, Gap = 18 }))), options)
+            }, new PdfMultiColumnOptions { ColumnCount = 2, Gap = OfficeLength.Points(18) }))), options)
     .Save("navigable-report.pdf");
 
 ```
@@ -330,9 +330,9 @@ document.Content.Columns(content =>
     content.Paragraph(paragraph => paragraph.AddText("Text flows through each column in order.")),
     new PdfMultiColumnOptions {
         BalanceLastPage = false,
-        Gap = 18,
+        Gap = OfficeLength.Points(18),
         ColumnDefinitions = new[] {
-            new PdfFlowColumn(PdfColumnWidth.Fixed(96), gapAfter: 24),
+            new PdfFlowColumn(PdfColumnWidth.Fixed(OfficeLength.Points(96)), gapAfter: OfficeLength.Points(24)),
             new PdfFlowColumn(PdfColumnWidth.Percent(25)),
             new PdfFlowColumn(PdfColumnWidth.Relative(1))
         }
@@ -367,7 +367,7 @@ Image-file pages and image stamps accept at most 128 MiB of encoded data per ima
 
 ```csharp
 using var images = new[] { "scan-1.png", "scan-2.png" }.ToPdf(
-    new PdfImageImportOptions { MaxEncodedImageBytes = 256L * 1024 * 1024 });
+    new ImagePdfExportOptions { MaxEncodedImageBytes = 256L * 1024 * 1024 });
 
 using var imageStream = System.IO.File.OpenRead("stamp.png");
 var stamped = PdfDocument.Load("input.pdf").Stamp.Image(
@@ -375,7 +375,7 @@ var stamped = PdfDocument.Load("input.pdf").Stamp.Image(
     new PdfImageStampOptions { MaxEncodedImageBytes = 256L * 1024 * 1024 });
 ```
 
-`PdfImageDocumentSource.FromFile(path, maximumEncodedImageBytes)` applies the file-read budget when creating a source directly. If that source is passed to `sources.ToPdf(options)`, set `PdfImageImportOptions.MaxEncodedImageBytes` to the intended limit too; document creation checks every source independently. For edits to existing PDF images, set `PdfImageEditOptions.MaxEncodedImageBytes` when adding, replacing, moving, or transforming a larger trusted image. Stamp streams are read from their current position. The byte budget applies before image decoding; decoded image and PDF output limits remain separate.
+`PdfImageDocumentSource.FromFile(path, maximumEncodedImageBytes)` applies the file-read budget when creating a source directly. If that source is passed to `sources.ToPdf(options)`, set `ImagePdfExportOptions.MaxEncodedImageBytes` to the intended limit too; document creation checks every source independently. For edits to existing PDF images, set `PdfImageEditOptions.MaxEncodedImageBytes` when adding, replacing, moving, or transforming a larger trusted image. Stamp streams are read from their current position. The byte budget applies before image decoding; decoded image and PDF output limits remain separate.
 
 ```csharp
 PdfDocument.Create(document => document
@@ -386,8 +386,8 @@ PdfDocument.Create(document => document
     .Content(content => content
         .H1("Work items")
         .Row(row => row
-            .FixedColumn(48, cell => cell.Paragraph("ID"))
-            .AutoColumn(cell => cell.Paragraph("Owner"), maximum: 100)
+            .FixedColumn(OfficeLength.Points(48), cell => cell.Paragraph("ID"))
+            .AutoColumn(cell => cell.Paragraph("Owner"), maximum: OfficeLength.Points(100))
             .RelativeColumn(cell => cell.Paragraph("Description")))));
 ```
 
@@ -401,15 +401,15 @@ PdfDocument.Create(document => document
         .Semantic(PdfSemanticRole.Article)
         .Background(OfficeColor.FromRgb(248, 250, 252))
         .Border(OfficeColor.FromRgb(148, 163, 184))
-        .Padding(vertical: 10, horizontal: 12)
-        .MaxWidth(420)
+        .Padding(vertical: OfficeLength.Points(10), horizontal: OfficeLength.Points(12))
+        .MaxWidth(OfficeLength.Points(420))
         .Align(OfficeAlignment.Center)
         .KeepTogether()
         .Content(article => article
             .H1("Accessible report")
             .Paragraph("One composition path from API to tagged output.")
             .Row(row => row
-                .FixedColumn(64, cell => cell.Paragraph("ID"))
+                .FixedColumn(OfficeLength.Points(64), cell => cell.Paragraph("ID"))
                 .RelativeColumn(cell => cell.Paragraph("Description")))))));
 ```
 
@@ -430,9 +430,9 @@ using var document = PdfDocument.Create();
 document.Content.Panel(panel => panel.Paragraph(p => p.AddText("Content in a continuous panel.")),
         new PdfPanelStyle {
             RepeatFragmentDecoration = false,
-            PaddingY = 4,
-            LeftBorder = new PdfPanelBorder { Color = OfficeColor.Black, Offset = 2 },
-            RightBorder = new PdfPanelBorder { Color = OfficeColor.Black, Offset = 2 }
+            PaddingY = OfficeLength.Points(4),
+            LeftBorder = new PdfPanelBorder { Color = OfficeColor.Black, Offset = OfficeLength.Points(2) },
+            RightBorder = new PdfPanelBorder { Color = OfficeColor.Black, Offset = OfficeLength.Points(2) }
         });
 ```
 When columns start partway down a page, kept paragraphs, lists, panels and static flow groups can move past the partial columns to a full physical page. Headings and kept blocks retain their following siblings for final-page balancing. `BalanceKeptParagraphLines` allows a kept paragraph longer than a balanced column to span columns on one physical page. A kept paragraph that fits the chosen column stays whole. This option defaults to `false`; ordinary sequential frames retain their keep-together behavior. `HonorKeepWithNextWhenBalancing` defaults to `true` and keeps a breakable paragraph or list's final line group with the following block while balancing. Set it to `false` for source formats whose older layout modes ignore this rule in balanced columns. Partial physical pages and ordinary full-height frames retain their normal keep-with-next rules. Decorated elements, semantic groups, static components, and static flow with position capture or keep-together rules work inside rows. Page boundaries, sections, layers, automatic multi-column layouts, contextual or conditional flow, and nested rows remain outer layout boundaries.
@@ -477,11 +477,11 @@ The existing `PreserveTextWhitespace` property remains available. Setting it to 
 Paragraphs can use a fallback font size independently of the document default:
 
 ```csharp
-var document = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = 12 });
+var document = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = OfficeIMO.OfficeLength.Points(12) });
 document.Content.Paragraph(p => p.AddText("First line\nSecond line"), style: new PdfParagraphStyle {
-    FontSize = 8,
-    LineSpacing = PdfLineSpacing.Exactly(14),
-    SpacingAfter = 0
+    FontSize = OfficeLength.Points(8),
+    LineSpacing = PdfLineSpacing.Exact(OfficeLength.Points(14)),
+    SpacingAfter = OfficeLength.Zero
 });
 document.Save("fixed-spacing.pdf");
 ```
@@ -524,8 +524,8 @@ Paragraph fragments retain the source line policy across page, column and table-
 Explicit tab positions are finite point coordinates relative to the paragraph's continuation text frame. Zero is that frame's origin; negative positions can be reached from a hanging first line. A line consumes only stops ahead of its current cursor and skips earlier stops after a line break.
 
 ```csharp
-var style = new PdfParagraphStyle { LeftIndent = 36, FirstLineIndent = -36 };
-style.AddTabStop(-18);
+var style = new PdfParagraphStyle { LeftIndent = OfficeLength.Points(36), FirstLineIndent = OfficeLength.Points(-36) };
+style.AddTabStop(OfficeLength.Points(-18));
 PdfDocument.Create()
     .Compose(layout => layout.Content(content => content
         .Paragraph(paragraph => {
@@ -542,8 +542,8 @@ Bar stops draw stationary vertical rules alongside the paragraph's lines:
 
 ```csharp
 var style = new PdfParagraphStyle();
-PdfTabStop rule = style.AddTabStop(72, PdfTabAlignment.Bar);
-rule.BarWidth = 0.5;
+PdfTabStop rule = style.AddTabStop(OfficeLength.Points(72), PdfTabAlignment.Bar);
+rule.BarWidth = OfficeLength.Points(0.5);
 rule.BarColor = OfficeColor.Black;
 ```
 
@@ -555,7 +555,7 @@ An explicit decimal tab can select its decimal separator independently of groupi
 
 ```csharp
 var style = new PdfParagraphStyle();
-style.AddTabStop(180, PdfTabAlignment.DecimalSeparator).DecimalSeparator = '.';
+style.AddTabStop(OfficeLength.Points(180), PdfTabAlignment.DecimalSeparator).DecimalSeparator = '.';
 using var pdf = PdfDocument.Create(new PdfCreateOptions { TextWhitespaceMode = PdfTextWhitespaceMode.Preserve });
 pdf.Content.Paragraph(p => p.AddText("Total\t1,234.56"), style: style);
 ```
@@ -567,7 +567,7 @@ This aligns the period at 180 points from the paragraph frame. A value without t
 Run width and tracking adjust horizontal advances without changing font height:
 
 ```csharp
-var condensed = PdfTextRun.Create("Condensed text", fontSize: 12)
+var condensed = PdfTextRun.Create("Condensed text", fontSize: OfficeLength.Points(12))
     .HorizontalTextScaling(75)
     .CharacterSpacing(OfficeLength.Points(0.5));
 
@@ -585,8 +585,8 @@ Use `PdfInlineRule` for a horizontal band that fills the space remaining on a ri
 ```csharp
 document.Content.Paragraph(paragraph => {
     paragraph.AddText("Signature: ");
-    paragraph.AddInline(new PdfInlineRule(height: 0.5, color: OfficeColor.Black,
-        baselineOffset: -2));
+    paragraph.AddInline(new PdfInlineRule(height: OfficeLength.Points(0.5), color: OfficeColor.Black,
+        baselineOffset: OfficeLength.Points(-2)));
 });
 ```
 
@@ -607,7 +607,7 @@ var hyphenation = new PdfHyphenationLexicon(new[] {
 PdfDocument.Create(pdf => pdf.Content(content => content
         .Paragraph(paragraph => {
             paragraph.AddText("Automation status ");
-            paragraph.AddInlineImage(statusIcon, 12, 12, altText: "Healthy");
+            paragraph.AddInlineImage(statusIcon, OfficeLength.Points(12), OfficeLength.Points(12), altText: "Healthy");
             paragraph.AddText(" remains available during long reporting runs.");
         })),
     new PdfCreateOptions().UseTextHyphenationDictionary(hyphenation))
@@ -702,7 +702,7 @@ OfficeConversionReport report = OfficeConverter.Convert(source, OfficeDocumentFo
     destination, OfficeDocumentFormat.Pdf,
     new OfficeConversionOptions {
         PlainText = new PdfTextImportOptions { TabSize = 4 },
-        MaximumInputBytes = 64L * 1024 * 1024
+        MaxInputBytes = 64L * 1024 * 1024
     });
 ```
 
@@ -759,13 +759,13 @@ Use `PdfTableCell.WithViewport` when a cell is represented by a fragment of a la
 ```csharp
 var lowerHalf = PdfTableCell.TextCell("Bottom aligned")
     .WithViewport(new PdfTableCellViewport(
-        contentWidth: 100, contentHeight: 48,
-        width: 100, height: 24, offsetY: 24));
+        contentWidth: OfficeLength.Points(100), contentHeight: OfficeLength.Points(48),
+        width: OfficeLength.Points(100), height: OfficeLength.Points(24), offsetY: OfficeLength.Points(24)));
 
 var fragmentStyle = PdfTableStyles.Minimal();
 fragmentStyle.HeaderRowCount = 0;
-fragmentStyle.ColumnWidthPoints = new List<double?> { 100 };
-fragmentStyle.FixedRowHeights = new List<double?> { 24 };
+fragmentStyle.ColumnWidths = new OfficeLength?[] { OfficeLength.Points(100) };
+fragmentStyle.FixedRowHeights = new OfficeLength?[] { OfficeLength.Points(24) };
 fragmentStyle.VerticalAlignments = new List<PdfCellVerticalAlign> { PdfCellVerticalAlign.Bottom };
 
 PdfDocument.Create().Compose(document => document.Page(page =>
@@ -790,8 +790,8 @@ Use `ActualText` to give positioned paint one logical string. When adjacent span
 
 ```csharp
 byte[] logicalText = PdfDocument.Create(pdf => pdf.Content(content => content
-    .Canvas(canvas => canvas.ActualText("Total: 42", 10, 28, 80, 12,
-        paint => paint.Text("Total: 42", 10, 28, 80, 12))))).ToBytes();
+    .Canvas(canvas => canvas.ActualText("Total: 42", OfficeLength.Points(10), OfficeLength.Points(28), OfficeLength.Points(80), OfficeLength.Points(12),
+        paint => paint.Text("Total: 42", OfficeLength.Points(10), OfficeLength.Points(28), OfficeLength.Points(80), OfficeLength.Points(12)))))).ToBytes();
 ```
 
 The rectangle describes logical text geometry; it does not resize the paint. Paint and replacement text share an owner, so editing the replacement alone is rejected when it cannot safely preserve the painted content. The existing overloads without a rectangle remain available for grouped paint and point anchors.
@@ -808,7 +808,7 @@ var formulaStructure = new PdfCanvasStructureOptions { AlternativeText = "x squa
 byte[] mathematicalPdf = PdfDocument.Create(pdf => pdf.Content(content => content
     .Canvas(canvas => canvas.Structure(PdfCanvasStructureRole.Formula,
         expression => expression.ActualText("x^(2)",
-            paint => paint.Text("x2", 10, 10, 60, 20)), formulaStructure))),
+            paint => paint.Text("x2", OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(60), OfficeLength.Points(20))), formulaStructure))),
     new PdfCreateOptions().EnableTaggedPdfCatalogMarkers()).ToBytes();
 ```
 
@@ -860,7 +860,7 @@ Console.WriteLine(result.ExtractMarkdown());
 ```
 <!-- /powerforge:code -->
 
-`PdfDocument.Load` accepts a path, stream or bytes and parses the file once; reuse the same `PdfDocument` for `Read`, `Inspect`, `Analyze`, compliance checks and page operations. Seekable input streams are read from the beginning and restored to their original position; non-seekable streams are read forward. Input with no readable objects fails with `PdfParseException.Code == "NoIndirectObjects"`.
+`PdfDocument.Load` accepts a path, stream or bytes and parses the file once; reuse the same `PdfDocument` for `Read`, `Inspect`, `Analyze`, compliance checks and page operations. Seekable input streams are read from the beginning and restored to their original position; non-seekable streams are read forward. Input with no readable objects fails with `OfficeInvalidFileException.Code == "NoIndirectObjects"`.
 
 ### Load once and build one semantic read result
 
@@ -922,7 +922,7 @@ For documents with many embedded images, `pdf.Images.Visit(image => { ... }, can
 
 When the application needs only one embedded file, select its metadata from `pdf.Inspect().Attachments` and call `pdf.Attachments.Extract(selected, maximumDecodedBytes)`. This bounds the selected decoded payload and avoids decoding the other files. `pdf.Attachments.Remove(selected)` removes the matching file specification when more than one attachment uses the same display name.
 
-Attachment edits apply `PdfLoadOptions.Limits.MaxTotalAttachmentBytes` to the aggregate payload of the target collection. `Add` and `Replace` reject an oversized target with `PdfReadLimitException` before cloning the new payload or rewriting the PDF. A rejected operation leaves the edit session unchanged, so the callback can remove another attachment or choose a smaller replacement. Load the source with an explicit larger limit when the intended collection exceeds the default 256 MiB. This payload limit does not represent peak process memory; defensive snapshots and rewrite validation can retain additional copies.
+Attachment edits apply `PdfLoadOptions.Limits.MaxTotalAttachmentBytes` to the aggregate payload of the target collection. `Add` and `Replace` reject an oversized target with `OfficeLimitExceededException` before cloning the new payload or rewriting the PDF. A rejected operation leaves the edit session unchanged, so the callback can remove another attachment or choose a smaller replacement. Load the source with an explicit larger limit when the intended collection exceeds the default 256 MiB. This payload limit does not represent peak process memory; defensive snapshots and rewrite validation can retain additional copies.
 
 `PdfDocument.Read(...)` is the only semantic reconstruction entry point. Both profiles return `PdfDocumentReadResult`; they do not maintain separate logical models. `Structured` adds document-wide tagged-PDF, outline, repeated-edge, heading-tier, hierarchy, and continuation evidence. `Fast` keeps the same page pipeline and result contract while omitting optional document-wide enrichment:
 
@@ -989,7 +989,7 @@ string withFields = result.ExtractMarkdown(new PdfLogicalMarkdownOptions {
 ```csharp
 using OfficeIMO.Pdf;
 
-byte[] bytes = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = 18 })
+byte[] bytes = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = OfficeIMO.OfficeLength.Points(18) })
     .Compose(document => document.Content(content => content
         .Paragraph(p => { p.AddText("m"); p.AddText("-1").Superscript(); p.AddText(" tail"); })
         .Paragraph(p => { p.AddText("H"); p.AddText("2").Subscript(); p.AddText("O"); })))
@@ -1247,7 +1247,7 @@ using OfficeIMO.Pdf;
 PdfDocument.Load("input.pdf")
     .Pages.Extract("1-2,4")
     .Append("appendix.pdf")
-    .UpdateMetadata(title: "Merged report")
+    .UpdateProperties(title: "Merged report")
     .Stamp.Text("Reviewed")
     .Save("output.pdf");
 
@@ -1268,7 +1268,7 @@ PdfDocument.Load("packet.pdf")
     .Pages.Duplicate("1")
     .Pages.Move(insertBeforePageNumber: 3, pageRanges: "7-8")
     .Pages.Rotate(90, "4")
-    .UpdateMetadata(title: "Cleaned packet")
+    .UpdateProperties(title: "Cleaned packet")
     .Save("packet-clean.pdf");
 ```
 
@@ -1467,6 +1467,7 @@ These operations reuse the existing selector, importer, stamping, mutation prefl
 ### Stamp and watermark an existing PDF
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 PdfDocument.Load("contract.pdf")
@@ -1507,6 +1508,7 @@ Use `Stamp.Watermark` when you want to reopen and revise a watermark later:
 
 ```csharp
 using System.Linq;
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 var watermark = new PdfWatermarkOptions {
@@ -1548,11 +1550,11 @@ For richer existing-page automation, stamp a general visual canvas instead of us
 ```csharp
 PdfDocument.Load("contract.pdf")
     .Stamp.Content((canvas, page) => {
-        canvas.Text($"Page {page.PageNumber} of {page.PageCount}", 36, 24, 220, 24)
+        canvas.Text($"Page {page.PageNumber} of {page.PageCount}", OfficeLength.Points(36), OfficeLength.Points(24), OfficeLength.Points(220), OfficeLength.Points(24))
             .Table(new[] {
                 new[] { PdfTableCell.TextCell("Status"), PdfTableCell.TextCell("Reviewed") },
                 new[] { PdfTableCell.TextCell("Owner"), PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("Legal").Bold() }) }
-            }, 36, 620, page.Width - 72, 90);
+            }, OfficeLength.Points(36), OfficeLength.Points(620), page.Width - OfficeLength.Points(72), OfficeLength.Points(90));
     }, new PdfCanvasStampOptions {
         TargetPages = OfficePageSelector.Parse("1,last"),
         Opacity = 0.95
@@ -1565,6 +1567,7 @@ Canvas stamping is intentionally visual-only. Text, rich tables, images, shapes,
 Use a scoped canvas blend mode when foreground artwork must composite with the existing page. This example adds a Multiply highlight while keeping dark text legible:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 var highlight = OfficeShape.Rectangle(180, 18);
@@ -1574,7 +1577,7 @@ highlight.StrokeWidth = 0;
 PdfDocument.Load("contract.pdf")
     .Stamp.Content((canvas, page) => canvas
         .WithBlendMode(OfficeBlendMode.Multiply, blended =>
-            blended.Shape(highlight, 72, 140)))
+            blended.Shape(highlight, OfficeLength.Points(72), OfficeLength.Points(140))))
     .Save("contract-highlighted.pdf");
 ```
 
@@ -1839,7 +1842,7 @@ File.WriteAllBytes("Service-review-protected.pdf", protectedPdf.Pdf);
 
 AES-GCM checks every string's and stream's authentication tag before using it and throws `PdfEncryptedContentIntegrityException` when encrypted content was changed. .NET 8 and later use the platform `AesGcm`; .NET Framework, .NET Standard 2.0 hosts, browser WebAssembly and callers that set `AesCryptographyProvider` use a managed GCM over the AES block cipher. The document-level MAC of ISO/TS 32004 (`/KDFSalt`, `/AuthCode`) is not verified, and appending incremental updates to revision 7 files is refused. OfficeIMO does not write revision 7: AES-256 revision 6 remains the output default because most PDF readers cannot open AES-GCM files yet.
 
-A file that encrypts only its embedded files (`/StmF` and `/StrF /Identity` with an `/EFF` crypt filter) opens without a password; extracting its attachments throws `PdfPasswordRequiredException` until the document is opened with the password. Streams that name a crypt filter through `/Filter /Crypt` are decrypted with that filter, including `/Identity`. RC4 files without `/Length` use the 40-bit default and, for `/V 2` and `/V 3`, also accept the 128-bit key some producers wrote; a damaged `/O` or `/U` entry or an `/Encrypt` reference that cannot be resolved throws `PdfUnsupportedEncryptionException`.
+A file that encrypts only its embedded files (`/StmF` and `/StrF /Identity` with an `/EFF` crypt filter) opens without a password; extracting its attachments throws `OfficePasswordException` until the document is opened with the password. Streams that name a crypt filter through `/Filter /Crypt` are decrypted with that filter, including `/Identity`. RC4 files without `/Length` use the 40-bit default and, for `/V 2` and `/V 3`, also accept the 128-bit key some producers wrote; a damaged `/O` or `/U` entry or an `/Encrypt` reference that cannot be resolved throws `PdfUnsupportedEncryptionException`.
 
 ### Password protection on browser or restricted hosts
 
@@ -2164,11 +2167,12 @@ using OfficeIMO.Markdown;
 using OfficeIMO.Markdown.Pdf;
 
 using var markdown = MarkdownDocument.Parse("# Page images");
-using var converted = markdown.ToPdf(null, out OfficeIMO.OfficeConversionReport report);
-IReadOnlyList<OfficeImageExportResult> pages = converted.ToImages(null, out OfficeIMO.OfficeConversionReport imageReport);
+OfficeIMO.OfficeConversionReport report = null!;
+using var converted = markdown.ToPdf(new() { OnReport = r => report = r });
+IReadOnlyList<OfficeImageExportResult> pages = converted.ToImages();
 ```
 
-Inspect `report.Diagnostics` for source conversion findings; each page result contains rendering findings. Use `PdfReadPage.ToDrawing()` only when an intermediate `OfficeDrawing` is needed. The returned `OfficeDrawingText.Text` keeps decoded, editable text, including multi-letter ligatures. Raster and SVG rendering use the PDF's painted glyphs where the embedded font requires them, preserving the painted order of shaped Arabic text.
+Inspect `report.Diagnostics` for source conversion findings; the `Diagnostics` of each page contain rendering findings. Use `PdfReadPage.ToDrawing()` only when an intermediate `OfficeDrawing` is needed. The returned `OfficeDrawingText.Text` keeps decoded, editable text, including multi-letter ligatures. Raster and SVG rendering use the PDF's painted glyphs where the embedded font requires them, preserving the painted order of shaped Arabic text.
 
 Supply replacement fonts and any shaping provider during projection so glyph visibility uses the final font profile:
 
@@ -2578,7 +2582,7 @@ selected.Save("selected-pages.pdf", cancellationToken: stop.Token);
 
 For a batch job or an uploaded file, set an input limit and pass the job's cancellation token through each operation, as above. Caller-owned input streams remain open. Cancellation throws `OperationCanceledException`. File output is staged before publication; when writing to a caller-owned stream, cancellation can leave a written prefix. Returned documents carry the selected read policy into subsequent operations; an explicit per-operation override applies to the result without changing the source. Filling or flattening forms first checks existing visible appearances against these input limits. The output budget then allows for the appearance content generated by the operation. Splitting to several files prepares every part before saving. Cancellation stops that preparation; once saving begins, the prepared files are published one at a time.
 
-Content streams have their own budgets in `PdfReadLimits`: operations and operands per stream, nesting of forms and marked content (`MaxContentNestingDepth`) and unrestored graphics-state saves in one content stream (`MaxGraphicsStateDepth`). Exceeding one raises `PdfReadLimitException` naming the limit.
+Content streams have their own budgets in `PdfReadLimits`: operations and operands per stream, nesting of forms and marked content (`MaxContentNestingDepth`) and unrestored graphics-state saves in one content stream (`MaxGraphicsStateDepth`). Exceeding one raises `OfficeLimitExceededException` naming the limit.
 
 `Save(...)` and `SaveAsync(...)` throw on failure; `PdfSaveOptions.LossPolicy` controls writer-time fidelity rejection. Adapter `SaveAsPdf(...)` methods return an `OfficeConversionReport` with source and output diagnostics. The [migration guide](../MIGRATION.md) maps APIs that changed in earlier releases.
 
@@ -2598,7 +2602,7 @@ Content streams have their own budgets in `PdfReadLimits`: operations and operan
 | `MaxContentOperations` | 16,000,000 | 1,000,000 |
 | `MaxContentOperands` | 16,000,000 | 1,000,000 |
 
-Other limits share the default value in both profiles. `MaxClippingIntersectionWorkPerPage` (1,000,000) bounds clip-path intersection work per page; some dense papers need a few million for text extraction, and raising it also raises render memory because each element keeps its clipped geometry. A file that exceeds a limit fails with `PdfReadLimitException`, whose `Kind`, `Limit` and `Actual` identify the budget. Content nested deeper than the thread's call stack allows stops the same way; page rendering skips only that nested form and reports `render.resource.form-nesting-stack-limit`, and an element beyond the rasterizer's per-element work limit is omitted with `render.raster.element-work-limit`.
+Other limits share the default value in both profiles. `MaxClippingIntersectionWorkPerPage` (1,000,000) bounds clip-path intersection work per page; some dense papers need a few million for text extraction, and raising it also raises render memory because each element keeps its clipped geometry. A file that exceeds a limit fails with `OfficeLimitExceededException`, whose `LimitName` (a `PdfReadLimitKind` name), `Limit` and `Actual` identify the budget. Content nested deeper than the thread's call stack allows stops the same way; page rendering skips only that nested form and reports `render.resource.form-nesting-stack-limit`, and an element beyond the rasterizer's per-element work limit is omitted with `render.raster.element-work-limit`.
 
 ### Choose a deployment path
 

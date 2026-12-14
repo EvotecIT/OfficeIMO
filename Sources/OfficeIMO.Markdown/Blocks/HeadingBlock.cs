@@ -195,7 +195,7 @@ public sealed class HeadingBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdow
     }
 
     /// <inheritdoc />
-    string IMarkdownBlock.RenderMarkdown() => new string('#', Level) + " " + Inlines.RenderMarkdown() + MarkdownAttributeBlockRenderer.RenderTrailing(Attributes);
+    string IMarkdownBlock.RenderMarkdown() => new string('#', Level) + " " + WithInlineBreaks(Inlines.RenderMarkdown()) + MarkdownAttributeBlockRenderer.RenderTrailing(Attributes);
     /// <inheritdoc />
     string IMarkdownBlock.RenderHtml() {
         var id = SuppressAutoIdentifier ? string.Empty : MarkdownSlug.Generate(Text, MarkdownHeadingIdentifierStyle.OfficeIMO);
@@ -279,6 +279,9 @@ public sealed class HeadingBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdow
 
         return new MarkdownSyntaxNode(MarkdownSyntaxKind.Heading, span, Inlines.RenderMarkdown(), nodes, this);
     }
+
+    // A heading is one line of Markdown, so a hard break in it is written as HTML.
+    private static string WithInlineBreaks(string text) => text.IndexOf('\n') < 0 ? text : text.Replace("  \n", "<br/>");
 
     private static InlineSequence CreateTextInlines(string? text) {
         var inlines = new InlineSequence();

@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint;
@@ -35,7 +36,7 @@ namespace OfficeIMO.Tests {
                             Val = A.SchemeColorValues.PhColor
                         }) { Index = 1001U }));
 
-                LegacyPptWritePreflightReport preflight = presentation
+                PptWritePreflightReport preflight = presentation
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -60,7 +61,7 @@ namespace OfficeIMO.Tests {
                     Index = uint.MaxValue
                 }));
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
@@ -85,7 +86,7 @@ namespace OfficeIMO.Tests {
                         OfficeIMO.Drawing.OfficeImageFormat.Png);
                 }
 
-                LegacyPptWritePreflightReport preflight = created
+                PptWritePreflightReport preflight = created
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -142,7 +143,7 @@ namespace OfficeIMO.Tests {
             }
             input.Position = 0;
             using var loaded = PowerPointDocument.Load(input);
-            LegacyPptWritePreflightReport preflight = loaded.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport preflight = loaded.AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, finding =>
@@ -186,7 +187,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(input);
             imported.Slides[0].BackgroundColor = OfficeColor.Parse("445566");
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -236,7 +237,7 @@ namespace OfficeIMO.Tests {
                     OfficeIMO.Drawing.OfficeImageFormat.Png);
             }
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -290,7 +291,7 @@ namespace OfficeIMO.Tests {
                     writable: false);
                 replacement.Slides[0].BackgroundImage(image,
                     OfficeIMO.Drawing.OfficeImageFormat.Png);
-                LegacyPptWritePreflightReport preflight = replacement
+                PptWritePreflightReport preflight = replacement
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
                     string.Join(Environment.NewLine, preflight.Findings));
@@ -326,7 +327,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument removal = PowerPointDocument.Load(
                 removalInput);
             removal.Slides[0].BackgroundColor = OfficeColor.Parse("445566");
-            LegacyPptWritePreflightReport removalPreflight = removal
+            PptWritePreflightReport removalPreflight = removal
                 .AnalyzeLegacyPptWrite();
             Assert.True(removalPreflight.CanWrite,
                 string.Join(Environment.NewLine,
@@ -363,7 +364,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("image/png", image.TargetPart.ContentType);
             image.TargetPart.ReplaceBytes(replacementImage);
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -406,7 +407,7 @@ namespace OfficeIMO.Tests {
                     new A.SolidFill(
                         new A.RgbColorModelHex { Val = "315274" }))));
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -461,7 +462,7 @@ namespace OfficeIMO.Tests {
             PowerPointPackageFixture.SetBackground(layoutPart, new P.Background(new P.BackgroundProperties(
                 new A.BlipFill(new A.Blip { Embed = imageId }, new A.Stretch(new A.FillRectangle())))));
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -501,7 +502,7 @@ namespace OfficeIMO.Tests {
                     ("102030", 0, 100000),
                     ("A0B0C0", 100000, 100000)));
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));
@@ -559,7 +560,7 @@ namespace OfficeIMO.Tests {
                     ("778899", 50000, 90000),
                     ("DDEEFF", 100000, 40000)));
 
-            LegacyPptWritePreflightReport preflight = presentation
+            PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
 
             Assert.False(preflight.CanWrite);
@@ -589,7 +590,7 @@ namespace OfficeIMO.Tests {
                     ("224466", 0, 100000),
                     ("AACCEE", 100000, 100000)));
 
-            LegacyPptWritePreflightReport preflight = imported
+            PptWritePreflightReport preflight = imported
                 .AnalyzeLegacyPptWrite();
             Assert.True(preflight.CanWrite,
                 string.Join(Environment.NewLine, preflight.Findings));

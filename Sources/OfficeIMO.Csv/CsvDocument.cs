@@ -130,26 +130,34 @@ public sealed partial class CsvDocument : IDisposable
     /// <param name="items">Sequence of objects to convert into CSV rows.</param>
     /// <param name="options">Optional save settings.</param>
     [RequiresUnreferencedCode("This compatibility overload discovers properties from runtime objects. For NativeAOT, write typed rows with explicit columns or add values directly.")]
-    public static void WriteObjects(TextWriter writer, IEnumerable<object?> items, CsvSaveOptions? options = null)
+    public static OfficeConversionReport WriteObjects(TextWriter writer, IEnumerable<object?> items, CsvSaveOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(writer);
 
         ArgumentNullException.ThrowIfNull(items);
 
         options = CsvSaveOptions.Snapshot(options);
+        RejectTextWriterOptions(options);
+        return ReportWrite(options, null, tracked: false, () => WriteObjectsCore(writer, items, options));
+    }
 
+    [RequiresUnreferencedCode("This compatibility overload discovers properties from runtime objects. For NativeAOT, write typed rows with explicit columns or add values directly.")]
+    private static long WriteObjectsCore(TextWriter writer, IEnumerable<object?> items, CsvSaveOptions options)
+    {
         using var objectWriter = new CsvRowWriter(writer, options, leaveOpen: true);
-        var wroteAny = false;
+        long rows = 0;
         foreach (var item in items)
         {
             objectWriter.WriteObject(item);
-            wroteAny = true;
+            rows++;
         }
 
-        if (!wroteAny)
+        if (rows == 0)
         {
             throw new ArgumentException("Provide at least one data row.", nameof(items));
         }
+
+        return rows;
     }
 
     /// <summary>
@@ -158,9 +166,9 @@ public sealed partial class CsvDocument : IDisposable
     /// <param name="writer">Destination text writer.</param>
     /// <param name="reader">Source data reader positioned before the first row.</param>
     /// <param name="options">Optional save settings.</param>
-    public static void WriteDataReader(TextWriter writer, IDataReader reader, CsvSaveOptions? options = null)
+    public static OfficeConversionReport WriteDataReader(TextWriter writer, IDataReader reader, CsvSaveOptions? options = null)
     {
-        WriteDataReader(writer, reader, options, CancellationToken.None);
+        return WriteDataReader(writer, reader, options, CancellationToken.None);
     }
 
     /// <summary>
@@ -170,7 +178,7 @@ public sealed partial class CsvDocument : IDisposable
     /// <param name="reader">Source data reader positioned before the first row.</param>
     /// <param name="options">Optional save settings.</param>
     /// <param name="cancellationToken">Token observed while projecting and writing rows.</param>
-    public static void WriteDataReader(
+    public static OfficeConversionReport WriteDataReader(
         TextWriter writer,
         IDataReader reader,
         CsvSaveOptions? options,
@@ -181,15 +189,12 @@ public sealed partial class CsvDocument : IDisposable
         ArgumentNullException.ThrowIfNull(reader);
 
         options = CsvSaveOptions.Snapshot(options);
-        if (options.Append || options.RefusesExistingFile)
-        {
-            throw new ArgumentException("Append and FileConflict apply only to path writes.", nameof(options));
-        }
+        RejectTextWriterOptions(options);
 
-        WriteDataReaderCore(writer, reader, options, cancellationToken);
+        return ReportWrite(options, null, tracked: false, () => WriteDataReaderCore(writer, reader, options, cancellationToken));
     }
 
-    private static void WriteDataReaderCore(
+    private static long WriteDataReaderCore(
         TextWriter writer,
         IDataReader reader,
         CsvSaveOptions options,
@@ -197,6 +202,7 @@ public sealed partial class CsvDocument : IDisposable
     {
         using var objectWriter = new CsvRowWriter(writer, options, leaveOpen: true);
         objectWriter.WriteDataReader(reader, cancellationToken);
+        return objectWriter.ReaderRows;
     }
 
     /// <summary>
@@ -205,9 +211,9 @@ public sealed partial class CsvDocument : IDisposable
     /// <param name="path">Destination CSV path.</param>
     /// <param name="reader">Open data reader positioned before the first row.</param>
     /// <param name="options">CSV serialization options.</param>
-    public static void WriteDataReader(string path, IDataReader reader, CsvSaveOptions? options = null)
+    public static OfficeConversionReport WriteDataReader(string path, IDataReader reader, CsvSaveOptions? options = null)
     {
-        WriteDataReader(path, reader, options, CancellationToken.None);
+        return WriteDataReader(path, reader, options, CancellationToken.None);
     }
 
     /// <summary>
@@ -217,7 +223,7 @@ public sealed partial class CsvDocument : IDisposable
     /// <param name="reader">Open data reader positioned before the first row.</param>
     /// <param name="options">CSV serialization options.</param>
     /// <param name="cancellationToken">Token observed while projecting and writing rows.</param>
-    public static void WriteDataReader(
+    public static OfficeConversionReport WriteDataReader(
         string path,
         IDataReader reader,
         CsvSaveOptions? options,
@@ -228,34 +234,36 @@ public sealed partial class CsvDocument : IDisposable
 
         options = CsvSaveOptions.Snapshot(options ?? CsvProfiles.CreateDefaultSaveOptions(path));
         cancellationToken.ThrowIfCancellationRequested();
-        WritePath(path, options, writer => WriteDataReaderCore(writer, reader, options, cancellationToken));
+        return ReportWrite(options, path, tracked: true, () => WritePath(path, options, writer => WriteDataReaderCore(writer, reader, options, cancellationToken)));
     }
 
     /// <summary>
-    /// Writes an open data reader to a CSV stream.
+    /// Writes an open data reader to a CSV stream. A stream that can seek holds only this CSV afterwards and is rewound; when the
+    /// write fails or is canceled it keeps its old content. Use <see cref="CsvRowWriter.CreateStream"/> to add rows to a stream.
     /// </summary>
     /// <param name="destination">Writable destination stream.</param>
     /// <param name="reader">Open data reader positioned before the first row.</param>
     /// <param name="options">CSV serialization options.</param>
     /// <param name="leaveOpen">Whether the destination stream remains open after writing.</param>
-    public static void WriteDataReader(
+    public static OfficeConversionReport WriteDataReader(
         Stream destination,
         IDataReader reader,
         CsvSaveOptions? options = null,
         bool leaveOpen = true)
     {
-        WriteDataReader(destination, reader, options, leaveOpen, CancellationToken.None);
+        return WriteDataReader(destination, reader, options, leaveOpen, CancellationToken.None);
     }
 
     /// <summary>
-    /// Writes an open data reader to a CSV stream.
+    /// Writes an open data reader to a CSV stream. A stream that can seek holds only this CSV afterwards and is rewound; when the
+    /// write fails or is canceled it keeps its old content. Use <see cref="CsvRowWriter.CreateStream"/> to add rows to a stream.
     /// </summary>
     /// <param name="destination">Writable destination stream.</param>
     /// <param name="reader">Open data reader positioned before the first row.</param>
     /// <param name="options">CSV serialization options.</param>
     /// <param name="leaveOpen">Whether the destination stream remains open after writing.</param>
     /// <param name="cancellationToken">Token observed while projecting and writing rows.</param>
-    public static void WriteDataReader(
+    public static OfficeConversionReport WriteDataReader(
         Stream destination,
         IDataReader reader,
         CsvSaveOptions? options,
@@ -275,8 +283,8 @@ public sealed partial class CsvDocument : IDisposable
         {
             throw new ArgumentException("Append and FileConflict apply only to path writes.", nameof(options));
         }
-        using var writer = CsvFile.CreateTextWriter(destination, options, leaveOpen, FileBufferSize);
-        WriteDataReaderCore(writer, reader, options, cancellationToken);
+        return ReportWrite(options, null, tracked: true, () => WriteStream(destination, options, leaveOpen,
+            writer => WriteDataReaderCore(writer, reader, options, cancellationToken), cancellationToken));
     }
 
     /// <summary>
@@ -286,14 +294,14 @@ public sealed partial class CsvDocument : IDisposable
     /// <param name="items">Sequence of objects to convert into CSV rows.</param>
     /// <param name="options">Optional save settings.</param>
     [RequiresUnreferencedCode("This compatibility overload discovers properties from runtime objects. For NativeAOT, write typed rows with explicit columns or add values directly.")]
-    public static void SaveObjects(string path, IEnumerable<object?> items, CsvSaveOptions? options = null)
+    public static OfficeConversionReport SaveObjects(string path, IEnumerable<object?> items, CsvSaveOptions? options = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
         ArgumentNullException.ThrowIfNull(items);
 
         options = CsvSaveOptions.Snapshot(options ?? CsvProfiles.CreateDefaultSaveOptions(path));
-        WritePath(path, options, writer => WriteObjects(writer, items, options));
+        return ReportWrite(options, path, tracked: true, () => WritePath(path, options, writer => WriteObjectsCore(writer, items, options)));
     }
 
     /// <summary>
@@ -363,9 +371,11 @@ public sealed partial class CsvDocument : IDisposable
     /// <summary>
     /// Serializes the document to a string using the provided save options.
     /// </summary>
-    public string ToString(CsvSaveOptions? options)
+    public string ToString(CsvSaveOptions? options) =>
+        OfficeReportDelivery.Complete(options, "CSV", () => WriteText(ResolveSaveOptions(options)));
+
+    private string WriteText(CsvSaveOptions options)
     {
-        options = ResolveSaveOptions(options);
 #if NET8_0_OR_GREATER
         if (CsvWriter.TryWriteInMemoryToString(this, options) is { } text) return OfficeOutputBytes.Check(text, options.Encoding, options);
 #endif

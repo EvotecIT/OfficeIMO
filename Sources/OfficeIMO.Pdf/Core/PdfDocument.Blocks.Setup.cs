@@ -640,6 +640,18 @@ public sealed partial class PdfDocument {
         return this;
     }
 
+    /// <summary>
+    /// Prepares a document composed from converted text: the fallback fonts its settings allow are added when the chosen
+    /// font does not cover the text, and a character no font covers becomes a visible, reported mark.
+    /// </summary>
+    internal PdfDocument CoverConvertedText(System.Threading.CancellationToken cancellationToken) {
+        if (_options.TextFallbacks == PdfTextFallbackFeatures.None) return this;
+        _options.SubstituteUncoveredText = true;
+        if (_options.ResourcePolicy.AllowSystemFontEmbedding && AnalyzeTextEncoding(cancellationToken).Count > 0)
+            _options.UseTextFallbacks(_options.TextFallbacks);
+        return this;
+    }
+
     /// <summary>Configures dependency-free generated-text shaping and an optional host-provided shaping seam.</summary>
     internal PdfDocument UseTextShaping(PdfTextShapingMode mode, IOfficeTextShapingProvider? provider = null) {
         _options.SetTextShapingMode(mode);

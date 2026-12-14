@@ -38,6 +38,6 @@ internal sealed class LegacyWordTableCell {
 internal sealed class LegacyWordHeaderFooter {
     internal int Slot;
     internal bool IsFooter;
-    internal LegacyWordHeaderFooterOccurrence Occurrence;
+    internal WordProcessorHeaderFooterOccurrence Occurrence;
     internal List<LegacyWordParagraph> Paragraphs { get; } = new();
 }

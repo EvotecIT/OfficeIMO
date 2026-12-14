@@ -106,10 +106,11 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Comments_charge_source_wide_text_and_catalog_limits_for_repeated_uses() {
         using var characters = CommentPackage(IWorkDocumentKind.Numbers, repeatModel: true);
-        Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(characters,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(characters,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 40 }).ReadNumbers());
+        Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
         using var entries = CommentPackage(IWorkDocumentKind.Numbers, repeatModel: true);
-        Assert.Throws<InvalidDataException>(() => IWorkSourceDocument.Load(entries,
+        IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableCatalogEntries), () => IWorkSourceDocument.Load(entries,
             new IWorkLoadOptions { MaxTableCatalogEntries = 1 }).ReadNumbers());
     }
 

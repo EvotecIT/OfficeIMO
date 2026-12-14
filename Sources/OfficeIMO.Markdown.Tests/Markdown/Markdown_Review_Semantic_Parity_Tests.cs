@@ -63,8 +63,8 @@ public sealed class Markdown_Review_Semantic_Parity_Tests {
 
     private static MarkdownHtmlExportOptions PlainHtml() => new() {
         Style = MarkdownHtmlStyle.Plain,
-        CssDelivery = MarkdownCssDelivery.None,
-        BodyClass = null,
+        DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+        ArticleClass = null,
         AutoHeadingIdentifiers = false,
         EscapeNonAsciiText = false,
         NormalizeUrlHostsToIdn = false

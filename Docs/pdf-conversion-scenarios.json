@@ -236,7 +236,7 @@
       "stages": [ "OfficeIMO.OpenDocument.Odt.Pdf", "OfficeIMO.Word.OpenDocument", "OfficeIMO.Word.Pdf" ],
       "implementationProject": "Sources/OfficeIMO.OpenDocument.Odt.Pdf/OfficeIMO.OpenDocument.Odt.Pdf.csproj",
       "evidenceTest": "Sources/OfficeIMO.OpenDocument.Converters.Tests/OpenDocumentPdfConversionContracts.cs#OdtFacadePreservesProjectionLossAndProducesReadablePdf",
-      "diagnosticContract": "The direct adapter merges ODT-to-Word feature mappings with Word-to-PDF diagnostics in PdfDocumentConversionResult."
+      "diagnosticContract": "The direct adapter merges ODT-to-Word feature mappings with Word-to-PDF diagnostics in one OfficeConversionReport."
     },
     {
       "id": "opendocument-spreadsheet-via-excel",
@@ -245,7 +245,7 @@
       "stages": [ "OfficeIMO.OpenDocument.Ods.Pdf", "OfficeIMO.Excel.OpenDocument", "OfficeIMO.Excel.Pdf" ],
       "implementationProject": "Sources/OfficeIMO.OpenDocument.Ods.Pdf/OfficeIMO.OpenDocument.Ods.Pdf.csproj",
       "evidenceTest": "Sources/OfficeIMO.OpenDocument.Converters.Tests/OpenDocumentPdfConversionContracts.cs#OdsFacadeUsesExcelPdfEngineAndExposesInformationEvidence",
-      "diagnosticContract": "The direct adapter merges ODS-to-Excel feature mappings with Excel-to-PDF diagnostics in PdfDocumentConversionResult."
+      "diagnosticContract": "The direct adapter merges ODS-to-Excel feature mappings with Excel-to-PDF diagnostics in one OfficeConversionReport."
     },
     {
       "id": "opendocument-presentation-via-powerpoint",
@@ -254,7 +254,7 @@
       "stages": [ "OfficeIMO.OpenDocument.Odp.Pdf", "OfficeIMO.PowerPoint.OpenDocument", "OfficeIMO.PowerPoint.Pdf" ],
       "implementationProject": "Sources/OfficeIMO.OpenDocument.Odp.Pdf/OfficeIMO.OpenDocument.Odp.Pdf.csproj",
       "evidenceTest": "Sources/OfficeIMO.OpenDocument.Converters.Tests/OpenDocumentPdfConversionContracts.cs#OdpFacadeUsesPowerPointPdfEngineAndKeepsAnimationLoss",
-      "diagnosticContract": "The direct adapter merges ODP-to-PowerPoint feature mappings with PowerPoint-to-PDF diagnostics in PdfDocumentConversionResult."
+      "diagnosticContract": "The direct adapter merges ODP-to-PowerPoint feature mappings with PowerPoint-to-PDF diagnostics in one OfficeConversionReport."
     },
     {
       "id": "email-document",
@@ -1010,7 +1010,7 @@
         "visualPages": 1,
         "validatorEvidence": [
           "AsciiDocPdfConverterExtensions",
-          "PdfDocumentConversionResult",
+          "OfficeConversionReport",
           "PdfReadDocument"
         ]
       }
@@ -1054,7 +1054,7 @@
         "visualPages": 1,
         "validatorEvidence": [
           "LatexPdfConverterExtensions",
-          "PdfDocumentConversionResult",
+          "OfficeConversionReport",
           "PdfReadDocument"
         ]
       }
@@ -1151,7 +1151,7 @@
         "visualPages": 1,
         "validatorEvidence": [
           "OneNoteMarkdownConversionResult",
-          "PdfDocumentConversionResult",
+          "OfficeConversionReport",
           "PdfReadDocument"
         ]
       }

@@ -13,7 +13,7 @@ public sealed class ReliableBatchCommandTests {
     public async Task Empty_selection_requires_explicit_acceptance(bool unsupportedInput) {
         using var files = new Files();
         if (unsupportedInput) File.WriteAllText(Path.Combine(files.Input, "unsupported.bin"), "unconverted");
-        string[] arguments = ["--input-directory", files.Input, "--output", files.Output];
+        string[] arguments = ["--input-directory", files.Input, "--output-directory", files.Output];
 
         var refused = await RunBatch(arguments);
         var accepted = await RunBatch([.. arguments, "--allow-empty"]);
@@ -36,7 +36,7 @@ public sealed class ReliableBatchCommandTests {
         File.WriteAllText(Path.Combine(files.Input, "broken.docx"), "not an Office package");
         File.WriteAllText(Path.Combine(files.Input, "unsupported.bin"), "unconverted");
 
-        var result = await RunBatch(["--input-directory", files.Input, "--output", files.Output, "--format", format]);
+        var result = await RunBatch(["--input-directory", files.Input, "--output-directory", files.Output, "--format", format]);
 
         Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, result.Code);
         JsonElement[] items;
@@ -78,11 +78,11 @@ public sealed class ReliableBatchCommandTests {
     [InlineData("ndjson", false)]
     [InlineData("json", true)]
     [InlineData("ndjson", true)]
-    public async Task Discovery_limit_preserves_completed_artifact_and_final_report(string format, bool savedJob) {
+    public async Task File_limit_stops_before_writing_and_still_prints_the_final_report(string format, bool savedJob) {
         using var files = new Files();
         File.WriteAllText(Path.Combine(files.Input, "first.txt"), "Partial discovery result first");
         File.WriteAllText(Path.Combine(files.Input, "second.txt"), "Partial discovery result second");
-        string[] batchArguments = ["--input-directory", files.Input, "--output", files.Output,
+        string[] batchArguments = ["--input-directory", files.Input, "--output-directory", files.Output,
             "--maximum-files", "1", "--concurrency", "1"];
         (int Code, string Output, string Error) result;
         if (savedJob) {
@@ -104,22 +104,17 @@ public sealed class ReliableBatchCommandTests {
                 using var record = JsonDocument.Parse(line);
                 return record.RootElement.Clone();
             }).ToArray();
-            Assert.Equal(2, records.Length);
+            Assert.Single(records);
             Assert.Equal("summary", records[^1].GetProperty("type").GetString());
             Assert.False(records[^1].GetProperty("succeeded").GetBoolean());
             summary = records[^1].GetProperty("summary");
             items = records[..^1].Select(record => record.GetProperty("item")).ToArray();
         }
-        JsonElement completed = Assert.Single(items);
-        Assert.Equal("Completed", completed.GetProperty("status").GetString());
-        Assert.Equal(1, summary.GetProperty("selected").GetInt64());
-        Assert.Equal(1, summary.GetProperty("completed").GetInt64());
-        Assert.Equal(0, summary.GetProperty("failed").GetInt64());
+        Assert.Empty(items);
+        Assert.Equal(0, summary.GetProperty("completed").GetInt64());
         Assert.False(string.IsNullOrWhiteSpace(summary.GetProperty("failureSummary").GetString()));
         Assert.Contains("Batch stopped:", result.Error);
-        string artifact = Assert.Single(Directory.GetFiles(files.Output, "*.pdf"));
-        Assert.Equal(artifact, completed.GetProperty("outputPath").GetString());
-        Assert.Contains("Partial discovery result", PdfDocument.Load(new System.IO.MemoryStream(File.ReadAllBytes(artifact))).ExtractText());
+        Assert.False(Directory.Exists(files.Output));
     }
 
     [Fact]
@@ -129,7 +124,7 @@ public sealed class ReliableBatchCommandTests {
         string source = Path.Combine(files.Input, "source.numbers");
         File.Copy(fixture, source);
 
-        var result = await RunBatch([source, "--output", files.Output, "--target", "xlsx"]);
+        var result = await RunBatch([source, "--output-directory", files.Output, "--target", "xlsx"]);
 
         Assert.Equal((int)OfficeImoToolExitCode.Success, result.Code);
         using var workbook = OfficeIMO.Excel.ExcelDocument.Load(Path.Combine(files.Output, "source.xlsx"));
@@ -142,7 +137,7 @@ public sealed class ReliableBatchCommandTests {
     public async Task Passwords_come_only_from_environment_variables(string literalOption) {
         using var files = new Files();
         string variable = "OFFICEIMO_TEST_MISSING_" + Guid.NewGuid().ToString("N");
-        string[] arguments = ["--input-directory", files.Input, "--output", files.Output];
+        string[] arguments = ["--input-directory", files.Input, "--output-directory", files.Output];
 
         var missing = await RunBatch([.. arguments, literalOption + "-env", variable]);
         var literal = await RunBatch([.. arguments, literalOption, "never-print-this-secret"]);
@@ -161,7 +156,7 @@ public sealed class ReliableBatchCommandTests {
         string source = Path.Combine(files.Input, "settings.json");
         File.WriteAllText(source, "{\"name\":\"route target marker\"}");
 
-        var result = await RunBatch([source, "--output", files.Output, "--route", "json-yaml"]);
+        var result = await RunBatch([source, "--output-directory", files.Output, "--route", "json-yaml"]);
 
         Assert.Equal((int)OfficeImoToolExitCode.Success, result.Code);
         Assert.Equal("name: route target marker", File.ReadAllText(Path.Combine(files.Output, "settings.yaml")).Trim());

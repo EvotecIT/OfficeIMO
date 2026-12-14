@@ -37,7 +37,7 @@ public sealed class ExternalApplePartialEmlxCorpusTests {
             }
             Assert.All(expected, hash => Assert.Contains(hash, payloads));
             using EmailReadResult exported = new EmailDocumentReader().ReadDocument(
-                new EmailDocumentWriter(new EmailWriterOptions {
+                new EmailDocumentWriter(new EmailSaveOptions {
                     LossPolicy = OfficeLossPolicy.Report
                 }).ToBytes(item.Document, EmailFileFormat.Eml));
             string[] exportedHashes = exported.Document.Attachments.Select(attachment => Hash(attachment.Content!)).ToArray();

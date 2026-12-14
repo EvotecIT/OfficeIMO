@@ -213,6 +213,7 @@ namespace OfficeIMO.Tests {
                 document.AddStructuredDocumentTag("Unsupported control");
                 var options = new GoogleDocsSaveOptions {
                     InlineImageMode = GoogleDocsInlineImageMode.TemporaryPublicDriveLease,
+                    PageRenderer = (source, token) => source.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png }, token),
                 };
                 options.UnsupportedFeatures.ContentControls = UnsupportedFeatureMode.Rasterize;
 
@@ -238,34 +239,21 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        /// <summary>Without a page renderer, rasterized content is refused while planning, before anything reaches Google.</summary>
         [Fact]
-        public void Test_GoogleDocsBatchCompiler_EnforcesRasterFallbackPageBudget() {
-            string filePath = Path.Combine(_directoryWithFiles,
-                "GoogleDocsFallbackLimit.docx");
-            try {
-                using var document = WordDocument.Create(filePath);
-                document.AddParagraph("Page one");
-                document.AddPageBreak();
-                document.AddParagraph("Page two");
-                document.AddStructuredDocumentTag("Unsupported control");
-                var options = new GoogleDocsSaveOptions {
-                    InlineImageMode = GoogleDocsInlineImageMode.TemporaryPublicDriveLease,
-                    RasterFallbackImageOptions = new WordImageExportOptions {
-                        MaxOutputs = 1,
-                    },
-                };
-                options.UnsupportedFeatures.ContentControls =
-                    UnsupportedFeatureMode.Rasterize;
+        public void Test_GoogleDocsPlan_RefusesRasterizedContentWithoutAPageRenderer() {
+            using var document = WordDocument.Create();
+            document.AddParagraph("Page one");
+            document.AddStructuredDocumentTag("Unsupported control");
+            var options = new GoogleDocsSaveOptions { InlineImageMode = GoogleDocsInlineImageMode.TemporaryPublicDriveLease };
+            options.UnsupportedFeatures.ContentControls = UnsupportedFeatureMode.Rasterize;
 
-                OfficeImageExportBatchLimitException exception =
-                    Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-                        document.BuildGoogleDocsBatch(options));
+            var notice = Assert.Single(document.BuildGoogleDocsPlan(options).Report.Notices,
+                item => item.Code == "DOCS.CONTENT_CONTROL.FALLBACK_UNAVAILABLE");
 
-                Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputs),
-                    exception.LimitName);
-            } finally {
-                if (File.Exists(filePath)) File.Delete(filePath);
-            }
+            Assert.Equal(TranslationAction.Fail, notice.Action);
+            Assert.Contains("GoogleDocsSaveOptions.PageRenderer", notice.Message, StringComparison.Ordinal);
+            Assert.Contains("OfficeIMO.Word.Pdf", notice.Message, StringComparison.Ordinal);
         }
 
         [Fact]

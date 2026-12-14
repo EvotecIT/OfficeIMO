@@ -55,6 +55,8 @@ internal static class PdfPlainTextConverter {
         PdfCreateOptions pdfOptions = settings.PdfOptions;
         pdfOptions.PreserveTextWhitespace = true;
         pdfOptions.MaxGeneratedPages = Math.Min(pdfOptions.MaxGeneratedPages ?? settings.MaxPages, settings.MaxPages);
+        var report = new PdfConversionReport();
+        pdfOptions.ReportDiagnosticsTo(report);
         PdfDocument document = PdfDocument.CreateForImportedLayout(pdfOptions);
         string[] pages = normalized.ToString().Split('\f');
         if (pages.Length > settings.MaxPages) throw new InvalidDataException("Plain text exceeds the explicit page limit.");
@@ -64,7 +66,7 @@ internal static class PdfPlainTextConverter {
             if (index > 0) document.Content.PageBreak();
             document.Content.Paragraph(pages[index].Length == 0 ? "\n" : pages[index], style: style);
         }
-        return new PdfDocumentConversionResult(document, new PdfConversionReport());
+        return new PdfDocumentConversionResult(document.CoverConvertedText(cancellationToken), report);
     }
 
     private static Encoding ResolveEncoding(byte[] bytes, string? name, out int offset) {

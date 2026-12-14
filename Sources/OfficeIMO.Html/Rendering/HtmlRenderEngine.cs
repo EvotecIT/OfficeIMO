@@ -441,12 +441,14 @@ public static class HtmlRenderEngine {
     internal static T ExecuteWithDeadline<T>(
         HtmlRenderOptions options,
         CancellationToken callerCancellationToken,
-        Func<CancellationToken, T> operation) {
+        Func<CancellationToken, T> operation,
+        bool savesOutput = false) {
         using OfficeIMO.Drawing.OfficeImageExportExecutionScope execution =
             OfficeIMO.Drawing.OfficeImageExportExecutionScope.Start(options.RenderTimeout, callerCancellationToken);
         try {
             T result = operation(execution.Token);
-            execution.ThrowIfCancellationRequested();
+            // A save that returned has written its whole document, so it is no longer reported as canceled.
+            if (!savesOutput) execution.ThrowIfCancellationRequested();
             return result;
         } catch (OperationCanceledException exception) when (execution.IsTimeoutCancellation(exception)) {
             throw execution.CreateTimeoutException(exception);
@@ -456,12 +458,14 @@ public static class HtmlRenderEngine {
     internal static async Task<T> ExecuteWithDeadlineAsync<T>(
         HtmlRenderOptions options,
         CancellationToken callerCancellationToken,
-        Func<CancellationToken, Task<T>> operation) {
+        Func<CancellationToken, Task<T>> operation,
+        bool savesOutput = false) {
         using OfficeIMO.Drawing.OfficeImageExportExecutionScope execution =
             OfficeIMO.Drawing.OfficeImageExportExecutionScope.Start(options.RenderTimeout, callerCancellationToken);
         try {
             T result = await operation(execution.Token).ConfigureAwait(false);
-            execution.ThrowIfCancellationRequested();
+            // A save that returned has written its whole document, so it is no longer reported as canceled.
+            if (!savesOutput) execution.ThrowIfCancellationRequested();
             return result;
         } catch (OperationCanceledException exception) when (execution.IsTimeoutCancellation(exception)) {
             throw execution.CreateTimeoutException(exception);

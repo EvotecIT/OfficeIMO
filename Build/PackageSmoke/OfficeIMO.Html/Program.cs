@@ -11,8 +11,6 @@ using OfficeIMO.Word.Html;
 using OfficeIMO.Pdf;
 
 var output = new OfficeHtmlDocumentOptions {
-    EmitDocumentShell = true,
-    IncludeDefaultStyles = true,
     Title = "Packed API contract",
     Language = "en",
     BodyClass = "packed-consumer",
@@ -29,8 +27,6 @@ var galleryResult = new HtmlCapabilityGalleryResult(
     new HtmlCapabilityGalleryScenario("packed", "Packed", "HTML", "Packed API proof"),
     galleryArtifacts,
     galleryDiagnostics);
-PdfConversionReport ReadPdfReport(PdfHtmlConversionResult result) => result.Report;
-_ = (Func<PdfHtmlConversionResult, PdfConversionReport>)ReadPdfReport;
 
 var galleryBuilder = new HtmlCapabilityGalleryResult(
     new HtmlCapabilityGalleryScenario("builder", "Builder", "HTML", "Compatibility builder proof"));
@@ -44,24 +40,19 @@ _ = new HtmlCapabilityGalleryManifest(
 
 WordHtmlExportOptions word = WordHtmlExportOptions.CreateDocumentRoundTripProfile();
 word.DocumentOutput = output.Clone();
-word.Profile = OfficeHtmlConversionProfile.WordDocumentRoundTrip;
-ExcelHtmlExportOptions excel = ExcelHtmlExportOptions.CreateVisualReviewProfile();
+ExcelHtmlExportOptions excel = new ExcelHtmlExportOptions { ExportProfile = ExcelHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
 excel.DocumentOutput = output.Clone();
-excel.Profile = OfficeHtmlConversionProfile.ExcelVisualReview;
-PowerPointHtmlExportOptions powerPoint = PowerPointHtmlExportOptions.CreateVisualReviewProfile();
+PowerPointHtmlExportOptions powerPoint = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
 powerPoint.DocumentOutput = output.Clone();
-powerPoint.Profile = OfficeHtmlConversionProfile.PowerPointVisualReview;
-RtfHtmlExportOptions rtf = RtfHtmlExportOptions.CreatePrintReviewProfile();
+RtfHtmlExportOptions rtf = new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview };
 rtf.DocumentOutput = output.Clone();
-rtf.Profile = OfficeHtmlConversionProfile.RtfPrintReview;
 PdfHtmlExportOptions pdf = PdfHtmlExportOptions.CreatePositionedReviewProfile();
 pdf.DocumentOutput = output.Clone();
 
-if (word.SharedProfile != HtmlConversionProfile.Document ||
-    excel.SharedProfile != HtmlConversionProfile.PositionedReview ||
-    powerPoint.SharedProfile != HtmlConversionProfile.PositionedReview ||
-    rtf.SharedProfile != HtmlConversionProfile.HighFidelityPrint) {
-    throw new InvalidOperationException("The packed adapter profile mappings are inconsistent.");
+if (word.Clone().DocumentOutput.BodyClass != "packed-consumer" || excel.Clone().DocumentOutput.BodyClass != "packed-consumer" ||
+    powerPoint.Clone().DocumentOutput.BodyClass != "packed-consumer" || rtf.Clone().DocumentOutput.BodyClass != "packed-consumer" ||
+    pdf.Clone().DocumentOutput.BodyClass != "packed-consumer") {
+    throw new InvalidOperationException("The packed HTML options do not keep their page settings when copied.");
 }
 
 HtmlTargetCapabilityContract pdfContract = HtmlTargetCapabilityContracts.Get(HtmlConversionTarget.Pdf);
@@ -76,7 +67,7 @@ if (htmlToPdf.Profiles.Contains("PositionedReview", StringComparer.Ordinal) ||
 }
 
 string fragment = OfficeHtmlDocumentShell.WrapBody("<p>fragment</p>", new OfficeHtmlDocumentOptions {
-    EmitDocumentShell = false,
+    Shell = OfficeHtmlShell.Fragment,
     Language = "en",
     NewLine = "\n"
 });
@@ -90,7 +81,7 @@ if (!galleryResult.IsReadOnly || !galleryResult.Diagnostics.IsReadOnly) {
     throw new InvalidOperationException("The packed gallery-result snapshot is not frozen.");
 }
 
-var parsed = HtmlDocumentEngine.Default.ParseDocument("<!DOCTYPE odd@name><h1 id='title'>Original</h1>");
+var parsed = HtmlConversionDocument.Parse("<!DOCTYPE odd@name><h1 id='title'>Original</h1>").Document;
 var changed = parsed.Edit(edit => {
     var title = edit.QuerySelector("#title")!;
     title.TextContent = "Packed edit";
@@ -140,7 +131,7 @@ if (renderArchive.EncodedLength < 1 || renderArchive.Manifest.Pages.Count != 1 |
     string.IsNullOrWhiteSpace(renderArchive.Manifest.Pages[0].Sha256))
     throw new InvalidOperationException("Packed HTML render archive contract failed.");
 
-HtmlPdfRenderRequestResult explicitPdf = conversion.ToPdf(HtmlRenderRequest.Create(
+HtmlPdfRenderRequestResult explicitPdf = conversion.RenderPdf(HtmlRenderRequest.Create(
     HtmlRenderIntentProfile.ScreenMediaPaged,
     HtmlRenderEncoder.Pdf,
     new HtmlPdfExportOptions()));
@@ -153,7 +144,7 @@ var accessibilitySource = HtmlConversionDocument.Parse(
     "<html lang='en'><body><h1>Accessible package</h1><svg width='10' height='10'><rect width='10' height='10'/></svg></body></html>");
 var accessibilityOptions = new HtmlPdfExportOptions();
 accessibilityOptions.AdditionalStylesheets.Add("svg {display:none}");
-var accessiblePdf = accessibilitySource.ToPdf(HtmlRenderRequest.Create(
+var accessiblePdf = accessibilitySource.RenderPdf(HtmlRenderRequest.Create(
     HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, accessibilityOptions));
 if (!HtmlPdfAccessibilityValidator.Validate(accessiblePdf).IsValid)
     throw new InvalidOperationException("Packed PDF accessibility validation lost the operation's CSS context.");

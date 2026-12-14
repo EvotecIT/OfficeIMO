@@ -170,7 +170,7 @@ internal static class OfficeTextIntegrityInspector {
         options ??= new OfficeTextIntegrityOptions();
         Validate(options);
         if (text.Length > options.MaxCharacters) {
-            throw new OfficeInspectionResourceLimitException("text-integrity", nameof(OfficeTextIntegrityOptions.MaxCharacters), options.MaxCharacters);
+            throw OfficeInspectionLimit.Exceeded("text-integrity", nameof(OfficeTextIntegrityOptions.MaxCharacters), options.MaxCharacters);
         }
         ArgumentException.ThrowIfNullOrWhiteSpace(location);
 
@@ -324,7 +324,7 @@ internal static class OfficeTextIntegrityInspector {
         int codePoint,
         string location) {
         if (findings.Count >= options.MaxFindings) {
-            throw new OfficeInspectionResourceLimitException("text-integrity", nameof(OfficeTextIntegrityOptions.MaxFindings), options.MaxFindings);
+            throw OfficeInspectionLimit.Exceeded("text-integrity", nameof(OfficeTextIntegrityOptions.MaxFindings), options.MaxFindings);
         }
         findings.Add(new OfficeTextIntegrityFinding(kind, risk, offset, length, codePoint, location));
     }
@@ -387,7 +387,7 @@ internal static class OfficeTextIntegrityInspector {
                     out int charactersUsed,
                     out completed);
                 if (charactersUsed > maximumCharacters - builder.Length) {
-                    throw new OfficeInspectionResourceLimitException("text-integrity", nameof(OfficeTextIntegrityOptions.MaxCharacters), maximumCharacters);
+                    throw OfficeInspectionLimit.Exceeded("text-integrity", nameof(OfficeTextIntegrityOptions.MaxCharacters), maximumCharacters);
                 }
                 builder.Append(characters, 0, charactersUsed);
                 byteOffset += bytesUsed;

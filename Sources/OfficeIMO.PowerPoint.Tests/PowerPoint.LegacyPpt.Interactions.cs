@@ -2,9 +2,9 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
-using OfficeIMO.PowerPoint.LegacyPpt.Capabilities;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
                     Action = "ppaction://hlinkshowjump?jump=nextslide"
                 });
 
-                LegacyPptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite, string.Join(Environment.NewLine, report.Findings));
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -109,11 +109,11 @@ namespace OfficeIMO.Tests {
             textBox.Paragraphs[0].Runs[0].EditFixtureRunProperties(properties =>
                 properties.Append(new A.HyperlinkOnClick { Id = relationship, TargetFrame = "_blank" }));
 
-            LegacyPptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
+            PptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
 
-            LegacyPptWriteFinding finding = Assert.Single(report.Findings,
+            PptWriteFinding finding = Assert.Single(report.Findings,
                 item => item.Code == "ppt-write-interaction");
-            Assert.Equal(LegacyPptFeature.Hyperlinks, finding.Feature);
+            Assert.Equal(PptFeature.Hyperlinks, finding.Feature);
             Assert.Contains("target frames", finding.Description,
                 StringComparison.OrdinalIgnoreCase);
         }
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
                 textBox.Paragraphs.Single().Runs.Single().Hyperlink(target,
                     "Open the detailed report");
 
-                LegacyPptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport report = source.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite, string.Join(Environment.NewLine, report.Findings));
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -186,7 +186,7 @@ namespace OfficeIMO.Tests {
                 Id = slide.PartRef.AddExternalHyperlink(new Uri("https://example.com/second"))
             }));
 
-            LegacyPptWriteFinding finding = Assert.Single(
+            PptWriteFinding finding = Assert.Single(
                 source.AnalyzeLegacyPptWrite().Findings,
                 item => item.Code == "ppt-write-interaction");
             Assert.Contains("multiple", finding.Description,
@@ -206,7 +206,7 @@ namespace OfficeIMO.Tests {
                     Id = slide.PartRef.AddExternalHyperlink(new Uri("https://example.com/second"))
                 }));
 
-            LegacyPptWriteFinding finding = Assert.Single(
+            PptWriteFinding finding = Assert.Single(
                 source.AnalyzeLegacyPptWrite().Findings,
                 item => item.Code == "ppt-write-interaction");
             Assert.Contains("multiple", finding.Description,
@@ -282,11 +282,11 @@ namespace OfficeIMO.Tests {
                     shape => shape.Hyperlink == target);
                 linked.Left+= OfficeIMO.OfficeLength.Emus(250000);
 
-                LegacyPptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
                 Assert.Contains(report.Findings, finding =>
                     finding.Code == "ppt-write-preserved-external-link");
                 Assert.False(report.CanWrite);
-                Assert.Throws<NotSupportedException>(() =>
+                Assert.Throws<OfficeConversionException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                         LossPolicy = OfficeLossPolicy.Report
@@ -317,12 +317,12 @@ namespace OfficeIMO.Tests {
             byte[] savedBytes;
             using (var input = new MemoryStream(sourceBytes, writable: false))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
-                LegacyPptWritePreflightReport report = imported
+                PptWritePreflightReport report = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.False(report.CanWrite);
                 Assert.Contains(report.Findings, finding =>
                     finding.Code == "ppt-write-preserved-external-link");
-                Assert.Throws<NotSupportedException>(() =>
+                Assert.Throws<OfficeConversionException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                         LossPolicy = OfficeLossPolicy.Report
@@ -352,7 +352,7 @@ namespace OfficeIMO.Tests {
                 GetDrawingProperties(Assert.Single(importedSlide.Shapes))
                     .Child(OfficeXmlNamespaces.DrawingML, "hlinkClick").SetAttribute("tooltip", "Updated tip");
                 importedSlide.PartRef.MarkEdited();
-                LegacyPptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
                 Assert.Contains(report.Findings, finding =>
                     finding.Code == "ppt-write-preserved-external-link");
                 Assert.False(report.CanWrite);
@@ -404,7 +404,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = imported.Slides[0];
                 AddShapeHyperlink(slide, Assert.Single(slide.Shapes), firstTarget,
                     mouseOver: false);
-                LegacyPptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite, string.Join(Environment.NewLine, report.Findings));
                 addedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -467,7 +467,7 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox shape = GetOnlyTextShape(slide);
                 string relationship = slide.PartRef.AddExternalHyperlink(new Uri("https://example.com/text-range"));
                 SetLinkedText(shape, relationship, linkFirstRun: false);
-                LegacyPptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
                 Assert.True(report.CanWrite, string.Join(Environment.NewLine, report.Findings));
                 addedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -535,11 +535,11 @@ namespace OfficeIMO.Tests {
                 PowerPointAutoShape rectangle = added.AddRectangle(
                     OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
                 AddShapeHyperlink(added, rectangle, target, mouseOver: false);
-                LegacyPptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
+                PptWritePreflightReport report = imported.AnalyzeLegacyPptWrite();
                 Assert.False(report.CanWrite);
                 Assert.Contains(report.Findings, finding =>
                     finding.Code == "ppt-write-import-loss");
-                Assert.Throws<NotSupportedException>(() =>
+                Assert.Throws<OfficeConversionException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                         LossPolicy = OfficeLossPolicy.Report

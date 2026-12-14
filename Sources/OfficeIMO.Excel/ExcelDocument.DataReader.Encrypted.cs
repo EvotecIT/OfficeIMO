@@ -79,7 +79,7 @@ namespace OfficeIMO.Excel {
                     $"Encrypted workbook input contains {encryptedBytes.LongLength} bytes, exceeding the configured limit of {options.MaxInputBytes} bytes.");
             }
             byte[] packageBytes = OfficeEncryption.DecryptPackage(
-                encryptedBytes, password, options.CancellationToken, options.MaxInputBytes);
+                encryptedBytes, password, options.CancellationToken, options.MaxInputBytes, OfficeLimitOwners.Excel);
             options.CancellationToken.ThrowIfCancellationRequested();
             if (packageBytes.Length < 2 || packageBytes[0] != 0x50 || packageBytes[1] != 0x4B) {
                 throw new InvalidDataException("The decrypted workbook must be an Office Open XML package. Legacy XLS password encryption uses LoadEncrypted.");

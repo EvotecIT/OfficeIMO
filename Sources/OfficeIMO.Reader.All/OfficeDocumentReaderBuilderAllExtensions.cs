@@ -125,8 +125,6 @@ public static class OfficeDocumentReaderBuilderAllExtensions {
     }
 
     private static string? ClassifyComicReadError(Exception error) => error switch {
-        ArchivePasswordException password when ComicReader.IsSourcePasswordFailure(password) =>
-            password.PasswordSupplied ? ReaderErrorCodes.InvalidPassword : ReaderErrorCodes.PasswordRequired,
         Rar5EncryptionNotSupportedException => ReaderErrorCodes.UnsupportedEncryption,
         _ => null
     };

@@ -32,7 +32,7 @@ public class HtmlOneNoteRoleTables {
             .ConvertToOneNoteSectionWithEvidence();
         var reopened = OneNoteSection.Load(new MemoryStream(result.RequireValue().ToBytes()));
         var table = Assert.Single(reopened.Pages.SelectMany(p => p.Outlines).SelectMany(o => o.Children).OfType<OneNoteTable>());
-        Assert.InRange(table.ColumnWidths.Sum(), expected - 0.01, expected + 0.01);
+        Assert.InRange(table.ColumnWidths.Sum(width => width.ToPoints()) / 36D, expected - 0.01, expected + 0.01);
     }
 
     [Fact]
@@ -167,8 +167,8 @@ public class HtmlOneNoteRoleTables {
         var reopened = OneNoteSection.Load(new MemoryStream(result.RequireValue().ToBytes()));
         var table = Assert.Single(reopened.Pages.SelectMany(p => p.Outlines).SelectMany(o => o.Children).OfType<OneNoteTable>());
         Assert.Equal(2, table.ColumnWidths.Count);
-        Assert.InRange(table.ColumnWidths[0], 2.49, 2.51);
-        Assert.InRange(table.ColumnWidths[1], 4.99, 5.01);
+        Assert.InRange(table.ColumnWidths[0].ToPoints() / 36D, 2.49, 2.51);
+        Assert.InRange(table.ColumnWidths[1].ToPoints() / 36D, 4.99, 5.01);
     }
 
     [Fact]

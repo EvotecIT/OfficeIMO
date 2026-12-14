@@ -112,7 +112,7 @@ public sealed class ArchiveLifecycleTests {
         }, new ZipArchiveWriterOptions { Password = password, DataDescriptors = descriptors });
 
         Assert.False(EncryptedSalt(archive, 0).SequenceEqual(EncryptedSalt(archive, 1)));
-        Assert.Throws<ArchivePasswordException>(() => ArchiveFormatReader.ReadZip(archive));
+        Assert.Throws<OfficePasswordException>(() => ArchiveFormatReader.ReadZip(archive));
         using var inventory = ArchiveReader.Open(new MemoryStream(archive), new ArchiveReaderOptions { Password = password });
         using var batch = inventory.ReadMembers(new[] { 1, 0, 2 }, data.Length * 2);
         foreach (var member in batch.Members.Take(2)) {
@@ -130,7 +130,7 @@ public sealed class ArchiveLifecycleTests {
         byte[] archive = ZipArchiveWriterTests.Write(new[] { ArchiveWriteEntry.File("empty", Array.Empty<byte>()) },
             new ZipArchiveWriterOptions { Password = "archive test password" });
         var budget = new ArchiveOperationBudget();
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ReadZip(archive, new ArchiveMemberReadOptions {
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveFormatReader.ReadZip(archive, new ArchiveMemberReadOptions {
             MaxDecompressionWorkBytes = 128, OperationBudget = budget, Password = "incorrect password"
         }));
         Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);
@@ -262,7 +262,7 @@ public sealed class ArchiveLifecycleTests {
             destination.FailNextWrite = true;
             Assert.Throws<IOException>(() => member.Write(new byte[] { 1 }, 0, 1));
         }
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(destination));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(destination));
     }
 
     private sealed class FailingWriteOnce : MemoryStream {
@@ -284,7 +284,7 @@ public sealed class ArchiveLifecycleTests {
         var root = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxInputBytes = 0, MaxDepth = 0 });
         using var fixture = new ArchiveFixtures();
 
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(input, fixture.Destination,
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Extract(input, fixture.Destination,
             new ArchiveExtractionOptions { OperationBudget = rejectDepth ? root.CreateNested() : root }));
         Assert.Equal(rejectDepth ? "Operation.MaxDepth" : "Operation.MaxInputBytes", error.LimitName);
         Assert.Equal(rejectDepth ? 0 : 1, input.Position);

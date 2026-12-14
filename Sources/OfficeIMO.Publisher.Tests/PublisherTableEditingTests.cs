@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Legacy;
 using OfficeIMO.Pdf;
 using OfficeIMO.Publisher.Pdf;
 using OfficeIMO.TestSupport;
@@ -287,7 +288,7 @@ public sealed class PublisherTableEditingTests {
     [Fact]
     public void Table_creation_and_text_enforce_model_and_projection_budgets_without_partial_commit() {
         PublisherDocument document = PublisherShapeEditingFixture.Create(options: new PublisherLoadOptions {
-            Limits = new OfficeLegacyImportLimits { MaxItems = 30, MaxTextCharacters = 100 }
+            Limits = new LegacyImportLimits { MaxItems = 30, MaxTextCharacters = 100 }
         });
         PublisherTable first = document.AddTable(10, OfficeLength.Points(20), OfficeLength.Points(120), new OfficeLength[] { OfficeLength.Points(80D) }, new OfficeLength[] { OfficeLength.Points(30D) });
         var pages = document.Pages; var stories = document.TextStories; var report = document.ReadReport;
@@ -295,12 +296,12 @@ public sealed class PublisherTableEditingTests {
         // Story admission fits 100 characters; repeated master scene composition does not.
         PublisherTable master = document.AddTable(20, OfficeLength.Points(10), OfficeLength.Points(220), new OfficeLength[] { OfficeLength.Points(150D) }, new OfficeLength[] { OfficeLength.Points(60D) });
         pages = document.Pages; stories = document.TextStories; report = document.ReadReport;
-        Assert.Throws<InvalidDataException>(() => document.ReplaceTableCellParagraphs(master.Id, 0, 0, Paragraphs(new string('x', 50))));
+        PublisherLimitAssert.Throws("MaxTextCharacters", () => document.ReplaceTableCellParagraphs(master.Id, 0, 0, Paragraphs(new string('x', 50))));
         Assert.Same(pages, document.Pages); Assert.Same(stories, document.TextStories); Assert.Same(report, document.ReadReport);
         Assert.Throws<ArgumentException>(() => document.ReplaceTableCellParagraphs(first.Id, 0, 0, Paragraphs(new string('x', 101))));
         Assert.Empty(Table(document, first.Id).Cells[0].Text);
         // This grid fits its own budget but exceeds cumulative table-model work.
-        Assert.Throws<InvalidDataException>(() => document.AddTable(10, OfficeLength.Points(0), OfficeLength.Points(0), Enumerable.Repeat(OfficeLength.Points(10D), 4).ToArray(), Enumerable.Repeat(OfficeLength.Points(10D), 4).ToArray()));
+        PublisherLimitAssert.Throws("MaxItems", () => document.AddTable(10, OfficeLength.Points(0), OfficeLength.Points(0), Enumerable.Repeat(OfficeLength.Points(10D), 4).ToArray(), Enumerable.Repeat(OfficeLength.Points(10D), 4).ToArray()));
         Assert.Same(pages, document.Pages); Assert.Same(stories, document.TextStories);
         PublisherTable afterFailure = document.AddTable(10, OfficeLength.Points(200), OfficeLength.Points(200), new OfficeLength[] { OfficeLength.Points(20D) }, new OfficeLength[] { OfficeLength.Points(20D) });
         Assert.Equal(master.StoryId!.Value + 1, afterFailure.Id);
@@ -319,7 +320,7 @@ public sealed class PublisherTableEditingTests {
         Assert.Equal(uint.MaxValue, last.Id);
 
         PublisherDocument full = PublisherShapeEditingFixture.Create(hiddenObjects: 125, options: new PublisherLoadOptions {
-            Limits = new OfficeLegacyImportLimits { MaxItems = 128 }
+            Limits = new LegacyImportLimits { MaxItems = 128 }
         });
         Assert.Equal(128, full.ReadReport.CurrentObjectCount);
         pages = full.Pages;

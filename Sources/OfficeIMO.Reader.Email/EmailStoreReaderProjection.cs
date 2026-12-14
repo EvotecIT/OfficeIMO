@@ -102,12 +102,12 @@ internal static class EmailStoreReaderProjection {
                 exception is InvalidDataException ||
                 exception is NotSupportedException ||
                 exception is KeyNotFoundException ||
-                exception is EmailStoreLimitExceededException) {
+                exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
                 if (!adapterOptions.ContinueOnItemError) throw;
                 itemDiagnostics.Add(new EmailDiagnostic(
                     "EMAIL_STORE_READER_ITEM_SKIPPED",
                     exception.Message,
-                    exception is EmailStoreLimitExceededException
+                    exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }
                         ? EmailDiagnosticSeverity.Warning
                         : EmailDiagnosticSeverity.Error,
                     string.Concat("item/", reference.Id)));

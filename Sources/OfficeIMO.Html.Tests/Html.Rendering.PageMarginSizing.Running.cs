@@ -32,10 +32,10 @@ public sealed partial class HtmlRenderingTests {
         // Only the newly repeated intrinsic traversal should exhaust this ledger.
         HtmlRenderDocument captureOnly = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(Source(false)), options);
         Assert.Equal(20, captureOnly.Pages.Count);
-        HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlRenderEngine.Render(HtmlConversionDocument.Parse(Source(true)), options));
         Assert.Equal(HtmlRenderDiagnosticCodes.LayoutOperationLimitExceeded, error.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxLayoutOperations), error.LimitName);
         Assert.Contains("running intrinsic text measurement", error.Message, StringComparison.Ordinal);
 
         options.MaxLayoutOperations = 1_000_000;

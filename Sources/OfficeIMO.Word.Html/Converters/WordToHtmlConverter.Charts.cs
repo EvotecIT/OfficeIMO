@@ -41,8 +41,8 @@ namespace OfficeIMO.Word.Html {
                 }
                 bytes = OfficeDrawingSvgExporter.ToSvgBytes(rendering.Drawing, 1D, OfficeSvgSizeUnit.Point,
                     null, null, maximumBytes, System.Threading.CancellationToken.None);
-            } catch (OfficeImageExportBatchLimitException ex) {
-                long actual = ex.Actual;
+            } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.ImageExportBatch) {
+                long actual = ex.Actual ?? maximumBytes;
                 long limit = options.MaxEmbeddedImageBytes;
                 if (limitCode == "word-image-total-size-limit-exceeded") {
                     actual = SaturatingAdd(embeddedImageBytes, actual);
@@ -55,7 +55,7 @@ namespace OfficeIMO.Word.Html {
                 ThrowExportLimitExceeded(options, limitCode, "A rendered chart exceeds the configured HTML export limits.",
                     "WordChart", actual, limit);
                 throw;
-            } catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is NotSupportedException) {
+            } catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch } || ex is NotSupportedException) {
                 AddExportDiagnostic(options, "word-chart-omitted", "A Word chart could not be rendered as an HTML image.",
                     OfficeConversionLossKind.Omission);
                 return null;

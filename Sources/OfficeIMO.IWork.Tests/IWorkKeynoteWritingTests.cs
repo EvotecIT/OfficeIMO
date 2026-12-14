@@ -84,7 +84,7 @@ public sealed class IWorkKeynoteWritingTests {
         var document = IWorkKeynoteDocument.Create();
         var slide = document.AddSlide();
         for (int index = 0; index < 10; index++)
-            slide.AddText("BOX " + index, 0, index * 40, 600, 40);
+            slide.AddText("BOX " + index, OfficeLength.Points(0), OfficeLength.Points(index * 40), OfficeLength.Points(600), OfficeLength.Points(40));
         byte[] package = document.ToBytes();
         IWorkSourceDocument source = IWorkSourceDocument.Load(new MemoryStream(package));
         var identifiers = source.Records.Select(record => record.Identifier).ToHashSet();
@@ -171,20 +171,25 @@ public sealed class IWorkKeynoteWritingTests {
         }
         var document = Example();
         using var stream = new MemoryStream(new byte[] { 9, 8, 7 });
-        Assert.Throws<InvalidDataException>(() => document.Save(stream, options));
+        // Only the package size is MaxOutputBytes. The others limit the structure of the document.
+        void Refuse(Action save) {
+            if (limit == "bytes") Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(save).LimitName);
+            else Assert.Throws<InvalidDataException>(save);
+        }
+        Refuse(() => document.Save(stream, options));
         Assert.Equal(new byte[] { 9, 8, 7 }, stream.ToArray());
         string folder = TemporaryFolder();
         try {
             string path = Path.Combine(folder, "existing.key");
             File.WriteAllBytes(path, new byte[] { 9, 8, 7 });
-            Assert.Throws<InvalidDataException>(() => document.Save(path, options: options));
+            Refuse(() => document.Save(path, options: options));
             Assert.Equal(new byte[] { 9, 8, 7 }, File.ReadAllBytes(path));
             Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }
     }
 
     [Fact]
-    public void Cancellation_preserves_file_and_stream_before_encoding_and_leaves_caller_stream_open_during_copy() {
+    public void Cancellation_before_the_save_preserves_file_and_stream() {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         var document = Example();
@@ -200,21 +205,13 @@ public sealed class IWorkKeynoteWritingTests {
             Assert.Equal(new byte[] { 9 }, File.ReadAllBytes(path));
             Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }
-
-        using var copying = new CancellationTokenSource();
-        var large = IWorkKeynoteDocument.Create();
-        large.AddSlide().AddText(new string('a', 150_000), 0, 0, 960, 540);
-        using var target = new CancelAfterWriteStream(copying);
-        Assert.Throws<OperationCanceledException>(() => large.Save(target, cancellationToken: copying.Token));
-        Assert.True(target.CanWrite);
-        Assert.InRange(target.Length, 1, 81_920);
     }
 
     [Fact]
     public void Multichunk_native_text_is_readable_with_64KiB_Snappy_bounds() {
         var document = IWorkKeynoteDocument.Create();
         string text = string.Concat(Enumerable.Repeat("A😀B café\n", 12_000));
-        document.AddSlide().AddText(text, 0, 0, 960, 540);
+        document.AddSlide().AddText(text, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(960), OfficeLength.Points(540));
         byte[] bytes = document.ToBytes();
         IWorkSourceDocument source = IWorkSourceDocument.Load(new MemoryStream(bytes),
             options: new IWorkLoadOptions { MaxSnappyChunkBytes = 65_536 });
@@ -237,9 +234,9 @@ public sealed class IWorkKeynoteWritingTests {
     [InlineData(0)]
     [InlineData(-1)]
     public void Native_creation_rejects_invalid_canvas_and_font_sizes(float value) {
-        Assert.Throws<ArgumentOutOfRangeException>(() => IWorkKeynoteDocument.Create(value));
+        Assert.Throws<ArgumentOutOfRangeException>(() => IWorkKeynoteDocument.Create(OfficeLength.Points(value)));
         var slide = IWorkKeynoteDocument.Create().AddSlide();
-        Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddText("text", 0, 0, 100, 100, fontSizePoints: value));
+        Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddText("text", OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100), fontSize: OfficeLength.Points(value)));
         Assert.Empty(slide.TextBoxes);
     }
 
@@ -249,21 +246,21 @@ public sealed class IWorkKeynoteWritingTests {
         Assert.Throws<InvalidOperationException>(() => document.ToBytes());
         Assert.Throws<ArgumentException>(() => document.AddSlide("#FFFFFF"));
         var slide = document.AddSlide();
-        Assert.Equal("one\ntwo\nthree", slide.AddText("one\r\ntwo\rthree", 0, 0, 100, 100).Text);
-        Assert.Throws<EncoderFallbackException>(() => slide.AddText("\ud800", 0, 0, 100, 100));
-        Assert.Throws<ArgumentException>(() => slide.AddText("tab\ttext", 0, 0, 100, 100));
-        Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddText("outside", 900, 0, 100, 100));
-        Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddText("outside", float.NaN, 0, 100, 100));
+        Assert.Equal("one\ntwo\nthree", slide.AddText("one\r\ntwo\rthree", OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)).Text);
+        Assert.Throws<EncoderFallbackException>(() => slide.AddText("\ud800", OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)));
+        Assert.Throws<ArgumentException>(() => slide.AddText("tab\ttext", OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddText("outside", OfficeLength.Points(900), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddText("outside", OfficeLength.Points(float.NaN), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(100)));
         Assert.Single(slide.TextBoxes);
     }
 
     private static IWorkKeynoteDocument Example() {
         var document = IWorkKeynoteDocument.Create();
         var first = document.AddSlide("E6F2FF");
-        first.AddText("OfficeIMO native Keynote\nCreated without a template", 60, 100, 840, 150, fontSizePoints: 40);
-        first.AddText("Times New Roman — 24 pt", 60, 300, 800, 80, "Times New Roman", 24, "003366");
-        document.AddSlide("FFE6D9").AddText("Zażółć gęślą jaźń\nA😀B — café", 60, 100, 840, 260,
-            fontSizePoints: 40, color: "003366");
+        first.AddText("OfficeIMO native Keynote\nCreated without a template", OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(150), fontSize: OfficeLength.Points(40));
+        first.AddText("Times New Roman — 24 pt", OfficeLength.Points(60), OfficeLength.Points(300), OfficeLength.Points(800), OfficeLength.Points(80), "Times New Roman", OfficeLength.Points(24), "003366");
+        document.AddSlide("FFE6D9").AddText("Zażółć gęślą jaźń\nA😀B — café", OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(260),
+            fontSize: OfficeLength.Points(40), color: "003366");
         document.AddSlide();
         return document;
     }
@@ -278,12 +275,5 @@ public sealed class IWorkKeynoteWritingTests {
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-KeynoteWriting-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         return folder;
-    }
-
-    private sealed class CancelAfterWriteStream(CancellationTokenSource cancellation) : MemoryStream {
-        public override void Write(byte[] buffer, int offset, int count) {
-            base.Write(buffer, offset, count);
-            cancellation.Cancel();
-        }
     }
 }

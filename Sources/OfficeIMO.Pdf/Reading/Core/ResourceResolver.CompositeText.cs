@@ -159,7 +159,7 @@ internal static partial class ResourceResolver {
                 if (!keepRawText) throw new PdfUnsupportedTextMappingException(font);
                 AppendRawCompositeText(toUnicode, bytes, index, length, text, maximum);
             }
-            if (text.Length > maximum) throw PdfReadLimitException.Create(PdfReadLimitKind.DecodedTextCharacters, maximum, text.Length);
+            if (text.Length > maximum) throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, maximum, text.Length);
             index += length;
         }
         return text.ToString();
@@ -193,7 +193,7 @@ internal static partial class ResourceResolver {
 
     private static void AppendRawCompositeText(ToUnicodeCMap? toUnicode, byte[] bytes, int index, int length, StringBuilder text, int maximum) {
         int remaining = maximum - text.Length;
-        if (remaining <= 0) throw PdfReadLimitException.Create(PdfReadLimitKind.DecodedTextCharacters, maximum, (long)text.Length + length);
+        if (remaining <= 0) throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, maximum, (long)text.Length + length);
         if (length == 2 && (toUnicode == null || toUnicode.CountUnmappedCodeBytes(SliceCode(bytes, index, length), null) == length)) {
             // One glyph keeps one character. A control or surrogate value is no text: U+0000 marks the glyph as undecoded.
             char value = (char)((bytes[index] << 8) | bytes[index + 1]);

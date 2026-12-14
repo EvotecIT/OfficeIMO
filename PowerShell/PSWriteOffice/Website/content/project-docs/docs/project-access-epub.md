@@ -57,7 +57,7 @@ Create MDB and ACCDB files with tables, typed columns, and rows, or read rows ba
 $database = New-OfficeAccess -Title Contacts
 try {
     $contacts = $database | Add-OfficeAccessTable -Name Contacts -PassThru
-    $contacts | Add-OfficeAccessColumn -Name Id -Type AutoNumber
+    $contacts | Add-OfficeAccessColumn -Name Id -Type AutoNumber -PrimaryKey
     $contacts | Add-OfficeAccessColumn -Name Name -MaxLength 100
     $contacts | Add-OfficeAccessColumn -Name Active -Type Boolean
 
@@ -67,10 +67,16 @@ try {
     $database | Close-OfficeAccess
 }
 
-$database = Open-OfficeAccess -Path .\contacts.accdb
-$database | Get-OfficeAccessRow -Table Contacts
+Open-OfficeAccess -Path .\contacts.accdb {
+    Get-OfficeAccessTable Contacts | Set-OfficeAccessRow -Key 1 -InputObject @{ Active = $true }
+}
+
+$database = Open-OfficeAccess -Path .\contacts.accdb -ReadOnly
+$database | Get-OfficeAccessRow -TableName Contacts
 $database | Close-OfficeAccess
 ```
+
+The block passed to `Open-OfficeAccess` saves and closes the database when it completes. Changing or removing a row needs an Int32 or AutoNumber primary key, which `-PrimaryKey` creates.
 
 These are file operations only. They don't start the Access database engine, run SQL, or execute macros or VBA stored in the file, so opening a database from someone else is a read of its tables and nothing more.
 
