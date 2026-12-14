@@ -30,6 +30,7 @@ namespace OfficeIMO.OptionsContract.Tests;
 
 /// <summary>
 /// Canceling a save to a stream that can seek leaves the old content untouched or a complete document, never a cut-off one.
+/// A stream that can't seek gets nothing more after the write during which the save was canceled.
 /// </summary>
 public sealed class SaveCancellationContractTests {
     private static readonly Dictionary<string, Func<object>> Documents = new(StringComparer.Ordinal) {
@@ -47,7 +48,7 @@ public sealed class SaveCancellationContractTests {
         ["Keynote"] = () => With(IWorkKeynoteDocument.Create(), deck => deck.AddSlide()),
         ["Numbers"] = () => With(IWorkNumbersDocument.Create(), book => book.AddSheet("Data").AddTable(IWorkTableData.Create(2, 3).SetNumber(1, 1, 24))),
         ["Pages"] = () => With(IWorkPagesDocument.Create(), document => document.AddParagraph("Text")),
-        ["Jupyter"] = () => JupyterDocument.Create(),
+        ["Jupyter"] = () => JupyterDocument.Load(System.Text.Encoding.UTF8.GetBytes("""{"cells":[{"cell_type":"markdown","metadata":{},"source":"Text"}],"metadata":{},"nbformat":4,"nbformat_minor":4}""")),
         ["Latex"] = () => LatexDocument.Parse("\\documentclass{article}\\begin{document}Text\\end{document}").Document,
         ["Markdown"] = () => MarkdownDocument.Parse("# Title"),
         ["Mhtml"] = () => new MhtmlDocument("<p>Text</p>"),
@@ -61,10 +62,10 @@ public sealed class SaveCancellationContractTests {
         ["PowerPoint"] = () => PowerPointDocument.Create(),
         ["Project"] = () => ProjectDocument.Create(),
         ["Publisher"] = () => PublisherDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "native-rectangle.pub")),
-        ["Rtf"] = () => RtfDocument.Create(),
+        ["Rtf"] = () => RtfWithText(),
         ["Toml"] = () => TomlDocument.Parse("name = 1"),
         ["Visio"] = () => With(VisioDocument.Create(), document => document.AddPage("Page")),
-        ["Word"] = () => WordDocument.Create(),
+        ["Word"] = () => WordWithText(),
         ["Xps"] = () => With(XpsDocument.Create(), document => document.AddPage()),
         ["Yaml"] = () => YamlDocument.Parse("name: 1")
     };
@@ -111,7 +112,29 @@ public sealed class SaveCancellationContractTests {
             } finally { (document as IDisposable)?.Dispose(); }
         });
 
+    private static WordDocument WordWithText() {
+        WordDocument document = WordDocument.Create();
+        document.AddParagraph("Text");
+        return document;
+    }
+
+    private static RtfDocument RtfWithText() {
+        RtfDocument document = RtfDocument.Create();
+        document.AddParagraph("Text");
+        return document;
+    }
+
+    private static async Task CheckForwardOnly(string name, Func<Stream, CancellationToken, Task> save) {
+        using var cancellation = new CancellationTokenSource();
+        using var stream = new CancelingStream(Array.Empty<byte>(), 1, cancellation) { ForwardOnly = true };
+        Exception? failure = await Record.ExceptionAsync(() => save(stream, cancellation.Token));
+        for (; failure is OfficeConversionException; failure = failure.InnerException) { }
+        Assert.True(failure is OperationCanceledException, $"{name} ended with {failure?.GetType().Name ?? "success"} after a cancellation during its first write");
+        Assert.True(stream.Changes == 1, $"{name} wrote {stream.Changes - 1} more times to a stream that can't seek after the cancellation");
+    }
+
     private static async Task CheckEveryMoment(string name, Func<Stream, CancellationToken, Task> save) {
+        await CheckForwardOnly(name, save);
         foreach (int oldLength in new[] { 0, 3_000_000 }) {
             byte[] old = Enumerable.Repeat((byte)0x55, oldLength).ToArray();
             using var complete = new CancelingStream(old, int.MaxValue, null);
@@ -221,10 +244,29 @@ public sealed class SaveCancellationContractTests {
 
         public int Changes { get; private set; }
 
+        public bool ForwardOnly { get; init; }
+
+        // MemoryStream reads its own length while it grows.
+        private bool _writing;
+
+        public override bool CanSeek => !ForwardOnly;
+
+        public override long Length => ForwardOnly && !_writing ? throw new NotSupportedException() : base.Length;
+
+        public override long Position {
+            get => ForwardOnly && !_writing ? throw new NotSupportedException() : base.Position;
+            set { if (ForwardOnly && !_writing) throw new NotSupportedException(); base.Position = value; }
+        }
+
         public override void SetLength(long value) { base.SetLength(value); Changed(); }
-        public override void Write(byte[] buffer, int offset, int count) { base.Write(buffer, offset, count); Changed(); }
-        public override void Write(ReadOnlySpan<byte> buffer) { base.Write(buffer.ToArray(), 0, buffer.Length); Changed(); }
-        public override void WriteByte(byte value) { base.WriteByte(value); Changed(); }
+        public override void Write(byte[] buffer, int offset, int count) {
+            _writing = true;
+            try { base.Write(buffer, offset, count); } finally { _writing = false; }
+            Changed();
+        }
+
+        public override void Write(ReadOnlySpan<byte> buffer) => Write(buffer.ToArray(), 0, buffer.Length);
+        public override void WriteByte(byte value) => Write(new[] { value }, 0, 1);
 
         public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -239,8 +281,7 @@ public sealed class SaveCancellationContractTests {
         }
 
         private void Changed() {
-            if (_cancellation != null && ++Changes == _cancelAt) _cancellation.Cancel();
-            else if (_cancellation == null) Changes++;
+            if (++Changes == _cancelAt) _cancellation?.Cancel();
         }
     }
 }

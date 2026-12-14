@@ -52,7 +52,7 @@ public sealed partial class CsvDocument
         using MemoryStream serialized = SerializeToMemoryStream(options, out long rows);
         cancellationToken.ThrowIfCancellationRequested();
         OfficeStreamWriter.WriteAllBytes(stream,
-            new ArraySegment<byte>(serialized.GetBuffer(), 0, checked((int)serialized.Length)));
+            new ArraySegment<byte>(serialized.GetBuffer(), 0, checked((int)serialized.Length)), cancellationToken);
         if (loss?.Occurred == true) saved.Add(OfficeOutputBytes.EncodingLoss(options.Encoding!, "CSV"));
         return saved.ToStream("CSV", rows);
     }

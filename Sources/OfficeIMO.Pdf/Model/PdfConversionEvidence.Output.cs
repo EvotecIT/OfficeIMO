@@ -20,7 +20,7 @@ internal static partial class PdfConversionEvidence {
         var staged = Stage(conversion, source, saved => AcceptLossless(conversion, source, saved, timer), token);
         token.ThrowIfCancellationRequested();
         OfficeConversionFailures.Run(CreateReport(source, staged.Result.ConversionReports),
-            () => OfficeStreamWriter.WriteAllBytes(stream, staged.Bytes));
+            () => OfficeStreamWriter.WriteAllBytes(stream, staged.Bytes, token));
         return staged.Result;
     }
 

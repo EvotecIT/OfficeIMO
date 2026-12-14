@@ -125,7 +125,8 @@ public static partial class WordHtmlConverterExtensions {
         WordDocument.RequireDestination(path);
         HtmlWordExportOptions effective = options?.Clone() ?? new HtmlWordExportOptions();
         using WordDocument value = document.ToWord(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Encode(report, () => value.EncodeForPath(path, new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
+        byte[] bytes = OfficeConversionOutput.Encode<WordSaveOptions>(ref report, effective, save => value.EncodeForPath(path, save));
+        return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
     }
 
     /// <summary>Saves converted Word content with its completed-stage report.</summary>
@@ -134,7 +135,9 @@ public static partial class WordHtmlConverterExtensions {
         HtmlWordExportOptions effective = options?.Clone() ?? new HtmlWordExportOptions();
         OfficeConversionResult<WordDocument> converted = await document.ToWordAsync(effective, cancellationToken).ConfigureAwait(false);
         using WordDocument value = converted.Value;
-        return await OfficeConversionOutput.SaveAsync(converted.Report, path, OfficeConversionOutput.Encode(converted.Report, () => value.EncodeForPath(path, new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken).ConfigureAwait(false);
+        OfficeConversionReport report = converted.Report;
+        byte[] bytes = OfficeConversionOutput.Encode<WordSaveOptions>(ref report, effective, save => value.EncodeForPath(path, save));
+        return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Saves converted Word content with its completed-stage report.</summary>
@@ -142,7 +145,8 @@ public static partial class WordHtmlConverterExtensions {
         ArgumentNullException.ThrowIfNull(stream);
         HtmlWordExportOptions effective = options?.Clone() ?? new HtmlWordExportOptions();
         using WordDocument value = document.ToWord(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Encode(report, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken);
+        byte[] bytes = OfficeConversionOutput.Encode<WordSaveOptions>(ref report, effective, save => value.ToBytes(save));
+        return OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
     }
 
     /// <summary>Saves converted Word content with its completed-stage report.</summary>
@@ -151,6 +155,8 @@ public static partial class WordHtmlConverterExtensions {
         HtmlWordExportOptions effective = options?.Clone() ?? new HtmlWordExportOptions();
         OfficeConversionResult<WordDocument> converted = await document.ToWordAsync(effective, cancellationToken).ConfigureAwait(false);
         using WordDocument value = converted.Value;
-        return await OfficeConversionOutput.SaveAsync(converted.Report, stream, OfficeConversionOutput.Encode(converted.Report, () => value.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes })), effective, cancellationToken).ConfigureAwait(false);
+        OfficeConversionReport report = converted.Report;
+        byte[] bytes = OfficeConversionOutput.Encode<WordSaveOptions>(ref report, effective, save => value.ToBytes(save));
+        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 }

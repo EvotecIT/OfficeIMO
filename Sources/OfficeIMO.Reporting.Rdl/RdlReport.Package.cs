@@ -13,11 +13,11 @@ public static partial class RdlReport {
                 foreach (var (file, bytes) in package.Reports) {
                     token.ThrowIfCancellationRequested();
                     using var part = CreatePart(zip, file);
-                    OfficeStreamWriter.WriteAllBytesWithCancellation(part, bytes, token);
+                    OfficeStreamWriter.WriteAllBytes(part, bytes, token);
                 }
                 token.ThrowIfCancellationRequested();
                 using var manifest = CreatePart(zip, "Manifest.xml");
-                OfficeStreamWriter.WriteAllBytesWithCancellation(manifest, package.Manifest, token);
+                OfficeStreamWriter.WriteAllBytes(manifest, package.Manifest, token);
             }
             token.ThrowIfCancellationRequested();
             return (output.ToArray(), package.Report);

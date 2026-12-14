@@ -53,9 +53,10 @@ public sealed partial class PowerPointDocument {
     /// <summary>The bytes <see cref="Save(string, PowerPointSaveOptions?, System.Threading.CancellationToken)"/> would write to <paramref name="path"/>, for a conversion that commits them itself.</summary>
     internal byte[] EncodeForPath(string path, PowerPointSaveOptions? options = null) {
         using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
-        BeginSaveReport();
+        OfficeSaveReport saved = BeginSaveReport();
         byte[] bytes = CheckOutputLimit(CreateUnifiedBytesForPath(path, CopyForSave(options)), options);
         signatures.Complete();
+        options?.OnReport?.Invoke(saved.ToPath(path, Slides.Count));
         return bytes;
     }
 
@@ -226,7 +227,7 @@ public sealed partial class PowerPointDocument {
         PowerPointFileFormat format = ResolveStreamFormat(options);
         byte[] bytes = CheckOutputLimit(EncodeNativeBytes(options), options);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeStreamWriter.WriteAllBytes(stream, bytes);
+        OfficeStreamWriter.WriteAllBytes(stream, bytes, cancellationToken);
         RecordSavedSecurity(options, IsLegacyBinaryFormat(format));
         _discardChangesOnDispose = false;
         signatures.Complete();

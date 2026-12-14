@@ -387,10 +387,10 @@ namespace OfficeIMO.Excel {
 
         // The direct package writers bound their writes to a seekable destination, and a prepared package is checked before
         // writing. A forward-only one cannot be, so its writes are counted, whichever package writer produces them.
-        private static Stream LimitForwardOnlyOutput(Stream destination, ExcelSaveOptions? options) =>
+        private static Stream LimitForwardOnlyOutput(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken) =>
             destination.CanSeek
                 ? destination
-                : new OfficeLimitedWriteStream(destination, (options ?? DefaultSaveOptions).MaxOutputBytes, leaveOpen: true);
+                : new OfficeLimitedWriteStream(destination, (options ?? DefaultSaveOptions).MaxOutputBytes, leaveOpen: true, cancellationToken: cancellationToken);
 
         /// <summary>Bounds what the native binary writers put into a seekable destination, which the limited stream keeps seekable.</summary>
         private static Stream LimitNativeOutput(Stream destination, ExcelSaveOptions? options) =>
@@ -409,7 +409,7 @@ namespace OfficeIMO.Excel {
                 preserveLinkedVbaProject: format == ExcelFileFormat.Xls,
                 preserveNativeRecords: format == ExcelFileFormat.Xls);
 
-            destination = LimitForwardOnlyOutput(destination, options);
+            destination = LimitForwardOnlyOutput(destination, options, cancellationToken);
             if (OfficeIMO.Core.Internal.OfficeRuntime.IsNetFramework && !destination.CanSeek) {
                 SaveNonSeekableFrameworkDestination(destination, format, options);
                 return;
@@ -586,7 +586,7 @@ namespace OfficeIMO.Excel {
                 preserveLinkedVbaProject: format == ExcelFileFormat.Xls,
                 preserveNativeRecords: format == ExcelFileFormat.Xls);
 
-            destination = LimitForwardOnlyOutput(destination, options);
+            destination = LimitForwardOnlyOutput(destination, options, cancellationToken);
             if (OfficeIMO.Core.Internal.OfficeRuntime.IsNetFramework && !destination.CanSeek) {
                 await SaveNonSeekableFrameworkDestinationAsync(destination, format, options, cancellationToken).ConfigureAwait(false);
                 return;

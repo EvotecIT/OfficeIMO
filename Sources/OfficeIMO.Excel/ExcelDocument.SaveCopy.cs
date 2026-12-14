@@ -12,8 +12,10 @@ namespace OfficeIMO.Excel {
         /// <summary>The bytes <see cref="Save(string, ExcelSaveOptions?, System.Threading.CancellationToken)"/> would write to <paramref name="path"/>, for a conversion that commits them itself.</summary>
         internal byte[] EncodeForPath(string path, ExcelSaveOptions? options = null) {
             using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+            using SaveReportScope saving = BeginSaveReport(CancellationToken.None);
             byte[] bytes = PrepareSaveCopyBytes(path, ResolvePathFormat(path), CopyForSave(options));
             signatures.Complete();
+            options?.OnReport?.Invoke(saving.Report.ToPath(path, Sheets.Count));
             return bytes;
         }
 

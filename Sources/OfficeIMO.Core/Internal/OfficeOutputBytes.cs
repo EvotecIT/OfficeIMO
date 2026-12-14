@@ -84,7 +84,7 @@ internal static class OfficeOutputBytes {
     internal static void ToStream(Stream destination, byte[] bytes, OfficeOutputOptions options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(destination);
         Check(bytes, options);
-        OfficeStreamWriter.WriteAllBytesWithCancellation(destination, bytes, cancellationToken);
+        OfficeStreamWriter.WriteAllBytes(destination, bytes, cancellationToken);
     }
 
     /// <inheritdoc cref="ToStream"/>

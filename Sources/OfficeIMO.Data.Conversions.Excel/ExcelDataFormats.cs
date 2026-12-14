@@ -48,8 +48,8 @@ public static class ExcelDataFormats {
             WriteXlsx(buffer, tables, cancellationToken);
             buffer.Position = 0;
             using ExcelDocument workbook = ExcelDocument.Load(buffer);
-            workbook.Save(output, new ExcelSaveOptions { Format = target });
-            return Array.Empty<OfficeDiagnostic>();
+            // The conversion applies its own loss policy to the findings.
+            return workbook.Save(output, new ExcelSaveOptions { Format = target, LossPolicy = OfficeLossPolicy.Report }, cancellationToken).Diagnostics;
         }
 
         public override IReadOnlyList<OfficeDiagnostic>? Convert(Stream input, string source, Stream output, string target, CancellationToken cancellationToken) {
@@ -65,8 +65,8 @@ public static class ExcelDataFormats {
             using ExcelDocument workbook = ExcelDocument.Load(input, new ExcelLoadOptions(), out OfficeConversionReport loaded);
             cancellationToken.ThrowIfCancellationRequested();
             if (!normalize) {
-                workbook.Save(output, new ExcelSaveOptions { Format = Parse(target) });
-                return loaded.Diagnostics;
+                OfficeConversionReport saved = workbook.Save(output, new ExcelSaveOptions { Format = Parse(target), LossPolicy = OfficeLossPolicy.Report }, cancellationToken);
+                return loaded.Diagnostics.Concat(saved.Diagnostics).ToList();
             }
 
             if (!workbook.HasMacros) {

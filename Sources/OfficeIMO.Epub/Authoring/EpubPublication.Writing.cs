@@ -174,7 +174,7 @@ public sealed partial class EpubPublication {
     public EpubWriteReport Save(Stream stream, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         EpubWriteResult result = Write(options, cancellationToken);
-        OfficeStreamWriter.WriteAllBytesWithCancellation(stream, result.Bytes, cancellationToken);
+        OfficeStreamWriter.WriteAllBytes(stream, result.Bytes, cancellationToken);
         return result.Report;
     }
     /// <summary>Asynchronously atomically saves a completed artifact to a file.</summary>

@@ -71,8 +71,9 @@ public static class JupyterWordConverterExtensions {
         JupyterWordExportOptions effective = JupyterWordExportOptions.CreateEffective(options);
         var converted = await notebook.ToWordAsync(effective, cancellationToken).ConfigureAwait(false);
         using WordDocument word = converted.Value;
-        byte[] bytes = OfficeConversionOutput.Encode(converted.Report, () => word.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes }));
-        return await OfficeConversionOutput.SaveAsync(converted.Report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
+        OfficeConversionReport report = converted.Report;
+        byte[] bytes = OfficeConversionOutput.Encode<WordSaveOptions>(ref report, effective, save => word.ToBytes(save));
+        return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Saves an editable DOCX report to a caller-owned stream after loss checks complete.</summary>
@@ -81,7 +82,8 @@ public static class JupyterWordConverterExtensions {
         JupyterWordExportOptions effective = JupyterWordExportOptions.CreateEffective(options);
         var converted = await notebook.ToWordAsync(effective, cancellationToken).ConfigureAwait(false);
         using WordDocument word = converted.Value;
-        byte[] bytes = OfficeConversionOutput.Encode(converted.Report, () => word.ToBytes(new WordSaveOptions { MaxOutputBytes = effective.MaxOutputBytes }));
-        return await OfficeConversionOutput.SaveAsync(converted.Report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
+        OfficeConversionReport report = converted.Report;
+        byte[] bytes = OfficeConversionOutput.Encode<WordSaveOptions>(ref report, effective, save => word.ToBytes(save));
+        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 }

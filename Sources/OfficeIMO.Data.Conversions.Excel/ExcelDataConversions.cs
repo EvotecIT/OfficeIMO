@@ -257,10 +257,10 @@ public static partial class ExcelDataConversions {
     private static OfficeConversionReport SaveWorkbook(string path, DataConversionOptions? options, Func<Stream, OfficeConversionReport> write) {
         ExcelDocument.RequireDestination(path);
         if (Path.GetExtension(path).ToLowerInvariant() is "" or ".xlsx") return DataConversionEngine.SaveToPath(path, options, write);
-        long maxOutputBytes = options?.MaxOutputBytes ?? new DataConversionOptions().MaxOutputBytes;
+        OfficeOutputOptions effective = options ?? new DataConversionOptions();
         return DataConversionEngine.SaveToPath(path, options, stream => {
             using ExcelDocument workbook = LoadWorkbook(write, out OfficeConversionReport report);
-            byte[] bytes = OfficeConversionOutput.Encode(report, () => workbook.EncodeForPath(path, new ExcelSaveOptions { MaxOutputBytes = maxOutputBytes }));
+            byte[] bytes = OfficeConversionOutput.Encode<ExcelSaveOptions>(ref report, effective, save => workbook.EncodeForPath(path, save));
             stream.Write(bytes, 0, bytes.Length);
             return report;
         });

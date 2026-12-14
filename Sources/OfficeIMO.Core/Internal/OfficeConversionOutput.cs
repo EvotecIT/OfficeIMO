@@ -52,6 +52,24 @@ internal static class OfficeConversionOutput {
         return bytes;
     }
 
+    /// <summary>
+    /// Encodes a converted value under the conversion's own loss policy and size limit, and adds what the file type cannot hold to the
+    /// conversion's report. The encoder delivers its findings through the settings it receives.
+    /// </summary>
+    internal static byte[] Encode<TSave>(ref OfficeConversionReport report, OfficeOutputOptions conversion, Func<TSave, byte[]> encode)
+        where TSave : OfficeOutputOptions, new() {
+        byte[] bytes = Array.Empty<byte>();
+        IReadOnlyList<OfficeDiagnostic> added = Array.Empty<OfficeDiagnostic>();
+        var save = new TSave {
+            LossPolicy = conversion.LossPolicy,
+            MaxOutputBytes = conversion.MaxOutputBytes,
+            OnReport = written => added = written.Diagnostics
+        };
+        OfficeConversionFailures.Run(report, () => bytes = encode(save));
+        report = report.WithAddedDiagnostics(added);
+        return bytes;
+    }
+
     /// <summary>Lowers a save's output limit to the conversion's own, for a conversion whose result is saved by its format.</summary>
     internal static T WithinLimit<T>(T save, OfficeOutputOptions conversion) where T : OfficeOutputOptions {
         save.MaxOutputBytes = Math.Min(save.MaxOutputBytes, conversion.MaxOutputBytes);
@@ -72,7 +90,7 @@ internal static class OfficeConversionOutput {
     internal static OfficeConversionReport Save(OfficeConversionReport report, Stream stream, byte[] bytes,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        OfficeConversionFailures.Run(report, () => OfficeStreamWriter.WriteAllBytesWithCancellation(stream, bytes, cancellationToken));
+        OfficeConversionFailures.Run(report, () => OfficeStreamWriter.WriteAllBytes(stream, bytes, cancellationToken));
         return report;
     }
 

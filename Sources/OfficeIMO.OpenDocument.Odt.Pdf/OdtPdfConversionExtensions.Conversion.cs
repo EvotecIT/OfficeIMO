@@ -144,7 +144,7 @@ public static partial class OdtPdfConversionExtensions {
         // The file is built in memory first so FileConflict decides what happens to an existing file.
         global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => {
             using var staged = new MemoryStream();
-            value.Save(staged);
+            value.Save(staged, cancellationToken: cancellationToken);
             EnsureWithinOutputLimit(staged, settings.MaxOutputBytes);
             written = global::OfficeIMO.Drawing.OfficeImageExportPath.CommitAllBytes(fullPath, staged.ToArray(), conflict);
         });
@@ -157,7 +157,7 @@ public static partial class OdtPdfConversionExtensions {
         var timer = Stopwatch.StartNew();
         using OdtDocument value = source.ToOdt(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => SaveWithinLimit(value, stream, (options ?? new PdfOdtExportOptions()).MaxOutputBytes));
+        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => SaveWithinLimit(value, stream, (options ?? new PdfOdtExportOptions()).MaxOutputBytes, cancellationToken));
         return new OfficeConversionReport("Pdf", "Odt", elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
     }
 
@@ -244,7 +244,7 @@ public static partial class OdtPdfConversionExtensions {
         // The file is built in memory first so FileConflict decides what happens to an existing file.
         global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => {
             using var staged = new MemoryStream();
-            value.Save(staged);
+            value.Save(staged, cancellationToken: cancellationToken);
             EnsureWithinOutputLimit(staged, settings.MaxOutputBytes);
             written = global::OfficeIMO.Drawing.OfficeImageExportPath.CommitAllBytes(fullPath, staged.ToArray(), conflict);
         });
@@ -257,7 +257,7 @@ public static partial class OdtPdfConversionExtensions {
         var timer = Stopwatch.StartNew();
         using OdtDocument value = source.ToOdt(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => SaveWithinLimit(value, stream, (options ?? new PdfOdtExportOptions()).MaxOutputBytes));
+        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => SaveWithinLimit(value, stream, (options ?? new PdfOdtExportOptions()).MaxOutputBytes, cancellationToken));
         return new OfficeConversionReport("Pdf", "Odt", elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
     }
 
@@ -301,12 +301,12 @@ public static partial class OdtPdfConversionExtensions {
                 + " bytes, more than MaxOutputBytes (" + maxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
     }
 
-    private static void SaveWithinLimit(OdtDocument value, Stream stream, long maxOutputBytes) {
+    private static void SaveWithinLimit(OdtDocument value, Stream stream, long maxOutputBytes, CancellationToken cancellationToken) {
         using var staged = new MemoryStream();
-        value.Save(staged);
+        value.Save(staged, cancellationToken: cancellationToken);
         EnsureWithinOutputLimit(staged, maxOutputBytes);
         staged.Position = 0;
-        global::OfficeIMO.Core.Internal.OfficeStreamWriter.WriteAll(stream, staged);
+        global::OfficeIMO.Core.Internal.OfficeStreamWriter.WriteAll(stream, staged, cancellationToken);
     }
 
     private static async Task SaveWithinLimitAsync(OdtDocument value, Stream stream, long maxOutputBytes, CancellationToken cancellationToken) {

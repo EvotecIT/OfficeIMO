@@ -75,8 +75,7 @@ public static class OfficeMarkupPowerPointConverterExtensions {
         MarkupPowerPointExportOptions effective, CancellationToken cancellationToken) {
         using PowerPointDocument value = document.ToPowerPoint(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var save = new PowerPointSaveOptions { MaxOutputBytes = effective.MaxOutputBytes };
-        return (OfficeConversionOutput.Encode(report, () => path == null ? value.ToBytes(save) : value.EncodeForPath(path, save)), report);
+        return (OfficeConversionOutput.Encode<PowerPointSaveOptions>(ref report, effective, save => path == null ? value.ToBytes(save) : value.EncodeForPath(path, save)), report);
     }
 
     private static IReadOnlyList<OfficeMarkupDiagnostic> CollectDiagnostics(

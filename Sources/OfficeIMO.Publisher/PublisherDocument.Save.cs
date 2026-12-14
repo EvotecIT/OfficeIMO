@@ -48,7 +48,7 @@ public sealed partial class PublisherDocument {
         var timer = Stopwatch.StartNew();
         byte[] bytes = PrepareSave(PublisherSaveOptions.Snapshot(options), timer, cancellationToken, out var prepared);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeStreamWriter.WriteAllBytes(stream, bytes);
+        OfficeStreamWriter.WriteAllBytes(stream, bytes, cancellationToken);
         return new PublisherSaveReport(SourceReadReport, prepared, timer.Elapsed, itemsWritten: 1);
     }
 

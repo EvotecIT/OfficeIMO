@@ -86,7 +86,7 @@ public static partial class PdfHtmlConverterExtensions {
         OfficeConversionReport report = CompleteHtml(result, effective, timer.Elapsed, null);
         cancellationToken.ThrowIfCancellationRequested();
         byte[] bytes = OfficeConversionOutput.Encode(report, () => OfficeOutputBytes.Check(HtmlUtf8.GetBytes(result.Value), effective));
-        OfficeConversionFailures.Run(report, () => OfficeStreamWriter.WriteAllBytes(stream, bytes));
+        OfficeConversionFailures.Run(report, () => OfficeStreamWriter.WriteAllBytes(stream, bytes, cancellationToken));
         return new OfficeConversionReport("Pdf", "Html", report.OutputPath, report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
 

@@ -68,7 +68,7 @@ internal sealed class OfficeImageExportOperation<TOptions> where TOptions : Offi
         OfficeImageExportResult result = Render(cancellationToken);
         _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Saving, 0, 1, result.Name));
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeImageExportResult saved = result.Save(stream);
+        OfficeImageExportResult saved = result.Save(stream, cancellationToken);
         _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, result.Name));
         return saved;
     }

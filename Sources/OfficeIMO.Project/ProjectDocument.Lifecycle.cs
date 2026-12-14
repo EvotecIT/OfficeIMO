@@ -181,7 +181,7 @@ public sealed partial class ProjectDocument {
         EnsureMutable(); options = PrepareSave(options);
         var timer = System.Diagnostics.Stopwatch.StartNew();
         var prepared = Serialize(options, cancellationToken); byte[] bytes = prepared.Bytes;
-        cancellationToken.ThrowIfCancellationRequested(); OfficeStreamWriter.WriteAllBytes(stream, bytes);
+        cancellationToken.ThrowIfCancellationRequested(); OfficeStreamWriter.WriteAllBytes(stream, bytes, cancellationToken);
         if (ReferenceEquals(stream, _associatedStream)) AcceptSaved(prepared);
         return SaveReport(prepared, null, timer.Elapsed);
     }

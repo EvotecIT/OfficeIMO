@@ -61,7 +61,7 @@ public sealed partial class YamlDocument {
         YamlSaveOptions effective = YamlSaveOptions.Snapshot(options);
         if (!_partsDirty && !effective.Reformat && _utf8 is { } input) {
             OfficeBoundedDocumentSave.EnsureWithinLimit(_utf8Length, effective);
-            OfficeStreamWriter.WriteAllBytes(stream, new ArraySegment<byte>(input, 0, _utf8Length));
+            OfficeStreamWriter.WriteAllBytes(stream, new ArraySegment<byte>(input, 0, _utf8Length), cancellationToken);
         } else {
             List<YamlTextSegment> segments = CollectSegments(effective, saved);
             cancellationToken.ThrowIfCancellationRequested();

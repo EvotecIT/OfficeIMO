@@ -30,60 +30,46 @@ namespace OfficeIMO.Core.Internal {
             ArgumentNullException.ThrowIfNull(bytes);
             EnsureWritable(destination);
             cancellationToken.ThrowIfCancellationRequested();
+            CopyBytes(destination, new ArraySegment<byte>(bytes), cancellationToken);
+        }
+
+        private static void CopyBytes(Stream destination, ArraySegment<byte> bytes, CancellationToken cancellationToken) {
             if (!cancellationToken.CanBeCanceled) {
-                destination.Write(bytes, 0, bytes.Length);
+                destination.Write(bytes.Array!, bytes.Offset, bytes.Count);
                 return;
             }
 
-            for (int offset = 0; offset < bytes.Length;) {
+            for (int written = 0; written < bytes.Count;) {
                 cancellationToken.ThrowIfCancellationRequested();
-                int count = Math.Min(BoundedCopySize, bytes.Length - offset);
-                destination.Write(bytes, offset, count);
+                int count = Math.Min(BoundedCopySize, bytes.Count - written);
+                destination.Write(bytes.Array!, bytes.Offset + written, count);
                 cancellationToken.ThrowIfCancellationRequested();
-                offset += count;
+                written += count;
             }
         }
 
         /// <summary>
-        /// Writes a complete artifact without closing the destination. Seekable streams are truncated before
-        /// writing and rewound after a successful write; non-seekable streams are written at their current position.
+        /// Writes a complete artifact without closing the destination, by the rule of this class. Seekable streams are truncated before
+        /// byte emission, so a destination that rejects resizing fails before its existing bytes are overwritten, and rewound after success;
+        /// non-seekable streams are written at their current position.
         /// </summary>
-        public static void WriteAllBytes(Stream destination, byte[] bytes) {
-            ArgumentNullException.ThrowIfNull(destination);
+        public static void WriteAllBytes(Stream destination, byte[] bytes, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(bytes);
-            WriteBuffer(destination, bytes, 0, bytes.Length);
+            WriteAllBytes(destination, new ArraySegment<byte>(bytes), cancellationToken);
         }
 
-        /// <summary>Writes a complete artifact with cancellation, by the rule of this class.</summary>
-        internal static void WriteAllBytesWithCancellation(Stream destination, byte[] bytes, CancellationToken cancellationToken) {
-            ArgumentNullException.ThrowIfNull(destination);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!WhileWriting(destination, cancellationToken).CanBeCanceled) {
-                WriteAllBytes(destination, bytes);
-                return;
-            }
-            CopyBytes(destination, bytes, cancellationToken);
-            destination.Flush();
-            cancellationToken.ThrowIfCancellationRequested();
-        }
-
-        /// <summary>
-        /// Writes a complete artifact from an existing buffer segment without copying it or closing the destination.
-        /// Seekable streams are truncated before byte emission and rewound after success, so a destination that
-        /// rejects resizing fails before its existing bytes are overwritten.
-        /// </summary>
-        public static void WriteAllBytes(Stream destination, ArraySegment<byte> bytes) {
+        /// <summary>Writes a complete artifact from an existing buffer segment without copying it.</summary>
+        public static void WriteAllBytes(Stream destination, ArraySegment<byte> bytes, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(destination);
             byte[]? buffer = bytes.Array;
             if (buffer == null) throw new ArgumentException("The buffer segment must contain an array.", nameof(bytes));
-            WriteBuffer(destination, buffer, bytes.Offset, bytes.Count);
-        }
-
-        private static void WriteBuffer(Stream destination, byte[] buffer, int offset, int count) {
             EnsureWritable(destination);
+            cancellationToken.ThrowIfCancellationRequested();
+            CancellationToken writing = WhileWriting(destination, cancellationToken);
             PrepareDestination(destination);
-            destination.Write(buffer, offset, count);
+            CopyBytes(destination, bytes, writing);
             destination.Flush();
+            writing.ThrowIfCancellationRequested();
             RewindDestination(destination);
         }
 
@@ -136,7 +122,11 @@ namespace OfficeIMO.Core.Internal {
             }
             if (destination.CanSeek) destination.Position = 0;
             try {
-                writer(destination);
+                if (destination.CanSeek || !cancellationToken.CanBeCanceled) writer(destination);
+                else {
+                    using var stoppable = new OfficeLimitedWriteStream(destination, long.MaxValue, leaveOpen: true, cancellationToken: cancellationToken);
+                    writer(stoppable);
+                }
                 CompleteDirectWrite(destination);
                 destination.Flush();
                 RewindDestination(destination);

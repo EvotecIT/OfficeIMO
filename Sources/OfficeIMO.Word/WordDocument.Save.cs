@@ -224,7 +224,7 @@ namespace OfficeIMO.Word {
             using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             byte[] bytes = CreateStreamBytes(stream, format, options, "Save", out OfficeSaveReport saved, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            OfficeStreamWriter.WriteAllBytes(stream, bytes);
+            OfficeStreamWriter.WriteAllBytes(stream, bytes, cancellationToken);
             signatures.Complete();
             return saved.ToStream(format.ToString().ToUpperInvariant(), Sections.Count);
         }
@@ -308,9 +308,10 @@ namespace OfficeIMO.Word {
         /// <summary>The bytes <see cref="Save(string, WordSaveOptions?, CancellationToken)"/> would write to <paramref name="path"/>, for a conversion that commits them itself.</summary>
         internal byte[] EncodeForPath(string path, WordSaveOptions? options = null) {
             using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
-            BeginSaveReport();
+            OfficeSaveReport saved = BeginSaveReport();
             byte[] bytes = EncodePathBytes(path, WordSaveOptions.CreateEffective(options), "Save", out _, alignEncryptedType: true);
             signatures.Complete();
+            options?.OnReport?.Invoke(saved.ToPath(path, Sections.Count));
             return bytes;
         }
 

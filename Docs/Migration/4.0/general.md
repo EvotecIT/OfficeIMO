@@ -220,6 +220,8 @@ Every document type saves the same way: `Save` and `SaveAsync` take nothing, a p
 - Canceling a save to a stream that can seek leaves the old content untouched, or lets the save finish once the stream has started to change. Some formats used to leave a cut-off document. A stream that can't seek, such as a network response, still stops where it is. A save that fails, for example because it reaches `MaxOutputBytes`, also keeps the old content.
 - TOML, YAML and Jupyter saves, and `OfficeConverter` conversions to a stream, replace the content of a stream that can seek and rewind it, as the other formats do. To append a document to a stream, write the result of `ToBytes()`.
 - A lambda passed where both `Action` and `Func` overloads exist can bind to the `Func` one, because the save has a result. In PowerShell, `$document.Save()` now writes the report to the pipeline; assign it, as in `$null = $document.Save()`, or use the `Save-Office…` command.
+- A conversion that saves a Word, Excel, PowerPoint or OpenDocument file applies its own `LossPolicy` and `MaxOutputBytes` to that file too. Its report also lists what the file type can't hold, such as content a `.doc` drops.
+- `SaveAsExcel` on a markup document follows the loss, file conflict and size settings of `MarkupExcelExportOptions`. Pass `saveOptions` to set them for the Excel file yourself.
 
 | Before | After |
 | --- | --- |

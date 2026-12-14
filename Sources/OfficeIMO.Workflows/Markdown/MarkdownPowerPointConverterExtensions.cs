@@ -71,8 +71,9 @@ public static class MarkdownPowerPointConverterExtensions {
         MarkdownPowerPointExportOptions effective = MarkdownPowerPointExportOptions.CreateEffective(options);
         var converted = await document.ToPowerPointAsync(effective, cancellationToken).ConfigureAwait(false);
         using PowerPointDocument value = converted.Value;
-        byte[] bytes = OfficeConversionOutput.Encode(converted.Report, () => value.EncodeForPath(path, new PowerPointSaveOptions { MaxOutputBytes = effective.MaxOutputBytes }));
-        return await OfficeConversionOutput.SaveAsync(converted.Report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
+        OfficeConversionReport report = converted.Report;
+        byte[] bytes = OfficeConversionOutput.Encode<PowerPointSaveOptions>(ref report, effective, save => value.EncodeForPath(path, save));
+        return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Converts an outline and writes native presentation bytes, leaving the caller stream open.</summary>
@@ -82,7 +83,8 @@ public static class MarkdownPowerPointConverterExtensions {
         MarkdownPowerPointExportOptions effective = MarkdownPowerPointExportOptions.CreateEffective(options);
         var converted = await document.ToPowerPointAsync(effective, cancellationToken).ConfigureAwait(false);
         using PowerPointDocument value = converted.Value;
-        byte[] bytes = OfficeConversionOutput.Encode(converted.Report, () => value.ToBytes(new PowerPointSaveOptions { MaxOutputBytes = effective.MaxOutputBytes }));
-        return await OfficeConversionOutput.SaveAsync(converted.Report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
+        OfficeConversionReport report = converted.Report;
+        byte[] bytes = OfficeConversionOutput.Encode<PowerPointSaveOptions>(ref report, effective, save => value.ToBytes(save));
+        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 }

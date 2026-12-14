@@ -90,7 +90,7 @@ public sealed class EmailMailbox {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
         byte[] bytes = Encode(EmailMailboxSaveOptions.Snapshot(options), cancellationToken, out EmailMailboxWriter writer, out EmailWriteResult result);
-        OfficeStreamWriter.WriteAllBytes(stream, bytes);
+        OfficeStreamWriter.WriteAllBytes(stream, bytes, cancellationToken);
         return writer.Completed(result, Messages.Count);
     }
 

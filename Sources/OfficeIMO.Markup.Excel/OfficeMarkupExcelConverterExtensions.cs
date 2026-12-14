@@ -40,7 +40,9 @@ public static class OfficeMarkupExcelConverterExtensions {
         ExcelDocument.RequireDestination(path);
         using ExcelDocument value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeConversionFailures.Run(report, () => value.Save(path, saveOptions ?? CreateDefaultSaveOptions()));
+        OfficeConversionReport saved = report;
+        OfficeConversionFailures.Run(report, () => saved = value.Save(path, saveOptions ?? CreateDefaultSaveOptions(options), cancellationToken));
+        report = report.WithAddedDiagnostics(saved.Diagnostics);
         return OfficeConversionOutput.WithPath(report, Path.GetFullPath(path));
     }
 
@@ -50,7 +52,9 @@ public static class OfficeMarkupExcelConverterExtensions {
         CancellationToken cancellationToken = default) {
         using ExcelDocument value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeConversionFailures.Run(report, () => value.Save(stream, saveOptions ?? CreateDefaultSaveOptions()));
+        OfficeConversionReport saved = report;
+        OfficeConversionFailures.Run(report, () => saved = value.Save(stream, saveOptions ?? CreateDefaultSaveOptions(options), cancellationToken));
+        report = report.WithAddedDiagnostics(saved.Diagnostics);
         return report;
     }
 
@@ -61,7 +65,9 @@ public static class OfficeMarkupExcelConverterExtensions {
         ExcelDocument.RequireDestination(path);
         using ExcelDocument value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        await OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(path, saveOptions ?? CreateDefaultSaveOptions(), cancellationToken)).ConfigureAwait(false);
+        OfficeConversionReport saved = report;
+        await OfficeConversionFailures.RunAsync(report, async () => saved = await value.SaveAsync(path, saveOptions ?? CreateDefaultSaveOptions(options), cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+        report = report.WithAddedDiagnostics(saved.Diagnostics);
         return OfficeConversionOutput.WithPath(report, Path.GetFullPath(path));
     }
 
@@ -71,15 +77,24 @@ public static class OfficeMarkupExcelConverterExtensions {
         CancellationToken cancellationToken = default) {
         using ExcelDocument value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        await OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(stream, saveOptions ?? CreateDefaultSaveOptions(), cancellationToken)).ConfigureAwait(false);
+        OfficeConversionReport saved = report;
+        await OfficeConversionFailures.RunAsync(report, async () => saved = await value.SaveAsync(stream, saveOptions ?? CreateDefaultSaveOptions(options), cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+        report = report.WithAddedDiagnostics(saved.Diagnostics);
         return report;
     }
 
-    private static ExcelSaveOptions CreateDefaultSaveOptions() => new ExcelSaveOptions {
-        SafePreflight = true,
-        ValidatePackage = true,
-        SafeRepairDefinedNames = true
-    };
+    // Without save options of its own, the save follows the conversion's output settings.
+    private static ExcelSaveOptions CreateDefaultSaveOptions(MarkupExcelExportOptions? options) {
+        MarkupExcelExportOptions effective = MarkupExcelExportOptions.CreateEffective(options);
+        return new ExcelSaveOptions {
+            SafePreflight = true,
+            ValidatePackage = true,
+            SafeRepairDefinedNames = true,
+            LossPolicy = effective.LossPolicy,
+            FileConflict = effective.FileConflict,
+            MaxOutputBytes = effective.MaxOutputBytes
+        };
+    }
 
     private static IReadOnlyList<OfficeMarkupDiagnostic> CollectDiagnostics(
         OfficeMarkupDocument document,

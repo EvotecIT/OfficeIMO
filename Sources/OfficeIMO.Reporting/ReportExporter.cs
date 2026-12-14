@@ -39,7 +39,7 @@ internal static class ReportExporter {
         ArgumentNullException.ThrowIfNull(destination);
         var (bytes, conversion) = Build(report, data, options, output, target, write, token);
         Saving(options, null);
-        OfficeStreamWriter.WriteAllBytesWithCancellation(destination, bytes, token);
+        OfficeStreamWriter.WriteAllBytes(destination, bytes, token);
         return Complete(options, conversion, bytes);
     }
 

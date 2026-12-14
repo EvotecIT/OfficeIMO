@@ -55,7 +55,7 @@ public static partial class ComicWriter {
         using var staged = new OfficeBoundedMemoryStream(Math.Min(ComicReader.MaximumInputBytes, maximumOutputBytes));
         WriteStoredZip(staged, entries, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeStreamWriter.WriteAllBytes(destination, new ArraySegment<byte>(staged.GetBuffer(), 0, (int)staged.Length));
+        OfficeStreamWriter.WriteAllBytes(destination, new ArraySegment<byte>(staged.GetBuffer(), 0, (int)staged.Length), cancellationToken);
         return report;
     }
 

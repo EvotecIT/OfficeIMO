@@ -349,7 +349,7 @@ public sealed partial class PdfDocumentConversionResult : IOfficeResult<PdfDocum
         if (!failOnLoss) return Save(stream, cancellationToken);
         ValidateLosslessDestination(stream);
         (byte[] bytes, PdfSaveResult result) = StageLossless(cancellationToken);
-        OfficeStreamWriter.WriteAllBytes(stream, bytes);
+        OfficeStreamWriter.WriteAllBytes(stream, bytes, cancellationToken);
         return result;
     }
 
