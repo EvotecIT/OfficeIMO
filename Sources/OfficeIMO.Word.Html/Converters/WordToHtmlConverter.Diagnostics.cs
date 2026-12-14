@@ -235,7 +235,7 @@ namespace OfficeIMO.Word.Html {
                  IsApproximate(WordTableBorderSide.Left) || IsApproximate(WordTableBorderSide.Right))) {
                 reported.Add(patternCode);
                 AddExportDiagnostic(options, patternCode,
-                    "Word table border patterns without a CSS equivalent are represented by solid borders.",
+                    "Word table border patterns without a CSS equivalent are represented by the nearest CSS border style.",
                     OfficeConversionLossKind.Approximation);
             }
             const string diagonalCode = "word-table-diagonal-border-omitted";

@@ -48,7 +48,7 @@ public partial class HtmlWordGapClosure {
     }
 
     [Theory]
-    [InlineData("border-left-style", "groove")]
+    [InlineData("border-left-style", "wavy")]
     [InlineData("border-right-width", "-1px")]
     [InlineData("border-top-color", "not-a-color")]
     public void HtmlToWord_InvalidBlockBorderLonghands_CanStopConversion(

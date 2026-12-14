@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "pr": 4526,
+  "description": "Word to HTML gives compound borders (double, triple, thick-thin and the 3-D styles) the full width of their lines and gaps, so a double border draws as two lines, and maps the other Word border styles to the nearest CSS style instead of solid. HTML to Word reads groove, ridge, inset and outset borders and converts a CSS double or 3-D border width back to the width of one Word line."
+}
