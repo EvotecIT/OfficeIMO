@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "`WordHtmlExportOptions.ContentControlPolicy = WordContentControlExportPolicy.VisibleContent` exports inline content controls as the formatted text Word shows, without form fields, for previews and read-only copies. The default stays `FormControls`, which HTML import turns back into content controls."
+}

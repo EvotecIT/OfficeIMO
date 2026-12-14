@@ -66,12 +66,15 @@ namespace OfficeIMO.Word.Html {
             SetOutputAttribute(element, "data-type", type, "HeaderFooter:type");
 
             resetParagraphFlow();
+            // Elements holds one object per run or content control of a paragraph, and each one writes the whole paragraph.
+            var appendedParagraphs = new HashSet<WordParagraph>(ParagraphElementComparer.Instance);
             foreach (var child in headerFooter.Elements) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (child is WordParagraph paragraph) {
-                    if (!IsRenderableHeaderFooterParagraph(paragraph)) {
+                    if (appendedParagraphs.Contains(paragraph) || !IsRenderableHeaderFooterParagraph(paragraph)) {
                         continue;
                     }
+                    appendedParagraphs.Add(paragraph);
                     appendParagraph(element, paragraph);
                 } else if (child is WordTable table) {
                     resetParagraphFlow();

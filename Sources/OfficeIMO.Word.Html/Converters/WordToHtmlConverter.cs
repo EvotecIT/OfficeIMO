@@ -208,7 +208,8 @@ namespace OfficeIMO.Word.Html {
 
             void AppendRuns(IElement parent, WordParagraph para, bool processNotes = true) {
                 AppendAdditionalBookmarkAnchors(parent, para, options);
-                var runs = para.GetRuns().ToList();
+                bool controlsAsContent = options.ContentControlPolicy == WordContentControlExportPolicy.VisibleContent;
+                var runs = para.GetRuns(expandContentControls: controlsAsContent).ToList();
                 List<OfficeXmlNode> paragraphChildren = WordConverterNodes.ChildNodesIncludingMarkup(para.Node());
                 IReadOnlyList<WordEquationOccurrence> equations = para._document.EquationOccurrences(para.Node());
                 List<INode> nodes = new();
@@ -239,6 +240,14 @@ namespace OfficeIMO.Word.Html {
                         return true;
                     }
 
+                    // The runs of an expanded control come to the run loop on their own. Only a check box, list or
+                    // date control that an equation's container holds reaches here whole, so it shows its content.
+                    if (controlsAsContent && (includeAll || WordConverterNodes.IsInlineContentControl(artifactElement)) &&
+                        run.SdtRunNode().WChild("sdtContent") is { Exists: true } shownContent && !run.IsPictureControl) {
+                        target.AddRange(CreateExpandedEquationContainerNodes(shownContent, Array.Empty<WordEquationOccurrence>(), run));
+                        return true;
+                    }
+
                     if ((includeAll || WordConverterNodes.IsInlineContentControl(artifactElement)) && run.IsCheckBox && run.CheckBox != null) {
                         target.Add(CreateCheckBoxInput(htmlDoc, run.CheckBox));
                         return true;
@@ -261,7 +270,7 @@ namespace OfficeIMO.Word.Html {
                     }
 
                     if ((includeAll || WordConverterNodes.IsInlineContentControl(artifactElement)) && run.IsStructuredDocumentTag && run.StructuredDocumentTag != null && !run.IsPictureControl && !run.IsRepeatingSection) {
-                        target.Add(CreateStructuredDocumentTagInput(htmlDoc, run.StructuredDocumentTag));
+                        target.Add(CreateStructuredDocumentTagInput(htmlDoc, run.StructuredDocumentTag, run.Text));
                         return true;
                     }
 
