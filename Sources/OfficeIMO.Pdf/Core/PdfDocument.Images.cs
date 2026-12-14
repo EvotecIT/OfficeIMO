@@ -41,11 +41,11 @@ public sealed class PdfImageDocumentSource {
         FromFile(path, PdfImageInput.DefaultMaximumEncodedBytes);
 
     /// <summary>Creates an image source from a file snapshot within an encoded-byte limit. Document creation applies its own limit.</summary>
-    public static PdfImageDocumentSource FromFile(string path, long maximumEncodedImageBytes) =>
-        FromFile(path, maximumEncodedImageBytes, CancellationToken.None);
+    public static PdfImageDocumentSource FromFile(string path, long maxEncodedImageBytes) =>
+        FromFile(path, maxEncodedImageBytes, CancellationToken.None);
 
-    internal static PdfImageDocumentSource FromFile(string path, long maximumEncodedImageBytes, CancellationToken cancellationToken) {
-        byte[] bytes = PdfImageInput.ReadFile(path, maximumEncodedImageBytes, cancellationToken);
+    internal static PdfImageDocumentSource FromFile(string path, long maxEncodedImageBytes, CancellationToken cancellationToken) {
+        byte[] bytes = PdfImageInput.ReadFile(path, maxEncodedImageBytes, cancellationToken);
         if (bytes.Length == 0) throw new ArgumentException("Image bytes cannot be empty.", nameof(path));
         PdfImageInput.ValidateRasterContent(bytes, Path.GetFileName(path), cancellationToken);
         return new PdfImageDocumentSource(bytes, Path.GetFileName(path), takeOwnership: true);

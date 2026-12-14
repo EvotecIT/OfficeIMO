@@ -71,7 +71,7 @@ public sealed class OutlookDistributionListTests {
     public void DistributionListValidationReportsSizeAndChecksumWithoutDiscardingRawEvidence() {
         var list = new OutlookDistributionList { Checksum = 123 };
         list.Members.Add(new OutlookDistributionListMember {
-            EntryId = new byte[OutlookDistributionList.MaximumMemberPropertyBytes],
+            EntryId = new byte[OutlookDistributionList.MaxMemberPropertyBytes],
             OneOffEntryId = OutlookEntryIdCodec.EncodeOneOff(new EmailAddress("member@example.test"))
         });
 
@@ -80,7 +80,7 @@ public sealed class OutlookDistributionListTests {
         Assert.False(report.IsValid);
         Assert.Contains(report.Issues, issue => issue.Code == "OUTLOOK_DISTLIST_MEMBERS_TOO_LARGE" && issue.IsError);
         Assert.Contains(report.Issues, issue => issue.Code == "OUTLOOK_DISTLIST_CHECKSUM_MISMATCH" && !issue.IsError);
-        Assert.Equal(OutlookDistributionList.MaximumMemberPropertyBytes, list.Members[0].EntryId!.Length);
+        Assert.Equal(OutlookDistributionList.MaxMemberPropertyBytes, list.Members[0].EntryId!.Length);
     }
 
     [Fact]

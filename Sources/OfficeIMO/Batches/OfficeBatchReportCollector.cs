@@ -3,9 +3,9 @@ namespace OfficeIMO;
 /// <summary>Thread-safe bounded collection for CLI, PowerShell, desktop and service batch observers.</summary>
 internal sealed class OfficeBatchReportCollector : IProgress<OfficeBatchItemReport> {
     /// <summary>Maximum retained item observations.</summary>
-    public const int MaximumItems = 10_000;
+    public const int MaxItems = 10_000;
     /// <summary>Maximum combined UTF-8 size of retained item observations.</summary>
-    public const int MaximumItemBytes = 16 * 1024 * 1024;
+    public const int MaxItemBytes = 16 * 1024 * 1024;
     private readonly object _gate = new();
     private readonly List<OfficeBatchItemReport> _items = [];
     private long _reported;
@@ -26,8 +26,8 @@ internal sealed class OfficeBatchReportCollector : IProgress<OfficeBatchItemRepo
                 if (item.Status == OfficeBatchItemStatus.Completed) { _completed++; if (item.Reused) _reused++; }
                 else if (item.Status != OfficeBatchItemStatus.Cancelled) _failed++;
             }
-            if (_items.Count == MaximumItems) return;
-            int remaining = MaximumItemBytes - _retainedBytes;
+            if (_items.Count == MaxItems) return;
+            int remaining = MaxItemBytes - _retainedBytes;
             if (OfficeBatchReportSerializer.TryGetItemSize(item, remaining, out int bytes)) {
                 _items.Add(item);
                 _retainedBytes += bytes;

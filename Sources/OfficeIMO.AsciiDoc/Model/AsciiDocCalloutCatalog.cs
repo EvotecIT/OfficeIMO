@@ -12,10 +12,10 @@ public sealed class AsciiDocCalloutCatalog {
     /// <summary>Missing, duplicate, or unmatched explanations.</summary>
     public IReadOnlyList<AsciiDocReferenceDiagnostic> Diagnostics => _diagnosticView;
     /// <summary>Builds a bounded snapshot including compound blocks and AsciiDoc-style table cells.</summary>
-    public static AsciiDocCalloutCatalog Create(AsciiDocDocument document, int maximumNestingDepth = 64, System.Threading.CancellationToken cancellationToken = default) {
+    public static AsciiDocCalloutCatalog Create(AsciiDocDocument document, int maxNestingDepth = 64, System.Threading.CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumNestingDepth, 1);
-        var result = new AsciiDocCalloutCatalog(); result.Visit(document, 0, maximumNestingDepth, cancellationToken); return result;
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxNestingDepth, 1);
+        var result = new AsciiDocCalloutCatalog(); result.Visit(document, 0, maxNestingDepth, cancellationToken); return result;
     }
     private void Visit(AsciiDocDocument document, int depth, int maximumDepth, System.Threading.CancellationToken token) {
         if (depth >= maximumDepth) throw new InvalidDataException("AsciiDoc callout traversal exceeds MaxNestingDepth.");

@@ -344,7 +344,7 @@ public sealed class WorkflowViewModelTests {
 
     [Fact]
     public async Task ConversionQueueEnforcesOwnerBatchLimitBeforeRun() {
-        string[] paths = Enumerable.Range(1, OfficeWorkflowRunner.MaximumBatchRequestCount + 1)
+        string[] paths = Enumerable.Range(1, OfficeWorkflowRunner.MaxBatchRequestCount + 1)
             .Select(index => Path.Combine(Path.GetTempPath(), $"source-{index}.docx"))
             .ToArray();
         using var viewModel = new ConversionWorkbenchViewModel(
@@ -354,9 +354,9 @@ public sealed class WorkflowViewModelTests {
 
         await viewModel.AddFilesCommand.ExecuteAsync(null);
 
-        Assert.Equal(OfficeWorkflowRunner.MaximumBatchRequestCount, viewModel.Jobs.Count);
+        Assert.Equal(OfficeWorkflowRunner.MaxBatchRequestCount, viewModel.Jobs.Count);
         Assert.Contains("limited", viewModel.Status, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains(OfficeWorkflowRunner.MaximumBatchRequestCount.ToString(), viewModel.Status, StringComparison.Ordinal);
+        Assert.Contains(OfficeWorkflowRunner.MaxBatchRequestCount.ToString(), viewModel.Status, StringComparison.Ordinal);
     }
 
     [Fact]

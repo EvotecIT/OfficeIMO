@@ -32,7 +32,7 @@ public sealed partial class StudioJobHistory {
         if (!RunStore.CanRetainReport) {
             // Opt-out stops new admissions. Existing visible history can still observe its writer finishing.
             foreach (var entry in _entries.Where(entry => entry.IsObservedRun && entry.RunReportPath is not null)
-                         .Take(StudioConversionRunStore.MaximumEntries)) {
+                         .Take(StudioConversionRunStore.MaxEntries)) {
                 try {
                     if (File.Exists(entry.RunReportPath)) reports.Add(new(entry.RunReportPath!, RunStore.ReadReport(entry.RunReportPath!)));
                 } catch (Exception failure) when (failure is not OutOfMemoryException and not StackOverflowException) { error ??= failure.Message; }

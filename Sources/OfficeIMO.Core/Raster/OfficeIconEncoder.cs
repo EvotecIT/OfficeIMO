@@ -3,7 +3,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>Encodes multi-resolution Windows icons using independently compressed PNG entries.</summary>
 internal static class OfficeIconEncoder {
     /// <summary>Creates an ICO container from one to 256 images, each between one and 256 pixels on each axis.</summary>
-    public static byte[] Encode(IReadOnlyList<OfficeRasterImage> images, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) => Encode(images, options, cancellationToken, OfficeRasterGuards.MaximumEncodedBytes, 0L);
+    public static byte[] Encode(IReadOnlyList<OfficeRasterImage> images, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) => Encode(images, options, cancellationToken, OfficeRasterGuards.MaxEncodedBytes, 0L);
 
     internal static byte[] Encode(IReadOnlyList<OfficeRasterImage> images, OfficeRasterEncodingOptions? options, CancellationToken cancellationToken, long maximumEncodedBytes, long additionallyRetainedBytes) {
         ArgumentNullException.ThrowIfNull(images);
@@ -20,7 +20,7 @@ internal static class OfficeIconEncoder {
                 checked(additionallyRetainedBytes + rasterBytes - image.PixelBuffer.LongLength + total)); total = checked(total + payloads[i].Length);
         }
         int size = OfficeRasterGuards.EnsureOutputBytes(total, "Icon output exceeds the encoded-size limit.");
-        if (total * 2 + rasterBytes + additionallyRetainedBytes > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentException("Icon encoding exceeds the managed working-set limit.", nameof(images));
+        if (total * 2 + rasterBytes + additionallyRetainedBytes > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("Icon encoding exceeds the managed working-set limit.", nameof(images));
         var result = new byte[size]; OfficeExifProfileCodec.Write(result, 2, 1, 2, true); OfficeExifProfileCodec.Write(result, 4, (uint)images.Count, 2, true); int cursor = 6 + images.Count * 16;
         for (int i = 0; i < images.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested(); int entry = 6 + i * 16; result[entry] = (byte)images[i].Width; result[entry + 1] = (byte)images[i].Height;
@@ -39,7 +39,7 @@ internal static class OfficeIconDecoder {
         var frames = new OfficeRasterFrameInfo[count]; long totalPixels = 0;
         for (int i = 0; i < count; i++) {
             int entry = 6 + i * 16; int width = bytes[entry] == 0 ? 256 : bytes[entry]; int height = bytes[entry + 1] == 0 ? 256 : bytes[entry + 1]; totalPixels += (long)width * height;
-            if (totalPixels > options.MaximumInspectionWorkPixels || !OfficeRasterImageDecoder.IsWithinPixelLimit(width, height, options.MaximumDecodedPixels)) return false;
+            if (totalPixels > options.MaximumInspectionWorkPixels || !OfficeRasterImageDecoder.IsWithinPixelLimit(width, height, options.MaxDecodedPixels)) return false;
             frames[i] = new OfficeRasterFrameInfo(i, OfficeRasterFrameKind.Image, width, height, 0, 0, TimeSpan.Zero, OfficeRasterFrameDisposal.None, OfficeRasterFrameBlend.Source, i == 0);
         }
         if (!OfficeImageReader.TryValidateContent(bytes, null, options.CancellationToken, out _)) return false;
@@ -49,7 +49,7 @@ internal static class OfficeIconDecoder {
         image = null;
         try {
             int entry = checked(6 + options.FrameIndex * 16); int length = checked((int)U32(bytes, entry + 8)); int offset = checked((int)U32(bytes, entry + 12));
-            if (length > options.MaximumEncodedBytes || (long)length + bytes.Length + options.RetainedManagedBytes > OfficeRasterGuards.MaximumDecodedBytes) return false;
+            if (length > options.MaxEncodedBytes || (long)length + bytes.Length + options.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
             var payload = new byte[length]; Buffer.BlockCopy(bytes, offset, payload, 0, length);
             if (length >= 8 && payload[0] == 137 && payload[1] == 80 && payload[2] == 78 && payload[3] == 71) {
                 var nested = options.WithAdditionalRetainedManagedBytes(bytes.LongLength); nested.FrameIndex = 0;
@@ -57,7 +57,7 @@ internal static class OfficeIconDecoder {
             }
             int header = checked((int)U32(payload, 0)); int width = header == 12 ? U16(payload, 4) : checked((int)U32(payload, 4)); int height = (header == 12 ? U16(payload, 6) : checked((int)U32(payload, 8))) / 2;
             int depth = U16(payload, header == 12 ? 10 : 14); int compression = header == 12 ? 0 : checked((int)U32(payload, 16));
-            if (!OfficeRasterGuards.TryEnsurePixelCount(width, height, options.MaximumDecodedPixels, out int pixels) || pixels * 4L + payload.Length + bytes.Length + options.RetainedManagedBytes > OfficeRasterGuards.MaximumDecodedBytes) return false;
+            if (!OfficeRasterGuards.TryEnsurePixelCount(width, height, options.MaxDecodedPixels, out int pixels) || pixels * 4L + payload.Length + bytes.Length + options.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
             int paletteCount = depth <= 8 ? 1 << depth : 0; if (header >= 40 && U32(payload, 32) != 0) paletteCount = checked((int)U32(payload, 32));
             int externalMasks = header == 40 && compression == 3 ? 12 : header == 40 && compression == 6 ? 16 : 0;
             int paletteOffset = header + externalMasks; int pixelOffset = paletteOffset + paletteCount * (header == 12 ? 3 : 4); int stride = ((width * depth + 31) / 32) * 4; int maskStride = ((width + 31) / 32) * 4; int maskOffset = pixelOffset + stride * height; bool hasMask = payload.Length >= maskOffset + maskStride * height;

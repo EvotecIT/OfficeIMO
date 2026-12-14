@@ -19,7 +19,7 @@ public sealed partial class OfficeRasterFrames : IReadOnlyList<OfficeRasterFrame
             if (frame == null) throw new ArgumentException("Frames cannot contain null entries.", nameof(frames));
             if (collected.Count == MaximumFrameCount) throw new ArgumentException("The frame sequence exceeds the supported frame count.", nameof(frames));
             pixels += (long)frame.Image.Width * frame.Image.Height;
-            if (pixels > OfficeRasterGuards.MaximumPixels) throw new ArgumentException("The frame sequence exceeds the aggregate decoded-pixel limit.", nameof(frames));
+            if (pixels > OfficeRasterGuards.MaxPixels) throw new ArgumentException("The frame sequence exceeds the aggregate decoded-pixel limit.", nameof(frames));
             collected.Add(frame);
         }
         if (collected.Count == 0) throw new ArgumentException("At least one frame is required.", nameof(frames));
@@ -53,7 +53,7 @@ public sealed partial class OfficeRasterFrames : IReadOnlyList<OfficeRasterFrame
         ArgumentNullException.ThrowIfNull(transform);
         ArgumentOutOfRangeException.ThrowIfNegative(additionalRetainedBytes);
         cancellationToken.ThrowIfCancellationRequested();
-        if (additionalRetainedBytes > OfficeRasterGuards.MaximumDecodedBytes) {
+        if (additionalRetainedBytes > OfficeRasterGuards.MaxDecodedBytes) {
             throw new ArgumentException("The additional retained storage exceeds the aggregate retained-memory limit.", nameof(additionalRetainedBytes));
         }
         var sizes = new (int Width, int Height)[Count];
@@ -65,8 +65,8 @@ public sealed partial class OfficeRasterFrames : IReadOnlyList<OfficeRasterFrame
             long pixels = OfficeRasterGuards.EnsureOutputPixels(size.Item1, size.Item2, "Transformed frame dimensions exceed the managed image limit.");
             sourcePixels += (long)source.Width * source.Height;
             resultPixels += pixels;
-            if (resultPixels > OfficeRasterGuards.MaximumPixels ||
-                (sourcePixels + resultPixels) * 4L + Count * 192L + 65536L > OfficeRasterGuards.MaximumDecodedBytes - additionalRetainedBytes) {
+            if (resultPixels > OfficeRasterGuards.MaxPixels ||
+                (sourcePixels + resultPixels) * 4L + Count * 192L + 65536L > OfficeRasterGuards.MaxDecodedBytes - additionalRetainedBytes) {
                 throw new ArgumentException("The transformed frame sequence exceeds the aggregate retained-memory limit.", nameof(outputSize));
             }
             sizes[index] = size;

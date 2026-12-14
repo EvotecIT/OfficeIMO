@@ -18,11 +18,11 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Host-admitted expected-PDF password environment variable.")] string? passwordEnvironmentVariable = null,
         [Description("Host-admitted actual-PDF password environment variable. Null reuses expected password.")] string? comparisonPasswordEnvironmentVariable = null,
         [Description("Explicit permission to replace an existing report.")] bool overwrite = false,
-        [Description("Maximum input bytes per document, 1-268435456.")] long maximumInputBytes = 268435456,
-        [Description("Maximum output bytes, 1-536870912.")] long maximumOutputBytes = 100663296,
+        [Description("Maximum input bytes per document, 1-268435456.")] long maxInputBytes = 268435456,
+        [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 100663296,
         [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
         CancellationToken cancellationToken = default) => ExecuteSafePdfAsync(() => _service.ComparePdfAsync(sourceId, comparisonSourceId,
-            outputPath, Settings(expectedPages, passwordEnvironmentVariable, overwrite, 100, 150, maximumInputBytes, maximumOutputBytes),
+            outputPath, Settings(expectedPages, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes),
             actualPages, comparisonPasswordEnvironmentVariable, maxOutputCharacters, cancellationToken),
             result => result.Summary ?? "PDF comparison: " + result.Status + "; " + result.ArtifactCount + " artifact(s).", result => result.Succeeded);
 
@@ -40,11 +40,11 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Host-admitted older-PDF password environment variable.")] string? passwordEnvironmentVariable = null,
         [Description("Host-admitted newer-PDF password environment variable. Null reuses the older password.")] string? comparisonPasswordEnvironmentVariable = null,
         [Description("Explicit permission to replace existing outputs.")] bool overwrite = false,
-        [Description("Maximum input bytes per document, 1-268435456.")] long maximumInputBytes = 268435456,
-        [Description("Maximum total output bytes, 1-536870912.")] long maximumOutputBytes = 100663296,
+        [Description("Maximum input bytes per document, 1-268435456.")] long maxInputBytes = 268435456,
+        [Description("Maximum total output bytes, 1-536870912.")] long maxOutputBytes = 100663296,
         [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
         CancellationToken cancellationToken = default) => ExecuteSafePdfAsync(() => _service.RedlineRegisteredPdfAsync(sourceId, comparisonSourceId,
-            outputPath, changesPath, reportPath, Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maximumInputBytes, maximumOutputBytes),
+            outputPath, changesPath, reportPath, Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes),
             comparisonPasswordEnvironmentVariable, ignoreCase, algorithm, maxOutputCharacters, cancellationToken),
             result => result.Summary ?? "PDF redline: " + result.Status + "; " + result.ArtifactCount + " artifact(s).", result => result.Succeeded);
 }

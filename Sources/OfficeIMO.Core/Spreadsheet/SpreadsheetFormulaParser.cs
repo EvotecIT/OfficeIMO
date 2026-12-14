@@ -4,7 +4,7 @@ using System.Xml;
 namespace OfficeIMO.Spreadsheet;
 
 internal static class SpreadsheetFormulaParser {
-    private const int MaximumNestingDepth = 128;
+    private const int MaxNestingDepth = 128;
     // LOG10 is an Excel built-in whose name is also a legal A1 cell token.
     private static readonly HashSet<string> KnownCellShapedExcelFunctions = new HashSet<string>(
         new[] { "LOG10" },
@@ -74,12 +74,12 @@ internal static class SpreadsheetFormulaParser {
         ICollection<SpreadsheetFormulaSyntaxNode> children,
         ICollection<SpreadsheetFormulaDiagnostic> diagnostics,
         int depth) {
-        if (depth > MaximumNestingDepth) {
+        if (depth > MaxNestingDepth) {
             int start = cursor;
             children.Add(Token(SpreadsheetFormulaTokenKind.Unsupported, text.Substring(start), start));
             diagnostics.Add(Error(
                 "FORMULA_NESTING_LIMIT",
-                $"Formula nesting exceeds the supported limit of {MaximumNestingDepth}.",
+                $"Formula nesting exceeds the supported limit of {MaxNestingDepth}.",
                 start,
                 text.Length - start));
             cursor = text.Length;

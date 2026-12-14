@@ -16,24 +16,24 @@ public sealed partial class PrintJob {
             double width = sheet.PaperSize.Width.ToPoints(), height = sheet.PaperSize.Height.ToPoints();
             var page = package.AddPage(width * 96 / 72, height * 96 / 72);
             bool degraded = false;
-            var drawing = source.Pages[sheet.SheetNumber - 1].ToDrawing(token, maximumFunctionPixels: MaximumPixelsPerImage,
+            var drawing = source.Pages[sheet.SheetNumber - 1].ToDrawing(token, maximumFunctionPixels: MaxPixelsPerImage,
                 reportRenderDegradations: issues => degraded |= issues.Count > 0, printing: true);
             drawing.SvgTextAsPaths = true;
-            if (!degraded && page.TryDraw(drawing, MaximumContentBytes - used, MaximumPixelsPerImage, token)) {
+            if (!degraded && page.TryDraw(drawing, MaxContentBytes - used, MaxPixelsPerImage, token)) {
                 vectors++;
                 used += page.GetMarkup().ToString().Length * 2L;
             } else {
-                double render = PdfPrintRaster.ResolveDpi(dpi, dpi, width, height, MaximumPixelsPerImage);
+                double render = PdfPrintRaster.ResolveDpi(dpi, dpi, width, height, MaxPixelsPerImage);
                 byte[] png = RenderSheet(sheet.SheetNumber, render, token).ToBytes();
                 used += png.Length;
-                if (used > MaximumContentBytes) return null;
+                if (used > MaxContentBytes) return null;
                 string image = package.AddResource($"Resources/Images/{sheet.SheetNumber}.png", png, "image/png");
                 page.AddImage(image, 0, 0, page.Width, page.Height);
             }
-            if (used > MaximumContentBytes) return null;
+            if (used > MaxContentBytes) return null;
         }
         if (vectors == 0) return null;
         byte[] bytes = package.ToBytes(cancellationToken: token);
-        return bytes.LongLength <= MaximumContentBytes ? bytes : null;
+        return bytes.LongLength <= MaxContentBytes ? bytes : null;
     }
 }

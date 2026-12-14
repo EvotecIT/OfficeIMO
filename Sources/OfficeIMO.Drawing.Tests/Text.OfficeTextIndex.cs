@@ -114,7 +114,7 @@ public class TextOfficeTextIndexTests {
 
     [Fact]
     public void LimitsAreReportedNotExceeded() {
-        var index = new OfficeTextIndex(new OfficeTextIndexOptions { MaximumTokens = 5, MaximumDocuments = 10 });
+        var index = new OfficeTextIndex(new OfficeTextIndexOptions { MaxTokens = 5, MaxDocuments = 10 });
         Assert.True(index.Add("a", "one two three"));
         Assert.True(index.Add("b", "four five six"));
         Assert.False(index.Add("c", "seven"));
@@ -124,12 +124,12 @@ public class TextOfficeTextIndexTests {
 
         var terms = new OfficeTextIndex();
         terms.Add("t", "alpha alpine altitude alto");
-        OfficeTextIndexSearchResult limited = terms.Search("al*", new OfficeTextIndexSearchOptions { MaximumPrefixExpansions = 2 });
+        OfficeTextIndexSearchResult limited = terms.Search("al*", new OfficeTextIndexSearchOptions { MaxPrefixExpansions = 2 });
         Assert.True(limited.PrefixExpansionLimited);
-        Assert.Throws<ArgumentException>(() => terms.Search("a b c", new OfficeTextIndexSearchOptions { MaximumClauses = 2 }));
-        OfficeTextIndexSearchResult work = terms.Search("alpha", new OfficeTextIndexSearchOptions { MaximumPostingsVisited = 1 });
+        Assert.Throws<ArgumentException>(() => terms.Search("a b c", new OfficeTextIndexSearchOptions { MaxClauses = 2 }));
+        OfficeTextIndexSearchResult work = terms.Search("alpha", new OfficeTextIndexSearchOptions { MaxPostingsVisited = 1 });
         Assert.False(work.WorkLimitReached);
-        Assert.True(TinyCorpus().Search("apple", new OfficeTextIndexSearchOptions { MaximumPostingsVisited = 1 }).WorkLimitReached);
+        Assert.True(TinyCorpus().Search("apple", new OfficeTextIndexSearchOptions { MaxPostingsVisited = 1 }).WorkLimitReached);
     }
 
     [Fact]

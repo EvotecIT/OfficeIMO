@@ -278,7 +278,7 @@ picture/model projection; the default continues to support that import.
 
 `InspectEmbeddedPayloads(options, cancellationToken)` inventories inert package,
 OLE and ActiveX descriptors and provides selected bounded `OpenRead(ordinal)`
-streams. `OpenEmbeddedPayload(id, maximumBytes, cancellationToken)` is the direct
+streams. `OpenEmbeddedPayload(id, maxBytes, cancellationToken)` is the direct
 single-payload convenience API. Streams are complete, read-only and caller-owned;
 they survive disposal of the Word document. Keep the document open while
 requesting a read. The [Core payload contract](officeimo.core-guide.md#bounded-embedded-payload-reads)

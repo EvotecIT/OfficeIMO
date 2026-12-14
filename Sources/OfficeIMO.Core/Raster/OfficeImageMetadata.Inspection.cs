@@ -12,7 +12,7 @@ public sealed partial class OfficeImageMetadata {
         ArgumentNullException.ThrowIfNull(encodedBytes);
         OfficeImageMetadataInspectionOptions policy = (options ?? new OfficeImageMetadataInspectionOptions()).Snapshot();
         cancellationToken.ThrowIfCancellationRequested();
-        if (encodedBytes.Length > policy.MaximumInputBytes) throw OfficeInspectionLimit.Exceeded("image-metadata", nameof(policy.MaximumInputBytes), policy.MaximumInputBytes);
+        if (encodedBytes.Length > policy.MaxInputBytes) throw OfficeInspectionLimit.Exceeded("image-metadata", nameof(policy.MaxInputBytes), policy.MaxInputBytes);
         if (!OfficeImageReader.TryIdentifyByContent(encodedBytes, null, cancellationToken, out OfficeImageInfo info)) throw new FormatException("The image metadata container is malformed or unsupported.");
         var fields = new List<OfficeExifFieldEvidence>(); var xmp = new List<OfficeXmpProperty>(); var issues = new List<string>();
         OfficeIccProfileInspection? icc = null;
@@ -42,7 +42,7 @@ public sealed partial class OfficeImageMetadata {
                     InspectExif(encodedBytes, true, "TIFF/primary", policy, fields, issues, cancellationToken);
                     foreach (OfficeExifFieldEvidence field in fields) {
                         if (field.Directory != OfficeExifDirectory.Image || field.TagId != 700 && field.TagId != 34675) continue;
-                        if (field.ValueLengthBytes > policy.MaximumProfileBytes) { OfficeXmpInspector.AddIssue(issues, "image:profile-byte-limit"); continue; }
+                        if (field.ValueLengthBytes > policy.MaxProfileBytes) { OfficeXmpInspector.AddIssue(issues, "image:profile-byte-limit"); continue; }
                         Profile(field.TagId == 700 ? "XMP" : "ICC", Slice(encodedBytes, field.ValueOffset, field.ValueLengthBytes), field.EntryOffset);
                     }
                 }
@@ -51,15 +51,15 @@ public sealed partial class OfficeImageMetadata {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (marker == 0xDA || marker == 0xD9) break;
                     if (marker == 0xE1 && PrefixAt(encodedBytes, payload, length, JpegExifPrefix)) {
-                        if (length > policy.MaximumProfileBytes) OfficeXmpInspector.AddIssue(issues, "exif:profile-byte-limit");
+                        if (length > policy.MaxProfileBytes) OfficeXmpInspector.AddIssue(issues, "exif:profile-byte-limit");
                         else Profile("Exif", Slice(encodedBytes, payload, length), cursor);
                     }
                 }
                 var snapshot = new OfficeImageMetadataSnapshot();
-                OfficeImageMetadataInspector.InspectJpeg(encodedBytes, snapshot, 0L, cancellationToken, policy.MaximumProfileBytes);
+                OfficeImageMetadataInspector.InspectJpeg(encodedBytes, snapshot, 0L, cancellationToken, policy.MaxProfileBytes);
                 if (snapshot.Icc != null) Profile("ICC", snapshot.Icc, 0);
                 else if ((snapshot.Kinds & OfficeImageMetadataKinds.Icc) != 0) OfficeXmpInspector.AddIssue(issues, "icc:unreadable-or-over-limit-carrier");
-                var xmlPolicy = new OfficeProvenanceOptions { MaxAssetBytes = policy.MaximumProfileBytes, MaxContainerEntries = policy.MaximumXmlNodes, CancellationToken = cancellationToken };
+                var xmlPolicy = new OfficeProvenanceOptions { MaxAssetBytes = policy.MaxProfileBytes, MaxContainerEntries = policy.MaxXmlNodes, CancellationToken = cancellationToken };
                 OfficeProvenanceJpegXmpResult packets = OfficeProvenanceJpegXmp.ProcessImage(encodedBytes, 2, 0, xmlPolicy, null, null, null,
                     (packet, source, valid) => {
                         xmpCount++;
@@ -67,13 +67,13 @@ public sealed partial class OfficeImageMetadata {
                         OfficeXmpInspector.Read(packet, source, policy, xmp, issues, cancellationToken);
                     });
                 foreach (string issue in packets.InspectionIssues) OfficeXmpInspector.AddIssue(issues, issue);
-            } else if (info.Format == OfficeImageFormat.Png) ReadPngProfiles(encodedBytes, null, cancellationToken, policy.MaximumProfileBytes, Profile, issue => OfficeXmpInspector.AddIssue(issues, issue));
-            else if (info.Format == OfficeImageFormat.Webp) ReadWebpProfiles(encodedBytes, null, cancellationToken, policy.MaximumProfileBytes, Profile, issue => OfficeXmpInspector.AddIssue(issues, issue));
+            } else if (info.Format == OfficeImageFormat.Png) ReadPngProfiles(encodedBytes, null, cancellationToken, policy.MaxProfileBytes, Profile, issue => OfficeXmpInspector.AddIssue(issues, issue));
+            else if (info.Format == OfficeImageFormat.Webp) ReadWebpProfiles(encodedBytes, null, cancellationToken, policy.MaxProfileBytes, Profile, issue => OfficeXmpInspector.AddIssue(issues, issue));
             else if (info.Format == OfficeImageFormat.Gif) {
                 _ = OfficeProvenanceGif.RewriteMetadataProfiles(encodedBytes, null, null, OfficeImageMetadataProfileKinds.None,
                     false, cancellationToken, out _, out _, out _, readOnly: true,
                     profileObserver: (kind, bytes, offset) => Profile(kind == OfficeImageMetadataProfileKinds.Xmp ? "XMP" : "ICC", bytes, offset),
-                    maximumRetainedProfileBytes: policy.MaximumProfileBytes);
+                    maximumRetainedProfileBytes: policy.MaxProfileBytes);
             } else if (info.Format == OfficeImageFormat.Bmp) {
                 var metadata = new OfficeImageMetadata();
                 ReadBmpProfiles(encodedBytes, metadata, cancellationToken);
@@ -94,7 +94,7 @@ public sealed partial class OfficeImageMetadata {
     public static OfficeImageMetadataInspection InspectExifProfile(byte[] profile, OfficeImageMetadataInspectionOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(profile);
         OfficeImageMetadataInspectionOptions policy = (options ?? new OfficeImageMetadataInspectionOptions()).Snapshot();
-        if (profile.Length > policy.MaximumInputBytes) throw OfficeInspectionLimit.Exceeded("image-metadata", nameof(policy.MaximumInputBytes), policy.MaximumInputBytes);
+        if (profile.Length > policy.MaxInputBytes) throw OfficeInspectionLimit.Exceeded("image-metadata", nameof(policy.MaxInputBytes), policy.MaxInputBytes);
         var fields = new List<OfficeExifFieldEvidence>(); var issues = new List<string>();
         InspectExif(profile, false, "Exif/profile", policy, fields, issues, cancellationToken);
         return CompleteInspection(OfficeImageFormat.Unknown, null, fields, new List<OfficeXmpProperty>(), null, issues, cancellationToken);
@@ -111,7 +111,7 @@ public sealed partial class OfficeImageMetadata {
     private static void InspectExif(byte[] bytes, bool imageTiff, string source, OfficeImageMetadataInspectionOptions policy,
         List<OfficeExifFieldEvidence> fields, List<string> issues, CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        if (!imageTiff && bytes.Length > policy.MaximumProfileBytes) { OfficeXmpInspector.AddIssue(issues, "exif:profile-byte-limit"); return; }
+        if (!imageTiff && bytes.Length > policy.MaxProfileBytes) { OfficeXmpInspector.AddIssue(issues, "exif:profile-byte-limit"); return; }
         try {
             OfficeExifProfileCodec.Profile profile = OfficeExifProfileCodec.Parse(bytes, imageTiff, token, inspectionFields: fields, inspectionOptions: policy, inspectionSource: source);
             if (profile.OmittedInspectionFields != 0) OfficeXmpInspector.AddIssue(issues, "exif:field-retention-limit");

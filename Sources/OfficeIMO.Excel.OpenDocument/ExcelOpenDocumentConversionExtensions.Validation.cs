@@ -120,7 +120,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
             long formulaLength = Math.Max(0, condition.ListValues.Count - 1);
             foreach (string item in condition.ListValues) {
                 formulaLength += item.Length + item.Count(static character => character == '"');
-                if (formulaLength > ExcelSheet.MaximumDataValidationFormulaLength) return false;
+                if (formulaLength > ExcelSheet.MaxDataValidationFormulaLength) return false;
             }
             sheet.CreateDataValidationList(references, condition.ListValues, validation.AllowEmptyCell);
             return true;

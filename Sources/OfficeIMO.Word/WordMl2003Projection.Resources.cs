@@ -167,7 +167,7 @@ internal sealed partial class WordMl2003Projection {
 
     // The reconstruction budget is the caller's total size limit unless the fixed WordML size bound is lower.
     private Exception ReconstructionBudgetExceeded(long length, string message) =>
-        _resourcePolicy.MaxTotalUncompressedBytes <= WordXmlInterchange.MaximumXmlBytes
+        _resourcePolicy.MaxTotalUncompressedBytes <= WordXmlInterchange.MaxXmlBytes
             ? new OfficeLimitExceededException(OfficeLimitOwners.Word, nameof(OfficePackageSecurityOptions.MaxTotalUncompressedBytes),
                 _resourcePolicy.MaxTotalUncompressedBytes, length, message)
             : new InvalidDataException(message);

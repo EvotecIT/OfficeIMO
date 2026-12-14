@@ -98,7 +98,7 @@ internal static partial class OfficeVp8Decoder {
         // arithmetic partition copies, row contexts and bounded scratch arrays.
         long requiredBytes = checked(retainedManagedBytes + payload.Length * 3L +
             paddedWidth * paddedHeight * 3L / 2L + pixelCount * 4L + macroblocks * 192L + paddedWidth * 16L + 65536L);
-        if (requiredBytes > OfficeRasterGuards.MaximumDecodedBytes) return false;
+        if (requiredBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
         if (!TryDecodeKeyframe(payload, header, cancellationToken, out rgba, out _)) return false;
 
         width = header.Width;

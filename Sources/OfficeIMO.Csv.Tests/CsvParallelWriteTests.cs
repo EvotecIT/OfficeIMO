@@ -146,7 +146,7 @@ public class CsvParallelWriteTests
                 {
                     MaxDegreeOfParallelism = 2,
                     BatchSize = 4096,
-                    MaximumBufferedCellsPerBatch = 2
+                    MaxBufferedCellsPerBatch = 2
                 }));
 
         Assert.Contains("per-batch cell budget", exception.Message, StringComparison.Ordinal);
@@ -177,7 +177,7 @@ public class CsvParallelWriteTests
         var options = new CsvWriteParallelOptions
         {
             BatchSize = 4096,
-            MaximumBufferedCellsPerBatch = 200
+            MaxBufferedCellsPerBatch = 200
         };
 
         Assert.Equal(2, options.GetBatchSize(fieldCount: 100));
@@ -200,7 +200,7 @@ public class CsvParallelWriteTests
                 {
                     MaxDegreeOfParallelism = 2,
                     BatchSize = 4096,
-                    MaximumBufferedCellsPerBatch = 2
+                    MaxBufferedCellsPerBatch = 2
                 }));
 
         Assert.Contains("per-batch cell budget", exception.Message, StringComparison.Ordinal);
@@ -249,10 +249,10 @@ public class CsvParallelWriteTests
                 new CsvWriteParallelOptions
                 {
                     MaxDegreeOfParallelism = 1,
-                    MaximumBufferedCellsPerBatch = maximumBufferedCells
+                    MaxBufferedCellsPerBatch = maximumBufferedCells
                 }));
 
-        Assert.Equal(nameof(CsvWriteParallelOptions.MaximumBufferedCellsPerBatch), exception.ParamName);
+        Assert.Equal(nameof(CsvWriteParallelOptions.MaxBufferedCellsPerBatch), exception.ParamName);
         Assert.Equal(string.Empty, writer.ToString());
     }
 

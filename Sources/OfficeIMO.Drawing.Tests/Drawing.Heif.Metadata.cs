@@ -252,7 +252,7 @@ public sealed partial class DrawingHeifMetadataTests {
         byte[] fixture = CoreHeifFixtures.CreateHeifMetadataSiblings(
             CoreHeifFixtures.CreateExifPayload("Original"), "original-XMP", 0, 0);
         if (!fileApi) {
-            var nearLimit = new byte[OfficeRasterGuards.MaximumEncodedBytes];
+            var nearLimit = new byte[OfficeRasterGuards.MaxEncodedBytes];
             Buffer.BlockCopy(fixture, 0, nearLimit, 0, fixture.Length);
             Assert.False(OfficeHeifMetadataReader.TryWriteXmp(nearLimit, "changed", out byte[]? output));
             Assert.Null(output);
@@ -265,7 +265,7 @@ public sealed partial class DrawingHeifMetadataTests {
         WithFiles((source, target) => {
             using (FileStream stream = File.Create(source)) {
                 stream.Write(fixture, 0, fixture.Length);
-                stream.SetLength(OfficeRasterGuards.MaximumEncodedBytes);
+                stream.SetLength(OfficeRasterGuards.MaxEncodedBytes);
             }
             byte[] sentinel = { 123, 45, 67 };
             File.WriteAllBytes(target, sentinel);

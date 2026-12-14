@@ -95,8 +95,8 @@ public static partial class EpubManuscript {
 
     private static void AddDiagnostic(List<OfficeDiagnostic> diagnostics, string code, string message,
         string? location, OfficeConversionLossKind loss = OfficeConversionLossKind.Omission) {
-        if (diagnostics.Count >= EpubManuscriptReport.MaximumDiagnostics) return;
-        diagnostics.Add(diagnostics.Count == EpubManuscriptReport.MaximumDiagnostics - 1 ? EpubManuscriptReport.LimitDiagnostic() :
+        if (diagnostics.Count >= EpubManuscriptReport.MaxDiagnostics) return;
+        diagnostics.Add(diagnostics.Count == EpubManuscriptReport.MaxDiagnostics - 1 ? EpubManuscriptReport.LimitDiagnostic() :
             new global::OfficeIMO.OfficeDiagnostic(code, loss == global::OfficeIMO.OfficeConversionLossKind.None ? global::OfficeIMO.OfficeDiagnosticSeverity.Information : global::OfficeIMO.OfficeDiagnosticSeverity.Warning, message, location, "OfficeIMO.Epub.Import", loss));
     }
 }

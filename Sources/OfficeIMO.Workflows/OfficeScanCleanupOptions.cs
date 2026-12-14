@@ -14,9 +14,9 @@ public sealed class OfficeScanCleanupOptions {
     /// <summary>Optional SHA-256 hex digest from a reviewed source snapshot; a mismatch blocks output.</summary>
     public string? ExpectedSourceSha256 { get; set; }
     /// <summary>Maximum diagnostic messages retained across all prepared pages. Increase for trusted, warning-heavy scans.</summary>
-    public int MaximumDiagnostics { get; set; } = 10_000;
+    public int MaxDiagnostics { get; set; } = 10_000;
     /// <summary>Maximum total diagnostic text characters retained across all prepared pages.</summary>
-    public long MaximumDiagnosticCharacters { get; set; } = 8L * 1024L * 1024L;
+    public long MaxDiagnosticCharacters { get; set; } = 8L * 1024L * 1024L;
     internal OfficeScanCleanupOptions Snapshot() {
         if (!AcknowledgeRasterOutput) throw new ArgumentException("Acknowledge the raster-only scan output before saving.");
         ArgumentNullException.ThrowIfNull(Preparation);
@@ -25,13 +25,13 @@ public sealed class OfficeScanCleanupOptions {
         if (ExpectedSourceSha256 != null && (ExpectedSourceSha256.Length != 64 || ExpectedSourceSha256.Any(character => !Uri.IsHexDigit(character))))
             throw new ArgumentException("The reviewed source digest must be SHA-256 hex.", nameof(ExpectedSourceSha256));
         if (Preparation.DetectOrientation) throw new ArgumentException("Scan-copy preparation requires explicit rotation; provider orientation detection is available during OCR.");
-        if (MaximumDiagnostics <= 0 || MaximumDiagnosticCharacters <= 0)
-            throw new ArgumentOutOfRangeException(nameof(MaximumDiagnostics), "Scan diagnostic budgets must be positive.");
+        if (MaxDiagnostics <= 0 || MaxDiagnosticCharacters <= 0)
+            throw new ArgumentOutOfRangeException(nameof(MaxDiagnostics), "Scan diagnostic budgets must be positive.");
         return new() {
             Preparation = Preparation.Clone(), PageSelector = PageSelector, AcknowledgeRasterOutput = true,
             ExpectedSourceSha256 = ExpectedSourceSha256,
-            MaximumDiagnostics = MaximumDiagnostics,
-            MaximumDiagnosticCharacters = MaximumDiagnosticCharacters
+            MaxDiagnostics = MaxDiagnostics,
+            MaxDiagnosticCharacters = MaxDiagnosticCharacters
         };
     }
 }

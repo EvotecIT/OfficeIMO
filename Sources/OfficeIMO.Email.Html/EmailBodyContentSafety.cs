@@ -19,15 +19,15 @@ public sealed class EmailBodyContentSafetyReport {
 }
 
 internal static class EmailBodyContentSafety {
-    private const int MaximumCharacters = 1000000;
-    private const int MaximumFindings = 256;
+    private const int MaxCharacters = 1000000;
+    private const int MaxFindings = 256;
     private const string OmittedBody = "<p>Email body omitted because concealed-content inspection could not complete.</p>";
 
     internal static string InspectAndProject(string html, string? plainText, EmailConcealedTextPolicy policy,
         ICollection<EmailDiagnostic> diagnostics, out EmailBodyContentSafetyReport report) {
         report = new EmailBodyContentSafetyReport();
         bool exclude = policy == EmailConcealedTextPolicy.ExcludeRemovable;
-        if ((plainText ?? html).Length > MaximumCharacters) {
+        if ((plainText ?? html).Length > MaxCharacters) {
             report.InspectionStatus = "BodyLimitExceeded";
             Add(diagnostics, "EMAIL_CONTENT_SAFETY_INCOMPLETE", "Selected body exceeded the content-safety character limit.", EmailDiagnosticSeverity.Warning);
             return OmitIfRequired(html, plainText, exclude, report, diagnostics);
@@ -35,19 +35,19 @@ internal static class EmailBodyContentSafety {
         try {
             var instructionBudget = new OfficeContentInstructionBudget();
             var options = new OfficeContentSafetyOptions {
-                MaxInputBytes = MaximumCharacters * 4L, MaxCharacters = MaximumCharacters,
-                MaxFindings = MaximumFindings, MaxPreviewCharacters = 1, InstructionBudget = instructionBudget
+                MaxInputBytes = MaxCharacters * 4L, MaxCharacters = MaxCharacters,
+                MaxFindings = MaxFindings, MaxPreviewCharacters = 1, InstructionBudget = instructionBudget
             };
             OfficeContentSafetyReport? concealed = plainText == null ? HtmlContentSafety.Inspect(html, options) : null;
             bool textTruncated = false;
-            string text = plainText ?? EmailIndexText.CreateInspectionText(html, MaximumCharacters, out textTruncated);
-            OfficeContentInstructionAnalysis instructions = OfficeContentInstructionDetector.Analyze(text, MaximumCharacters, instructionBudget);
+            string text = plainText ?? EmailIndexText.CreateInspectionText(html, MaxCharacters, out textTruncated);
+            OfficeContentInstructionAnalysis instructions = OfficeContentInstructionDetector.Analyze(text, MaxCharacters, instructionBudget);
             report.InstructionSignals = Array.AsReadOnly(instructions.Signals.Concat(
                 concealed?.Findings.SelectMany(finding => finding.InstructionSignals) ?? Array.Empty<string>())
                 .Distinct(StringComparer.Ordinal).ToArray());
             report.ConcealedFindingCount = concealed?.Findings.Count(IsConcealed) ?? 0;
             report.ConcealedTextRetained = report.ConcealedFindingCount > 0;
-            report.FindingLimitMayHaveBeenReached = concealed?.Findings.Count >= MaximumFindings;
+            report.FindingLimitMayHaveBeenReached = concealed?.Findings.Count >= MaxFindings;
             if (!instructions.IsComplete || textTruncated || report.FindingLimitMayHaveBeenReached ||
                 concealed?.Diagnostics.Contains("CONTENT_INSTRUCTION_SCAN_INCOMPLETE") == true) {
                 report.InspectionStatus = "Partial";

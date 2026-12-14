@@ -80,7 +80,7 @@ internal static class OfficeBmpReader {
             long peakBytes = checked(
                 encodedBytes + 24L + rgbaBytes + 24L + retainedManagedBytes);
             return encodedBytes > 0L && width > 0 && height > 0 && retainedManagedBytes >= 0L &&
-                   peakBytes <= OfficeRasterGuards.MaximumDecodedBytes;
+                   peakBytes <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }

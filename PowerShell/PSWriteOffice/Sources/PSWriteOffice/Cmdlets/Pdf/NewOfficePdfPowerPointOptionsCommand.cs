@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <code>$options = New-OfficePdfPowerPointOptions -Page '1-5' -MaxPages 5
 /// Convert-OfficeDocument -Path ./Source.pdf -To PowerPoint -OutputPath ./Slides.pptx -Options $options</code></example>
 /// <example><summary>Create bounded visual pages for a review deck.</summary>
-/// <code>$options = New-OfficePdfPowerPointOptions -Mode VisualPages -Dpi 96 -MaximumPixelCountPerPage 2000000
+/// <code>$options = New-OfficePdfPowerPointOptions -Mode VisualPages -Dpi 96 -MaxPixelCountPerPage 2000000
 /// Convert-OfficeDocument -Path ./Review.pdf -To PowerPoint -OutputPath ./Review.pptx -Options $options</code></example>
 [Cmdlet(VerbsCommon.New, "OfficePdfPowerPointOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PdfPowerPointExportOptions))]
@@ -26,7 +26,7 @@ public sealed class NewOfficePdfPowerPointOptionsCommand : OfficeCmdlet {
     /// <summary>Maximum pages imported.</summary>
     [Parameter] [ValidateRange(1, int.MaxValue)] public int? MaxPages { get; set; }
     /// <summary>Maximum pixels per rendered page.</summary>
-    [Parameter] [ValidateRange(1, long.MaxValue)] public long? MaximumPixelCountPerPage { get; set; }
+    [Parameter] [ValidateRange(1, long.MaxValue)] public long? MaxPixelCountPerPage { get; set; }
     /// <summary>Maximum encoded bytes per rendered page.</summary>
     [Parameter] [ValidateRange(1, long.MaxValue)] public long? MaxOutputBytesPerPage { get; set; }
     /// <summary>Maximum bytes for the rendered page images together and for the saved presentation.</summary>
@@ -68,7 +68,7 @@ public sealed class NewOfficePdfPowerPointOptionsCommand : OfficeCmdlet {
         }
         if (Dpi.HasValue) options.PageImages.Scale = Dpi.Value / 96D;
         if (MaxPages.HasValue) options.MaxPages = MaxPages.Value;
-        if (MaximumPixelCountPerPage.HasValue) options.PageImages.MaxRasterPixels = MaximumPixelCountPerPage.Value;
+        if (MaxPixelCountPerPage.HasValue) options.PageImages.MaxRasterPixels = MaxPixelCountPerPage.Value;
         if (MaxOutputBytesPerPage.HasValue) options.PageImages.MaxOutputBytesPerPage = MaxOutputBytesPerPage.Value;
         if (MaxOutputBytes.HasValue) options.MaxOutputBytes = MaxOutputBytes.Value;
         if (MaxEditableObjectsPerPage.HasValue) options.MaxEditableObjectsPerPage = MaxEditableObjectsPerPage.Value;

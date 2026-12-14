@@ -98,14 +98,14 @@ public class DrawingSvgReaderTests {
     [Fact]
     public void SvgReaderAllowsAnExplicitTrustedElementLimit() {
         var svg = new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'>");
-        for (int i = 0; i < OfficeSvgDrawingReaderOptions.DefaultMaximumElements + 1; i++) svg.Append("<metadata/>");
+        for (int i = 0; i < OfficeSvgDrawingReaderOptions.DefaultMaxElements + 1; i++) svg.Append("<metadata/>");
         svg.Append("</svg>");
         byte[] bytes = Encoding.UTF8.GetBytes(svg.ToString());
 
         Assert.False(OfficeSvgDrawingReader.TryRead(bytes, out _));
 
         var options = new OfficeSvgDrawingReaderOptions {
-            MaximumElements = OfficeSvgDrawingReaderOptions.DefaultMaximumElements + 1
+            MaxElements = OfficeSvgDrawingReaderOptions.DefaultMaxElements + 1
         };
         Assert.True(OfficeSvgDrawingReader.TryRead(bytes, options, out OfficeDrawing? drawing, out int unsupported));
         Assert.NotNull(drawing);
@@ -121,7 +121,7 @@ public class DrawingSvgReaderTests {
 
         Assert.False(OfficeSvgDrawingReader.TryRead(bytes, out _));
 
-        var options = new OfficeSvgDrawingReaderOptions { MaximumViewportDimension = 22000D };
+        var options = new OfficeSvgDrawingReaderOptions { MaxViewportDimension = 22000D };
         Assert.True(OfficeSvgDrawingReader.TryRead(bytes, options, out OfficeDrawing? drawing, out int unsupported));
         Assert.NotNull(drawing);
         Assert.Equal(0, unsupported);
@@ -265,7 +265,7 @@ public class DrawingSvgReaderTests {
         const string twoUses = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'>"
             + "<defs><g id='tiles'><rect width='1' height='1'/><rect x='2' width='1' height='1'/></g></defs>"
             + "<use href='#tiles'/><use href='#tiles'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 6 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 6 };
 
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(oneUse), options));
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(twoUses), options));
@@ -279,7 +279,7 @@ public class DrawingSvgReaderTests {
         const string twoMaskUses = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'>"
             + "<defs><mask id='m' maskUnits='userSpaceOnUse'><rect width='1' height='1'/><rect x='2' width='1' height='1'/></mask></defs>"
             + "<rect width='4' height='4' mask='url(#m)'/><rect x='5' width='4' height='4' mask='url(#m)'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 6 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 6 };
 
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(oneMaskUse), options));
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(twoMaskUses), options));
@@ -293,7 +293,7 @@ public class DrawingSvgReaderTests {
         const string twoClipUses = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'>"
             + "<defs><clipPath id='c'><rect width='1' height='1'/><rect x='2' width='1' height='1'/></clipPath></defs>"
             + "<rect width='4' height='4' clip-path='url(#c)'/><rect x='5' width='4' height='4' clip-path='url(#c)'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 6 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 6 };
 
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(oneClipUse), options));
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(twoClipUses), options));
@@ -308,7 +308,7 @@ public class DrawingSvgReaderTests {
             + "<defs><filter id='f'><feGaussianBlur stdDeviation='1'/></filter><marker id='m'><rect width='1' height='1'/></marker></defs>"
             + "<path d='M0 0 L1 1' style='filter:url(#f);marker-end:url(#m)'/>"
             + "<path d='M1 0 L2 1' style='filter:url(#f);marker-end:url(#m)'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 8 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 8 };
 
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(oneReferencedShape), options));
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(twoReferencedShapes), options));

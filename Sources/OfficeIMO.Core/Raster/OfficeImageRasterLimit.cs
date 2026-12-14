@@ -18,7 +18,7 @@ internal static class OfficeImageRasterLimit {
         new(OfficeLimitOwners.ImageExport, nameof(OfficeImageExportOptions.MaxRasterPixels), maximumPixels, requestedPixels, message, detail: detail);
 
     private static string CreateDetail(double requestedScale, int maximumDimension) =>
-        FormattableString.Invariant($"Scale={requestedScale}; MaximumDimension={maximumDimension}");
+        FormattableString.Invariant($"Scale={requestedScale}; MaxDimension={maximumDimension}");
 
     private static string CreateMessage(
         double requestedScale,

@@ -65,7 +65,7 @@ internal static class OfficeBmpStructureValidator {
                 pixelLength = imageSize;
             }
             if (!OfficeBitmapV5ProfileValidator.TryValidate(bytes, 14, header, pixels, pixelLength, bytes.Length, out int profileOffset, out int profileLength) ||
-                profileLength > OfficeExifProfileCodec.MaximumProfileBytes || profileLength != 0 && profileOffset < metadataEnd) return false;
+                profileLength > OfficeExifProfileCodec.MaxProfileBytes || profileLength != 0 && profileOffset < metadataEnd) return false;
             layout = new Layout(pixels, pixelLength, profileOffset, profileLength, header == 124 && Read(bytes, 70, 4) == 0x4D424544);
             token.ThrowIfCancellationRequested();
             return true;
@@ -120,7 +120,7 @@ internal static class OfficeBmpStructureValidator {
     private static bool ValidateEmbedded(byte[] bytes, int at, int length, int compression, OfficeImageInfo bitmap, CancellationToken token, long additionallyRetainedBytes) {
         // Existing JPEG/PNG structure owners operate on complete arrays. Reserve the
         // borrowed BMP plus the independent payload and bounded validation workspace.
-        if (additionallyRetainedBytes < 0L || checked(bytes.LongLength + length * 2L + 65536L + additionallyRetainedBytes) > OfficeRasterGuards.MaximumDecodedBytes) return false;
+        if (additionallyRetainedBytes < 0L || checked(bytes.LongLength + length * 2L + 65536L + additionallyRetainedBytes) > OfficeRasterGuards.MaxDecodedBytes) return false;
         var payload = new byte[length]; Buffer.BlockCopy(bytes, at, payload, 0, length);
         if (!OfficeImageReader.TryIdentifyByContent(payload, null, token, out OfficeImageInfo info) || info.Width != bitmap.Width || info.Height != bitmap.Height) return false;
         return compression == 4

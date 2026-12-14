@@ -471,7 +471,7 @@ public sealed partial class PdfReadPage {
             pattern.OriginX,
             pattern.OriginY,
             effectiveClips,
-            pattern.MaximumTileCount,
+            pattern.MaxTileCount,
             budget,
             depth + 1);
     }

@@ -14,7 +14,7 @@ internal static class VisioBackgroundComposition {
                 AddLoss("VISIO_BACKGROUND_CYCLE", "A cyclic background reference is omitted; each reachable page is painted once.", current);
                 break;
             }
-            if (pages.Count >= maximumPages) throw new InvalidDataException("Visio background composition exceeds MaximumPages.");
+            if (pages.Count >= maximumPages) throw new InvalidDataException("Visio background composition exceeds MaxPages.");
             pages.Add(current);
             if (current.BackgroundPage == null && current.BackgroundPageId.HasValue) {
                 if (current.BackgroundPageId.Value == current.Id)

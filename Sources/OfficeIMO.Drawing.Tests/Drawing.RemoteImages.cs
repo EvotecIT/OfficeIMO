@@ -89,7 +89,7 @@ public sealed class DrawingRemoteImageTests {
         using var server = new LoopbackImageServer(
             "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nConnection: close\r\n\r\n",
             payload);
-        var options = new OfficeRemoteImageLoadOptions { MaximumBytes = 16, AllowPrivateNetworkAddresses = true };
+        var options = new OfficeRemoteImageLoadOptions { MaxBytes = 16, AllowPrivateNetworkAddresses = true };
 
         await Assert.ThrowsAsync<InvalidDataException>(() =>
             OfficeRemoteImageLoader.LoadAsync(server.Url("large.png"), options));

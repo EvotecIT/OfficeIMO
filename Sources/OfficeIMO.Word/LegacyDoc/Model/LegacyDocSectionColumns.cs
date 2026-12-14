@@ -7,7 +7,7 @@ internal sealed class LegacyDocSectionColumns {
     internal const ushort SpacingSprm = 0xF204;
     internal const int MaximumCount = 44;
     internal const int MinimumWidth = 718;
-    internal const int MaximumDimension = 32767;
+    internal const int MaxDimension = 32767;
 
     private bool _evenlySpaced = true;
     private readonly Dictionary<int, int> _widths = new();
@@ -30,7 +30,7 @@ internal sealed class LegacyDocSectionColumns {
         }
         int index = bytes[offset + 2];
         int value = LegacyDocFib.ReadUInt16(bytes, offset + 3);
-        if (index >= MaximumCount || value > MaximumDimension || (sprm == WidthSprm && value < MinimumWidth)) {
+        if (index >= MaximumCount || value > MaxDimension || (sprm == WidthSprm && value < MinimumWidth)) {
             _warning = "The native DOC section contains an invalid indexed column dimension.";
             return true;
         }

@@ -126,7 +126,7 @@ internal sealed partial class Rar5Archive {
                 : checked(4 * size + 8 * member.PackedLength + (historyBytes ?? Math.Min(member.Fields.Dictionary, member.Fields.Size))
                     + hashes + PackedChecksumWork(member) + Rar5Decoder.TableWork + cryptoWork);
         } catch (OverflowException error) {
-            throw ArchiveLimits.Exceeded(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), _limits.DecompressionWork.MaximumBytes, error);
+            throw ArchiveLimits.Exceeded(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), _limits.DecompressionWork.MaxBytes, error);
         }
     }
 

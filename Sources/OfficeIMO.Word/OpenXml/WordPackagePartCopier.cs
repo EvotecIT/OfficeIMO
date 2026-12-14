@@ -7,7 +7,7 @@ namespace OfficeIMO.Word.OpenXml;
 /// workbook, colours and style. Each source part is copied once and keeps its relationship ids in the copy.
 /// </summary>
 internal sealed class WordPackagePartCopier {
-    internal const int MaximumDepth = 128;
+    internal const int MaxDepth = 128;
 
     private readonly OfficeOpcEditablePackage _source;
     private readonly OfficeOpcEditablePackage _destination;
@@ -82,7 +82,7 @@ internal sealed class WordPackagePartCopier {
         while (pending.Count > 0) {
             (string part, int depth) = pending.Pop();
             if (!visited.Add(part)) continue;
-            if (depth >= MaximumDepth) throw DepthExceeded();
+            if (depth >= MaxDepth) throw DepthExceeded();
             List<Link> links = Links(_source, part);
             for (int index = links.Count - 1; index >= 0; index--) {
                 if (links[index].Part is { } child) pending.Push((child, depth + 1));
@@ -98,7 +98,7 @@ internal sealed class WordPackagePartCopier {
     }
 
     private string CopyPart(string sourcePart, int depth) {
-        if (depth >= MaximumDepth) throw DepthExceeded();
+        if (depth >= MaxDepth) throw DepthExceeded();
         string target = FreePartName(_destination, sourcePart);
         _copies[sourcePart] = target;
 
@@ -127,7 +127,7 @@ internal sealed class WordPackagePartCopier {
     }
 
     private static InvalidDataException DepthExceeded() =>
-        new($"Word package part dependencies exceed the supported limit of {MaximumDepth} levels.");
+        new($"Word package part dependencies exceed the supported limit of {MaxDepth} levels.");
 
     private static bool IsXmlContentType(string contentType) =>
         contentType.EndsWith("+xml", StringComparison.OrdinalIgnoreCase) || contentType.EndsWith("/xml", StringComparison.OrdinalIgnoreCase);

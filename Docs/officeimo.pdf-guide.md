@@ -375,7 +375,7 @@ var stamped = PdfDocument.Load("input.pdf").Stamp.Image(
     new PdfImageStampOptions { MaxEncodedImageBytes = 256L * 1024 * 1024 });
 ```
 
-`PdfImageDocumentSource.FromFile(path, maximumEncodedImageBytes)` applies the file-read budget when creating a source directly. If that source is passed to `sources.ToPdf(options)`, set `ImagePdfExportOptions.MaxEncodedImageBytes` to the intended limit too; document creation checks every source independently. For edits to existing PDF images, set `PdfImageEditOptions.MaxEncodedImageBytes` when adding, replacing, moving, or transforming a larger trusted image. Stamp streams are read from their current position. The byte budget applies before image decoding; decoded image and PDF output limits remain separate.
+`PdfImageDocumentSource.FromFile(path, maxEncodedImageBytes)` applies the file-read budget when creating a source directly. If that source is passed to `sources.ToPdf(options)`, set `ImagePdfExportOptions.MaxEncodedImageBytes` to the intended limit too; document creation checks every source independently. For edits to existing PDF images, set `PdfImageEditOptions.MaxEncodedImageBytes` when adding, replacing, moving, or transforming a larger trusted image. Stamp streams are read from their current position. The byte budget applies before image decoding; decoded image and PDF output limits remain separate.
 
 ```csharp
 PdfDocument.Create(document => document
@@ -920,7 +920,7 @@ Each `page.Analysis.DecodedRuns` item exposes `DecodingEvidence`. It distinguish
 
 For documents with many embedded images, `pdf.Images.Visit(image => { ... }, cancellationToken)` processes images one at a time. Inside the callback, `image.CopyTo(output, cancellationToken)` copies its file bytes to a stream without cloning the payload. Check `image.IsImageFile` before saving it as a standalone image file.
 
-When the application needs only one embedded file, select its metadata from `pdf.Inspect().Attachments` and call `pdf.Attachments.Extract(selected, maximumDecodedBytes)`. This bounds the selected decoded payload and avoids decoding the other files. `pdf.Attachments.Remove(selected)` removes the matching file specification when more than one attachment uses the same display name.
+When the application needs only one embedded file, select its metadata from `pdf.Inspect().Attachments` and call `pdf.Attachments.Extract(selected, maxDecodedBytes)`. This bounds the selected decoded payload and avoids decoding the other files. `pdf.Attachments.Remove(selected)` removes the matching file specification when more than one attachment uses the same display name.
 
 Attachment edits apply `PdfLoadOptions.Limits.MaxTotalAttachmentBytes` to the aggregate payload of the target collection. `Add` and `Replace` reject an oversized target with `OfficeLimitExceededException` before cloning the new payload or rewriting the PDF. A rejected operation leaves the edit session unchanged, so the callback can remove another attachment or choose a smaller replacement. Load the source with an explicit larger limit when the intended collection exceeds the default 256 MiB. This payload limit does not represent peak process memory; defensive snapshots and rewrite validation can retain additional copies.
 
@@ -1334,7 +1334,7 @@ selectedRanges[0].Save("packet-front.pdf");
 selectedRanges[1].Save("packet-evidence.pdf");
 ```
 
-For document-relative expressions such as `last,1,last`, resolve the immutable `OfficePageSelector` against the inspected source page count. The overload `selector.Resolve(pageCount, maximumPages: 100)` rejects a selection before retaining more than 100 output pages, including repeats. Host workflows use this bound before extraction or OCR and keep the source separate from the output.
+For document-relative expressions such as `last,1,last`, resolve the immutable `OfficePageSelector` against the inspected source page count. The overload `selector.Resolve(pageCount, maxPages: 100)` rejects a selection before retaining more than 100 output pages, including repeats. Host workflows use this bound before extraction or OCR and keep the source separate from the output.
 
 Extraction and splitting keep the source's bookmarks, named destinations, link annotations and actions for the pages they keep, including when the source stores its objects in object streams behind cross-reference streams; the output uses a classic cross-reference table. Bookmarks keep their order, nesting, open state and non-navigation actions. A bookmark whose destination page is left out is removed, or kept without a destination when some of its children remain. Named destinations, links and go-to actions that lead to pages left out are removed. Each removal is a sentence in the output's last pipeline step:
 
@@ -2463,7 +2463,7 @@ var options = new PdfCreateOptions().FacturXDocument(invoice);
 
 The model exposes `DocumentId`, `IssueDate`, `TypeCode`, `GuidelineId`, and `CurrencyCode`. It rejects DTDs, excessive input size or depth, and edits to signed, missing, ambiguous, or structured fields. Loading is not schema or business-rule validation. This API does not create complete invoices, calculate tax, edit PDF pages, or update payment references.
 
-`FacturXDocument` snapshots the XML through the existing `FacturX(byte[])` carrier configuration. Omit `conformanceLevel` to derive canonical XMP metadata from the XML guideline. An explicit conflicting profile, an unknown guideline, or an ambiguous declaration is rejected. Generation and exact PDF readback also check XML/XMP agreement when metadata and attachments are supplied separately. The low-level Factur-X/ZUGFeRD carrier methods accept at most 16 MiB of invoice XML, matching `PdfCiiInvoiceDocument.MaximumXmlBytes`. File overloads check this limit before buffering. Split or reduce a larger XML payload before attaching it; this limit does not establish schema or business-rule validity. The XMP `version` is `1.0`, not a Factur-X release number. The application must keep visible invoice content and XML consistent and validate the resulting invoice/PDF pair for its declared profile.
+`FacturXDocument` snapshots the XML through the existing `FacturX(byte[])` carrier configuration. Omit `conformanceLevel` to derive canonical XMP metadata from the XML guideline. An explicit conflicting profile, an unknown guideline, or an ambiguous declaration is rejected. Generation and exact PDF readback also check XML/XMP agreement when metadata and attachments are supplied separately. The low-level Factur-X/ZUGFeRD carrier methods accept at most 16 MiB of invoice XML, matching `PdfCiiInvoiceDocument.MaxXmlBytes`. File overloads check this limit before buffering. Split or reduce a larger XML payload before attaching it; this limit does not establish schema or business-rule validity. The XMP `version` is `1.0`, not a Factur-X release number. The application must keep visible invoice content and XML consistent and validate the resulting invoice/PDF pair for its declared profile.
 
 ### Generate a visible invoice and its XML from one snapshot
 

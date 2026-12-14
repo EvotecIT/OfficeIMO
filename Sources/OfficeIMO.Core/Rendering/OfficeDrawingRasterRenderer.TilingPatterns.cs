@@ -14,7 +14,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         OfficeImagePlacement area = pattern.Area;
         using var clip = canvas.PushClipRectangle(area.X * scale, area.Y * scale, area.Width * scale, area.Height * scale);
         if (!canvas.HasVisibleClipBounds) return;
-        var transforms = pattern.GetTileTransforms(pattern.MaximumTileCount);
+        var transforms = pattern.GetTileTransforms(pattern.MaxTileCount);
         if (transforms.Count == 0) return;
         bool interpolate = !ContainsNonInterpolatedImage(
             pattern.InnerTile,
@@ -68,7 +68,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             TransformedTextBudget = canvas.TransformedTextBudget,
             PdfRasterConventions = canvas.PdfRasterConventions,
             ImageCache = canvas.ImageCache,
-            MaximumRasterPixels = maximumRasterPixels,
+            MaxRasterPixels = maximumRasterPixels,
             CancellationToken = cancellationToken
         }, scaleX, scaleY, tilePlan, canvas.Fonts);
         foreach (OfficeTransform transform in transforms) {

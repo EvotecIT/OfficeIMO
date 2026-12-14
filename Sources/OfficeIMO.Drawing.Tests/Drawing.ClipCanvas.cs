@@ -20,9 +20,9 @@ public partial class DrawingTests {
             OfficeClipPath.Path(20, 20, commands, OfficeFillRule.NonZero));
 
         Assert.Throws<InvalidDataException>(() => OfficeDrawingRasterRenderer.Render(drawing,
-            new OfficeDrawingRasterRenderOptions { MaximumClipEdgeChecks = 1_000 }));
+            new OfficeDrawingRasterRenderOptions { MaxClipEdgeChecks = 1_000 }));
         OfficeRasterImage accepted = OfficeDrawingRasterRenderer.Render(drawing,
-            new OfficeDrawingRasterRenderOptions { MaximumClipEdgeChecks = 100_000 });
+            new OfficeDrawingRasterRenderOptions { MaxClipEdgeChecks = 100_000 });
         Assert.Equal(OfficeColor.Red, accepted.GetPixel(10, 10));
     }
 

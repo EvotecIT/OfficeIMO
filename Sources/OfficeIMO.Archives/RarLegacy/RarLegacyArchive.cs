@@ -184,7 +184,7 @@ internal sealed partial class RarLegacyArchive {
         RejectInvalidFooter();
         ArchiveLimits.Check(member.Length, _limits.Expanded - _budget.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
         long work = PendingFooterWork;
-        ArchiveLimits.Add(ref work, member.ReadWork, _limits.DecompressionWork.MaximumBytes - _budget.Work,
+        ArchiveLimits.Add(ref work, member.ReadWork, _limits.DecompressionWork.MaxBytes - _budget.Work,
             nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes));
         _budget.Charge(member.Length, work, selected: member.Length);
         CheckFooters(token);

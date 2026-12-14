@@ -195,7 +195,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         };
         var bookOptions = new OfficeVisioVisualBookOptions {
             IncludeReturnLinks = false,
-            MaximumNavigationLinksPerEntity = 2
+            MaxNavigationLinksPerEntity = 2
         };
 
         OfficeVisioVisualBookResult book = pages.ToOfficeVisioBookWithNavigation(links, bookOptions);
@@ -217,11 +217,11 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             .ToArray();
 
         Assert.Throws<ArgumentException>(() => pages.ToOfficeVisioBookWithNavigation(links,
-            new OfficeVisioVisualBookOptions { MaximumRequestedLinks = 2 }));
+            new OfficeVisioVisualBookOptions { MaxRequestedLinks = 2 }));
         Assert.Throws<ArgumentException>(() => pages.ToOfficeVisioBookWithNavigation(links,
-            new OfficeVisioVisualBookOptions { MaximumRelationshipIdsPerNavigation = 2 }));
+            new OfficeVisioVisualBookOptions { MaxRelationshipIdsPerNavigation = 2 }));
         Assert.Throws<ArgumentException>(() => pages.ToOfficeVisioBookWithNavigation(links,
-            new OfficeVisioVisualBookOptions { MaximumRelationshipIdCharactersPerNavigation = 10 }));
+            new OfficeVisioVisualBookOptions { MaxRelationshipIdCharactersPerNavigation = 10 }));
 
         OfficeVisioVisualBookResult book = pages.ToOfficeVisioBookWithNavigation(links);
         Assert.Equal(new[] { "edge-0", "edge-1", "edge-2" },
@@ -229,15 +229,15 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
     }
 
     [Theory]
-    [InlineData(0, nameof(OfficeVisioVisualBookOptions.MaximumRequestedLinks))]
-    [InlineData(1, nameof(OfficeVisioVisualBookOptions.MaximumRelationshipIdsPerNavigation))]
-    [InlineData(2, nameof(OfficeVisioVisualBookOptions.MaximumRelationshipIdCharactersPerNavigation))]
+    [InlineData(0, nameof(OfficeVisioVisualBookOptions.MaxRequestedLinks))]
+    [InlineData(1, nameof(OfficeVisioVisualBookOptions.MaxRelationshipIdsPerNavigation))]
+    [InlineData(2, nameof(OfficeVisioVisualBookOptions.MaxRelationshipIdCharactersPerNavigation))]
     public void BookRejectsInvalidLimitsWithTheirOwnParameterName(int invalidLimit, string expectedParameter) {
         var options = new OfficeVisioVisualBookOptions();
         switch (invalidLimit) {
-            case 0: options.MaximumRequestedLinks = 0; break;
-            case 1: options.MaximumRelationshipIdsPerNavigation = 0; break;
-            default: options.MaximumRelationshipIdCharactersPerNavigation = 0; break;
+            case 0: options.MaxRequestedLinks = 0; break;
+            case 1: options.MaxRelationshipIdsPerNavigation = 0; break;
+            default: options.MaxRelationshipIdCharactersPerNavigation = 0; break;
         }
 
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -276,7 +276,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
 
         OfficeVisioVisualBookResult book = new[] { first, second }.ToOfficeVisioBookWithNavigation(
             links,
-            new OfficeVisioVisualBookOptions { IncludeReturnLinks = false, MaximumNavigationLinksPerEntity = 1 },
+            new OfficeVisioVisualBookOptions { IncludeReturnLinks = false, MaxNavigationLinksPerEntity = 1 },
             new OfficeVisioVisualOptions { IncludeShapeData = false });
 
         Assert.Equal(2, book.RequestedNavigationCount);

@@ -39,8 +39,8 @@ public static partial class OfficeVisioVisualConversionExtensions {
         var source = envelopes.ToList();
         var requestedLinks = new List<OfficeVisioVisualBookLink>();
         foreach (OfficeVisioVisualBookLink link in links) {
-            if (requestedLinks.Count >= bookOptions.MaximumRequestedLinks)
-                throw new ArgumentException("The book exceeds MaximumRequestedLinks.", nameof(links));
+            if (requestedLinks.Count >= bookOptions.MaxRequestedLinks)
+                throw new ArgumentException("The book exceeds MaxRequestedLinks.", nameof(links));
             requestedLinks.Add(link);
         }
         if (source.Count == 0) throw new ArgumentException("At least one page is required.", nameof(envelopes));
@@ -165,7 +165,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
                      item => NavigationKey(item.SourcePageNumber, item.SourceShape.Id),
                      StringComparer.Ordinal)) {
             List<PendingNavigation> sourceNavigations = group.ToList();
-            int appliedCount = Math.Min(sourceNavigations.Count, options.MaximumNavigationLinksPerEntity);
+            int appliedCount = Math.Min(sourceNavigations.Count, options.MaxNavigationLinksPerEntity);
             int omitted = sourceNavigations.Count - appliedCount;
             omittedTotal += omitted;
             VisioShape sourceShape = sourceNavigations[0].SourceShape;
@@ -250,8 +250,8 @@ public static partial class OfficeVisioVisualConversionExtensions {
 
         public void AddRelationshipId(string relationshipId, OfficeVisioVisualBookOptions options) {
             if (_relationshipIds.Contains(relationshipId)) return;
-            if (RelationshipIds.Count >= options.MaximumRelationshipIdsPerNavigation ||
-                relationshipId.Length > options.MaximumRelationshipIdCharactersPerNavigation - _relationshipIdCharacters)
+            if (RelationshipIds.Count >= options.MaxRelationshipIdsPerNavigation ||
+                relationshipId.Length > options.MaxRelationshipIdCharactersPerNavigation - _relationshipIdCharacters)
                 throw new ArgumentException("Book navigation exceeds its relationship identifier limit.", nameof(relationshipId));
             _relationshipIds.Add(relationshipId);
             RelationshipIds.Add(relationshipId);

@@ -8,10 +8,10 @@ namespace OfficeIMO.Studio.Features.Workflows;
 
 /// <summary>UI-thread-owned, bounded session history and application workflow resource budget.</summary>
 public sealed partial class StudioJobHistory : ObservableObject {
-    public const int MaximumEntries = 500;
-    public const int MaximumConcurrentRuns = 2;
+    public const int MaxEntries = 500;
+    public const int MaxConcurrentRuns = 2;
     private readonly ObservableCollection<StudioJobRecord> _entries = new();
-    private readonly SemaphoreSlim _execution = new(MaximumConcurrentRuns, MaximumConcurrentRuns);
+    private readonly SemaphoreSlim _execution = new(MaxConcurrentRuns, MaxConcurrentRuns);
     private readonly IStudioLocalizer _localizer;
     internal StudioJobHistory(IStudioLocalizer localizer, OfficeWorkflowOutputRecoveryStore? recoveryStore = null,
         Infrastructure.Preferences.StudioDocumentHistory? documentHistory = null) {
@@ -49,7 +49,7 @@ public sealed partial class StudioJobHistory : ObservableObject {
     }
 
     private StudioJobRecord AddEntry(StudioJobRecord entry) {
-        while (_entries.Count >= MaximumEntries) {
+        while (_entries.Count >= MaxEntries) {
             StudioJobRecord? oldest = _entries.LastOrDefault(entry => !entry.IsActive && !entry.IsExternalRunning && !entry.HasRecovery);
             if (oldest is null) throw new InvalidOperationException("The active job limit has been reached. Wait for a job to finish before starting more work.");
             Remove(oldest);

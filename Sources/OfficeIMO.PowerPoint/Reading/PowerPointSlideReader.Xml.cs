@@ -6,8 +6,8 @@ using OfficeIMO.Core.Internal.OpenXml;
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointSlideReader {
         // The same shape and nesting limits PowerPointSlide.EnumerateShapesDeep applies to a loaded slide.
-        internal const int MaximumShapeCount = 10000;
-        internal const int MaximumGroupDepth = 128;
+        internal const int MaxShapeCount = 10000;
+        internal const int MaxGroupDepth = 128;
 
         // Strict namespaces read as their transitional equivalents, so one id covers both spellings.
         private const int PresentationNamespace = OfficeXmlNamespaces.PresentationML;
@@ -100,7 +100,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static void ReadShape(OfficeXmlPullReader reader, SlideContext context, ShapeBuilder? parent, int depth) {
             context.CancellationToken.ThrowIfCancellationRequested();
-            if (depth > MaximumGroupDepth) {
+            if (depth > MaxGroupDepth) {
                 throw new InvalidOperationException("The grouped-shape nesting depth exceeds the configured limit.");
             }
             string element = reader.LocalName;
@@ -657,7 +657,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             internal void Count() {
-                if (++_count > MaximumShapeCount) {
+                if (++_count > MaxShapeCount) {
                     throw new InvalidOperationException("The shape count exceeds the configured inspection limit.");
                 }
             }

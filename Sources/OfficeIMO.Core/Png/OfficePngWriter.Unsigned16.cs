@@ -17,7 +17,7 @@ public static partial class OfficePngWriter {
         if (options.Compression != OfficePngCompression.Optimal) throw new ArgumentException("16-bit encoding requires optimal compression.", nameof(options));
         ValidateDpi(options.DpiX, nameof(options.DpiX)); ValidateDpi(options.DpiY, nameof(options.DpiY));
         OfficeRasterGuards.EnsureOutputPixels(width, height, "PNG dimensions exceed the managed image limit.");
-        if (rgba.LongLength * 2 + (long)width * 32 + 65536 > OfficeRasterGuards.MaximumDecodedBytes)
+        if (rgba.LongLength * 2 + (long)width * 32 + 65536 > OfficeRasterGuards.MaxDecodedBytes)
             throw new ArgumentException("16-bit PNG encoding exceeds the managed working-set limit.", nameof(rgba));
         bool gray = true, opaque = true;
         for (int i = 0; i < rgba.Length; i += 4) {

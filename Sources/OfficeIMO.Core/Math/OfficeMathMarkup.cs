@@ -9,7 +9,7 @@ namespace OfficeIMO.Drawing;
 public static partial class OfficeMathMarkup {
     private static readonly XNamespace MathMlNamespace = "http://www.w3.org/1998/Math/MathML";
     /// <summary>Default maximum nested structure depth accepted by portable math parsers.</summary>
-    public static int DefaultMaximumParseDepth => 128;
+    public static int DefaultMaxParseDepth => 128;
 
     /// <summary>Serializes an expression as presentation MathML.</summary>
     public static string ToMathMl(OfficeMathExpression expression, bool display = false) =>
@@ -52,13 +52,13 @@ public static partial class OfficeMathMarkup {
         Element("mo", new XAttribute("fence", "true"), new XAttribute("stretchy", "true"), new XAttribute("form", form), text);
 
     /// <summary>Parses presentation MathML into the shared expression tree.</summary>
-    public static OfficeMathExpression FromMathMl(string mathMl) => FromMathMl(mathMl, DefaultMaximumParseDepth);
+    public static OfficeMathExpression FromMathMl(string mathMl) => FromMathMl(mathMl, DefaultMaxParseDepth);
 
     /// <summary>Parses presentation MathML with a hard nesting-depth limit.</summary>
-    public static OfficeMathExpression FromMathMl(string mathMl, int maximumDepth) {
+    public static OfficeMathExpression FromMathMl(string mathMl, int maxDepth) {
         ArgumentException.ThrowIfNullOrWhiteSpace(mathMl);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumDepth, 1);
-        ValidateXmlDepth(mathMl, maximumDepth);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxDepth, 1);
+        ValidateXmlDepth(mathMl, maxDepth);
         XDocument document;
         try {
             document = XDocument.Parse(mathMl, LoadOptions.None);
@@ -78,17 +78,17 @@ public static partial class OfficeMathMarkup {
     }
 
     /// <summary>Parses common LaTeX math constructs without requiring a TeX runtime.</summary>
-    public static OfficeMathExpression FromLatex(string latex) => FromLatex(latex, DefaultMaximumParseDepth);
+    public static OfficeMathExpression FromLatex(string latex) => FromLatex(latex, DefaultMaxParseDepth);
 
     /// <summary>Parses common LaTeX math constructs with bounded nesting and environment expansion.</summary>
-    public static OfficeMathExpression FromLatex(string latex, int maximumDepth) {
+    public static OfficeMathExpression FromLatex(string latex, int maxDepth) {
         ArgumentNullException.ThrowIfNull(latex);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumDepth, 1);
-        return new LatexParser(latex, maximumDepth).Parse();
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxDepth, 1);
+        return new LatexParser(latex, maxDepth).Parse();
     }
 
     internal static OfficeMathExpression FromLatexStrict(string latex) =>
-        new LatexParser(latex, DefaultMaximumParseDepth, rejectUnknownCommands: true).Parse();
+        new LatexParser(latex, DefaultMaxParseDepth, rejectUnknownCommands: true).Parse();
 
     internal static void ValidateXmlDepth(string mathMl, int maximumDepth) {
         var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };

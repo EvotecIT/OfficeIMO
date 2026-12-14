@@ -41,7 +41,7 @@ namespace OfficeIMO.Word {
             WordPartView? part = document.GetVbaPart(out _);
             if (part == null) return Array.Empty<WordMacro>();
 
-            byte[] bytes = WordDocument.ReadVbaPart(part, OfficeVbaProjectInfo.DefaultMaximumProjectBytes);
+            byte[] bytes = WordDocument.ReadVbaPart(part, OfficeVbaProjectInfo.DefaultMaxProjectBytes);
             IReadOnlyList<string> names = OfficeVbaProjectInspector.GetModuleNames(bytes);
             var modules = new List<WordMacro>(names.Count);
             foreach (var name in names) {
@@ -108,7 +108,7 @@ namespace OfficeIMO.Word {
             WordPartView? part = document.GetVbaPart(out _);
             if (part == null) return;
 
-            byte[] data = WordDocument.ReadVbaPart(part, OfficeVbaProjectInfo.DefaultMaximumProjectBytes);
+            byte[] data = WordDocument.ReadVbaPart(part, OfficeVbaProjectInfo.DefaultMaxProjectBytes);
             if (!OfficeCompoundFileReader.TryRead(data, out OfficeCompoundFile? compound, out string? error) || compound == null) {
                 throw new InvalidDataException(error ?? "The VBA project is not a valid compound file.");
             }
@@ -126,7 +126,7 @@ namespace OfficeIMO.Word {
                     && entry.Path.Equals("VBA/" + name, StringComparison.OrdinalIgnoreCase))?.Path;
                 if (target == null || !OfficeVbaProjectInspector.GetModuleNames(data).Contains(name, StringComparer.OrdinalIgnoreCase)) return;
                 changed = OfficeIMO.Core.Internal.OfficeOutputLimit.ForContent("The VBA project exceeds its byte limit.", () =>
-                    OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]>(), new[] { target }, OfficeVbaProjectInfo.DefaultMaximumProjectBytes));
+                    OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]>(), new[] { target }, OfficeVbaProjectInfo.DefaultMaxProjectBytes));
                 remaining = OfficeVbaProjectInspector.GetModuleNames(changed).Count;
             }
             document.UpdateVbaBinary(remaining == 0 ? null : changed, new OfficeVbaEditOptions());

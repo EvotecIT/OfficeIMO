@@ -5,7 +5,7 @@ namespace OfficeIMO.Mobi;
 
 // One INDX header owns TAGX, the IDXT-addressed data records and their following string records.
 internal sealed class MobiIndex {
-    private const int MaximumEntries = 12_000;
+    private const int MaxEntries = 12_000;
     private const int MaximumIndexRecords = 128;
     private readonly PalmDatabase _database;
     private readonly Encoding _encoding;
@@ -20,7 +20,7 @@ internal sealed class MobiIndex {
         int records = Number(head, 24);
         int expected = Number(head, 36);
         int stringRecords = Number(head, 52);
-        if (records > MaximumIndexRecords || stringRecords > MaximumIndexRecords || expected > MaximumEntries ||
+        if (records > MaximumIndexRecords || stringRecords > MaximumIndexRecords || expected > MaxEntries ||
             1 + records + stringRecords > database.Count - record)
             throw new InvalidDataException("The Mobipocket INDX record counts exceed their bounds.");
         _firstStringRecord = record + records + 1;

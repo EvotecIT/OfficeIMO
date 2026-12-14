@@ -116,15 +116,15 @@ public class OfficeInvoiceBufferWorkflowTests {
         var request = new OfficeInvoiceWorkflowRequest(Xml());
         int yielded = 0;
         IEnumerable<OfficeInvoiceWorkflowRequest> Unbounded() { while (true) { yielded++; yield return request; } }
-        await Assert.ThrowsAsync<InvalidDataException>(() => OfficeInvoiceBufferWorkflow.RunBatchAsync(Unbounded(), new() { MaximumRequests = 2 }));
+        await Assert.ThrowsAsync<InvalidDataException>(() => OfficeInvoiceBufferWorkflow.RunBatchAsync(Unbounded(), new() { MaxRequests = 2 }));
         Assert.Equal(3, yielded);
-        await Assert.ThrowsAsync<InvalidDataException>(() => OfficeInvoiceBufferWorkflow.RunBatchAsync(new[] { request }, new() { MaximumInputBytes = 1 }));
+        await Assert.ThrowsAsync<InvalidDataException>(() => OfficeInvoiceBufferWorkflow.RunBatchAsync(new[] { request }, new() { MaxInputBytes = 1 }));
     }
 
     [Fact]
     public async Task BatchOutputLimitDropsTheArtifactAndFailurePolicyControlsContinuation() {
         var valid = new OfficeInvoiceWorkflowRequest(Xml(), OfficeInvoiceWorkflowOperation.Convert, Contract(InvoiceSyntax.Ubl));
-        IReadOnlyList<OfficeInvoiceWorkflowResult> bounded = await OfficeInvoiceBufferWorkflow.RunBatchAsync(new[] { valid }, new() { MaximumOutputBytes = 1 });
+        IReadOnlyList<OfficeInvoiceWorkflowResult> bounded = await OfficeInvoiceBufferWorkflow.RunBatchAsync(new[] { valid }, new() { MaxOutputBytes = 1 });
         OfficeInvoiceWorkflowResult failed = Assert.Single(bounded);
         Assert.False(failed.Succeeded);
         Assert.Contains(failed.Diagnostics, d => d.Code == "INV-WORKFLOW-BATCH-OUTPUT");

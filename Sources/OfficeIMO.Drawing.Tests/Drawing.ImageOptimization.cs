@@ -895,12 +895,12 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void OfficeImageOptimizerBoundsInputBeforeIdentificationAndMetadataInspection() {
-            int maximumInput = checked((int)((OfficeRasterGuards.MaximumDecodedBytes - 72L) / 3L));
+            int maximumInput = checked((int)((OfficeRasterGuards.MaxDecodedBytes - 72L) / 3L));
             OfficeImageOptimizer.ValidateInputLength(maximumInput);
             Assert.Throws<ArgumentException>(() =>
                 OfficeImageOptimizer.ValidateInputLength(maximumInput + 1));
             Assert.False(OfficeImageOptimizer.IsUnchangedResultWorkingSetWithinLimit(
-                OfficeRasterGuards.MaximumEncodedBytes,
+                OfficeRasterGuards.MaxEncodedBytes,
                 retainedManagedBytes: 0L));
             Assert.True(OfficeImageOptimizer.IsUnchangedResultWorkingSetWithinLimit(
                 encodedBytes: 64 * 1024,

@@ -130,7 +130,7 @@ public static class PdfVisualComparer {
         var rasterOptions = new OfficeDrawingRasterRenderOptions {
             Scale = options.Scale,
             Background = options.Background,
-            MaximumRasterPixels = options.MaxPixelsPerImage,
+            MaxRasterPixels = options.MaxPixelsPerImage,
             CancellationToken = cancellationToken
         };
         OfficeRasterImage expectedImage = OfficeDrawingRasterRenderer.Render(expectedDrawing, rasterOptions);

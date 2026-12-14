@@ -124,7 +124,7 @@ public sealed partial class PdfReadPage {
                 OfficeClipPath.Rectangle(cropWidth, cropHeight), -left, -top);
             byte[] pixels = OfficeDrawingRasterRenderer.Render(cropped, new OfficeDrawingRasterRenderOptions {
                 Scale = rasterLimit.Scale,
-                MaximumRasterPixels = maximumPixels,
+                MaxRasterPixels = maximumPixels,
                 ThrowOnImageDecodeFailure = true,
                 CancellationToken = budget._pageContentBudget.CancellationToken
             }).GetPixels();

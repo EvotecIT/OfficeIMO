@@ -45,7 +45,7 @@ public sealed class PrintPolicyTests {
             PaperSources = [new("main", "Main")], MediaTypes = [new("stationery", "Plain")], Finishings = [PrintFinishing.Staple]
         };
         IgnoredPrintSettings[] paths = [
-            IppPdfPrinter.Plan(job.Plan, job.ContentKind, job.MaximumPixelsPerImage, options, printer, "office").Ignored,
+            IppPdfPrinter.Plan(job.Plan, job.ContentKind, job.MaxPixelsPerImage, options, printer, "office").Ignored,
             CupsPdfPrinter.FindIgnored(job.Plan, options, capabilities),
             WindowsJobSettings.Resolve(options, capabilities, job.Plan).Ignored
         ];

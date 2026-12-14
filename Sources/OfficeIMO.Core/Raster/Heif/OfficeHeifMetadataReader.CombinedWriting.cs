@@ -73,7 +73,7 @@ namespace OfficeIMO.Drawing {
                     return false;
                 }
                 if (packet != null) {
-                    if (packet.Length > OfficeExifProfileCodec.MaximumProfileBytes) {
+                    if (packet.Length > OfficeExifProfileCodec.MaxProfileBytes) {
                         return false;
                     }
                     _cancellationToken.ThrowIfCancellationRequested();

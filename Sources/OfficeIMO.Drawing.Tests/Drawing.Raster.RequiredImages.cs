@@ -30,7 +30,7 @@ public sealed class DrawingRasterRequiredImagesTests {
         var codec = new ControlledCodec { Success = success, ReturnNull = !oversized, Oversized = oversized };
         Assert.Throws<NotSupportedException>(() => OfficeDrawingRasterRenderer.Render(Scene("image"),
             new OfficeDrawingRasterRenderOptions {
-                ThrowOnImageDecodeFailure = true, ImageCodec = codec, MaximumRasterPixels = 4
+                ThrowOnImageDecodeFailure = true, ImageCodec = codec, MaxRasterPixels = 4
             }));
         Assert.Equal(1, codec.Calls);
     }

@@ -123,7 +123,7 @@ public sealed class ProviderDirectoryOutputTests {
         internal PdfPageImageExportRequest Request() => new() {
             InputPath = "content://provider/input", InputStream = new("input.pdf", _ => Task.FromResult<Stream>(new MemoryStream(Source))),
             OutputDirectory = "content://provider/output", FileConflict = OfficeFileConflictPolicy.Replace,
-            MaximumDimension = 32, DirectoryOutput = new((name, token) => {
+            MaxDimension = 32, DirectoryOutput = new((name, token) => {
                 _resolved++;
                 if (Failure == "resolve" && _resolved == 2) throw new IOException("Provider resolution failed.");
                 string location = "content://provider/output/" + (Failure == "duplicate" ? "same" : Uri.EscapeDataString(name));

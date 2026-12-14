@@ -11,7 +11,7 @@ Creates native Markdown slide boundaries, speaker-note, front-matter and image p
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeMarkdownPowerPointOptions [-SlideBreak <MarkdownSlideBreak>] [-TitleHeadingLevel <Int32>] [-NoBlockquoteNotes] [-NoFrontMatter] [-SlideSize <PowerPointSlideSizePreset>] [-BaseDirectory <string>] [-AllowLocalImages] [-AllowedImageDirectory <string[]>] [-AllowRemoteImages] [-NoDataUriImages] [-MaximumDataUriImageBytes <Int64>] [-Profile <MarkdownDialectProfile>] [-LoadOptions <MarkdownLoadOptions>] [<CommonParameters>]
+New-OfficeMarkdownPowerPointOptions [-SlideBreak <MarkdownSlideBreak>] [-TitleHeadingLevel <Int32>] [-NoBlockquoteNotes] [-NoFrontMatter] [-SlideSize <PowerPointSlideSizePreset>] [-BaseDirectory <string>] [-AllowLocalImages] [-AllowedImageDirectory <string[]>] [-AllowRemoteImages] [-NoDataUriImages] [-MaxDataUriImageBytes <Int64>] [-Profile <MarkdownDialectProfile>] [-LoadOptions <MarkdownLoadOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -108,7 +108,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumDataUriImageBytes
+### -MaxDataUriImageBytes
 Maximum decoded data URI image bytes.
 
 ```yaml

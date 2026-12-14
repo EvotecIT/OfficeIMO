@@ -9,7 +9,7 @@ namespace OfficeIMO.Drawing.Tests;
 public sealed partial class ImageMetadataEvidenceTests {
     private static readonly XNamespace DublinCore = "http://purl.org/dc/elements/1.1/";
     // The large property is longer than the default per-value inspection limit.
-    private static readonly OfficeImageMetadataInspectionOptions LargeValueInspection = new() { MaximumValueCharacters = 1024 * 1024 };
+    private static readonly OfficeImageMetadataInspectionOptions LargeValueInspection = new() { MaxValueCharacters = 1024 * 1024 };
     private static readonly byte[] ExtendedXmpPrefix = Encoding.ASCII.GetBytes("http://ns.adobe.com/xmp/extension/\0");
 
     [Fact]

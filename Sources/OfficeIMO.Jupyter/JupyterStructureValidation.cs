@@ -4,13 +4,13 @@ namespace OfficeIMO.Jupyter;
 internal sealed class JupyterStructureValidation(List<OfficeDiagnostic> diagnostics) {
     private const string InvalidStructure = "notebook-invalid-structure";
     private const string MoreFindings = "notebook-invalid-structure-limit";
-    private const int MaximumFindings = 100;
+    private const int MaxFindings = 100;
     private const int MaximumLocationLength = 512;
     private const int MaximumQuotedMemberLength = 224;
     private int _findingCount;
 
-    private bool CanCheck => _findingCount <= MaximumFindings;
-    private bool CanLocate => _findingCount < MaximumFindings;
+    private bool CanCheck => _findingCount <= MaxFindings;
+    private bool CanLocate => _findingCount < MaxFindings;
 
     internal static bool IsStructureFinding(OfficeDiagnostic diagnostic) =>
         diagnostic.Code is InvalidStructure or MoreFindings;
@@ -249,7 +249,7 @@ internal sealed class JupyterStructureValidation(List<OfficeDiagnostic> diagnost
 
     private bool TryReserveFinding() {
         if (!CanCheck) return false;
-        if (_findingCount++ < MaximumFindings) return true;
+        if (_findingCount++ < MaxFindings) return true;
         diagnostics.Add(new OfficeDiagnostic(MoreFindings, OfficeDiagnosticSeverity.Warning,
             "Additional invalid notebook fields were found.", format: "Jupyter Notebook", lossKind: OfficeConversionLossKind.Unassessed));
         return false;

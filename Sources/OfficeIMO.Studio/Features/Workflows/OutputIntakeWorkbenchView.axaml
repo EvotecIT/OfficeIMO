@@ -219,7 +219,7 @@
             <TextBlock Text="{Binding OutputWorkbench.PageExport.SelectedFormat.Description}" Classes="muted" FontSize="{StaticResource StudioSecondaryFontSize}" TextWrapping="Wrap" />
             <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource StudioSpaceS}">
               <StackPanel Spacing="{StaticResource StudioSpaceSM}"><TextBlock Text="{loc:Loc OutputIntakeWorkbench.TargetDPI}" FontWeight="SemiBold" /><NumericUpDown Minimum="36" Maximum="600" Increment="12" Value="{Binding OutputWorkbench.PageExport.TargetDpi, Mode=TwoWay}" /></StackPanel>
-              <StackPanel Grid.Column="1" Spacing="{StaticResource StudioSpaceSM}"><TextBlock Text="{loc:Loc OutputIntakeWorkbench.MaxDimension}" FontWeight="SemiBold" /><NumericUpDown Minimum="0" Maximum="20000" Increment="100" Value="{Binding OutputWorkbench.PageExport.MaximumDimension, Mode=TwoWay}" /></StackPanel>
+              <StackPanel Grid.Column="1" Spacing="{StaticResource StudioSpaceSM}"><TextBlock Text="{loc:Loc OutputIntakeWorkbench.MaxDimension}" FontWeight="SemiBold" /><NumericUpDown Minimum="0" Maximum="20000" Increment="100" Value="{Binding OutputWorkbench.PageExport.MaxDimension, Mode=TwoWay}" /></StackPanel>
             </Grid>
             <Button Classes="primary" AutomationProperties.Name="{loc:Loc OutputIntakeWorkbench.ExportPages}" Content="{loc:Loc OutputIntakeWorkbench.ExportPages}" Command="{Binding OutputWorkbench.PageExport.ExportCommand}" Margin="0,8,0,0" />
           </StackPanel>

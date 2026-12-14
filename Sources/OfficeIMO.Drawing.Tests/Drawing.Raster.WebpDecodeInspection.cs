@@ -84,9 +84,9 @@ public sealed class DrawingWebpDecodeInspectionTests {
     public void StaticLosslessDecodeRetainsResourceAndCallerCancellationLimits() {
         byte[] encoded = OfficeWebpCodec.Encode(CreateImage(true));
         foreach (var options in new[] {
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = 13 * 7 - 1 },
-            new OfficeRasterDecodeOptions { MaximumEncodedBytes = encoded.Length - 1 },
-            new OfficeRasterDecodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaximumDecodedBytes }
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 13 * 7 - 1 },
+            new OfficeRasterDecodeOptions { MaxEncodedBytes = encoded.Length - 1 },
+            new OfficeRasterDecodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes }
         }) {
             Assert.False(OfficeRasterImageDecoder.TryDecode(encoded, options, out var image, out var info));
             Assert.Null(image);

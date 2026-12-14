@@ -720,9 +720,9 @@ static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Progress(this OfficeIMO.Pdf.Pdf
 static OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptionsFluent.MaxRelationships(this OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions! pdfAnnotationReviewCatalogOptions, int value) -> OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions!
 static OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptionsFluent.MaxThreadDepth(this OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions! pdfAnnotationReviewCatalogOptions, int value) -> OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions!
 static OfficeIMO.Pdf.PdfBatesNumberingOptionsFluent.MinDigits(this OfficeIMO.Pdf.PdfBatesNumberingOptions! pdfBatesNumberingOptions, int value) -> OfficeIMO.Pdf.PdfBatesNumberingOptions!
-static OfficeIMO.Pdf.PdfCiiInvoiceDocument.MaximumXmlAttributes.get -> int
-static OfficeIMO.Pdf.PdfCiiInvoiceDocument.MaximumXmlBytes.get -> int
-static OfficeIMO.Pdf.PdfCiiInvoiceDocument.MaximumXmlNodes.get -> int
+static OfficeIMO.Pdf.PdfCiiInvoiceDocument.MaxXmlAttributes.get -> int
+static OfficeIMO.Pdf.PdfCiiInvoiceDocument.MaxXmlBytes.get -> int
+static OfficeIMO.Pdf.PdfCiiInvoiceDocument.MaxXmlNodes.get -> int
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.FontFamily(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, string? value) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.Metadata(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfDocumentMetadata! value) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.Metadata(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfDocumentMetadata!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
@@ -772,7 +772,7 @@ static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.MaxDecodedImageBytes(this Offi
 static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.MaxOutputBytes(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, long? value) -> OfficeIMO.Pdf.PdfOptimizationOptions!
 static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.MaxTotalDecodedImageBytes(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, long value) -> OfficeIMO.Pdf.PdfOptimizationOptions!
 static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.MinStreamCompressionBytes(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, int value) -> OfficeIMO.Pdf.PdfOptimizationOptions!
-static OfficeIMO.Pdf.PdfPageCanvas.MaximumOutlineLevel.get -> int
+static OfficeIMO.Pdf.PdfPageCanvas.MaxOutlineLevel.get -> int
 static OfficeIMO.Pdf.PdfProductionPreflightOptionsFluent.MinImagePpi(this OfficeIMO.Pdf.PdfProductionPreflightOptions! pdfProductionPreflightOptions, double? value) -> OfficeIMO.Pdf.PdfProductionPreflightOptions!
 static OfficeIMO.Pdf.PdfProductionSplitOptionsFluent.MaxArtifactProbes(this OfficeIMO.Pdf.PdfProductionSplitOptions! pdfProductionSplitOptions, int value) -> OfficeIMO.Pdf.PdfProductionSplitOptions!
 static OfficeIMO.Pdf.PdfProductionSplitOptionsFluent.MaxCumulativeArtifactBytes(this OfficeIMO.Pdf.PdfProductionSplitOptions! pdfProductionSplitOptions, long value) -> OfficeIMO.Pdf.PdfProductionSplitOptions!
@@ -1077,3 +1077,15 @@ OfficeIMO.Pdf.PdfCanvasTextBoxStyle.VerticalAlignment.set -> void
 OfficeIMO.Pdf.PdfTableStyle.CellVerticalAlignments.get -> System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), OfficeIMO.OfficeTextVerticalAlignment>?
 OfficeIMO.Pdf.PdfTableStyle.SetCellVerticalAlignment(int row, int column, OfficeIMO.OfficeTextVerticalAlignment? alignment) -> OfficeIMO.Pdf.PdfTableStyle!
 OfficeIMO.Pdf.PdfTableStyle.VerticalAlignments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeTextVerticalAlignment>?
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAttachments.Extract(OfficeIMO.Pdf.PdfAttachmentInfo! attachment, long maximumDecodedBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfExtractedAttachment!
+*REMOVED*OfficeIMO.Pdf.PdfLoadOptions.Clone(long? maximumInputBytes, string? passwordOverride) -> OfficeIMO.Pdf.PdfLoadOptions!
+*REMOVED*OfficeIMO.Pdf.PdfVisualComparisonReport.ToHtmlGallery(string? title, long maximumOutputBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+*REMOVED*static OfficeIMO.Pdf.PdfImageDocumentSource.FromFile(string! path, long maximumEncodedImageBytes) -> OfficeIMO.Pdf.PdfImageDocumentSource!
+*REMOVED*static OfficeIMO.Pdf.PdfLogicalTableAnalysis.AnalyzeExtractionScope(OfficeIMO.Pdf.PdfDocumentReadResult! document, int maximumComparisons) -> OfficeIMO.Pdf.PdfTableExtractionScopeReport!
+*REMOVED*static OfficeIMO.Pdf.PdfLogicalTableAnalysis.AnalyzeExtractionScope(System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfLogicalPage!>! pages, int maximumComparisons) -> OfficeIMO.Pdf.PdfTableExtractionScopeReport!
+OfficeIMO.Pdf.PdfDocumentAttachments.Extract(OfficeIMO.Pdf.PdfAttachmentInfo! attachment, long maxDecodedBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfExtractedAttachment!
+OfficeIMO.Pdf.PdfLoadOptions.Clone(long? maxInputBytes, string? passwordOverride) -> OfficeIMO.Pdf.PdfLoadOptions!
+OfficeIMO.Pdf.PdfVisualComparisonReport.ToHtmlGallery(string? title, long maxOutputBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Pdf.PdfImageDocumentSource.FromFile(string! path, long maxEncodedImageBytes) -> OfficeIMO.Pdf.PdfImageDocumentSource!
+static OfficeIMO.Pdf.PdfLogicalTableAnalysis.AnalyzeExtractionScope(OfficeIMO.Pdf.PdfDocumentReadResult! document, int maxComparisons) -> OfficeIMO.Pdf.PdfTableExtractionScopeReport!
+static OfficeIMO.Pdf.PdfLogicalTableAnalysis.AnalyzeExtractionScope(System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfLogicalPage!>! pages, int maxComparisons) -> OfficeIMO.Pdf.PdfTableExtractionScopeReport!

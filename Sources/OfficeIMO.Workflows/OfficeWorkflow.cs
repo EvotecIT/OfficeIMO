@@ -143,10 +143,10 @@ public sealed class OfficeWorkflowBuilder {
 
     /// <summary>Sets bounded input and output sizes for the workflow.</summary>
     [PowerForge.Fluent.FluentMutator("Limits")]
-    internal OfficeWorkflowBuilder WithLimits(long maximumInputBytes, long maximumOutputBytes) {
+    internal OfficeWorkflowBuilder WithLimits(long maxInputBytes, long maxOutputBytes) {
         _request.Limits = new OfficeOperationLimits {
-            MaximumInputBytes = maximumInputBytes,
-            MaximumOutputBytes = maximumOutputBytes
+            MaxInputBytes = maxInputBytes,
+            MaxOutputBytes = maxOutputBytes
         };
         return this;
     }
@@ -174,7 +174,7 @@ public sealed class OfficeWorkflowBuilder {
             Id = _request.Id,
             Operation = _request.Operation,
             PageSelector = _request.PageSelector,
-            MaximumExtractedPages = _request.MaximumExtractedPages,
+            MaxExtractedPages = _request.MaxExtractedPages,
             OutputEncryption = _request.OutputEncryption?.Clone(),
             PdfAConversion = OfficeWorkflowRunner.SnapshotPdfAConversion(_request.PdfAConversion),
             PdfOwnerPassword = _request.PdfOwnerPassword,
@@ -194,9 +194,9 @@ public sealed class OfficeWorkflowBuilder {
             PdfPassword = _request.PdfPassword,
             ComparisonPdfPassword = _request.ComparisonPdfPassword,
             Limits = new OfficeOperationLimits {
-                MaximumInputBytes = limits.MaximumInputBytes,
-                MaximumOutputBytes = limits.MaximumOutputBytes,
-                MaximumXmlCharactersInPart = limits.MaximumXmlCharactersInPart
+                MaxInputBytes = limits.MaxInputBytes,
+                MaxOutputBytes = limits.MaxOutputBytes,
+                MaxXmlCharactersInPart = limits.MaxXmlCharactersInPart
             }
         };
     }

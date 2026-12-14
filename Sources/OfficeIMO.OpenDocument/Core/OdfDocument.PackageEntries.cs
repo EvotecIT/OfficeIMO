@@ -28,15 +28,15 @@ public abstract partial class OdfDocument {
     public byte[] GetPackageEntryBytes(string path) => GetPackageEntryBytes(path, long.MaxValue);
 
     /// <summary>Returns an already-loaded entry within an explicit byte ceiling, checked before creating its defensive copy. External links are never resolved.</summary>
-    public byte[] GetPackageEntryBytes(string path, long maximumBytes) {
+    public byte[] GetPackageEntryBytes(string path, long maxBytes) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        ArgumentOutOfRangeException.ThrowIfNegative(maximumBytes);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxBytes);
         string normalized = OdfPackagePath.NormalizeHref(path);
         if (normalized.Length == 0) throw new ArgumentException("Package entry path cannot be empty.", nameof(path));
         OdfPackageEntry entry = Package.GetRequiredEntry(normalized);
-        if (entry.ByteLength > maximumBytes) throw new InvalidDataException("Package entry exceeds maximumBytes.");
+        if (entry.ByteLength > maxBytes) throw new InvalidDataException("Package entry exceeds maxBytes.");
         byte[] bytes = entry.GetBytesForSave();
-        if (bytes.LongLength > maximumBytes) throw new InvalidDataException("Package entry exceeds maximumBytes.");
+        if (bytes.LongLength > maxBytes) throw new InvalidDataException("Package entry exceeds maxBytes.");
         return (byte[])bytes.Clone();
     }
 }

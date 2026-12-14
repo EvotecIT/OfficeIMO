@@ -5,7 +5,7 @@ namespace OfficeIMO.OpenDocument;
 
 /// <summary>Reads the bounded literal, single-paint-set enhanced-path profile without evaluating ODF equations.</summary>
 internal static class OdfEnhancedGeometry {
-    private const int MaximumTextLength = 1024 * 1024;
+    private const int MaxTextLength = 1024 * 1024;
     private static readonly Regex TokenPattern = new Regex(@"\G[\s,]*(?:(?<number>[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)|(?<command>[A-Za-z]))", RegexOptions.CultureInvariant);
 
     internal static OfficeShape Project(XElement shape, double width, double height) {
@@ -28,7 +28,7 @@ internal static class OdfEnhancedGeometry {
         foreach (var token in expanded) {
             if (dataBuilder.Length != 0) dataBuilder.Append(' ');
             dataBuilder.Append(token.ToString());
-            if (dataBuilder.Length > MaximumTextLength)
+            if (dataBuilder.Length > MaxTextLength)
                 throw new InvalidDataException("Expanded enhanced path exceeds 1 MiB.");
         }
         var path = OdgShape.ParsePath(dataBuilder.ToString());
@@ -179,7 +179,7 @@ internal static class OdfEnhancedGeometry {
     }
 
     private static IReadOnlyList<Token> ReadTokens(string data) {
-        if (data.Length > MaximumTextLength) throw new InvalidDataException("Enhanced path data exceeds 1 MiB.");
+        if (data.Length > MaxTextLength) throw new InvalidDataException("Enhanced path data exceeds 1 MiB.");
         if (data.IndexOf('?') >= 0 || data.IndexOf('$') >= 0)
             throw new NotSupportedException("Enhanced path equations and modifier references are preserved but are not evaluated.");
         var tokens = new List<Token>();

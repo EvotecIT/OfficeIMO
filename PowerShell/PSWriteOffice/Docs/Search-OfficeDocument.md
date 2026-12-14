@@ -11,17 +11,17 @@ Finds regular-expression or literal matches across supported files and folders.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Search-OfficeDocument [-Path] <string[]> [-Pattern] <string[]> [-SimpleMatch] [-CaseSensitive] [-WholeWord] [-MaximumResults <int>] [-Recurse] [-Extension <string[]>] [-MaximumFiles <int>] [-MaximumStoreItems <int>] [-IncludePageLocations] [-Reader <OfficeDocumentReader>] [-Password <securestring>] [-ThrottleLimit <int>] [<CommonParameters>]
+Search-OfficeDocument [-Path] <string[]> [-Pattern] <string[]> [-SimpleMatch] [-CaseSensitive] [-WholeWord] [-MaxResults <int>] [-Recurse] [-Extension <string[]>] [-MaxFiles <int>] [-MaxStoreItems <int>] [-IncludePageLocations] [-Reader <OfficeDocumentReader>] [-Password <securestring>] [-ThrottleLimit <int>] [<CommonParameters>]
 ```
 
 ### InputObject
 ```powershell
-Search-OfficeDocument [-InputObject] <OfficeDocumentReadResult> [-Pattern] <string[]> [-SimpleMatch] [-CaseSensitive] [-WholeWord] [-MaximumResults <int>] [<CommonParameters>]
+Search-OfficeDocument [-InputObject] <OfficeDocumentReadResult> [-Pattern] <string[]> [-SimpleMatch] [-CaseSensitive] [-WholeWord] [-MaxResults <int>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Search-OfficeDocument [-Pattern] <string[]> -LiteralPath <string[]> [-SimpleMatch] [-CaseSensitive] [-WholeWord] [-MaximumResults <int>] [-Recurse] [-Extension <string[]>] [-MaximumFiles <int>] [-MaximumStoreItems <int>] [-IncludePageLocations] [-Reader <OfficeDocumentReader>] [-Password <securestring>] [-ThrottleLimit <int>] [<CommonParameters>]
+Search-OfficeDocument [-Pattern] <string[]> -LiteralPath <string[]> [-SimpleMatch] [-CaseSensitive] [-WholeWord] [-MaxResults <int>] [-Recurse] [-Extension <string[]>] [-MaxFiles <int>] [-MaxStoreItems <int>] [-IncludePageLocations] [-Reader <OfficeDocumentReader>] [-Password <securestring>] [-ThrottleLimit <int>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -123,7 +123,7 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -MaximumFiles
+### -MaxFiles
 Maximum selected files; zero means no limit.
 
 ```yaml
@@ -139,7 +139,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumResults
+### -MaxResults
 Maximum total matches per document across all patterns; zero means no limit.
 
 ```yaml
@@ -155,7 +155,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumStoreItems
+### -MaxStoreItems
 Maximum items projected from each mail store; zero means all.
 
 ```yaml

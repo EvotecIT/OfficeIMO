@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Reader;
 /// <summary>Creates an immutable document reader with common policies, format options and optional OCR.</summary>
 /// <example><summary>Reuse one configured reader across a report folder.</summary>
 /// <code>$options = New-OfficeDocumentReaderOptions -Projection TextAndMetadata
-/// $reader = New-OfficeDocumentReader -Options $options -MaximumConcurrentReads 4
+/// $reader = New-OfficeDocumentReader -Options $options -MaxConcurrentReads 4
 /// Read-OfficeDocument ./Reports -Recurse -Reader $reader -As Text</code></example>
 /// <example><summary>Configure optional OCR with one settings object.</summary>
 /// <code>$ocr = New-OfficeOcrOptions -Language English,Polish -NoLanguageDownload
@@ -29,20 +29,20 @@ public sealed class NewOfficeDocumentReaderCommand : AsyncPSCmdlet {
     /// <summary>Optional OCR provider and execution settings. Implies Ocr.</summary>
     [Parameter] [OfficeOptionsTransformation(typeof(OfficeOcrOptions))] public OfficeOcrOptions? OcrOptions { get; set; }
     /// <summary>Maximum items projected from each mail store; zero means all.</summary>
-    [Parameter] [ValidateRange(0, int.MaxValue)] public int MaximumStoreItems { get; set; } = 1000;
+    [Parameter] [ValidateRange(0, int.MaxValue)] public int MaxStoreItems { get; set; } = 1000;
     /// <summary>Maximum concurrent native document reads.</summary>
-    [Parameter] [ValidateRange(1, 64)] public int MaximumConcurrentReads { get; set; } = 4;
+    [Parameter] [ValidateRange(1, 64)] public int MaxConcurrentReads { get; set; } = 4;
 
     /// <inheritdoc />
     protected override async Task ProcessRecordAsync() {
         var configuration = OfficeReadConfiguration.Bind(Options);
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumStoreItems)) || configuration.Formats.Email?.Stores == null) {
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxStoreItems)) || configuration.Formats.Email?.Stores == null) {
             configuration.Formats.Email = OfficeReadConfiguration.Copy(configuration.Formats.Email);
             configuration.Formats.Email.Stores = OfficeReadConfiguration.Copy(configuration.Formats.Email.Stores);
-            configuration.Formats.Email.Stores.MaxItems = MaximumStoreItems == 0 ? int.MaxValue : MaximumStoreItems;
+            configuration.Formats.Email.Stores.MaxItems = MaxStoreItems == 0 ? int.MaxValue : MaxStoreItems;
         }
         var builder = ReaderCommandUtilities.CreateBuilder(configuration.Formats)
-            .WithMaxConcurrentReads(MaximumConcurrentReads).WithProcessorFailureBehavior(ProcessorFailureBehavior);
+            .WithMaxConcurrentReads(MaxConcurrentReads).WithProcessorFailureBehavior(ProcessorFailureBehavior);
         if (configuration.HasCommonOptions) builder.WithDefaultOptions(configuration.Common);
         if (Processor != null) builder.AddProcessors(Processor);
         if (Ocr || OcrOptions != null) {

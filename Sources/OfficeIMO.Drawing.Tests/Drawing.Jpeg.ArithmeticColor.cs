@@ -67,7 +67,7 @@ public sealed class JpegArithmeticColorTests {
             requireManagedFrame: true, validateMetadata: false));
         Assert.True(OfficeIccColorProfile.TryCreate(File.ReadAllBytes(Path.Combine(Corpus, "..", "IccColorCorpus", "littlecms-cmyk-lut.icc")), out var profile));
         Assert.False(OfficeIccRasterConverter.TryDecodeToSrgb(crafted, profile!,
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = 1 }, out _));
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 1 }, out _));
     }
 
     private static byte[] Read(string name) => File.ReadAllBytes(Path.Combine(Corpus, name));

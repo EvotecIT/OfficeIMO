@@ -14,19 +14,19 @@ internal sealed partial class AgentSourceRegistry {
     // package contents for directory bundles.
     // Identity construction never reopens the package after that capture.
     internal AgentSourceRegistration RegisterIWorkSnapshot(string path, bool directoryPackage, string contentHash,
-        DateTime capturedLastWriteUtc, CancellationToken token, long maximumPackageBytes = ReaderToolArguments.DefaultMaxInputBytes,
+        DateTime capturedLastWriteUtc, CancellationToken token, long maxPackageBytes = ReaderToolArguments.DefaultMaxInputBytes,
         long? capturedLengthBytes = null) {
         var source = CreateIWorkSnapshot(path, directoryPackage, contentHash, capturedLastWriteUtc, token,
-            maximumPackageBytes, capturedLengthBytes);
+            maxPackageBytes, capturedLengthBytes);
         _sources[source.SourceId] = source;
         return source;
     }
 
     internal AgentSourceRegistration ResolveIWorkSnapshot(string sourceId, string path, bool directoryPackage, string contentHash,
-        DateTime capturedLastWriteUtc, CancellationToken token, long maximumPackageBytes = ReaderToolArguments.DefaultMaxInputBytes,
+        DateTime capturedLastWriteUtc, CancellationToken token, long maxPackageBytes = ReaderToolArguments.DefaultMaxInputBytes,
         long? capturedLengthBytes = null) {
         var source = CreateIWorkSnapshot(path, directoryPackage, contentHash, capturedLastWriteUtc, token,
-            maximumPackageBytes, capturedLengthBytes);
+            maxPackageBytes, capturedLengthBytes);
         if (!string.Equals(source.SourceId, sourceId, StringComparison.Ordinal))
             throw new AgentUsageException("The supplied path does not match the source id, or the source changed. Search it again.");
         _sources[sourceId] = source;
@@ -34,23 +34,23 @@ internal sealed partial class AgentSourceRegistry {
     }
 
     private static AgentSourceRegistration CreateIWorkSnapshot(string path, bool directoryPackage, string contentHash,
-        DateTime capturedLastWriteUtc, CancellationToken token, long maximumPackageBytes, long? capturedLengthBytes) {
+        DateTime capturedLastWriteUtc, CancellationToken token, long maxPackageBytes, long? capturedLengthBytes) {
         if (!IsIWorkPackagePath(path) || contentHash.Length != 64 || !contentHash.All(Uri.IsHexDigit))
             throw new ArgumentException("A captured iWork source SHA-256 is required.");
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumPackageBytes);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxPackageBytes);
         // Path was authorized before capture. Do not resolve it again here: a failed
         // workflow may have observed a replaced, moved or revoked source root.
         string hash = CreateHash(path, directoryPackage, capturedLengthBytes, capturedLastWriteUtc, token, null, contentHash.ToLowerInvariant());
         return new AgentSourceRegistration("officeimo:" + hash.Substring(0, 24), path, directoryPackage,
             directoryPackage ? null : capturedLengthBytes, capturedLastWriteUtc,
-            IWorkMaximumPackageBytes: maximumPackageBytes);
+            IWorkMaximumPackageBytes: maxPackageBytes);
     }
 
     internal static bool IsIWorkPackagePath(string path) => Path.GetExtension(path).ToLowerInvariant() is ".pages" or ".numbers" or ".key";
 
-    private static string ComputeIWorkSourceHash(string path, bool directoryPackage, long? maximumPackageBytes, CancellationToken token) {
+    private static string ComputeIWorkSourceHash(string path, bool directoryPackage, long? maxPackageBytes, CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        long maximum = maximumPackageBytes ?? ReaderToolArguments.DefaultMaxInputBytes;
+        long maximum = maxPackageBytes ?? ReaderToolArguments.DefaultMaxInputBytes;
         if (directoryPackage) {
             using var source = IWorkSourceDocument.Load(path, new IWorkLoadOptions {
                 MaxPackageBytes = maximum, PreserveSourceRecords = false

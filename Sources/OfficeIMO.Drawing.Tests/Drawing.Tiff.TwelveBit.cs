@@ -65,7 +65,7 @@ public sealed class DrawingTiffTwelveBitTests {
     public void TwelveBitDecodingHonorsResourceLimitsAndCancellation(int compression) {
         byte[] bytes = File.ReadAllBytes(Path.Combine(Corpus, $"k2-c{compression}-be0-p1-t0.tif"));
         Assert.False(OfficeRasterImageDecoder.TryDecode(bytes,
-            new OfficeRasterDecodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaximumDecodedBytes - bytes.Length }, out _, out _));
+            new OfficeRasterDecodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - bytes.Length }, out _, out _));
         using var cancellation = new System.Threading.CancellationTokenSource();
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => OfficeRasterImageDecoder.TryDecode(bytes,

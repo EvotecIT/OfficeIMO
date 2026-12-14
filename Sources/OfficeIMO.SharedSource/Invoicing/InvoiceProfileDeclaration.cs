@@ -5,7 +5,7 @@ namespace OfficeIMO.Internal.Invoicing;
 /// <summary>The namespace-aware declaration in an invoice. This is identification, not schema or business-rule validation.</summary>
 internal sealed class InvoiceProfileDeclaration {
     /// <summary>Maximum input size accepted by the invoice XML reader.</summary>
-    public const int MaximumXmlBytes = 16 * 1024 * 1024;
+    public const int MaxXmlBytes = 16 * 1024 * 1024;
 
     private InvoiceProfileDeclaration(InvoiceSyntax syntax, string guidelineId, InvoiceProfile? profile) {
         Syntax = syntax;

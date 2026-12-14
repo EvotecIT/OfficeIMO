@@ -86,7 +86,7 @@ internal sealed partial class OfficeXmlPullReader {
             if (_rootSeen) throw Malformed("The part has more than one root element.");
             _rootSeen = true;
         }
-        if (_frameCount == MaximumDepth) throw Malformed("Elements are nested too deeply.");
+        if (_frameCount == MaxDepth) throw Malformed("Elements are nested too deeply.");
         if (_frameCount == _frames.Length) Array.Resize(ref _frames, _frames.Length * 2);
         bool parentPreserves = _frameCount > 0 && _frames[_frameCount - 1].PreserveSpace;
         ref Frame frame = ref _frames[_frameCount++];

@@ -777,7 +777,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             Func<LegacyPptPartView, LegacyPptRelationshipView, bool>? includeDataPartReferenceRelationship) {
             ArgumentNullException.ThrowIfNull(view);
             using var content = new PowerPointPackageFingerprint.FingerprintWriter(
-                PowerPointPackageFingerprint.MaximumContentBytes, LegacyPptPackageParts.MaximumRelationships);
+                PowerPointPackageFingerprint.MaxContentBytes, LegacyPptPackageParts.MaxRelationships);
             foreach (LegacyPptPackageParts.Part entry in view.PackageParts.OrderBy(item => item.View.Name, StringComparer.Ordinal)) {
                 LegacyPptPartView part = entry.View;
                 if (includePart != null && !includePart(part)) continue;

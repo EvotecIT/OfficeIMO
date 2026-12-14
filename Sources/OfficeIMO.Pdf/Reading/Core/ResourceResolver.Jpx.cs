@@ -78,8 +78,8 @@ internal static partial class ResourceResolver {
         colorSpaceObject = declaredColorSpace;
         if (!TryDecodeJpxPrefix(stream, objects, maximumBytes, out byte[] payload, cancellationToken)) return false;
         var options = new OfficeJpeg2000DecodeOptions {
-            MaximumPixels = OfficeRasterGuards.MaximumPixels,
-            MaximumWorkingBytes = maximumBytes,
+            MaxPixels = OfficeRasterGuards.MaxPixels,
+            MaxWorkingBytes = maximumBytes,
             ScaleToEightBits = !indexed,
             ApplyContainerChannels = !indexed,
             CancellationToken = cancellationToken

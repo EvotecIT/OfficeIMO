@@ -8,7 +8,7 @@ public sealed partial class OfficeImageMetadata {
             foreach (OfficeExifProfileCodec.Field entry in directory.Value.Fields) {
                 token.ThrowIfCancellationRequested();
                 if (IsStructural(entry.Tag.Id)) continue;
-                if (checked(source.RetainedManagedBytes + Math.Max(0L, metadata.RetainedProfileBytes - initialProfiles) + entry.ValueLength * 4L + OfficeTiffPixelRanges.PlanningBytes) > OfficeRasterGuards.MaximumDecodedBytes) throw new FormatException("TIFF metadata copying exceeds the managed working-set limit.");
+                if (checked(source.RetainedManagedBytes + Math.Max(0L, metadata.RetainedProfileBytes - initialProfiles) + entry.ValueLength * 4L + OfficeTiffPixelRanges.PlanningBytes) > OfficeRasterGuards.MaxDecodedBytes) throw new FormatException("TIFF metadata copying exceeds the managed working-set limit.");
                 if (directory.Key == OfficeExifDirectory.Image && IsTiffProfileTag(entry.Tag.Id)) {
                     byte[] profile = Slice(source.Bytes, entry.ValueOffset, entry.ValueLength);
                     if (entry.Tag.Id == 700) metadata.XmpProfile = profile;

@@ -54,7 +54,7 @@ public sealed class DrawingRasterOptionalCodecTests {
     public void ResourceLimitsRefuseBeforeInvokingOptionalCodec(long pixels, int encodedBytes) {
         var codec = new Codec();
         Assert.False(OfficeRasterImageDecoder.TryDecode(Convert.FromBase64String(IndependentAnimatedWebp),
-            new OfficeRasterDecodeOptions { ImageCodec = codec, MaximumDecodedPixels = pixels, MaximumEncodedBytes = encodedBytes },
+            new OfficeRasterDecodeOptions { ImageCodec = codec, MaxDecodedPixels = pixels, MaxEncodedBytes = encodedBytes },
             out _, out _));
         Assert.Equal(0, codec.Calls);
     }
@@ -206,7 +206,7 @@ public sealed class DrawingRasterOptionalCodecTests {
         if (succeeds) Assert.Equal(OfficeColor.Red, image!.GetPixel(8, 8));
         else Assert.Null(image);
         Assert.False(OfficeRasterImageDecoder.TryDecode(bytes,
-            new OfficeRasterDecodeOptions { ImageCodec = codec, MaximumDecodedPixels = 1 }, out _, out _));
+            new OfficeRasterDecodeOptions { ImageCodec = codec, MaxDecodedPixels = 1 }, out _, out _));
         Assert.Equal(1, codec.Calls);
     }
 
@@ -226,7 +226,7 @@ public sealed class DrawingRasterOptionalCodecTests {
         Array.Resize(ref bytes, 128 * 1024); // TIFF permits unreferenced trailing data.
         var codec = new TiffCodec(16);
         // The inspector's 64 KiB allowance fits, but the 128 KiB provider input clone does not.
-        long retained = OfficeRasterGuards.MaximumDecodedBytes - bytes.Length - 65536 - 1024;
+        long retained = OfficeRasterGuards.MaxDecodedBytes - bytes.Length - 65536 - 1024;
         var options = new OfficeRasterDecodeOptions { ImageCodec = codec, RetainedManagedBytes = retained };
         Assert.True(OfficeRasterContainerInspector.TryInspectForDecode(bytes, options, out _, out _, out _, out _));
         Assert.False(OfficeRasterImageDecoder.TryDecode(bytes,

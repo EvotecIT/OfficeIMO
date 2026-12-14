@@ -46,9 +46,9 @@ internal sealed class ProvenanceArguments {
     internal bool RemoveInvalidatedSignatures { get; private set; }
     internal bool ProcessEmbeddedAssets { get; private set; } = true;
     internal bool InspectTextIntegrity { get; private set; } = true;
-    internal long MaximumInputBytes { get; private set; } = 256L * 1024L * 1024L;
-    internal long MaximumOutputBytes { get; private set; } = 512L * 1024L * 1024L;
-    internal int MaximumItems { get; private set; } = 256;
+    internal long MaxInputBytes { get; private set; } = 256L * 1024L * 1024L;
+    internal long MaxOutputBytes { get; private set; } = 512L * 1024L * 1024L;
+    internal int MaxItems { get; private set; } = 256;
 
     internal static ProvenanceArguments Parse(string[] args) {
         if (args.Length == 0 || IsHelp(args[0])) return new ProvenanceArguments { Command = ProvenanceCommandKind.Help };
@@ -156,15 +156,15 @@ internal sealed class ProvenanceArguments {
                     if (parsed.Command is ProvenanceCommandKind.Capabilities or ProvenanceCommandKind.Doctor) {
                         throw new ProvenanceUsageException(token + " is not valid with capabilities.");
                     }
-                    parsed.MaximumInputBytes = ParseLong(ReadValue(args, ref index, token), token, 1, long.MaxValue);
+                    parsed.MaxInputBytes = ParseLong(ReadValue(args, ref index, token), token, 1, long.MaxValue);
                     break;
                 case "--max-output-bytes":
                     EnsureMutation(parsed, token);
-                    parsed.MaximumOutputBytes = ParseLong(ReadValue(args, ref index, token), token, 1, long.MaxValue);
+                    parsed.MaxOutputBytes = ParseLong(ReadValue(args, ref index, token), token, 1, long.MaxValue);
                     break;
                 case "--max-items":
                     EnsureCommand(parsed.Command, token, ProvenanceCommandKind.Batch, ProvenanceCommandKind.Audit, ProvenanceCommandKind.Check);
-                    parsed.MaximumItems = checked((int)ParseLong(ReadValue(args, ref index, token), token, 1, 10_000));
+                    parsed.MaxItems = checked((int)ParseLong(ReadValue(args, ref index, token), token, 1, 10_000));
                     break;
                 default:
                     if (token.StartsWith("-", StringComparison.Ordinal)) {
@@ -201,8 +201,8 @@ internal sealed class ProvenanceArguments {
         }
         if (Command == ProvenanceCommandKind.Batch) {
             if (Inputs.Count == 0) throw new ProvenanceUsageException("batch requires at least one input path.");
-            if (Inputs.Count > MaximumItems) {
-                throw new ProvenanceUsageException("batch input count exceeds --max-items " + MaximumItems + ".");
+            if (Inputs.Count > MaxItems) {
+                throw new ProvenanceUsageException("batch input count exceeds --max-items " + MaxItems + ".");
             }
             if (BatchOperation == OfficeProvenanceWorkflowOperation.Remove && string.IsNullOrWhiteSpace(OutputDirectory)) {
                 throw new ProvenanceUsageException("batch remove requires --output-directory <path>.");

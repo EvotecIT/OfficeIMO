@@ -69,13 +69,13 @@ public sealed class ReaderMixedCorpusTests {
 
             OfficeDocumentSearchResult[] searches = outcomes
                 .Select(outcome => outcome.Document!.Search(query, new OfficeDocumentSearchOptions {
-                    MaximumResults = int.MaxValue
+                    MaxResults = int.MaxValue
                 }))
                 .ToArray();
 
             Assert.All(searches, result => Assert.NotEmpty(result.Hits));
             Assert.Equal(paths, searches.Select(result => result.Source.Path).ToArray());
-            Assert.All(searches, result => Assert.False(result.MaximumResultsReached));
+            Assert.All(searches, result => Assert.False(result.MaxResultsReached));
         } finally {
             Directory.Delete(root, recursive: true);
         }

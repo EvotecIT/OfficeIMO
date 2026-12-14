@@ -13,11 +13,11 @@ public sealed partial class PdfCiiInvoiceDocument {
         _source = source;
     }
     /// <summary>Maximum accepted XML byte length, including any byte order mark.</summary>
-    public static int MaximumXmlBytes => InvoiceProfileDeclaration.MaximumXmlBytes;
+    public static int MaxXmlBytes => InvoiceProfileDeclaration.MaxXmlBytes;
     /// <summary>Maximum XML nodes retained by the invoice tree.</summary>
-    public static int MaximumXmlNodes => InvoiceXml.MaximumNodes;
+    public static int MaxXmlNodes => InvoiceXml.MaxNodes;
     /// <summary>Maximum XML attributes retained by the invoice tree.</summary>
-    public static int MaximumXmlAttributes => InvoiceXml.MaximumAttributes;
+    public static int MaxXmlAttributes => InvoiceXml.MaxAttributes;
     /// <summary>Invoice identifier from the direct exchanged-document header, if present.</summary>
     public string? DocumentId => _source.Read(InvoiceSourceField.DocumentId);
     /// <summary>Declared document type code, without interpreting its profile validity.</summary>
@@ -37,7 +37,7 @@ public sealed partial class PdfCiiInvoiceDocument {
     /// <summary>Replaces one existing, unambiguous plaintext invoice identifier. Other fields and visible PDF content are retained. Signed, structured or missing fields are rejected.</summary>
     public PdfCiiInvoiceDocument WithDocumentId(string documentId) {
         ArgumentException.ThrowIfNullOrWhiteSpace(documentId);
-        if (documentId.Length > MaximumXmlBytes) throw new ArgumentException("The invoice identifier exceeds the XML size limit.", nameof(documentId));
+        if (documentId.Length > MaxXmlBytes) throw new ArgumentException("The invoice identifier exceeds the XML size limit.", nameof(documentId));
         XmlConvert.VerifyXmlChars(documentId);
         return Apply(InvoiceSourceField.DocumentId, documentId);
     }

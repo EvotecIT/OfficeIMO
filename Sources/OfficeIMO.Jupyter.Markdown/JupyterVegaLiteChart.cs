@@ -8,7 +8,7 @@ namespace OfficeIMO.Jupyter.Markdown;
 internal static class JupyterVegaLiteChart {
     private const int MaximumPoints = 256;
     private const int MaximumCategories = 48;
-    private const int MaximumTextCharacters = 128;
+    private const int MaxTextCharacters = 128;
 
     internal static OfficeChartSnapshot? TryRead(JsonElement spec, CancellationToken cancellationToken) {
         if (!HasOnly(spec, "$schema", "data", "datasets", "mark", "encoding", "title", "width", "height", "config", "description")
@@ -171,7 +171,7 @@ internal static class JupyterVegaLiteChart {
         if (element.ValueKind != JsonValueKind.String) return false;
         try {
             string value = element.GetString() ?? string.Empty;
-            if (value.Length is 0 or > MaximumTextCharacters || value.Any(char.IsControl)) return false;
+            if (value.Length is 0 or > MaxTextCharacters || value.Any(char.IsControl)) return false;
             text = XmlConvert.VerifyXmlChars(value);
             return true;
         } catch (InvalidOperationException) {

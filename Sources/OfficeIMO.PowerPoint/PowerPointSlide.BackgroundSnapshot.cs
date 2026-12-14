@@ -13,9 +13,9 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Returns a detached slide-background snapshot with a bound on embedded image bytes.</summary>
-        public PowerPointSlideBackground GetBackground(int maximumImageBytes) {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumImageBytes);
-            return GetBackgroundCore(maximumImageBytes);
+        public PowerPointSlideBackground GetBackground(int maxImageBytes) {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxImageBytes);
+            return GetBackgroundCore(maxImageBytes);
         }
 
         /// <summary>Evaluates an aggregate image allowance only when the background contains an image.</summary>

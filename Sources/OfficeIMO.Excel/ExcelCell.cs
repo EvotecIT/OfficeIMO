@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel {
         private readonly ExcelSheet? _sheet;
 
         /// <summary>The most characters a worksheet cell can hold.</summary>
-        public const int MaximumTextLength = CoerceValueHelper.SharedStringCharacterLimit;
+        public const int MaxTextLength = CoerceValueHelper.SharedStringCharacterLimit;
 
         /// <summary>
         /// Returns whether a value is a <see cref="decimal"/>, <see cref="long"/> or <see cref="ulong"/> with more than

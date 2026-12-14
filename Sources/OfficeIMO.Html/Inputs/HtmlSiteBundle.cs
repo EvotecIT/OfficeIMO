@@ -50,7 +50,7 @@ public sealed partial class HtmlSiteBundle {
         HtmlSiteBundleOptions resolved = (options ?? new HtmlSiteBundleOptions()).Snapshot();
         HtmlConversionDocumentOptions parsing = (htmlOptions ?? new HtmlConversionDocumentOptions()).Clone();
         parsing.Validate();
-        byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, resolved.MaximumArchiveBytes);
+        byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, resolved.MaxArchiveBytes);
         return ReadArchiveAsync(bytes, resolved, parsing, asynchronous: false, cancellationToken)
             .GetAwaiter().GetResult();
     }
@@ -72,7 +72,7 @@ public sealed partial class HtmlSiteBundle {
         HtmlConversionDocumentOptions parsing = (htmlOptions ?? new HtmlConversionDocumentOptions()).Clone();
         parsing.Validate();
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken,
-            resolved.MaximumArchiveBytes).ConfigureAwait(false);
+            resolved.MaxArchiveBytes).ConfigureAwait(false);
         return await ReadArchiveAsync(bytes, resolved, parsing, asynchronous: true, cancellationToken).ConfigureAwait(false);
     }
 

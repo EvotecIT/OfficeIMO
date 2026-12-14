@@ -52,7 +52,7 @@ Chromium MHTML snapshots can include rendered web-component content in `template
 
 ```csharp
 var renderOptions = new HtmlRenderOptions();
-MhtmlRemoteResourcePolicy remote = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maximumRedirects: 2);
+MhtmlRemoteResourcePolicy remote = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maxRedirects: 2);
 remote.ResourceFetcher = async (request, cancellationToken) => {
     // Fetch exactly one response with automatic redirects disabled.
     // Return MhtmlRemoteResourceResponse.Redirect(location) for a 3xx response.

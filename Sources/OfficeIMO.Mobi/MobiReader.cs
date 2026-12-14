@@ -11,18 +11,18 @@ namespace OfficeIMO.Mobi;
 /// <summary>Reads unencrypted PalmDOC, Mobipocket and Kindle Format 8 ebooks.</summary>
 public static partial class MobiReader {
     /// <summary>Maximum Palm database input size.</summary>
-    public const long MaximumInputBytes = 64L * 1024 * 1024;
+    public const long MaxInputBytes = 64L * 1024 * 1024;
     internal const int MaximumBodyDepth = 64;
     private const string Component = "OfficeIMO.Mobi";
 
     /// <summary>Projects a Palm database stream into a writable EPUB publication with reported source losses.</summary>
     /// <exception cref="NotSupportedException">The book is encrypted or uses a profile outside the supported reader.</exception>
     public static OfficeConversionResult<EpubPublication> Import(Stream source, string sourceName = "book.mobi",
-        long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Mobi, () => {
+        long maxInputBytes = MaxInputBytes, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Mobi, () => {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
-        if (maximumInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maximumInputBytes));
-        byte[] payload = OfficeStreamReader.ReadForwardBytes(source, cancellationToken, Math.Min(MaximumInputBytes, maximumInputBytes));
+        if (maxInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maxInputBytes));
+        byte[] payload = OfficeStreamReader.ReadForwardBytes(source, cancellationToken, Math.Min(MaxInputBytes, maxInputBytes));
         var database = new PalmDatabase(payload, cancellationToken);
         var first = new MobiHeader(database, 0, cancellationToken);
         MobiHeader selected = first;

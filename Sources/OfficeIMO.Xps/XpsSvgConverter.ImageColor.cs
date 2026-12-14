@@ -4,7 +4,7 @@ namespace OfficeIMO.Xps;
 
 internal sealed partial class XpsSvgConverter {
     private OfficeRasterDecodeOptions ImageDecodeOptions() => new() {
-        MaximumDecodedPixels = 4_000_000, CancellationToken = _token, RetainedManagedBytes = _profileAllowance,
+        MaxDecodedPixels = 4_000_000, CancellationToken = _token, RetainedManagedBytes = _profileAllowance,
         IgnoreTiffOrientation = true
     };
 

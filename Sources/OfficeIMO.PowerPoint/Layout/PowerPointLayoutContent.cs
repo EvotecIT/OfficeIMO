@@ -103,10 +103,10 @@ namespace OfficeIMO.PowerPoint {
         }
         private int? _maximumRows;
         /// <summary>Optional maximum data rows per physical slide.</summary>
-        public int? MaximumRows {
+        public int? MaxRows {
             get => _maximumRows;
             set => _maximumRows = value.HasValue && value.Value < 1
-                ? throw new ArgumentOutOfRangeException(nameof(value), "MaximumRows must be positive when supplied.")
+                ? throw new ArgumentOutOfRangeException(nameof(value), "MaxRows must be positive when supplied.")
                 : value;
         }
         /// <summary>Keep the table on one slide and report any overflow.</summary>
@@ -118,7 +118,7 @@ namespace OfficeIMO.PowerPoint {
         internal bool Dense { get; set; }
 
         internal PowerPointLayoutTable WithRows(IReadOnlyList<IReadOnlyList<string>> rows) =>
-            new(Headers, rows) { IncludeHeaders = IncludeHeaders, MaximumRows = MaximumRows, NoSplit = NoSplit, Caption = Caption, Dense = Dense,
+            new(Headers, rows) { IncludeHeaders = IncludeHeaders, MaxRows = MaxRows, NoSplit = NoSplit, Caption = Caption, Dense = Dense,
                 NativeBody = NativeBody?.Slice(Rows, rows) };
     }
 

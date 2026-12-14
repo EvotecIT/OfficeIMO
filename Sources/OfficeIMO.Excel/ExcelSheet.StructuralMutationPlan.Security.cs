@@ -11,8 +11,8 @@ namespace OfficeIMO.Excel {
             ExcelMutationPlanOptions options) {
             CommitCommentVmlChanges();
             var budget = new MutationPlanScanBudget(
-                options.MaximumScannedElements,
-                options.MaximumScannedCharacters);
+                options.MaxScannedElements,
+                options.MaxScannedCharacters);
             var visited = new HashSet<ExcelPartRef>();
             var pending = new Stack<ExcelPartRef>();
             foreach (ExcelPartRef rootPart in ReadSheetPackageRootParts()) {
@@ -50,7 +50,7 @@ namespace OfficeIMO.Excel {
                             XmlResolver = null,
                             IgnoreComments = true,
                             IgnoreProcessingInstructions = true,
-                            MaxCharactersInDocument = budget.MaximumCharacters
+                            MaxCharactersInDocument = budget.MaxCharacters
                         });
                     while (reader.Read()) {
                         if (reader.NodeType == XmlNodeType.Element) {

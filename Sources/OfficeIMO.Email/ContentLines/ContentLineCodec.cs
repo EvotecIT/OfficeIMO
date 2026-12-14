@@ -259,7 +259,7 @@ internal static class ContentLineCodec {
         ContentLineSaveOptions options, ContentLineParameterEncoding parameterEncoding,
         int depth, ISet<ContentLineComponent> active, ref long outputBytes) {
         if (component == null) throw new InvalidDataException("A null content-line component cannot be serialized.");
-        if (depth > ContentLineComponent.MaximumTraversalDepth)
+        if (depth > ContentLineComponent.MaxTraversalDepth)
             throw new InvalidDataException("The content-line component graph is too deeply nested.");
         if (!active.Add(component))
             throw new InvalidDataException("The content-line component graph contains a cycle.");

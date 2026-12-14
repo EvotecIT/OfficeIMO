@@ -90,11 +90,11 @@ public sealed class DrawingImageSamplingBudgetTests {
         // 5000x8000 source (160 MB) reduced to 1000x1600 beside a retained canvas.
         Assert.True(OfficeRasterResampler.TryGetStreamingAreaWorkingSetBytes(
             5000, 8000, 1000, 1600, retainedManagedBytes: 4L * 1000 * 1600, out long small));
-        Assert.True(small <= OfficeRasterGuards.MaximumDecodedBytes);
+        Assert.True(small <= OfficeRasterGuards.MaxDecodedBytes);
         // A 10000x5000 canvas (200 MB) leaves no room for the same source.
         Assert.False(OfficeRasterResampler.TryGetStreamingAreaWorkingSetBytes(
             5000, 8000, 1000, 1600, retainedManagedBytes: 4L * 10000 * 5000, out long large));
-        Assert.True(large > OfficeRasterGuards.MaximumDecodedBytes);
+        Assert.True(large > OfficeRasterGuards.MaxDecodedBytes);
     }
 
     [Fact]
@@ -103,10 +103,10 @@ public sealed class DrawingImageSamplingBudgetTests {
         var projection = new OfficeImageProjection(new OfficeImagePlacement(0, 0, 8, 8));
         var drawing = new OfficeDrawing(8, 8).AddImage(encoded, "image/png", projection);
         Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
-            new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 256 }));
+            new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 256 }));
         var nearest = new OfficeDrawing(8, 8).AddImageWithInterpolation(encoded, "image/png", projection, interpolate: false);
         OfficeRasterImage result = OfficeDrawingRasterRenderer.Render(nearest,
-            new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 256 });
+            new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 256 });
         Assert.Equal(OfficeColor.Red, result.GetPixel(4, 4));
     }
 }

@@ -34,8 +34,8 @@ internal sealed partial class OfficeHeifImageComposer {
             }
             OfficeIccRasterConversionStatus status = OfficeIccRasterConverter.TryConvertToSrgb(rgb, image.Width, image.Height, profile,
                 new OfficeIccRasterConversionOptions {
-                    MaxPixels = _options.MaximumDecodedPixels,
-                    MaxManagedBytes = OfficeRasterGuards.MaximumDecodedBytes - _retained - image.PixelBuffer.LongLength
+                    MaxPixels = _options.MaxDecodedPixels,
+                    MaxManagedBytes = OfficeRasterGuards.MaxDecodedBytes - _retained - image.PixelBuffer.LongLength
                 }, out var converted, _options.CancellationToken);
             Require(status == OfficeIccRasterConversionStatus.Converted && converted != null, "HEIF ICC conversion failed: " + status + ".");
             for (int i = 0; i < image.PixelBuffer.Length; i += 4) {

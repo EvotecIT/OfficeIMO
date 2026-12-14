@@ -541,8 +541,8 @@ internal static partial class DocumentReaderEngine {
             Mode = Enum.IsDefined(typeof(ReaderDetectionMode), source.Mode)
                 ? source.Mode
                 : ReaderDetectionMode.PreferContent,
-            MaxProbeBytes = Math.Min(ReaderOptions.MaximumDetectionProbeBytes, Math.Max(1, source.MaxProbeBytes)),
-            MaxContainerEntries = Math.Min(ReaderOptions.MaximumDetectionContainerEntries, Math.Max(1, source.MaxContainerEntries)),
+            MaxProbeBytes = Math.Min(ReaderOptions.MaxDetectionProbeBytes, Math.Max(1, source.MaxProbeBytes)),
+            MaxContainerEntries = Math.Min(ReaderOptions.MaxDetectionContainerEntries, Math.Max(1, source.MaxContainerEntries)),
             InspectContainers = source.InspectContainers
         };
     }

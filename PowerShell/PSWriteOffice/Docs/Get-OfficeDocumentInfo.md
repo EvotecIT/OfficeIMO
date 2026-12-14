@@ -11,7 +11,7 @@ Inspects format, native counts and encryption without changing a source or reope
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Get-OfficeDocumentInfo [-Path] <string[]> [-Detailed] [-HiddenData] [-Options <Object[]>] [-Password <securestring>] [-DetectionMode <ReaderDetectionMode>] [-MaximumProbeBytes <Int32>] [-MaximumContainerEntries <Int32>] [-NoContainerInspection] [-Reader <OfficeDocumentReader>] [-ThrottleLimit <int>] [<CommonParameters>]
+Get-OfficeDocumentInfo [-Path] <string[]> [-Detailed] [-HiddenData] [-Options <Object[]>] [-Password <securestring>] [-DetectionMode <ReaderDetectionMode>] [-MaxProbeBytes <Int32>] [-MaxContainerEntries <Int32>] [-NoContainerInspection] [-Reader <OfficeDocumentReader>] [-ThrottleLimit <int>] [<CommonParameters>]
 ```
 
 ### Document
@@ -21,7 +21,7 @@ Get-OfficeDocumentInfo [-Document] <Object> [-Detailed] [-Options <Object[]>] [<
 
 ### LiteralPath
 ```powershell
-Get-OfficeDocumentInfo -LiteralPath <string[]> [-Detailed] [-HiddenData] [-Options <Object[]>] [-Password <securestring>] [-DetectionMode <ReaderDetectionMode>] [-MaximumProbeBytes <Int32>] [-MaximumContainerEntries <Int32>] [-NoContainerInspection] [-Reader <OfficeDocumentReader>] [-ThrottleLimit <int>] [<CommonParameters>]
+Get-OfficeDocumentInfo -LiteralPath <string[]> [-Detailed] [-HiddenData] [-Options <Object[]>] [-Password <securestring>] [-DetectionMode <ReaderDetectionMode>] [-MaxProbeBytes <Int32>] [-MaxContainerEntries <Int32>] [-NoContainerInspection] [-Reader <OfficeDocumentReader>] [-ThrottleLimit <int>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -147,7 +147,7 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -MaximumContainerEntries
+### -MaxContainerEntries
 Maximum container entries examined during format detection.
 
 ```yaml
@@ -163,7 +163,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumProbeBytes
+### -MaxProbeBytes
 Maximum prefix bytes examined for content signatures.
 
 ```yaml

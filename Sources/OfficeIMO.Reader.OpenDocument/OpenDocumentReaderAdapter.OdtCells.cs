@@ -6,7 +6,7 @@ internal static partial class OpenDocumentReaderAdapter {
     // All nested rows stream into the owning cell. Never construct a second ReaderTable
     // or expand a Cartesian product of repeated cells before charging the shared limits.
     private sealed class OdtCellProjection {
-        private const int MaximumDepth = 32;
+        private const int MaxDepth = 32;
         private readonly ProjectionBudget _budget;
         private readonly int _maximumRows;
         private readonly CancellationToken _token;
@@ -42,8 +42,8 @@ internal static partial class OpenDocumentReaderAdapter {
                     if (visitor != null) visitor(paragraph);
                     else output!.Append(_budget.ReadParagraph(paragraph, ref _remainingInCell));
                 } else if (block.Table is OdtTable table) {
-                    if (depth >= MaximumDepth) throw ReaderLimit.Exceeded("OpenDocument.MaxTableDepth", MaximumDepth);
-                    var rows = table.ReadRows(MaximumTableColumns);
+                    if (depth >= MaxDepth) throw ReaderLimit.Exceeded("OpenDocument.MaxTableDepth", MaxDepth);
+                    var rows = table.ReadRows(MaxTableColumns);
                     RowsTruncated |= rows.Count > _maximumRows;
                     int count = Math.Min(rows.Count, _maximumRows);
                     if (count == 0) _budget.ReserveTableCells(1);

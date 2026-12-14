@@ -7,10 +7,10 @@ public sealed partial class OfficeWorkflowRunner {
         byte[] input = ReadInput(request.InputPath, request.Limits, token);
         token.ThrowIfCancellationRequested();
         var document = PdfDocument.Load(input, request.PdfLoadOptions);
-        int[] pages = request.PageSelector!.Resolve(document.Inspect(request.PdfLoadOptions, token).PageCount, request.MaximumExtractedPages).ToArray();
-        var extracted = document.Pages.Extract(pages, request.Limits.MaximumOutputBytes);
+        int[] pages = request.PageSelector!.Resolve(document.Inspect(request.PdfLoadOptions, token).PageCount, request.MaxExtractedPages).ToArray();
+        var extracted = document.Pages.Extract(pages, request.Limits.MaxOutputBytes);
         token.ThrowIfCancellationRequested();
-        using var output = new OfficeWorkflowBoundedMemoryStream(request.Limits.MaximumOutputBytes);
+        using var output = new OfficeWorkflowBoundedMemoryStream(request.Limits.MaxOutputBytes);
         extracted.SaveAsync(output, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }, token).GetAwaiter().GetResult();
         token.ThrowIfCancellationRequested();
         byte[] bytes = output.ToArray();

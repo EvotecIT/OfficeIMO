@@ -8,7 +8,7 @@ public sealed partial class OdgPage {
         OfficeImagePdfCompatibility.IsSupportedFormat(image.Format) &&
         (image.Format is OfficeImageFormat.Png or OfficeImageFormat.Jpeg ||
             OfficeImagePdfCompatibility.TryValidateTranscodeDimensions(image,
-                OfficeImagePdfCompatibility.DefaultMaximumTranscodePixels, out _));
+                OfficeImagePdfCompatibility.DefaultMaxTranscodePixels, out _));
 
     private static bool TryReadProjectedImage(byte[]? bytes, CancellationToken token, out OfficeImageInfo image, out int svgLosses) {
         image = null!; svgLosses = 0;

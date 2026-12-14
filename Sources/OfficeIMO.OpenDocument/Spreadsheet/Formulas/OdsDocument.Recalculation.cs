@@ -11,7 +11,7 @@ public sealed partial class OdsDocument {
                 foreach (OdsCellRun cellRun in rowRun.CellRuns.Where(cell => cell.Formula != null && !cell.IsCovered)) {
                     for (long rowOffset = 0; rowOffset < rowRun.RepeatCount; rowOffset++) {
                         for (long columnOffset = 0; columnOffset < cellRun.RepeatCount; columnOffset++) {
-                            if (coordinates.Count >= effective.MaximumFormulaCells) { report.Truncated = true; goto Collected; }
+                            if (coordinates.Count >= effective.MaxFormulaCells) { report.Truncated = true; goto Collected; }
                             coordinates.Add((sheet.Name, checked(rowRun.StartRow + rowOffset), checked(cellRun.StartColumn + columnOffset)));
                         }
                     }

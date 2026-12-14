@@ -11,10 +11,10 @@ public sealed class StudioJobHistoryTests {
         var history = new StudioJobHistory(StudioLocalization.Current);
         int cancelled = 0;
         var active = history.Start("Active", "input", "output", () => cancelled++);
-        for (int index = 0; index < StudioJobHistory.MaximumEntries + 5; index++) {
+        for (int index = 0; index < StudioJobHistory.MaxEntries + 5; index++) {
             history.Start("Finished", "input", "output", () => { }).Complete(OfficeWorkflowStatus.Completed, null, "Report ready");
         }
-        Assert.Equal(StudioJobHistory.MaximumEntries, history.Entries.Count);
+        Assert.Equal(StudioJobHistory.MaxEntries, history.Entries.Count);
         Assert.Contains(active, history.Entries);
         Assert.Equal(1, history.ActiveCount);
         history.ClearFinished();

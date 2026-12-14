@@ -110,7 +110,7 @@ public sealed class DrawingWebpLossyEncodingTests {
         using var stream = new MemoryStream();
         OfficeWebpEncodeOptions options = Lossy(85);
         options.Mode = mode;
-        options.RetainedManagedBytes = OfficeRasterGuards.MaximumDecodedBytes;
+        options.RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes;
         Assert.Throws<ArgumentException>(() => OfficeWebpCodec.EncodeTo(CreateImage(1, 1, false), stream, options));
         Assert.Equal(0L, stream.Length);
     }
@@ -129,7 +129,7 @@ public sealed class DrawingWebpLossyEncodingTests {
             Mode = mode,
             // The existing caller buffers leave room for the original backing array,
             // but not for it and the doubled backing array during the first append.
-            RetainedManagedBytes = OfficeRasterGuards.MaximumDecodedBytes - capacity * 2L
+            RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - capacity * 2L
         };
         var image = new OfficeRasterImage(1, 1, OfficeColor.White);
         Assert.Throws<ArgumentException>(() => {
@@ -199,7 +199,7 @@ public sealed class DrawingWebpLossyEncodingTests {
             stream.SetLength(capacity);
             var options = new OfficeWebpEncodeOptions {
                 Mode = mode,
-                RetainedManagedBytes = OfficeRasterGuards.MaximumDecodedBytes - capacity * 2L
+                RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - capacity * 2L
             };
             if (generic) {
                 OfficeRasterImageEncoder.EncodeTo(image, OfficeImageExportFormat.Webp, stream,

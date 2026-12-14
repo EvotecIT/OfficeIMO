@@ -4,7 +4,7 @@ namespace OfficeIMO.Pdf;
 /// Orders page regions by recursively partitioning whitespace into horizontal bands and vertical columns.
 /// </summary>
 internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage {
-    private const int MaximumDepth = 64;
+    private const int MaxDepth = 64;
 
     /// <inheritdoc />
     public IReadOnlyList<PdfUnderstandingRegion> Order(
@@ -111,7 +111,7 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
             return;
         }
 
-        if (depth >= MaximumDepth) {
+        if (depth >= MaxDepth) {
             AppendFallback(boxes, ordered, rightToLeft);
             return;
         }

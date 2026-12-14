@@ -6,7 +6,7 @@ namespace OfficeIMO.Archives;
 internal sealed class TarSparsePax {
     internal const string Prefix = "GNU.sparse.";
     internal const int MaximumRegions = 262144;
-    internal const int MaximumAttributes = 2 * MaximumRegions + 7;
+    internal const int MaxAttributes = 2 * MaximumRegions + 7;
 
     internal Dictionary<string, string> Fields { get; } = new(StringComparer.Ordinal);
     internal List<KeyValuePair<string, string>> Pairs { get; } = new();

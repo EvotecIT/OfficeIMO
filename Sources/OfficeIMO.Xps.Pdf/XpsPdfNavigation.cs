@@ -23,7 +23,7 @@ internal sealed class XpsPdfNavigation {
                 string title = (string?)entry.Attribute("Description") ?? "";
                 if (string.IsNullOrWhiteSpace(title)) throw new NotSupportedException("PDF outline entries require a nonempty description.");
                 if (!int.TryParse((string?)entry.Attribute("OutlineLevel") ?? "1", NumberStyles.None, CultureInfo.InvariantCulture, out int level)
-                    || level < 1 || level > PdfPageCanvas.MaximumOutlineLevel) throw new NotSupportedException("XPS outline depth exceeds the PDF outline profile.");
+                    || level < 1 || level > PdfPageCanvas.MaxOutlineLevel) throw new NotSupportedException("XPS outline depth exceeds the PDF outline profile.");
                 var reference = document.ResolveNavigation(structure.Part, (string?)entry.Attribute("OutlineTarget") ?? "");
                 if (!reference.HasValue) throw new NotSupportedException("Unresolved or unsafe XPS outline target.");
                 int page = reference.Value.Uri == null ? reference.Value.PageIndex : 0;

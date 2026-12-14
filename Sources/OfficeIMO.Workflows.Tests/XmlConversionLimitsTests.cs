@@ -21,7 +21,7 @@ public sealed class XmlConversionLimitsTests {
             var request = new OfficeWorkflowRequest {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = "content://provider/source", OutputPath = output,
                 ConversionRouteId = "odg-pdf", FileConflict = OfficeFileConflictPolicy.Replace,
-                Limits = new() { MaximumXmlCharactersInPart = tightXml ? 256 : 1024 * 1024 },
+                Limits = new() { MaxXmlCharactersInPart = tightXml ? 256 : 1024 * 1024 },
                 ConversionOptions = new() {
                 LossPolicy = tightXml ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail
             },
@@ -33,7 +33,7 @@ public sealed class XmlConversionLimitsTests {
             };
             Task<OfficeWorkflowResult> running = new OfficeWorkflowRunner().RunAsync(request);
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
-            request.Limits.MaximumXmlCharactersInPart = 1024 * 1024;
+            request.Limits.MaxXmlCharactersInPart = 1024 * 1024;
             request.ConversionOptions.LossPolicy = OfficeLossPolicy.Report;
             resume.SetResult();
             var result = await running;
@@ -61,14 +61,14 @@ public sealed class XmlConversionLimitsTests {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = input, OutputPath = output,
                 ConversionRouteId = extension is ".odg" or ".fodg" ? "odg-pdf" : extension[1..] + "-pdf",
                 FileConflict = OfficeFileConflictPolicy.Replace,
-                Limits = new() { MaximumXmlCharactersInPart = 256 }
+                Limits = new() { MaxXmlCharactersInPart = 256 }
             };
             var rejected = await new OfficeWorkflowRunner().RunAsync(request);
             Assert.False(rejected.Succeeded);
             Assert.Equal(originalOutput, File.ReadAllBytes(output));
             Assert.Equal(originalSource, File.ReadAllBytes(input));
 
-            request.Limits.MaximumXmlCharactersInPart = 1024 * 1024;
+            request.Limits.MaxXmlCharactersInPart = 1024 * 1024;
             var accepted = await new OfficeWorkflowRunner().RunAsync(request);
             Assert.True(accepted.Succeeded, accepted.Summary);
             Assert.NotEqual(originalOutput, File.ReadAllBytes(output));

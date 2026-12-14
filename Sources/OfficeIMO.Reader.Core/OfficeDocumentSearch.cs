@@ -15,7 +15,7 @@ public sealed class OfficeDocumentSearchOptions {
     public bool WholeWord { get; set; }
 
     /// <summary>Maximum number of occurrences returned. Default: 1,000.</summary>
-    public int MaximumResults { get; set; } = 1000;
+    public int MaxResults { get; set; } = 1000;
 
     /// <summary>
     /// Literal occurrence search (the default) or BM25-ranked word search. Ranked mode returns one hit per matching
@@ -84,7 +84,7 @@ public sealed class OfficeDocumentSearchResult {
         Query = query;
         TotalPageCount = totalPageCount;
         Hits = hits;
-        MaximumResultsReached = maximumResultsReached;
+        MaxResultsReached = maximumResultsReached;
         PageNumbers = hits
             .SelectMany(static hit => hit.Pages)
             .Where(static location => location.Number.HasValue)
@@ -115,7 +115,7 @@ public sealed class OfficeDocumentSearchResult {
     /// <summary>
     /// True when the configured maximum result count was reached and the search stopped at that ceiling.
     /// </summary>
-    public bool MaximumResultsReached { get; }
+    public bool MaxResultsReached { get; }
 
     /// <summary>True when indexing or ranked query evaluation stopped at a work limit, so additional hits may be missing.</summary>
     public bool WorkLimitReached { get; }
@@ -139,8 +139,8 @@ public static partial class OfficeDocumentReadResultExtensions {
         ArgumentException.ThrowIfNullOrEmpty(query);
 
         OfficeDocumentSearchOptions effective = options ?? new OfficeDocumentSearchOptions();
-        if (effective.MaximumResults < 1) {
-            throw new ArgumentOutOfRangeException(nameof(options), "MaximumResults must be positive.");
+        if (effective.MaxResults < 1) {
+            throw new ArgumentOutOfRangeException(nameof(options), "MaxResults must be positive.");
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -158,7 +158,7 @@ public static partial class OfficeDocumentReadResultExtensions {
         foreach (OfficeDocumentBlock block in document.Blocks ?? Array.Empty<OfficeDocumentBlock>()) {
             cancellationToken.ThrowIfCancellationRequested();
             string text = block.Text ?? string.Empty;
-            int remainingResultCount = effective.MaximumResults - hits.Count;
+            int remainingResultCount = effective.MaxResults - hits.Count;
             IReadOnlyList<int> occurrenceIndexes = FindOccurrences(
                 text,
                 query,
@@ -214,7 +214,7 @@ public static partial class OfficeDocumentReadResultExtensions {
                     occurrencePages != null
                         ? occurrencePages[occurrenceIndex]
                         : pageFallback));
-                if (hits.Count >= effective.MaximumResults) {
+                if (hits.Count >= effective.MaxResults) {
                     return new OfficeDocumentSearchResult(
                         document.Source ?? new OfficeDocumentSource(),
                         query,

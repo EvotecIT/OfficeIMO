@@ -149,8 +149,8 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentException("A preset or custom number format is required.", nameof(numberFormat));
             }
 
-            if (decimals < 0 || decimals > ExcelNumberFormats.MaximumDecimalPlaces) {
-                throw new ArgumentOutOfRangeException(nameof(decimals), $"Decimals must be between 0 and {ExcelNumberFormats.MaximumDecimalPlaces}.");
+            if (decimals < 0 || decimals > ExcelNumberFormats.MaxDecimalPlaces) {
+                throw new ArgumentOutOfRangeException(nameof(decimals), $"Decimals must be between 0 and {ExcelNumberFormats.MaxDecimalPlaces}.");
             }
 
             Header = header;

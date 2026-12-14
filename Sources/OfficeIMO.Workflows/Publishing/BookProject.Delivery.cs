@@ -11,7 +11,7 @@ namespace OfficeIMO.Workflows;
 
 public sealed partial class BookProject {
     /// <summary>Maximum delivery ZIP size: a bounded EPUB, package metadata, manifest and ZIP overhead.</summary>
-    public const long MaximumDeliveryBytes = 134L * 1024 * 1024;
+    public const long MaxDeliveryBytes = 134L * 1024 * 1024;
     private const long MaximumDeliveryMetadataBytes = 4L * 1024 * 1024;
 
     /// <summary>
@@ -22,12 +22,12 @@ public sealed partial class BookProject {
     /// No files are written and project history is not included.
     /// </summary>
     public byte[] ToDeliveryBytes(EpubSaveOptions? options = null,
-        long maximumOutputBytes = MaximumDeliveryBytes, CancellationToken cancellationToken = default) {
-        if (maximumOutputBytes <= 0 || maximumOutputBytes > MaximumDeliveryBytes)
-            throw new ArgumentOutOfRangeException(nameof(maximumOutputBytes));
+        long maxOutputBytes = MaxDeliveryBytes, CancellationToken cancellationToken = default) {
+        if (maxOutputBytes <= 0 || maxOutputBytes > MaxDeliveryBytes)
+            throw new ArgumentOutOfRangeException(nameof(maxOutputBytes));
         string publicationName = options?.ReaderProfile == EpubReaderProfile.Kobo ? "publication.kepub.epub" : "publication.epub";
         return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) =>
-            BuildDelivery(options, publicationName, maximumOutputBytes, cancellationToken, out report));
+            BuildDelivery(options, publicationName, maxOutputBytes, cancellationToken, out report));
     }
 
     private byte[] BuildDelivery(EpubSaveOptions? options, string publicationName, long maximumOutputBytes, CancellationToken cancellationToken,

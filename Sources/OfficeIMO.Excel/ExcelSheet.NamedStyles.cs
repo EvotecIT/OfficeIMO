@@ -106,14 +106,14 @@ namespace OfficeIMO.Excel {
         public void ApplyNamedStyle(
             string name,
             string range,
-            int maximumCells = 1_000_000,
+            int maxCells = 1_000_000,
             CancellationToken cancellationToken = default) {
             if (string.IsNullOrWhiteSpace(name)) throw new ArgumentNullException(nameof(name));
-            ArgumentOutOfRangeException.ThrowIfLessThan(maximumCells, 1);
+            ArgumentOutOfRangeException.ThrowIfLessThan(maxCells, 1);
             var (r1, c1, r2, c2) = ExcelA1.ParseRange(range);
             long cellCount = ((long)r2 - r1 + 1L) * ((long)c2 - c1 + 1L);
-            if (cellCount > maximumCells) {
-                throw new InvalidOperationException($"Named-style application requires {cellCount} cells, exceeding maximumCells ({maximumCells}).");
+            if (cellCount > maxCells) {
+                throw new InvalidOperationException($"Named-style application requires {cellCount} cells, exceeding maxCells ({maxCells}).");
             }
             ApplyTransactionalMutation(_ => {
                 cancellationToken.ThrowIfCancellationRequested();

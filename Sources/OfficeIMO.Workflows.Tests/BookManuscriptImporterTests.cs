@@ -28,7 +28,7 @@ public sealed class BookManuscriptImporterTests {
             var blocked = await BookManuscriptImporter.ImportFileAsync(source);
             Assert.False(blocked.Succeeded);
             Assert.DoesNotContain(blocked.Publication.Manifest, item => item.MediaType == "image/png");
-            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => BookManuscriptImporter.ImportFileAsync(source, maximumInputBytes: 0));
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => BookManuscriptImporter.ImportFileAsync(source, maxInputBytes: 0));
         } finally { Directory.Delete(root, recursive: true); }
     }
 

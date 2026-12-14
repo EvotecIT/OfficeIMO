@@ -21,12 +21,12 @@ public sealed class XmlAssemblyLimitsTests {
             File.WriteAllBytes(output, originalOutput);
             var request = new PdfAssemblyRequest {
                 Sources = [input], OutputPath = output, FileConflict = OfficeFileConflictPolicy.Replace,
-                Limits = new() { MaximumXmlCharactersInPart = 256 }
+                Limits = new() { MaxXmlCharactersInPart = 256 }
             };
             var rejected = await new OfficeWorkflowRunner().AssemblePdfAsync(request);
             Assert.False(rejected.Succeeded);
             Assert.Equal(originalOutput, File.ReadAllBytes(output));
-            request.Limits.MaximumXmlCharactersInPart = 1024 * 1024;
+            request.Limits.MaxXmlCharactersInPart = 1024 * 1024;
             var accepted = await new OfficeWorkflowRunner().AssemblePdfAsync(request);
             Assert.True(accepted.Succeeded, accepted.Summary);
             Assert.Equal(originalSource, File.ReadAllBytes(input));

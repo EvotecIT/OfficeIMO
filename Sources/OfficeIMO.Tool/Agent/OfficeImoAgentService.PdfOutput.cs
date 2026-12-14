@@ -17,7 +17,7 @@ internal sealed partial class OfficeImoAgentService {
         string destination = PreparePdfOutput(outputDirectory, [input], true, settings.Overwrite, "export-pages", maxOutputCharacters);
         PdfPageImageExportResult result = await new OfficeWorkflowRunner().ExportPdfPagesAsync(new PdfPageImageExportRequest {
             InputPath = input, InputStream = PdfInput(input), OutputDirectory = destination, Pages = settings.Pages,
-            Format = imageFormat, Scale = settings.Dpi / 96D, MaximumPages = settings.MaximumPages,
+            Format = imageFormat, Scale = settings.Dpi / 96D, MaxPages = settings.MaxPages,
             FileConflict = settings.FileConflict, PdfPassword = PdfPassword(settings), Limits = settings.Limits(),
             PublicationGuard = new PdfRootPublicationGuard(_pathPolicy, [input])
         }, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -39,7 +39,7 @@ internal sealed partial class OfficeImoAgentService {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = sources, SourceStreams = sources.Distinct(StringComparer.Ordinal).ToDictionary(source => source, PdfInput, StringComparer.Ordinal),
             OutputPath = destination, PdfPassword = PdfPassword(settings), FileConflict = settings.FileConflict,
-            Limits = settings.Limits(), Options = new PdfAssemblyOptions { MaximumSourceCount = 100 },
+            Limits = settings.Limits(), Options = new PdfAssemblyOptions { MaxSourceCount = 100 },
             PublicationGuard = new PdfRootPublicationGuard(_pathPolicy, sources)
         }, cancellationToken: cancellationToken).ConfigureAwait(false);
         return PdfResult("assemble", result.Status, result.FailureKind, result.OutputPath, result.OutputBytes,

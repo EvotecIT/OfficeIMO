@@ -95,7 +95,7 @@ public sealed class DrawingAv1CoefficientTests {
         var exhausted=new OfficeAv1SymbolReader(bytes,0,bytes.Length,1,false);
         Assert.Throws<FormatException>(()=>reader.Read(exhausted));Assert.Throws<FormatException>(()=>reader.CompleteBlock());
         Assert.Throws<FormatException>(()=>reader.Read(transformSymbols));
-        Assert.Throws<FormatException>(()=>new OfficeAv1CoefficientReader(frame,sequence,tile,new OfficeRasterDecodeOptions {MaximumDecodedPixels=1}));
+        Assert.Throws<FormatException>(()=>new OfficeAv1CoefficientReader(frame,sequence,tile,new OfficeRasterDecodeOptions {MaxDecodedPixels=1}));
         Assert.Throws<FormatException>(()=>new OfficeAv1CoefficientReader(frame,sequence,tile,new OfficeRasterDecodeOptions {RetainedManagedBytes=long.MaxValue}));
         using var cancellation=new CancellationTokenSource();var cancelled=new OfficeAv1CoefficientReader(frame,sequence,tile,new OfficeRasterDecodeOptions {CancellationToken=cancellation.Token});
         cancelled.BeginBlock(block,prelude,modes,Palette(block,-1),layout);cancellation.Cancel();

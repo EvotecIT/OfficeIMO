@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel {
         public bool MatchCase { get; set; }
 
         /// <summary>Maximum returned formula cells.</summary>
-        public int MaximumResults { get; set; } = 1_000;
+        public int MaxResults { get; set; } = 1_000;
 
         internal void Validate() {
             if (string.IsNullOrWhiteSpace(Text)
@@ -25,7 +25,7 @@ namespace OfficeIMO.Excel {
                 && string.IsNullOrWhiteSpace(Function)) {
                 throw new InvalidOperationException("Formula search requires Text, Reference, or Function.");
             }
-            ArgumentOutOfRangeException.ThrowIfLessThan(MaximumResults, 1);
+            ArgumentOutOfRangeException.ThrowIfLessThan(MaxResults, 1);
             if (!string.IsNullOrWhiteSpace(Function)
                 && Function!.Any(character => !(char.IsLetterOrDigit(character) || character == '_' || character == '.'))) {
                 throw new ArgumentException("Formula function names may contain only letters, digits, underscores, and periods.", nameof(Function));
@@ -72,7 +72,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 matches.Add(formula);
-                if (matches.Count >= options.MaximumResults) break;
+                if (matches.Count >= options.MaxResults) break;
             }
             return new ReadOnlyCollection<ExcelFormulaCellInfo>(matches);
         }

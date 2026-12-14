@@ -11,7 +11,7 @@ Reads supported documents once and projects text, structure or ingestion views.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Read-OfficeDocument [-Path] <string[]> [[-As] <OfficeReadView>] [-ByPage] [-NoPageMarkers] [-Bundle] [-Indented] [-NoChunks] [-HierarchyOptions <ReaderHierarchicalChunkingOptions>] [-StructureOptions <OfficeDocumentStructuredExtractionOptions>] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-ChunkRows <Int32>] [-NoHeaderRow] [-NoFootnotes] [-NoNotes] [-NoHeadingChunks] [-NoHashes] [-IncludePageLocations] [-MaximumChunkCharacters <Int32>] [-MaximumTableRows <Int32>] [-MaximumInputBytes <Int64>] [-MaximumXmlCharactersInPart <Int64>] [-MaximumStoreItems <int>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-Reader <OfficeDocumentReader>] [-Password <securestring>] [-Options <Object[]>] [-Recurse] [-Extension <string[]>] [-MaximumFiles <int>] [-MaximumTotalBytes <Int64>] [-ThrottleLimit <int>] [<CommonParameters>]
+Read-OfficeDocument [-Path] <string[]> [[-As] <OfficeReadView>] [-ByPage] [-NoPageMarkers] [-Bundle] [-Indented] [-NoChunks] [-HierarchyOptions <ReaderHierarchicalChunkingOptions>] [-StructureOptions <OfficeDocumentStructuredExtractionOptions>] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-ChunkRows <Int32>] [-NoHeaderRow] [-NoFootnotes] [-NoNotes] [-NoHeadingChunks] [-NoHashes] [-IncludePageLocations] [-MaxChunkCharacters <Int32>] [-MaxTableRows <Int32>] [-MaxInputBytes <Int64>] [-MaxXmlCharactersInPart <Int64>] [-MaxStoreItems <int>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-Reader <OfficeDocumentReader>] [-Password <securestring>] [-Options <Object[]>] [-Recurse] [-Extension <string[]>] [-MaxFiles <int>] [-MaxTotalBytes <Int64>] [-ThrottleLimit <int>] [<CommonParameters>]
 ```
 
 ### InputObject
@@ -21,7 +21,7 @@ Read-OfficeDocument [-InputObject] <OfficeDocumentReadResult> [[-As] <OfficeRead
 
 ### LiteralPath
 ```powershell
-Read-OfficeDocument [[-As] <OfficeReadView>] -LiteralPath <string[]> [-ByPage] [-NoPageMarkers] [-Bundle] [-Indented] [-NoChunks] [-HierarchyOptions <ReaderHierarchicalChunkingOptions>] [-StructureOptions <OfficeDocumentStructuredExtractionOptions>] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-ChunkRows <Int32>] [-NoHeaderRow] [-NoFootnotes] [-NoNotes] [-NoHeadingChunks] [-NoHashes] [-IncludePageLocations] [-MaximumChunkCharacters <Int32>] [-MaximumTableRows <Int32>] [-MaximumInputBytes <Int64>] [-MaximumXmlCharactersInPart <Int64>] [-MaximumStoreItems <int>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-Reader <OfficeDocumentReader>] [-Password <securestring>] [-Options <Object[]>] [-Recurse] [-Extension <string[]>] [-MaximumFiles <int>] [-MaximumTotalBytes <Int64>] [-ThrottleLimit <int>] [<CommonParameters>]
+Read-OfficeDocument [[-As] <OfficeReadView>] -LiteralPath <string[]> [-ByPage] [-NoPageMarkers] [-Bundle] [-Indented] [-NoChunks] [-HierarchyOptions <ReaderHierarchicalChunkingOptions>] [-StructureOptions <OfficeDocumentStructuredExtractionOptions>] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-ChunkRows <Int32>] [-NoHeaderRow] [-NoFootnotes] [-NoNotes] [-NoHeadingChunks] [-NoHashes] [-IncludePageLocations] [-MaxChunkCharacters <Int32>] [-MaxTableRows <Int32>] [-MaxInputBytes <Int64>] [-MaxXmlCharactersInPart <Int64>] [-MaxStoreItems <int>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-Reader <OfficeDocumentReader>] [-Password <securestring>] [-Options <Object[]>] [-Recurse] [-Extension <string[]>] [-MaxFiles <int>] [-MaxTotalBytes <Int64>] [-ThrottleLimit <int>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -219,7 +219,7 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -MaximumChunkCharacters
+### -MaxChunkCharacters
 Maximum characters per source chunk.
 
 ```yaml
@@ -235,7 +235,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumFiles
+### -MaxFiles
 Maximum selected files; zero means no limit.
 
 ```yaml
@@ -251,7 +251,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumInputBytes
+### -MaxInputBytes
 Maximum bytes per source. Native owner limits still apply.
 
 ```yaml
@@ -267,7 +267,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumStoreItems
+### -MaxStoreItems
 Maximum items per mail store; zero means all.
 
 ```yaml
@@ -283,7 +283,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTableRows
+### -MaxTableRows
 Maximum rows per table chunk.
 
 ```yaml
@@ -299,7 +299,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTotalBytes
+### -MaxTotalBytes
 Maximum combined source bytes accepted in this read batch.
 
 ```yaml
@@ -315,7 +315,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumXmlCharactersInPart
+### -MaxXmlCharactersInPart
 Maximum XML characters in one Office package part.
 
 ```yaml

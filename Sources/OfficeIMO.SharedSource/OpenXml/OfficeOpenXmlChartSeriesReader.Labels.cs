@@ -175,7 +175,7 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                 "An empty data label separator is drawn as the default separator.");
             separatorText = null;
         }
-        if (separatorText?.Length > OfficeChartLayout.MaximumDataLabelSeparatorCharacters) {
+        if (separatorText?.Length > OfficeChartLayout.MaxDataLabelSeparatorCharacters) {
             OfficeOpenXmlChartFidelityScope.Approximate("The native data label separator exceeds the supported rendered-text limit.",
                 "A data label separator longer than the rendered-text limit is drawn as the default separator.");
             separatorText = null;

@@ -5,8 +5,8 @@ namespace OfficeIMO.Internal.Invoicing;
 
 /// <summary>Bounded, namespace-aware XML operations shared by invoice readers and profile inspection.</summary>
 internal static class InvoiceXml {
-    internal const int MaximumNodes = 100_000;
-    internal const int MaximumAttributes = 200_000;
+    internal const int MaxNodes = 100_000;
+    internal const int MaxAttributes = 200_000;
     internal static readonly XNamespace Rsm = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100";
     internal static readonly XNamespace Ram = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
     internal static readonly XNamespace Cbc = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
@@ -21,12 +21,12 @@ internal static class InvoiceXml {
 #else
         ArgumentNullException.ThrowIfNull(bytes);
 #endif
-        if (bytes.Length == 0 || bytes.Length > InvoiceProfileDeclaration.MaximumXmlBytes)
+        if (bytes.Length == 0 || bytes.Length > InvoiceProfileDeclaration.MaxXmlBytes)
             throw new InvalidDataException("Invoice XML must contain between 1 byte and 16 MiB.");
         var settings = new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,
-            MaxCharactersInDocument = InvoiceProfileDeclaration.MaximumXmlBytes,
+            MaxCharactersInDocument = InvoiceProfileDeclaration.MaxXmlBytes,
             IgnoreWhitespace = false
         };
         // Validate depth before materializing the tree, including deeply nested unknown extensions.

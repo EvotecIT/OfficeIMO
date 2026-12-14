@@ -11,11 +11,11 @@ internal sealed partial class OfficeImoAgentService {
     private async Task<(AgentSourceRegistration Source, OfficeDocumentReadResult Document)> ReadDocumentSourceAsync(
         string path, AgentSourceRegistration? source, CancellationToken token, string? expectedSourceId = null,
         bool useIngestionProfile = true) {
-        long maximumInputBytes = source?.IWorkMaximumPackageBytes
+        long maxInputBytes = source?.IWorkMaximumPackageBytes
             ?? (expectedSourceId == null ? null : _registry.GetRegisteredIWorkMaximumPackageBytes(expectedSourceId))
             ?? ReaderToolArguments.DefaultMaxInputBytes;
         if (source != null)
-            return (source, await ReadDocumentAsync(path, token, maximumInputBytes: maximumInputBytes,
+            return (source, await ReadDocumentAsync(path, token, maxInputBytes: maxInputBytes,
                 useIngestionProfile: useIngestionProfile).ConfigureAwait(false));
 
         string physicalIdentity = OfficeImoToolPathSafety.GetPhysicalIdentityKey(path);
@@ -24,7 +24,7 @@ internal sealed partial class OfficeImoAgentService {
         OfficeDocumentReadResult document;
         try {
             document = await ReadDocumentAsync(path, token, computeHashes: true,
-                maximumInputBytes: maximumInputBytes, useIngestionProfile: useIngestionProfile).ConfigureAwait(false);
+                maxInputBytes: maxInputBytes, useIngestionProfile: useIngestionProfile).ConfigureAwait(false);
         } catch (IOException error) when (expectedSourceId != null && !directoryPackage) {
             throw new AgentUsageException("The registered iWork source could not be recaptured within its admitted policy. Inspect or search it again. " + error.Message);
         }
@@ -35,8 +35,8 @@ internal sealed partial class OfficeImoAgentService {
         string contentHash = document.Source.SourceHash
             ?? throw new InvalidDataException("The iWork Reader capture did not provide its source hash.");
         source = expectedSourceId == null
-            ? _registry.RegisterIWorkSnapshot(path, directoryPackage, contentHash, writeTime, token, maximumInputBytes, document.Source.LengthBytes)
-            : _registry.ResolveIWorkSnapshot(expectedSourceId, path, directoryPackage, contentHash, writeTime, token, maximumInputBytes, document.Source.LengthBytes);
+            ? _registry.RegisterIWorkSnapshot(path, directoryPackage, contentHash, writeTime, token, maxInputBytes, document.Source.LengthBytes)
+            : _registry.ResolveIWorkSnapshot(expectedSourceId, path, directoryPackage, contentHash, writeTime, token, maxInputBytes, document.Source.LengthBytes);
         return (source, document);
     }
 }

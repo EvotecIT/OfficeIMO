@@ -39,8 +39,8 @@ public sealed class ReaderOptions {
     internal const long DefaultOpenXmlMaxCharactersInPart = 10_000_000L;
     internal const int DefaultDetectionMaxProbeBytes = 64 * 1024;
     internal const int DefaultDetectionMaxContainerEntries = 512;
-    internal const int MaximumDetectionProbeBytes = 4 * 1024 * 1024;
-    internal const int MaximumDetectionContainerEntries = 4096;
+    internal const int MaxDetectionProbeBytes = 4 * 1024 * 1024;
+    internal const int MaxDetectionContainerEntries = 4096;
     internal const int DefaultMaxOpenXmlImageAssets = 512;
     internal const int DefaultMaxOpenXmlImagePlacementsPerRelationship = 256;
     internal const long DefaultMaxOpenXmlImageAssetBytes = 32L * 1024L * 1024L;

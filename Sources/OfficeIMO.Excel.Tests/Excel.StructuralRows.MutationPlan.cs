@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 sheet.PlanDeleteRows(
                     2,
-                    options: new ExcelMutationPlanOptions { MaximumScannedElements = 3 }));
+                    options: new ExcelMutationPlanOptions { MaxScannedElements = 3 }));
 
             Assert.Contains("exceeded its limit", exception.Message, StringComparison.Ordinal);
             Assert.Equal(2, sheet.Cell(2, 1).GetValue<int>());
@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests {
                 InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                     document["Target"].PlanInsertRows(
                         1,
-                        options: new ExcelMutationPlanOptions { MaximumScannedElements = 50 }));
+                        options: new ExcelMutationPlanOptions { MaxScannedElements = 50 }));
 
                 Assert.Contains("exceeded its limit", exception.Message, StringComparison.Ordinal);
                 Assert.False(unrelatedPart.IsRootLoaded);
@@ -153,7 +153,7 @@ namespace OfficeIMO.Tests {
                 sheet.PlanInsertRows(
                     2,
                     options: new ExcelMutationPlanOptions {
-                        MaximumScannedElements = baseline + 20
+                        MaxScannedElements = baseline + 20
                     }));
 
             Assert.Contains("exceeded its limit", exception.Message, StringComparison.Ordinal);
@@ -196,8 +196,8 @@ namespace OfficeIMO.Tests {
                     sheet.PlanInsertRows(
                         2,
                         options: new ExcelMutationPlanOptions {
-                            MaximumScannedElements = 10_000,
-                            MaximumScannedCharacters = 64_000
+                            MaxScannedElements = 10_000,
+                            MaxScannedCharacters = 64_000
                         }));
 
                 Assert.Contains("decompressed XML bytes", exception.Message, StringComparison.Ordinal);
@@ -244,7 +244,7 @@ namespace OfficeIMO.Tests {
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 sheet.PlanDeleteRows(
                     1,
-                    options: new ExcelMutationPlanOptions { MaximumScannedElements = 5 }));
+                    options: new ExcelMutationPlanOptions { MaxScannedElements = 5 }));
 
             Assert.Contains("exceeded its limit", exception.Message, StringComparison.Ordinal);
         }
@@ -436,7 +436,7 @@ namespace OfficeIMO.Tests {
                 sheet.PlanDeleteRows(
                     3,
                     options: new ExcelMutationPlanOptions {
-                        MaximumScannedElements = 64
+                        MaxScannedElements = 64
                     }));
 
             Assert.Contains("exceeded its limit", exception.Message, StringComparison.Ordinal);
@@ -512,7 +512,7 @@ namespace OfficeIMO.Tests {
                 sheet.PlanInsertRows(
                     2,
                     options: new ExcelMutationPlanOptions {
-                        MaximumScannedElements = 128
+                        MaxScannedElements = 128
                     }));
 
             Assert.Contains("exceeded its limit", exception.Message, StringComparison.Ordinal);

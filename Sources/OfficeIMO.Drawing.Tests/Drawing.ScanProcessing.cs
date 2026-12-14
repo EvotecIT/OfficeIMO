@@ -65,7 +65,7 @@ public class DrawingScanProcessingTests {
         var source = new OfficeRasterImage(120, 80, OfficeColor.White);
         for (int y = 0; y < 80; y++) for (int x = 0; x < 60; x++) source.SetPixel(x, y, OfficeColor.Black);
         var result = OfficeScanProcessor.Process(source, new OfficeScanProcessingOptions {
-            Deskew = false, NormalizeBackground = false, MaximumDimension = 60, ColorMode = OfficeScanColorMode.Bilevel
+            Deskew = false, NormalizeBackground = false, MaxDimension = 60, ColorMode = OfficeScanColorMode.Bilevel
         });
         Assert.Equal(60, result.Image.Width); Assert.Equal(40, result.Image.Height);
         Assert.Equal(OfficeColor.Black, result.Image.GetPixel(10, 20));
@@ -90,9 +90,9 @@ public class DrawingScanProcessingTests {
         var source = new OfficeRasterImage(100, 80, OfficeColor.White);
         byte[] original = source.GetPixels();
         Assert.Throws<OfficeLimitExceededException>(() => OfficeScanProcessor.Process(source,
-            new OfficeScanProcessingOptions { MaximumPixels = 100 }));
+            new OfficeScanProcessingOptions { MaxPixels = 100 }));
         Assert.Throws<OfficeLimitExceededException>(() => OfficeScanProcessor.Process(source,
-            new OfficeScanProcessingOptions { MaximumWorkingBytes = 100 }));
+            new OfficeScanProcessingOptions { MaxWorkingBytes = 100 }));
         Assert.ThrowsAny<OperationCanceledException>(() => OfficeScanProcessor.Process(source, cancellationToken: new CancellationToken(true)));
         Assert.ThrowsAny<OperationCanceledException>(() => OfficeRasterResampler.Resize(source, 50, 40,
             OfficeRasterResamplingMode.Area, OfficeRasterResamplingColorSpace.EncodedSrgb, new CancellationToken(true)));
@@ -105,7 +105,7 @@ public class DrawingScanProcessingTests {
         Assert.True(OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? source));
         byte[] original = source!.GetPixels();
         Assert.Throws<OfficeLimitExceededException>(() => OfficeScanProcessor.Process(source,
-            new OfficeScanProcessingOptions { MaximumAnalysisOperations = 1 }));
+            new OfficeScanProcessingOptions { MaxAnalysisOperations = 1 }));
         Assert.Equal(original, source.GetPixels());
     }
 }

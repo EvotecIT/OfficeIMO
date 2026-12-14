@@ -8,9 +8,9 @@ internal static partial class PdfWriter {
     // Rich runs and callbacks still take the ordinary path. With a diagnostics report, a plan is kept only when
     // creating it recorded no finding, so text that reports one is laid out, and reported, at every occurrence.
     private sealed class TableTextLayoutReuse {
-        private const int MaximumEntries = 64;
+        private const int MaxEntries = 64;
         private const int MaximumSeenTexts = 1024;
-        private const int MaximumTextLength = 256;
+        private const int MaxTextLength = 256;
         private readonly PdfCreateOptions options;
         private readonly System.Threading.CancellationToken cancellationToken;
         private readonly Dictionary<(string Text, double Width, bool NoWrap, PdfStandardFont Font, double Size, double Leading, bool WrapOversizedNoWrap), LinkedListNode<Entry>> entries = new();
@@ -46,7 +46,7 @@ internal static partial class PdfWriter {
             if (seen.Add(key)) return layout;
             node = recent.AddFirst(new Entry(key, layout));
             entries.Add(key, node);
-            if (entries.Count > MaximumEntries) {
+            if (entries.Count > MaxEntries) {
                 LinkedListNode<Entry> oldest = recent.Last!;
                 entries.Remove(oldest.Value.Key);
                 recent.RemoveLast();
@@ -69,7 +69,7 @@ internal static partial class PdfWriter {
                 run.TabLeader != PdfTabLeaderStyle.None ||
                 run.TabAlignment != PdfTabAlignment.Left || run.InlineElement != null || run.FormField != null || run.FootnoteReference != null || run.HorizontalOffset != 0D ||
                 !run.FeatureSettings.IsDefault || run.TextDirection != OfficeTextDirection.Auto ||
-                run.Text.Length == 0 || run.Text.Length > MaximumTextLength) {
+                run.Text.Length == 0 || run.Text.Length > MaxTextLength) {
                 return false;
             }
 

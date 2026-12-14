@@ -177,7 +177,7 @@ public sealed class SvgContentSafetyCssBoundaryTests {
     public void StyledStrokeWidthMakesTinyTextCleanupReportOnly() {
         byte[] svg = Svg(
             "<text style='font-size:1;fill:none;stroke:black;stroke-width:20' x='10' y='35'>styled outline payload</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -191,7 +191,7 @@ public sealed class SvgContentSafetyCssBoundaryTests {
     public void FontSizeAdjustMakesTinyTextCleanupReportOnly() {
         byte[] svg = Svg(
             "<text font-size='1' font-size-adjust='100' x='10' y='35'>adjusted tiny payload</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,

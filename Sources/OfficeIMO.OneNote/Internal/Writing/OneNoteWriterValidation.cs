@@ -45,10 +45,10 @@ internal static class OneNoteWriterValidation {
     };
 
     private static void ValidateTraversalDepth(int value, string parameterName) {
-        if (value < 1 || value > OneNoteSaveOptions.MaximumTraversalDepth) {
+        if (value < 1 || value > OneNoteSaveOptions.MaxTraversalDepth) {
             throw new ArgumentOutOfRangeException(
                 parameterName,
-                "Writer traversal depths must be between 1 and " + OneNoteSaveOptions.MaximumTraversalDepth + ".");
+                "Writer traversal depths must be between 1 and " + OneNoteSaveOptions.MaxTraversalDepth + ".");
         }
     }
 }

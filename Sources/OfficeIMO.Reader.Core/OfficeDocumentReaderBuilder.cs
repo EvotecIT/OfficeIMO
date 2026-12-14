@@ -46,10 +46,10 @@ public sealed partial class OfficeDocumentReaderBuilder {
     /// <param name="maxConcurrentReads">A value from 1 through 64.</param>
     /// <returns>This builder.</returns>
     public OfficeDocumentReaderBuilder WithMaxConcurrentReads(int maxConcurrentReads) {
-        if (maxConcurrentReads < 1 || maxConcurrentReads > DocumentReaderEngine.MaximumConcurrentReads) {
+        if (maxConcurrentReads < 1 || maxConcurrentReads > DocumentReaderEngine.MaxConcurrentReads) {
             throw new ArgumentOutOfRangeException(
                 nameof(maxConcurrentReads),
-                $"Max concurrent reads must be between 1 and {DocumentReaderEngine.MaximumConcurrentReads}.");
+                $"Max concurrent reads must be between 1 and {DocumentReaderEngine.MaxConcurrentReads}.");
         }
 
         _maxConcurrentReads = maxConcurrentReads;

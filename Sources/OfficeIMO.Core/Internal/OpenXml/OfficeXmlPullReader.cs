@@ -20,7 +20,7 @@ internal enum OfficeXmlNodeKind : byte {
 /// <remarks>An empty element is reported as a <see cref="OfficeXmlNodeKind.StartElement"/> with
 /// <see cref="IsEmptyElement"/> set, followed by its <see cref="OfficeXmlNodeKind.EndElement"/>.</remarks>
 internal sealed partial class OfficeXmlPullReader {
-    private const int MaximumDepth = 1024;
+    private const int MaxDepth = 1024;
 
     private readonly byte[] _data;
     private readonly int _end;

@@ -10,15 +10,15 @@ namespace OfficeIMO.PowerPoint {
         private int _maximumGroupDepth = 128;
 
         /// <summary>Maximum number of shapes inspected on one slide.</summary>
-        public int MaximumShapeCount {
+        public int MaxShapeCount {
             get => _maximumShapeCount;
-            set => _maximumShapeCount = ValidatePositive(value, nameof(MaximumShapeCount));
+            set => _maximumShapeCount = ValidatePositive(value, nameof(MaxShapeCount));
         }
 
         /// <summary>Maximum supported nesting depth for grouped shapes.</summary>
-        public int MaximumGroupDepth {
+        public int MaxGroupDepth {
             get => _maximumGroupDepth;
-            set => _maximumGroupDepth = ValidatePositive(value, nameof(MaximumGroupDepth));
+            set => _maximumGroupDepth = ValidatePositive(value, nameof(MaxGroupDepth));
         }
 
         /// <summary>Selected built-in profile. Use <see cref="ForProfile"/> to apply its defaults.</summary>
@@ -113,8 +113,8 @@ namespace OfficeIMO.PowerPoint {
                 MinimumLargeTextContrastRatio = MinimumLargeTextContrastRatio,
                 LargeTextThreshold = LargeTextThreshold,
                 LargeBoldTextThreshold = LargeBoldTextThreshold,
-                MaximumShapeCount = MaximumShapeCount,
-                MaximumGroupDepth = MaximumGroupDepth
+                MaxShapeCount = MaxShapeCount,
+                MaxGroupDepth = MaxGroupDepth
             };
         }
 

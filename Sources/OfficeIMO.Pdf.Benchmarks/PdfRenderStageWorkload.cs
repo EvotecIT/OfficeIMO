@@ -33,7 +33,7 @@ public sealed partial class PdfRenderStageWorkload {
             Scale = Scale,
             Background = OfficeColor.White,
             ThrowOnImageDecodeFailure = true,
-            MaximumRasterPixels = (long)PixelWidth * PixelHeight,
+            MaxRasterPixels = (long)PixelWidth * PixelHeight,
             PdfRasterConventions = true,
             DiagnosticSink = _rasterDiagnostics
         };

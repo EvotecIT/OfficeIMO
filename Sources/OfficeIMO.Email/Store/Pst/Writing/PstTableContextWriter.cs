@@ -15,7 +15,7 @@ internal sealed class PstWriterTableRow {
 }
 
 internal static class PstTableContextWriter {
-    internal const int MaximumColumns = byte.MaxValue;
+    internal const int MaxColumns = byte.MaxValue;
     private const int MaximumBlockPayload = 8176;
 
     internal static PstWriterContextResult Write(PstWriterFile file,
@@ -29,7 +29,7 @@ internal static class PstTableContextWriter {
                 "Streaming PST tables require an explicit column contract.");
         }
         Column[] columns = CreateColumns(requiredColumns);
-        if (columns.Length > MaximumColumns) {
+        if (columns.Length > MaxColumns) {
             throw new NotSupportedException("A PST Table Context cannot contain more than 255 columns.");
         }
 

@@ -2,7 +2,7 @@ namespace OfficeIMO.OpenDocument;
 
 // Native component formatting, separate from ODS's Excel format-code projection.
 internal sealed class OdfDateTimeDataStyle {
-    private const int MaximumCharacters = OfficeIMO.Drawing.OfficeTextLayoutEngine.MaximumLayoutTextCharacters;
+    private const int MaxCharacters = OfficeIMO.Drawing.OfficeTextLayoutEngine.MaximumLayoutTextCharacters;
     private readonly CultureInfo _culture;
     private readonly Component[] _components;
     private readonly bool _truncate;
@@ -64,10 +64,10 @@ internal sealed class OdfDateTimeDataStyle {
             if (calendar != null && calendar != "gregorian") throw Unsupported("The requested calendar is outside the Gregorian profile.");
             string? style = (string?)element.Attribute(OdfNamespaces.Number + "style");
             if (style != null && style is not ("short" or "long")) throw Unsupported("The data style component has an invalid width.");
-            if (name == "text" && element.Nodes().OfType<XText>().Sum(text => (long)text.Value.Length) > MaximumCharacters - literalLength)
+            if (name == "text" && element.Nodes().OfType<XText>().Sum(text => (long)text.Value.Length) > MaxCharacters - literalLength)
                 throw Unsupported("Data-style literals exceed the drawing text limit.");
             string literal = name == "text" ? element.Value : string.Empty;
-            if (literal.Length > MaximumCharacters - literalLength) throw Unsupported("Data-style literals exceed the drawing text limit.");
+            if (literal.Length > MaxCharacters - literalLength) throw Unsupported("Data-style literals exceed the drawing text limit.");
             literalLength += literal.Length;
             int decimals = 0;
             if (name == "seconds") {
@@ -80,7 +80,7 @@ internal sealed class OdfDateTimeDataStyle {
             bool? possessive = element.Attribute(OdfNamespaces.Number + "possessive-form") == null ? null : ReadBoolean(element, "possessive-form", false);
             components.Add(new Component(name, style == "long", literal, ReadBoolean(element, "textual", false), possessive, decimals));
             // Even empty or short repeated components have a bounded admission cost.
-            if (components.Count > MaximumCharacters) throw Unsupported("Data-style components exceed the drawing text limit.");
+            if (components.Count > MaxCharacters) throw Unsupported("Data-style components exceed the drawing text limit.");
         }
         if (components.Count == 0) throw Unsupported("The date/time data style has no components.");
         bool truncate = ReadBoolean(root, "truncate-on-overflow", true);
@@ -123,7 +123,7 @@ internal sealed class OdfDateTimeDataStyle {
                         (normalized.Ticks % TimeSpan.TicksPerSecond).ToString("D7", CultureInfo.InvariantCulture).Substring(0, component.Decimals);
                     break;
             }
-            if (text.Length > MaximumCharacters - result.Length) throw Unsupported("Formatted date/time exceeds the drawing text limit.");
+            if (text.Length > MaxCharacters - result.Length) throw Unsupported("Formatted date/time exceeds the drawing text limit.");
             result.Append(text);
         }
         return result.ToString();

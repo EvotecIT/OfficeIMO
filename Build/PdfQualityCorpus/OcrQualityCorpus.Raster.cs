@@ -45,7 +45,7 @@ internal static partial class OcrQualityCorpus {
             if (label.Cleanup) image = OfficeScanProcessor.Process(image, new OfficeScanProcessingOptions(), token).Image;
         }
         bytes = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options: null,
-            maximumEncodedBytes: 25 * 1024 * 1024, cancellationToken: token);
+            maxEncodedBytes: 25 * 1024 * 1024, cancellationToken: token);
         if (repetition == 1) await File.WriteAllBytesAsync(Path.Combine(output, label.Id + "-raster.png"), bytes, token);
         return new OcrRequest { Payload = bytes, MediaType = "image/png", FileName = label.Id + ".png",
             CandidateId = label.Id, PageNumber = label.Page, Language = label.Language,

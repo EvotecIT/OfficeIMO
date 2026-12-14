@@ -1,7 +1,7 @@
 namespace OfficeIMO.Core.Internal;
 
 internal static class OfficeDocumentHeadingPath {
-    internal const int MaximumCharacters = 1_024;
+    internal const int MaxCharacters = 1_024;
 
     internal static string Append(string? parent, string? value, string separator) {
         ArgumentNullException.ThrowIfNull(separator);
@@ -9,16 +9,16 @@ internal static class OfficeDocumentHeadingPath {
         value ??= string.Empty;
         if (parent.Length == 0) return Truncate(value);
         if (value.Length == 0) return Truncate(parent);
-        if (separator.Length >= MaximumCharacters || value.Length >= MaximumCharacters - separator.Length) return Truncate(value);
+        if (separator.Length >= MaxCharacters || value.Length >= MaxCharacters - separator.Length) return Truncate(value);
 
-        int prefixBudget = MaximumCharacters - separator.Length - value.Length;
+        int prefixBudget = MaxCharacters - separator.Length - value.Length;
         if (parent.Length <= prefixBudget) return parent + separator + value;
         return parent.Substring(0, SafePrefixLength(parent, prefixBudget - 1)) + "…" + separator + value;
     }
 
-    private static string Truncate(string value) => value.Length <= MaximumCharacters
+    private static string Truncate(string value) => value.Length <= MaxCharacters
         ? value
-        : value.Substring(0, SafePrefixLength(value, MaximumCharacters));
+        : value.Substring(0, SafePrefixLength(value, MaxCharacters));
 
     private static int SafePrefixLength(string value, int maximum) {
         int length = Math.Min(value.Length, maximum);

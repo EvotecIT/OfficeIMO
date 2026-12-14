@@ -34,7 +34,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
                 .LoadAsync(validated.InputPath, validated.LoadOptions, cancellationToken)
                 .ConfigureAwait(false);
             PdfDocumentInfo info = document.Inspect(validated.LoadOptions, cancellationToken);
-            int[] pageNumbers = ResolvePageNumbers(validated.PageSelector, info.PageCount, validated.MaximumPages);
+            int[] pageNumbers = ResolvePageNumbers(validated.PageSelector, info.PageCount, validated.MaxPages);
 
             string parent = validated.DirectoryOutput is null ? Path.GetDirectoryName(validated.OutputDirectory)! : Path.GetTempPath();
             failureStage = WorkflowFailureStage.Output;
@@ -53,10 +53,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
                 Format = validated.Format,
                 PageSelector = OfficePageSelector.Parse(PdfPageSelection.From(pageNumbers).ToString()),
                 RasterEncoding = validated.RasterEncoding,
-                MaxOutputWidth = validated.MaximumDimension,
-                MaxOutputHeight = validated.MaximumDimension,
-                MaxOutputs = validated.MaximumPages,
-                MaxOutputBytes = validated.Limits.MaximumOutputBytes
+                MaxOutputWidth = validated.MaxDimension,
+                MaxOutputHeight = validated.MaxDimension,
+                MaxOutputs = validated.MaxPages,
+                MaxOutputBytes = validated.Limits.MaxOutputBytes
             };
             var exportProgress = new InlineProgress<OfficeProgress>(item => {
                 double fraction = pageNumbers.Length == 0 ? 0D : (double)item.CompletedCount / pageNumbers.Length;
@@ -89,9 +89,9 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
                 }
                 AddImageDiagnostics(file.Diagnostics, diagnostics, pageNumbers[index]);
             }
-            if (outputBytes > validated.Limits.MaximumOutputBytes) {
+            if (outputBytes > validated.Limits.MaxOutputBytes) {
                 throw new InvalidOperationException(
-                    $"Generated images total {outputBytes:N0} bytes, above the configured {validated.Limits.MaximumOutputBytes:N0}-byte limit.");
+                    $"Generated images total {outputBytes:N0} bytes, above the configured {validated.Limits.MaxOutputBytes:N0}-byte limit.");
             }
 
             diagnostics.Add(WorkflowDiagnostics.Create(
@@ -208,8 +208,8 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
         if (request.Scale <= 0D || double.IsNaN(request.Scale) || double.IsInfinity(request.Scale)) {
             throw new ArgumentOutOfRangeException(nameof(request.Scale));
         }
-        if (request.MaximumDimension is < 1) throw new ArgumentOutOfRangeException(nameof(request.MaximumDimension));
-        if (request.MaximumPages < 1) throw new ArgumentOutOfRangeException(nameof(request.MaximumPages));
+        if (request.MaxDimension is < 1) throw new ArgumentOutOfRangeException(nameof(request.MaxDimension));
+        if (request.MaxPages < 1) throw new ArgumentOutOfRangeException(nameof(request.MaxPages));
         if (!OfficeRuntimeCompatibility.IsDefined(request.FileConflict)) throw new ArgumentOutOfRangeException(nameof(request.FileConflict));
         OfficePageSelector? pageSelector = (request.Pages == null || string.IsNullOrWhiteSpace(request.Pages))
             ? null
@@ -223,11 +223,11 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
             request.Format,
             (request.RasterEncoding ?? throw new ArgumentException("Raster encoding settings cannot be null.", nameof(request))).Clone(),
             request.Scale,
-            request.MaximumDimension,
-            request.MaximumPages,
+            request.MaxDimension,
+            request.MaxPages,
             request.FileConflict,
             limits,
-            CreatePdfLoadOptions(request.PdfPassword, limits.MaximumInputBytes),
+            CreatePdfLoadOptions(request.PdfPassword, limits.MaxInputBytes),
             request.PublicationGuard, request.InputStream, request.DirectoryOutput);
     }
 
@@ -267,8 +267,8 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
         OfficeImageExportFormat Format,
         OfficeRasterEncodingOptions RasterEncoding,
         double Scale,
-        int? MaximumDimension,
-        int MaximumPages,
+        int? MaxDimension,
+        int MaxPages,
         OfficeFileConflictPolicy FileConflict,
         OfficeOperationLimits Limits,
         PdfLoadOptions LoadOptions,

@@ -22,7 +22,7 @@ public static partial class OfficeDocumentReadResultExtensions {
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeTextIndexSearchResult ranked = ReaderRankedSearch.Search(index, query, options.Ranking, options.MaximumResults);
+        OfficeTextIndexSearchResult ranked = ReaderRankedSearch.Search(index, query, options.Ranking, options.MaxResults);
         bool workLimitReached = index.LimitReached || ranked.WorkLimitReached || ranked.PrefixExpansionLimited;
         if (!ranked.HasSearchableText || (ranked.Hits.Count == 0 && !workLimitReached)) return null;
 

@@ -44,7 +44,7 @@ internal static partial class OfficeJpegReader {
             reservedBytes = checked(
                 retainedEncodedBytes + checked((long)width * height * outputComponents * outputSampleBytes) +
                 (orientation > 1 ? rgbaBytes : 0L) + 64L * 1024L);
-            return reservedBytes <= OfficeRasterGuards.MaximumDecodedBytes;
+            return reservedBytes <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             reservedBytes = 0L;
             return false;
@@ -61,7 +61,7 @@ internal static partial class OfficeJpegReader {
         try {
             long rgbaBytes = checked((long)width * height * 4L);
             long updatedBytes = checked(reservedBytes + rgbaBytes);
-            if (updatedBytes > OfficeRasterGuards.MaximumDecodedBytes) return false;
+            if (updatedBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
             reservedBytes = updatedBytes;
             orientationCanvasReserved = true;
             return true;
@@ -109,7 +109,7 @@ internal static partial class OfficeJpegReader {
             table.PrepareBaselineAcLookup(ref _reservedBytes);
 
         // Decode budget not yet reserved, for optional rendering tables.
-        public long AvailableBytes => OfficeRasterGuards.MaximumDecodedBytes - _reservedBytes;
+        public long AvailableBytes => OfficeRasterGuards.MaxDecodedBytes - _reservedBytes;
 
         public void ReserveOrientationCanvas(JpegFrame frame) {
             if (!TryReserveOrientationCanvas(
@@ -275,7 +275,7 @@ internal static partial class OfficeJpegReader {
             table.PrepareBaselineAcLookup(ref _reservedBytes);
 
         // Decode budget not yet reserved, for optional rendering tables.
-        public long AvailableBytes => OfficeRasterGuards.MaximumDecodedBytes - _reservedBytes;
+        public long AvailableBytes => OfficeRasterGuards.MaxDecodedBytes - _reservedBytes;
 
         public void ReserveOrientationCanvas(JpegFrame frame) {
             if (!TryReserveOrientationCanvas(
@@ -412,7 +412,7 @@ internal static partial class OfficeJpegReader {
             if (length <= 1 << 30) {
                 long capacity = Math.Max(16L, (long)System.Numerics.BitOperations.RoundUpToPowerOf2((uint)length));
                 long rounded = checked(aggregateBytes + (capacity - length) * elementSize);
-                if (rounded + headroom <= OfficeRasterGuards.MaximumDecodedBytes) {
+                if (rounded + headroom <= OfficeRasterGuards.MaxDecodedBytes) {
                     T[] array = System.Buffers.ArrayPool<T>.Shared.Rent(length);
                     if (array.Length <= capacity) {
                         aggregateBytes = rounded;

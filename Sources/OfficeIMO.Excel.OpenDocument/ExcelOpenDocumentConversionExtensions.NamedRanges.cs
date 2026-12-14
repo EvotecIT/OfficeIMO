@@ -193,7 +193,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
     private static string CreateUniqueExcelDefinedName(string normalizedName, HashSet<string> usedNames) {
         for (int index = 2; ; index++) {
             string suffix = "_" + index.ToString(CultureInfo.InvariantCulture);
-            int prefixLength = Math.Min(normalizedName.Length, ExcelDocument.MaximumDefinedNameLength - suffix.Length);
+            int prefixLength = Math.Min(normalizedName.Length, ExcelDocument.MaxDefinedNameLength - suffix.Length);
             string candidate = normalizedName.Substring(0, prefixLength) + suffix;
             if (usedNames.Add(candidate)) return candidate;
         }

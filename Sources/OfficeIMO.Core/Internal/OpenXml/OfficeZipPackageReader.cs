@@ -11,7 +11,7 @@ namespace OfficeIMO.Core.Internal.OpenXml;
 /// their declared length and CRC-32.
 /// </summary>
 internal sealed class OfficeZipPackageReader : IDisposable {
-    private const int MaximumEntries = 100_000;
+    private const int MaxEntries = 100_000;
 
     private readonly Stream _source;
     private readonly bool _leaveOpen;
@@ -39,12 +39,12 @@ internal sealed class OfficeZipPackageReader : IDisposable {
     /// <exception cref="InvalidDataException">The archive is malformed, ambiguous or repeats a member name.</exception>
     internal static OfficeZipPackageReader Open(Stream source, bool leaveOpen = false, long maximumEntryLength = 1L << 30,
         int? maximumEntries = null) =>
-        OpenCore(source, leaveOpen, maximumEntries ?? MaximumEntries, createEntryLimitException: null, maximumEntryLength);
+        OpenCore(source, leaveOpen, maximumEntries ?? MaxEntries, createEntryLimitException: null, maximumEntryLength);
 
     /// <summary>Opens a package with a caller's lower central-directory entry limit.</summary>
     internal static OfficeZipPackageReader Open(Stream source, bool leaveOpen, int maximumEntries,
         Func<int, Exception>? createEntryLimitException, long maximumEntryLength = 1L << 30) =>
-        OpenCore(source, leaveOpen, Math.Min(maximumEntries, MaximumEntries), createEntryLimitException, maximumEntryLength);
+        OpenCore(source, leaveOpen, Math.Min(maximumEntries, MaxEntries), createEntryLimitException, maximumEntryLength);
 
     private static OfficeZipPackageReader OpenCore(Stream source, bool leaveOpen, int entryLimit,
         Func<int, Exception>? createEntryLimitException, long maximumEntryLength) {

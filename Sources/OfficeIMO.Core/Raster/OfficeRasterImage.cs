@@ -55,7 +55,7 @@ public sealed class OfficeRasterImage {
     public static OfficeRasterImage FromRgba32(int width, int height, byte[] pixels) {
         ValidateRgba32Buffer(width, height, pixels);
         OfficeRasterGuards.EnsureOutputPixels(width, height, "RGBA image dimensions exceed the managed image limit.");
-        if (pixels.LongLength * 2L + 64L * 1024L > OfficeRasterGuards.MaximumDecodedBytes) {
+        if (pixels.LongLength * 2L + 64L * 1024L > OfficeRasterGuards.MaxDecodedBytes) {
             throw new ArgumentException("Copying the RGBA image exceeds the managed image working-set limit.", nameof(pixels));
         }
         return new OfficeRasterImage(width, height, (byte[])pixels.Clone());
@@ -153,7 +153,7 @@ public sealed class OfficeRasterImage {
     }
 
     // Whether GetPixels can copy the pixels within the managed working-set limit.
-    internal bool CanCopyPixels => _pixels.LongLength * 2L + 64L * 1024L <= OfficeRasterGuards.MaximumDecodedBytes;
+    internal bool CanCopyPixels => _pixels.LongLength * 2L + 64L * 1024L <= OfficeRasterGuards.MaxDecodedBytes;
 
     private void EnsureSnapshotWorkingSet() {
         if (!CanCopyPixels) {

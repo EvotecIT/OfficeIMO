@@ -7,23 +7,23 @@ namespace OfficeIMO.Html;
 [PowerForge.Fluent.Fluent]
 public sealed class HtmlRenderArchiveOptions {
     /// <summary>Default maximum final ZIP size.</summary>
-    public static long DefaultMaximumArchiveBytes => 1024L * 1024L * 1024L;
+    public static long DefaultMaxArchiveBytes => 1024L * 1024L * 1024L;
     /// <summary>Default maximum UTF-8 manifest size.</summary>
-    public static int DefaultMaximumManifestBytes => 4 * 1024 * 1024;
+    public static int DefaultMaxManifestBytes => 4 * 1024 * 1024;
 
     /// <summary>Maximum final ZIP size, including entries, manifest, and ZIP metadata.</summary>
-    public long MaximumArchiveBytes { get; set; } = DefaultMaximumArchiveBytes;
+    public long MaxArchiveBytes { get; set; } = DefaultMaxArchiveBytes;
     /// <summary>Maximum UTF-8 manifest size.</summary>
-    public int MaximumManifestBytes { get; set; } = DefaultMaximumManifestBytes;
+    public int MaxManifestBytes { get; set; } = DefaultMaxManifestBytes;
 
     internal HtmlRenderArchiveOptions Clone() => new HtmlRenderArchiveOptions {
-        MaximumArchiveBytes = MaximumArchiveBytes,
-        MaximumManifestBytes = MaximumManifestBytes
+        MaxArchiveBytes = MaxArchiveBytes,
+        MaxManifestBytes = MaxManifestBytes
     };
 
     internal void Validate() {
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumArchiveBytes, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumManifestBytes, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxArchiveBytes, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxManifestBytes, 1);
     }
 }
 

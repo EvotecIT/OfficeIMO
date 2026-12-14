@@ -55,11 +55,11 @@ internal sealed class DjVuColorLayer {
                 throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxPagePixels), budget.Options.MaxPagePixels, pixels);
             budget.WorkingBytes(data.LongLength + 64L * 1024 + pixels * 4);
             var decodeOptions = new OfficeRasterDecodeOptions {
-                CancellationToken = budget.Cancellation, MaximumDecodedPixels = Math.Min(budget.Options.MaxPagePixels, 50_000_000),
-                MaximumEncodedBytes = Math.Min(128 * 1024 * 1024, Math.Max(1, chunk.Length)),
+                CancellationToken = budget.Cancellation, MaxDecodedPixels = Math.Min(budget.Options.MaxPagePixels, 50_000_000),
+                MaxEncodedBytes = Math.Min(128 * 1024 * 1024, Math.Max(1, chunk.Length)),
                 // Reserve the part of Core's fixed codec ceiling unavailable to
                 // this operation, so its allocation guards enforce our lower cap.
-                RetainedManagedBytes = budget.RetainedBytes + data.Length + Math.Max(0, OfficeRasterGuards.MaximumDecodedBytes - budget.Options.MaxCodecBytes),
+                RetainedManagedBytes = budget.RetainedBytes + data.Length + Math.Max(0, OfficeRasterGuards.MaxDecodedBytes - budget.Options.MaxCodecBytes),
                 ApplyExifOrientation = false
             };
             if (!OfficeRasterImageDecoder.TryDecode(data, decodeOptions, out var decoded, out var info) || decoded == null)

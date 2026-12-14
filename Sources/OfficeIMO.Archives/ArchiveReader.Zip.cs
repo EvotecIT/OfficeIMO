@@ -84,7 +84,7 @@ namespace OfficeIMO.Archives {
                 selected[index] = ordinal;
             }
             ArchiveLimits.Check(bytes, _limits.Expanded - _readBytes, "MaxExpandedBytes");
-            ArchiveLimits.Check(work, _limits.DecompressionWork.MaximumBytes - _zipWorkBytes,
+            ArchiveLimits.Check(work, _limits.DecompressionWork.MaxBytes - _zipWorkBytes,
                 nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
             _limits.Operation.CheckRead(bytes, bytes, work);
             long before = _readBytes;

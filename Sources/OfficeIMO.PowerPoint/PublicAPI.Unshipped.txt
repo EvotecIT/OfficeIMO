@@ -793,3 +793,55 @@ static OfficeIMO.PowerPoint.PowerPointTextBoxFluent.TextVerticalAlignment(this O
 OfficeIMO.PowerPoint.PowerPointTableCell.VerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment?
 OfficeIMO.PowerPoint.PowerPointTextBox.TextVerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment?
 *REMOVED*OfficeIMO.PowerPoint.PowerPointImage.MimeType.get -> string?
+*REMOVED*OfficeIMO.PowerPoint.PowerPointAccessibilityOptions.MaximumGroupDepth.get -> int
+OfficeIMO.PowerPoint.PowerPointAccessibilityOptions.MaxGroupDepth.get -> int
+*REMOVED*OfficeIMO.PowerPoint.PowerPointAccessibilityOptions.MaximumGroupDepth.set -> void
+OfficeIMO.PowerPoint.PowerPointAccessibilityOptions.MaxGroupDepth.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointAccessibilityOptions.MaximumShapeCount.get -> int
+OfficeIMO.PowerPoint.PowerPointAccessibilityOptions.MaxShapeCount.get -> int
+*REMOVED*OfficeIMO.PowerPoint.PowerPointAccessibilityOptions.MaximumShapeCount.set -> void
+OfficeIMO.PowerPoint.PowerPointAccessibilityOptions.MaxShapeCount.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions.MaximumGroupDepth.get -> int
+OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions.MaxGroupDepth.get -> int
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions.MaximumGroupDepth.set -> void
+OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions.MaxGroupDepth.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions.MaximumShapeCount.get -> int
+OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions.MaxShapeCount.get -> int
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions.MaximumShapeCount.set -> void
+OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions.MaxShapeCount.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointLayoutTable.MaximumRows.get -> int?
+OfficeIMO.PowerPoint.PowerPointLayoutTable.MaxRows.get -> int?
+*REMOVED*OfficeIMO.PowerPoint.PowerPointLayoutTable.MaximumRows.set -> void
+OfficeIMO.PowerPoint.PowerPointLayoutTable.MaxRows.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointTablePaginationOptions.MaximumDataRowsPerSlide.get -> int?
+OfficeIMO.PowerPoint.PowerPointTablePaginationOptions.MaxDataRowsPerSlide.get -> int?
+*REMOVED*OfficeIMO.PowerPoint.PowerPointTablePaginationOptions.MaximumDataRowsPerSlide.set -> void
+OfficeIMO.PowerPoint.PowerPointTablePaginationOptions.MaxDataRowsPerSlide.set -> void
+*REMOVED*const OfficeIMO.PowerPoint.PowerPointDocument.DefaultMaximumVbaProjectBytes = 67108864 -> long
+const OfficeIMO.PowerPoint.PowerPointDocument.DefaultMaxVbaProjectBytes = 67108864 -> long
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointAccessibilityOptionsFluent.MaximumGroupDepth(this OfficeIMO.PowerPoint.PowerPointAccessibilityOptions! powerPointAccessibilityOptions, int value) -> OfficeIMO.PowerPoint.PowerPointAccessibilityOptions!
+static OfficeIMO.PowerPoint.PowerPointAccessibilityOptionsFluent.MaxGroupDepth(this OfficeIMO.PowerPoint.PowerPointAccessibilityOptions! powerPointAccessibilityOptions, int value) -> OfficeIMO.PowerPoint.PowerPointAccessibilityOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointAccessibilityOptionsFluent.MaximumShapeCount(this OfficeIMO.PowerPoint.PowerPointAccessibilityOptions! powerPointAccessibilityOptions, int value) -> OfficeIMO.PowerPoint.PowerPointAccessibilityOptions!
+static OfficeIMO.PowerPoint.PowerPointAccessibilityOptionsFluent.MaxShapeCount(this OfficeIMO.PowerPoint.PowerPointAccessibilityOptions! powerPointAccessibilityOptions, int value) -> OfficeIMO.PowerPoint.PowerPointAccessibilityOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointDeckPreflightOptionsFluent.MaximumGroupDepth(this OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions! powerPointDeckPreflightOptions, int value) -> OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions!
+static OfficeIMO.PowerPoint.PowerPointDeckPreflightOptionsFluent.MaxGroupDepth(this OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions! powerPointDeckPreflightOptions, int value) -> OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointDeckPreflightOptionsFluent.MaximumShapeCount(this OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions! powerPointDeckPreflightOptions, int value) -> OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions!
+static OfficeIMO.PowerPoint.PowerPointDeckPreflightOptionsFluent.MaxShapeCount(this OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions! powerPointDeckPreflightOptions, int value) -> OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointLayoutTableFluent.MaximumRows(this OfficeIMO.PowerPoint.PowerPointLayoutTable! powerPointLayoutTable, int? value) -> OfficeIMO.PowerPoint.PowerPointLayoutTable!
+static OfficeIMO.PowerPoint.PowerPointLayoutTableFluent.MaxRows(this OfficeIMO.PowerPoint.PowerPointLayoutTable! powerPointLayoutTable, int? value) -> OfficeIMO.PowerPoint.PowerPointLayoutTable!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointTablePaginationOptionsFluent.MaximumDataRowsPerSlide(this OfficeIMO.PowerPoint.PowerPointTablePaginationOptions! powerPointTablePaginationOptions, int? value) -> OfficeIMO.PowerPoint.PowerPointTablePaginationOptions!
+static OfficeIMO.PowerPoint.PowerPointTablePaginationOptionsFluent.MaxDataRowsPerSlide(this OfficeIMO.PowerPoint.PowerPointTablePaginationOptions! powerPointTablePaginationOptions, int? value) -> OfficeIMO.PowerPoint.PowerPointTablePaginationOptions!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.GetVbaProjectBytes(long maximumBytes = 67108864) -> byte[]?
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.OpenEmbeddedPayload(string! id, long maximumBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.GetBackground(int maximumImageBytes) -> OfficeIMO.PowerPoint.PowerPointSlideBackground!
+OfficeIMO.PowerPoint.PowerPointDocument.GetVbaProjectBytes(long maxBytes = 67108864) -> byte[]?
+OfficeIMO.PowerPoint.PowerPointDocument.OpenEmbeddedPayload(string! id, long maxBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
+OfficeIMO.PowerPoint.PowerPointSlide.GetBackground(int maxImageBytes) -> OfficeIMO.PowerPoint.PowerPointSlideBackground!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDocumentScope.VbaProject(System.IO.Stream! project, long maximumBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDocumentScope.VbaProject(byte[]! project, long maximumBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocumentFluent.VbaProject(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, System.IO.Stream! project, long maximumBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocument!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointDocumentFluent.VbaProject(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, byte[]! project, long maximumBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocument!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.VbaProject(System.IO.Stream! project, long maxBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.VbaProject(byte[]! project, long maxBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+static OfficeIMO.PowerPoint.PowerPointDocumentFluent.VbaProject(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, System.IO.Stream! project, long maxBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocument!
+static OfficeIMO.PowerPoint.PowerPointDocumentFluent.VbaProject(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, byte[]! project, long maxBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocument!

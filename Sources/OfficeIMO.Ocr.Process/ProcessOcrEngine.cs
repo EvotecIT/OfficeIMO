@@ -141,9 +141,9 @@ public sealed class ProcessOcrEngine : IOcrEngine {
             ArgumentNullException.ThrowIfNull(options);
             if (string.IsNullOrWhiteSpace(options.FileName)) throw new ArgumentException("OCR process filename cannot be empty.", nameof(options));
             if (string.IsNullOrEmpty(options.Id)) throw new ArgumentException("OCR process id cannot be empty.", nameof(options));
-            if (options.Id.Length > OcrEngineRunner.MaximumEngineIdCharacters) {
+            if (options.Id.Length > OcrEngineRunner.MaxEngineIdCharacters) {
                 throw new ArgumentException(
-                    "OCR process id cannot exceed " + OcrEngineRunner.MaximumEngineIdCharacters + " characters.",
+                    "OCR process id cannot exceed " + OcrEngineRunner.MaxEngineIdCharacters + " characters.",
                     nameof(options));
             }
             string normalizedId = options.Id.Trim();

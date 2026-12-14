@@ -65,7 +65,7 @@ public sealed class WorkflowScopedAccessTests {
             } else if (operation == "pages") {
                 var result = await runner.ExportPdfPagesAsync(new() {
                     InputPath = input.Path, InputStream = sourceStream, OutputDirectory = pageDirectory,
-                    MaximumDimension = 128, PublicationGuard = guard
+                    MaxDimension = 128, PublicationGuard = guard
                 }, progress);
                 status = result.Status; published = result.OutputDirectory; summary = result.Summary;
             } else {

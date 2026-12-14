@@ -11,7 +11,7 @@ layout: docs
 ```powershell
 $result = Read-OfficeDocument -As Ingest -Path '.\Knowledge' -Recurse `
     -Extension docx,pdf,md,html,json,yaml `
-    -MaximumFiles 1000 -MaximumTotalBytes 2GB
+    -MaxFiles 1000 -MaxTotalBytes 2GB
 ```
 
 Omit `-Recurse` for a single controlled directory. Extension filters keep unrelated files outside the parser path. Reader options and content bounds should match the same policy used by search and chunk extraction.

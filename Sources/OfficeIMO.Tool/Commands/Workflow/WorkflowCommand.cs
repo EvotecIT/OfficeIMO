@@ -31,9 +31,9 @@ Usage:
              [--source-extension <extension>] [--no-recursive] [--concurrency 1..32]
              [--conflict fail|rename|replace] [--retry-failed] [--text-encoding <name>] [--tab-size 1..32]
              [--allow-legacy-loss] [--pages <selection>]
-             [--profile faithful|lightweight|printready|textonly] [--maximum-files <count>]
-             [--maximum-input-bytes <bytes>] [--maximum-output-bytes <bytes>]
-             [--maximum-xml-characters-in-part <characters>] [--diagram-layers screen|print] [--diagram-max-pages <count>] [--require-no-loss]
+             [--profile faithful|lightweight|printready|textonly] [--max-files <count>]
+             [--max-input-bytes <bytes>] [--max-output-bytes <bytes>]
+             [--max-xml-characters-in-part <characters>] [--diagram-layers screen|print] [--diagram-max-pages <count>] [--require-no-loss]
              [--source-password-env <name>] [--pdf-password-env <name>] [--allow-empty] [--verbose]
              [--format json|ndjson] [--save-job <new-job.json>]
   officeimo workflow job plan <job.json>
@@ -150,7 +150,7 @@ Passwords are read only from the environment variables named by --source-passwor
             Pages = parsed.Pages,
             Format = parsed.ImageFormat,
             Scale = parsed.TargetDpi / 96D,
-            MaximumDimension = parsed.MaximumDimension,
+            MaxDimension = parsed.MaxDimension,
             FileConflict = parsed.Force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
         }, cancellationToken: cancellationToken).ConfigureAwait(false);
         await WriteDiagnosticsAsync(result.Diagnostics, error).ConfigureAwait(false);

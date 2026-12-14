@@ -56,8 +56,8 @@ namespace OfficeIMO.Excel {
             int count,
             ExcelMutationPlanOptions effective) {
             var budget = new MutationPlanScanBudget(
-                effective.MaximumScannedElements,
-                effective.MaximumScannedCharacters);
+                effective.MaxScannedElements,
+                effective.MaxScannedCharacters);
             var impacts = new List<ExcelMutationImpact>();
             int lastRow = firstRow + count - 1;
             int cells = 0;
@@ -503,9 +503,9 @@ namespace OfficeIMO.Excel {
             validation += externalValidationImpacts.Count;
             conditionalFormatting += externalConditionalFormattingImpacts.Count;
             sparklines += externalSparklineImpacts.Count;
-            if (cells > effective.MaximumAffectedCells) {
+            if (cells > effective.MaxAffectedCells) {
                 throw new InvalidOperationException(
-                    $"Row mutation affects {cells} cells, exceeding MaximumAffectedCells ({effective.MaximumAffectedCells}).");
+                    $"Row mutation affects {cells} cells, exceeding MaxAffectedCells ({effective.MaxAffectedCells}).");
             }
             AddImpact(
                 impacts,
@@ -921,7 +921,7 @@ namespace OfficeIMO.Excel {
                 using (XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
                     DtdProcessing = DtdProcessing.Prohibit,
                     XmlResolver = null,
-                    MaxCharactersInDocument = budget.MaximumCharacters
+                    MaxCharactersInDocument = budget.MaxCharacters
                 })) {
                     int elements = 0;
                     while (reader.Read()) {
@@ -1002,13 +1002,13 @@ namespace OfficeIMO.Excel {
 
             internal MutationPlanScanBudget(int maximum, long maximumCharacters) {
                 _maximum = maximum;
-                MaximumCharacters = maximumCharacters;
+                MaxCharacters = maximumCharacters;
                 _remainingXmlBytes = maximumCharacters;
             }
 
             internal int Scanned { get; private set; }
 
-            internal long MaximumCharacters { get; }
+            internal long MaxCharacters { get; }
 
             internal void Consume() {
                 CheckAdditionalElements(1);
@@ -1019,7 +1019,7 @@ namespace OfficeIMO.Excel {
                 if (count > _maximum - Scanned) {
                     throw new InvalidOperationException(
                         $"Excel mutation impact analysis exceeded its limit of {_maximum} inspected elements. " +
-                        "Increase ExcelMutationPlanOptions.MaximumScannedElements explicitly for this workbook.");
+                        "Increase ExcelMutationPlanOptions.MaxScannedElements explicitly for this workbook.");
                 }
 
             }
@@ -1036,8 +1036,8 @@ namespace OfficeIMO.Excel {
             internal void ConsumeXmlBytes(int count) {
                 if (count > _remainingXmlBytes) {
                     throw new InvalidOperationException(
-                        $"Excel mutation impact analysis exceeded its limit of {MaximumCharacters} decompressed XML bytes. " +
-                        "Increase ExcelMutationPlanOptions.MaximumScannedCharacters explicitly for this workbook.");
+                        $"Excel mutation impact analysis exceeded its limit of {MaxCharacters} decompressed XML bytes. " +
+                        "Increase ExcelMutationPlanOptions.MaxScannedCharacters explicitly for this workbook.");
                 }
                 _remainingXmlBytes -= count;
             }

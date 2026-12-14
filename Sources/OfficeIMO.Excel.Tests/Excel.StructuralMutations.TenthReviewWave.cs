@@ -37,12 +37,12 @@ namespace OfficeIMO.Tests {
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 sheet.PlanInsertRows(
                     2,
-                    options: new ExcelMutationPlanOptions { MaximumAffectedCells = 1 }));
+                    options: new ExcelMutationPlanOptions { MaxAffectedCells = 1 }));
 
-            Assert.Contains("MaximumAffectedCells", exception.Message, StringComparison.Ordinal);
+            Assert.Contains("MaxAffectedCells", exception.Message, StringComparison.Ordinal);
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(
                 2,
-                options: new ExcelMutationPlanOptions { MaximumAffectedCells = 2 });
+                options: new ExcelMutationPlanOptions { MaxAffectedCells = 2 });
             ExcelMutationResult result = plan.ApplyWithDiagnostics();
             Assert.Equal(2, result.AffectedCells);
         }

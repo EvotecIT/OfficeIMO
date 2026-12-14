@@ -52,10 +52,10 @@ public sealed class DrawingAv1TileTests {
     [Fact]
     public void CancellationAggregateMemoryAndEncodedLimitsAreEnforcedAcrossAllOwners() {
         var (bytes,sequence,frame)=Fixture("avif-opaque",false);var tile=frame.Tiles[0];
-        Assert.Throws<FormatException>(()=>new OfficeAv1TileReader(frame,sequence,tile,new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaximumDecodedBytes-250000}));
+        Assert.Throws<FormatException>(()=>new OfficeAv1TileReader(frame,sequence,tile,new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaxDecodedBytes-250000}));
         Assert.Throws<FormatException>(()=>new OfficeAv1TileReader(frame,sequence,tile,new OfficeRasterDecodeOptions {RetainedManagedBytes=long.MaxValue}));
-        Assert.Throws<FormatException>(()=>new OfficeAv1TileReader(frame,sequence,tile,new OfficeRasterDecodeOptions {MaximumDecodedPixels=100}));
-        var reader=new OfficeAv1TileReader(frame,sequence,tile,new OfficeRasterDecodeOptions {MaximumEncodedBytes=bytes.Length-1});
+        Assert.Throws<FormatException>(()=>new OfficeAv1TileReader(frame,sequence,tile,new OfficeRasterDecodeOptions {MaxDecodedPixels=100}));
+        var reader=new OfficeAv1TileReader(frame,sequence,tile,new OfficeRasterDecodeOptions {MaxEncodedBytes=bytes.Length-1});
         var sink=new FailureSink();Assert.Throws<FormatException>(()=>reader.Read(bytes,sink));Assert.Equal(0,sink.Residuals);
         using var cancellation=new CancellationTokenSource();
         reader=new OfficeAv1TileReader(frame,sequence,tile,new OfficeRasterDecodeOptions {CancellationToken=cancellation.Token});
@@ -66,7 +66,7 @@ public sealed class DrawingAv1TileTests {
     [Fact]
     public void EncodedBackingArraySharesTheRetainedMemoryBudgetEvenOutsideTileBounds() {
         var (bytes,sequence,frame)=Fixture("avif-opaque",false);
-        var options=new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaximumDecodedBytes-1000000};
+        var options=new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaxDecodedBytes-1000000};
         var control=new FailureSink();
         new OfficeAv1TileReader(frame,sequence,frame.Tiles[0],options).Read(bytes,control);
         Assert.True(control.Complete);

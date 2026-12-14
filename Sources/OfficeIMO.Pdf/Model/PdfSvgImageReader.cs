@@ -14,7 +14,7 @@ internal static class PdfSvgImageReader {
     // Parsed drawings by content. Converters read a picture's bytes into a new array for every placement or
     // pass; equal SVG then shares one parse. Bounded, with the same no-raster rule as above.
     private const int MaximumContentEntries = 64;
-    private const long MaximumContentBytes = 16L * 1024L * 1024L;
+    private const long MaxContentBytes = 16L * 1024L * 1024L;
     private static readonly object ContentSync = new();
     private static readonly Dictionary<string, OfficeDrawing> ParsedByContent = new(StringComparer.Ordinal);
     private static long _contentBytes;
@@ -47,7 +47,7 @@ internal static class PdfSvgImageReader {
         // Office SVG pictures, such as dense QR codes, stay vector within the budget their stored raster fallback was made with.
         var options = new OfficeSvgDrawingReaderOptions {
             CancellationToken = cancellationToken,
-            MaximumGeometryCommands = OfficeIMO.Core.Internal.OfficeSvgPictureFallback.MaximumGeometryCommands
+            MaxGeometryCommands = OfficeIMO.Core.Internal.OfficeSvgPictureFallback.MaxGeometryCommands
         };
         if (!OfficeSvgDrawingReader.TryRead(bytes, options, out OfficeDrawing? vector, out int unsupported) ||
             vector == null || unsupported != 0) {
@@ -55,11 +55,11 @@ internal static class PdfSvgImageReader {
         }
 
         if (remember) Remember(bytes, vector);
-        if (bytes.LongLength <= MaximumContentBytes / 4 && !ContainsRasterImage(vector)) {
+        if (bytes.LongLength <= MaxContentBytes / 4 && !ContainsRasterImage(vector)) {
             lock (ContentSync) {
                 if (!ParsedByContent.TryGetValue(contentKey, out _)) {
                     // Clear-all eviction keeps this simple, as for prepared raster images.
-                    if (ParsedByContent.Count >= MaximumContentEntries || _contentBytes + bytes.LongLength > MaximumContentBytes) {
+                    if (ParsedByContent.Count >= MaximumContentEntries || _contentBytes + bytes.LongLength > MaxContentBytes) {
                         ParsedByContent.Clear();
                         _contentBytes = 0;
                     }

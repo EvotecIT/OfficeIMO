@@ -58,7 +58,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         SpreadsheetFormulaTranslationResult translated = syntax.TranslateTo(SpreadsheetFormulaDialect.ExcelA1);
         if (!translated.IsSuccessful || !translated.Formula.StartsWith("=", StringComparison.Ordinal)) return false;
         string formula = ExcelDocument.ReplaceSheetNameReferences(translated.Formula.Substring(1), sheetNameMap);
-        if (formula.Length > ExcelSheet.MaximumDataValidationFormulaLength) return false;
+        if (formula.Length > ExcelSheet.MaxDataValidationFormulaLength) return false;
         sheet.CreateDataValidationCustomFormula(range!, formula, validation.AllowEmptyCell);
         return true;
     }

@@ -4,7 +4,7 @@ namespace OfficeIMO.Html;
 
 /// <summary>Reuses short immutable expressions within one layout resolver, never their context-dependent used values.</summary>
 internal sealed class HtmlRenderLengthExpressionCache {
-    private const int MaximumEntries = 128;
+    private const int MaxEntries = 128;
     private const int MaximumSourceLength = 128;
     private readonly Dictionary<string, HtmlCssMathParseResult> _expressions = new(StringComparer.Ordinal);
     // Rejected entries, oldest first. A full cache gives one up for a value that parses.
@@ -25,7 +25,7 @@ internal sealed class HtmlRenderLengthExpressionCache {
         // A rejected keyword such as a table cell's vertical-align is just as immutable as an
         // expression, and is asked for again for every cell that inherits it.
         if (!eligible) return parsed;
-        if (_expressions.Count >= MaximumEntries) {
+        if (_expressions.Count >= MaxEntries) {
             // Rejected values must not keep a repeated valid expression out of a full cache.
             if (!parsed.IsParsed || _rejected.Count == 0) return parsed;
             _expressions.Remove(_rejected.Dequeue());

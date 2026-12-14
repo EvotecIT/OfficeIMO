@@ -3,7 +3,7 @@ namespace OfficeIMO.Email;
 /// <summary>MS-OXOCAL time-zone definition and legacy structure reader/writer.</summary>
 public static class OutlookTimeZoneBinary {
     private const int TimeZoneRuleSize = 66;
-    private const int MaximumRules = 512;
+    private const int MaxRules = 512;
 
     /// <summary>Decodes a TZDEFINITION while retaining unsupported or malformed input losslessly.</summary>
     public static OutlookTimeZoneDefinition DecodeDefinition(byte[] bytes) {
@@ -28,7 +28,7 @@ public static class OutlookTimeZoneBinary {
                 throw new InvalidDataException("Outlook time-zone key length does not match the header size.");
             definition.KeyName = Encoding.Unicode.GetString(cursor.ReadBytes(keyBytes));
             ushort ruleCount = cursor.ReadUInt16();
-            if (ruleCount == 0 || ruleCount > MaximumRules)
+            if (ruleCount == 0 || ruleCount > MaxRules)
                 throw new InvalidDataException("Invalid Outlook time-zone rule count.");
             if (cursor.Position != headerEnd)
                 throw new InvalidDataException("Outlook time-zone header fields do not match cbHeader.");
@@ -168,7 +168,7 @@ public static class OutlookTimeZoneBinary {
             throw new InvalidOperationException("An Outlook time-zone definition requires KeyName.");
         if (definition.KeyName!.Length > (ushort.MaxValue - 6) / 2)
             throw new ArgumentOutOfRangeException(nameof(definition), "The Outlook time-zone key is too long.");
-        if (definition.Rules.Count == 0 || definition.Rules.Count > MaximumRules)
+        if (definition.Rules.Count == 0 || definition.Rules.Count > MaxRules)
             throw new InvalidOperationException("An Outlook time-zone definition requires a bounded rule set.");
         int activeRules = definition.Rules.Count(rule => (rule.Flags & 0x0002) != 0);
         if (activeRules != 1)

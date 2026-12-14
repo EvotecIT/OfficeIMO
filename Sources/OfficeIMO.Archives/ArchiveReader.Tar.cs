@@ -105,7 +105,7 @@ public sealed partial class ArchiveReader {
                 expanded += TarReadExpansion(entry);
             }
             long work = SeekableReadWork(selected);
-            ArchiveLimits.Check(work, _limits.DecompressionWork.MaximumBytes - _tarWorkBytes,
+            ArchiveLimits.Check(work, _limits.DecompressionWork.MaxBytes - _tarWorkBytes,
                 nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
             token.ThrowIfCancellationRequested();
             _limits.Operation.ReserveRead(selected, expanded, work);
@@ -119,7 +119,7 @@ public sealed partial class ArchiveReader {
         _limits.CheckEntry(entry.Length);
         ArchiveLimits.Check(entry.Length, _limits.Expanded - _readBytes, nameof(ArchiveReaderOptions.MaxExpandedBytes));
         long work = SeekableReadWork(entry.Length);
-        ArchiveLimits.Check(work, _limits.DecompressionWork.MaximumBytes - _tarWorkBytes,
+        ArchiveLimits.Check(work, _limits.DecompressionWork.MaxBytes - _tarWorkBytes,
             nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
         _limits.Operation.ReserveRead(entry.Length, TarReadExpansion(entry), work);
         _readBytes += entry.Length;
@@ -134,7 +134,7 @@ public sealed partial class ArchiveReader {
         ArchiveReadPlan plan = PlanRead(ordinals, token);
         ArchiveLimits.Check(plan.SelectedBytes, maximum, "maxSelectedBytes");
         ArchiveLimits.Check(plan.SelectedBytes, _limits.Expanded - _readBytes, nameof(ArchiveReaderOptions.MaxExpandedBytes));
-        ArchiveLimits.Check(plan.DecompressionWorkBytes, _limits.DecompressionWork.MaximumBytes - (_rarLegacy?.Work ?? _package?.Work ?? _tarWorkBytes),
+        ArchiveLimits.Check(plan.DecompressionWorkBytes, _limits.DecompressionWork.MaxBytes - (_rarLegacy?.Work ?? _package?.Work ?? _tarWorkBytes),
             nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
         _limits.Operation.CheckRead(plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
 

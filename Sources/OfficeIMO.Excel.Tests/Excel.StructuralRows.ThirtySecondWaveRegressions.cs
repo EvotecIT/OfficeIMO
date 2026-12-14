@@ -303,7 +303,7 @@ namespace OfficeIMO.Tests {
             ExcelRowMutationPlan exactBudget = sheet.PlanInsertRows(
                 65,
                 options: new ExcelMutationPlanOptions {
-                    MaximumScannedElements = baseline.ScannedElements
+                    MaxScannedElements = baseline.ScannedElements
                 });
 
             Assert.Equal(baseline.ScannedElements, exactBudget.ScannedElements);
@@ -330,7 +330,7 @@ namespace OfficeIMO.Tests {
             ExcelRowMutationPlan exactBudget = sheet.PlanInsertRows(
                 2,
                 options: new ExcelMutationPlanOptions {
-                    MaximumScannedElements = baseline.ScannedElements
+                    MaxScannedElements = baseline.ScannedElements
                 });
 
             Assert.Equal(baseline.ScannedElements, exactBudget.ScannedElements);

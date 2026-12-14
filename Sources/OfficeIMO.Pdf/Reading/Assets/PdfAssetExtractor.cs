@@ -21,7 +21,7 @@ internal static class PdfAssetExtractor {
             token.ThrowIfCancellationRequested();
             PdfReadPage page = document.Pages[index];
             int pageNumber = index + 1;
-            int remainingPlacements = PdfAssetReport.Table.MaximumRows - report.Placements.Rows.Count;
+            int remainingPlacements = PdfAssetReport.Table.MaxRows - report.Placements.Rows.Count;
             var placements = page.GetImagePlacements(pageNumber, remainingPlacements, work.Consume,
                 token.ThrowIfCancellationRequested, token);
             AddBoxes(pageNumber, page.GetGeometry(), report);

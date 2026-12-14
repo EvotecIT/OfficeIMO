@@ -10,7 +10,7 @@ public static partial class Fb2Reader {
         try {
             if (name?.EndsWith(".fb2.zip", StringComparison.OrdinalIgnoreCase) == true) {
                 using var archive = ArchiveReader.Open(source, new ArchiveReaderOptions {
-                    MaxInputBytes = maximumInputBytes, MaxEntryCount = 128, MaxEntryBytes = MaximumInputBytes
+                    MaxInputBytes = maximumInputBytes, MaxEntryCount = 128, MaxEntryBytes = MaxInputBytes
                 }, token);
                 if (archive.Format != ArchiveFormat.Zip) return false;
                 var books = archive.Entries.Where(entry => !entry.IsDirectory && entry.RawName.EndsWith(".fb2", StringComparison.OrdinalIgnoreCase))

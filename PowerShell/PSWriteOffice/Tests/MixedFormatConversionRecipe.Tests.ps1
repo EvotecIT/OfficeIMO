@@ -84,7 +84,7 @@ Describe 'Mixed-format conversion review recipe' -Skip:($PSVersionTable.PSEditio
 
     It 'passes the source byte limit to the engine and retains oversized-file failures' {
         $destination = Join-Path $TestDrive 'limited-output'
-        { & $recipe -OutputDirectory $destination -ModulePath $moduleManifest -MaximumInputBytes 16 } | Should -Throw '*Conversion needs attention*'
+        { & $recipe -OutputDirectory $destination -ModulePath $moduleManifest -MaxInputBytes 16 } | Should -Throw '*Conversion needs attention*'
         $reviewPath = Get-ChildItem (Join-Path $destination 'Reports') -Recurse -Filter review.json | Select-Object -First 1
         $review = Get-Content $reviewPath.FullName -Raw | ConvertFrom-Json
         $review.Summary.Completed | Should -Be 0

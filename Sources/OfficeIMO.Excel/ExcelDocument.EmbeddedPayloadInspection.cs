@@ -17,6 +17,6 @@ public partial class ExcelDocument {
     }
 
     /// <summary>Opens a complete bounded read-only detached payload stream. The caller owns its lifetime; no external target is accessed.</summary>
-    public Stream OpenEmbeddedPayload(string id, long maximumBytes, CancellationToken cancellationToken = default) =>
-        Locking.ExecuteRead(EnsureLock(), () => OpenMaterializedEmbeddedPayload(id, maximumBytes, cancellationToken));
+    public Stream OpenEmbeddedPayload(string id, long maxBytes, CancellationToken cancellationToken = default) =>
+        Locking.ExecuteRead(EnsureLock(), () => OpenMaterializedEmbeddedPayload(id, maxBytes, cancellationToken));
 }

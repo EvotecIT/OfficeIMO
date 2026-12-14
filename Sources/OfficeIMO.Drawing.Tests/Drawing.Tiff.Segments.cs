@@ -74,8 +74,8 @@ public sealed class DrawingTiffSegmentTests {
     [Fact]
     public void TiffSelectedDecodeRejectsAggregatePaddedTileWorkBeforeAllocatingScratch() {
         const int tileDecodedBytes = 44_739_242 * 3;
-        Assert.True(tileDecodedBytes <= OfficeRasterGuards.MaximumDecodedBytes);
-        Assert.True(2L * (tileDecodedBytes + 3L) > OfficeRasterGuards.MaximumDecodedBytes);
+        Assert.True(tileDecodedBytes <= OfficeRasterGuards.MaxDecodedBytes);
+        Assert.True(2L * (tileDecodedBytes + 3L) > OfficeRasterGuards.MaxDecodedBytes);
 
         byte[] tiff = CreateOversizedPaddedTileWorkTiff();
 

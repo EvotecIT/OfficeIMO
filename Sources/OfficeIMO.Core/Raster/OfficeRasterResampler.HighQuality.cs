@@ -132,7 +132,7 @@ public static partial class OfficeRasterResampler {
             workingSetBytes = checked(
                 sourceBytes + destinationBytes + requiredIntermediate * sizeof(float) +
                 horizontalBytes + verticalBytes + retainedManagedBytes + 64L * 1024L);
-            if (workingSetBytes > OfficeRasterGuards.MaximumDecodedBytes) return false;
+            if (workingSetBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
             intermediateLength = (int)requiredIntermediate;
             return true;
         } catch (OverflowException) {
@@ -151,7 +151,7 @@ public static partial class OfficeRasterResampler {
         storageBytes = 0L;
         long metadataBytes = (long)destinationLength * 3L * sizeof(int);
         if (sourceLength <= 0 || destinationLength <= 0 ||
-            metadataBytes > OfficeRasterGuards.MaximumDecodedBytes) return false;
+            metadataBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
         double scale = sourceLength / (double)destinationLength;
         long total = 0L;
         for (int destination = 0; destination < destinationLength; destination++) {
@@ -161,7 +161,7 @@ public static partial class OfficeRasterResampler {
             if (total > int.MaxValue) return false;
         }
         storageBytes = checked(metadataBytes + total * sizeof(double));
-        if (storageBytes > OfficeRasterGuards.MaximumDecodedBytes) return false;
+        if (storageBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
         contributionCount = (int)total;
         return total > 0L;
     }

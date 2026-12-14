@@ -13,7 +13,7 @@ public sealed class HtmlPdfWorkbenchContractTests {
         Assert.Equal(HtmlPdfWorkbenchTemplates.All.Count, HtmlPdfWorkbenchTemplates.All.Select(template => template.Id).Distinct(StringComparer.Ordinal).Count());
         Assert.All(HtmlPdfWorkbenchTemplates.All, template => {
             Assert.False(string.IsNullOrWhiteSpace(template.Name));
-            Assert.InRange(template.Html.Length + template.Css.Length, 1, HtmlPdfWorkbenchConversionService.MaximumInputCharacters);
+            Assert.InRange(template.Html.Length + template.Css.Length, 1, HtmlPdfWorkbenchConversionService.MaxInputCharacters);
             _ = HtmlConversionDocument.Parse(template.Html);
         });
     }
@@ -146,7 +146,7 @@ public sealed class HtmlPdfWorkbenchContractTests {
     public async Task ConvertAsync_OversizedInputFailsBeforeRendering() {
         await using var renderer = new HtmlBrowserPdfRenderer(new HtmlBrowserPdfRendererOptions(networkPolicy: HtmlBrowserNetworkPolicy.Offline));
         var service = new HtmlPdfWorkbenchConversionService(renderer);
-        string oversized = "<p>" + new string('x', HtmlPdfWorkbenchConversionService.MaximumInputCharacters) + "</p>";
+        string oversized = "<p>" + new string('x', HtmlPdfWorkbenchConversionService.MaxInputCharacters) + "</p>";
 
         ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(() => service.ConvertAsync(new HtmlPdfWorkbenchRequest(
             oversized,

@@ -18,7 +18,7 @@ internal static class OfficePortableMapCodec {
             if (bytes.Length < 7 || bytes[0] != 'P' || bytes[1] < '1' || bytes[1] > '6' || !White(bytes[2])) return false;
             int kind = bytes[1] - '0'; int cursor = 2;
             int width = Number(bytes, ref cursor, token); int height = Number(bytes, ref cursor, token);
-            if (!OfficeRasterGuards.TryEnsurePixelCount(width, height, options.MaximumDecodedPixels, out int count) || (long)count * 4 + bytes.LongLength + options.RetainedManagedBytes > OfficeRasterGuards.MaximumDecodedBytes) return false;
+            if (!OfficeRasterGuards.TryEnsurePixelCount(width, height, options.MaxDecodedPixels, out int count) || (long)count * 4 + bytes.LongLength + options.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
             int maximum = kind == 1 || kind == 4 ? 1 : Number(bytes, ref cursor, token); if (maximum < 1 || maximum > 65535) return false;
             if (kind >= 4) {
                 // A comment may immediately follow the final header number. Its line

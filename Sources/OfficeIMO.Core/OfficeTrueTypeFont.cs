@@ -478,9 +478,9 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         double x,
         double y,
         double fontSize,
-        int maximumPointCount,
+        int maxPointCount,
         CancellationToken cancellationToken) {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumPointCount);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxPointCount);
         if (string.IsNullOrEmpty(text)) {
             return new List<List<OfficePoint>>();
         }
@@ -520,7 +520,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
                 new FontTransform(scale, 0, 0, -scale, glyphX, baseline),
                 0,
                 variationWorkBudget,
-                maximumPointCount,
+                maxPointCount,
                 ref pointCount,
                 cancellationToken,
                 attachmentPoints: null);

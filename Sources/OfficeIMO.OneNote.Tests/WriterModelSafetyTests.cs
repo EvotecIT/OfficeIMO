@@ -290,7 +290,7 @@ public sealed class WriterModelSafetyTests {
         OneNoteSection section = CreateOutlineChain(1);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => section.ToBytes(new OneNoteSaveOptions {
-                MaxContentDepth = OneNoteSaveOptions.MaximumTraversalDepth + 1
+                MaxContentDepth = OneNoteSaveOptions.MaxTraversalDepth + 1
             }));
     }
 

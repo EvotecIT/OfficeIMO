@@ -168,7 +168,7 @@ public static partial class OfficeHeifMetadataReader {
                 throw new FormatException("Truncated HEIF null-terminated text field.");
             }
             int stringLength = terminatorOffset - offset;
-            if (stringLength > OfficeExifProfileCodec.MaximumProfileBytes) {
+            if (stringLength > OfficeExifProfileCodec.MaxProfileBytes) {
                 throw new FormatException("HEIF text exceeds metadata limits.");
             }
             ReserveBytes(stringLength * 2L + 24L);
@@ -199,7 +199,7 @@ public static partial class OfficeHeifMetadataReader {
         }
 
         private byte[] CopyRange(byte[] data, int offset, int length) {
-            if (length > OfficeExifProfileCodec.MaximumProfileBytes) {
+            if (length > OfficeExifProfileCodec.MaxProfileBytes) {
                 throw new FormatException("HEIF property exceeds metadata limits.");
             }
             ReserveBytes(length + 24L);
@@ -209,7 +209,7 @@ public static partial class OfficeHeifMetadataReader {
         }
 
         private byte[] CreateExifItemData(byte[] tiffPayload) {
-            if (checked(_sourceBytes + _allocatedBytes + tiffPayload.LongLength + 34L) > OfficeRasterGuards.MaximumDecodedBytes) {
+            if (checked(_sourceBytes + _allocatedBytes + tiffPayload.LongLength + 34L) > OfficeRasterGuards.MaxDecodedBytes) {
                 throw new FormatException("HEIF replacement metadata exceeds the managed working-set limit.");
             }
             var exifItemData = new byte[10 + tiffPayload.Length];

@@ -36,7 +36,7 @@ public sealed class KsefReceipt {
         if (xml.Length == 0 || xml.Length > 2 * 1024 * 1024) throw new InvalidDataException("UPO must contain between one byte and 2 MiB.");
         byte[] bytes = (byte[])xml.Clone(); var diagnostics = new List<InvoiceDiagnostic>(); bool bound = false;
         try {
-            XDocument document = InvoiceXml.Parse(bytes, InvoiceXml.MaximumNodes, InvoiceXml.MaximumAttributes);
+            XDocument document = InvoiceXml.Parse(bytes, InvoiceXml.MaxNodes, InvoiceXml.MaxAttributes);
             XNamespace ns = KsefProtocolSchemas.UpoNamespace;
             XElement root = document.Root ?? throw new InvalidDataException("UPO root is missing.");
             if (root.Name != ns + "Potwierdzenie") throw new InvalidDataException("Expected the pinned UPO v4-3 namespace.");

@@ -55,7 +55,7 @@ internal sealed partial class OfficeImoAgentService {
         int requested = checked(cursor + take + 1);
         OfficeDocumentSearchResult search = document.Search(
             query,
-            new OfficeDocumentSearchOptions { MaximumResults = requested, Mode = OfficeDocumentSearchMode.Ranked },
+            new OfficeDocumentSearchOptions { MaxResults = requested, Mode = OfficeDocumentSearchMode.Ranked },
             cancellationToken);
         bool hasMore = search.Hits.Count > cursor + take;
         int? nextCursor = hasMore && cursor + take <= MaximumSearchCursor ? cursor + take : null;
@@ -218,9 +218,9 @@ internal sealed partial class OfficeImoAgentService {
                 .Take(3));
     }
 
-    private static string CreateSnippet(string text, int start, int length, int maximumCharacters) {
+    private static string CreateSnippet(string text, int start, int length, int maxCharacters) {
         if (string.IsNullOrEmpty(text)) return string.Empty;
-        int context = Math.Max(0, (maximumCharacters - length) / 2);
+        int context = Math.Max(0, (maxCharacters - length) / 2);
         int snippetStart = Math.Max(0, start - context);
         int snippetEnd = Math.Min(text.Length, start + length + context);
         string prefix = snippetStart > 0 ? "…" : string.Empty;

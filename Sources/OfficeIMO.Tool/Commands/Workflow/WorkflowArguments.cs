@@ -21,7 +21,7 @@ internal sealed class WorkflowArguments {
     internal OfficeImageExportFormat ImageFormat { get; private set; } = OfficeImageExportFormat.Png;
     internal bool Json { get; private set; } = true;
     internal double TargetDpi { get; private set; } = 144D;
-    internal int? MaximumDimension { get; private set; }
+    internal int? MaxDimension { get; private set; }
     internal bool Force { get; private set; }
     internal bool IncludeSubdirectories { get; private set; } = true;
     internal PdfPageSize? PaperSize { get; private set; }
@@ -107,7 +107,7 @@ internal sealed class WorkflowArguments {
                     break;
                 case "--max-dimension":
                     EnsureCommand(parsed.Command, token, WorkflowCommandKind.ExportPages);
-                    parsed.MaximumDimension = ParseInt(ReadValue(args, ref index, token), token, 1, 20_000);
+                    parsed.MaxDimension = ParseInt(ReadValue(args, ref index, token), token, 1, 20_000);
                     break;
                 case "--force":
                     EnsureCommand(parsed.Command, token, WorkflowCommandKind.ExportPages, WorkflowCommandKind.Assemble);

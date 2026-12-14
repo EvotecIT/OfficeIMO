@@ -214,9 +214,9 @@ namespace OfficeIMO.Tests {
             slide.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), "Two");
 
             Assert.Throws<InvalidOperationException>(() => presentation.InspectAccessibility(
-                new PowerPointAccessibilityOptions { MaximumShapeCount = 1 }));
+                new PowerPointAccessibilityOptions { MaxShapeCount = 1 }));
             Assert.Throws<InvalidOperationException>(() => presentation.InspectPreflight(
-                new PowerPointDeckPreflightOptions { MaximumShapeCount = 1 }));
+                new PowerPointDeckPreflightOptions { MaxShapeCount = 1 }));
         }
 
         [Fact]
@@ -230,9 +230,9 @@ namespace OfficeIMO.Tests {
 
             Assert.Throws<InvalidOperationException>(() => slide.GetGroupChildren(group, maximumChildren: 1));
             Assert.Throws<InvalidOperationException>(() => presentation.InspectAccessibility(
-                new PowerPointAccessibilityOptions { MaximumShapeCount = 2 }));
+                new PowerPointAccessibilityOptions { MaxShapeCount = 2 }));
             Assert.Throws<InvalidOperationException>(() => presentation.InspectPreflight(
-                new PowerPointDeckPreflightOptions { MaximumShapeCount = 2 }));
+                new PowerPointDeckPreflightOptions { MaxShapeCount = 2 }));
         }
 
         [Fact]

@@ -29,8 +29,8 @@ public static partial class OfficeInvoiceBufferWorkflow {
         foreach (OfficeInvoiceWorkflowRequest request in requests) {
             cancellationToken.ThrowIfCancellationRequested();
             if (request == null) throw new ArgumentException("Invoice batches cannot contain null requests.", nameof(requests));
-            if (captured.Count == limits.MaximumRequests) throw new InvalidDataException("Invoice batch exceeds its request limit.");
-            if (request.InputByteLength > limits.MaximumInputBytes - inputBytes) throw new InvalidDataException("Invoice batch exceeds its combined input-byte limit.");
+            if (captured.Count == limits.MaxRequests) throw new InvalidDataException("Invoice batch exceeds its request limit.");
+            if (request.InputByteLength > limits.MaxInputBytes - inputBytes) throw new InvalidDataException("Invoice batch exceeds its combined input-byte limit.");
             inputBytes += request.InputByteLength;
             captured.Add(request);
         }
@@ -42,7 +42,7 @@ public static partial class OfficeInvoiceBufferWorkflow {
             validator,
             cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            if (result.RetainedOutputBytes > limits.MaximumOutputBytes - outputBytes) {
+            if (result.RetainedOutputBytes > limits.MaxOutputBytes - outputBytes) {
                 var diagnostics = new OperationDiagnostics();
                 diagnostics.AddRange(result.Diagnostics);
                 diagnostics.Add(new InvoiceDiagnostic("INV-WORKFLOW-BATCH-OUTPUT", "This artifact would exceed the batch's combined output-byte limit; no bytes from this item are returned.", "Output"));

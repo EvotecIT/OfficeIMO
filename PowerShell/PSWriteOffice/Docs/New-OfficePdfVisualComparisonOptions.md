@@ -11,7 +11,7 @@ Creates native PDF comparison settings and independent bounded policies for both
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePdfVisualComparisonOptions [-Scale <Double>] [-ChannelTolerance <Int32>] [-AllowedDifferenceRatio <Double>] [-Alignment <PdfVisualPageAlignment>] [-BackgroundColor <OfficeColor>] [-MaxPages <Int32>] [-MaximumPixelCountPerImage <Int64>] [-MaximumTotalPixelCount <Int64>] [-MaxTotalOutputBytes <Int64>] [-IgnorePermissionRestrictions] [-IgnoreDifferencePermissionRestrictions] [-ReferenceLoadOptions <PdfLoadOptions>] [-DifferenceLoadOptions <PdfLoadOptions>] [<CommonParameters>]
+New-OfficePdfVisualComparisonOptions [-Scale <Double>] [-ChannelTolerance <Int32>] [-AllowedDifferenceRatio <Double>] [-Alignment <PdfVisualPageAlignment>] [-BackgroundColor <OfficeColor>] [-MaxPages <Int32>] [-MaxPixelCountPerImage <Int64>] [-MaxTotalPixelCount <Int64>] [-MaxTotalOutputBytes <Int64>] [-IgnorePermissionRestrictions] [-IgnoreDifferencePermissionRestrictions] [-ReferenceLoadOptions <PdfLoadOptions>] [-DifferenceLoadOptions <PdfLoadOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -139,38 +139,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumPixelCountPerImage
-Maximum pixels in one expected, actual or difference image.
-
-```yaml
-Type: Int64
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumTotalPixelCount
-Maximum aggregate raster pixels.
-
-```yaml
-Type: Int64
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -MaxPages
 Maximum pages on either side.
 
@@ -187,8 +155,40 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -MaxPixelCountPerImage
+Maximum pixels in one expected, actual or difference image.
+
+```yaml
+Type: Int64
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -MaxTotalOutputBytes
 Maximum retained PNG bytes.
+
+```yaml
+Type: Int64
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxTotalPixelCount
+Maximum aggregate raster pixels.
 
 ```yaml
 Type: Int64

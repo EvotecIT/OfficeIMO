@@ -36,14 +36,14 @@ public sealed class PdfRestrictedRasterGeometryTests {
             double height = rotation == 90 ? 1224D : 1584D;
             // A 100% page box has half as many display units as the physical drawing at UserUnit 2.
             double scale = PdfRasterScale.Compose(0.5D, 3D, scene.Drawing.Width, scene.Drawing.Height,
-                StudioPdfSecurityPolicy.MaximumRasterPixels);
+                StudioPdfSecurityPolicy.MaxRasterPixels);
             Assert.Equal(width, scene.Drawing.Width);
             Assert.Equal(height, scene.Drawing.Height);
             Assert.Equal(1.5D, scale);
             PdfRenderedPage rendered = await session.RenderPageAsync(1, scale, default);
             Assert.Equal((int)(width * scale), rendered.PixelWidth);
             Assert.Equal((int)(height * scale), rendered.PixelHeight);
-            Assert.True((long)rendered.PixelWidth * rendered.PixelHeight <= StudioPdfSecurityPolicy.MaximumRasterPixels);
+            Assert.True((long)rendered.PixelWidth * rendered.PixelHeight <= StudioPdfSecurityPolicy.MaxRasterPixels);
         } finally { File.Delete(path); }
     }
 }

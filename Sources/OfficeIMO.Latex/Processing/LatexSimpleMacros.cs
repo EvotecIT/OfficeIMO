@@ -69,18 +69,18 @@ public static class LatexSimpleMacroExpander {
     public static LatexMacroExpansionResult Expand(
         string value,
         IReadOnlyList<LatexMacroDefinition> definitions,
-        int maximumDepth = 16,
-        int maximumOutputLength = 16 * 1024 * 1024) =>
-        Expand(value, definitions, maximumDepth, maximumOutputLength, 64 * 1024 * 1024);
+        int maxDepth = 16,
+        int maxOutputLength = 16 * 1024 * 1024) =>
+        Expand(value, definitions, maxDepth, maxOutputLength, 64 * 1024 * 1024);
 
     /// <summary>Expands safe definitions with independent recursion, output, and input limits.</summary>
     public static LatexMacroExpansionResult Expand(
         string value,
         IReadOnlyList<LatexMacroDefinition> definitions,
-        int maximumDepth,
-        int maximumOutputLength,
-        int maximumInputLength = 64 * 1024 * 1024) {
-        return Expand(value, definitions, maximumDepth, maximumOutputLength, maximumInputLength,
+        int maxDepth,
+        int maxOutputLength,
+        int maxInputLength = 64 * 1024 * 1024) {
+        return Expand(value, definitions, maxDepth, maxOutputLength, maxInputLength,
             DefaultMaximumTokenCount);
     }
 
@@ -88,30 +88,30 @@ public static class LatexSimpleMacroExpander {
     public static LatexMacroExpansionResult Expand(
         string value,
         IReadOnlyList<LatexMacroDefinition> definitions,
-        int maximumDepth,
-        int maximumOutputLength,
-        int maximumInputLength,
-        int maximumTokenCount) {
-        return Expand(value, definitions, maximumDepth, maximumOutputLength, maximumInputLength,
-            maximumTokenCount, verbatimEnvironmentNames: null);
+        int maxDepth,
+        int maxOutputLength,
+        int maxInputLength,
+        int maxTokenCount) {
+        return Expand(value, definitions, maxDepth, maxOutputLength, maxInputLength,
+            maxTokenCount, verbatimEnvironmentNames: null);
     }
 
     internal static LatexMacroExpansionResult Expand(
         string value,
         IReadOnlyList<LatexMacroDefinition> definitions,
-        int maximumDepth,
-        int maximumOutputLength,
-        int maximumInputLength,
-        int maximumTokenCount,
+        int maxDepth,
+        int maxOutputLength,
+        int maxInputLength,
+        int maxTokenCount,
         IEnumerable<string>? verbatimEnvironmentNames) {
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(definitions);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumDepth, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumOutputLength, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumInputLength, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumTokenCount, 1);
-        if (value.Length > maximumInputLength) {
-            throw new ArgumentException("Simple macro expansion input exceeds maximumInputLength.", nameof(value));
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxDepth, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxOutputLength, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxInputLength, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxTokenCount, 1);
+        if (value.Length > maxInputLength) {
+            throw new ArgumentException("Simple macro expansion input exceeds maxInputLength.", nameof(value));
         }
         var map = new Dictionary<string, LatexMacroDefinition>(StringComparer.Ordinal);
         foreach (LatexMacroDefinition definition in definitions.Where(static definition => definition.IsSafe)) {
@@ -119,13 +119,13 @@ public static class LatexSimpleMacroExpander {
             map[definition.Name] = definition;
         }
         var diagnostics = new List<LatexMacroExpansionDiagnostic>();
-        var tokenBudget = new TokenBudget(maximumTokenCount);
+        var tokenBudget = new TokenBudget(maxTokenCount);
         string[] opaqueEnvironments = verbatimEnvironmentNames?
             .Where(static name => !string.IsNullOrWhiteSpace(name))
             .Distinct(StringComparer.Ordinal)
             .ToArray() ?? Array.Empty<string>();
         string output = ExpandCore(value, map, diagnostics, new HashSet<string>(StringComparer.Ordinal), 0,
-            maximumDepth, maximumOutputLength, maximumInputLength, tokenBudget, opaqueEnvironments);
+            maxDepth, maxOutputLength, maxInputLength, tokenBudget, opaqueEnvironments);
         return new LatexMacroExpansionResult(output, diagnostics);
     }
 

@@ -13,7 +13,7 @@ internal sealed partial class ArchiveLimits {
             case "CAB_ENTRY_COUNT_LIMIT": return Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), entryMaximum ?? Entries, error);
             case "CAB_EXPANDED_LIMIT": return Exceeded(nameof(ArchiveExtractionOptions.MaxExpandedBytes), expandedMaximum ?? Expanded, error);
             case "CAB_FOLDER_BUFFER_LIMIT": return Exceeded(nameof(ArchiveExtractionOptions.MaxExpandedBytes), int.MaxValue, error);
-            case "CAB_WORK_LIMIT": return Exceeded(nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes), DecompressionWork.MaximumBytes, error);
+            case "CAB_WORK_LIMIT": return Exceeded(nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes), DecompressionWork.MaxBytes, error);
             case "CAB_DIRECTORY_LIMIT" when directoryMaximum.HasValue:
                 return Exceeded(nameof(ArchiveReaderOptions.MaxDirectoryRecords), directoryMaximum.Value, error);
             case "CAB_COMPRESSION": case "CAB_MULTIPART": case "CAB_LZX_WINDOW": case "CAB_NAME_ENCODING":

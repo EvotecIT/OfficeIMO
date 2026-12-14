@@ -13,7 +13,7 @@ public sealed class ContentLineLoadOptions {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxUnfoldedLineBytes);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxComponents);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxProperties);
-        if (maxNestingDepth <= 0 || maxNestingDepth > ContentLineComponent.MaximumTraversalDepth)
+        if (maxNestingDepth <= 0 || maxNestingDepth > ContentLineComponent.MaxTraversalDepth)
             throw new ArgumentOutOfRangeException(nameof(maxNestingDepth));
         MaxInputBytes = maxInputBytes;
         MaxUnfoldedLineBytes = maxUnfoldedLineBytes;

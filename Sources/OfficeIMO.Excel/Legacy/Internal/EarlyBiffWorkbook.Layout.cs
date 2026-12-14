@@ -11,7 +11,7 @@ internal sealed partial class EarlyBiffWorkbook {
             case 0x0208 when !biff2:
                 if (record.Length < (biff2 ? 11 : 16)) throw new InvalidDataException("Truncated early BIFF row layout.");
                 int row = ReadUInt16(record, 0);
-                if (row >= MaximumRows) throw new InvalidDataException("Invalid early BIFF row index.");
+                if (row >= MaxRows) throw new InvalidDataException("Invalid early BIFF row index.");
                 ushort height = ReadUInt16(record, 6);
                 uint flags = biff2 ? 0 : BiffRecordReader.ReadUInt32(_data, record.Offset + 12);
                 if (biff2 && (_data[record.Offset + 10] & 1) != 0 && record.Length < 16) throw new InvalidDataException("Truncated BIFF2 row style.");
@@ -26,7 +26,7 @@ internal sealed partial class EarlyBiffWorkbook {
                         style = ResolveBiff2InlineStyle(record, 13, sheet.StyleWorkbook!, inlineStyles, formats, sheet.Name, row, 0);
                     }
                 }
-                if (sheet.Rows.Count >= MaximumRows) throw new InvalidDataException("Too many early BIFF row definitions.");
+                if (sheet.Rows.Count >= MaxRows) throw new InvalidDataException("Too many early BIFF row definitions.");
                 bool customHeight = (height & 0x8000) == 0;
                 ushort rowHeight = (ushort)(height & 0x7FFF);
                 sheet.Rows.Add(new LegacyXlsRowLayout(row + 1, customHeight ? ProjectHeight(rowHeight) : rowHeight / 20d,
@@ -69,13 +69,13 @@ internal sealed partial class EarlyBiffWorkbook {
         }
 
         void AddColumns(int first, int last, ushort width, bool hidden, ushort? styleIndex, byte outline, bool collapsed) {
-            if (first > last || last > MaximumColumns) throw new InvalidDataException("Invalid early BIFF column range.");
-            if (last == MaximumColumns) {
+            if (first > last || last > MaxColumns) throw new InvalidDataException("Invalid early BIFF column range.");
+            if (last == MaxColumns) {
                 AddLoss("early-biff-column-tail", "Layout", "A producer column definition extends to the unused 257th column. Its supported range was retained.");
                 last--;
             }
             if (first > last) return;
-            if (sheet.Columns.Count >= MaximumColumns) throw new InvalidDataException("Too many early BIFF column definitions.");
+            if (sheet.Columns.Count >= MaxColumns) throw new InvalidDataException("Too many early BIFF column definitions.");
             sheet.Columns.Add(new LegacyXlsColumnLayout(first + 1, last + 1, ProjectWidth(width), hidden, styleIndex, outline, collapsed));
         }
 

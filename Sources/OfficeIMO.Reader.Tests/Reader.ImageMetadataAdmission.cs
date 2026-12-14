@@ -16,7 +16,7 @@ public sealed class ReaderImageMetadataAdmissionTests {
     [InlineData(ReaderProjection.TextAndMetadata, "folder")]
     public async Task MetadataInputLimitRemainsTerminalAcrossReaderRoutes(ReaderProjection projection, string route) {
         byte[] bytes = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(1, 1, OfficeColor.Blue), OfficeImageExportFormat.Png);
-        var native = new ReaderImageOptions { MetadataInspection = new OfficeImageMetadataInspectionOptions { MaximumInputBytes = bytes.Length - 1 } };
+        var native = new ReaderImageOptions { MetadataInspection = new OfficeImageMetadataInspectionOptions { MaxInputBytes = bytes.Length - 1 } };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddImageHandler(native).Build();
         var options = new ReaderOptions { Projection = projection, Inspection = new ReaderInspectionOptions() };
         string directory = Path.Combine(Path.GetTempPath(), "image-admission-" + Guid.NewGuid().ToString("N"));
@@ -30,7 +30,7 @@ public sealed class ReaderImageMetadataAdmissionTests {
                 else reader.EnumerateFolder(directory, options: options).ToArray();
             }
             OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(Read);
-            Assert.Equal("image-metadata.MaximumInputBytes", error.LimitName);
+            Assert.Equal("image-metadata.MaxInputBytes", error.LimitName);
             Assert.Equal(bytes.Length - 1, error.Limit);
             OfficeLimitExceededException owner = Assert.IsType<OfficeLimitExceededException>(error.InnerException);
             Assert.Equal("image-metadata", owner.Owner); Assert.Equal(bytes.Length - 1, owner.Limit);

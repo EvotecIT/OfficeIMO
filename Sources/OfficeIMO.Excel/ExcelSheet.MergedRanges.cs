@@ -11,10 +11,10 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets worksheet merged ranges while rejecting collections beyond the configured inspection limit.
         /// </summary>
-        /// <param name="maximumRanges">Maximum merge records inspected.</param>
-        public IReadOnlyList<ExcelMergedRangeInfo> GetMergedRanges(int maximumRanges) {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumRanges);
-            return _excelDocument.ReadWorksheetGridMarkup(this, worksheet => ReadMergedRanges(worksheet, maximumRanges));
+        /// <param name="maxRanges">Maximum merge records inspected.</param>
+        public IReadOnlyList<ExcelMergedRangeInfo> GetMergedRanges(int maxRanges) {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxRanges);
+            return _excelDocument.ReadWorksheetGridMarkup(this, worksheet => ReadMergedRanges(worksheet, maxRanges));
         }
 
         private static IReadOnlyList<ExcelMergedRangeInfo> ReadMergedRanges(OfficeXmlNode worksheet, int maximumRanges) {

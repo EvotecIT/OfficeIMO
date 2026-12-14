@@ -66,8 +66,8 @@ public sealed partial class PowerPointOptionWorkflowTests {
         using var runspace = Open();
         using var shell = PowerShell.Create();
         shell.Runspace = runspace;
-        shell.AddCommand("New-OfficePowerPointImageOptions").AddParameter("MaximumRasterPixelCount", 1024L)
-            .AddParameter("MaximumTotalRasterPixelCount", 4096L);
+        shell.AddCommand("New-OfficePowerPointImageOptions").AddParameter("MaxRasterPixelCount", 1024L)
+            .AddParameter("MaxTotalRasterPixelCount", 4096L);
         var result = shell.Invoke();
         Assert.False(shell.HadErrors, Errors(shell));
         var options = Assert.IsType<PowerPointImageExportOptions>(Assert.Single(result).BaseObject);

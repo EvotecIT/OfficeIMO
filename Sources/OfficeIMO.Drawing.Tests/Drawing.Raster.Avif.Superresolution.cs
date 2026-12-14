@@ -37,9 +37,9 @@ public sealed class DrawingAv1SuperresolutionTests {
     public void OutputDimensionsAndRepeatedUpscalingSharePixelMemoryWorkAndCancellationBounds(int depth) {
         var frame=new OfficeAv1StillFrame {Width=17,UpscaledWidth=33,Height=3,MiCols=6,MiRows=2,SuperResolutionDenominator=16,BitDepth=depth};
         var sequence=new OfficeAv1StillSequence {SuperResolution=true,Monochrome=true,BitDepth=depth};
-        Assert.Throws<FormatException>(()=>new OfficeAv1Upscaler(frame,sequence,64,new OfficeRasterDecodeOptions {MaximumDecodedPixels=98}));
+        Assert.Throws<FormatException>(()=>new OfficeAv1Upscaler(frame,sequence,64,new OfficeRasterDecodeOptions {MaxDecodedPixels=98}));
         Assert.Throws<FormatException>(()=>new OfficeAv1Upscaler(frame,sequence,64,new OfficeRasterDecodeOptions {
-            RetainedManagedBytes=OfficeRasterGuards.MaximumDecodedBytes-OfficeAv1Upscaler.ContextBytes(frame,true,64)+1}));
+            RetainedManagedBytes=OfficeRasterGuards.MaxDecodedBytes-OfficeAv1Upscaler.ContextBytes(frame,true,64)+1}));
         var source=new[] {new ushort[64*64]};ushort[] saved=(ushort[])source[0].Clone();
         var limited=new OfficeAv1Upscaler(frame,sequence,64,new OfficeRasterDecodeOptions {MaximumInspectionWorkPixels=98});
         Assert.Throws<FormatException>(()=>limited.Apply(source,64));

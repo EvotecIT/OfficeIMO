@@ -11,7 +11,7 @@ Creates discoverable layout, resource-limit, and rendering settings for HTML ima
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeHtmlRenderOptions [-Mode <HtmlRenderMode>] [-ViewportWidth <OfficeLength>] [-ViewportHeight <OfficeLength>] [-PageSize <OfficePageSize>] [-NoCssPageRules] [-DefaultFont <string>] [-DefaultSize <OfficeLength>] [-DefaultLineHeight <Double>] [-BaseUri <string>] [-MaxPageCount <Int32>] [-MaxInputCharacters <Int32>] [-MaxHtmlNodes <Int32>] [-MaxTotalResourceBytes <Int64>] [-ResourceTimeoutSeconds <Double>] [-MaximumOutputWidth <Int32>] [-MaximumOutputHeight <Int32>] [-MaximumRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaximumOutputCount <Int32>] [-MaximumTotalRasterPixelCount <Int64>] [-MaximumTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaximumDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [-LossPolicy <OfficeLossPolicy>] [<CommonParameters>]
+New-OfficeHtmlRenderOptions [-Mode <HtmlRenderMode>] [-ViewportWidth <OfficeLength>] [-ViewportHeight <OfficeLength>] [-PageSize <OfficePageSize>] [-NoCssPageRules] [-DefaultFont <string>] [-DefaultSize <OfficeLength>] [-DefaultLineHeight <Double>] [-BaseUri <string>] [-MaxPageCount <Int32>] [-MaxInputCharacters <Int32>] [-MaxHtmlNodes <Int32>] [-MaxTotalResourceBytes <Int64>] [-ResourceTimeoutSeconds <Double>] [-MaxOutputWidth <Int32>] [-MaxOutputHeight <Int32>] [-MaxRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaxOutputCount <Int32>] [-MaxTotalRasterPixelCount <Int64>] [-MaxTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaxDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [-LossPolicy <OfficeLossPolicy>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -108,23 +108,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaxHtmlNodes
-Maximum HTML nodes.
-
-```yaml
-Type: Int32
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumDegreeOfParallelism
+### -MaxDegreeOfParallelism
 Maximum independent renders processed concurrently.
 
 ```yaml
@@ -140,91 +124,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumOutputCount
-Maximum images accepted from one batch export.
+### -MaxHtmlNodes
+Maximum HTML nodes.
 
 ```yaml
 Type: Int32
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumOutputHeight
-Maximum output height in pixels.
-
-```yaml
-Type: Int32
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumOutputWidth
-Maximum output width in pixels.
-
-```yaml
-Type: Int32
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumRasterPixelCount
-Maximum pixels allocated for one raster image.
-
-```yaml
-Type: Int64
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumTotalEncodedBytes
-Maximum aggregate encoded bytes accepted from one batch.
-
-```yaml
-Type: Int64
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaximumTotalRasterPixelCount
-Maximum aggregate raster pixels accepted from one batch.
-
-```yaml
-Type: Int64
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -252,11 +156,107 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -MaxOutputCount
+Maximum images accepted from one batch export.
+
+```yaml
+Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxOutputHeight
+Maximum output height in pixels.
+
+```yaml
+Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxOutputWidth
+Maximum output width in pixels.
+
+```yaml
+Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -MaxPageCount
 Maximum rendered page count.
 
 ```yaml
 Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxRasterPixelCount
+Maximum pixels allocated for one raster image.
+
+```yaml
+Type: Int64
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxTotalEncodedBytes
+Maximum aggregate encoded bytes accepted from one batch.
+
+```yaml
+Type: Int64
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxTotalRasterPixelCount
+Maximum aggregate raster pixels accepted from one batch.
+
+```yaml
+Type: Int64
 Parameter Sets: Default
 Aliases: None
 Possible values:

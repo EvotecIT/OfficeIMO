@@ -78,9 +78,9 @@ public sealed class DrawingAvifFullHeaderTests {
             }
             sequence.FrameLength = length;
         }
-        Assert.False(OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions { MaximumEncodedBytes = bytes.Length - 1 }, out _, out _));
-        Assert.False(OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions { MaximumDecodedPixels = 1616 }, out _, out _));
-        Assert.False(OfficeAvifCodec.TryDecode(bytes, new OfficeRasterDecodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaximumDecodedBytes - 1 }, out _, out bool retainedEligible));
+        Assert.False(OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions { MaxEncodedBytes = bytes.Length - 1 }, out _, out _));
+        Assert.False(OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions { MaxDecodedPixels = 1616 }, out _, out _));
+        Assert.False(OfficeAvifCodec.TryDecode(bytes, new OfficeRasterDecodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - 1 }, out _, out bool retainedEligible));
         Assert.False(retainedEligible);
         Assert.False(OfficeAvifCodec.TryDecode(bytes, new OfficeRasterDecodeOptions { MaximumInspectionWorkPixels = 1 }, out _, out bool workEligible));
         Assert.False(workEligible);

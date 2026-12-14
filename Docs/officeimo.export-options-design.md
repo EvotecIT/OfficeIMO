@@ -71,12 +71,12 @@ rather than on each format's options.
 | Default body font | `FontFamily` (string?) | per format | `DefaultFontFamily`, `DefaultFont`, `DefaultFontName` |
 | Font sources | `Fonts` (`OfficeFontFaceCollection`) | per format | Visio `FontFilePath`, `FontFaceName`, `FontCollectionIndex` |
 | Limits | `Max<Plural noun>[Per<Scope>]`, `MaxTotal…` for sums; units `Bytes`, `Characters`, `Pixels` | per format | `Maximum…`, `…Count`, `…Chars` |
-| Row, column and cell limits | `MaxRows`, `MaxColumns`, `MaxCells`, with `PerSheet`, `PerSlide`, `PerPage`; `MaxTableRows`, `MaxTableColumns`, `MaxTableCells` for tables inside documents | per format | `MaximumRows`, `MaximumColumns`, `MaximumExpandedCells`, `MaximumRenderedCells`, `MaxConvertedTableCells` |
+| Row, column and cell limits | `MaxRows`, `MaxColumns`, `MaxCells`, with `PerSheet`, `PerSlide`, `PerPage`; `MaxTableRows`, `MaxTableColumns`, `MaxTableCells` for tables inside documents | per format | `MaxRows`, `MaxColumns`, `MaximumExpandedCells`, `MaxRenderedCells`, `MaxConvertedTableCells` |
 | Lower bounds | `Min…` | per format | `Minimum…` |
 | Loss | `LossPolicy` (`OfficeLossPolicy`: `Report` = 0, `Fail` = 1) | shared base | `FailOnLoss`, `AllowLoss`, the OpenDocument and Email `LossPolicy` enums, `ConversionLossPolicy`, `HtmlRenderOptions.FidelityPolicy` |
 | Diagnostics returned while converting | the result or report object; `DiagnosticSink` only where the method returns no report | per format | `OnWarning` |
 | Diagnostics printed into the output | `Include<Kind>Diagnostics` (bool) | per format | unchanged |
-| Diagnostic cap | `MaxDiagnostics` | per format | `MaximumDiagnostics` |
+| Diagnostic cap | `MaxDiagnostics` | per format | `MaxDiagnostics` |
 | Cancellation | method parameter `CancellationToken cancellationToken`, never an options property | methods | the `CancellationToken` property on 10 options types |
 | Progress | `Progress` (`IProgress<OfficeProgress>?`) | shared base | per-format progress types |
 | Overwriting an existing file | `FileConflict` (`OfficeFileConflictPolicy`: `Replace` = 0, `Fail` = 1) | shared base | `OverwriteExisting`, `NoClobber`, `FileConflictPolicy`, `OfficePublicationPolicy`, `SaveWithConflictPolicy`. CSV `Append` is a write mode, not a conflict policy, and stays on `CsvSaveOptions` |
@@ -627,7 +627,7 @@ Each item below comes with the exact code location in the review notes.
     whose SVG writer keeps text as text throws from `Validate()` when it is set,
     rather than ignoring it. Image exports reject `Culture` the same way until a
     format formats numbers or dates into its output.
-18. **One output byte limit.** The image `MaximumTotalEncodedBytes` becomes the
+18. **One output byte limit.** The image `MaxTotalEncodedBytes` becomes the
     base `MaxOutputBytes`, with the same 1 GiB default, so every export caps
     its written bytes through one member.
 19. **Setting groups are not output options.** `OfficeChartRenderOptions`,

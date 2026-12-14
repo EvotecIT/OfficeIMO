@@ -196,7 +196,7 @@ internal static partial class WindowsPdfPrinter {
             jobId = Native.StartDoc(dc, ref info);
             if (jobId <= 0) throw GdiFailure("StartDoc");
             int softwareCopies = options.Copies / driverCopies;
-            var kept = new PrintSheetCache<PackedSheetPixels>(softwareCopies > 1 ? job.MaximumContentBytes : 0);
+            var kept = new PrintSheetCache<PackedSheetPixels>(softwareCopies > 1 ? job.MaxContentBytes : 0);
             // A null sheet is the blank back side that starts each collated copy on a fresh physical sheet under duplex.
             var steps = new List<(PrintSheet? Sheet, bool First)>();
             for (int copy = 0; copy < softwareCopies; copy++) {
@@ -211,7 +211,7 @@ internal static partial class WindowsPdfPrinter {
             double firstDpi = SheetDpi(deviceDpi, job, sheets[0], options.MaximumRasterDpi);
             long sheetBytes = (long)PdfPrintRaster.GdiStride((int)Math.Ceiling(sheets[0].PaperSize.Width.ToPoints() / 72 * firstDpi), gray) *
                 (long)Math.Ceiling(sheets[0].PaperSize.Height.ToPoints() / 72 * firstDpi);
-            using var ahead = new PrintSheetPrefetcher<SheetPixels>(steps.Count, PrintSheetPrefetcher<SheetPixels>.DepthFor(sheetBytes, job.MaximumContentBytes),
+            using var ahead = new PrintSheetPrefetcher<SheetPixels>(steps.Count, PrintSheetPrefetcher<SheetPixels>.DepthFor(sheetBytes, job.MaxContentBytes),
                 (index, stop) => steps[index] is { Sheet: PrintSheet sheet, First: true }
                     ? PrepareSheet(job, sheet, SheetDpi(deviceDpi, job, sheet, options.MaximumRasterDpi), gray, layout[index].QuarterTurns, kept, keep, stop)
                     : null, token);
@@ -264,7 +264,7 @@ internal static partial class WindowsPdfPrinter {
 
     /// <summary>The sheet's raster resolution: the device resolution within the caller and pixel limits.</summary>
     private static double SheetDpi(int deviceDpi, PrintJob job, PrintSheet sheet, double maximumDpi) =>
-        PdfPrintRaster.ResolveDpi(deviceDpi, maximumDpi, sheet.PaperSize.Width.ToPoints(), sheet.PaperSize.Height.ToPoints(), job.MaximumPixelsPerImage);
+        PdfPrintRaster.ResolveDpi(deviceDpi, maximumDpi, sheet.PaperSize.Width.ToPoints(), sheet.PaperSize.Height.ToPoints(), job.MaxPixelsPerImage);
 
     /// <summary>
     /// Rasterizes one sheet to GDI bitmap rows without touching the device context, so it can run on another core while GDI spools
@@ -274,7 +274,7 @@ internal static partial class WindowsPdfPrinter {
         PrintSheetCache<PackedSheetPixels> kept, bool keep, CancellationToken token) {
         int key = sheet.SheetNumber * 4 + quarterTurns;
         if (kept.TryGet(key, out PackedSheetPixels packed) && packed.Dpi == dpi) return new(packed.Unpack(), packed.Width, packed.Height, dpi);
-        OfficeRasterImage raster = job.RenderRaster(sheet.SheetNumber, dpi, job.MaximumPixelsPerImage, token).Raster;
+        OfficeRasterImage raster = job.RenderRaster(sheet.SheetNumber, dpi, job.MaxPixelsPerImage, token).Raster;
         byte[] rows = PdfPrintRaster.ToGdiRows(raster.PixelBuffer, raster.Width, raster.Height, gray, quarterTurns, token);
         int width = quarterTurns == 0 ? raster.Width : raster.Height, height = quarterTurns == 0 ? raster.Height : raster.Width;
         if (keep) {

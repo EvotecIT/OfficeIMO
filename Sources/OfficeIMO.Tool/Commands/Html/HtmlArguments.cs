@@ -40,8 +40,8 @@ internal sealed class HtmlArguments {
     internal double? ViewportWidth { get; private set; }
     internal double? ViewportHeight { get; private set; }
     internal double Scale { get; private set; } = 1D;
-    internal long MaximumArchiveBytes { get; private set; } = HtmlRenderArchiveOptions.DefaultMaximumArchiveBytes;
-    internal int MaximumManifestBytes { get; private set; } = HtmlRenderArchiveOptions.DefaultMaximumManifestBytes;
+    internal long MaxArchiveBytes { get; private set; } = HtmlRenderArchiveOptions.DefaultMaxArchiveBytes;
+    internal int MaxManifestBytes { get; private set; } = HtmlRenderArchiveOptions.DefaultMaxManifestBytes;
     internal long MaxInputBytes { get; private set; } = DefaultMaxInputBytes;
     internal int MaxPages { get; private set; } = 10_000;
     internal bool Force { get; private set; }
@@ -87,15 +87,15 @@ internal sealed class HtmlArguments {
                     parsed._hasBundleOption = true;
                     break;
                 case "--max-bundle-entry-bytes":
-                    parsed.BundleOptions.MaximumEntryBytes = ParseBoundedInt(NextValue(args, ref index, token), token, 1, int.MaxValue);
+                    parsed.BundleOptions.MaxEntryBytes = ParseBoundedInt(NextValue(args, ref index, token), token, 1, int.MaxValue);
                     parsed._hasBundleOption = true;
                     break;
                 case "--max-bundle-decoded-bytes":
-                    parsed.BundleOptions.MaximumTotalDecodedBytes = ParsePositiveLong(NextValue(args, ref index, token), token);
+                    parsed.BundleOptions.MaxTotalDecodedBytes = ParsePositiveLong(NextValue(args, ref index, token), token);
                     parsed._hasBundleOption = true;
                     break;
                 case "--max-bundle-entries":
-                    parsed.BundleOptions.MaximumEntryCount = ParseBoundedInt(NextValue(args, ref index, token), token, 1, int.MaxValue);
+                    parsed.BundleOptions.MaxEntryCount = ParseBoundedInt(NextValue(args, ref index, token), token, 1, int.MaxValue);
                     parsed._hasBundleOption = true;
                     break;
                 case "--stylesheet":
@@ -147,10 +147,10 @@ internal sealed class HtmlArguments {
                     parsed.Scale = ParsePositiveDouble(NextValue(args, ref index, token), token);
                     break;
                 case "--max-archive-bytes":
-                    parsed.MaximumArchiveBytes = ParsePositiveLong(NextValue(args, ref index, token), token);
+                    parsed.MaxArchiveBytes = ParsePositiveLong(NextValue(args, ref index, token), token);
                     break;
                 case "--max-manifest-bytes":
-                    parsed.MaximumManifestBytes = ParseBoundedInt(NextValue(args, ref index, token), token, 1, int.MaxValue);
+                    parsed.MaxManifestBytes = ParseBoundedInt(NextValue(args, ref index, token), token, 1, int.MaxValue);
                     break;
                 case "--pdf-ua-language":
                     parsed.PdfUaLanguage = NextValue(args, ref index, token);
@@ -220,7 +220,7 @@ internal sealed class HtmlArguments {
         }
         if (ResolveInputFormat() == HtmlInputFormat.SiteBundle) {
             if (MaxInputBytes > int.MaxValue) throw new HtmlUsageException("ZIP --max-input-bytes cannot exceed " + int.MaxValue + ".");
-            BundleOptions.MaximumArchiveBytes = MaxInputBytes;
+            BundleOptions.MaxArchiveBytes = MaxInputBytes;
             if (BaseUri != null) {
                 var root = new Uri(BaseUri, UriKind.Absolute);
                 if (root.IsFile || root.UserInfo.Length != 0 || root.Query.Length != 0 || root.Fragment.Length != 0

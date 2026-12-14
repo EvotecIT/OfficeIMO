@@ -15,7 +15,7 @@ public sealed class OfficeComparisonReport {
     public object NativeReport { get; }
     /// <summary>Native comparison result; incomplete renderings never qualify as equal.</summary>
     public bool AreEqual { get; }
-    /// <summary>Returned findings, optionally limited by MaximumDifferences.</summary>
+    /// <summary>Returned findings, optionally limited by MaxDifferences.</summary>
     public IReadOnlyList<object> Differences { get; }
     /// <summary>Native findings observed before the output limit.</summary>
     public int TotalDifferences { get; }

@@ -40,7 +40,7 @@ internal static class ReaderCommandUtilities
             throw new PSArgumentException(
                 $"The requested batch concurrency ({batchOptions.MaxDegreeOfParallelism.Value}) exceeds the " +
                 $"immutable Reader limit ({reader.MaxConcurrentReads}). Create one with " +
-                "New-OfficeDocumentReader -MaximumConcurrentReads set to the same or a higher value.");
+                "New-OfficeDocumentReader -MaxConcurrentReads set to the same or a higher value.");
         }
     }
 

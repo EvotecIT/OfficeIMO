@@ -52,7 +52,7 @@ CSV escapes formula-like text. XLSX writes text as literal cells.
         }
 
         try {
-            long maxRows = arguments.MaximumRows ?? DefaultMaxRows;
+            long maxRows = arguments.MaxRows ?? DefaultMaxRows;
             using AccessDocument source = await LoadAsync(arguments.Input, arguments, token).ConfigureAwait(false);
             switch (arguments.Operation) {
                 case AccessOperation.Edit:
@@ -153,11 +153,11 @@ CSV escapes formula-like text. XLSX writes text as literal cells.
             DecodeApplicationObjects = !export,
             TableNames = export ? [arguments.Table!] : null
         };
-        if (arguments.MaximumInputBytes is long bytes) {
+        if (arguments.MaxInputBytes is long bytes) {
             options.MaxInputBytes = bytes;
             options.MaxPages = Math.Max(1, (int)(bytes / MinimumAccessPageBytes));
         }
-        if (arguments.MaximumRows is long rows) {
+        if (arguments.MaxRows is long rows) {
             // Attachment export enforces the parent limit separately from the native backing scan.
             options.MaxRows = arguments.Operation == AccessOperation.ExportAttachments ? Math.Max(options.MaxRows, rows) : rows;
         }

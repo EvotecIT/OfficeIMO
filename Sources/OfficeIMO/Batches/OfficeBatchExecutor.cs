@@ -24,7 +24,7 @@ internal static partial class OfficeBatchExecutor {
         string? conflict = null;
         try {
             foreach (SelectedInput item in SelectOutputs(settings, routes, cancellationToken)) {
-                if (selection.Count == settings.MaximumFiles) throw new InvalidDataException("Conversion selection exceeds its file limit.");
+                if (selection.Count == settings.MaxFiles) throw new InvalidDataException("Conversion selection exceeds its file limit.");
                 selection.Add(item);
                 conflict ??= item.Conflict;
             }
@@ -86,8 +86,8 @@ internal static partial class OfficeBatchExecutor {
                                     ConversionRouteId = route.Id, ConversionOptions = settings.ConversionOptions.ForRoute(route),
                                     OutputProfile = settings.OutputProfile, FileConflict = settings.FileConflict,
                                     PublicationGuard = new DirectBatchPublicationGuard(outputPhysicalRoot, publicationGuard),
-                                    Limits = new OfficeOperationLimits { MaximumInputBytes = settings.MaximumInputBytes, MaximumOutputBytes = settings.MaximumOutputBytes,
-                                        MaximumXmlCharactersInPart = settings.MaximumXmlCharactersInPart }
+                                    Limits = new OfficeOperationLimits { MaxInputBytes = settings.MaxInputBytes, MaxOutputBytes = settings.MaxOutputBytes,
+                                        MaxXmlCharactersInPart = settings.MaxXmlCharactersInPart }
                                 }, cancellationToken: token).ConfigureAwait(false);
                                 item = new(input, result.OutputPath, result.Status, false, result.Summary, result.Diagnostics) { Report = result.Report };
                             }
@@ -151,14 +151,14 @@ internal static partial class OfficeBatchExecutor {
             if (OfficeBatchOutputSelection.ObserveSkip(input, output, settings.SkipExistingOutputs, settings.SkipUpToDate) is { } skip)
                 return skip;
             string sourceRoot = settings.InputDirectory ?? Path.GetDirectoryName(input)!;
-            inputHash = await HashFileAsync(input, sourceRoot, settings.MaximumInputBytes, token).ConfigureAwait(false);
+            inputHash = await HashFileAsync(input, sourceRoot, settings.MaxInputBytes, token).ConfigureAwait(false);
             string? resourceRoot = GetResourceRoot(settings, routeId, input);
             if (resourceRoot != null) {
                 resourceRoot = Path.GetFullPath(resourceRoot);
                 if (!OfficePathIdentity.IsSameOrDescendant(resourceRoot, sourceRoot))
                     throw new ArgumentException("Checkpoint resources must remain inside the selected source root.");
             }
-            string? resourceIdentity = resourceRoot == null ? null : await CaptureResourceIdentityAsync(resourceRoot, input, settings.MaximumInputBytes, token).ConfigureAwait(false);
+            string? resourceIdentity = resourceRoot == null ? null : await CaptureResourceIdentityAsync(resourceRoot, input, settings.MaxInputBytes, token).ConfigureAwait(false);
             configuration = Hash(configuration + fingerprints.Get(routeId) + resourceIdentity);
             OfficeBatchReceipt? receipt = ReadState(receiptPath, OfficeBatchStateJsonContext.Default.OfficeBatchReceipt);
             if (receipt != null) {
@@ -185,8 +185,8 @@ internal static partial class OfficeBatchExecutor {
                 }, inputHash),
                 ConversionRouteId = routeId,
                 ConversionOptions = settings.ConversionOptions.ForRoute(routeId), OutputProfile = settings.OutputProfile, FileConflict = OfficeFileConflictPolicy.Fail,
-                Limits = new OfficeOperationLimits { MaximumInputBytes = settings.MaximumInputBytes, MaximumOutputBytes = settings.MaximumOutputBytes,
-                    MaximumXmlCharactersInPart = settings.MaximumXmlCharactersInPart },
+                Limits = new OfficeOperationLimits { MaxInputBytes = settings.MaxInputBytes, MaxOutputBytes = settings.MaxOutputBytes,
+                    MaxXmlCharactersInPart = settings.MaxXmlCharactersInPart },
                 PublicationGuard = new BatchPublicationGuard(settings, input, inputHash, publicationGuard, output, stagingPath, resourceRoot, resourceIdentity)
             }, cancellationToken: token).ConfigureAwait(false);
             OfficeConversionReport? publicReport = result.Report == null ? null : new OfficeConversionReport(
@@ -194,7 +194,7 @@ internal static partial class OfficeBatchExecutor {
                 result.Report.ItemsWritten, result.Report.Elapsed, result.Report.Diagnostics);
             if (result.Status == OfficeBatchItemStatus.Cancelled) return new(input, output, result.Status, false, result.Summary, result.Diagnostics) { Report = publicReport };
             string? outputHash = result.Succeeded
-                ? await HashFileAsync(stagingPath, settings.OutputDirectory, settings.MaximumOutputBytes, CancellationToken.None).ConfigureAwait(false) : null;
+                ? await HashFileAsync(stagingPath, settings.OutputDirectory, settings.MaxOutputBytes, CancellationToken.None).ConfigureAwait(false) : null;
             if (result.Succeeded) {
                 // Persist the artifact before its durable publication intent. Both names
                 // are siblings, so final publication remains one filesystem move.
@@ -256,13 +256,13 @@ internal static partial class OfficeBatchExecutor {
         public async Task<bool> CanPublishAsync(string absoluteDestination, bool isDirectory, CancellationToken cancellationToken) {
             EnsureNoLinks(absoluteDestination);
             EnsureNoLinks(output);
-            await VerifyResourcesAsync(resourceRoot, input, resourceIdentity, settings.MaximumInputBytes, cancellationToken).ConfigureAwait(false);
+            await VerifyResourcesAsync(resourceRoot, input, resourceIdentity, settings.MaxInputBytes, cancellationToken).ConfigureAwait(false);
             return !isDirectory && absoluteDestination == stagingPath && OfficePathIdentity.IsSameOrDescendant(absoluteDestination, settings.OutputDirectory) &&
                 (settings.InputDirectory == null || !OfficePathIdentity.IsSameOrDescendant(absoluteDestination, settings.InputDirectory)) &&
                 (hostGuard == null ||
                     (await hostGuard.CanPublishAsync(absoluteDestination, false, cancellationToken).ConfigureAwait(false) &&
                      await hostGuard.CanPublishAsync(output, false, cancellationToken).ConfigureAwait(false))) &&
-                await HashFileAsync(input, settings.InputDirectory ?? Path.GetDirectoryName(input)!, settings.MaximumInputBytes, cancellationToken).ConfigureAwait(false) == hash;
+                await HashFileAsync(input, settings.InputDirectory ?? Path.GetDirectoryName(input)!, settings.MaxInputBytes, cancellationToken).ConfigureAwait(false) == hash;
         }
     }
 }

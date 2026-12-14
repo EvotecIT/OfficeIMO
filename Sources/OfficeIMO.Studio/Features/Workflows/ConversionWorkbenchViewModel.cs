@@ -259,7 +259,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
                 skipped++;
                 continue;
             }
-            if (Jobs.Count >= OfficeWorkflowRunner.MaximumBatchRequestCount) {
+            if (Jobs.Count >= OfficeWorkflowRunner.MaxBatchRequestCount) {
                 skippedForLimit++;
                 continue;
             }
@@ -274,7 +274,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
         NotifyQueueChanged();
         SetUnmatchedInputs(unmatched);
         Status = skippedForLimit > 0
-            ? _localizer.FormatOrDefault("Conversion.Queue.Limit", "The queue is limited to {0:N0} jobs; {1:N0} additional file(s) were not added.", OfficeWorkflowRunner.MaximumBatchRequestCount, skippedForLimit)
+            ? _localizer.FormatOrDefault("Conversion.Queue.Limit", "The queue is limited to {0:N0} jobs; {1:N0} additional file(s) were not added.", OfficeWorkflowRunner.MaxBatchRequestCount, skippedForLimit)
             : HasUnmatchedInputs
             ? UnmatchedInputMessage
             : added == 0

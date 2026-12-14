@@ -21,7 +21,7 @@ public sealed partial class OfficeDocumentReader {
         _handlers = handlers ?? throw new ArgumentNullException(nameof(handlers));
         ProcessorPipeline = processorPipeline ?? throw new ArgumentNullException(nameof(processorPipeline));
         _processingOptions = processingOptions ?? throw new ArgumentNullException(nameof(processingOptions));
-        if (maxConcurrentReads < 1 || maxConcurrentReads > DocumentReaderEngine.MaximumConcurrentReads) {
+        if (maxConcurrentReads < 1 || maxConcurrentReads > DocumentReaderEngine.MaxConcurrentReads) {
             throw new ArgumentOutOfRangeException(nameof(maxConcurrentReads));
         }
         MaxConcurrentReads = maxConcurrentReads;

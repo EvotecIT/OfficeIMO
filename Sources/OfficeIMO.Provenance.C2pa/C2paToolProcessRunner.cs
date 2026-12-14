@@ -18,13 +18,13 @@ internal sealed class C2paToolProcessRequest {
         Arguments = arguments;
         WorkingDirectory = workingDirectory;
         Timeout = timeout;
-        MaximumOutputBytes = maximumOutputBytes;
+        MaxOutputBytes = maximumOutputBytes;
     }
     internal string ExecutablePath { get; }
     internal IReadOnlyList<string> Arguments { get; }
     internal string WorkingDirectory { get; }
     internal TimeSpan Timeout { get; }
-    internal long MaximumOutputBytes { get; }
+    internal long MaxOutputBytes { get; }
 }
 
 internal sealed class C2paToolProcessResult {
@@ -75,8 +75,8 @@ internal sealed class C2paToolProcessRunner : IC2paToolProcessRunner {
         using var process = new Process { StartInfo = startInfo };
         process.Start();
         using C2paToolProcessContainment containment = C2paToolProcessContainment.Create(process, ownsUnixProcessGroup);
-        Task<string> stdout = ReadBoundedAsync(process.StandardOutput.BaseStream, request.MaximumOutputBytes, "standard output");
-        Task<string> stderr = ReadBoundedAsync(process.StandardError.BaseStream, request.MaximumOutputBytes, "standard error");
+        Task<string> stdout = ReadBoundedAsync(process.StandardOutput.BaseStream, request.MaxOutputBytes, "standard output");
+        Task<string> stderr = ReadBoundedAsync(process.StandardError.BaseStream, request.MaxOutputBytes, "standard error");
         Stopwatch timer = Stopwatch.StartNew();
         while (true) {
             if (process.WaitForExit(50)) break;

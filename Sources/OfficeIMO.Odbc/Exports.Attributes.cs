@@ -17,7 +17,7 @@ namespace OfficeIMO.Odbc {
                     return 0;
                 case 1:
                     if (value < 0 || value > 100_000) return statement.Fail("HY024", "Maximum rows must be between 0 and 100,000.");
-                    statement.MaximumRows = (long)value; return 0;
+                    statement.MaxRows = (long)value; return 0;
                 case 25: statement.RowStatusPointer = value; return 0;
                 case 26: statement.RowsFetchedPointer = value; return 0;
                 case 2:
@@ -43,7 +43,7 @@ namespace OfficeIMO.Odbc {
             nint value;
             switch (attribute) {
                 case 0: value = statement.TimeoutSeconds; break;
-                case 1: value = (nint)statement.MaximumRows; break;
+                case 1: value = (nint)statement.MaxRows; break;
                 case 25: value = statement.RowStatusPointer; break;
                 case 26: value = statement.RowsFetchedPointer; break;
                 case 10010: case 10011: case 10012: case 10013: value = statement.Descriptors[attribute]; break;

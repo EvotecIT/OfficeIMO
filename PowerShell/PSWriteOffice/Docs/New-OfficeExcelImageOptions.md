@@ -11,7 +11,7 @@ Creates Excel rendering settings for Export-OfficeDocumentImage and ConvertTo-Of
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeExcelImageOptions [-ShowGridlines] [-Content <ExcelImageExportContent>] [-HiddenContent <ExcelHiddenContent>] [-Scope <ExcelImageExportScope>] [-PageBreaks <ExcelImageExportPageBreaks>] [-MaximumRenderedCells <Int32>] [-ChartFidelity <OfficeChartFidelity>] [-MaximumOutputWidth <Int32>] [-MaximumOutputHeight <Int32>] [-MaximumRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaximumOutputCount <Int32>] [-MaximumTotalRasterPixelCount <Int64>] [-MaximumTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaximumDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [-LossPolicy <OfficeLossPolicy>] [<CommonParameters>]
+New-OfficeExcelImageOptions [-ShowGridlines] [-Content <ExcelImageExportContent>] [-HiddenContent <ExcelHiddenContent>] [-Scope <ExcelImageExportScope>] [-PageBreaks <ExcelImageExportPageBreaks>] [-MaxRenderedCells <Int32>] [-ChartFidelity <OfficeChartFidelity>] [-MaxOutputWidth <Int32>] [-MaxOutputHeight <Int32>] [-MaxRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaxOutputCount <Int32>] [-MaxTotalRasterPixelCount <Int64>] [-MaxTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaxDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [-LossPolicy <OfficeLossPolicy>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -108,7 +108,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumDegreeOfParallelism
+### -MaxDegreeOfParallelism
 Maximum independent renders processed concurrently.
 
 ```yaml
@@ -124,7 +124,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumOutputCount
+### -MaxOutputCount
 Maximum images accepted from one batch export.
 
 ```yaml
@@ -140,7 +140,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumOutputHeight
+### -MaxOutputHeight
 Maximum output height in pixels.
 
 ```yaml
@@ -156,7 +156,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumOutputWidth
+### -MaxOutputWidth
 Maximum output width in pixels.
 
 ```yaml
@@ -172,7 +172,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumRasterPixelCount
+### -MaxRasterPixelCount
 Maximum pixels allocated for one raster image.
 
 ```yaml
@@ -188,7 +188,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumRenderedCells
+### -MaxRenderedCells
 Maximum worksheet cells materialized for one visual snapshot.
 
 ```yaml
@@ -204,7 +204,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTotalEncodedBytes
+### -MaxTotalEncodedBytes
 Maximum aggregate encoded bytes accepted from one batch.
 
 ```yaml
@@ -220,7 +220,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTotalRasterPixelCount
+### -MaxTotalRasterPixelCount
 Maximum aggregate raster pixels accepted from one batch.
 
 ```yaml

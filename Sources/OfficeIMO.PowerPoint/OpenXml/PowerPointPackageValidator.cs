@@ -11,7 +11,7 @@ namespace OfficeIMO.PowerPoint.OpenXml;
 /// values of common DrawingML and PresentationML attributes. Element order and full schema content models are not checked.
 /// </summary>
 internal sealed class PowerPointPackageValidator {
-    internal const int MaximumFindings = 1000;
+    internal const int MaxFindings = 1000;
 
     private const int Mc = OfficeXmlNamespaces.MarkupCompatibility;
     private const int P = OfficeXmlNamespaces.PresentationML;
@@ -482,7 +482,7 @@ internal sealed class PowerPointPackageValidator {
 
     private void Add(string id, OfficeOpenXmlValidationErrorType type, string description, string? partName, string? path) {
         _findings.Add(Finding(id, type, description, partName, path));
-        if (_findings.Count >= MaximumFindings) throw new FindingLimitReachedException();
+        if (_findings.Count >= MaxFindings) throw new FindingLimitReachedException();
     }
 
     internal static OfficeOpenXmlValidationError Finding(string id, OfficeOpenXmlValidationErrorType type, string description,

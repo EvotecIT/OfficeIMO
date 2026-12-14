@@ -83,7 +83,7 @@ public sealed class ReliableBatchCommandTests {
         File.WriteAllText(Path.Combine(files.Input, "first.txt"), "Partial discovery result first");
         File.WriteAllText(Path.Combine(files.Input, "second.txt"), "Partial discovery result second");
         string[] batchArguments = ["--input-directory", files.Input, "--output-directory", files.Output,
-            "--maximum-files", "1", "--concurrency", "1"];
+            "--max-files", "1", "--concurrency", "1"];
         (int Code, string Output, string Error) result;
         if (savedJob) {
             var saved = await RunBatch([.. batchArguments, "--save-job", files.Job]);

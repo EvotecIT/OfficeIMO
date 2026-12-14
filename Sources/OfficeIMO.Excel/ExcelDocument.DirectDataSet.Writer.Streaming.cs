@@ -14,7 +14,7 @@ public partial class ExcelDocument {
             var columns = CreateColumnWritePlans(model, stylePlan, cancellationToken);
             var sheet = model.Sheets[0];
             int count = await WriteAsyncWorksheetRows(archive, sheet, model.DateTimeOffsetWriteStrategy,
-                model.DateSystem, columns[0], rows, writeRow, sheet.StreamingLayout?.MaximumRows ?? ExcelA1.MaxRows - (sheet.IncludeHeaders ? 1 : 0),
+                model.DateSystem, columns[0], rows, writeRow, sheet.StreamingLayout?.MaxRows ?? ExcelA1.MaxRows - (sheet.IncludeHeaders ? 1 : 0),
                 null, stylePlan.TabularStyles, cancellationToken,
                 autoFit ? ExcelSheet.AutoFitStyleCatalog.Parse(CreateStylesXml(stylePlan, theme)) : null).ConfigureAwait(false);
             if (!sheet.HasTable) return count;

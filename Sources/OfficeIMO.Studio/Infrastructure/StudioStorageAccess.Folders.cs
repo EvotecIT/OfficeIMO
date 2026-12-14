@@ -124,8 +124,8 @@ internal sealed partial class StudioStorageAccess {
                 await foreach (var item in folder.GetItemsAsync().WithCancellation(token).ConfigureAwait(false)) {
                     if (!_roots.Contains(item)) _items.Add(item);
                     token.ThrowIfCancellationRequested();
-                    if (++count > options.MaximumEntries) throw new IOException("The provider folder exceeds the workflow entry limit.");
-                    if (depth >= options.MaximumDepth) throw new IOException("The provider folder exceeds the supported depth.");
+                    if (++count > options.MaxEntries) throw new IOException("The provider folder exceeds the workflow entry limit.");
+                    if (depth >= options.MaxDepth) throw new IOException("The provider folder exceeds the supported depth.");
                     string name = item.Name;
                     if (string.IsNullOrWhiteSpace(name) || name.IndexOfAny(['/', '\\', '\0']) >= 0 || name is "." or "..")
                         throw new IOException("The provider returned an invalid member name.");

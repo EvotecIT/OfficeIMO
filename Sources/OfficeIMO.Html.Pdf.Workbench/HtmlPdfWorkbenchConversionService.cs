@@ -13,8 +13,8 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Html.Pdf.Workbench;
 
 public sealed class HtmlPdfWorkbenchConversionService {
-    public const int MaximumInputCharacters = 2 * 1024 * 1024;
-    public const int MaximumPdfBytes = 32 * 1024 * 1024;
+    public const int MaxInputCharacters = 2 * 1024 * 1024;
+    public const int MaxPdfBytes = 32 * 1024 * 1024;
     private readonly HtmlBrowserPdfRenderer _browserRenderer;
 
     public HtmlPdfWorkbenchConversionService(HtmlBrowserPdfRenderer browserRenderer) {
@@ -66,8 +66,8 @@ public sealed class HtmlPdfWorkbenchConversionService {
         cancellationToken.ThrowIfCancellationRequested();
         byte[] pdfBytes = conversion.Value.ToBytes(cancellationToken: cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        if (pdfBytes.Length > MaximumPdfBytes) {
-            throw new InvalidOperationException($"Generated PDF exceeds the {MaximumPdfBytes / 1024 / 1024} MiB workbench limit.");
+        if (pdfBytes.Length > MaxPdfBytes) {
+            throw new InvalidOperationException($"Generated PDF exceeds the {MaxPdfBytes / 1024 / 1024} MiB workbench limit.");
         }
         IReadOnlyList<HtmlPdfWorkbenchDiagnostic> diagnostics = conversion.Report.Diagnostics
             .Select(diagnostic => new HtmlPdfWorkbenchDiagnostic(
@@ -111,7 +111,7 @@ public sealed class HtmlPdfWorkbenchConversionService {
                 stable: true,
                 stableMilliseconds: 250,
                 timeout: 15000),
-            maximumPdfBytes: MaximumPdfBytes);
+            maximumPdfBytes: MaxPdfBytes);
         HtmlBrowserPdfResult capture = await _browserRenderer.CaptureAsync(browserRequest, cancellationToken).ConfigureAwait(false);
         OfficeConversionResult<PdfDocument, HtmlBrowserPdfCaptureReport> bridge = await capture.ToPdfAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         HtmlBrowserPdfCaptureReport report = bridge.Report;
@@ -159,7 +159,7 @@ public sealed class HtmlPdfWorkbenchConversionService {
             LossPolicy = settings.StrictFidelity
                 ? OfficeLossPolicy.Fail
                 : OfficeLossPolicy.Report,
-            MaxInputCharacters = MaximumInputCharacters
+            MaxInputCharacters = MaxInputCharacters
         };
         options.PdfOptions.TaggedStructureMode = settings.TaggedPdf
             ? PdfTaggedStructureMode.CatalogMarkers
@@ -182,8 +182,8 @@ public sealed class HtmlPdfWorkbenchConversionService {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(request.Settings);
         if (string.IsNullOrWhiteSpace(request.Html)) throw new ArgumentException("HTML input cannot be empty.", nameof(request));
-        if ((long)request.Html.Length + request.Css.Length > MaximumInputCharacters) {
-            throw new ArgumentException($"HTML and CSS exceed the {MaximumInputCharacters:N0}-character workbench limit.", nameof(request));
+        if ((long)request.Html.Length + request.Css.Length > MaxInputCharacters) {
+            throw new ArgumentException($"HTML and CSS exceed the {MaxInputCharacters:N0}-character workbench limit.", nameof(request));
         }
         if (request.Settings.MarginMillimeters is < 0 or > 80
             || double.IsNaN(request.Settings.MarginMillimeters)

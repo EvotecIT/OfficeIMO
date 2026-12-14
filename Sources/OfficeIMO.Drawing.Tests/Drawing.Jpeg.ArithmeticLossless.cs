@@ -134,7 +134,7 @@ public sealed class JpegArithmeticLosslessTests {
     public void LosslessArithmeticHonorsRetainedMemoryAndCancellation() {
         byte[] jpeg = Read("b16-c3-r0.jpg");
         Assert.False(OfficeJpegCodec.TryDecodeColorComponents(jpeg, 0, false, out _, out _, out _, out _,
-            retainedManagedBytes: OfficeRasterGuards.MaximumDecodedBytes - jpeg.Length));
+            retainedManagedBytes: OfficeRasterGuards.MaxDecodedBytes - jpeg.Length));
         using var cancellation = new System.Threading.CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => OfficeJpegCodec.TryDecodeColorComponents(jpeg, 0, false,
             out _, out _, out _, out _, cancellationToken: cancellation.Token));

@@ -206,7 +206,7 @@ namespace OfficeIMO.Excel {
             };
 
             void ThrowSnapshotLimit() => throw new InvalidOperationException(
-                $"Transactional snapshot exceeds MaximumSnapshotCharacters ({maximumCharacters}).");
+                $"Transactional snapshot exceeds MaxSnapshotCharacters ({maximumCharacters}).");
         }
 
         internal void ReplaceWorkbookStyles(ExcelStylesheet styles) => Locking.ExecuteWrite(EnsureLock(), () => {

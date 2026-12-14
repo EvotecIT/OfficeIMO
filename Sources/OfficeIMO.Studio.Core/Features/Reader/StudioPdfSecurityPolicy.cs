@@ -7,16 +7,16 @@ internal static class StudioPdfSecurityPolicy {
     // Studio opens documents people choose on their own device. The whole file is held in memory, so the input limit
     // is the document storage limit; the stream, page-content, parsing-time and rendering budgets below bound the work
     // each operation does. A 110 MB, 7,000-page PDF opens and renders a page in about 230 MB.
-    internal const long MaximumInputBytes = StudioDocumentStorage.MaximumDocumentBytes;
-    internal const int MaximumPages = 100_000;
+    internal const long MaxInputBytes = StudioDocumentStorage.MaximumDocumentBytes;
+    internal const int MaxPages = 100_000;
     // The largest page image: letter and A4 pages fit at 4x, so 2x-3x displays keep device resolution through normal
     // zoom levels.
-    internal const long MaximumRasterPixels = 8_400_000;
+    internal const long MaxRasterPixels = 8_400_000;
     // The renderer's working budget for one page: the page image, intermediate surfaces and decoded source images.
     // An interpolated 300 dpi colour A3 scan, as Quartz writes it, needs 60.4 million at a 13-inch iPad's width.
     internal const long MaximumRenderWorkingPixels = 64_000_000;
     // Uncompressed RGBA plus PNG framing, so the pixel budget rather than encoding governs a photographic page.
-    internal const long MaximumRasterOutputBytes = MaximumRasterPixels * 4L + 1024L * 1024L;
+    internal const long MaximumRasterOutputBytes = MaxRasterPixels * 4L + 1024L * 1024L;
     internal static readonly TimeSpan RenderTimeout = TimeSpan.FromSeconds(10);
     // Display rendering keeps the drawings of the pages last shown and their decoded images: a 300 dpi scanned page
     // and its display-size copy take about 56 MB, so the tiles and zoom levels of the page in view reuse them. Larger
@@ -27,7 +27,7 @@ internal static class StudioPdfSecurityPolicy {
     internal static PdfLoadOptions CreateLoadOptions(string? password = null) => new() {
         Password = password,
         Limits = new PdfReadLimits {
-            MaxInputBytes = MaximumInputBytes,
+            MaxInputBytes = MaxInputBytes,
             MaxIndirectObjects = 500_000,
             MaxRawStreamBytes = 16 * 1024 * 1024,
             // A 300 dpi colour A3 scan's page image decodes to 52 MB.
@@ -35,7 +35,7 @@ internal static class StudioPdfSecurityPolicy {
             MaxTotalDecodedStreamBytes = 64L * 1024L * 1024L,
             MaxPageContentBytes = 16 * 1024 * 1024,
             MaxRetainedContentBytes = 64L * 1024L * 1024L,
-            MaxPages = MaximumPages,
+            MaxPages = MaxPages,
             MaxObjectParsingTime = TimeSpan.FromSeconds(10)
         }
     };

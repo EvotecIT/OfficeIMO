@@ -21,7 +21,7 @@ public sealed partial class OfficeWorkflowRunner {
         List<OfficeDiagnostic> diagnostics,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] input = OfficeWorkflowInputReader.ReadAllBytes(request.InputPath, request.Limits.MaximumInputBytes, cancellationToken);
+        byte[] input = OfficeWorkflowInputReader.ReadAllBytes(request.InputPath, request.Limits.MaxInputBytes, cancellationToken);
         return ConvertRegistered(request, input, diagnostics, cancellationToken);
     }
 
@@ -52,7 +52,7 @@ public sealed partial class OfficeWorkflowRunner {
     private static OperationArtifact ConvertRegistered(ValidatedRequest request, byte[] input,
         List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         using var source = new MemoryStream(input, writable: false);
-        using var output = new OfficeWorkflowBoundedMemoryStream(request.Limits.MaximumOutputBytes);
+        using var output = new OfficeWorkflowBoundedMemoryStream(request.Limits.MaxOutputBytes);
         OfficeWorkflowConversionEvidence evidence;
         try {
             evidence = request.Registration!.Converter(source, output, request.Limits.CloneAndValidate(), request.RouteOptions, token)

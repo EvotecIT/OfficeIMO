@@ -6,12 +6,12 @@ internal delegate bool PdfColorSpaceTintTransform(IReadOnlyList<double> componen
 internal sealed class PdfColorFunctionResolutionContext {
     internal PdfColorFunctionResolutionContext(int maximumRetainedBytes, CancellationToken cancellationToken = default) {
         CancellationToken = cancellationToken;
-        MaximumRetainedBytes = Math.Max(1, maximumRetainedBytes);
+        MaxRetainedBytes = Math.Max(1, maximumRetainedBytes);
         RemainingCalculatorValidationWork = PdfCalculatorProgram.MaxValidationWork;
-        IccProfileRetentionBudget = new PdfIccProfileRetentionBudget(MaximumRetainedBytes);
+        IccProfileRetentionBudget = new PdfIccProfileRetentionBudget(MaxRetainedBytes);
     }
 
-    internal int MaximumRetainedBytes { get; }
+    internal int MaxRetainedBytes { get; }
     internal CancellationToken CancellationToken { get; }
     internal int ParsedFunctionNodes;
     internal long RetainedFunctionBytes;
@@ -108,7 +108,7 @@ internal static partial class PdfColorSpaceFunctionResolver {
         function = null!;
         if (inputCount < 1 || outputCount < 1 || maxDecodedStreamBytes <= 0) return false;
         resolutionContext ??= new PdfColorFunctionResolutionContext(maxDecodedStreamBytes);
-        int effectiveMaximumBytes = Math.Min(maxDecodedStreamBytes, resolutionContext.MaximumRetainedBytes);
+        int effectiveMaximumBytes = Math.Min(maxDecodedStreamBytes, resolutionContext.MaxRetainedBytes);
         return TryCreateFunction(
             value,
             inputCount,
@@ -141,7 +141,7 @@ internal static partial class PdfColorSpaceFunctionResolver {
         out PdfColorFunction function) {
         function = null!;
         resolutionContext ??= new PdfColorFunctionResolutionContext(maxDecodedStreamBytes);
-        int effectiveMaximumBytes = Math.Min(maxDecodedStreamBytes, resolutionContext.MaximumRetainedBytes);
+        int effectiveMaximumBytes = Math.Min(maxDecodedStreamBytes, resolutionContext.MaxRetainedBytes);
         if (!TryResolveObject(value, objects, out PdfObject? resolved)) return false;
         if (resolved is not PdfArray functions) {
             return TryCreateFunction(resolved, 1, outputCount, objects, effectiveMaximumBytes, resolutionContext, out function) &&

@@ -73,7 +73,7 @@ public sealed class SvgContentSafetyPaintProjectionAuditTests {
     [InlineData("color-mix(in&#9;srgb, transparent, transparent)")]
     public void ValidColorMixTransparencyIsClassifiedAsTransparentText(string color) {
         byte[] svg = Svg("<text fill='" + color + "' x='10' y='35'>mixed color payload</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -171,7 +171,7 @@ public sealed class SvgContentSafetyPaintProjectionAuditTests {
             "</radialGradient></defs>" +
             "<text x='10' y='35'>browser-covered payload</text>" +
             "<rect x='0' y='0' width='220' height='60' fill='url(#paint)'/>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -187,7 +187,7 @@ public sealed class SvgContentSafetyPaintProjectionAuditTests {
         byte[] svg = Svg(
             "<text x='10' y='35'>dash-covered payload</text>" +
             "<path d='M0 25h220' fill='none' stroke='white' stroke-width='20' stroke-dasharray='1em 1em'/>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,

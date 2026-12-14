@@ -18,7 +18,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlMathMlSource? mathMlSource = null;
         XElement? mathLayoutRoot = null;
         try {
-            mathMlSource = HtmlMathMlSource.Create(element, Math.Min(_options.MaxLayoutDepth, OfficeMathMarkup.DefaultMaximumParseDepth),
+            mathMlSource = HtmlMathMlSource.Create(element, Math.Min(_options.MaxLayoutDepth, OfficeMathMarkup.DefaultMaxParseDepth),
                 _options.MaxHtmlNodes, _cancellationToken, out mathLayoutRoot);
         } catch (Exception exception) when (exception is XmlException || exception is ArgumentException || exception is InvalidDataException) {
             _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MathMlSourceUnavailable,
@@ -28,7 +28,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         OfficeMathExpression expression;
         var tokenPaint = new Dictionary<OfficeMathExpression, string>(MathTokenIdentityComparer.Instance);
         try {
-            int maximumDepth = Math.Min(_options.MaxLayoutDepth, OfficeMathMarkup.DefaultMaximumParseDepth);
+            int maximumDepth = Math.Min(_options.MaxLayoutDepth, OfficeMathMarkup.DefaultMaxParseDepth);
             expression = mathMlSource == null
                 ? OfficeMathMarkup.FromMathMl(element.OuterHtml, maximumDepth)
                 : OfficeMathMarkup.FromMathMl(mathLayoutRoot!, (token, parsed) => {

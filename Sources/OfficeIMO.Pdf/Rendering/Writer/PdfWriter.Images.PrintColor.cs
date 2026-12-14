@@ -177,7 +177,7 @@ internal static partial class PdfWriter {
                 : checked(
                     baseline + cmykCompressedBound + 24L +
                     GetDeflateZlibMaximumLength(alphaBytes) * 3L + 48L);
-            return Math.Max(cmykCompressionPeak, alphaCompressionPeak) <= OfficeRasterGuards.MaximumDecodedBytes;
+            return Math.Max(cmykCompressionPeak, alphaCompressionPeak) <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }
@@ -191,7 +191,7 @@ internal static partial class PdfWriter {
             // into doubles and multiple intent transforms. Bound the parser before it materializes
             // those structures; the post-parse check below uses the exact retained count.
             upperBound = checked(1_048_576L + profileBytes * 64L);
-            return upperBound <= OfficeRasterGuards.MaximumDecodedBytes;
+            return upperBound <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }

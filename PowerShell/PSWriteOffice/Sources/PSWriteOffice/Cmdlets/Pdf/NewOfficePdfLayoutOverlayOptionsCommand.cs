@@ -38,7 +38,7 @@ public sealed class NewOfficePdfLayoutOverlayOptionsCommand : OfficeCmdlet {
     public int? MaxElements { get; set; }
     /// <summary>Maximum allocated pixels in a PNG overlay.</summary>
     [Parameter, ValidateRange(1L, long.MaxValue)]
-    public long? MaximumRasterPixelCount { get; set; }
+    public long? MaxRasterPixelCount { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -50,7 +50,7 @@ public sealed class NewOfficePdfLayoutOverlayOptionsCommand : OfficeCmdlet {
         if (LineColor.HasValue) options.LineColor = LineColor.Value;
         if (RegionColor.HasValue) options.RegionColor = RegionColor.Value;
         if (MaxElements.HasValue) options.MaxElements = MaxElements.Value;
-        if (MaximumRasterPixelCount.HasValue) options.MaxRasterPixels = MaximumRasterPixelCount.Value;
+        if (MaxRasterPixelCount.HasValue) options.MaxRasterPixels = MaxRasterPixelCount.Value;
         WriteObject(options);
     }
 }

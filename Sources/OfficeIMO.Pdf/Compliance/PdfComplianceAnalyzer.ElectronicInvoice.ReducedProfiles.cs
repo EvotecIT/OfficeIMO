@@ -59,7 +59,7 @@ internal static partial class PdfComplianceAnalyzer {
         try {
             PdfEmbeddedFile file = options.EmbeddedFiles.First(item => item.FileName == "factur-x.xml");
             XDocument document = Shared.InvoiceXml.Parse(file.DataSnapshot,
-                Shared.InvoiceXml.MaximumNodes, Shared.InvoiceXml.MaximumAttributes);
+                Shared.InvoiceXml.MaxNodes, Shared.InvoiceXml.MaxAttributes);
             XNamespace ram = Shared.InvoiceXml.Ram;
             XElement root = document.Root!;
             XElement? Field(XElement? parent, XName name) => parent == null ? null : Shared.InvoiceXml.Unique(parent, name);

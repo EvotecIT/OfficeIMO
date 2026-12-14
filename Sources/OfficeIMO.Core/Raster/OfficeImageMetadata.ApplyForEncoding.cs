@@ -13,19 +13,19 @@ namespace OfficeIMO.Drawing {
         /// <param name="options">Resolution override and density-writing policy only; compression settings cannot alter already encoded pixels.
         /// The shared write switch suppresses native and Exif density. PNG's switch suppresses pHYs, and JPEG's switch suppresses JFIF;
         /// both retain supplied Exif density. TIFF and WebP store density in Exif, so their switches suppress those density tags.</param>
-        /// <param name="maximumEncodedBytes">Positive ceiling for the complete rewritten container, at most 128 MiB.</param>
+        /// <param name="maxEncodedBytes">Positive ceiling for the complete rewritten container, at most 128 MiB.</param>
         /// <param name="cancellationToken">Cancellation observed during inspection and rewriting.</param>
         /// <returns>Owned rewritten bytes, the applied projection, and unsupported supplied profile-family omissions.</returns>
-        public OfficeRasterEncodingResult ApplyForEncoding(byte[] encodedBytes, OfficeRasterEncodingOptions? options = null, long maximumEncodedBytes = 134217728L,
-            CancellationToken cancellationToken = default) => ApplyForEncoding(encodedBytes, options, maximumEncodedBytes, cancellationToken, 0L);
+        public OfficeRasterEncodingResult ApplyForEncoding(byte[] encodedBytes, OfficeRasterEncodingOptions? options = null, long maxEncodedBytes = 134217728L,
+            CancellationToken cancellationToken = default) => ApplyForEncoding(encodedBytes, options, maxEncodedBytes, cancellationToken, 0L);
 
-        internal OfficeRasterEncodingResult ApplyForEncoding(byte[] encodedBytes, OfficeRasterEncodingOptions? options, long maximumEncodedBytes,
+        internal OfficeRasterEncodingResult ApplyForEncoding(byte[] encodedBytes, OfficeRasterEncodingOptions? options, long maxEncodedBytes,
             CancellationToken cancellationToken, long additionallyRetainedBytes) {
             ArgumentNullException.ThrowIfNull(encodedBytes);
-            ValidateEncodingCeiling(maximumEncodedBytes);
+            ValidateEncodingCeiling(maxEncodedBytes);
             cancellationToken.ThrowIfCancellationRequested();
             OfficeRasterEncodingOptions? effectiveOptions = options?.Snapshot();
-            CheckEncodingCeiling(encodedBytes.LongLength, maximumEncodedBytes);
+            CheckEncodingCeiling(encodedBytes.LongLength, maxEncodedBytes);
             if (!OfficeImageReader.TryIdentifyByContent(encodedBytes, null, cancellationToken, out OfficeImageInfo info)) throw new FormatException("The encoded raster container is malformed or unsupported.");
             OfficeImageMetadata requested = Clone();
             if (effectiveOptions?.Resolution != null) requested.Resolution = effectiveOptions.Resolution;
@@ -41,18 +41,18 @@ namespace OfficeIMO.Drawing {
             }
             byte[] output;
             if (info.Format == OfficeImageFormat.PortableMap || info.Format == OfficeImageFormat.Tga || info.Format == OfficeImageFormat.Icon) {
-                if (checked(encodedBytes.LongLength * 2L + additionallyRetainedBytes + RetainedEncodingBytes) > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentException("Metadata encoding exceeds the managed working-memory limit.");
+                if (checked(encodedBytes.LongLength * 2L + additionallyRetainedBytes + RetainedEncodingBytes) > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("Metadata encoding exceeds the managed working-memory limit.");
                 output = (byte[])encodedBytes.Clone();
             } else {
                 output = ApplyCore(encodedBytes, projected, cancellationToken, checked(additionallyRetainedBytes + RetainedEncodingBytes), writeDensity);
             }
             cancellationToken.ThrowIfCancellationRequested();
-            CheckEncodingCeiling(output.LongLength, maximumEncodedBytes);
+            CheckEncodingCeiling(output.LongLength, maxEncodedBytes);
             return new OfficeRasterEncodingResult(output, projected, omitted);
         }
 
         internal static void ValidateEncodingCeiling(long maximumEncodedBytes) {
-            if (maximumEncodedBytes < 1L || maximumEncodedBytes > OfficeRasterGuards.MaximumEncodedBytes) throw new ArgumentOutOfRangeException(nameof(maximumEncodedBytes), "The encoding ceiling must be from one byte through 128 MiB.");
+            if (maximumEncodedBytes < 1L || maximumEncodedBytes > OfficeRasterGuards.MaxEncodedBytes) throw new ArgumentOutOfRangeException(nameof(maximumEncodedBytes), "The encoding ceiling must be from one byte through 128 MiB.");
         }
 
         private static bool WritesEncodingDensity(OfficeImageFormat format, OfficeRasterEncodingOptions? options) {

@@ -6,20 +6,22 @@ namespace OfficeIMO.Drawing {
         /// and the complete rewritten output must also fit that ceiling. Metadata rewriting uses the existing global allocation
         /// limits. Cancellation and failure throw without returning a partial result. RequireMetadataPreservation checks profile omissions,
         /// not pixel compression fidelity. No ICC color transform is applied to pixels.</remarks>
+#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
         public static OfficeRasterEncodingResult EncodeWithMetadata(OfficeRasterImage image, OfficeImageExportFormat format,
-            OfficeImageMetadata metadata, OfficeRasterEncodingOptions? options = null, long maximumEncodedBytes = 134217728L,
+            OfficeImageMetadata metadata, OfficeRasterEncodingOptions? options = null, long maxEncodedBytes = 134217728L,
             CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
             ArgumentNullException.ThrowIfNull(image);
             ArgumentNullException.ThrowIfNull(metadata);
-            OfficeImageMetadata.ValidateEncodingCeiling(maximumEncodedBytes);
+            OfficeImageMetadata.ValidateEncodingCeiling(maxEncodedBytes);
             cancellationToken.ThrowIfCancellationRequested();
             OfficeImageMetadata snapshot = metadata.Clone();
             OfficeRasterEncodingOptions appliedOptions = (options ?? new OfficeRasterEncodingOptions()).Snapshot();
             OfficeRasterEncodingOptions effective = MetadataEncodingOptions(format, snapshot, appliedOptions);
             // Project before encoding so TIFF-relative opaque fields fail before pixel compression.
             _ = snapshot.PrepareForEncoding(format.GetContainerFormat(), out _);
-            byte[] bytes = Encode(image, format, effective, maximumEncodedBytes, cancellationToken, snapshot.RetainedEncodingBytes);
-            return snapshot.ApplyForEncoding(bytes, appliedOptions, maximumEncodedBytes, cancellationToken, image.PixelBuffer.LongLength + 24L);
+            byte[] bytes = Encode(image, format, effective, maxEncodedBytes, cancellationToken, snapshot.RetainedEncodingBytes);
+            return snapshot.ApplyForEncoding(bytes, appliedOptions, maxEncodedBytes, cancellationToken, image.PixelBuffer.LongLength + 24L);
         }
 
         /// <summary>Encodes a single still frame, TIFF pages, or icon entries with primary-image metadata and omission evidence.</summary>
@@ -27,14 +29,16 @@ namespace OfficeIMO.Drawing {
         /// this method does not promise per-page metadata preservation. Icon entries omit supplied metadata profile families.
         /// Animation durations and playback counts are not encoded by still formats; animated encoding belongs to the animation engine.
         /// Multi-frame input requires TIFF or Icon output. Existing frame-count, pixel, encoded-byte, and managed-memory limits apply.</remarks>
+#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
         public static OfficeRasterEncodingResult EncodeWithMetadata(OfficeRasterFrames frames, OfficeImageExportFormat format,
-            OfficeImageMetadata metadata, OfficeRasterEncodingOptions? options = null, long maximumEncodedBytes = 134217728L,
+            OfficeImageMetadata metadata, OfficeRasterEncodingOptions? options = null, long maxEncodedBytes = 134217728L,
             CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
             ArgumentNullException.ThrowIfNull(frames);
             ArgumentNullException.ThrowIfNull(metadata);
-            if (frames.Count == 1) return EncodeWithMetadata(frames[0].Image, format, metadata, options, maximumEncodedBytes, cancellationToken);
+            if (frames.Count == 1) return EncodeWithMetadata(frames[0].Image, format, metadata, options, maxEncodedBytes, cancellationToken);
             if (format != OfficeImageExportFormat.Tiff && format != OfficeImageExportFormat.Icon) throw new NotSupportedException("Multiple frames require TIFF pages, icon entries, or an animation encoder.");
-            OfficeImageMetadata.ValidateEncodingCeiling(maximumEncodedBytes);
+            OfficeImageMetadata.ValidateEncodingCeiling(maxEncodedBytes);
             cancellationToken.ThrowIfCancellationRequested();
             OfficeImageMetadata snapshot = metadata.Clone();
             OfficeRasterEncodingOptions appliedOptions = (options ?? new OfficeRasterEncodingOptions()).Snapshot();
@@ -48,27 +52,27 @@ namespace OfficeIMO.Drawing {
                 retained = checked(retained + images[index].PixelBuffer.LongLength + 24L);
             }
             byte[] bytes = format == OfficeImageExportFormat.Tiff
-                ? OfficeTiffCodec.EncodePages(images, effective.Tiff, cancellationToken, maximumEncodedBytes, snapshot.RetainedEncodingBytes)
-                : OfficeIconEncoder.Encode(images, effective, cancellationToken, maximumEncodedBytes, snapshot.RetainedEncodingBytes);
-            return snapshot.ApplyForEncoding(bytes, appliedOptions, maximumEncodedBytes, cancellationToken, retained);
+                ? OfficeTiffCodec.EncodePages(images, effective.Tiff, cancellationToken, maxEncodedBytes, snapshot.RetainedEncodingBytes)
+                : OfficeIconEncoder.Encode(images, effective, cancellationToken, maxEncodedBytes, snapshot.RetainedEncodingBytes);
+            return snapshot.ApplyForEncoding(bytes, appliedOptions, maxEncodedBytes, cancellationToken, retained);
         }
 
         /// <summary>Encodes several images as the pages of one TIFF file or the entries of one icon.</summary>
         /// <remarks>A single image is encoded as a normal still image in any raster format. Existing frame-count, pixel and encoded-byte limits apply.</remarks>
         public static byte[] EncodeFrames(IReadOnlyList<OfficeRasterImage> images, OfficeImageExportFormat format,
-            OfficeRasterEncodingOptions? options = null, long maximumEncodedBytes = 134217728L, CancellationToken cancellationToken = default) {
+            OfficeRasterEncodingOptions? options = null, long maxEncodedBytes = 134217728L, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(images);
             if (images.Count == 0) throw new ArgumentException("At least one image is required.", nameof(images));
             for (int index = 0; index < images.Count; index++) {
                 if (images[index] is null) throw new ArgumentException("Images cannot contain null entries.", nameof(images));
             }
-            OfficeImageMetadata.ValidateEncodingCeiling(maximumEncodedBytes);
+            OfficeImageMetadata.ValidateEncodingCeiling(maxEncodedBytes);
             cancellationToken.ThrowIfCancellationRequested();
-            if (images.Count == 1) return Encode(images[0], format, options, maximumEncodedBytes, cancellationToken);
+            if (images.Count == 1) return Encode(images[0], format, options, maxEncodedBytes, cancellationToken);
             OfficeRasterEncodingOptions effective = (options ?? new OfficeRasterEncodingOptions()).Resolve(format);
             return format switch {
-                OfficeImageExportFormat.Tiff => OfficeTiffCodec.EncodePages(images, effective.Tiff, cancellationToken, maximumEncodedBytes, 0L),
-                OfficeImageExportFormat.Icon => OfficeIconEncoder.Encode(images, effective, cancellationToken, maximumEncodedBytes, 0L),
+                OfficeImageExportFormat.Tiff => OfficeTiffCodec.EncodePages(images, effective.Tiff, cancellationToken, maxEncodedBytes, 0L),
+                OfficeImageExportFormat.Icon => OfficeIconEncoder.Encode(images, effective, cancellationToken, maxEncodedBytes, 0L),
                 _ => throw new NotSupportedException("Multiple images require TIFF pages or icon entries.")
             };
         }

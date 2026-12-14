@@ -61,7 +61,7 @@ public class OpenDocumentOdgContourTests {
         path.Bounds = new OdfRect(P(20), P(20), P(1000), P(1000)); path.ViewBox = new OdfViewBox(0, 0, 1000, 1000);
         path.StrokeOpacity = .5; if (markers) Bind(path);
         var bitmap = OfficeDrawingRasterRenderer.Render(page.ToDrawing().RequireSupported().Value,
-            new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 2_000_000 });
+            new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 2_000_000 });
         Assert.InRange(bitmap.GetPixel(25, 20).A, 125, 130);
         Assert.Equal(0, bitmap.GetPixel(800, 800).A);
     }

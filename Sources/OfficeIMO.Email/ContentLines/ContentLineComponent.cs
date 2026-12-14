@@ -2,7 +2,7 @@ namespace OfficeIMO.Email;
 
 /// <summary>Ordered content-line component with properties and nested components.</summary>
 public sealed class ContentLineComponent {
-    internal const int MaximumTraversalDepth = 256;
+    internal const int MaxTraversalDepth = 256;
     private readonly List<ContentLineProperty> _properties = new List<ContentLineProperty>();
     private readonly List<ContentLineComponent> _components = new List<ContentLineComponent>();
 
@@ -66,7 +66,7 @@ public sealed class ContentLineComponent {
         foreach (ContentLineComponent component in parent._components) {
             if (component == null)
                 throw new InvalidDataException("A null content-line component cannot be traversed.");
-            if (depth + 1 > MaximumTraversalDepth)
+            if (depth + 1 > MaxTraversalDepth)
                 throw new InvalidDataException("The content-line component graph is too deeply nested.");
             if (!active.Add(component))
                 throw new InvalidDataException("The content-line component graph contains a cycle.");

@@ -1124,7 +1124,7 @@ public sealed class StudioNativeEngineTests : IDisposable {
             using (JsonDocument facts = JsonDocument.Parse(Take(json))) {
                 Assert.Equal(StudioNativeAbi.Version, facts.RootElement.GetProperty("abiVersion").GetInt32());
                 Assert.Equal(1, facts.RootElement.GetProperty("pages").GetArrayLength());
-                Assert.Equal(StudioPdfSecurityPolicy.MaximumRasterPixels, facts.RootElement.GetProperty("maxRenderPixels").GetInt64());
+                Assert.Equal(StudioPdfSecurityPolicy.MaxRasterPixels, facts.RootElement.GetProperty("maxRenderPixels").GetInt64());
             }
 
             byte* png = null; nuint length = 0; int width = 0, height = 0;

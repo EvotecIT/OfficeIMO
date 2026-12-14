@@ -60,19 +60,19 @@ public sealed class OfficeRasterDecodeOptions {
     }
 
     /// <summary>Maximum encoded bytes read or decoded by this request.</summary>
-    public int MaximumEncodedBytes {
+    public int MaxEncodedBytes {
         get => _maximumEncodedBytes;
         set {
-            if (value < 1 || value > 128 * 1024 * 1024) throw new System.ArgumentOutOfRangeException(nameof(MaximumEncodedBytes));
+            if (value < 1 || value > 128 * 1024 * 1024) throw new System.ArgumentOutOfRangeException(nameof(MaxEncodedBytes));
             _maximumEncodedBytes = value;
         }
     }
 
     /// <summary>Maximum decoded pixels retained by this request.</summary>
-    public long MaximumDecodedPixels {
+    public long MaxDecodedPixels {
         get => _maximumDecodedPixels;
         set {
-            if (value < 1L || value > 50_000_000L) throw new System.ArgumentOutOfRangeException(nameof(MaximumDecodedPixels));
+            if (value < 1L || value > 50_000_000L) throw new System.ArgumentOutOfRangeException(nameof(MaxDecodedPixels));
             _maximumDecodedPixels = value;
         }
     }
@@ -105,7 +105,7 @@ public sealed class OfficeRasterDecodeOptions {
     public OfficeRasterDecodeOptions Clone() => WithAdditionalRetainedManagedBytes(0L);
 
     internal long RetainedManagedBytes { get; set; }
-    internal long MaximumInspectionWorkPixels { get; set; } = OfficeRasterGuards.MaximumPixels;
+    internal long MaximumInspectionWorkPixels { get; set; } = OfficeRasterGuards.MaxPixels;
     /// <summary>Owned fixed-page adapters use TIFF sample order instead of its optional display orientation.</summary>
     internal bool IgnoreTiffOrientation { get; set; }
 
@@ -115,8 +115,8 @@ public sealed class OfficeRasterDecodeOptions {
             ImageCodec = ImageCodec,
             FrameIndex = FrameIndex,
             FrameLossPolicy = FrameLossPolicy,
-            MaximumEncodedBytes = MaximumEncodedBytes,
-            MaximumDecodedPixels = MaximumDecodedPixels,
+            MaxEncodedBytes = MaxEncodedBytes,
+            MaxDecodedPixels = MaxDecodedPixels,
             MaximumInspectionWorkPixels = MaximumInspectionWorkPixels,
             IgnoreTiffOrientation = IgnoreTiffOrientation,
             ApplyExifOrientation = ApplyExifOrientation,
@@ -133,7 +133,7 @@ public sealed class OfficeRasterDecodeOptions {
             throw new System.ArgumentOutOfRangeException(nameof(FrameLossPolicy));
         }
         if (RetainedManagedBytes < 0L) throw new System.ArgumentOutOfRangeException(nameof(RetainedManagedBytes));
-        if (MaximumInspectionWorkPixels < 1L || MaximumInspectionWorkPixels > OfficeRasterGuards.MaximumPixels) {
+        if (MaximumInspectionWorkPixels < 1L || MaximumInspectionWorkPixels > OfficeRasterGuards.MaxPixels) {
             throw new System.ArgumentOutOfRangeException(nameof(MaximumInspectionWorkPixels));
         }
     }

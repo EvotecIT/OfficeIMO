@@ -8,7 +8,7 @@ namespace OfficeIMO;
 /// <summary>Shared, source-generated JSON for bounded batch reports and streaming item/summary events.</summary>
 internal static class OfficeBatchReportSerializer {
     /// <summary>Maximum UTF-8 size of a report or report event.</summary>
-    public const int MaximumReportBytes = 20 * 1024 * 1024;
+    public const int MaxReportBytes = 20 * 1024 * 1024;
     internal static readonly OfficeBatchReportJsonContext Context = new(new JsonSerializerOptions {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         MaxDepth = 32, Converters = {
@@ -35,7 +35,7 @@ internal static class OfficeBatchReportSerializer {
     /// <summary>Serializes one NDJSON item event; oversized individual records are rejected.</summary>
     public static string SerializeItemEvent(OfficeBatchItemReport item) {
         ArgumentNullException.ThrowIfNull(item);
-        if (!TryGetItemSize(item, OfficeBatchReportCollector.MaximumItemBytes, out _))
+        if (!TryGetItemSize(item, OfficeBatchReportCollector.MaxItemBytes, out _))
             throw new InvalidDataException("The batch item exceeds its observation limit.");
         return SerializeBounded(new OfficeBatchItemEvent(OfficeBatchReport.CurrentSchema, "item", item), Context.OfficeBatchItemEvent);
     }
@@ -50,13 +50,13 @@ internal static class OfficeBatchReportSerializer {
         ArgumentNullException.ThrowIfNull(report);
         if (report.Schema != OfficeBatchReport.CurrentSchema)
             throw new NotSupportedException("Unsupported batch report contract.");
-        if (report.Summary == null || report.Items == null || report.Items.Count > OfficeBatchReportCollector.MaximumItems)
+        if (report.Summary == null || report.Items == null || report.Items.Count > OfficeBatchReportCollector.MaxItems)
             throw new InvalidDataException("The batch report summary or observations are invalid.");
         var summary = report.Summary;
         ValidateSummary(summary);
         if (report.Succeeded && (summary.Cancelled || summary.Failed != 0 || summary.FailureSummary != null))
             throw new InvalidDataException("A stopped or failed batch cannot be reported as successful.");
-        int remaining = OfficeBatchReportCollector.MaximumItemBytes;
+        int remaining = OfficeBatchReportCollector.MaxItemBytes;
         foreach (var item in report.Items) {
             if (item == null || !TryGetItemSize(item, remaining, out int bytes))
                 throw new InvalidDataException("The batch report observations exceed their byte limit.");
@@ -74,7 +74,7 @@ internal static class OfficeBatchReportSerializer {
 
     internal static void CheckJson(string json) {
         ArgumentNullException.ThrowIfNull(json);
-        if (Encoding.UTF8.GetByteCount(json) > MaximumReportBytes) throw new InvalidDataException("The report exceeds its 20 MiB limit.");
+        if (Encoding.UTF8.GetByteCount(json) > MaxReportBytes) throw new InvalidDataException("The report exceeds its 20 MiB limit.");
         using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 32 });
         OfficeBatchJson.RejectDuplicates(document.RootElement);
     }
@@ -89,7 +89,7 @@ internal static class OfficeBatchReportSerializer {
     }
 
     internal static string SerializeBounded<T>(T value, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type) {
-        using var stream = new BoundedReportStream(MaximumReportBytes);
+        using var stream = new BoundedReportStream(MaxReportBytes);
         JsonSerializer.Serialize(stream, value, type);
         return Encoding.UTF8.GetString(stream.ToArray());
     }

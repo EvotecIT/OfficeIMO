@@ -17,10 +17,10 @@ internal enum OfficeJpeg2000ColorSpace {
 /// <summary>Limits and output shape for <see cref="OfficeJpeg2000Decoder"/>.</summary>
 internal sealed class OfficeJpeg2000DecodeOptions {
     /// <summary>Largest accepted reference-grid image area.</summary>
-    internal long MaximumPixels { get; set; } = OfficeRasterGuards.MaximumPixels;
+    internal long MaxPixels { get; set; } = OfficeRasterGuards.MaxPixels;
 
     /// <summary>Budget for every buffer the decoder holds at once: code-block data, wavelet rows, planes and output.</summary>
-    internal long MaximumWorkingBytes { get; set; } = OfficeRasterGuards.MaximumDecodedBytes;
+    internal long MaxWorkingBytes { get; set; } = OfficeRasterGuards.MaxDecodedBytes;
 
     /// <summary>
     /// When false, samples are returned unscaled, which callers use for palette indices. Components wider than eight
@@ -97,12 +97,12 @@ internal static partial class OfficeJpeg2000Decoder {
     }
 
     private static OfficeJpeg2000Image Decode(byte[] bytes, OfficeJpeg2000DecodeOptions options) {
-        var budget = new Budget(options.MaximumWorkingBytes, options.CancellationToken);
+        var budget = new Budget(options.MaxWorkingBytes, options.CancellationToken);
         budget.Reserve(bytes.LongLength);
         Container container = ReadContainer(bytes, options.CancellationToken);
         Codestream codestream = ReadCodestream(bytes, container.CodestreamStart, container.CodestreamEnd, budget);
         long area = (long)codestream.Width * codestream.Height;
-        if (area <= 0 || area > options.MaximumPixels) throw new Jpeg2000Exception("The JPEG 2000 image exceeds the pixel limit.");
+        if (area <= 0 || area > options.MaxPixels) throw new Jpeg2000Exception("The JPEG 2000 image exceeds the pixel limit.");
         ComponentPlane[] planes = CreatePlanes(codestream);
         OutputLayout? layout = PlanDirectOutput(codestream, container.Header, planes, options, budget);
         if (layout == null) {

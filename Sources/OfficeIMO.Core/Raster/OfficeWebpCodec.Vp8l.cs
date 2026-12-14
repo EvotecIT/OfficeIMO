@@ -30,7 +30,7 @@ internal static partial class OfficeWebpCodec {
         image = null;
         cancellationToken.ThrowIfCancellationRequested();
         if (!IsWebp(encodedBytes) || encodedBytes == null || encodedBytes.Length < 22 ||
-            encodedBytes.Length > OfficeRasterGuards.MaximumEncodedBytes) return false;
+            encodedBytes.Length > OfficeRasterGuards.MaxEncodedBytes) return false;
         try {
             if (ReadUInt32(encodedBytes, 4) != encodedBytes.Length - 8 ||
                 !TryFindChunk(encodedBytes, "VP8L", cancellationToken, out int payloadOffset, out int payloadLength) ||
@@ -481,7 +481,7 @@ internal static partial class OfficeWebpCodec {
         }
 
         internal bool TryReserveBytes(long bytes) {
-            if (bytes < 0 || _reservedBytes > OfficeRasterGuards.MaximumDecodedBytes - bytes) return false;
+            if (bytes < 0 || _reservedBytes > OfficeRasterGuards.MaxDecodedBytes - bytes) return false;
             _reservedBytes += bytes;
             return true;
         }

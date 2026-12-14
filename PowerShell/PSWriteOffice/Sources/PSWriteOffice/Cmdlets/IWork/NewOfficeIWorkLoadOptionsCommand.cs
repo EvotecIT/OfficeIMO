@@ -11,34 +11,34 @@ namespace PSWriteOffice.Cmdlets.IWork;
 public sealed class NewOfficeIWorkLoadOptionsCommand : OfficeCmdlet {
     /// <summary>NoSourceRecords override; omission preserves the native default.</summary>
     [Parameter(ParameterSetName = "Default")] public SwitchParameter NoSourceRecords { get; set; }
-    /// <summary>MaximumPackageBytes override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public long? MaximumPackageBytes { get; set; }
-    /// <summary>MaximumEntryCount override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public int? MaximumEntryCount { get; set; }
-    /// <summary>MaximumEntryBytes override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public long? MaximumEntryBytes { get; set; }
-    /// <summary>MaximumTotalEntryBytes override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public long? MaximumTotalEntryBytes { get; set; }
-    /// <summary>MaximumTableRows override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public int? MaximumTableRows { get; set; }
-    /// <summary>MaximumTableColumns override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public int? MaximumTableColumns { get; set; }
-    /// <summary>MaximumMaterializedCells override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public int? MaximumMaterializedCells { get; set; }
-    /// <summary>MaximumProjectedImageBytes override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public long? MaximumProjectedImageBytes { get; set; }
+    /// <summary>MaxPackageBytes override; omission preserves the native default.</summary>
+    [Parameter(ParameterSetName = "Default")] public long? MaxPackageBytes { get; set; }
+    /// <summary>MaxEntryCount override; omission preserves the native default.</summary>
+    [Parameter(ParameterSetName = "Default")] public int? MaxEntryCount { get; set; }
+    /// <summary>MaxEntryBytes override; omission preserves the native default.</summary>
+    [Parameter(ParameterSetName = "Default")] public long? MaxEntryBytes { get; set; }
+    /// <summary>MaxTotalEntryBytes override; omission preserves the native default.</summary>
+    [Parameter(ParameterSetName = "Default")] public long? MaxTotalEntryBytes { get; set; }
+    /// <summary>MaxTableRows override; omission preserves the native default.</summary>
+    [Parameter(ParameterSetName = "Default")] public int? MaxTableRows { get; set; }
+    /// <summary>MaxTableColumns override; omission preserves the native default.</summary>
+    [Parameter(ParameterSetName = "Default")] public int? MaxTableColumns { get; set; }
+    /// <summary>MaxMaterializedCells override; omission preserves the native default.</summary>
+    [Parameter(ParameterSetName = "Default")] public int? MaxMaterializedCells { get; set; }
+    /// <summary>MaxProjectedImageBytes override; omission preserves the native default.</summary>
+    [Parameter(ParameterSetName = "Default")] public long? MaxProjectedImageBytes { get; set; }
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var options = new OfficeIMO.IWork.IWorkLoadOptions();
         if (BoundSwitch(nameof(NoSourceRecords)) is bool valueNoSourceRecords) options.PreserveSourceRecords = !valueNoSourceRecords;
-        if (MaximumPackageBytes != null) options.MaxPackageBytes = MaximumPackageBytes.Value;
-        if (MaximumEntryCount != null) options.MaxEntryCount = MaximumEntryCount.Value;
-        if (MaximumEntryBytes != null) options.MaxEntryBytes = MaximumEntryBytes.Value;
-        if (MaximumTotalEntryBytes != null) options.MaxTotalEntryBytes = MaximumTotalEntryBytes.Value;
-        if (MaximumTableRows != null) options.MaxTableRows = MaximumTableRows.Value;
-        if (MaximumTableColumns != null) options.MaxTableColumns = MaximumTableColumns.Value;
-        if (MaximumMaterializedCells != null) options.MaxMaterializedCells = MaximumMaterializedCells.Value;
-        if (MaximumProjectedImageBytes != null) options.MaxProjectedImageBytes = MaximumProjectedImageBytes.Value;
+        if (MaxPackageBytes != null) options.MaxPackageBytes = MaxPackageBytes.Value;
+        if (MaxEntryCount != null) options.MaxEntryCount = MaxEntryCount.Value;
+        if (MaxEntryBytes != null) options.MaxEntryBytes = MaxEntryBytes.Value;
+        if (MaxTotalEntryBytes != null) options.MaxTotalEntryBytes = MaxTotalEntryBytes.Value;
+        if (MaxTableRows != null) options.MaxTableRows = MaxTableRows.Value;
+        if (MaxTableColumns != null) options.MaxTableColumns = MaxTableColumns.Value;
+        if (MaxMaterializedCells != null) options.MaxMaterializedCells = MaxMaterializedCells.Value;
+        if (MaxProjectedImageBytes != null) options.MaxProjectedImageBytes = MaxProjectedImageBytes.Value;
         WriteObject(options);
     }
 }

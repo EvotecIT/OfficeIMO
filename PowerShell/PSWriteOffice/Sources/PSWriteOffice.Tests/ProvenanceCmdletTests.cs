@@ -45,7 +45,7 @@ public sealed class ProvenanceCmdletTests {
             using var shell = PowerShell.Create();
             shell.Runspace = runspace;
             shell.AddCommand("New-OfficeDocumentProvenanceOptions").AddParameter("NoTextIntegrity")
-                .AddParameter("MaximumAssetBytes", 1024L).AddParameter("MaximumManifestBytes", 1024L)
+                .AddParameter("MaxAssetBytes", 1024L).AddParameter("MaxManifestBytes", 1024L)
                 .AddParameter("VerificationTimeoutSeconds", 60);
             var policy = Assert.IsType<OfficeProvenanceAssessmentOptions>(Assert.Single(shell.Invoke()).BaseObject);
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));

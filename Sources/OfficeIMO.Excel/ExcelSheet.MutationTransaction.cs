@@ -27,9 +27,9 @@ namespace OfficeIMO.Excel {
                 EnsureWorksheetCapturedByMutationPlanIsActive();
                 var dynamicSpillState = CaptureDynamicSpillMutationState(ExcelPartRef.Workbook(_excelDocument));
                 FlushPendingPartsBeforeMutationSnapshot();
-                ExcelDocument.SourcePackageRollback? sourceRollback = _excelDocument.TryCaptureSourcePackageRollback(options.MaximumSnapshotCharacters);
+                ExcelDocument.SourcePackageRollback? sourceRollback = _excelDocument.TryCaptureSourcePackageRollback(options.MaxSnapshotCharacters);
                 PackageMutationSnapshot? snapshot = sourceRollback == null
-                    ? PackageMutationSnapshot.Capture(_excelDocument, options.MaximumSnapshotCharacters)
+                    ? PackageMutationSnapshot.Capture(_excelDocument, options.MaxSnapshotCharacters)
                     : null;
                 ExcelDocument.FormulaMutationState formulaMutationState = _excelDocument.CaptureFormulaMutationState();
                 var drawingHandles = _excelDocument.CaptureDrawingHandlesForReload();
@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel {
                     cancellationToken.ThrowIfCancellationRequested();
                     MarkRequiresSavePreparation();
                     IReadOnlyList<ExcelMutationDiagnostic> diagnostics =
-                        _excelDocument.GetMutationDiagnostics(options.MaximumDiagnostics, cancellationToken);
+                        _excelDocument.GetMutationDiagnostics(options.MaxDiagnostics, cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
                     result = new ExcelMutationResult(
                         affectedCells,
@@ -95,13 +95,13 @@ namespace OfficeIMO.Excel {
             long maximumCharacters) {
             if (remainingCharacters < 1) {
                 throw new InvalidOperationException(
-                    $"Transactional snapshot exceeds MaximumSnapshotCharacters ({maximumCharacters}).");
+                    $"Transactional snapshot exceeds MaxSnapshotCharacters ({maximumCharacters}).");
             }
             try {
                 return OfficeStreamReader.ReadAllBytes(source, remainingCharacters);
             } catch (InvalidDataException exception) {
                 throw new InvalidOperationException(
-                    $"Transactional snapshot exceeds MaximumSnapshotCharacters ({maximumCharacters}).",
+                    $"Transactional snapshot exceeds MaxSnapshotCharacters ({maximumCharacters}).",
                     exception);
             }
         }
@@ -113,7 +113,7 @@ namespace OfficeIMO.Excel {
             long maximumCharacters) {
             if (remainingCharacters < 1) {
                 throw new InvalidOperationException(
-                    $"Transactional snapshot exceeds MaximumSnapshotCharacters ({maximumCharacters}).");
+                    $"Transactional snapshot exceeds MaxSnapshotCharacters ({maximumCharacters}).");
             }
 
             using var counter = new SnapshotCharacterWriter(remainingCharacters, maximumCharacters);
@@ -138,7 +138,7 @@ namespace OfficeIMO.Excel {
             out long characters) {
             if (remainingCharacters < 1) {
                 throw new InvalidOperationException(
-                    $"Transactional snapshot exceeds MaximumSnapshotCharacters ({maximumCharacters}).");
+                    $"Transactional snapshot exceeds MaxSnapshotCharacters ({maximumCharacters}).");
             }
 
             using var bytes = new MemoryStream();
@@ -195,7 +195,7 @@ namespace OfficeIMO.Excel {
             private void Reserve(long count) {
                 if (count > _limit - _charactersWritten) {
                     throw new InvalidOperationException(
-                        $"Transactional snapshot exceeds MaximumSnapshotCharacters ({_maximumCharacters}).");
+                        $"Transactional snapshot exceeds MaxSnapshotCharacters ({_maximumCharacters}).");
                 }
                 _charactersWritten += count;
             }
@@ -370,7 +370,7 @@ namespace OfficeIMO.Excel {
                     ExcelWorksheetGrid grid = owner.GetOrCreateSheetData();
                     long available = maximumCharacters - characters;
                     if (available < 1) {
-                        throw new InvalidOperationException($"Transactional snapshot exceeds MaximumSnapshotCharacters ({maximumCharacters}).");
+                        throw new InvalidOperationException($"Transactional snapshot exceeds MaxSnapshotCharacters ({maximumCharacters}).");
                     }
                     long limit = available >= int.MaxValue / 4 ? int.MaxValue : available * 4;
                     using var worksheetSnapshot = new OfficeBoundedMemoryStream(limit);
@@ -379,13 +379,13 @@ namespace OfficeIMO.Excel {
                     } catch (OfficeLimitExceededException exception) when (OfficeOutputLimit.Is(exception)) {
                         // The byte cap only bounds the copy; running past it means the character budget is spent.
                         throw new InvalidOperationException(
-                            $"Transactional snapshot exceeds MaximumSnapshotCharacters ({maximumCharacters}).", exception);
+                            $"Transactional snapshot exceeds MaxSnapshotCharacters ({maximumCharacters}).", exception);
                     }
                     byte[] worksheetBytes = worksheetSnapshot.ToArray();
                     characters = checked(characters + Encoding.UTF8.GetCharCount(worksheetBytes));
                     if (characters > maximumCharacters) {
                         throw new InvalidOperationException(
-                            $"Transactional snapshot exceeds MaximumSnapshotCharacters ({maximumCharacters}).");
+                            $"Transactional snapshot exceeds MaxSnapshotCharacters ({maximumCharacters}).");
                     }
                     snapshot._restore.Add(() => {
                         using var source = new MemoryStream(worksheetBytes, writable: false);
@@ -395,7 +395,7 @@ namespace OfficeIMO.Excel {
                     characters = checked(characters + hyperlinkRelationships.Sum(relationship =>
                         relationship.Id.Length + relationship.Target.OriginalString.Length));
                     if (characters > maximumCharacters) {
-                        throw new InvalidOperationException($"Transactional snapshot exceeds MaximumSnapshotCharacters ({maximumCharacters}).");
+                        throw new InvalidOperationException($"Transactional snapshot exceeds MaxSnapshotCharacters ({maximumCharacters}).");
                     }
                     snapshot._restore.Add(() => {
                         var baselineIds = new HashSet<string>(

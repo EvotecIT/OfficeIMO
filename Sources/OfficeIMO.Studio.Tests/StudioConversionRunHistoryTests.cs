@@ -142,7 +142,7 @@ public sealed class StudioConversionRunHistoryTests {
             else if (condition == "corrupt") File.WriteAllText(path, "{not a conversion job");
             else if (condition == "oversized") File.WriteAllText(path, new string('x', OfficeBatchOptionsSerializer.MaximumJobBytes + 1));
             else {
-                var changed = OfficeBatchOptions.Load(path); changed.MaximumFiles = 20;
+                var changed = OfficeBatchOptions.Load(path); changed.MaxFiles = 20;
                 (changed).Save(path, overwrite: true);
             }
             model.ShowJobsCommand.Execute(null);

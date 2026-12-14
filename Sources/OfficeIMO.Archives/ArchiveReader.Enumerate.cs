@@ -48,7 +48,7 @@ public sealed partial class ArchiveReader {
             var item = new ArchiveStreamEntry(entry, _ => {
                 // Listing selects nothing; opening a member admits its payload like OpenRead on a staged reader.
                 limits.CheckEntry(member.Length);
-                ArchiveLimits.Add(ref work, member.Length, limits.DecompressionWork.MaximumBytes,
+                ArchiveLimits.Add(ref work, member.Length, limits.DecompressionWork.MaxBytes,
                     nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
                 limits.Operation.ReserveRead(member.Length, member.Length, member.Length);
                 return input.OpenWindow(member.DataOffset, member.Length);

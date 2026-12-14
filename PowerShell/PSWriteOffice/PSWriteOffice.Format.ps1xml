@@ -8,7 +8,7 @@
         <TableHeaders>
           <TableColumnHeader><Label>Profile</Label></TableColumnHeader>
           <TableColumnHeader><Label>Page</Label></TableColumnHeader>
-          <TableColumnHeader><Label>MaximumInputBytes</Label></TableColumnHeader>
+          <TableColumnHeader><Label>MaxInputBytes</Label></TableColumnHeader>
         </TableHeaders>
         <TableRowEntries><TableRowEntry><TableColumnItems>
           <TableColumnItem><ScriptBlock>$_.Profile</ScriptBlock></TableColumnItem>

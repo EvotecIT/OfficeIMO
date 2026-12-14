@@ -58,13 +58,13 @@ public sealed class BookProjectRevisionTests {
     [Fact]
     public void RevisionCountNeverEvictsExistingSnapshots() {
         var project = BookProject.Create("Book");
-        for (int i = 0; i < BookProject.MaximumRevisionCount; i++) project.CreateRevision("Revision " + i);
+        for (int i = 0; i < BookProject.MaxRevisionCount; i++) project.CreateRevision("Revision " + i);
         Assert.Throws<InvalidOperationException>(() => project.CreateRevision("Overflow"));
-        Assert.Equal(BookProject.MaximumRevisionCount, project.Revisions.Count);
+        Assert.Equal(BookProject.MaxRevisionCount, project.Revisions.Count);
         var reopened = BookProject.LoadProject(project.ToProjectBytes());
         reopened.RemoveRevision(reopened.Revisions[0].Id);
         reopened.CreateRevision("Replacement");
-        Assert.Equal(BookProject.MaximumRevisionCount, reopened.Revisions.Count);
+        Assert.Equal(BookProject.MaxRevisionCount, reopened.Revisions.Count);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class BookProjectRevisionTests {
         byte[] payload = new byte[16 * 1024 * 1024]; new Random(42).NextBytes(payload);
         project.Publication.AddResource("attachment", "EPUB/attachment.bin", "application/octet-stream", payload);
         var first = project.CreateRevision("Baseline");
-        int capacity = (int)(BookProject.MaximumRevisionBytes / first.PublicationBytes);
+        int capacity = (int)(BookProject.MaxRevisionBytes / first.PublicationBytes);
         for (int i = 1; i < capacity; i++) project.CreateRevision("Revision " + i);
         Assert.Throws<InvalidOperationException>(() => project.CreateRevision("Overflow"));
         Assert.Equal(capacity, project.Revisions.Count);

@@ -120,7 +120,7 @@ public sealed class PdfSplitWorkflowTests {
             File.WriteAllBytes(source, CreatePdf());
             using var cancellation = new CancellationTokenSource();
             var request = new PdfSplitWorkflowRequest { InputPath = source, OutputDirectory = Path.Combine(root, "parts") };
-            if (!cancelDuringGeneration) request.Limits.MaximumOutputBytes = 10;
+            if (!cancelDuringGeneration) request.Limits.MaxOutputBytes = 10;
             int started = 0;
             var progress = new ProgressInline(item => {
                 if (item.Stage == "split") {
@@ -181,8 +181,8 @@ public sealed class PdfSplitWorkflowTests {
             string output = Path.Combine(root, "parts");
             var request = new PdfSplitWorkflowRequest { InputPath = source, OutputDirectory = output,
                 FileConflict = OfficeFileConflictPolicy.Fail };
-            if (failure == "part-limit") request.MaximumParts = 2;
-            if (failure == "byte-limit") request.Limits.MaximumOutputBytes = 10;
+            if (failure == "part-limit") request.MaxParts = 2;
+            if (failure == "byte-limit") request.Limits.MaxOutputBytes = 10;
             if (failure == "source-folder") { request.OutputDirectory = root; request.FileConflict = OfficeFileConflictPolicy.Replace; }
             var progress = new ProgressInline(item => {
                 if (item.Stage != "publish") return;

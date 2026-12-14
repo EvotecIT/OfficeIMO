@@ -40,7 +40,7 @@ public sealed class ConversionBatchCommandTests {
             string input = Path.Combine(root, "input"), destination = Path.Combine(root, "output");
             CreateDraw(Path.Combine(input, "drawing.fodg"));
             File.WriteAllText(Path.Combine(input, "text.txt"), "Literal mixed batch marker");
-            string[] acceptance = strictLoss ? ["--require-no-loss"] : ["--maximum-xml-characters-in-part", "256"];
+            string[] acceptance = strictLoss ? ["--require-no-loss"] : ["--max-xml-characters-in-part", "256"];
             var run = await RunBatch(["--input-directory", input, "--output-directory", destination, .. acceptance]);
 
             Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, run.Code);

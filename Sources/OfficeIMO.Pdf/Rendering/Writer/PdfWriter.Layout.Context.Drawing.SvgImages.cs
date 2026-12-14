@@ -64,7 +64,7 @@ internal static partial class PdfWriter {
                     RasterOverflowBehavior = OfficeRasterOverflowBehavior.ReduceScale });
             return OfficeDrawingRasterRenderer.ToPng(vector, new OfficeDrawingRasterRenderOptions {
                 Scale = plan.Limit.Scale, Background = OfficeColor.Transparent,
-                CancellationToken = cancellationToken, MaximumRasterPixels = 16_000_000L,
+                CancellationToken = cancellationToken, MaxRasterPixels = 16_000_000L,
                 ThrowOnImageDecodeFailure = true, LimitRasterPaintWork = true
             });
         }

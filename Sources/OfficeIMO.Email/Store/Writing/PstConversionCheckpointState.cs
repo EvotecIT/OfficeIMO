@@ -2,7 +2,7 @@ namespace OfficeIMO.Email.Store;
 
 internal sealed class PstConversionCheckpointState {
     private static readonly byte[] Magic = Encoding.ASCII.GetBytes("OIMOMIG1");
-    private const int MaximumEntryCount = 1_000_000;
+    private const int MaxEntryCount = 1_000_000;
 
     internal EmailStoreFormat SourceFormat { get; set; }
     internal long SourceLength { get; set; }
@@ -96,7 +96,7 @@ internal sealed class PstConversionCheckpointState {
 
     private static int ReadCount(BinaryReader reader, string name) {
         int count = reader.ReadInt32();
-        if (count < 0 || count > MaximumEntryCount) {
+        if (count < 0 || count > MaxEntryCount) {
             throw new InvalidDataException("The migration checkpoint " + name + " count is invalid.");
         }
         return count;

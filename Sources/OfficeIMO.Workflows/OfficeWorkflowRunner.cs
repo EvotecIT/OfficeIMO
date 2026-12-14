@@ -21,7 +21,7 @@ namespace OfficeIMO.Workflows;
 /// </summary>
 public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
     /// <summary>Maximum number of requests accepted by one sequential batch.</summary>
-    public static int MaximumBatchRequestCount => 250;
+    public static int MaxBatchRequestCount => 250;
 
     /// <summary>Runs one workflow request.</summary>
     public Task<OfficeWorkflowResult> RunAsync(
@@ -79,7 +79,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             cancellationToken.ThrowIfCancellationRequested();
 
             if (artifact.Bytes is null && artifact.OutputStream is null) {
-                await inputs.VerifyAsync(validated.Limits.MaximumInputBytes, cancellationToken).ConfigureAwait(false);
+                await inputs.VerifyAsync(validated.Limits.MaxInputBytes, cancellationToken).ConfigureAwait(false);
                 inputs.Dispose();
                 Report(progress, validated.Id, "complete", "Workflow report is ready", 1D);
                 return CreateResult(
@@ -95,9 +95,9 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             }
 
             long outputBytes = artifact.Bytes?.LongLength ?? artifact.OutputStream!.Length;
-            if (outputBytes > validated.Limits.MaximumOutputBytes) {
+            if (outputBytes > validated.Limits.MaxOutputBytes) {
                 throw new InvalidOperationException(
-                    $"Generated artifact is {outputBytes:N0} bytes, above the configured {validated.Limits.MaximumOutputBytes:N0}-byte limit.");
+                    $"Generated artifact is {outputBytes:N0} bytes, above the configured {validated.Limits.MaxOutputBytes:N0}-byte limit.");
             }
 
             EnsureVerifiedHealthArtifact(validated.Operation, artifact.HealthReport);
@@ -141,14 +141,14 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             string outputSha256 = artifact.Bytes is { } bytes
                 ? OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(bytes)).ToLowerInvariant()
                 : (await OfficeIMO.Core.Internal.OfficeStreamPublication.ReadFingerprintAsync(
-                    _ => Task.FromResult<Stream>(OpenStagedArtifact(stagingPath)), validated.Limits.MaximumOutputBytes,
+                    _ => Task.FromResult<Stream>(OpenStagedArtifact(stagingPath)), validated.Limits.MaxOutputBytes,
                     cancellationToken).ConfigureAwait(false)).ToLowerInvariant();
             Report(progress, validated.Id, "publish", "Publishing the validated artifact", 0.9D);
             inputs.Dispose();
             cancellationToken.ThrowIfCancellationRequested();
             if (validated.OutputStream is { } provider) {
                 ProviderPublicationOutcome outcome = await PublishProviderArtifactAsync(stagingPath, validated.OutputPath!, provider,
-                    validated.Limits.MaximumOutputBytes, validated.PublicationGuard, () => {
+                    validated.Limits.MaxOutputBytes, validated.PublicationGuard, () => {
                         File.Delete(stagingPath);
                         stagingPath = null;
                         Directory.Delete(providerStagingDirectory!, recursive: false);
@@ -290,7 +290,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         var comparisonOptions = new PdfVisualComparisonOptions {
             ExpectedPages = request.ComparisonExpectedPages,
             ActualPages = request.ComparisonActualPages,
-            MaxTotalOutputBytes = request.Limits.MaximumOutputBytes
+            MaxTotalOutputBytes = request.Limits.MaxOutputBytes
         };
         PdfVisualComparisonReport comparison = PdfVisualComparer.Compare(
             expected,
@@ -332,9 +332,9 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             : EncodeUtf8Bounded(
                 comparison.ToHtmlGallery(
                     "OfficeIMO document comparison",
-                    request.Limits.MaximumOutputBytes,
+                    request.Limits.MaxOutputBytes,
                     cancellationToken),
-                request.Limits.MaximumOutputBytes);
+                request.Limits.MaxOutputBytes);
         return new OperationArtifact(gallery, summary, report);
     }
 
@@ -346,7 +346,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfHealthSnapshot before = CreateHealthSnapshot(input, request.PdfLoadOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         PdfOptimizationOptions options = PdfOptimizationOptions.Create(ToOptimizationProfile(request.OutputProfile));
-        options.MaxOutputBytes = request.Limits.MaximumOutputBytes;
+        options.MaxOutputBytes = request.Limits.MaxOutputBytes;
         PdfOptimizationActionResult optimization = PdfDocument.Load(input, request.PdfLoadOptions)
             .Optimization.Apply(options, cancellationToken: cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -390,7 +390,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfRepairArtifactResult repair = PdfRepairArtifact.Create(
             input,
             new PdfRepairArtifactOptions {
-                MaxOutputBytes = request.Limits.MaximumOutputBytes
+                MaxOutputBytes = request.Limits.MaxOutputBytes
             },
             request.PdfLoadOptions, cancellationToken: cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -446,7 +446,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 PdfRepairArtifactResult feasibility = PdfRepairArtifact.Create(
                     input,
                     new PdfRepairArtifactOptions {
-                        MaxOutputBytes = request.Limits.MaximumOutputBytes
+                        MaxOutputBytes = request.Limits.MaxOutputBytes
                     },
                     request.PdfLoadOptions, cancellationToken: cancellationToken);
                 plannedOutputBytes = feasibility.OutputSizeBytes;
@@ -494,7 +494,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         // through the shared hidden-data contract. The engine refuses to return output that still contains a selected item.
         PdfHiddenDataRemoval removal = PdfDocument.Load(input, request.PdfLoadOptions).RemoveHiddenDataCore(
             new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments },
-            request.Limits.MaximumOutputBytes,
+            request.Limits.MaxOutputBytes,
             cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         byte[] output = removal.Result.ToArray();
@@ -579,13 +579,13 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             case ".mdb":
             case ".accdb":
                 using (FileStream stream = OpenStagedArtifact(stagingPath))
-                    ValidateAccessOutput(stream, extension, request.Limits.MaximumOutputBytes, cancellationToken);
+                    ValidateAccessOutput(stream, extension, request.Limits.MaxOutputBytes, cancellationToken);
                 break;
             case ".eml":
             case ".msg": {
                 using FileStream stream = OpenStagedArtifact(stagingPath);
                 var reader = new EmailDocumentReader(new EmailLoadOptions(
-                    maxInputBytes: request.Limits.MaximumOutputBytes, includeAttachmentContent: false));
+                    maxInputBytes: request.Limits.MaxOutputBytes, includeAttachmentContent: false));
                 using EmailReadResult email = await reader.ReadDocumentAsync(stream, outputPath, cancellationToken)
                     .ConfigureAwait(false);
                 EmailFileFormat expected = extension == ".eml" ? EmailFileFormat.Eml : EmailFileFormat.OutlookMsg;
@@ -595,27 +595,27 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             }
             case ".cbz":
                 using (FileStream stream = OpenStagedArtifact(stagingPath))
-                    OfficeWorkflow.ValidateCbzArtifact(stream, request.Limits.MaximumOutputBytes,
+                    OfficeWorkflow.ValidateCbzArtifact(stream, request.Limits.MaxOutputBytes,
                         OfficeWorkflow.IsDiskBackedComicRoute(request.Route?.Id), cancellationToken);
                 break;
             case ".azw3":
                 using (FileStream stream = OpenStagedArtifact(stagingPath))
-                    OfficeWorkflow.ValidateAzw3Artifact(stream, outputPath, request.Limits.MaximumOutputBytes, cancellationToken);
+                    OfficeWorkflow.ValidateAzw3Artifact(stream, outputPath, request.Limits.MaxOutputBytes, cancellationToken);
                 break;
             case ".epub" when request.Registration is null && OfficeWorkflow.IsPublicationEpubRoute(request.Route?.Id): {
                 using FileStream stream = OpenStagedArtifact(stagingPath);
                 var settings = request.UnifiedConversionOptions?.RouteOptions as OfficeWorkflowRouteOptions;
                 var retentionLimits = request.Route!.Id is "pdf-epub" or "web-articles-epub" ? null : settings?.EpubManuscript?.RetentionLimits;
-                await OfficeWorkflow.ValidateManuscriptArtifactAsync(stream, request.Limits.MaximumOutputBytes,
+                await OfficeWorkflow.ValidateManuscriptArtifactAsync(stream, request.Limits.MaxOutputBytes,
                     retentionLimits, cancellationToken).ConfigureAwait(false);
                 break;
             }
             case ".epub":
                 using (FileStream stream = OpenStagedArtifact(stagingPath)) {
                     using var publication = OfficeIMO.Epub.EpubPublication.Load(stream, new OfficeIMO.Epub.EpubPublicationLoadOptions {
-                        MaxInputBytes = request.Limits.MaximumOutputBytes
+                        MaxInputBytes = request.Limits.MaxOutputBytes
                     }, cancellationToken);
-                    _ = publication.Write(new OfficeIMO.Epub.EpubSaveOptions { MaxOutputBytes = request.Limits.MaximumOutputBytes },
+                    _ = publication.Write(new OfficeIMO.Epub.EpubSaveOptions { MaxOutputBytes = request.Limits.MaxOutputBytes },
                         cancellationToken);
                 }
                 break;
@@ -637,7 +637,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             case ".xml" when request.Route?.Id == "project-xml":
             case ".mpp" when request.Route?.Id == "project-xml-mpp":
                 using (FileStream stream = OpenStagedArtifact(stagingPath))
-                    await ValidateProjectOutputAsync(stream, request.Route.Id, request.UnifiedConversionOptions, request.Limits.MaximumOutputBytes, cancellationToken).ConfigureAwait(false);
+                    await ValidateProjectOutputAsync(stream, request.Route.Id, request.UnifiedConversionOptions, request.Limits.MaxOutputBytes, cancellationToken).ConfigureAwait(false);
                 break;
             case ".xlsx":
                 using (FileStream stream = OpenStagedArtifact(stagingPath))
@@ -784,7 +784,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
     }
 
     private static void EnforceInputLimit(string path, long size, OfficeOperationLimits limits) =>
-        EnforceInputLimit(path, size, limits.MaximumInputBytes);
+        EnforceInputLimit(path, size, limits.MaxInputBytes);
 
     private static void EnforceInputLimit(string path, long size, long maximumBytes) {
         if (size > maximumBytes) {
@@ -797,7 +797,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         string path,
         OfficeOperationLimits limits,
         CancellationToken cancellationToken) =>
-        OfficeWorkflowInputReader.ReadAllBytes(path, limits.MaximumInputBytes, cancellationToken);
+        OfficeWorkflowInputReader.ReadAllBytes(path, limits.MaxInputBytes, cancellationToken);
 
     private static void EnsurePdfExtension(string path) {
         if (!string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase)) {
@@ -879,7 +879,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         WordImageOptimizationOptions? WordImageOptimization = null,
         OfficeWorkflowDirectoryPackageInput? InputDirectoryPackage = null,
         OfficePageSelector? PageSelector = null,
-        int MaximumExtractedPages = 100_000,
+        int MaxExtractedPages = 100_000,
         OfficePageSelector? ComparisonExpectedPages = null,
         OfficePageSelector? ComparisonActualPages = null,
         OfficeConversionOptions? UnifiedConversionOptions = null,

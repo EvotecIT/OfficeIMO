@@ -72,7 +72,7 @@ public sealed class NewOfficeMarkdownPdfOptionsCommand : PSCmdlet {
     /// <summary>Maximum decoded bytes for one data URI image.</summary>
     [Parameter]
     [ValidateRange(1, int.MaxValue)]
-    public int? MaximumDataUriImageBytes { get; set; }
+    public int? MaxDataUriImageBytes { get; set; }
 
     /// <summary>Fallback image width in PDF points.</summary>
     [Parameter, OfficeLengthTransformation]
@@ -117,7 +117,7 @@ public sealed class NewOfficeMarkdownPdfOptionsCommand : PSCmdlet {
         if (GetBoundSwitch(nameof(IncludeLocalImages), IncludeLocalImages) is bool local) options.PdfOptions.ResourcePolicy.AllowLocalFileAccess = local;
         if (GetBoundSwitch(nameof(IncludeDataUriImages), IncludeDataUriImages) is bool data) options.PdfOptions.ResourcePolicy.AllowDataUris = data;
         if (GetBoundSwitch(nameof(NoLocalImageRestriction), NoLocalImageRestriction) is bool noRestriction) options.RestrictLocalImagesToBaseDirectory = !noRestriction;
-        if (MaximumDataUriImageBytes.HasValue) options.MaxDataUriImageBytes = MaximumDataUriImageBytes.Value;
+        if (MaxDataUriImageBytes.HasValue) options.MaxDataUriImageBytes = MaxDataUriImageBytes.Value;
         if (DefaultImageWidth.HasValue) options.DefaultImageWidth = DefaultImageWidth.Value;
         if (DefaultImageHeight.HasValue) options.DefaultImageHeight = DefaultImageHeight.Value;
         if (FrontMatterRenderMode.HasValue) options.FrontMatterRenderMode = FrontMatterRenderMode.Value;

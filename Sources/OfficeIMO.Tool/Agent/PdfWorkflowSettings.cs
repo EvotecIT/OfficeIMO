@@ -9,18 +9,18 @@ internal sealed class PdfWorkflowSettings {
     internal string? PasswordEnvironmentVariable { get; init; }
     internal bool Overwrite { get; init; }
     internal bool AcknowledgeRasterOutput { get; init; }
-    internal int MaximumPages { get; init; } = 100;
+    internal int MaxPages { get; init; } = 100;
     internal double Dpi { get; init; } = 150;
     internal long MaximumPixelsPerPage { get; init; } = 25_000_000;
-    internal long MaximumInputBytes { get; init; } = 256L * 1024 * 1024;
-    internal long MaximumOutputBytes { get; init; } = 512L * 1024 * 1024;
+    internal long MaxInputBytes { get; init; } = 256L * 1024 * 1024;
+    internal long MaxOutputBytes { get; init; } = 512L * 1024 * 1024;
 
     internal void Validate() {
-        if (MaximumPages is < 1 or > 10_000) throw new AgentUsageException("maximumPages must be from 1 through 10000.");
+        if (MaxPages is < 1 or > 10_000) throw new AgentUsageException("maxPages must be from 1 through 10000.");
         if (!double.IsFinite(Dpi) || Dpi is < 36 or > 600) throw new AgentUsageException("dpi must be from 36 through 600.");
         if (MaximumPixelsPerPage is < 1 or > 100_000_000) throw new AgentUsageException("maximumPixelsPerPage must be from 1 through 100000000.");
-        if (MaximumInputBytes is < 1 or > 256L * 1024 * 1024) throw new AgentUsageException("maximumInputBytes must be from 1 through 268435456.");
-        if (MaximumOutputBytes is < 1 or > 512L * 1024 * 1024) throw new AgentUsageException("maximumOutputBytes must be from 1 through 536870912.");
+        if (MaxInputBytes is < 1 or > 256L * 1024 * 1024) throw new AgentUsageException("maxInputBytes must be from 1 through 268435456.");
+        if (MaxOutputBytes is < 1 or > 512L * 1024 * 1024) throw new AgentUsageException("maxOutputBytes must be from 1 through 536870912.");
         _ = Selector();
     }
 
@@ -33,7 +33,7 @@ internal sealed class PdfWorkflowSettings {
         }
     }
 
-    internal OfficeOperationLimits Limits() => new() { MaximumInputBytes = MaximumInputBytes, MaximumOutputBytes = MaximumOutputBytes };
+    internal OfficeOperationLimits Limits() => new() { MaxInputBytes = MaxInputBytes, MaxOutputBytes = MaxOutputBytes };
     internal OfficeFileConflictPolicy FileConflict => Overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail;
 
     internal string? Password() {

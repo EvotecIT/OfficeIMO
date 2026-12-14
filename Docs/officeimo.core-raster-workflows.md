@@ -14,8 +14,8 @@ using OfficeIMO.Drawing;
 
 CancellationToken cancellationToken = default;
 var options = new OfficeRasterDecodeOptions {
-    MaximumEncodedBytes = 16 * 1024 * 1024,
-    MaximumDecodedPixels = 20_000_000,
+    MaxEncodedBytes = 16 * 1024 * 1024,
+    MaxDecodedPixels = 20_000_000,
     CancellationToken = cancellationToken
 };
 using var input = File.OpenRead("input.gif");
@@ -30,7 +30,7 @@ byte[] firstFramePng = OfficeRasterImageEncoder.Encode(grayscale[0].Image, Offic
 
 `TryDecodeFrames` returns every supported page or rendered animation frame in independent buffers. It fails without publishing a partial sequence if a frame is unsupported, incomplete, or over budget. GIF and APNG frames contain the composed canvas after blending and before disposal. Durations retain their source values, including zero; an animation writer must choose how its output format represents them. `PlayCount` expresses total plays: one means once, and zero means infinite. TIFF pages use one play and zero duration.
 
-The eager decoder defaults to 256 frames and accepts an explicit maximum up to 4096. `MaximumDecodedPixels` applies to the entire decoded sequence. Encoded input and retained decoder working memory also remain bounded. Use `Decode` when only one page or frame is needed. The throwing methods raise `InvalidDataException` when decoding fails; the `TryDecode` and `TryDecodeFrames` variants retain best-effort workflows. Evidence overloads describe the detected container, decoded selection, and normalization independently of filenames.
+The eager decoder defaults to 256 frames and accepts an explicit maximum up to 4096. `MaxDecodedPixels` applies to the entire decoded sequence. Encoded input and retained decoder working memory also remain bounded. Use `Decode` when only one page or frame is needed. The throwing methods raise `InvalidDataException` when decoding fails; the `TryDecode` and `TryDecodeFrames` variants retain best-effort workflows. Evidence overloads describe the detected container, decoded selection, and normalization independently of filenames.
 
 JPEG and TIFF decoding normally apply EXIF display orientation. Set `ApplyExifOrientation = false` when an editing pipeline retains the original metadata and calls `OfficeRasterTransforms.AutoOrient` itself. After that explicit operation, replace the orientation tag with one before saving. PNG and WebP's direct managed decoders return stored sample order; this option preserves that existing behavior. The PNG conversion helper also honors the option for its WebP orientation step.
 

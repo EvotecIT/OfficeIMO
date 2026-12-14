@@ -44,7 +44,7 @@ public static partial class HtmlComputedStyleEngine {
 
     /// <summary>Owns successful immutable declaration payloads for one computation; traced and generated contexts use their ordinary path.</summary>
     private sealed class ComputedStyleReuseCache {
-        private const int MaximumEntries = 128;
+        private const int MaxEntries = 128;
         private const int MaximumDeclarations = 64;
         private const int MaximumCandidateNodes = 256;
         private const int MaximumCandidateDepth = 16;
@@ -54,7 +54,7 @@ public static partial class HtmlComputedStyleEngine {
         internal ComputedStyleReuseKey? CreateKey(IElement element,
             IReadOnlyDictionary<string, CascadedProperty> properties,
             IReadOnlyDictionary<string, string>? parentProperties, bool includeCascadeTraces) {
-            if (includeCascadeTraces || _styles.Count >= MaximumEntries || properties.Count > MaximumDeclarations
+            if (includeCascadeTraces || _styles.Count >= MaxEntries || properties.Count > MaximumDeclarations
                 || element.HasAttribute("align")) return null;
             long characters = 0;
             int nodes = 0;

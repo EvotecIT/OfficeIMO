@@ -80,9 +80,9 @@ public sealed partial class AsciiDocDocument {
     }
 
     /// <summary>Enumerates attribute snapshots with bounded compound traversal and cooperative cancellation.</summary>
-    public IEnumerable<AsciiDocBlockContext> GetBlockContexts(IReadOnlyDictionary<string, string>? initialValues, bool expandAssignmentValues, int maximumNestingDepth, System.Threading.CancellationToken cancellationToken = default) {
+    public IEnumerable<AsciiDocBlockContext> GetBlockContexts(IReadOnlyDictionary<string, string>? initialValues, bool expandAssignmentValues, int maxNestingDepth, System.Threading.CancellationToken cancellationToken = default) {
         return GetBlockContextsFromSnapshot(AsciiDocDocumentAttributes.Create(initialValues),
-            expandAssignmentValues, maximumNestingDepth, cancellationToken);
+            expandAssignmentValues, maxNestingDepth, cancellationToken);
     }
 
     internal IEnumerable<AsciiDocBlockContext> GetBlockContextsFromSnapshot(AsciiDocDocumentAttributes attributes,
@@ -100,9 +100,9 @@ public sealed partial class AsciiDocDocument {
     }
 
     /// <summary>Enumerates attribute entries in source order, including compound bodies, with a bounded traversal depth.</summary>
-    public IEnumerable<AsciiDocAttributeEntry> GetAttributeEntries(int maximumNestingDepth = 64, System.Threading.CancellationToken cancellationToken = default) {
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumNestingDepth, 1);
-        return EnumerateAttributeEntries(this, maximumNestingDepth, 0, cancellationToken);
+    public IEnumerable<AsciiDocAttributeEntry> GetAttributeEntries(int maxNestingDepth = 64, System.Threading.CancellationToken cancellationToken = default) {
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxNestingDepth, 1);
+        return EnumerateAttributeEntries(this, maxNestingDepth, 0, cancellationToken);
     }
 
     private static IEnumerable<AsciiDocAttributeEntry> EnumerateAttributeEntries(AsciiDocDocument document, int maximumDepth, int depth, System.Threading.CancellationToken token) {

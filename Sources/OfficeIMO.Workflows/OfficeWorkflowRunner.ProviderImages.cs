@@ -9,7 +9,7 @@ public sealed partial class OfficeWorkflowRunner {
         OfficeImageExportBatchSaveResult saved, int[] pageNumbers, long inputBytes, Stopwatch stopwatch,
         List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         var batch = await PublishProviderFilesAsync(saved.Files.Select(file => file.Path).ToArray(),
-            request.DirectoryOutput!, request.Limits.MaximumOutputBytes, request.PublicationGuard, diagnostics, token).ConfigureAwait(false);
+            request.DirectoryOutput!, request.Limits.MaxOutputBytes, request.PublicationGuard, diagnostics, token).ConfigureAwait(false);
         var files = batch.Files.Select((file, index) => new PdfPageImageFile(pageNumbers[index], file.Path,
             saved.Files[index].Format, saved.Files[index].Width, saved.Files[index].Height, file.SizeBytes)).ToArray();
         long outputBytes = files.Sum(file => file.SizeBytes);

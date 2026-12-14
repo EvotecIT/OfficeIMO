@@ -55,12 +55,12 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.True(OfficeRasterImageDecoder.TryDecode(encoded,
                 new OfficeRasterDecodeOptions { FrameIndex = 1 }, out var coreSelected, out _));
             Assert.NotNull(coreSelected);
-            var decodeOptions = new OfficeRasterDecodeOptions { FrameIndex = 1, MaximumDecodedPixels = 50_000_000L };
+            var decodeOptions = new OfficeRasterDecodeOptions { FrameIndex = 1, MaxDecodedPixels = 50_000_000L };
 
             PdfDocumentConversionResult result = Source(encoded).ToPdfDocumentResult(
                 new PdfProjectionOptions { RasterDecodeOptions = decodeOptions });
 
-            Assert.Equal(50_000_000L, decodeOptions.MaximumDecodedPixels);
+            Assert.Equal(50_000_000L, decodeOptions.MaxDecodedPixels);
             if (firstPageIsLarge) {
                 AssertArtifactMatchesRaster(result, small);
             } else {
@@ -75,14 +75,14 @@ namespace OfficeIMO.Tests.Pdf {
                 new OfficeRasterImage(16, 16, OfficeColor.Red),
                 new OfficeRasterImage(96, 48, OfficeColor.Blue)
             });
-            var decodeOptions = new OfficeRasterDecodeOptions { FrameIndex = 1, MaximumDecodedPixels = 4607 };
+            var decodeOptions = new OfficeRasterDecodeOptions { FrameIndex = 1, MaxDecodedPixels = 4607 };
 
             PdfDocumentConversionResult result = Source(encoded).ToPdfDocumentResult(
                 new PdfProjectionOptions { RasterDecodeOptions = decodeOptions });
 
             Assert.Empty(result.Value.Images.Placements());
             Assert.Contains(result.Warnings, warning => warning.Code == "pdf-projection-asset-listed-not-embedded");
-            Assert.Equal(4607L, decodeOptions.MaximumDecodedPixels);
+            Assert.Equal(4607L, decodeOptions.MaxDecodedPixels);
         }
 
         private static OfficeDocumentModel Source(byte[] encoded) {

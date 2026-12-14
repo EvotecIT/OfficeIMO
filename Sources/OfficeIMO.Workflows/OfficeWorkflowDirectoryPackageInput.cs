@@ -6,16 +6,16 @@ public sealed class OfficeWorkflowDirectoryPackageInput {
     /// <param name="name">Selected document name, including the format extension.</param>
     /// <param name="directory">Reopenable member enumeration and permission-scoped file access.</param>
     /// <param name="sourcePublicationGuard">Verifies the selected root identity and rejects destinations inside, containing, or aliasing the source package. It must acquire any permissions needed for these checks.</param>
-    /// <param name="maximumEntries">Maximum files and directories admitted before the format owner applies its own limits.</param>
+    /// <param name="maxEntries">Maximum files and directories admitted before the format owner applies its own limits.</param>
     public OfficeWorkflowDirectoryPackageInput(string name, OfficeWorkflowDirectoryInput directory,
-        IOfficePublicationGuard sourcePublicationGuard, int maximumEntries = 10_000) {
+        IOfficePublicationGuard sourcePublicationGuard, int maxEntries = 10_000) {
         if ((name == null || string.IsNullOrWhiteSpace(name)) || name.Length > 4096 || name.IndexOfAny(['/', '\\', '\0']) >= 0)
             throw new ArgumentException("A provider package filename is required.", nameof(name));
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumEntries, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxEntries, 1);
         Name = name;
         Directory = directory ?? throw new ArgumentNullException(nameof(directory));
         SourcePublicationGuard = sourcePublicationGuard ?? throw new ArgumentNullException(nameof(sourcePublicationGuard));
-        MaximumEntries = maximumEntries;
+        MaxEntries = maxEntries;
     }
 
     /// <summary>Selected filename used for routing and source diagnostics.</summary>
@@ -25,5 +25,5 @@ public sealed class OfficeWorkflowDirectoryPackageInput {
     /// <summary>Permission-aware root identity and output-separation verification.</summary>
     public IOfficePublicationGuard SourcePublicationGuard { get; }
     /// <summary>Maximum number of provider members, including directories.</summary>
-    public int MaximumEntries { get; }
+    public int MaxEntries { get; }
 }

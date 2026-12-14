@@ -32,7 +32,7 @@ namespace OfficeIMO.Workflows.Tests {
                 ComparisonActualPages = fixture.ActualPages,
                 OutputPath = gallery,
                 FileConflict = OfficeFileConflictPolicy.Replace,
-                Limits = new OfficeOperationLimits { MaximumOutputBytes = long.MaxValue }
+                Limits = new OfficeOperationLimits { MaxOutputBytes = long.MaxValue }
             };
             OfficeWorkflowResult generous = await new OfficeWorkflowRunner().RunAsync(request);
             Assert.True(generous.Succeeded, generous.Summary);
@@ -42,14 +42,14 @@ namespace OfficeIMO.Workflows.Tests {
             Assert.Equal("100", generous.HealthReport.Metrics[longerExpected ? "expectedSelectedPageCount" : "actualSelectedPageCount"]);
             Assert.False(generous.HealthReport.Verified);
 
-            request.Limits.MaximumOutputBytes = 20_000;
+            request.Limits.MaxOutputBytes = 20_000;
             OfficeWorkflowResult fitting = await new OfficeWorkflowRunner().RunAsync(request);
             Assert.True(fitting.Succeeded, fitting.Summary);
             Assert.Equal(canonicalGallery, File.ReadAllText(gallery));
             Assert.Equal(galleryBytes, fitting.OutputBytes);
 
             File.WriteAllText(gallery, "existing report");
-            request.Limits.MaximumOutputBytes = galleryBytes - 1;
+            request.Limits.MaxOutputBytes = galleryBytes - 1;
             OfficeWorkflowResult bounded = await new OfficeWorkflowRunner().RunAsync(request);
 
             Assert.Equal(OfficeWorkflowStatus.Failed, bounded.Status);
@@ -79,7 +79,7 @@ namespace OfficeIMO.Workflows.Tests {
                 ComparisonPath = actual,
                 ComparisonExpectedPages = fixture.ExpectedPages,
                 ComparisonActualPages = fixture.ActualPages,
-                Limits = new OfficeOperationLimits { MaximumOutputBytes = retainedPngBytes }
+                Limits = new OfficeOperationLimits { MaxOutputBytes = retainedPngBytes }
             };
 
             OfficeWorkflowResult exact = await new OfficeWorkflowRunner().RunAsync(request);
@@ -89,7 +89,7 @@ namespace OfficeIMO.Workflows.Tests {
             Assert.Null(exact.OutputPath);
             Assert.Equal(0, exact.OutputBytes);
 
-            request.Limits.MaximumOutputBytes = retainedPngBytes - 1;
+            request.Limits.MaxOutputBytes = retainedPngBytes - 1;
             OfficeWorkflowResult bounded = await new OfficeWorkflowRunner().RunAsync(request);
             Assert.Equal(OfficeWorkflowStatus.Failed, bounded.Status);
             OfficeDiagnostic failure = Assert.Single(bounded.Diagnostics, diagnostic => diagnostic.Code == "WorkflowFailed");

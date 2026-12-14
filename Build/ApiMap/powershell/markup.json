@@ -877,7 +877,7 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumDataUriImageBytes",
+              "name": "MaxDataUriImageBytes",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -1019,7 +1019,7 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumDataUriImageBytes",
+              "name": "MaxDataUriImageBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -4192,7 +4192,7 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumSystemFontFamilies",
+              "name": "MaxSystemFontFamilies",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -6274,43 +6274,43 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumInputLength",
+              "name": "MaxInputLength",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumBlockCount",
+              "name": "MaxBlockCount",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumInlineNestingDepth",
+              "name": "MaxInlineNestingDepth",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumInlineNodeCount",
+              "name": "MaxInlineNodeCount",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTableCellCount",
+              "name": "MaxTableCellCount",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTableColumnCount",
+              "name": "MaxTableColumnCount",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTableSpan",
+              "name": "MaxTableSpan",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -6323,12 +6323,12 @@
         {
           "title": "Parse with tighter limits",
           "description": "Bound the work done for an uploaded file.",
-          "code": "$options = New-OfficeAsciiDocLoadOptions -MaximumInputLength 2000000 -MaximumBlockCount 50000\n$doc = Open-OfficeAsciiDoc -Path .\\Uploads\\guide.adoc -LoadOptions $options"
+          "code": "$options = New-OfficeAsciiDocLoadOptions -MaxInputLength 2000000 -MaxBlockCount 50000\n$doc = Open-OfficeAsciiDoc -Path .\\Uploads\\guide.adoc -LoadOptions $options"
         },
         {
           "title": "Check uploaded docs before publishing",
           "description": "Report parse diagnostics for each file under the same limits.",
-          "code": "$options = New-OfficeAsciiDocLoadOptions -MaximumTableCellCount 100000\nGet-ChildItem -Path .\\Uploads -Filter *.adoc | ForEach-Object {\n    $result = Open-OfficeAsciiDoc -LiteralPath $_.FullName -LoadOptions $options -AsResult\n    [pscustomobject]@{ File = $_.Name; Diagnostics = $result.Diagnostics.Count }\n}"
+          "code": "$options = New-OfficeAsciiDocLoadOptions -MaxTableCellCount 100000\nGet-ChildItem -Path .\\Uploads -Filter *.adoc | ForEach-Object {\n    $result = Open-OfficeAsciiDoc -LiteralPath $_.FullName -LoadOptions $options -AsResult\n    [pscustomobject]@{ File = $_.Name; Diagnostics = $result.Diagnostics.Count }\n}"
         }
       ]
     },
@@ -6530,49 +6530,49 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumInputLength",
+              "name": "MaxInputLength",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumInputBytes",
+              "name": "MaxInputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTokenCount",
+              "name": "MaxTokenCount",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumNestingDepth",
+              "name": "MaxNestingDepth",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumExpansionDepth",
+              "name": "MaxExpansionDepth",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumExpansionLength",
+              "name": "MaxExpansionLength",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumExpansionInputLength",
+              "name": "MaxExpansionInputLength",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumExpansionTokenCount",
+              "name": "MaxExpansionTokenCount",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -6590,7 +6590,7 @@
         {
           "title": "Bound untrusted LaTeX",
           "description": "Cap tokens and expansion for files submitted through a portal.",
-          "code": "$options = New-OfficeLatexLoadOptions -MaximumTokenCount 500000 -MaximumExpansionDepth 8\nOpen-OfficeLatex -Path .\\Submissions\\abstract.tex -LoadOptions $options -AsResult"
+          "code": "$options = New-OfficeLatexLoadOptions -MaxTokenCount 500000 -MaxExpansionDepth 8\nOpen-OfficeLatex -Path .\\Submissions\\abstract.tex -LoadOptions $options -AsResult"
         }
       ]
     },
@@ -6690,49 +6690,49 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumPackageBytes",
+              "name": "MaxPackageBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumEntryCount",
+              "name": "MaxEntryCount",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumEntryBytes",
+              "name": "MaxEntryBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTotalEntryBytes",
+              "name": "MaxTotalEntryBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTableRows",
+              "name": "MaxTableRows",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTableColumns",
+              "name": "MaxTableColumns",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumMaterializedCells",
+              "name": "MaxMaterializedCells",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumProjectedImageBytes",
+              "name": "MaxProjectedImageBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -6745,12 +6745,12 @@
         {
           "title": "Read a large Numbers file",
           "description": "Raise the cell limit for a big export.",
-          "code": "$options = New-OfficeIWorkLoadOptions -MaximumMaterializedCells 50000000\n$source = Open-OfficeIWork -Path .\\Finance\\Ledger.numbers -LoadOptions $options"
+          "code": "$options = New-OfficeIWorkLoadOptions -MaxMaterializedCells 50000000\n$source = Open-OfficeIWork -Path .\\Finance\\Ledger.numbers -LoadOptions $options"
         },
         {
           "title": "Open untrusted Keynote files lean",
           "description": "Lower the package limits and drop source records for files from email.",
-          "code": "$options = New-OfficeIWorkLoadOptions -NoSourceRecords -MaximumPackageBytes 52428800 -MaximumProjectedImageBytes 20971520\nGet-ChildItem -Path .\\Inbox -Filter *.key | ForEach-Object { Open-OfficeIWork -LiteralPath $_.FullName -LoadOptions $options }"
+          "code": "$options = New-OfficeIWorkLoadOptions -NoSourceRecords -MaxPackageBytes 52428800 -MaxProjectedImageBytes 20971520\nGet-ChildItem -Path .\\Inbox -Filter *.key | ForEach-Object { Open-OfficeIWork -LiteralPath $_.FullName -LoadOptions $options }"
         }
       ]
     },
@@ -12068,19 +12068,19 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputWidth",
+              "name": "MaxOutputWidth",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputHeight",
+              "name": "MaxOutputHeight",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumRasterPixelCount",
+              "name": "MaxRasterPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -12092,19 +12092,19 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputCount",
+              "name": "MaxOutputCount",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTotalRasterPixelCount",
+              "name": "MaxTotalRasterPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTotalEncodedBytes",
+              "name": "MaxTotalEncodedBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -12116,7 +12116,7 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumDegreeOfParallelism",
+              "name": "MaxDegreeOfParallelism",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -12240,13 +12240,13 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumCharacters",
+              "name": "MaxCharacters",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumPages",
+              "name": "MaxPages",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -12270,7 +12270,7 @@
         {
           "title": "Archive server logs as PDF",
           "description": "Reads the logs as UTF-8 and caps each PDF at 200 pages.",
-          "code": "$text = New-OfficeTextPdfOptions -Encoding utf-8 -TabSize 4 -MaximumPages 200\nGet-ChildItem -Path .\\Logs -Filter *.log | Convert-OfficeDocument -To Pdf -OutputDirectory .\\Archive\\Logs -Options $text"
+          "code": "$text = New-OfficeTextPdfOptions -Encoding utf-8 -TabSize 4 -MaxPages 200\nGet-ChildItem -Path .\\Logs -Filter *.log | Convert-OfficeDocument -To Pdf -OutputDirectory .\\Archive\\Logs -Options $text"
         }
       ]
     }
@@ -13414,8 +13414,8 @@
         "ViewportWidth": "ViewportWidth",
         "ViewportHeight": "ViewportHeight",
         "BackgroundColor": "Export-OfficeDocumentImage -BackgroundColor",
-        "MaximumRasterPixels": "MaximumRasterPixelCount",
-        "MaximumTotalRasterPixels": "MaximumTotalRasterPixelCount",
+        "MaxRasterPixels": "MaxRasterPixelCount",
+        "MaxTotalRasterPixels": "MaxTotalRasterPixelCount",
         "DefaultFontFamily": "DefaultFont",
         "DefaultFontSize": "DefaultSize",
         "Scale": "Export-OfficeDocumentImage -Scale",

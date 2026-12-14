@@ -142,7 +142,7 @@ public static partial class OfficeImageReader {
     private static bool TryReadBoundedPayload(Stream stream, CancellationToken cancellationToken, out byte[] data) {
         return OfficeBoundedStreamReader.TryRead(
             stream,
-            OfficeRasterGuards.MaximumEncodedBytes,
+            OfficeRasterGuards.MaxEncodedBytes,
             cancellationToken,
             out data);
     }

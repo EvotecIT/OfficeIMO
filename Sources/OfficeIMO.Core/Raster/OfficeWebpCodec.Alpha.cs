@@ -9,7 +9,7 @@ internal static partial class OfficeWebpCodec {
         byte[] rgba, long retainedManagedBytes, CancellationToken cancellationToken) {
         if (!OfficeImageReader.HasValidWebpAlphaHeader(bytes, offset, length) ||
             !OfficeRasterGuards.TryEnsurePixelCount(width, height, out int pixelCount) ||
-            rgba.LongLength != pixelCount * 4L || retainedManagedBytes > OfficeRasterGuards.MaximumDecodedBytes) return false;
+            rgba.LongLength != pixelCount * 4L || retainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
         int control = bytes[offset];
         int compression = control & 3;
         uint[]? argb = null;

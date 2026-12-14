@@ -41,7 +41,7 @@ public sealed class NotebookHostConversionTests {
         string markdown = await File.ReadAllTextAsync(destination);
         Assert.Contains("data:image/png;base64,", markdown, StringComparison.Ordinal);
 
-        var rejected = await tools.ConvertAsync(files.Source, destination, "md", overwrite: true, maximumOutputBytes: 32);
+        var rejected = await tools.ConvertAsync(files.Source, destination, "md", overwrite: true, maxOutputBytes: 32);
         Assert.True(rejected.IsError);
         Assert.Equal(markdown, await File.ReadAllTextAsync(destination));
     }

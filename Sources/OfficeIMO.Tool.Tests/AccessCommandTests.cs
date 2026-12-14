@@ -102,7 +102,7 @@ public sealed class AccessCommandTests {
         AccessArguments arguments = AccessArguments.Parse(["export-attachments", "inventory.accdb", "--table", "Structured",
             "--column", "Files", "--output-directory", "attachments", "--max-rows", limit]);
 
-        Assert.Equal(parentLimit, arguments.MaximumRows);
+        Assert.Equal(parentLimit, arguments.MaxRows);
         Assert.Equal(nativeLimit, AccessCommand.CreateLoadOptions(arguments).MaxRows);
     }
 

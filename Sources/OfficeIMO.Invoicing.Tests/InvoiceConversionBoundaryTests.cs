@@ -73,7 +73,7 @@ public class InvoiceConversionBoundaryTests {
         for (int index = 0; index < 4; index++) invoice.Notes.Add(new InvoiceNote(new string('A', 1000000)));
         for (int index = 0; index < 30000; index++) invoice.Notes.Add(new InvoiceNote("N"));
         byte[] source = InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
-        Assert.InRange(source.Length, 15 * 1024 * 1024, InvoiceProfileDeclaration.MaximumXmlBytes);
+        Assert.InRange(source.Length, 15 * 1024 * 1024, InvoiceProfileDeclaration.MaxXmlBytes);
         Assert.True(InvoiceParser.Read(source).HasCompleteMapping);
         Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, InvoiceTestContracts.En16931()));
         InvoiceConversionResult result = InvoiceConverter.Convert(source, InvoiceTestContracts.En16931(InvoiceSyntax.Cii));

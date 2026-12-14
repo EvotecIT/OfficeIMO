@@ -29,7 +29,7 @@ public sealed class OfficeInspectOptions {
     public OfficeIMO.Excel.ExcelReaderOptions? ExcelInspection { get; set; }
 
     /// <summary>Maximum buffered input for stream inspection, in bytes.</summary>
-    public long MaximumInputBytes { get; set; } = 64L * 1024L * 1024L;
+    public long MaxInputBytes { get; set; } = 64L * 1024L * 1024L;
 
     /// <summary>Includes native content and metadata. Disable this to inspect only the selected reports without extracting document content.</summary>
     public bool IncludeContent { get; set; } = true;

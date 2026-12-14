@@ -45,7 +45,7 @@ public static partial class OfficeSvgDrawingReader {
             var canvas = new OfficeDrawing(w, h);
             canvas.AddDrawingForClippedRendering(source, -left, -top, null);
             OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(canvas, new OfficeDrawingRasterRenderOptions {
-                MaximumRasterPixels = (long)SvgElementReferenceRegistry.MaximumIntermediateSurfacePixels,
+                MaxRasterPixels = (long)SvgElementReferenceRegistry.MaximumIntermediateSurfacePixels,
                 ThrowOnImageDecodeFailure = true,
                 CancellationToken = token
             });
@@ -145,10 +145,10 @@ public static partial class OfficeSvgDrawingReader {
         region = new SvgInteractiveBounds(Math.Min(x1, x2), Math.Min(y1, y2), Math.Max(x1, x2), Math.Max(y1, y2));
         return FiniteFilterNumber(region.Left) && FiniteFilterNumber(region.Top) &&
             FiniteFilterNumber(region.Right) && FiniteFilterNumber(region.Bottom) &&
-            Math.Abs(region.Left) <= OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension &&
-            Math.Abs(region.Top) <= OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension &&
-            Math.Abs(region.Right) <= OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension &&
-            Math.Abs(region.Bottom) <= OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension;
+            Math.Abs(region.Left) <= OfficeSvgDrawingReaderOptions.MaxAllowedViewportDimension &&
+            Math.Abs(region.Top) <= OfficeSvgDrawingReaderOptions.MaxAllowedViewportDimension &&
+            Math.Abs(region.Right) <= OfficeSvgDrawingReaderOptions.MaxAllowedViewportDimension &&
+            Math.Abs(region.Bottom) <= OfficeSvgDrawingReaderOptions.MaxAllowedViewportDimension;
     }
 
     private static bool TryFilterRegionLength(string text, double basis, bool userSpace,

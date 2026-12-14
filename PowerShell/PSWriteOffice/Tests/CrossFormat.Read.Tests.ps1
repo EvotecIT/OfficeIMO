@@ -35,14 +35,14 @@ Describe 'Consolidated document reading' {
         Set-Content -LiteralPath (Join-Path $folder 'first.md') -Value 'First'
         Set-Content -LiteralPath (Join-Path $child 'second.md') -Value 'Second'
         @(Read-OfficeDocument $folder -Extension md).Count | Should -Be 1
-        @(Read-OfficeDocument $folder -Recurse -Extension md -MaximumFiles 0).Count | Should -Be 2
-        $profile = New-OfficeDocumentReaderOptions -MaximumTraversalEntries 100
+        @(Read-OfficeDocument $folder -Recurse -Extension md -MaxFiles 0).Count | Should -Be 2
+        $profile = New-OfficeDocumentReaderOptions -MaxTraversalEntries 100
         $profile.FolderOptions.Extensions = [string[]] @('md')
         $configured = New-OfficeDocumentReader -Options $profile
         @(Read-OfficeDocument $folder -Reader $configured).Count | Should -Be 1
         @(Search-OfficeDocument $folder -Reader $configured -Pattern 'First').Count | Should -Be 1
         $warnings = @()
-        @(Read-OfficeDocument $folder -Recurse -Extension md -MaximumFiles 1 -WarningAction SilentlyContinue -WarningVariable +warnings).Count | Should -Be 1
+        @(Read-OfficeDocument $folder -Recurse -Extension md -MaxFiles 1 -WarningAction SilentlyContinue -WarningVariable +warnings).Count | Should -Be 1
         $warnings | Should -Not -BeNullOrEmpty
     }
 
@@ -130,7 +130,7 @@ Describe 'Consolidated document reading' {
         [IO.File]::WriteAllText($first, 'aa', [Text.UTF8Encoding]::new($false))
         [IO.File]::WriteAllText($second, 'bbb', [Text.UTF8Encoding]::new($false))
         $failures = @()
-        $summary = Read-OfficeDocument -LiteralPath $large, $first, $second -As Ingest -MaximumTotalBytes 5 -ErrorAction SilentlyContinue -ErrorVariable +failures
+        $summary = Read-OfficeDocument -LiteralPath $large, $first, $second -As Ingest -MaxTotalBytes 5 -ErrorAction SilentlyContinue -ErrorVariable +failures
         $summary.FilesScanned | Should -Be 3
         $summary.FilesParsed | Should -Be 2
         $summary.FilesSkipped | Should -Be 1
@@ -141,7 +141,7 @@ Describe 'Consolidated document reading' {
     It 'keeps incompatible view switches and immutable Reader overrides explicit' {
         $path = Join-Path $TestDrive 'reader.md'
         Set-Content -LiteralPath $path -Value 'Evidence'
-        $reader = New-OfficeDocumentReader -MaximumConcurrentReads 4
+        $reader = New-OfficeDocumentReader -MaxConcurrentReads 4
         Read-OfficeDocument $path -Reader $reader -As Text | Should -Match 'Evidence'
         { Read-OfficeDocument $path -Reader $reader -NoFootnotes -ErrorAction Stop } | Should -Throw '*immutable Reader*'
         { Read-OfficeDocument $path -As Document -ByPage -ErrorAction Stop } | Should -Throw '*ByPage*'
@@ -156,7 +156,7 @@ Describe 'Consolidated document reading' {
         $options = New-OfficeDocumentReaderOptions -Projection TextAndMetadata
         $options.MaxInputBytes = 128
         $options.ComputeHashes = $false
-        $reader = New-OfficeDocumentReader -Options $options -MaximumConcurrentReads 4
+        $reader = New-OfficeDocumentReader -Options $options -MaxConcurrentReads 4
         $options.MaxInputBytes = 1
         $copy = $reader.DefaultOptions
         $copy.MaxInputBytes = 1
@@ -164,7 +164,7 @@ Describe 'Consolidated document reading' {
         $document.Source.SourceHash | Should -BeNullOrEmpty
         $document | Read-OfficeDocument -As Text | Should -Match 'Configured evidence'
         @(Search-OfficeDocument $path -Reader $reader -Pattern 'Configured').Count | Should -Be 1
-        { Read-OfficeDocument $path -Reader $reader -MaximumInputBytes 1 -ErrorAction Stop } | Should -Throw '*MaxInputBytes*'
+        { Read-OfficeDocument $path -Reader $reader -MaxInputBytes 1 -ErrorAction Stop } | Should -Throw '*MaxInputBytes*'
         $reader.DefaultOptions.MaxInputBytes | Should -Be 128
         [IO.File]::WriteAllText($path, ('large ' * 100), [Text.UTF8Encoding]::new($false))
         { Search-OfficeDocument $path -Reader $reader -Pattern 'large' -ErrorAction Stop } | Should -Throw '*MaxInputBytes*'
@@ -184,7 +184,7 @@ Describe 'Consolidated document reading' {
         $null = New-Item -ItemType Directory -Path $folder
         Set-Content -LiteralPath (Join-Path $folder 'a.md') -Value 'Evidence'
         Set-Content -LiteralPath (Join-Path $folder 'b.md') -Value 'Evidence'
-        $reader = New-OfficeDocumentReader -Options (New-OfficeDocumentReaderOptions -MaximumTraversalEntries 1)
+        $reader = New-OfficeDocumentReader -Options (New-OfficeDocumentReaderOptions -MaxTraversalEntries 1)
         { Read-OfficeDocument $folder -Reader $reader -ErrorAction Stop } | Should -Throw '*MaxTraversalEntries*'
         { Search-OfficeDocument $folder -Reader $reader -Pattern 'Evidence' -ErrorAction Stop } | Should -Throw '*MaxTraversalEntries*'
     }

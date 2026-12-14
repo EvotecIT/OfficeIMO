@@ -21,10 +21,10 @@ public static partial class OfficeDocument {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         OfficeInspectOptions settings = options ?? new();
         if (settings.Formats == null || ((settings.IncludeContent || settings.IncludeSummary) && settings.Reader == null)) throw new ArgumentException("Reader and format settings are required.", nameof(options));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(settings.MaximumInputBytes, nameof(options));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(settings.MaxInputBytes, nameof(options));
         if (settings.VbaSignatures != null)
             throw new NotSupportedException("VBA signature inspection requires a source path.");
-        long maximumBytes = settings.MaximumInputBytes;
+        long maximumBytes = settings.MaxInputBytes;
         if ((settings.IncludeContent || settings.IncludeSummary) && settings.Reader.MaxInputBytes is long readerMaximum) maximumBytes = Math.Min(maximumBytes, readerMaximum);
         if (settings.ContentSafety != null) maximumBytes = Math.Min(maximumBytes, settings.ContentSafety.MaxInputBytes);
         if (settings.Provenance != null) maximumBytes = Math.Min(maximumBytes, settings.Provenance.MaxAssetBytes);

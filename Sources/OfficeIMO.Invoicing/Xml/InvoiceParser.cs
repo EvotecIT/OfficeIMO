@@ -16,7 +16,7 @@ public static partial class InvoiceParser {
     /// <remarks>UBL document notes use the EN 16931 syntax binding: a leading #CODE# identifies BT-21 and the remaining text is BT-22.</remarks>
     public static InvoiceReadResult Read(byte[] xml) {
         ArgumentNullException.ThrowIfNull(xml);
-        if (xml.Length == 0 || xml.Length > InvoiceProfileDeclaration.MaximumXmlBytes) throw new InvalidDataException("Invoice XML must contain between 1 byte and 16 MiB.");
+        if (xml.Length == 0 || xml.Length > InvoiceProfileDeclaration.MaxXmlBytes) throw new InvalidDataException("Invoice XML must contain between 1 byte and 16 MiB.");
         byte[] snapshot = (byte[])xml.Clone();
         XDocument document = InvoiceXml.Parse(snapshot);
         InvoiceProfileDeclaration declaration = InvoiceProfileDeclaration.Read(document);

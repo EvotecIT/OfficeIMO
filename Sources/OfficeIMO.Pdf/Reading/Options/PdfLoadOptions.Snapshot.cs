@@ -6,8 +6,8 @@ public sealed partial class PdfLoadOptions {
 
     /// <summary>Copies the complete policy, optionally tightening its input ceiling and overriding the open password.</summary>
     /// <remarks>A larger input ceiling does not relax this policy. A null password retains the existing password.</remarks>
-    public PdfLoadOptions Clone(long? maximumInputBytes, string? passwordOverride) =>
-        Snapshot(maximumInputBytes.HasValue ? System.Math.Min(Limits.MaxInputBytes, maximumInputBytes.Value) : (long?)null, passwordOverride, includeInput: true);
+    public PdfLoadOptions Clone(long? maxInputBytes, string? passwordOverride) =>
+        Snapshot(maxInputBytes.HasValue ? System.Math.Min(Limits.MaxInputBytes, maxInputBytes.Value) : (long?)null, passwordOverride, includeInput: true);
 
     internal PdfLoadOptions Snapshot(long? maximumInputBytes, string? passwordOverride, PdfPermissionPolicy? permissionPolicyOverride = null,
         bool? includeImagesOverride = null, bool? includeFormWidgetsOverride = null, bool includeInput = false) {

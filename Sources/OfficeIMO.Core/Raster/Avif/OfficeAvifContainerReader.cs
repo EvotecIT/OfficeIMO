@@ -3,7 +3,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>Bounds-checks the self-contained AV1 item path before any entropy decoder allocates image planes.</summary>
 internal sealed partial class OfficeAvifContainerReader {
     private const int MaximumBoxes = 4096;
-    private const int MaximumItems = 1024;
+    private const int MaxItems = 1024;
     private readonly byte[] _bytes;
     private readonly OfficeRasterDecodeOptions _options;
     private readonly Dictionary<uint, string> _types = new();
@@ -27,7 +27,7 @@ internal sealed partial class OfficeAvifContainerReader {
         options.Validate();
         options.CancellationToken.ThrowIfCancellationRequested();
         container = null;
-        if (bytes == null || bytes.Length < 16 || bytes.Length > options.MaximumEncodedBytes) return false;
+        if (bytes == null || bytes.Length < 16 || bytes.Length > options.MaxEncodedBytes) return false;
         try {
             var reader = new OfficeAvifContainerReader(bytes, options);
             container = reader.Read();

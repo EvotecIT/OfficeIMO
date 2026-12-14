@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel {
     internal static class OpenXmlPartBufferPool {
         private const int CapacityQuantum = 64 * 1024;
         private const int MaximumBufferSize = 256 * 1024 * 1024;
-        private const long MaximumRetainedBytes = 64L * 1024 * 1024;
+        private const long MaxRetainedBytes = 64L * 1024 * 1024;
         // The idle-released store must be able to hold the largest buffer this pool hands out. With a smaller limit a
         // worksheet bigger than the limit is inflated into a new array on every read of a batch, so allocation jumps
         // from a few kilobytes to the whole part size once a worksheet crosses it.
@@ -61,7 +61,7 @@ namespace OfficeIMO.Excel {
 
             lock (Sync) {
                 if (!RetainedBuffers.ContainsKey(buffer.Length)
-                    && _retainedBytes + buffer.Length <= MaximumRetainedBytes) {
+                    && _retainedBytes + buffer.Length <= MaxRetainedBytes) {
                     RetainedBuffers.Add(buffer.Length, buffer);
                     _retainedBytes += buffer.Length;
                     return;

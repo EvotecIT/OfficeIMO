@@ -108,7 +108,7 @@ internal static partial class DocumentReaderEngine {
             project.MaxInputBytesCeiling is long ceiling) {
             // A nameless stream has no extension policy. Apply the registered ceiling as soon as
             // the bounded prefix contains enough of the compound directory to identify Project.
-            int length = Math.Max(1, Math.Min(options.DetectionMaxProbeBytes, ReaderOptions.MaximumDetectionProbeBytes));
+            int length = Math.Max(1, Math.Min(options.DetectionMaxProbeBytes, ReaderOptions.MaxDetectionProbeBytes));
             return new ReaderInputLimitProbe(length, prefix => {
                 if (prefix.Length < 8 || prefix.Span[0] != 0xd0) return null;
                 var bytes = prefix.ToArray();
@@ -200,8 +200,8 @@ internal static partial class DocumentReaderEngine {
 
         clone.MaxChars = Math.Max(256, clone.MaxChars);
         clone.MaxTableRows = Math.Max(1, clone.MaxTableRows);
-        clone.DetectionMaxProbeBytes = Math.Max(1, Math.Min(ReaderOptions.MaximumDetectionProbeBytes, clone.DetectionMaxProbeBytes));
-        clone.DetectionMaxContainerEntries = Math.Max(1, Math.Min(ReaderOptions.MaximumDetectionContainerEntries, clone.DetectionMaxContainerEntries));
+        clone.DetectionMaxProbeBytes = Math.Max(1, Math.Min(ReaderOptions.MaxDetectionProbeBytes, clone.DetectionMaxProbeBytes));
+        clone.DetectionMaxContainerEntries = Math.Max(1, Math.Min(ReaderOptions.MaxDetectionContainerEntries, clone.DetectionMaxContainerEntries));
         return clone;
     }
 

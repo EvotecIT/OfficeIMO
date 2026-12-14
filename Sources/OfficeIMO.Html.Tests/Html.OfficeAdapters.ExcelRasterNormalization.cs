@@ -80,7 +80,7 @@ public class HtmlExcelRasterNormalization {
         Assert.True(OfficeRasterContainerInspector.TryInspect(tiff, out OfficeRasterContainerInfo? original));
         Assert.Equal(2, original!.Frames.Count);
         Assert.False(OfficeRasterContainerInspector.TryInspect(tiff,
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = 2 }, out _));
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 2 }, out _));
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.Black));
         string rejected = "<img src='data:image/tiff;base64," + Convert.ToBase64String(tiff) + "'>";
         string retained = "<img src='data:image/png;base64," + Convert.ToBase64String(png) + "'>";

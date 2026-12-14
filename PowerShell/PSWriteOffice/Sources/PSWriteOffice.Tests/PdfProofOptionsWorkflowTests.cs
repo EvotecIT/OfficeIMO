@@ -81,7 +81,7 @@ public sealed class PdfProofOptionsWorkflowTests {
             runspace.SessionStateProxy.SetVariable("destination", destination);
             using var shell = PowerShell.Create(); shell.Runspace = runspace;
             shell.AddScript("""
-                $options = New-OfficePdfLayoutOverlayOptions -MaximumRasterPixelCount 1
+                $options = New-OfficePdfLayoutOverlayOptions -MaxRasterPixelCount 1
                 try {
                     Export-OfficePdfLayoutOverlay -Path $source -OutputPath $destination -Format Png -Options $options -ErrorAction Stop
                     throw 'Unexpected overlay publication'
@@ -91,7 +91,7 @@ public sealed class PdfProofOptionsWorkflowTests {
             Assert.Contains("pixel limit", Assert.IsType<string>(Assert.Single(output).BaseObject), StringComparison.OrdinalIgnoreCase);
             Assert.False(Directory.Exists(Path.GetDirectoryName(destination)));
             var accepted = Invoke(runspace, """
-                $options = New-OfficePdfLayoutOverlayOptions -MaximumRasterPixelCount 40000
+                $options = New-OfficePdfLayoutOverlayOptions -MaxRasterPixelCount 40000
                 Export-OfficePdfLayoutOverlay -Path $source -OutputPath $destination -Format Png -Scale 0.25 -Options $options -PassThru
                 """);
             var image = Assert.IsType<OfficeImageExportResult>(Assert.Single(accepted).BaseObject);

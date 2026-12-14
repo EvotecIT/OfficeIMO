@@ -58,7 +58,7 @@ public static class OfficeRasterText {
         settings.Validate();
         if (width <= 0 || height <= 0 || !Finite(x) || !Finite(y) || !Finite(width) || !Finite(height)) { throw new ArgumentOutOfRangeException(nameof(width)); }
         long bufferBytes = checked((long)target.Width * target.Height * 4);
-        if (bufferBytes + CalculateAdditionalWorkingBytes(target.Width, target.Height, settings) > OfficeRasterGuards.MaximumDecodedBytes) {
+        if (bufferBytes + CalculateAdditionalWorkingBytes(target.Width, target.Height, settings) > OfficeRasterGuards.MaxDecodedBytes) {
             throw new ArgumentException("Text effects exceed the managed working-set limit.", nameof(target));
         }
         cancellationToken.ThrowIfCancellationRequested();

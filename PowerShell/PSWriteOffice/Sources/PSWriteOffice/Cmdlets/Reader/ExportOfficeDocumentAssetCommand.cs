@@ -61,7 +61,7 @@ public sealed class ExportOfficeDocumentAssetCommand : OfficeInputCmdlet {
     [Parameter] public string? Range { get; set; }
     /// <summary>Maximum input bytes per source.</summary>
     [Parameter] [ValidateRange(1, long.MaxValue)]
-    public long? MaximumInputBytes { get; set; }
+    public long? MaxInputBytes { get; set; }
     /// <summary>Caller-configured immutable Reader.</summary>
     [Parameter] public OfficeDocumentReader? Reader { get; set; }
     /// <summary>Typed common and format read policies, or common/format-keyed hashtables.</summary>
@@ -89,7 +89,7 @@ public sealed class ExportOfficeDocumentAssetCommand : OfficeInputCmdlet {
         bool excel = Bound(nameof(Sheet)) || Bound(nameof(Range));
         if (Reader != null && (_configuration.HasFormatOptions || excel))
             throw new PSArgumentException("Configure format options when creating a caller-provided immutable Reader.");
-        if (MaximumInputBytes.HasValue) _configuration.Common.MaxInputBytes = MaximumInputBytes.Value;
+        if (MaxInputBytes.HasValue) _configuration.Common.MaxInputBytes = MaxInputBytes.Value;
         if (excel) {
             var options = _configuration.Formats.Excel = OfficeReadConfiguration.Copy(_configuration.Formats.Excel);
             if (Sheet != null) {

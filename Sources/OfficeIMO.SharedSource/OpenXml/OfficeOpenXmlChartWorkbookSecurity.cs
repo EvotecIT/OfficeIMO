@@ -6,7 +6,7 @@ namespace OfficeIMO.OpenXml.Internal {
     /// Applies bounded nested-package validation before embedded chart workbooks are opened.
     /// </summary>
     internal static class OfficeOpenXmlChartWorkbookSecurity {
-        internal const int MaximumPackageBytes = 8 * 1024 * 1024;
+        internal const int MaxPackageBytes = 8 * 1024 * 1024;
         private const long MaximumCharactersInPart = 2L * 1024L * 1024L;
 
         internal static byte[] ReadAndValidate(Stream stream) {
@@ -48,10 +48,10 @@ namespace OfficeIMO.OpenXml.Internal {
 
         private static OfficePackageSecurityOptions CreateSecurityOptions() =>
             new OfficePackageSecurityOptions {
-                MaxPackageBytes = MaximumPackageBytes,
+                MaxPackageBytes = MaxPackageBytes,
                 MaxPartCount = 64,
                 MaxPartUncompressedBytes = MaximumCharactersInPart,
-                MaxTotalUncompressedBytes = MaximumPackageBytes,
+                MaxTotalUncompressedBytes = MaxPackageBytes,
                 MaxCompressionRatio = 100D,
                 Macros = OfficePackageContentPolicy.Reject,
                 EmbeddedPayloads = OfficePackageContentPolicy.Reject,
@@ -66,16 +66,16 @@ namespace OfficeIMO.OpenXml.Internal {
             var chunk = new byte[81920];
             int totalBytes = 0;
             while (true) {
-                int remaining = MaximumPackageBytes + 1 - totalBytes;
+                int remaining = MaxPackageBytes + 1 - totalBytes;
                 int read = stream.Read(chunk, 0, Math.Min(chunk.Length, remaining));
                 if (read == 0) {
                     return buffer.ToArray();
                 }
 
                 totalBytes = checked(totalBytes + read);
-                if (totalBytes > MaximumPackageBytes) {
+                if (totalBytes > MaxPackageBytes) {
                     throw new InvalidDataException(
-                        $"Embedded chart workbook exceeds the configured maximum of {MaximumPackageBytes} bytes.");
+                        $"Embedded chart workbook exceeds the configured maximum of {MaxPackageBytes} bytes.");
                 }
 
                 buffer.Write(chunk, 0, read);

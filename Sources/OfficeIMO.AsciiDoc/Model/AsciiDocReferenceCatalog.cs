@@ -38,13 +38,13 @@ public sealed class AsciiDocReferenceCatalog {
     internal (AsciiDocBlock Owner, AsciiDocDocumentAttributes Attributes) GetFootnoteContext(AsciiDocFootnoteInline footnote) => _contexts[footnote];
 
     /// <summary>Builds a bounded snapshot without preprocessing includes or fetching resources.</summary>
-    public static AsciiDocReferenceCatalog Create(AsciiDocDocument document, int maximumNestingDepth = 64, System.Threading.CancellationToken cancellationToken = default) {
+    public static AsciiDocReferenceCatalog Create(AsciiDocDocument document, int maxNestingDepth = 64, System.Threading.CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumNestingDepth, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxNestingDepth, 1);
         cancellationToken.ThrowIfCancellationRequested();
         var result = new AsciiDocReferenceCatalog();
         var references = new List<(string Target, AsciiDocSourceSpan Span)>();
-        result.Visit(document.Blocks, references, AsciiDocDocumentAttributes.Create(), true, 0, maximumNestingDepth, cancellationToken);
+        result.Visit(document.Blocks, references, AsciiDocDocumentAttributes.Create(), true, 0, maxNestingDepth, cancellationToken);
         result.CheckReferences(references, cancellationToken);
         return result;
     }

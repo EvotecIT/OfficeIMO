@@ -8,7 +8,7 @@ namespace OfficeIMO.Pdf;
 /// </summary>
 public sealed partial class PdfPageCanvas {
     /// <summary>Maximum supported outline hierarchy depth.</summary>
-    public static int MaximumOutlineLevel => 64;
+    public static int MaxOutlineLevel => 64;
 
     private readonly List<PdfCanvasItem> _items = new();
     private readonly bool _allowOutOfPageCoordinates;
@@ -63,8 +63,8 @@ public sealed partial class PdfPageCanvas {
         Guard.NotNull(title, nameof(title));
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
 
-        if (level <= 0 || level > MaximumOutlineLevel) {
-            throw new ArgumentOutOfRangeException(nameof(level), "Canvas outline levels must be between 1 and " + MaximumOutlineLevel + ".");
+        if (level <= 0 || level > MaxOutlineLevel) {
+            throw new ArgumentOutOfRangeException(nameof(level), "Canvas outline levels must be between 1 and " + MaxOutlineLevel + ".");
         }
 
         ValidateCanvasCoordinate(y, nameof(y));

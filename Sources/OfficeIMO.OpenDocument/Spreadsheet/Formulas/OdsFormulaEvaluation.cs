@@ -4,28 +4,28 @@ namespace OfficeIMO.OpenDocument;
 [PowerForge.Fluent.Fluent]
 public sealed class OdsFormulaEvaluationOptions {
     /// <summary>Maximum parser and evaluator operations in one evaluation context.</summary>
-    public int MaximumOperations { get; set; } = 100_000;
+    public int MaxOperations { get; set; } = 100_000;
     /// <summary>Maximum characters in one formula expression.</summary>
-    public int MaximumFormulaCharacters { get; set; } = 32_768;
+    public int MaxFormulaCharacters { get; set; } = 32_768;
     /// <summary>Maximum cells expanded across range arguments.</summary>
-    public int MaximumRangeCells { get; set; } = 100_000;
+    public int MaxRangeCells { get; set; } = 100_000;
     /// <summary>Maximum dependency recursion depth.</summary>
-    public int MaximumDependencyDepth { get; set; } = 64;
+    public int MaxDependencyDepth { get; set; } = 64;
     /// <summary>Maximum formula cells updated by one recalculation.</summary>
-    public int MaximumFormulaCells { get; set; } = 10_000;
+    public int MaxFormulaCells { get; set; } = 10_000;
     /// <summary>Maximum characters in one text result, checked before concatenation.</summary>
-    public int MaximumResultCharacters { get; set; } = 1_000_000;
+    public int MaxResultCharacters { get; set; } = 1_000_000;
     /// <summary>Maximum characters produced or read as text in one evaluation context.</summary>
-    public long MaximumTotalResultCharacters { get; set; } = 16_000_000;
+    public long MaxTotalResultCharacters { get; set; } = 16_000_000;
 
     internal OdsFormulaEvaluationOptions Normalize() => new OdsFormulaEvaluationOptions {
-        MaximumOperations = Math.Max(1, MaximumOperations),
-        MaximumFormulaCharacters = Math.Max(1, MaximumFormulaCharacters),
-        MaximumRangeCells = Math.Max(1, MaximumRangeCells),
-        MaximumDependencyDepth = Math.Max(1, MaximumDependencyDepth),
-        MaximumFormulaCells = Math.Max(1, MaximumFormulaCells),
-        MaximumResultCharacters = Math.Max(1, MaximumResultCharacters),
-        MaximumTotalResultCharacters = Math.Max(1L, MaximumTotalResultCharacters)
+        MaxOperations = Math.Max(1, MaxOperations),
+        MaxFormulaCharacters = Math.Max(1, MaxFormulaCharacters),
+        MaxRangeCells = Math.Max(1, MaxRangeCells),
+        MaxDependencyDepth = Math.Max(1, MaxDependencyDepth),
+        MaxFormulaCells = Math.Max(1, MaxFormulaCells),
+        MaxResultCharacters = Math.Max(1, MaxResultCharacters),
+        MaxTotalResultCharacters = Math.Max(1L, MaxTotalResultCharacters)
     };
 }
 

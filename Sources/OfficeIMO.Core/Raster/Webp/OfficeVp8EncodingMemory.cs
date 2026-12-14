@@ -9,7 +9,7 @@ internal sealed class OfficeVp8EncodingMemory {
     }
 
     internal void Reserve(long bytes) {
-        if (bytes < 0 || bytes > OfficeRasterGuards.MaximumDecodedBytes - _reservedBytes) {
+        if (bytes < 0 || bytes > OfficeRasterGuards.MaxDecodedBytes - _reservedBytes) {
             throw new ArgumentException("Lossy WebP encoding exceeds the managed working-set limit.");
         }
         _reservedBytes += bytes;
@@ -22,7 +22,7 @@ internal sealed class OfficeVp8EncodingMemory {
     }
 
     internal void EnsureAdditionalBytes(long bytes) {
-        if (bytes < 0 || bytes > OfficeRasterGuards.MaximumDecodedBytes - _reservedBytes) {
+        if (bytes < 0 || bytes > OfficeRasterGuards.MaxDecodedBytes - _reservedBytes) {
             throw new ArgumentException("Lossy WebP encoding exceeds the managed working-set limit.");
         }
     }

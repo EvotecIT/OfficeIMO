@@ -16,7 +16,7 @@ public sealed class DrawingJpegDecodeBudgetTests {
         // The tiny frame needs one 8x8 block per component: its byte plane,
         // 64 coefficients, 64 output samples and 64 workspace integers.
         long workingBytes = jpeg.LongLength + 4L + 64L * 1024L + components * 640L + acTables * 1024L;
-        long retainedBytes = OfficeRasterGuards.MaximumDecodedBytes - workingBytes;
+        long retainedBytes = OfficeRasterGuards.MaxDecodedBytes - workingBytes;
 
         Assert.True(OfficeJpegCodec.TryDecode(jpeg, CancellationToken.None,
             retainedManagedBytes: retainedBytes, out OfficeRasterImage? image));

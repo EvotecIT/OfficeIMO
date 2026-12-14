@@ -11,7 +11,7 @@ Creates native LatexLoadOptions settings for document operations.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeLatexLoadOptions [-Profile <LatexDocumentProfile>] [-MacroExpansion <LatexMacroExpansion>] [-MaximumInputLength <Int32>] [-MaximumInputBytes <Int64>] [-MaximumTokenCount <Int32>] [-MaximumNestingDepth <Int32>] [-MaximumExpansionDepth <Int32>] [-MaximumExpansionLength <Int32>] [-MaximumExpansionInputLength <Int32>] [-MaximumExpansionTokenCount <Int32>] [<CommonParameters>]
+New-OfficeLatexLoadOptions [-Profile <LatexDocumentProfile>] [-MacroExpansion <LatexMacroExpansion>] [-MaxInputLength <Int32>] [-MaxInputBytes <Int64>] [-MaxTokenCount <Int32>] [-MaxNestingDepth <Int32>] [-MaxExpansionDepth <Int32>] [-MaxExpansionLength <Int32>] [-MaxExpansionInputLength <Int32>] [-MaxExpansionTokenCount <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -43,8 +43,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumExpansionDepth
-MaximumExpansionDepth override; omission preserves the native default.
+### -MaxExpansionDepth
+MaxExpansionDepth override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -59,8 +59,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumExpansionInputLength
-MaximumExpansionInputLength override; omission preserves the native default.
+### -MaxExpansionInputLength
+MaxExpansionInputLength override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -75,8 +75,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumExpansionLength
-MaximumExpansionLength override; omission preserves the native default.
+### -MaxExpansionLength
+MaxExpansionLength override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -91,8 +91,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumExpansionTokenCount
-MaximumExpansionTokenCount override; omission preserves the native default.
+### -MaxExpansionTokenCount
+MaxExpansionTokenCount override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -107,8 +107,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumInputBytes
-MaximumInputBytes override; omission preserves the native default.
+### -MaxInputBytes
+MaxInputBytes override; omission preserves the native default.
 
 ```yaml
 Type: Int64
@@ -123,8 +123,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumInputLength
-MaximumInputLength override; omission preserves the native default.
+### -MaxInputLength
+MaxInputLength override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -139,8 +139,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumNestingDepth
-MaximumNestingDepth override; omission preserves the native default.
+### -MaxNestingDepth
+MaxNestingDepth override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -155,8 +155,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTokenCount
-MaximumTokenCount override; omission preserves the native default.
+### -MaxTokenCount
+MaxTokenCount override; omission preserves the native default.
 
 ```yaml
 Type: Int32

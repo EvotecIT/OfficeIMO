@@ -7,14 +7,14 @@ using OfficeIMO.Publisher.Internal;
 namespace OfficeIMO.Publisher.Tests;
 
 public sealed class PublisherNativeCreationTests {
-    private const long MaximumBytes = 64L * 1024 * 1024;
+    private const long MaxBytes = 64L * 1024 * 1024;
 
     [Fact]
     public void Internal_creation_keeps_the_populated_authored_model_behind_the_public_native_save_gate() {
         var options = new PublisherLoadOptions();
         PublisherDocument document = TableDocument(options);
         PublisherNativeCreationPlan plan = PublisherNativeCreationProjection.Tables(document);
-        byte[] generated = PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, CancellationToken.None);
+        byte[] generated = PublisherNativeCreationCodec.Create(plan, options, MaxBytes, CancellationToken.None);
         Assert.Equal("Cell", Assert.Single(Assert.Single(PublisherDocument.Load(generated).Pages[0].Tables).Cells).Text);
         Assert.False(document.HasNativeSource);
         var failure = Assert.Throws<OfficeConversionException>(() => document.ToBytes(
@@ -34,7 +34,7 @@ public sealed class PublisherNativeCreationTests {
         };
         PublisherDocument document = FrameDocument(options);
         byte[] generated = PublisherNativeCreationCodec.Create(PublisherNativeCreationProjection.FrameLayouts(document),
-            options, MaximumBytes, CancellationToken.None);
+            options, MaxBytes, CancellationToken.None);
         PublisherDocument decoded = PublisherDocument.Load(generated);
         Assert.Single(decoded.Pages); Assert.Single(decoded.MasterPages);
         OfficeRichTextParagraph paragraph = Assert.Single(Assert.Single(decoded.TextStories).Paragraphs);
@@ -57,15 +57,15 @@ public sealed class PublisherNativeCreationTests {
             MaxPages = 2,
             Limits = new LegacyImportLimits { MaxTextCharacters = 5 }
         };
-        byte[] generated = PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, CancellationToken.None);
+        byte[] generated = PublisherNativeCreationCodec.Create(plan, options, MaxBytes, CancellationToken.None);
         PublisherDocument decoded = PublisherDocument.Load(generated);
         Assert.Single(decoded.Pages); Assert.Single(decoded.MasterPages);
         Assert.Equal("A\tB\tC", Assert.Single(Assert.Single(decoded.TextStories).Paragraphs).Runs.Single().Text);
         PublisherLoadOptions smaller = options.Clone();
         if (bound == "pages") smaller.MaxPages = 1;
         else smaller.Limits.MaxTextCharacters = 4;
-        PublisherLimitAssert.Throws(bound == "pages" ? "MaxPages" : "MaxTextCharacters", () => PublisherNativeCreationCodec.Create(plan, smaller, MaximumBytes, CancellationToken.None));
-        Assert.Equal(generated, PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, CancellationToken.None));
+        PublisherLimitAssert.Throws(bound == "pages" ? "MaxPages" : "MaxTextCharacters", () => PublisherNativeCreationCodec.Create(plan, smaller, MaxBytes, CancellationToken.None));
+        Assert.Equal(generated, PublisherNativeCreationCodec.Create(plan, options, MaxBytes, CancellationToken.None));
     }
 
     [Theory]
@@ -80,7 +80,7 @@ public sealed class PublisherNativeCreationTests {
         Assert.Equal(first.ImageId, second.ImageId);
         PublisherNativeCreationPlan plan = PublisherNativeCreationProjection.SingleMasterContent(document);
         var options = new PublisherLoadOptions { MaxImageBytes = image.Length, MaxTotalImageBytes = image.Length };
-        byte[] generated = PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, CancellationToken.None);
+        byte[] generated = PublisherNativeCreationCodec.Create(plan, options, MaxBytes, CancellationToken.None);
         PublisherDocument decoded = PublisherDocument.Load(generated);
         PublisherImage asset = Assert.Single(decoded.Images);
         Assert.Equal(image, asset.GetBytes());
@@ -89,8 +89,8 @@ public sealed class PublisherNativeCreationTests {
         PublisherLoadOptions smaller = options.Clone();
         if (bound == "per-image") smaller.MaxImageBytes = image.Length - 1;
         else smaller.MaxTotalImageBytes = image.Length - 1;
-        PublisherLimitAssert.Throws(bound == "per-image" ? "MaxImageBytes" : "MaxTotalImageBytes", () => PublisherNativeCreationCodec.Create(plan, smaller, MaximumBytes, CancellationToken.None));
-        Assert.Equal(generated, PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, CancellationToken.None));
+        PublisherLimitAssert.Throws(bound == "per-image" ? "MaxImageBytes" : "MaxTotalImageBytes", () => PublisherNativeCreationCodec.Create(plan, smaller, MaxBytes, CancellationToken.None));
+        Assert.Equal(generated, PublisherNativeCreationCodec.Create(plan, options, MaxBytes, CancellationToken.None));
     }
 
     [Theory]
@@ -109,7 +109,7 @@ public sealed class PublisherNativeCreationTests {
 
         byte[] generated = PublisherNativeCreationCodec.Create(
             PublisherNativeCreationProjection.SingleMasterContent(document, includePictureNames),
-            new PublisherLoadOptions(), MaximumBytes, CancellationToken.None);
+            new PublisherLoadOptions(), MaxBytes, CancellationToken.None);
         PublisherDocument decoded = PublisherDocument.Load(generated);
         Assert.False(document.HasNativeSource);
         PublisherImage asset = Assert.Single(decoded.Images);
@@ -144,29 +144,29 @@ public sealed class PublisherNativeCreationTests {
         var options = new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxItems = 7 } };
         PublisherDocument document = TableDocument(options);
         PublisherNativeCreationPlan plan = PublisherNativeCreationProjection.Tables(document);
-        byte[] generated = PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, CancellationToken.None);
+        byte[] generated = PublisherNativeCreationCodec.Create(plan, options, MaxBytes, CancellationToken.None);
         PublisherTable table = Assert.Single(PublisherDocument.Load(generated).Pages[0].Tables);
         Assert.Equal((1, 1, 1), (table.RowCount, table.ColumnCount, table.Cells.Count));
         Assert.Equal("Cell", table.Cells[0].Text);
         Assert.Equal(new[] { 120D }, table.ColumnWidths); Assert.Equal(new[] { 42D }, table.RowHeights);
         var smaller = new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxItems = 6 } };
         PublisherNativeCreationPlan bounded = PublisherNativeCreationProjection.Tables(TableDocument(smaller));
-        Assert.Throws<NotSupportedException>(() => PublisherNativeCreationCodec.Create(bounded, smaller, MaximumBytes, CancellationToken.None));
-        Assert.Equal(generated, PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, CancellationToken.None));
+        Assert.Throws<NotSupportedException>(() => PublisherNativeCreationCodec.Create(bounded, smaller, MaxBytes, CancellationToken.None));
+        Assert.Equal(generated, PublisherNativeCreationCodec.Create(plan, options, MaxBytes, CancellationToken.None));
     }
 
     [Fact]
     public void Creation_accepts_its_exact_compound_output_budget_and_rejects_one_byte_less() {
         var options = new PublisherLoadOptions();
         PublisherNativeCreationPlan plan = PublisherNativeCreationProjection.FrameLayouts(FrameDocument(options));
-        byte[] generated = PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, CancellationToken.None);
+        byte[] generated = PublisherNativeCreationCodec.Create(plan, options, MaxBytes, CancellationToken.None);
         Assert.Equal("A\tB\tC", Assert.Single(Assert.Single(PublisherDocument.Load(generated).TextStories).Paragraphs).Runs.Single().Text);
         Assert.Equal(generated, PublisherNativeCreationCodec.Create(plan, options, generated.LongLength, CancellationToken.None));
         OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
             PublisherNativeCreationCodec.Create(plan, options, generated.LongLength - 1, CancellationToken.None));
         Assert.Equal("MaxOutputBytes", failure.LimitName);
         Assert.True(OfficeOutputLimit.Is(failure));
-        Assert.Equal(generated, PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, CancellationToken.None));
+        Assert.Equal(generated, PublisherNativeCreationCodec.Create(plan, options, MaxBytes, CancellationToken.None));
     }
 
     [Theory]
@@ -182,10 +182,10 @@ public sealed class PublisherNativeCreationTests {
         PublisherNativeCreationPlan plan = afterEntry ? original with { Objects = objects } : original;
         if (!afterEntry) cancellation.Cancel();
         OperationCanceledException failure = Assert.Throws<OperationCanceledException>(() =>
-            PublisherNativeCreationCodec.Create(plan, options, MaximumBytes, cancellation.Token));
+            PublisherNativeCreationCodec.Create(plan, options, MaxBytes, cancellation.Token));
         Assert.Equal(cancellation.Token, failure.CancellationToken);
         Assert.Equal(afterEntry, objects.CancellationRequested);
-        byte[] retry = PublisherNativeCreationCodec.Create(original, options, MaximumBytes, CancellationToken.None);
+        byte[] retry = PublisherNativeCreationCodec.Create(original, options, MaxBytes, CancellationToken.None);
         Assert.Equal(new[] { "A\tB\tC", "Second frame" }, PublisherDocument.Load(retry).TextStories
             .Select(story => Assert.Single(story.Paragraphs).Runs.Single().Text));
     }

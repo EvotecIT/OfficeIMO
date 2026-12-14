@@ -6,7 +6,7 @@ public sealed partial class PdfReadPage {
     private const double VisualGeometryEpsilon = 0.000001D;
 
     internal sealed class VisualGeometryBudget {
-        private const int MaximumOperations = 250000;
+        private const int MaxOperations = 250000;
         internal const int MaximumFlattenedPoints = 32768;
         private int _operations;
         private int _flattenedPoints;
@@ -15,7 +15,7 @@ public sealed partial class PdfReadPage {
         public long TotalWork => (long)_operations + _flattenedPoints;
 
         public bool TryUseOperation() {
-            if (Exceeded || _operations >= MaximumOperations) {
+            if (Exceeded || _operations >= MaxOperations) {
                 Exceeded = true;
                 return false;
             }
@@ -25,7 +25,7 @@ public sealed partial class PdfReadPage {
         }
 
         public bool TryUseOperations(int count) {
-            if (count < 0 || Exceeded || count > MaximumOperations - _operations) {
+            if (count < 0 || Exceeded || count > MaxOperations - _operations) {
                 Exceeded = true;
                 return false;
             }

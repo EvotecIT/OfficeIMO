@@ -209,7 +209,7 @@ internal static partial class RtfPdfConverter {
             double ratioY = raster.Height / layout.HeightTwips!.Value;
             double width = Math.Ceiling(layout.VisibleWidthTwips!.Value / layout.ScaleX * ratioX);
             double height = Math.Ceiling(layout.VisibleHeightTwips!.Value / layout.ScaleY * ratioY);
-            if (width > int.MaxValue || height > int.MaxValue || width * height > decodeOptions.MaximumDecodedPixels) {
+            if (width > int.MaxValue || height > int.MaxValue || width * height > decodeOptions.MaxDecodedPixels) {
                 AddConversionWarning(options, "ImageCropBudgetExceeded", source, "Picture crop padding exceeds the shared raster pixel limit.", RtfConversionAction.Blocked);
                 return false;
             }

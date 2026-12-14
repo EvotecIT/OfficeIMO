@@ -180,7 +180,7 @@ internal static partial class IWorkTextReader {
     };
 
     private static bool HasQualifiedDecimalProfile(ListStyleData data, int level) {
-        if (level is < 0 or > IWorkDecimalListProfile.MaximumLevel || level >= data.LabelTypes.Count
+        if (level is < 0 or > IWorkDecimalListProfile.MaxLevel || level >= data.LabelTypes.Count
             || level >= data.NumberTypes.Count || level >= data.TieredNumbers.Count) return false;
         ulong numberType = data.NumberTypes[0];
         if (!IWorkDecimalListProfile.IsQualifiedNumberType(numberType)) return false;

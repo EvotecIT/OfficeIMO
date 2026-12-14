@@ -82,7 +82,7 @@ namespace OfficeIMO.Excel {
 
             private void ThrowIfXmlTextBufferingFailed() {
                 if (_xmlTextBufferingFailed) {
-                    throw ExcelReadLimitFailure.Create(nameof(ExcelReaderOptions.MaxXmlDataReaderBufferedCharacters), _xmlTextBudget!.MaximumCharacters,
+                    throw ExcelReadLimitFailure.Create(nameof(ExcelReaderOptions.MaxXmlDataReaderBufferedCharacters), _xmlTextBudget!.MaxCharacters,
                         $"The XML range data reader exceeded {nameof(ExcelReaderOptions.MaxXmlDataReaderBufferedCharacters)}. Close the reader.");
                 }
             }

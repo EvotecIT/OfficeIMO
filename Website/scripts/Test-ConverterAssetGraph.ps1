@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $maximumAssetCount = 1024
-$maximumAssetBytes = 64L * 1024L * 1024L
+$maxAssetBytes = 64L * 1024L * 1024L
 $maximumAggregateAssetBytes = 256L * 1024L * 1024L
 $assetByteCache = [System.Collections.Generic.Dictionary[string, byte[]]]::new([System.StringComparer]::Ordinal)
 $cachedAssetBytes = 0L
@@ -46,14 +46,14 @@ function ConvertTo-CanonicalAssetPath {
 function Get-AssetBytes {
     param(
         [Parameter(Mandatory)][string] $RelativePath,
-        [long] $MaximumBytes = $maximumAssetBytes
+        [long] $MaxBytes = $maxAssetBytes
     )
 
     $canonical = ConvertTo-CanonicalAssetPath -RelativePath $RelativePath
     [byte[]] $cachedBytes = $null
     if ($assetByteCache.TryGetValue($canonical, [ref] $cachedBytes)) {
-        if ($cachedBytes.LongLength -gt $MaximumBytes) {
-            throw "Converter asset '$RelativePath' exceeds the permitted $MaximumBytes bytes."
+        if ($cachedBytes.LongLength -gt $MaxBytes) {
+            throw "Converter asset '$RelativePath' exceeds the permitted $MaxBytes bytes."
         }
         return $cachedBytes
     }
@@ -70,8 +70,8 @@ function Get-AssetBytes {
         throw "Converter asset graph references missing file '$path'."
     }
     $length = (Get-Item -LiteralPath $path).Length
-    if ($length -gt $MaximumBytes) {
-        throw "Converter asset '$path' exceeds the permitted $MaximumBytes bytes."
+    if ($length -gt $MaxBytes) {
+        throw "Converter asset '$path' exceeds the permitted $MaxBytes bytes."
     }
     if ($script:cachedAssetBytes -gt $maximumAggregateAssetBytes - $length) {
         throw "Converter asset graph exceeds the aggregate $maximumAggregateAssetBytes byte limit."

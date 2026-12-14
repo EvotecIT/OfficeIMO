@@ -21,7 +21,7 @@ internal static partial class OfficeDrawingRasterRenderer {
     /// Renders the pixel rectangle <paramref name="x"/>, <paramref name="y"/>, <paramref name="width"/> by
     /// <paramref name="height"/> of the image <see cref="Render(OfficeDrawing, OfficeDrawingRasterRenderOptions)"/>
     /// produces, so tiles of one drawing at one scale join without seams. Each tile is held to
-    /// <see cref="OfficeDrawingRasterRenderOptions.MaximumRasterPixels"/> on its own.
+    /// <see cref="OfficeDrawingRasterRenderOptions.MaxRasterPixels"/> on its own.
     /// </summary>
     internal static OfficeRasterImage RenderRegion(OfficeDrawing drawing, OfficeDrawingRasterRenderOptions options,
         int x, int y, int width, int height) {
@@ -34,8 +34,8 @@ internal static partial class OfficeDrawingRasterRenderer {
         double fullHeight = Math.Max(1D, OfficeRasterScaleLimiter.CeilingPixels(drawing.Height * scale));
         if (width <= 0 || height <= 0 || x < 0 || y < 0 || x + (double)width > fullWidth || y + (double)height > fullHeight)
             throw new ArgumentOutOfRangeException(nameof(width), "The region must lie within the rendered drawing.");
-        if ((long)width * height > options.MaximumRasterPixels)
-            throw OfficeImageRasterLimit.Exceeded(scale, (long)width * height, options.MaximumRasterPixels, int.MaxValue);
+        if ((long)width * height > options.MaxRasterPixels)
+            throw OfficeImageRasterLimit.Exceeded(scale, (long)width * height, options.MaxRasterPixels, int.MaxValue);
         // The drawing moves so the region's corner is the origin; the canvas clips everything outside it.
         var viewport = new OfficeDrawing(width / scale, height / scale) {
             TextShapingProvider = drawing.TextShapingProvider,
@@ -60,11 +60,11 @@ internal static partial class OfficeDrawingRasterRenderer {
         if (scale <= 0D || double.IsNaN(scale) || double.IsInfinity(scale)) {
             throw new ArgumentOutOfRangeException(nameof(scale), "Scale must be a finite positive number.");
         }
-        if (options.MaximumRasterPixels <= 0L) {
-            throw new ArgumentOutOfRangeException(nameof(options.MaximumRasterPixels), "Maximum raster pixels must be positive.");
+        if (options.MaxRasterPixels <= 0L) {
+            throw new ArgumentOutOfRangeException(nameof(options.MaxRasterPixels), "Maximum raster pixels must be positive.");
         }
-        if (options.MaximumClipEdgeChecks <= 0L) {
-            throw new ArgumentOutOfRangeException(nameof(options.MaximumClipEdgeChecks), "Maximum clip edge checks must be positive.");
+        if (options.MaxClipEdgeChecks <= 0L) {
+            throw new ArgumentOutOfRangeException(nameof(options.MaxClipEdgeChecks), "Maximum clip edge checks must be positive.");
         }
 
         bool uniform = scaleX == scale && scaleY == scale;
@@ -74,7 +74,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             OfficeImageExportFormat.Png,
             new OfficeImageExportOptions {
                 Scale = uniform ? scale : 1D,
-                MaxRasterPixels = options.MaximumRasterPixels,
+                MaxRasterPixels = options.MaxRasterPixels,
                 RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
             });
 
@@ -98,11 +98,11 @@ internal static partial class OfficeDrawingRasterRenderer {
         else if (options.LimitRasterPaintWork) canvas.TransformedTextBudget.LimitPaintWork((long)width * height);
         canvas.ImageCache = options.ImageCache;
         IOfficeRasterImageCodec? imageCodec = options.ThrowOnImageDecodeFailure
-            ? new RequiredImageCodec(options.ImageCodec, options.MaximumRasterPixels, options.CancellationToken)
+            ? new RequiredImageCodec(options.ImageCodec, options.MaxRasterPixels, options.CancellationToken)
             : options.ImageCodec;
-        canvas.MaximumClipRasterPixels = options.MaximumRasterPixels;
-        canvas.MaximumClipEdgeChecks = options.MaximumClipEdgeChecks;
-        RenderElements(canvas, drawing.Elements, scale, imageCodec, options.MaximumRasterPixels, options.CancellationToken);
+        canvas.MaximumClipRasterPixels = options.MaxRasterPixels;
+        canvas.MaxClipEdgeChecks = options.MaxClipEdgeChecks;
+        RenderElements(canvas, drawing.Elements, scale, imageCodec, options.MaxRasterPixels, options.CancellationToken);
 
         ApplyPostCompositionColorTransform(image, drawing.PostCompositionColorTransform, options.CancellationToken);
         return image;
@@ -586,7 +586,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         if (!(transformScale > 0D)) return;
         double deviceDensity = scale * Math.Max(canvas.CoordinateScaleX, canvas.CoordinateScaleY) * transformScale;
         // The effect surface counts against the render's pixel budget like any other intermediate surface.
-        double density = effect.ChoosePixelsPerUnit(deviceDensity, Math.Min(OfficeBlurredShapeEffect.MaximumRasterPixels, maximumRasterPixels));
+        double density = effect.ChoosePixelsPerUnit(deviceDensity, Math.Min(OfficeBlurredShapeEffect.MaxRasterPixels, maximumRasterPixels));
         OfficeTransform pixelTransform = effect.CreateImageTransform(density, drawingShape.X, drawingShape.Y)
             .Then(OfficeTransform.Scale(scale, scale));
         if (!canvas.IntersectsVisibleSurface(pixelTransform, Math.Ceiling(effect.LocalWidth * density),

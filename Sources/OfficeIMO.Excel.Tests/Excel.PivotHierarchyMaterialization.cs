@@ -94,14 +94,14 @@ namespace OfficeIMO.Tests
                 definition = part.PivotTableDefinition!.OuterXml;
                 cache = part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml;
             }
-            var error = Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaximumAffectedCells = 700 }));
+            var error = Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaxAffectedCells = 700 }));
             Assert.Contains("measure input visits", error.Message);
             using (var snapshot = SdkPackageSnapshot.Open(document)) {
                 var part = SdkMarkupEdits.PivotPart(snapshot, sheet.Name);
                 Assert.Equal(definition, part.PivotTableDefinition!.OuterXml);
                 Assert.Equal(cache, part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml);
             }
-            var result = sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaximumAffectedCells = 1200 });
+            var result = sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaxAffectedCells = 1200 });
             Assert.Equal("I1:S7", result.OutputRange);
             Assert.Equal(100d, sheet.GetPivotData("Pivot", "Revenue").Value);
             string output = Path.Combine(_directoryWithFiles, "HierarchyTemplateFree.xlsx");
@@ -140,14 +140,14 @@ namespace OfficeIMO.Tests
                 before = part.PivotTableDefinition!.OuterXml;
                 cache = part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml;
             }
-            var error = Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaximumAffectedCells = 1000 }));
+            var error = Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaxAffectedCells = 1000 }));
             Assert.Contains("criteria index", error.Message);
             using (var snapshot = SdkPackageSnapshot.Open(edited)) {
                 var part = SdkMarkupEdits.PivotPart(snapshot, "Source");
                 Assert.Equal(before, part.PivotTableDefinition!.OuterXml);
                 Assert.Equal(cache, part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml);
             }
-            Assert.Equal("I1:O101", sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaximumAffectedCells = 1200 }).OutputRange);
+            Assert.Equal("I1:O101", sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaxAffectedCells = 1200 }).OutputRange);
             var criteria = headers.Take(6).ToDictionary(field => field, _ => (object? )"Item101");
             Assert.Equal(1d, sheet.GetPivotData("Pivot", "Revenue", criteria).Value);
         }

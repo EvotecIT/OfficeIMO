@@ -144,8 +144,8 @@ public sealed partial class OfficeWorkflowRunner {
             throw new ArgumentException("Scan preparation does not support conversion output profiles.", nameof(request));
 
         if (request.Operation == OfficeWorkflowOperation.ExtractPages) {
-            if (request.MaximumExtractedPages is < 1 or > 100000)
-                throw new ArgumentOutOfRangeException(nameof(request.MaximumExtractedPages));
+            if (request.MaxExtractedPages is < 1 or > 100000)
+                throw new ArgumentOutOfRangeException(nameof(request.MaxExtractedPages));
             if (request.PageSelector is null)
                 throw new ArgumentException("Page extraction requires a page selector.", nameof(request));
             if (request.OutputProfile != OfficeConversionProfile.Faithful)
@@ -189,13 +189,13 @@ public sealed partial class OfficeWorkflowRunner {
             (request.Operation != OfficeWorkflowOperation.Convert || route?.SourceExtensions.Contains(".pdf", StringComparer.OrdinalIgnoreCase) != true))
             throw new ArgumentException("Primary PDF read settings require a PDF conversion input.", nameof(request));
         OfficeIMO.Pdf.PdfLoadOptions inputPdfLoadOptions = request.InputPdfLoadOptions?.Snapshot(null, null, includeInput: true)
-            ?? CreatePdfLoadOptions(securityOutput ? request.PdfOwnerPassword ?? request.PdfPassword : request.PdfPassword, limits.MaximumInputBytes);
+            ?? CreatePdfLoadOptions(securityOutput ? request.PdfOwnerPassword ?? request.PdfPassword : request.PdfPassword, limits.MaxInputBytes);
         if (request.InputPdfLoadOptions is not null && request.PdfPassword is not null)
             throw new ArgumentException("Specify the PDF password in either the primary read settings or PdfPassword.", nameof(request));
         // PDF/A forbids encryption, so the converted copy reopens without the source password.
         string? outputPassword = pdfA ? null : securityOutput ? encryption?.OwnerPassword ?? encryption?.UserPassword
             : conversionEncryption?.OwnerPassword ?? conversionEncryption?.UserPassword ?? request.PdfPassword;
-        var outputOptions = CreatePdfLoadOptions(outputPassword, limits.MaximumOutputBytes);
+        var outputOptions = CreatePdfLoadOptions(outputPassword, limits.MaxOutputBytes);
         var outputEncryption = encryption ?? conversionEncryption;
         if (outputEncryption?.AesCryptographyProvider is not null) outputOptions = OfficeIMO.Pdf.PdfLoadOptions.WithAesCryptographyProvider(outputOptions, outputEncryption.AesCryptographyProvider);
         if (localDirectoryPackage && OfficeStorageIdentity.GetLocalPath(outputPath ?? string.Empty) is { } localOutput &&
@@ -224,12 +224,12 @@ public sealed partial class OfficeWorkflowRunner {
             request.OutputProfile,
             limits,
             inputPdfLoadOptions,
-            CreatePdfLoadOptions(request.ComparisonPdfPassword ?? request.PdfPassword, limits.MaximumInputBytes),
+            CreatePdfLoadOptions(request.ComparisonPdfPassword ?? request.PdfPassword, limits.MaxInputBytes),
             outputOptions,
             request.PublicationGuard,
             inputStream, request.ComparisonStream, request.OutputStream, encryption, request.PdfOwnerPassword ?? request.PdfPassword,
             request.OutputSigner, signatureOptions, request.OutputSignatureValidator, conversionOptions, scanCleanup, registration, registeredSettings, wordImageOptimization, providerPackage,
-            request.PageSelector, request.MaximumExtractedPages, request.ComparisonExpectedPages, request.ComparisonActualPages, unifiedOptions,
+            request.PageSelector, request.MaxExtractedPages, request.ComparisonExpectedPages, request.ComparisonActualPages, unifiedOptions,
             pdfAConversion);
     }
 
@@ -260,20 +260,20 @@ public sealed partial class OfficeWorkflowRunner {
         private readonly List<(OfficeStreamFileSnapshot Snapshot, OfficeWorkflowStreamInput Source, WorkflowSourceAccess Access)> _snapshots = new();
 
         internal async Task<ValidatedImageExportRequest> CaptureAsync(ValidatedImageExportRequest request, CancellationToken token) {
-            string inputPath = await CaptureOneAsync(request.InputPath, request.InputStream, request.Limits.MaximumInputBytes, token).ConfigureAwait(false);
-            return request with { InputPath = inputPath, PublicationGuard = Guard(request.PublicationGuard, request.Limits.MaximumInputBytes, [request.InputPath]) };
+            string inputPath = await CaptureOneAsync(request.InputPath, request.InputStream, request.Limits.MaxInputBytes, token).ConfigureAwait(false);
+            return request with { InputPath = inputPath, PublicationGuard = Guard(request.PublicationGuard, request.Limits.MaxInputBytes, [request.InputPath]) };
         }
 
         internal async Task<ValidatedRequest> CaptureAsync(ValidatedRequest request, CancellationToken token) {
             if (request.InputDirectoryPackage is not null) return await CapturePackageAsync(request, token).ConfigureAwait(false);
-            string inputPath = await CaptureOneAsync(request.InputPath, request.InputStream, request.Limits.MaximumInputBytes, token).ConfigureAwait(false);
+            string inputPath = await CaptureOneAsync(request.InputPath, request.InputStream, request.Limits.MaxInputBytes, token).ConfigureAwait(false);
             string? comparisonPath = request.ComparisonPath is null ? null
-                : await CaptureOneAsync(request.ComparisonPath, request.ComparisonStream, request.Limits.MaximumInputBytes, token).ConfigureAwait(false);
+                : await CaptureOneAsync(request.ComparisonPath, request.ComparisonStream, request.Limits.MaxInputBytes, token).ConfigureAwait(false);
             string[] protectedSources = new[] { request.InputPath, request.ComparisonPath }.OfType<string>().ToArray();
             return request with {
                 InputPath = inputPath,
                 ComparisonPath = comparisonPath,
-                PublicationGuard = Guard(request.PublicationGuard, request.Limits.MaximumInputBytes, protectedSources, request.OutputStream)
+                PublicationGuard = Guard(request.PublicationGuard, request.Limits.MaxInputBytes, protectedSources, request.OutputStream)
             };
         }
 
@@ -281,8 +281,8 @@ public sealed partial class OfficeWorkflowRunner {
             var sources = new List<string>(request.Sources.Count);
             var stagedStreams = new Dictionary<string, OfficeWorkflowStreamInput>(StringComparer.Ordinal);
             var sourceLocations = new Dictionary<string, string>(StringComparer.Ordinal);
-            long remainingBytes = request.Limits.MaximumInputBytes;
-            int remainingEntries = request.Options.MaximumDiscoveredEntries;
+            long remainingBytes = request.Limits.MaxInputBytes;
+            int remainingEntries = request.Options.MaxDiscoveredEntries;
             foreach (string location in request.Sources) {
                 if (request.SourceDirectories?.TryGetValue(location, out OfficeWorkflowDirectoryInput? directory) == true) {
                     var captured = await CaptureDirectoryAsync(directory, request.Options.IncludeSubdirectories,
@@ -307,7 +307,7 @@ public sealed partial class OfficeWorkflowRunner {
                 Sources = sources,
                 SourceStreams = stagedStreams,
                 SourceLocations = sourceLocations,
-                PublicationGuard = Guard(request.PublicationGuard, request.Limits.MaximumInputBytes,
+                PublicationGuard = Guard(request.PublicationGuard, request.Limits.MaxInputBytes,
                     request.Sources.Where(source => request.SourceDirectories?.ContainsKey(source) != true)
                         .Concat(_directoryFiles.Select(item => item.Access.Location)).ToArray(), request.OutputStream)
             };

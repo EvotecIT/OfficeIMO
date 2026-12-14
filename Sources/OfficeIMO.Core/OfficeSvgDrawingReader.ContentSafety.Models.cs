@@ -21,9 +21,9 @@ public static partial class OfficeSvgDrawingReader {
             long maximumVisualPixels) {
             Document = document;
             Root = root;
-            MaximumElements = maximumElements;
-            MaximumViewportDimension = maximumViewportDimension;
-            MaximumViewportPixels = maximumViewportPixels;
+            MaxElements = maximumElements;
+            MaxViewportDimension = maximumViewportDimension;
+            MaxViewportPixels = maximumViewportPixels;
             ViewX = viewX;
             ViewY = viewY;
             ViewWidth = viewWidth;
@@ -36,9 +36,9 @@ public static partial class OfficeSvgDrawingReader {
 
         internal XDocument Document { get; }
         internal XElement Root { get; }
-        internal int MaximumElements { get; }
-        internal double MaximumViewportDimension { get; }
-        internal double MaximumViewportPixels { get; }
+        internal int MaxElements { get; }
+        internal double MaxViewportDimension { get; }
+        internal double MaxViewportPixels { get; }
         internal double ViewX { get; }
         internal double ViewY { get; }
         internal double ViewWidth { get; }

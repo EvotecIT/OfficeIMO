@@ -78,7 +78,7 @@ public sealed class DrawingAv1ModeTests {
         Assert.Throws<FormatException>(()=>new OfficeAv1IntraModeReader(frame,sequence,tile,
             new OfficeRasterDecodeOptions {RetainedManagedBytes=long.MaxValue}));
         Assert.Throws<FormatException>(()=>new OfficeAv1IntraModeReader(frame,sequence,tile,
-            new OfficeRasterDecodeOptions {MaximumDecodedPixels=1}));
+            new OfficeRasterDecodeOptions {MaxDecodedPixels=1}));
         using var json=OpenFixture();
         var c=json.RootElement.GetProperty("cases").EnumerateArray().First(v=>v.GetProperty("scenario").GetInt32()==0);
         byte[] bytes=Hex(c.GetProperty("hex").GetString()!);

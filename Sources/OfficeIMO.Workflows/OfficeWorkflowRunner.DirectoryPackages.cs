@@ -12,8 +12,8 @@ public sealed partial class OfficeWorkflowRunner {
             var sourceGuard = new ProviderPackagePublicationGuard(package.SourcePublicationGuard, null, request.InputPath);
             if (!await sourceGuard.CanPublishAsync(request.OutputPath!, false, token).ConfigureAwait(false))
                 throw new IOException("The output is not separate from the source directory package.");
-            var captured = await CaptureDirectoryAsync(package.Directory, true, package.MaximumEntries,
-                request.Limits.MaximumInputBytes, token).ConfigureAwait(false);
+            var captured = await CaptureDirectoryAsync(package.Directory, true, package.MaxEntries,
+                request.Limits.MaxInputBytes, token).ConfigureAwait(false);
             if (!await sourceGuard.CanPublishAsync(request.OutputPath!, false, token).ConfigureAwait(false))
                 throw new IOException("The source directory package changed during capture.");
 
@@ -24,14 +24,14 @@ public sealed partial class OfficeWorkflowRunner {
                 throw new ArgumentException("A directory-package owner must provide a directory snapshot input and package output-separation guard.");
             source = new(package.Name, source.OpenRead, source.ExpectedSha256, source.SnapshotKind, source.SourcePublicationGuard);
             var transport = await OfficeStreamFileSnapshot.CaptureAsync(source.OpenRead, Path.GetExtension(package.Name),
-                request.Limits.MaximumInputBytes, source.ExpectedSha256, token).ConfigureAwait(false);
+                request.Limits.MaxInputBytes, source.ExpectedSha256, token).ConfigureAwait(false);
             _packageSnapshots.Add((transport, source));
             IOfficePublicationGuard host = new ProviderPackagePublicationGuard(package.SourcePublicationGuard,
                 request.PublicationGuard, request.InputPath);
             return request with {
                 InputPath = transport.FilePath,
                 InputStream = source,
-                PublicationGuard = Guard(host, request.Limits.MaximumInputBytes,
+                PublicationGuard = Guard(host, request.Limits.MaxInputBytes,
                     _directoryFiles.Select(item => item.Access.Location).ToArray(), request.OutputStream)
             };
         }

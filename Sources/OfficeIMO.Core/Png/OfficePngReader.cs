@@ -260,7 +260,7 @@ internal static partial class OfficePngReader {
                 ? OfficeRasterGuards.EnsureByteCount((stride + 1L) * height, "PNG decompressed data exceeds size limits.")
                 : GetExpectedAdam7ScanlineBytes(width, height, bitsPerPixel);
             workingSetBytes = checked(expectedScanlineBytes + stride * 2L);
-            return workingSetBytes <= OfficeRasterGuards.MaximumDecodedBytes;
+            return workingSetBytes <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (Exception exception) when (
             exception is ArgumentException || exception is FormatException || exception is OverflowException) {
             return false;
@@ -542,7 +542,7 @@ internal static partial class OfficePngReader {
             long outputBytes = includeRgbaOutput ? checked((long)width * height * 4L) : 0L;
             long decodePeakBytes = checked(
                 encodedBytes + scanlineBytes + outputBytes + stride * 2L + metadataBytes + retainedManagedBytes);
-            return Math.Max(payloadPeakBytes, decodePeakBytes) <= OfficeRasterGuards.MaximumDecodedBytes;
+            return Math.Max(payloadPeakBytes, decodePeakBytes) <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }

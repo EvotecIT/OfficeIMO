@@ -133,7 +133,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
 
     private bool TryMatchContextRule(List<GlyphToken> glyphs, int index, int subtable, bool chained, ref int operations,
         out OfficeOpenTypeContextRules.Match match) {
-        int counted = 0, budget = MaximumOperations - operations;
+        int counted = 0, budget = MaxOperations - operations;
         bool matched = ContextRules(() => {
             if (++counted > budget) throw new InvalidDataException("GSUB shaping exceeded the managed operation budget.");
         }).TryMatch(subtable, chained,
@@ -160,7 +160,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         int replacementCount = _reader.ReadUInt16(sequence);
         if (replacementCount <= 0 || replacementCount > MaximumContextGlyphs) return 0;
         Ensure(sequence + 2, checked(replacementCount * 2));
-        if (glyphs.Count > MaximumOperations - replacementCount + 1)
+        if (glyphs.Count > MaxOperations - replacementCount + 1)
             throw new InvalidDataException("GSUB shaping exceeded the managed glyph budget.");
         // InsertRange shifts the remaining tail. Charge that work as well as the
         // new tokens so a chain of multiple substitutions cannot amplify input.
@@ -289,7 +289,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         Ensure(cursor, checked(substituteCount * 2));
         for (int index = glyphs.Count - 1; index >= 0; index--) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (++operations > MaximumOperations) throw new InvalidDataException("GSUB shaping exceeded the managed operation budget.");
+            if (++operations > MaxOperations) throw new InvalidDataException("GSUB shaping exceeded the managed operation budget.");
             if (glyphs[index].TextIndex >= sourceLimit) continue;
             int coverageIndex = CoverageIndex(coverage, glyphs[index].GlyphId, ref operations);
             if (coverageIndex < 0 || coverageIndex >= substituteCount || index < backtrackCount || index + 1 + lookaheadCount > glyphs.Count) continue;
@@ -403,7 +403,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         int featureValue, CancellationToken cancellationToken, ref int operations, int recursionDepth, ContextSlots? slots, LookupView? view) {
         for (int subtableIndex = 0; subtableIndex < subtableCount; subtableIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (++operations > MaximumOperations) throw new InvalidDataException("GSUB shaping exceeded the managed operation budget.");
+            if (++operations > MaxOperations) throw new InvalidDataException("GSUB shaping exceeded the managed operation budget.");
             int subtable = Relative(lookup, _reader.ReadUInt16(lookup + 6 + subtableIndex * 2), 2);
             if (lookupType == 7) {
                 Ensure(subtable, 8);

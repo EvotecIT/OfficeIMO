@@ -38,7 +38,7 @@ namespace OfficeIMO.PowerPoint {
                 List<PowerPointShape> shapes = EnumerateAccessibilityShapes(slide, resolved).ToList();
                 string? slideTitle = FindSlideTitle(
                     slide.EnumerateShapesDeep(slide.Shapes, includeHidden: false,
-                        resolved.MaximumShapeCount, resolved.MaximumGroupDepth),
+                        resolved.MaxShapeCount, resolved.MaxGroupDepth),
                     SlideSize.Height.ToPoints());
                 if (findings != null && resolved.RequireSlideTitles && string.IsNullOrWhiteSpace(slideTitle)) {
                     findings.Add(SlideFinding(OfficeAccessibilitySeverity.Error,
@@ -66,7 +66,7 @@ namespace OfficeIMO.PowerPoint {
         private static IEnumerable<PowerPointShape> EnumerateAccessibilityShapes(PowerPointSlide slide,
             PowerPointAccessibilityOptions options) {
             return slide.EnumerateShapesDeep(slide.GetInheritedShapesForExport().Concat(slide.Shapes),
-                includeHidden: false, options.MaximumShapeCount, options.MaximumGroupDepth);
+                includeHidden: false, options.MaxShapeCount, options.MaxGroupDepth);
         }
 
         private static string? FindSlideTitle(IEnumerable<PowerPointShape> shapes, double slideHeightPoints) {

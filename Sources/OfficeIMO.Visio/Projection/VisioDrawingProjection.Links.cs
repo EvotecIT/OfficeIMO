@@ -27,10 +27,10 @@ internal sealed partial class VisioDrawingProjection {
 
     /// <summary>Covers a route with short padded pieces so a diagonal link does not claim its whole bounding box.</summary>
     private static List<(double Left, double Top, double Right, double Bottom)> RouteLinkAreas(IReadOnlyList<OfficePoint> route, double reach) {
-        const int MaximumAreas = 256;
+        const int MaxAreas = 256;
         double total = 0D;
         for (int index = 1; index < route.Count; index++) total += Distance(route[index - 1], route[index]);
-        double piece = Math.Max(reach * 4D, total / MaximumAreas);
+        double piece = Math.Max(reach * 4D, total / MaxAreas);
         var areas = new List<(double, double, double, double)>();
         for (int index = 1; index < route.Count; index++) {
             OfficePoint from = route[index - 1], to = route[index];

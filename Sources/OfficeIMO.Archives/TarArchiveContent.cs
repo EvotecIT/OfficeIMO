@@ -325,7 +325,7 @@ internal static class TarArchiveContent {
             string value = Decode(data, equals + 1, end - equals - 1, "pax value");
             if (perMember && key.StartsWith(TarSparsePax.Prefix, StringComparison.Ordinal)) {
                 sparseRecords ??= new List<KeyValuePair<string, string>>();
-                ArchiveLimits.Check(sparseRecords.Count + 1L, TarSparsePax.MaximumAttributes, "TAR sparse attributes");
+                ArchiveLimits.Check(sparseRecords.Count + 1L, TarSparsePax.MaxAttributes, "TAR sparse attributes");
                 sparseRecords.Add(new KeyValuePair<string, string>(key, value));
             }
             records[key] = value;

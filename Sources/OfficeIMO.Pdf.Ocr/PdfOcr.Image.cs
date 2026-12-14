@@ -20,12 +20,12 @@ internal static partial class PdfOcr {
 
         byte[] bytes = image.GetBytes(cancellationToken);
         var decodeOptions = new OfficeRasterDecodeOptions {
-            MaximumDecodedPixels = Math.Min(effective.MaxPixelsPerPage, 50_000_000L),
+            MaxDecodedPixels = Math.Min(effective.MaxPixelsPerPage, 50_000_000L),
             FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames,
             ImageCodec = effective.ImageCodec,
             CancellationToken = cancellationToken
         };
-        decodeOptions.MaximumEncodedBytes = (int)Math.Min(effective.MaxRenderedBytesPerPage, decodeOptions.MaximumEncodedBytes);
+        decodeOptions.MaxEncodedBytes = (int)Math.Min(effective.MaxRenderedBytesPerPage, decodeOptions.MaxEncodedBytes);
         if (!OfficeRasterImageDecoder.TryDecode(bytes, decodeOptions, out _, out OfficeRasterDecodeInfo decoded))
             throw new NotSupportedException(decoded.Diagnostic ?? "The image is malformed, unsupported, or exceeds recognition limits.");
 
@@ -49,7 +49,7 @@ internal static partial class PdfOcr {
             if (!OfficeRasterImageDecoder.TryDecode(payload, decodeOptions, out OfficeRasterImage? raster, out _) || raster == null)
                 throw new NotSupportedException("The image could not be normalized to the provider's supported PNG input.");
             payload = OfficeRasterImageEncoder.Encode(raster, OfficeImageExportFormat.Png, options: null,
-                maximumEncodedBytes: effective.MaxRenderedBytesPerPage, cancellationToken: cancellationToken);
+                maxEncodedBytes: effective.MaxRenderedBytesPerPage, cancellationToken: cancellationToken);
             mediaType = "image/png";
         }
         var request = new OcrRequest {

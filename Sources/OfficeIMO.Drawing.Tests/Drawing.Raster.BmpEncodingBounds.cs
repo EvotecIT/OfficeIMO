@@ -108,7 +108,7 @@ public sealed class DrawingBmpEncodingBoundsTests {
     public void BmpMaterializationIncludesRetainedExportInputsInWorkingSet() {
         OfficeRasterImage image = Pattern(1, 1);
         Assert.Throws<ArgumentException>(() => OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Bmp,
-            null, 1024L, CancellationToken.None, OfficeRasterGuards.MaximumDecodedBytes - 130L));
+            null, 1024L, CancellationToken.None, OfficeRasterGuards.MaxDecodedBytes - 130L));
     }
 
     [Fact]
@@ -171,7 +171,7 @@ public sealed class DrawingBmpEncodingBoundsTests {
 
     [Fact]
     public void MetadataRewriteRejectsActualSecondResizeBeforeMutation() {
-        using var stream = new OfficeMetadataRewriteStream(OfficeRasterGuards.MaximumDecodedBytes - 220_000L, 0, CancellationToken.None);
+        using var stream = new OfficeMetadataRewriteStream(OfficeRasterGuards.MaxDecodedBytes - 220_000L, 0, CancellationToken.None);
         stream.Write(new byte[80_000], 0, 80_000);
         Assert.Throws<ArgumentException>(() => stream.Write(new byte[48_000], 0, 48_000));
         Assert.Equal(80_000L, stream.Length);

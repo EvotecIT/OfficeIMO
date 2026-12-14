@@ -8,7 +8,7 @@ namespace OfficeIMO.Drawing;
 /// Reads a bounded subset of SVG into the shared dependency-free drawing scene.
 /// </summary>
 public static partial class OfficeSvgDrawingReader {
-    private const int MaximumInputBytes = 8 * 1024 * 1024;
+    private const int MaxInputBytes = 8 * 1024 * 1024;
     private const int MaximumSvgNestingDepth = 64;
     private const int MaximumSvgPathCommands = 20000;
     private const double MaximumSvgTransformCoefficient = 1024D;
@@ -49,14 +49,14 @@ public static partial class OfficeSvgDrawingReader {
         drawing = null;
         unsupportedFeatureCount = 0;
         options?.CancellationToken.ThrowIfCancellationRequested();
-        int maximumGeometryCommands = options?.MaximumGeometryCommands ?? MaximumSvgPathCommands;
+        int maximumGeometryCommands = options?.MaxGeometryCommands ?? MaximumSvgPathCommands;
         if (maximumGeometryCommands < 1 || maximumGeometryCommands > 1000000) return false;
         if (!TryResolveDefaultFontFamily(options, out string defaultFontFamily)) return false;
         if (!TryReadBoundedDocument(
                 bytes,
                 options,
                 allowUnresolvedViewport,
-                MaximumInputBytes,
+                MaxInputBytes,
                 out XElement root,
                 out int maximumElements,
                 out double maximumViewportDimension,
@@ -82,7 +82,7 @@ public static partial class OfficeSvgDrawingReader {
             var paintServers = new SvgPaintServerRegistry(definitions, defaultFontFamily, options?.UseFirstRadialIntersection == true);
             var references = new SvgElementReferenceRegistry(definitions, options?.ForeignObjectRenderer, options?.FontTextUsageObserver,
                 options?.CancellationToken ?? default) {
-                MaximumGeometryCommands = maximumGeometryCommands,
+                MaxGeometryCommands = maximumGeometryCommands,
                 RetainSourceElementIds = options?.RetainSourceElementIds == true
             };
             bool fitsRootViewport = Math.Abs(viewportWidth - viewWidth) < 0.000001D &&
@@ -190,7 +190,7 @@ public static partial class OfficeSvgDrawingReader {
                 bytes,
                 options,
                 allowUnresolvedViewport: true,
-                maximumCharactersInDocument: MaximumInputBytes,
+                maximumCharactersInDocument: MaxInputBytes,
                 out XElement root,
                 out int maximumElements,
                 out double maximumViewportDimension,
@@ -224,17 +224,17 @@ public static partial class OfficeSvgDrawingReader {
         out double viewportWidth,
         out double viewportHeight) {
         root = null!;
-        maximumElements = options?.MaximumElements ?? OfficeSvgDrawingReaderOptions.DefaultMaximumElements;
-        maximumViewportDimension = options?.MaximumViewportDimension ?? OfficeSvgDrawingReaderOptions.DefaultMaximumViewportDimension;
-        maximumViewportPixels = options?.MaximumViewportPixels ?? OfficeSvgDrawingReaderOptions.DefaultMaximumViewportPixels;
+        maximumElements = options?.MaxElements ?? OfficeSvgDrawingReaderOptions.DefaultMaxElements;
+        maximumViewportDimension = options?.MaxViewportDimension ?? OfficeSvgDrawingReaderOptions.DefaultMaxViewportDimension;
+        maximumViewportPixels = options?.MaxViewportPixels ?? OfficeSvgDrawingReaderOptions.DefaultMaxViewportPixels;
         viewX = viewY = viewWidth = viewHeight = viewportWidth = viewportHeight = 0D;
-        if (bytes == null || bytes.Length == 0 || bytes.Length > MaximumInputBytes || maximumCharactersInDocument <= 0L) return false;
-        if (maximumElements <= 0 || maximumElements > OfficeSvgDrawingReaderOptions.MaximumAllowedElements) return false;
-        if (maximumViewportDimension <= 0D || maximumViewportDimension > OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension ||
-            maximumViewportPixels <= 0D || maximumViewportPixels > OfficeSvgDrawingReaderOptions.MaximumAllowedViewportPixels) return false;
+        if (bytes == null || bytes.Length == 0 || bytes.Length > MaxInputBytes || maximumCharactersInDocument <= 0L) return false;
+        if (maximumElements <= 0 || maximumElements > OfficeSvgDrawingReaderOptions.MaxAllowedElements) return false;
+        if (maximumViewportDimension <= 0D || maximumViewportDimension > OfficeSvgDrawingReaderOptions.MaxAllowedViewportDimension ||
+            maximumViewportPixels <= 0D || maximumViewportPixels > OfficeSvgDrawingReaderOptions.MaxAllowedViewportPixels) return false;
 
         try {
-            XElement? documentRoot = options?.OperationSourceCache is { } cache && maximumCharactersInDocument == MaximumInputBytes
+            XElement? documentRoot = options?.OperationSourceCache is { } cache && maximumCharactersInDocument == MaxInputBytes
                 ? cache.GetRoot(bytes) : ReadSvgRoot(bytes, maximumCharactersInDocument);
             if (documentRoot == null || !string.Equals(documentRoot.Name.LocalName, "svg", StringComparison.OrdinalIgnoreCase)) return false;
             root = documentRoot;
@@ -257,7 +257,7 @@ public static partial class OfficeSvgDrawingReader {
             // Legacy SVG exports commonly declare the SVG 1.1 DTD. Ignore the declaration without resolving it.
             DtdProcessing = DtdProcessing.Ignore,
             XmlResolver = null,
-            MaxCharactersInDocument = Math.Min(MaximumInputBytes, maximumCharactersInDocument)
+            MaxCharactersInDocument = Math.Min(MaxInputBytes, maximumCharactersInDocument)
         };
         using var stream = new MemoryStream(bytes, writable: false);
         using XmlReader reader = XmlReader.Create(stream, settings);
@@ -269,7 +269,7 @@ public static partial class OfficeSvgDrawingReader {
 
         // The SVG painter applies styles and annotations to its working XML.
         internal XElement GetRoot(byte[] bytes) => new XElement(_roots.GetValue(bytes, static data => {
-            XElement? root = ReadSvgRoot(data, MaximumInputBytes);
+            XElement? root = ReadSvgRoot(data, MaxInputBytes);
             if (root == null || ExceedsSvgElementNestingLimit(root))
                 throw new XmlException("The SVG is missing its root element or exceeds the supported nesting depth.");
             return root;

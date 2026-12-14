@@ -50,7 +50,7 @@ public sealed class NewOfficeExcelImageOptionsCommand : OfficeImageOptionsComman
     /// <summary>Maximum worksheet cells materialized for one visual snapshot.</summary>
     [Parameter(ParameterSetName = "Default")]
     [ValidateRange(1, int.MaxValue)]
-    public int? MaximumRenderedCells { get; set; }
+    public int? MaxRenderedCells { get; set; }
 
     /// <summary>Chart handling: Strict (default) skips charts with formatting that cannot be drawn exactly; BestEffort draws the closest approximation and reports chart-approximation warnings.</summary>
     [Parameter(ParameterSetName = "Default")]
@@ -65,7 +65,7 @@ public sealed class NewOfficeExcelImageOptionsCommand : OfficeImageOptionsComman
         if (IsBound(nameof(HiddenContent))) options.HiddenContent = HiddenContent;
         if (Scope.HasValue) options.Scope = Scope.Value;
         if (PageBreaks.HasValue) options.PageBreaks = PageBreaks.Value;
-        if (MaximumRenderedCells.HasValue) options.MaxRenderedCells = MaximumRenderedCells.Value;
+        if (MaxRenderedCells.HasValue) options.MaxRenderedCells = MaxRenderedCells.Value;
         if (ChartFidelity.HasValue) options.ChartRendering.Fidelity = ChartFidelity.Value;
         WriteObject(options);
     }

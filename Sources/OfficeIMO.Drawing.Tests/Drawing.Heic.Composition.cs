@@ -264,8 +264,8 @@ public sealed class HeicCompositionTests {
         byte[] invalid=HeicTestFixture.Create(new[] {new HeicTestFixture.Item("grid",5,3,HeicTestFixture.Grid(2,2,5,3)),HeicTestFixture.Tile(1)},("dimg",1,new[]{2}));
         Assert.False(OfficeRasterImageDecoder.TryDecode(invalid,new OfficeRasterDecodeOptions{ImageCodec=codec},out _,out _));
         byte[] tile=HeicTestFixture.Create(new[] {HeicTestFixture.Tile(1)});
-        Assert.False(OfficeRasterImageDecoder.TryDecode(tile,new OfficeRasterDecodeOptions{ImageCodec=codec,MaximumDecodedPixels=5},out _,out _));
-        Assert.False(OfficeRasterImageDecoder.TryDecode(tile,new OfficeRasterDecodeOptions{ImageCodec=codec,MaximumEncodedBytes=tile.Length-1},out _,out _));
+        Assert.False(OfficeRasterImageDecoder.TryDecode(tile,new OfficeRasterDecodeOptions{ImageCodec=codec,MaxDecodedPixels=5},out _,out _));
+        Assert.False(OfficeRasterImageDecoder.TryDecode(tile,new OfficeRasterDecodeOptions{ImageCodec=codec,MaxEncodedBytes=tile.Length-1},out _,out _));
         Assert.False(OfficeRasterImageDecoder.TryDecode(tile,new OfficeRasterDecodeOptions{ImageCodec=codec,RetainedManagedBytes=256L*1024*1024-1},out _,out _));
         using var cancelled=new CancellationTokenSource(); cancelled.Cancel();
         Assert.Throws<OperationCanceledException>(()=>OfficeRasterImageDecoder.TryDecode(tile,new OfficeRasterDecodeOptions{ImageCodec=codec,CancellationToken=cancelled.Token},out _,out _));

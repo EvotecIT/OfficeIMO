@@ -64,10 +64,10 @@ internal static partial class OpenDocumentReaderAdapter {
         IReadOnlyList<OdpTableRow> sourceRows = table.Rows;
         OdpTableRow[] selectedRows = sourceRows.Take(maxRows).ToArray();
         rowsTruncated = sourceRows.Count > maxRows;
-        columnsTruncated = selectedRows.Any(row => row.Cells.Count > MaximumTableColumns);
+        columnsTruncated = selectedRows.Any(row => row.Cells.Count > MaxTableColumns);
         int columnCount = selectedRows.Length == 0
             ? 0
-            : Math.Min(MaximumTableColumns, selectedRows.Max(row => row.Cells.Count));
+            : Math.Min(MaxTableColumns, selectedRows.Max(row => row.Cells.Count));
         string[] columns = Enumerable.Range(1, columnCount).Select(index => "Column " + index.ToString(CultureInfo.InvariantCulture)).ToArray();
         var rows = new List<IReadOnlyList<string>>(selectedRows.Length);
         foreach (OdpTableRow row in selectedRows) {

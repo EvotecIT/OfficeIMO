@@ -112,7 +112,7 @@ public sealed partial class PdfOrganizerPageViewModel : ObservableObject, IDispo
             renderScaling,
             drawingWidth,
             drawingHeight,
-            StudioPdfSecurityPolicy.MaximumRasterPixels);
+            StudioPdfSecurityPolicy.MaxRasterPixels);
     }
 
     internal void Attach() {

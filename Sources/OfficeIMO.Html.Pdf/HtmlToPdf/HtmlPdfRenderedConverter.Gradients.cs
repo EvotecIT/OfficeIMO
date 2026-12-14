@@ -30,7 +30,7 @@ internal static partial class HtmlPdfRenderedConverter {
         byte[] png = OfficeDrawingRasterRenderer.ToPng(drawing, new OfficeDrawingRasterRenderOptions {
             Scale = imageResources.EffectRasterScale,
             Background = OfficeColor.Transparent,
-            MaximumRasterPixels = imageResources.MaximumPixels,
+            MaxRasterPixels = imageResources.MaxPixels,
             CancellationToken = cancellationToken
         });
         PdfCore.PdfCanvasImageResource? image = imageResources.GetOrCreate(png, "image/png");

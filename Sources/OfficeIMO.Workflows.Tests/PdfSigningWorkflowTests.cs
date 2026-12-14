@@ -159,7 +159,7 @@ public sealed class PdfSigningWorkflowTests {
                 FileConflict = OfficeFileConflictPolicy.Replace, PdfPassword = failure == "restricted" ? "reader" : null,
                 OutputSigner = failure == "invalid-signature" ? new InvalidSigner() : signer,
                 OutputSignatureOptions = new(), OutputSignatureValidator = new PdfCmsSignatureCryptographyProvider(OfficeSecurityProvider.Default),
-                Limits = new() { MaximumOutputBytes = failure == "budget" ? 10 : 1000000 }
+                Limits = new() { MaxOutputBytes = failure == "budget" ? 10 : 1000000 }
             }, cancellationToken: cancellation.Token);
             Assert.False(result.Succeeded); Assert.Null(result.OutputPath);
             Assert.Equal(original, File.ReadAllBytes(source)); Assert.Equal("keep", File.ReadAllText(output));

@@ -6,7 +6,7 @@ namespace OfficeIMO.Drawing;
 /// (N0), neutrals (N1–N2), implicit levels (I1–I2), line-level resets (L1) and reordering (L2).
 /// </summary>
 internal static class OfficeUnicodeBidi {
-    internal const int MaximumDepth = 125;
+    internal const int MaxDepth = 125;
     private const int MaximumBracketPairs = 63;
 
     /// <summary>Resolved embedding levels for one paragraph.</summary>
@@ -226,7 +226,7 @@ internal static class OfficeUnicodeBidi {
                 case OfficeBidiClass.LRO: {
                     bool rtl = type is OfficeBidiClass.RLE or OfficeBidiClass.RLO;
                     int level = rtl ? (top.Level + 1) | 1 : (top.Level + 2) & ~1;
-                    if (level <= MaximumDepth && overflowIsolates == 0 && overflowEmbeddings == 0) {
+                    if (level <= MaxDepth && overflowIsolates == 0 && overflowEmbeddings == 0) {
                         OfficeBidiClass overrideType = type == OfficeBidiClass.RLO ? OfficeBidiClass.R
                             : type == OfficeBidiClass.LRO ? OfficeBidiClass.L : OfficeBidiClass.ON;
                         stack.Push(new StatusEntry(level, overrideType, false));
@@ -248,7 +248,7 @@ internal static class OfficeUnicodeBidi {
                         rtl = FirstStrongLevel(types, index + 1, end, matchingPdi) == 1;
                     }
                     int level = rtl ? (top.Level + 1) | 1 : (top.Level + 2) & ~1;
-                    if (level <= MaximumDepth && overflowIsolates == 0 && overflowEmbeddings == 0) {
+                    if (level <= MaxDepth && overflowIsolates == 0 && overflowEmbeddings == 0) {
                         validIsolates++;
                         stack.Push(new StatusEntry(level, OfficeBidiClass.ON, true));
                     } else {

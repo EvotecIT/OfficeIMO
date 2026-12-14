@@ -4,7 +4,7 @@ namespace OfficeIMO.Html;
 
 /// <summary>Operation-scoped bounded cache for successful configured-shaper measurements.</summary>
 internal sealed class HtmlShapedTextMeasurementCache {
-    internal const int MaximumEntries = 4096;
+    internal const int MaxEntries = 4096;
     internal const int MaximumRetainedKeyCharacters = 256 * 1024;
     internal const int MaximumCacheableTextCharacters = 1024;
 
@@ -20,7 +20,7 @@ internal sealed class HtmlShapedTextMeasurementCache {
     internal void Store(string text, OfficeFontInfo font, OfficeTextFeatureSettings features, string? language, double measured) {
         if (text.Length == 0
             || text.Length > MaximumCacheableTextCharacters
-            || _values.Count >= MaximumEntries
+            || _values.Count >= MaxEntries
             || text.Length > MaximumRetainedKeyCharacters - _retainedKeyCharacters
             || (language?.Length ?? 0) > MaximumRetainedKeyCharacters - _retainedKeyCharacters - text.Length) {
             return;

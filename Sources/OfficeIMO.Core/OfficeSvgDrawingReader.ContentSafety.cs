@@ -63,7 +63,7 @@ public static partial class OfficeSvgDrawingReader {
 
         byte[] output = SerializeSvgContentSafetyDocument(
             document.Document,
-            Math.Min(options.Inspection.MaxInputBytes, MaximumInputBytes));
+            Math.Min(options.Inspection.MaxInputBytes, MaxInputBytes));
         OfficeContentSafetyReport after = InspectContentSafety(output, options.Inspection, readerOptions);
         OfficeContentCleanupChange[] changes = selected
             .Select(item => new OfficeContentCleanupChange(item.Id, item.Location, item.CleanupCapability))
@@ -132,7 +132,7 @@ public static partial class OfficeSvgDrawingReader {
         var settings = new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Ignore,
             XmlResolver = null,
-            MaxCharactersInDocument = Math.Min(options.MaxCharacters, Math.Min(options.MaxInputBytes, MaximumInputBytes)),
+            MaxCharactersInDocument = Math.Min(options.MaxCharacters, Math.Min(options.MaxInputBytes, MaxInputBytes)),
             MaxCharactersFromEntities = 0,
             IgnoreWhitespace = false
         };
@@ -214,16 +214,16 @@ public static partial class OfficeSvgDrawingReader {
         if (ExceedsSvgElementNestingLimit(root)) {
             throw new InvalidDataException("The SVG exceeds the bounded element-nesting limit.");
         }
-        int maximumVisualComparisons = readerOptions?.MaximumContentSafetyVisualComparisons ??
-            OfficeSvgDrawingReaderOptions.DefaultMaximumContentSafetyVisualComparisons;
-        long maximumVisualPixels = readerOptions?.MaximumContentSafetyVisualPixels ??
-            OfficeSvgDrawingReaderOptions.DefaultMaximumContentSafetyVisualPixels;
+        int maximumVisualComparisons = readerOptions?.MaxContentSafetyVisualComparisons ??
+            OfficeSvgDrawingReaderOptions.DefaultMaxContentSafetyVisualComparisons;
+        long maximumVisualPixels = readerOptions?.MaxContentSafetyVisualPixels ??
+            OfficeSvgDrawingReaderOptions.DefaultMaxContentSafetyVisualPixels;
         if (maximumVisualComparisons < 0 ||
-            maximumVisualComparisons > OfficeSvgDrawingReaderOptions.MaximumAllowedContentSafetyVisualComparisons) {
+            maximumVisualComparisons > OfficeSvgDrawingReaderOptions.MaxAllowedContentSafetyVisualComparisons) {
             throw new ArgumentOutOfRangeException(nameof(readerOptions), "The SVG content-safety comparison count is outside the supported range.");
         }
         if (maximumVisualPixels <= 0 ||
-            maximumVisualPixels > OfficeSvgDrawingReaderOptions.MaximumAllowedContentSafetyVisualPixels) {
+            maximumVisualPixels > OfficeSvgDrawingReaderOptions.MaxAllowedContentSafetyVisualPixels) {
             throw new ArgumentOutOfRangeException(nameof(readerOptions), "The SVG content-safety pixel-work budget is outside the supported range.");
         }
         return new SvgContentSafetyDocument(

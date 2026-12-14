@@ -15,7 +15,7 @@ public sealed class SvgContentSafetyStructuralSyntaxTests {
     public void MissingClipDimensionsLeaveNoVisibleGeometry(string geometry) {
         byte[] svg = Svg("<defs><clipPath id='empty'>" + geometry + "</clipPath></defs>" +
             "<text clip-path='url(#empty)' x='10' y='35'>empty clip payload</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -45,7 +45,7 @@ public sealed class SvgContentSafetyStructuralSyntaxTests {
     public void StyledClipDimensionsDoNotBecomeAnEmptyStructuralClip() {
         byte[] svg = Svg("<defs><clipPath id='styled'><rect style='width:100px;height:100px'/></clipPath></defs>" +
             "<text clip-path='url(#styled)' x='10' y='35'>styled clip payload</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         Assert.Throws<InvalidDataException>(() => OfficeSvgDrawingReader.InspectContentSafety(
             svg, readerOptions: readerOptions));
@@ -55,7 +55,7 @@ public sealed class SvgContentSafetyStructuralSyntaxTests {
     public void OneEllipseRadiusCanSupplyTheOtherWithoutAnEmptyClipFinding() {
         byte[] svg = Svg("<defs><clipPath id='round'><ellipse rx='20'/></clipPath></defs>" +
             "<text clip-path='url(#round)' x='10' y='35'>round clip payload</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -70,7 +70,7 @@ public sealed class SvgContentSafetyStructuralSyntaxTests {
     public void InvalidNegativeEllipseRadiusFallsBackToTheOtherRadius(string geometry) {
         byte[] svg = Svg("<defs><clipPath id='round'>" + geometry + "</clipPath></defs>" +
             "<text clip-path='url(#round)' x='10' y='35'>negative radius payload</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -282,7 +282,7 @@ public sealed class SvgContentSafetyStructuralSyntaxTests {
     [InlineData("3", false)]
     public void TinyFontThresholdConvertsCssPixelsToPoints(string fontSize, bool isTiny) {
         byte[] svg = Svg("<text font-size='" + fontSize + "' x='10' y='35'>font threshold payload</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -404,7 +404,7 @@ public sealed class SvgContentSafetyStructuralSyntaxTests {
     [Fact]
     public void SupportedBaselineShiftStillAllowsExactStructuralCleanup() {
         byte[] svg = Svg("<text x='10' y='35' baseline-shift='8px' opacity='0'>hidden shifted payload</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,

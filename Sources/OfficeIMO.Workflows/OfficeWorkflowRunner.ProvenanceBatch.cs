@@ -13,11 +13,11 @@ public sealed partial class OfficeWorkflowRunner {
         OfficeProvenanceWorkflowBatchOptions validatedOptions = (options ?? new OfficeProvenanceWorkflowBatchOptions()).CloneAndValidate();
         OfficeProvenanceWorkflowRequest[] materialized = MaterializeBatchRequests(
             requests,
-            validatedOptions.MaximumRequests,
+            validatedOptions.MaxRequests,
             cancellationToken);
-        if (materialized.Length > validatedOptions.MaximumRequests) {
+        if (materialized.Length > validatedOptions.MaxRequests) {
             throw new ArgumentException(
-                $"The provenance batch exceeds the configured limit of {validatedOptions.MaximumRequests:N0} requests.",
+                $"The provenance batch exceeds the configured limit of {validatedOptions.MaxRequests:N0} requests.",
                 nameof(requests));
         }
         materialized = PrepareBatchRemovalPaths(materialized, cancellationToken);
@@ -236,9 +236,9 @@ public sealed partial class OfficeWorkflowRunner {
         Limits = source.Limits is null
             ? null!
             : new OfficeOperationLimits {
-                MaximumInputBytes = source.Limits.MaximumInputBytes,
-                MaximumOutputBytes = source.Limits.MaximumOutputBytes,
-                MaximumXmlCharactersInPart = source.Limits.MaximumXmlCharactersInPart
+                MaxInputBytes = source.Limits.MaxInputBytes,
+                MaxOutputBytes = source.Limits.MaxOutputBytes,
+                MaxXmlCharactersInPart = source.Limits.MaxXmlCharactersInPart
             }
     };
 

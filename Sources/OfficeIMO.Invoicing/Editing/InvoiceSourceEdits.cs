@@ -8,7 +8,7 @@ public sealed class InvoiceSourceEdits {
         BuyerReference = Capture(buyerReference, nameof(buyerReference)); PaymentReference = Capture(paymentReference, nameof(paymentReference));
     }
     /// <summary>Maximum characters in one replacement text value.</summary>
-    public static int MaximumTextCharacters => 4096;
+    public static int MaxTextCharacters => 4096;
     /// <summary>Replacement invoice number. Payment/reference fields are changed only when separately supplied.</summary>
     public string? Number { get; }
     /// <summary>Replacement issue date.</summary>
@@ -21,7 +21,7 @@ public sealed class InvoiceSourceEdits {
     public string? PaymentReference { get; }
     private static string? Capture(string? value, string name) {
         if (value == null) return null;
-        if (string.IsNullOrWhiteSpace(value) || value.Length > MaximumTextCharacters) throw new ArgumentException("Replacement text requires 1 to 4096 nonempty characters.", name);
+        if (string.IsNullOrWhiteSpace(value) || value.Length > MaxTextCharacters) throw new ArgumentException("Replacement text requires 1 to 4096 nonempty characters.", name);
         System.Xml.XmlConvert.VerifyXmlChars(value);
         return value;
     }

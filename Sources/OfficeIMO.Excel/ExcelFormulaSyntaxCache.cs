@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel {
     /// parses as before. The cache is cleared once it holds too much text, so a long-lived workbook stays bounded.
     /// </summary>
     internal sealed class ExcelFormulaSyntaxCache {
-        private const int MaximumEntries = 524288;
+        private const int MaxEntries = 524288;
         private const long MaximumKeyCharacters = 8L * 1024 * 1024;
 
         [ThreadStatic]
@@ -84,7 +84,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void Reserve(string text) {
-            if (_entries >= MaximumEntries || _keyCharacters + text.Length > MaximumKeyCharacters) {
+            if (_entries >= MaxEntries || _keyCharacters + text.Length > MaximumKeyCharacters) {
                 _calls.Clear();
                 _arguments.Clear();
                 _argumentsWithEmpty.Clear();

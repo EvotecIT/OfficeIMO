@@ -5,7 +5,7 @@ namespace OfficeIMO.Studio.Infrastructure;
 
 /// <summary>Retains bounded, observational saved-job reports under Studio's local history root.</summary>
 internal sealed class StudioConversionRunStore {
-    internal const int MaximumEntries = 50;
+    internal const int MaxEntries = 50;
     private readonly string _directory;
     private readonly Func<bool> _enabled;
 
@@ -30,7 +30,7 @@ internal sealed class StudioConversionRunStore {
         var entries = new List<StudioConversionRunEntry>();
         string? error = null;
         try {
-            foreach (string path in ReportFiles().Take(MaximumEntries)) {
+            foreach (string path in ReportFiles().Take(MaxEntries)) {
                 try {
                     EnsureRegularFile(path);
                     entries.Add(new(path, OfficeBatchReport.Load(path)));
@@ -67,7 +67,7 @@ internal sealed class StudioConversionRunStore {
     internal bool ClearFinished() => RemoveReports(keepLatest: 0);
 
     /// <summary>Bounds retained completed reports without interrupting any live attempt.</summary>
-    internal bool TrimFinished() => RemoveReports(MaximumEntries);
+    internal bool TrimFinished() => RemoveReports(MaxEntries);
 
     private bool RemoveReports(int keepLatest) {
         bool succeeded = true;

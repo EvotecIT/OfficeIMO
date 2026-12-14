@@ -244,7 +244,7 @@ public sealed partial class HtmlRenderPage {
                 imagePattern.EncodedBytes,
                 imagePattern.ContentType,
                 pattern,
-                imagePattern.MaximumTileCount);
+                imagePattern.MaxTileCount);
         } else if (visual is HtmlRenderClipGroup group) {
             AddClipGroup(drawing, group, surfaceWidth, surfaceHeight, fonts, cancellationToken);
         } else if (visual is HtmlRenderPathClipGroup pathClipGroup) {

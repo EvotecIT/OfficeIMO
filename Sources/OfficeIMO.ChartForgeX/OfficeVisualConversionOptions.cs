@@ -40,19 +40,19 @@ public sealed class OfficeVisualConversionOptions : OfficeOutputOptions {
     public OfficeLength? Height { get; set; }
 
     /// <summary>Gets or sets the SVG importer element limit.</summary>
-    public int MaxSvgElements { get; set; } = OfficeSvgDrawingReaderOptions.DefaultMaximumElements;
+    public int MaxSvgElements { get; set; } = OfficeSvgDrawingReaderOptions.DefaultMaxElements;
 
     /// <summary>
     /// Gets or sets the maximum accepted SVG viewport width or height. The safe default is 8,192;
     /// increase this only for trusted input.
     /// </summary>
-    public double MaxSvgViewportDimension { get; set; } = OfficeSvgDrawingReaderOptions.DefaultMaximumViewportDimension;
+    public double MaxSvgViewportDimension { get; set; } = OfficeSvgDrawingReaderOptions.DefaultMaxViewportDimension;
 
     /// <summary>
     /// Gets or sets the maximum accepted SVG viewport area in pixels. The safe default is 16 megapixels;
     /// increase this only for trusted input.
     /// </summary>
-    public double MaxSvgViewportPixels { get; set; } = OfficeSvgDrawingReaderOptions.DefaultMaximumViewportPixels;
+    public double MaxSvgViewportPixels { get; set; } = OfficeSvgDrawingReaderOptions.DefaultMaxViewportPixels;
 
     /// <summary>Creates an independent copy. <see cref="RenderOptions"/> is a ChartForgeX type and is shared, not copied.</summary>
     public OfficeVisualConversionOptions Clone() => (OfficeVisualConversionOptions)CloneCore();
@@ -84,11 +84,11 @@ public sealed class OfficeVisualConversionOptions : OfficeOutputOptions {
         ValidatePositiveFinite(PointsPerPixel, nameof(PointsPerPixel));
         if (Width is { } width) ValidatePositiveFinite(width.ToPoints(), nameof(Width));
         if (Height is { } height) ValidatePositiveFinite(height.ToPoints(), nameof(Height));
-        if (MaxSvgElements <= 0 || MaxSvgElements > OfficeSvgDrawingReaderOptions.MaximumAllowedElements) {
+        if (MaxSvgElements <= 0 || MaxSvgElements > OfficeSvgDrawingReaderOptions.MaxAllowedElements) {
             throw new ArgumentOutOfRangeException(nameof(MaxSvgElements), MaxSvgElements, "SVG element limit is outside the supported range.");
         }
-        ValidateSvgLimit(MaxSvgViewportDimension, OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension, nameof(MaxSvgViewportDimension));
-        ValidateSvgLimit(MaxSvgViewportPixels, OfficeSvgDrawingReaderOptions.MaximumAllowedViewportPixels, nameof(MaxSvgViewportPixels));
+        ValidateSvgLimit(MaxSvgViewportDimension, OfficeSvgDrawingReaderOptions.MaxAllowedViewportDimension, nameof(MaxSvgViewportDimension));
+        ValidateSvgLimit(MaxSvgViewportPixels, OfficeSvgDrawingReaderOptions.MaxAllowedViewportPixels, nameof(MaxSvgViewportPixels));
     }
 
     /// <summary>The validated copy one conversion works on.</summary>

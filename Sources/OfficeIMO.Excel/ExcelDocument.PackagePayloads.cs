@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Inspects the attached VBA project without executing macro code.</summary>
         public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256 = false) {
-            return InspectVbaProject(includeSha256, OfficeVbaProjectInfo.DefaultMaximumProjectBytes);
+            return InspectVbaProject(includeSha256, OfficeVbaProjectInfo.DefaultMaxProjectBytes);
         }
 
         /// <summary>Inspects the attached VBA project while enforcing a decoded byte limit.</summary>

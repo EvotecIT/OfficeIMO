@@ -18,7 +18,7 @@ public sealed class PdfSplitWorkflowRequest {
     /// <summary>Explicit parts to create instead of fixed-size parts, for example one part per top-level bookmark.</summary>
     public PdfSplitPlan? Plan { get; set; }
     /// <summary>Maximum permitted number of generated parts.</summary>
-    public int MaximumParts { get; set; } = 1000;
+    public int MaxParts { get; set; } = 1000;
     /// <summary>Optional input password.</summary>
     public string? PdfPassword { get; set; }
     /// <summary>Conflict policy for the local output folder or provider children.</summary>

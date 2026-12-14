@@ -15,9 +15,9 @@ public sealed partial class OfficeWorkflowRunner {
                 if (cancellationToken.IsCancellationRequested) return Array.Empty<OfficeWorkflowResult>();
                 if (!enumerator.MoveNext()) break;
                 if (cancellationToken.IsCancellationRequested) return Array.Empty<OfficeWorkflowResult>();
-                if (batch.Count >= MaximumBatchRequestCount) {
+                if (batch.Count >= MaxBatchRequestCount) {
                     throw new InvalidOperationException(
-                        $"A workflow batch cannot contain more than {MaximumBatchRequestCount:N0} requests.");
+                        $"A workflow batch cannot contain more than {MaxBatchRequestCount:N0} requests.");
                 }
                 OfficeWorkflowRequest request = enumerator.Current
                     ?? throw new ArgumentException("Batch requests cannot contain null entries.", nameof(requests));

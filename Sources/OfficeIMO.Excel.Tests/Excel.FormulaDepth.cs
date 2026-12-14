@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(6, graph.NodeCount);
                 Assert.Equal(5, graph.EdgeCount);
-                Assert.Equal(3, graph.MaximumDependencyDepth);
+                Assert.Equal(3, graph.MaxDependencyDepth);
                 Assert.True(graph.HasCircularReferences);
 
                 ExcelFormulaCircularReference cycle = Assert.Single(graph.CircularReferences);
@@ -596,7 +596,7 @@ namespace OfficeIMO.Tests {
                 dependenciesFirst.Cell(2, 1).Formula("A1+1");
                 dependenciesFirst.Cell(3, 1).Formula("A2+1");
                 dependenciesFirst.Cell(4, 1).Formula("A3+1");
-                document.Calculation.MaximumDependencyDepth = 2;
+                document.Calculation.MaxDependencyDepth = 2;
 
                 Assert.Equal(4, document.Calculate());
                 Assert.False(sheet.TryGetCachedFormulaValue(1, 1, out _));
@@ -899,12 +899,12 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(3, 1).Formula("A2+1");
                 sheet.Cell(4, 1).Formula("A3+1");
 
-                document.Calculation.MaximumDependencyDepth = 4;
+                document.Calculation.MaxDependencyDepth = 4;
                 Assert.Equal(3, document.Calculate());
                 Assert.True(sheet.TryGetCachedFormulaValue(4, 1, out string? initialA4));
                 Assert.Equal("4", initialA4);
 
-                document.Calculation.MaximumDependencyDepth = 2;
+                document.Calculation.MaxDependencyDepth = 2;
                 Assert.Equal(2, document.Calculate());
                 Assert.False(sheet.TryGetCachedFormulaValue(4, 1, out _));
                 ExcelFormulaCellInfo blocked = Assert.Single(document.InspectFormulas().Formulas, formula => formula.CellReference == "A4");
@@ -921,7 +921,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Depth");
             sheet.Cell(1, 1).Formula("ISBLANK(A2)");
             sheet.Cell(2, 1).Formula("1+1");
-            document.Calculation.MaximumDependencyDepth = 1;
+            document.Calculation.MaxDependencyDepth = 1;
 
             Assert.Equal(1, document.Calculate());
             Assert.False(sheet.TryGetCachedFormulaValue(1, 1, out _));
@@ -938,7 +938,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 3).Formula("SUMIFS(A1:A2,A1:A2,\">0\")");
             sheet.Cell(2, 3).Formula("C3+1");
             sheet.Cell(3, 3).Formula("SUMIFS(A1:A2,A1:A2,\">0\")");
-            document.Calculation.MaximumDependencyDepth = 2;
+            document.Calculation.MaxDependencyDepth = 2;
 
             document.Calculate();
 
@@ -972,7 +972,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet other = document.AddSheet("Other");
             source.Cell(1, 1).Formula("Other!A1+1");
             other.Cell(1, 1).Formula("1+1");
-            document.Calculation.MaximumDependencyDepth = 1;
+            document.Calculation.MaxDependencyDepth = 1;
 
             Assert.Equal(1, document.Calculate());
             Assert.False(source.TryGetCachedFormulaValue(1, 1, out _));
@@ -990,7 +990,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 1).Formula("1+1");
             sheet.Cell(2, 2).Formula("1+1");
             sheet.Cell(2, 3).Formula("1+1");
-            document.Calculation.MaximumDependencyDepth = 1;
+            document.Calculation.MaxDependencyDepth = 1;
 
             Assert.Equal(3, document.Calculate());
             Assert.False(sheet.TryGetCachedFormulaValue(1, 1, out _));
@@ -1013,7 +1013,7 @@ namespace OfficeIMO.Tests {
                 cell.Reference == "A1");
             unsupported.ValueText = "1";
             unsupported.ValueType = ExcelCellValueType.Number;
-            document.Calculation.MaximumDependencyDepth = 2;
+            document.Calculation.MaxDependencyDepth = 2;
 
             Assert.Equal(1, document.Calculate());
             Assert.True(sheet.TryGetCachedFormulaValue(1, 1, out string? unsupportedCache));
@@ -1027,9 +1027,9 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaCalculationOptions_ValidateDependencyDepth() {
             var options = new ExcelCalculationOptions();
 
-            Assert.Equal(256, options.MaximumDependencyDepth);
-            Assert.Throws<ArgumentOutOfRangeException>(() => options.MaximumDependencyDepth = 0);
-            Assert.Equal(256, options.MaximumDependencyDepth);
+            Assert.Equal(256, options.MaxDependencyDepth);
+            Assert.Throws<ArgumentOutOfRangeException>(() => options.MaxDependencyDepth = 0);
+            Assert.Equal(256, options.MaxDependencyDepth);
         }
 
         [Fact]

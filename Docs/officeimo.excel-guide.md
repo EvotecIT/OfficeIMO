@@ -405,7 +405,7 @@ values, authored formulas, comments and worksheet state without evaluating formu
 
 `InspectEmbeddedPayloads(options, cancellationToken)` inventories inert package,
 OLE and ActiveX descriptors and provides selected bounded `OpenRead(ordinal)`
-streams. `OpenEmbeddedPayload(id, maximumBytes, cancellationToken)` is the direct
+streams. `OpenEmbeddedPayload(id, maxBytes, cancellationToken)` is the direct
 single-payload convenience API. Keep the workbook open while requesting reads;
 returned complete read-only streams are caller-owned and survive workbook
 disposal. The [Core payload contract](officeimo.core-guide.md#bounded-embedded-payload-reads)
@@ -1889,8 +1889,8 @@ ExcelQueryRefreshResult refresh = await document.RefreshQueryAsync(
     applicationQueryHost,
     new ExcelQueryExecutionPolicy {
         AllowExecution = true,
-        MaximumRows = 100_000,
-        MaximumCells = 500_000
+        MaxRows = 100_000,
+        MaxCells = 500_000
     },
     cancellationToken);
 ```
@@ -2245,7 +2245,7 @@ checked-in Excel-produced corpus verifies function composition, named and
 cross-sheet references, typed errors, rounding, and both date systems through
 calculation, save, and reopen.
 
-`Calculation.MaximumDependencyDepth` defaults to 256 formula cells per chain.
+`Calculation.MaxDependencyDepth` defaults to 256 formula cells per chain.
 The expression-nesting limit applies separately within each cell. A dependency
 limit or circular reference clears affected caches and marks those formulas
 dirty; unrelated formulas still calculate. Raise the dependency budget explicitly
@@ -2267,7 +2267,7 @@ using var document = ExcelDocument.Load("report.xlsx");
 
 var formulas = document.InspectFormulas();
 Console.WriteLine(formulas.ToMarkdown());
-Console.WriteLine($"Maximum dependency depth: {formulas.DependencyGraph.MaximumDependencyDepth}");
+Console.WriteLine($"Maximum dependency depth: {formulas.DependencyGraph.MaxDependencyDepth}");
 
 foreach (var cycle in formulas.DependencyGraph.CircularReferences) {
     Console.WriteLine("Circular: " + string.Join(" -> ", cycle.References));
@@ -2277,7 +2277,7 @@ foreach (var formula in formulas.Formulas.Where(f => !f.IsSupportedByOfficeIMO))
     Console.WriteLine($"{formula.SheetName}!{formula.CellReference}: {formula.UnsupportedReason}");
 }
 
-document.Calculation.MaximumDependencyDepth = 512;
+document.Calculation.MaxDependencyDepth = 512;
 int calculated = document.Calculate();
 document.Save("report.xlsx", new ExcelSaveOptions {
     EvaluateFormulasBeforeSave = true,

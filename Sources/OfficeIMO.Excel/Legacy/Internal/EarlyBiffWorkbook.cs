@@ -17,8 +17,8 @@ internal sealed partial class EarlyBiffWorkbook {
     private const ushort SheetsOffset = 0x008E;
     private const ushort SheetHeader = 0x008F;
     private const int HeaderSize = 4;
-    private const int MaximumRows = 16_384;
-    private const int MaximumColumns = 256;
+    private const int MaxRows = 16_384;
+    private const int MaxColumns = 256;
     internal const int ProbeLength = 10;
     internal const int DefaultInputLimit = 64 * 1024 * 1024;
 

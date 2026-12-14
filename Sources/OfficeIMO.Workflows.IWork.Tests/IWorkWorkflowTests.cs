@@ -226,8 +226,8 @@ public sealed partial class IWorkWorkflowTests {
         File.WriteAllBytes(files.Output, existing);
         OfficeWorkflowRequest request = files.Request(route);
         request.FileConflict = OfficeFileConflictPolicy.Replace;
-        if (inputLimit) request.Limits.MaximumInputBytes = 1;
-        else request.Limits.MaximumOutputBytes = 32;
+        if (inputLimit) request.Limits.MaxInputBytes = 1;
+        else request.Limits.MaxOutputBytes = 32;
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
         Assert.False(result.Succeeded);
         Assert.Equal(existing, File.ReadAllBytes(files.Output));

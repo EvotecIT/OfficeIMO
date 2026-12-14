@@ -34,17 +34,17 @@ public sealed partial class OfficeWorkflowRunner {
         };
         PdfRedactionWorkflowLimits suppliedLimits = request.Limits;
         var limits = new PdfRedactionWorkflowLimits {
-            MaximumInputBytes = suppliedLimits.MaximumInputBytes,
-            MaximumOutputBytes = suppliedLimits.MaximumOutputBytes,
-            MaximumEvidenceBytes = suppliedLimits.MaximumEvidenceBytes,
-            MaximumBatchPreparedBytes = suppliedLimits.MaximumBatchPreparedBytes,
-            MaximumRules = suppliedLimits.MaximumRules,
-            MaximumRuleCharacters = suppliedLimits.MaximumRuleCharacters,
-            MaximumAreas = suppliedLimits.MaximumAreas,
-            MaximumGeometryPoints = suppliedLimits.MaximumGeometryPoints,
-            MaximumCandidates = suppliedLimits.MaximumCandidates,
-            MaximumBatchItems = suppliedLimits.MaximumBatchItems,
-            MaximumConcurrency = suppliedLimits.MaximumConcurrency
+            MaxInputBytes = suppliedLimits.MaxInputBytes,
+            MaxOutputBytes = suppliedLimits.MaxOutputBytes,
+            MaxEvidenceBytes = suppliedLimits.MaxEvidenceBytes,
+            MaxBatchPreparedBytes = suppliedLimits.MaxBatchPreparedBytes,
+            MaxRules = suppliedLimits.MaxRules,
+            MaxRuleCharacters = suppliedLimits.MaxRuleCharacters,
+            MaxAreas = suppliedLimits.MaxAreas,
+            MaxGeometryPoints = suppliedLimits.MaxGeometryPoints,
+            MaxCandidates = suppliedLimits.MaxCandidates,
+            MaxBatchItems = suppliedLimits.MaxBatchItems,
+            MaxConcurrency = suppliedLimits.MaxConcurrency
         };
         return new PdfRedactionWorkflowRequest {
             Id = request.Id,

@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
                 2,
                 2,
                 new ExcelMutationPlanOptions {
-                    MaximumScannedElements = baseline.ScannedElements
+                    MaxScannedElements = baseline.ScannedElements
                 });
             InvalidOperationException exception =
                 Assert.Throws<InvalidOperationException>(() =>
@@ -90,7 +90,7 @@ namespace OfficeIMO.Tests {
                         2,
                         2,
                         new ExcelMutationPlanOptions {
-                            MaximumScannedElements = baseline.ScannedElements - 1
+                            MaxScannedElements = baseline.ScannedElements - 1
                         }));
 
             Assert.Equal(baseline.ScannedElements, exactBudget.ScannedElements);

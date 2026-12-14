@@ -74,14 +74,14 @@ public static class HtmlRenderResultArchiveExtensions {
 
         var manifest = new HtmlRenderArchiveManifest(result, format, pages);
         byte[] manifestBytes = Encoding.UTF8.GetBytes(manifest.ToJson());
-        if (manifestBytes.LongLength > packaging.MaximumManifestBytes) {
+        if (manifestBytes.LongLength > packaging.MaxManifestBytes) {
             throw HtmlRenderArchiveLimit.Exceeded(
-                nameof(HtmlRenderArchiveOptions.MaximumManifestBytes),
+                nameof(HtmlRenderArchiveOptions.MaxManifestBytes),
                 manifestBytes.LongLength,
-                packaging.MaximumManifestBytes);
+                packaging.MaxManifestBytes);
         }
 
-        using var output = new BoundedMemoryStream(packaging.MaximumArchiveBytes);
+        using var output = new BoundedMemoryStream(packaging.MaxArchiveBytes);
         using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
             foreach (ArchiveArtifact artifact in artifacts) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -174,7 +174,7 @@ public static class HtmlRenderResultArchiveExtensions {
         public override void SetLength(long value) {
             if (value > _maximumBytes) {
                 throw HtmlRenderArchiveLimit.Exceeded(
-                    nameof(HtmlRenderArchiveOptions.MaximumArchiveBytes), value, _maximumBytes);
+                    nameof(HtmlRenderArchiveOptions.MaxArchiveBytes), value, _maximumBytes);
             }
             _inner.SetLength(value);
         }
@@ -183,7 +183,7 @@ public static class HtmlRenderResultArchiveExtensions {
             long attempted = Position > _maximumBytes - count ? long.MaxValue : Position + count;
             if (attempted > _maximumBytes) {
                 throw HtmlRenderArchiveLimit.Exceeded(
-                    nameof(HtmlRenderArchiveOptions.MaximumArchiveBytes), attempted, _maximumBytes);
+                    nameof(HtmlRenderArchiveOptions.MaxArchiveBytes), attempted, _maximumBytes);
             }
         }
 

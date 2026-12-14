@@ -4,7 +4,7 @@ public static partial class HtmlComputedStyleEngine {
     /// <summary>Reuses only context-free declaration grammar and shorthand expansion within one computation.</summary>
     /// <remarks>Selector/declaration budgets, CSS-wide inheritance, variables, cascade candidates and provenance still execute per element.</remarks>
     private sealed class DeclarationSyntaxReuseCache {
-        private const int MaximumEntries = 256;
+        private const int MaxEntries = 256;
         private const int MaximumPropertyLength = 128;
         private const int MaximumValueLength = 256;
         private const int MaximumLonghands = 64;
@@ -16,7 +16,7 @@ public static partial class HtmlComputedStyleEngine {
             var key = (name, value);
             if (_supported.TryGetValue(key, out bool found)) return found;
             bool supported = IsSupportedDeclarationValue(name, value);
-            if (_supported.Count < MaximumEntries) _supported.Add(key, supported);
+            if (_supported.Count < MaxEntries) _supported.Add(key, supported);
             return supported;
         }
 
@@ -28,7 +28,7 @@ public static partial class HtmlComputedStyleEngine {
                 return found.Expanded;
             }
             bool expanded = TryExpandCascadeShorthand(name, value, out longhands);
-            if (_expansions.Count < MaximumEntries && longhands.Count <= MaximumLonghands) {
+            if (_expansions.Count < MaxEntries && longhands.Count <= MaximumLonghands) {
                 longhands = longhands.ToArray();
                 _expansions.Add(key, new Expansion(expanded, longhands));
             }

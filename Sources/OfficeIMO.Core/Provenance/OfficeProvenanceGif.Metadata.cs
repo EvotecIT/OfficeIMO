@@ -7,7 +7,7 @@ internal static partial class OfficeProvenanceGif {
     internal static byte[] RewriteMetadataProfiles(byte[] input, byte[]? xmp, byte[]? icc,
         OfficeImageMetadataProfileKinds replace, bool writeReplacement, CancellationToken token,
         out OfficeImageMetadataProfileKinds present, out byte[]? readXmp, out byte[]? readIcc, bool readOnly = false, long additionallyRetainedBytes = 0L,
-        Action<OfficeImageMetadataProfileKinds, byte[]?, int>? profileObserver = null, int maximumRetainedProfileBytes = OfficeExifProfileCodec.MaximumProfileBytes) {
+        Action<OfficeImageMetadataProfileKinds, byte[]?, int>? profileObserver = null, int maximumRetainedProfileBytes = OfficeExifProfileCodec.MaxProfileBytes) {
         const int maximumEntries = 100000;
         present = OfficeImageMetadataProfileKinds.None;
         readXmp = null;
@@ -17,7 +17,7 @@ internal static partial class OfficeProvenanceGif {
         int nextRawTrailer = -2;
         long profiles = (xmp?.LongLength ?? 0L) + (icc?.LongLength ?? 0L);
         long retained = checked(input.LongLength + additionallyRetainedBytes + profiles * 3L + 65536L);
-        int capacity = checked((int)Math.Min(OfficeRasterGuards.MaximumEncodedBytes, input.LongLength + profiles + profiles / 255L + 512L));
+        int capacity = checked((int)Math.Min(OfficeRasterGuards.MaxEncodedBytes, input.LongLength + profiles + profiles / 255L + 512L));
         using var output = readOnly ? null : new OfficeMetadataRewriteStream(retained, capacity, token);
         output?.Write(input, 0, cursor);
         bool keepSourceXmp = false;
@@ -34,7 +34,7 @@ internal static partial class OfficeProvenanceGif {
                 // GIF stores XMP raw, so only a UTF-8 packet the reader recognizes can round-trip.
                 // Any other packet is accepted only when the source already carries it, and is copied through unchanged.
                 keepSourceXmp = Array.IndexOf(xmp, (byte)0) >= 0 || !IsUtf8(xmp) || !LooksLikeRawXmpPacket(xmp, 0, token) ||
-                    !IsWellFormedRawXmp(xmp, 0, xmp.Length, OfficeExifProfileCodec.MaximumProfileBytes, maximumEntries, token);
+                    !IsWellFormedRawXmp(xmp, 0, xmp.Length, OfficeExifProfileCodec.MaxProfileBytes, maximumEntries, token);
                 if (!keepSourceXmp) WriteProfileApplication(output!, "XMP DataXMP", xmp, xmpTrailer: true);
             }
         }
@@ -55,7 +55,7 @@ internal static partial class OfficeProvenanceGif {
                 if ((flags & 128) != 0) cursor += 3 << ((flags & 7) + 1);
                 if (cursor >= input.Length) throw new FormatException("Truncated GIF image palette or code size.");
                 cursor++;
-                cursor = SkipSubBlocks(input, cursor, OfficeRasterGuards.MaximumEncodedBytes, ref entryCount, maximumEntries, out _, token);
+                cursor = SkipSubBlocks(input, cursor, OfficeRasterGuards.MaxEncodedBytes, ref entryCount, maximumEntries, out _, token);
                 output?.Write(input, start, cursor - start);
                 continue;
             }
@@ -72,9 +72,9 @@ internal static partial class OfficeProvenanceGif {
                 cursor += headerLength;
                 int payload = cursor;
                 if (isXmp) {
-                    output?.CheckTransientBytes(2L * OfficeExifProfileCodec.MaximumProfileBytes);
+                    output?.CheckTransientBytes(2L * OfficeExifProfileCodec.MaxProfileBytes);
                     bool omitted = false;
-                    if (!TryReadXmpApplicationData(input, payload, OfficeExifProfileCodec.MaximumProfileBytes,
+                    if (!TryReadXmpApplicationData(input, payload, OfficeExifProfileCodec.MaxProfileBytes,
                         ref entryCount, maximumEntries, token, ref nextRawTrailer, out byte[] packet,
                         out int extensionEnd, out _, maximumRetainedProfileBytes, _ => omitted = true)) throw new FormatException("Malformed GIF XMP application data.");
                     if (profileObserver == null && readXmp == null) { output?.AddRetainedBytes(packet.LongLength); readXmp = packet; }
@@ -83,7 +83,7 @@ internal static partial class OfficeProvenanceGif {
                     cursor = extensionEnd;
                     kind = OfficeImageMetadataProfileKinds.Xmp;
                 } else {
-                    cursor = SkipSubBlocks(input, payload, isIcc && profileObserver == null ? OfficeExifProfileCodec.MaximumProfileBytes : OfficeRasterGuards.MaximumEncodedBytes,
+                    cursor = SkipSubBlocks(input, payload, isIcc && profileObserver == null ? OfficeExifProfileCodec.MaxProfileBytes : OfficeRasterGuards.MaxEncodedBytes,
                         ref entryCount, maximumEntries, out int length, token);
                     if (isIcc) {
                         output?.CheckTransientBytes(length);
@@ -94,7 +94,7 @@ internal static partial class OfficeProvenanceGif {
                     }
                 }
             } else {
-                cursor = SkipSubBlocks(input, cursor, OfficeRasterGuards.MaximumEncodedBytes, ref entryCount, maximumEntries, out _, token);
+                cursor = SkipSubBlocks(input, cursor, OfficeRasterGuards.MaxEncodedBytes, ref entryCount, maximumEntries, out _, token);
             }
             present |= kind;
             if (kind == OfficeImageMetadataProfileKinds.None || (replace & kind) == 0 || keepExtension) output?.Write(input, start, cursor - start);

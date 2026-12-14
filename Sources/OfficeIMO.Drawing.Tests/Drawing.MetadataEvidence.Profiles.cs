@@ -27,11 +27,11 @@ public sealed partial class ImageMetadataEvidenceTests {
         OfficeXmpInspection hostile = OfficeXmpInspector.Inspect(Encoding.UTF8.GetBytes("<!DOCTYPE x [<!ENTITY secret SYSTEM 'file:///unreadable'>]><x>&secret;</x>"));
         Assert.Contains("xmp:invalid-xml", hostile.Issues); Assert.Empty(hostile.Properties);
         byte[] packet = Encoding.UTF8.GetBytes("<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#' xmlns:dc='http://purl.org/dc/elements/1.1/'><rdf:Description><dc:title>Long title</dc:title><dc:creator>Alice</dc:creator></rdf:Description></rdf:RDF>");
-        OfficeXmpInspection limited = OfficeXmpInspector.Inspect(packet, new OfficeImageMetadataInspectionOptions { MaximumXmpProperties = 1, MaximumValueCharacters = 4 });
+        OfficeXmpInspection limited = OfficeXmpInspector.Inspect(packet, new OfficeImageMetadataInspectionOptions { MaxXmpProperties = 1, MaxValueCharacters = 4 });
         Assert.Equal("Long", Assert.Single(limited.Properties).Value);
         Assert.True(limited.Properties[0].IsTruncated);
         Assert.Contains("xmp:property-limit", limited.Issues);
-        Assert.Contains("xmp:xml-node-limit", OfficeXmpInspector.Inspect(packet, new OfficeImageMetadataInspectionOptions { MaximumXmlNodes = 1 }).Issues);
+        Assert.Contains("xmp:xml-node-limit", OfficeXmpInspector.Inspect(packet, new OfficeImageMetadataInspectionOptions { MaxXmlNodes = 1 }).Issues);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed partial class ImageMetadataEvidenceTests {
         Put(profile, 128, 2, 4);
         Encoding.ASCII.GetBytes("desc").CopyTo(profile, 132); Put(profile, 136, 156, 4); Put(profile, 140, 8, 4); Encoding.ASCII.GetBytes("text").CopyTo(profile, 156);
         Encoding.ASCII.GetBytes("cprt").CopyTo(profile, 144); Put(profile, 148, 164, 4); Put(profile, 152, 8, 4); Encoding.ASCII.GetBytes("text").CopyTo(profile, 164);
-        var options = new OfficeImageMetadataInspectionOptions { MaximumIccTags = 1 };
+        var options = new OfficeImageMetadataInspectionOptions { MaxIccTags = 1 };
         OfficeIccProfileInspection result = OfficeIccProfileInspector.Inspect(profile, options);
         Assert.True(result.IsStructurallyValid); Assert.Equal(2U, result.DeclaredTagCount); Assert.Single(result.Tags);
         Assert.Contains("icc:tag-retention-limit", result.Issues);
@@ -110,7 +110,7 @@ public sealed partial class ImageMetadataEvidenceTests {
     public void OmittedDensityFieldsDoNotEstablishAuthoredDensityAbsence() {
         byte[] bytes = Exif(true, Field(OfficeExifDirectory.Image, 271, 2, Ascii("Camera")),
             Field(OfficeExifDirectory.Image, 282, 5, Rationals(true, (300, 1))), Field(OfficeExifDirectory.Image, 283, 5, Rationals(true, (300, 1))));
-        OfficeImageMetadataInspection result = OfficeImageMetadata.InspectExifProfile(bytes, new OfficeImageMetadataInspectionOptions { MaximumExifFields = 1 });
+        OfficeImageMetadataInspection result = OfficeImageMetadata.InspectExifProfile(bytes, new OfficeImageMetadataInspectionOptions { MaxExifFields = 1 });
         Assert.Contains("exif:field-retention-limit", result.Issues);
         Assert.False(result.Resolution.IsPresenceKnown); Assert.Null(result.Resolution.Resolution);
     }

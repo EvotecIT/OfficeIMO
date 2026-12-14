@@ -218,7 +218,7 @@ public sealed class PdfOutputIntentCompositionTests {
             .Then(OfficeTransform.Translate(x, y)).TransformPoint(new OfficePoint(40, 56));
         int left = (int)sample.X - 2, top = (int)sample.Y - 2;
         OfficeRasterImage tile = OfficeDrawingRasterRenderer.RenderRegion(parent,
-            new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 1024 }, left, top, 4, 4);
+            new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 1024 }, left, top, 4, 4);
         for (int row = 0; row < 4; row++)
             for (int column = 0; column < 4; column++)
                 Assert.Equal(whole.GetPixel(left + column, top + row), tile.GetPixel(column, row));
@@ -239,7 +239,7 @@ public sealed class PdfOutputIntentCompositionTests {
         OfficeRasterImage whole = OfficeDrawingRasterRenderer.Render(parent);
         Assert.True(whole.GetPixel(42, 42).G > whole.GetPixel(42, 42).R);
         OfficeRasterImage tile = OfficeDrawingRasterRenderer.RenderRegion(parent,
-            new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 1024 }, 42, 42, 4, 4);
+            new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 1024 }, 42, 42, 4, 4);
         for (int y = 0; y < 4; y++)
             for (int x = 0; x < 4; x++) Assert.Equal(whole.GetPixel(42 + x, 42 + y), tile.GetPixel(x, y));
     }

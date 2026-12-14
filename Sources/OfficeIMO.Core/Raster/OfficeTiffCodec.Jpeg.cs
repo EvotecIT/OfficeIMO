@@ -48,7 +48,7 @@ internal static partial class OfficeTiffCodec {
             ? OfficeRasterGuards.EnsureByteCount((long)width * height * 2, "TIFF chroma fractions exceed the managed limit.") : 0;
         long retained = checked(options.RetainedManagedBytes + bytes.LongLength + (long)count * 8 +
             (retainPixels ? sourceLength + (long)width * height * 4 + fractionLength : 0) + 65536);
-        if (retained > OfficeRasterGuards.MaximumDecodedBytes) return false;
+        if (retained > OfficeRasterGuards.MaxDecodedBytes) return false;
         byte[]? chromaFractions = fractionLength == 0 ? null : new byte[fractionLength];
         if (ycc) jpegColor = new TiffJpegColorTransform(maximum, coefficients, reference, chromaFractions);
         int[] offsets, lengths;
@@ -58,7 +58,7 @@ internal static partial class OfficeTiffCodec {
         byte[] tables = Array.Empty<byte>();
         int inherited = 0;
         if (!legacy && entries.TryGetValue(347, out TiffEntry tableEntry)) {
-            if (tableEntry.Type != 7 || tableEntry.Count < 4 || retained + tableEntry.Count > OfficeRasterGuards.MaximumDecodedBytes) return false;
+            if (tableEntry.Type != 7 || tableEntry.Count < 4 || retained + tableEntry.Count > OfficeRasterGuards.MaxDecodedBytes) return false;
             int tableOffset = tableEntry.Count <= 4 ? tableEntry.ValueFieldOffset : ReadOffset(bytes, tableEntry.ValueFieldOffset, littleEndian);
             if (!HasBytes(bytes, tableOffset, tableEntry.Count)) return false;
             tables = new byte[tableEntry.Count];
@@ -88,7 +88,7 @@ internal static partial class OfficeTiffCodec {
             bool reconstructChroma = ycc && planar == 1 && (horizontal > 1 || vertical > 1);
             long chromaScratch = reconstructChroma ? expected : 0;
             // The temporary segment copy and combined stream coexist with the TIFF and output.
-            if (retained + segmentLimit + combinedLength + expected + chromaScratch > OfficeRasterGuards.MaximumDecodedBytes) return false;
+            if (retained + segmentLimit + combinedLength + expected + chromaScratch > OfficeRasterGuards.MaxDecodedBytes) return false;
             byte[] jpeg;
             if (legacy) {
                 if (!TryReconstructLegacyJpeg(bytes, offsets[segment], lengths[segment], entries, littleEndian,

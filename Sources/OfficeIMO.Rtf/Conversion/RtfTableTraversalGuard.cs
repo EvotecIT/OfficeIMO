@@ -4,7 +4,7 @@ namespace OfficeIMO.Rtf;
 /// Enforces the semantic table nesting boundary shared by RTF conversion surfaces.
 /// </summary>
 internal static class RtfTableTraversalGuard {
-    internal const int MaximumDepth = 64;
+    internal const int MaxDepth = 64;
 
     internal static void ValidateDocument(RtfDocument document) {
         ArgumentNullException.ThrowIfNull(document);
@@ -27,10 +27,10 @@ internal static class RtfTableTraversalGuard {
     }
 
     internal static void EnsureDepth(int depth) {
-        if (depth <= MaximumDepth) return;
+        if (depth <= MaxDepth) return;
 
         throw new InvalidDataException(
-            $"RTF table nesting depth exceeded the supported maximum of {MaximumDepth}.");
+            $"RTF table nesting depth exceeded the supported maximum of {MaxDepth}.");
     }
 
     private static void PushTables(IReadOnlyList<IRtfBlock> blocks, int depth, Stack<TableFrame> pending) {

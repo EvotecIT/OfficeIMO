@@ -61,11 +61,11 @@ internal sealed partial class CrystalReportProgram {
 
 internal static class CrystalNamedGroupRecords {
     private const ushort Schema = 0x0700;
-    private const int MaximumRules = 64;
+    private const int MaxRules = 64;
 
     internal static int ReadCount(CrystalRecordReader records) {
         var directory = records.ReadRecord(0x00e7, Schema);
-        if (directory.Remaining == 3 && directory.ReadUInt16() == 0 && directory.ReadNarrow() is int count and > 0 and <= MaximumRules) {
+        if (directory.Remaining == 3 && directory.ReadUInt16() == 0 && directory.ReadNarrow() is int count and > 0 and <= MaxRules) {
             return count;
         }
         throw new NotSupportedException("Unqualified specified-order group directory.");

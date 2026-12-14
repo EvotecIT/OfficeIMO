@@ -10,7 +10,7 @@ public static partial class OfficeImageReader {
         var effective = options ?? new OfficeRasterDecodeOptions();
         effective.Validate();
         effective.CancellationToken.ThrowIfCancellationRequested();
-        if (encodedBytes.Length > effective.MaximumEncodedBytes ||
+        if (encodedBytes.Length > effective.MaxEncodedBytes ||
             !TryIdentifyByContent(encodedBytes, null, effective.CancellationToken, out info))
             throw new InvalidDataException("The image is malformed, unsupported, or exceeds the encoded-byte limit.");
         if (info.Format != OfficeImageFormat.Heic) return encodedBytes;

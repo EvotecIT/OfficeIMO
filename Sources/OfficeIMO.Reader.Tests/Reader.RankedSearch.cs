@@ -107,10 +107,10 @@ public sealed class ReaderRankedSearchTests {
     [Fact]
     public void MaximumResultsBoundsRankedHits() {
         OfficeDocumentSearchResult result = WordReport().Search("revenue OR travel", new OfficeDocumentSearchOptions {
-            Mode = OfficeDocumentSearchMode.Ranked, MaximumResults = 1
+            Mode = OfficeDocumentSearchMode.Ranked, MaxResults = 1
         });
         Assert.Single(result.Hits);
-        Assert.True(result.MaximumResultsReached);
+        Assert.True(result.MaxResultsReached);
         Assert.False(result.WorkLimitReached);
     }
 
@@ -124,7 +124,7 @@ public sealed class ReaderRankedSearchTests {
         };
         OfficeDocumentSearchResult limited = document.Search("Budget", new OfficeDocumentSearchOptions {
             Mode = OfficeDocumentSearchMode.Ranked,
-            Ranking = new OfficeDocumentRankingOptions { MaximumIndexedTokens = 1 }
+            Ranking = new OfficeDocumentRankingOptions { MaxIndexedTokens = 1 }
         });
 
         Assert.Empty(limited.Hits);

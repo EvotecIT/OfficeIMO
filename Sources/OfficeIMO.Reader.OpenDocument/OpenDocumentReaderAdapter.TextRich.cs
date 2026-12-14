@@ -33,7 +33,7 @@ internal static partial class OpenDocumentReaderAdapter {
                             resources.AddDiagnostic("ODF_STORY_TABLE_BOUNDED", warning, location);
                     }
                     var projection = new OdtCellProjection(resourceBudget, maxRows, token);
-                    foreach (var row in block.Table.ReadRows(MaximumTableColumns).Take(maxRows)) {
+                    foreach (var row in block.Table.ReadRows(MaxTableColumns).Take(maxRows)) {
                         token.ThrowIfCancellationRequested();
                         var cells = row.Cells;
                         resourceBudget.ReserveTableCells(Math.Max(1, cells.Count));

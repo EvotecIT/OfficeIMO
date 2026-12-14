@@ -276,7 +276,7 @@ public sealed partial class MhtmlDocument {
                     ? null
                     : new HtmlResolvedResource(bytes, response.ContentType, current, redirectNumber);
             }
-            if (redirectNumber >= remoteResourcePolicy.MaximumRedirects) return null;
+            if (redirectNumber >= remoteResourcePolicy.MaxRedirects) return null;
             current = response.RedirectLocation.IsAbsoluteUri
                 ? response.RedirectLocation
                 : new Uri(current, response.RedirectLocation);

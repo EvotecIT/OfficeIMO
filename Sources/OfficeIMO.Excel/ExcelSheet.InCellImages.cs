@@ -78,11 +78,11 @@ namespace OfficeIMO.Excel {
             byte[] imageBytes,
             string contentType = "image/png",
             string? altText = null,
-            long maximumImageBytes = 32_000_000) {
+            long maxImageBytes = 32_000_000) {
             if (row < 1 || row > ExcelA1.MaxRows) throw new ArgumentOutOfRangeException(nameof(row));
             if (column < 1 || column > ExcelA1.MaxColumns) throw new ArgumentOutOfRangeException(nameof(column));
             ArgumentNullException.ThrowIfNull(imageBytes);
-            if (imageBytes.LongLength == 0 || imageBytes.LongLength > maximumImageBytes) throw new ArgumentOutOfRangeException(nameof(imageBytes));
+            if (imageBytes.LongLength == 0 || imageBytes.LongLength > maxImageBytes) throw new ArgumentOutOfRangeException(nameof(imageBytes));
             if (!IsSupportedImageContentType(contentType)) throw new NotSupportedException($"Image content type '{contentType}' is not supported.");
             string text = altText ?? string.Empty;
             ValidateInCellImageAltText(text);
@@ -270,19 +270,19 @@ namespace OfficeIMO.Excel {
             });
 
         /// <summary>Reads native in-cell images with a deterministic aggregate payload budget.</summary>
-        public IReadOnlyList<ExcelInCellImage> GetInCellImages(long maximumTotalImageBytes = 64_000_000) {
-            ArgumentOutOfRangeException.ThrowIfLessThan(maximumTotalImageBytes, 1);
+        public IReadOnlyList<ExcelInCellImage> GetInCellImages(long maxTotalImageBytes = 64_000_000) {
+            ArgumentOutOfRangeException.ThrowIfLessThan(maxTotalImageBytes, 1);
             return _excelDocument.ExecuteReadWithoutMaterializing(() => {
                 if (DeferredEntry is { } entry && _excelDocument.TryReadWorksheetPackage(entry, (package, sheet) =>
                     ReadInCellImages(ReadOwnedInCellImageLocations(package, sheet)
                         .Select(image => (image.Reference, image.PartName, image.ContentType, image.AltText)),
-                        (part, remaining) => ReadOwnedImagePayload(package, part, remaining, maximumTotalImageBytes),
-                        maximumTotalImageBytes), out IReadOnlyList<ExcelInCellImage> owned)) return owned;
+                        (part, remaining) => ReadOwnedImagePayload(package, part, remaining, maxTotalImageBytes),
+                        maxTotalImageBytes), out IReadOnlyList<ExcelInCellImage> owned)) return owned;
 
                 return ReadInCellImages(ReadModelInCellImageLocations(), (part, remaining) => {
                     using Stream source = part.OpenRead();
-                    return ReadInCellImagePayload(source, remaining, maximumTotalImageBytes);
-                }, maximumTotalImageBytes);
+                    return ReadInCellImagePayload(source, remaining, maxTotalImageBytes);
+                }, maxTotalImageBytes);
             });
         }
 

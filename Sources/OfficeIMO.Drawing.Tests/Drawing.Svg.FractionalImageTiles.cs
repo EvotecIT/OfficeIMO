@@ -14,7 +14,7 @@ public partial class DrawingSvgTileSourcePixelTests {
             new OfficeImagePlacement(0, 0, 30, 4), 7.5, 4);
         // One 256-pixel source fits; decoding/charging it per placement does not.
         OfficeRasterImage actual = OfficeDrawingRasterRenderer.Render(drawing,
-            new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 256 });
+            new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 256 });
         for (int y = 0; y < actual.Height; y++)
             for (int x = 0; x < actual.Width; x++) Assert.Equal(OfficeColor.Red, actual.GetPixel(x, y));
     }

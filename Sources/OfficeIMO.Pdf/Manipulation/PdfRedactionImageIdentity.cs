@@ -6,8 +6,8 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>Builds a stable fingerprint of the rendering semantics for an image placement.</summary>
 internal static class PdfRedactionImageIdentity {
-    private const int MaximumDepth = 64;
-    private const int MaximumNodes = 16384;
+    private const int MaxDepth = 64;
+    private const int MaxNodes = 16384;
 
     internal static void Append(
         StringBuilder identity,
@@ -88,8 +88,8 @@ internal static class PdfRedactionImageIdentity {
         Dictionary<int, PdfIndirectObject> objects, Func<PdfDictionary, string, bool>? includeEntry = null) {
         using var fingerprint = new PdfObjectGraphFingerprint(
             objects,
-            MaximumDepth,
-            MaximumNodes,
+            MaxDepth,
+            MaxNodes,
             includeDictionaryKey: static key => !string.Equals(key, "Length", StringComparison.Ordinal),
             includeDictionaryEntry: includeEntry);
         fingerprint.AppendRoot(value);

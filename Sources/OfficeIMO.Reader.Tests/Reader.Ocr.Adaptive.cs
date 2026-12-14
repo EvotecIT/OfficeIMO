@@ -90,7 +90,7 @@ public sealed class AdaptiveOcrTests {
         var engine = new AdaptiveOcrEngine("retention", new[] {
             Attempt("baseline", () => baselineLosesEvidence ? Incomplete() : Words("A B", 1, 1)),
             Attempt("alternate", () => baselineLosesEvidence ? Words("A B", 1, 1) : Incomplete())
-        }, new OcrReviewPolicy(OcrRetryMode.CompareAll), maximumSpans: 2);
+        }, new OcrReviewPolicy(OcrRetryMode.CompareAll), maxSpans: 2);
         AdaptiveOcrResult result = await engine.RecognizeWithReviewAsync(Request());
         Assert.True(result.Quality.MeetsThresholds);
         Assert.Equal(baselineLosesEvidence ? 1 : 0, result.SelectedAttempt);
@@ -150,7 +150,7 @@ public sealed class AdaptiveOcrTests {
         var engine = new AdaptiveOcrEngine("adaptive", new[] {
             Attempt("baseline", () => Words("A B", .1, .1)),
             Attempt("retry", () => oversized ? Words(new string('x', 100), 1) : throw new Exception("PRIVATE_DOCUMENT_SENTINEL"))
-        }, maximumTextCharacters: 20);
+        }, maxTextCharacters: 20);
         AdaptiveOcrResult result = await engine.RecognizeWithReviewAsync(Request());
         Assert.Equal("A B", result.Result.Text);
         Assert.Equal("failed", result.Attempts[1].Outcome);
@@ -196,7 +196,7 @@ public sealed class AdaptiveOcrTests {
 
     [Fact]
     public async Task WarningAndOmittedEvidenceCannotPassThresholdsThroughSharedRunner() {
-        var engine = new AdaptiveOcrEngine("adaptive", new[] { Attempt("baseline", () => Words("A B", 1, 1)) }, maximumSpans: 1);
+        var engine = new AdaptiveOcrEngine("adaptive", new[] { Attempt("baseline", () => Words("A B", 1, 1)) }, maxSpans: 1);
         OcrResult result = await OcrEngineRunner.RecognizeAsync(engine, Request(), TimeSpan.FromSeconds(10));
         Assert.Equal("adaptive-ocr-review-recommended", result.Diagnostics[0].Code);
         Assert.Equal("false", result.Diagnostics[0].Attributes["thresholds-met"]);
@@ -279,7 +279,7 @@ public sealed class AdaptiveOcrTests {
             called = true; request.Payload[0] = 99;
             return Task.FromResult(new OcrResult());
         }, new OcrEngineCapabilities { SupportsOrientationDetection = true });
-        var engine = new AdaptiveOcrEngine("adaptive", new[] { new OcrRecognitionAttempt("baseline", provider) }, maximumInputBytes: 1);
+        var engine = new AdaptiveOcrEngine("adaptive", new[] { new OcrRecognitionAttempt("baseline", provider) }, maxInputBytes: 1);
         var request = Request(); request.Operation = OcrOperation.DetectOrientation; request.Payload = new byte[] { 1, 2 };
         await Assert.ThrowsAsync<ArgumentException>(() => engine.RecognizeAsync(request));
         Assert.False(called);
@@ -303,7 +303,7 @@ public sealed class AdaptiveOcrTests {
             Text = text, Spans = new[] { new OcrTextSpan { Text = spanText } }
         }), new OcrEngineCapabilities { SupportsOrientationDetection = true });
         var engine = new AdaptiveOcrEngine("adaptive", new[] { new OcrRecognitionAttempt("baseline", provider) },
-            maximumTextCharacters: 4);
+            maxTextCharacters: 4);
         var request = Request(); request.Operation = operation;
         if (withinBudget) {
             OcrResult result = await engine.RecognizeAsync(request);

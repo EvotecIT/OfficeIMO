@@ -419,7 +419,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentException>(() =>
                 sheet.Range("A3").Validation().List(new[] { "one,two" }));
             Assert.Throws<ArgumentException>(() =>
-                sheet.Range("A4").Validation().CustomFormula(new string('x', ExcelSheet.MaximumDataValidationFormulaLength + 1)));
+                sheet.Range("A4").Validation().CustomFormula(new string('x', ExcelSheet.MaxDataValidationFormulaLength + 1)));
 
             using var saved = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
             Assert.Equal("\"" + new string('x', 255) + "\"", Assert.Single(saved.Sheets[0].GetDataValidations()).Formula1);

@@ -10,7 +10,7 @@ namespace PSWriteOffice.Cmdlets.Rtf;
 /// <example>
 ///   <summary>Render text only, keeping notes and metadata, with bounded system-font discovery.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$options = New-OfficeRtfPdfOptions -Content Notes, Metadata -MaximumSystemFontFamilies 32
+///   <code>$options = New-OfficeRtfPdfOptions -Content Notes, Metadata -MaxSystemFontFamilies 32
 /// Convert-OfficeDocument -To Pdf -Path .\Report.rtf -OutputPath .\Report.pdf -Options $options</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeRtfPdfOptions", DefaultParameterSetName = "Default")]
@@ -40,7 +40,7 @@ public sealed class NewOfficeRtfPdfOptionsCommand : PSCmdlet {
     /// <summary>Maximum number of system font families to discover.</summary>
     [Parameter]
     [ValidateRange(1, int.MaxValue)]
-    public int? MaximumSystemFontFamilies { get; set; }
+    public int? MaxSystemFontFamilies { get; set; }
 
     /// <summary>Allow embedding fonts discovered on the current system.</summary>
     [Parameter]
@@ -59,7 +59,7 @@ public sealed class NewOfficeRtfPdfOptionsCommand : PSCmdlet {
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Content))) options.Content = Content;
         if (DefaultImageWidth.HasValue) options.DefaultImageWidth = DefaultImageWidth.Value;
         if (DefaultImageHeight.HasValue) options.DefaultImageHeight = DefaultImageHeight.Value;
-        if (MaximumSystemFontFamilies.HasValue) options.MaxSystemFontFamilies = MaximumSystemFontFamilies.Value;
+        if (MaxSystemFontFamilies.HasValue) options.MaxSystemFontFamilies = MaxSystemFontFamilies.Value;
         SetBoundSwitch(nameof(AllowSystemFontEmbedding), AllowSystemFontEmbedding, value => options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding = value);
         SetBoundSwitch(nameof(AllowDocumentFontEmbedding), AllowDocumentFontEmbedding, value => options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding = value);
         WriteObject(options);

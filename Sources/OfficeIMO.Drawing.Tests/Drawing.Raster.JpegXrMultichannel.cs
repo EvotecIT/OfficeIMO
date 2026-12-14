@@ -35,9 +35,9 @@ public class DrawingRasterJpegXrMultichannelTests {
         Assert.False(OfficeIccRasterConverter.TryDecodeToSrgb(JpegXrTestFixture.WithField(encoded, 0xBC01, 1, wrongGuid),
             seven!, new OfficeRasterDecodeOptions(), out _));
         Assert.False(OfficeIccRasterConverter.TryDecodeToSrgb(encoded, eight!,
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = 1154 }, out _));
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 1154 }, out _));
         Assert.False(OfficeIccRasterConverter.TryDecodeToSrgb(encoded, eight!,
-            new OfficeRasterDecodeOptions { MaximumEncodedBytes = encoded.Length - 1 }, out _));
+            new OfficeRasterDecodeOptions { MaxEncodedBytes = encoded.Length - 1 }, out _));
         using var source = new System.Threading.CancellationTokenSource(); source.Cancel();
         Assert.Throws<OperationCanceledException>(() => OfficeIccRasterConverter.TryDecodeToSrgb(encoded, eight!,
             new OfficeRasterDecodeOptions { CancellationToken = source.Token }, out _));

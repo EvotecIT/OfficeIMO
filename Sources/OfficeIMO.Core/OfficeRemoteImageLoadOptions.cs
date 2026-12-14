@@ -5,16 +5,16 @@ namespace OfficeIMO.Drawing;
 /// </summary>
 public sealed class OfficeRemoteImageLoadOptions {
     /// <summary>Default maximum response size: 10 MiB.</summary>
-    public static long DefaultMaximumBytes => 10L * 1024L * 1024L;
+    public static long DefaultMaxBytes => 10L * 1024L * 1024L;
 
     /// <summary>Maximum response size in bytes.</summary>
-    public long MaximumBytes { get; set; } = DefaultMaximumBytes;
+    public long MaxBytes { get; set; } = DefaultMaxBytes;
 
     /// <summary>Maximum time allowed for the complete request.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>Maximum number of same-origin redirects that may be followed.</summary>
-    public int MaximumRedirects { get; set; } = 5;
+    public int MaxRedirects { get; set; } = 5;
 
     /// <summary>
     /// Allows loopback, private, link-local, multicast, and otherwise non-public destination
@@ -31,7 +31,7 @@ public sealed class OfficeRemoteImageLoadOptions {
 
     internal OfficeRemoteImageLoadOptions Copy() {
         var copy = new OfficeRemoteImageLoadOptions {
-            MaximumBytes = MaximumBytes, Timeout = Timeout, MaximumRedirects = MaximumRedirects,
+            MaxBytes = MaxBytes, Timeout = Timeout, MaxRedirects = MaxRedirects,
             AllowPrivateNetworkAddresses = AllowPrivateNetworkAddresses
         };
         foreach (string host in AllowedHosts) copy.AllowedHosts.Add(host);
@@ -39,16 +39,16 @@ public sealed class OfficeRemoteImageLoadOptions {
     }
 
     internal Snapshot CreateSnapshot() {
-        if (MaximumBytes <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumBytes), "MaximumBytes must be greater than zero.");
+        if (MaxBytes <= 0) {
+            throw new ArgumentOutOfRangeException(nameof(MaxBytes), "MaxBytes must be greater than zero.");
         }
 
         if (Timeout <= TimeSpan.Zero && Timeout != System.Threading.Timeout.InfiniteTimeSpan) {
             throw new ArgumentOutOfRangeException(nameof(Timeout), "Timeout must be positive or infinite.");
         }
 
-        if (MaximumRedirects < 0) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumRedirects), "MaximumRedirects cannot be negative.");
+        if (MaxRedirects < 0) {
+            throw new ArgumentOutOfRangeException(nameof(MaxRedirects), "MaxRedirects cannot be negative.");
         }
 
         var allowedHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -59,21 +59,21 @@ public sealed class OfficeRemoteImageLoadOptions {
             allowedHosts.Add(host.Trim().TrimEnd('.'));
         }
 
-        return new Snapshot(MaximumBytes, Timeout, MaximumRedirects, AllowPrivateNetworkAddresses, allowedHosts);
+        return new Snapshot(MaxBytes, Timeout, MaxRedirects, AllowPrivateNetworkAddresses, allowedHosts);
     }
 
     internal sealed class Snapshot {
         internal Snapshot(long maximumBytes, TimeSpan timeout, int maximumRedirects, bool allowPrivateNetworkAddresses, HashSet<string> allowedHosts) {
-            MaximumBytes = maximumBytes;
+            MaxBytes = maximumBytes;
             Timeout = timeout;
-            MaximumRedirects = maximumRedirects;
+            MaxRedirects = maximumRedirects;
             AllowPrivateNetworkAddresses = allowPrivateNetworkAddresses;
             AllowedHosts = allowedHosts;
         }
 
-        internal long MaximumBytes { get; }
+        internal long MaxBytes { get; }
         internal TimeSpan Timeout { get; }
-        internal int MaximumRedirects { get; }
+        internal int MaxRedirects { get; }
         internal bool AllowPrivateNetworkAddresses { get; }
         internal HashSet<string> AllowedHosts { get; }
     }

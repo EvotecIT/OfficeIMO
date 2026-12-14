@@ -11,7 +11,7 @@ Creates discoverable token and hierarchy settings for Read-OfficeDocument -As Hi
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeDocumentHierarchyOptions [-MaximumTokens <Int32>] [-OverlapTokens <Int32>] [-MaximumInputChunks <Int32>] [-MaximumOutputChunks <Int32>] [-MaximumHierarchyDepth <Int32>] [-MaximumContextCharacters <Int32>] [-PreferMarkdown] [-IncludeContextInText] [<CommonParameters>]
+New-OfficeDocumentHierarchyOptions [-MaxTokens <Int32>] [-OverlapTokens <Int32>] [-MaxInputChunks <Int32>] [-MaxOutputChunks <Int32>] [-MaxHierarchyDepth <Int32>] [-MaxContextCharacters <Int32>] [-PreferMarkdown] [-IncludeContextInText] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,7 +21,7 @@ Creates discoverable token and hierarchy settings for Read-OfficeDocument -As Hi
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeDocumentHierarchyOptions -MaximumTokens 500 -OverlapTokens 50 -IncludeContextInText
+PS> $options = New-OfficeDocumentHierarchyOptions -MaxTokens 500 -OverlapTokens 50 -IncludeContextInText
 Read-OfficeDocument -As Hierarchy -Path .\handbook.pdf -HierarchyOptions $options
 ```
 
@@ -44,7 +44,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumContextCharacters
+### -MaxContextCharacters
 Maximum heading-context characters retained.
 
 ```yaml
@@ -60,7 +60,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumHierarchyDepth
+### -MaxHierarchyDepth
 Maximum heading hierarchy depth.
 
 ```yaml
@@ -76,7 +76,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumInputChunks
+### -MaxInputChunks
 Maximum source chunks accepted.
 
 ```yaml
@@ -92,7 +92,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumOutputChunks
+### -MaxOutputChunks
 Maximum chunks returned.
 
 ```yaml
@@ -108,7 +108,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTokens
+### -MaxTokens
 Maximum tokens per output chunk.
 
 ```yaml

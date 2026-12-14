@@ -5,11 +5,11 @@ public sealed class InvoiceSourceDocument {
     private readonly InvoicePreservedXml _source;
     internal InvoiceSourceDocument(InvoicePreservedXml source) => _source = source;
     /// <summary>Maximum accepted and edited XML bytes, including a byte order mark.</summary>
-    public static int MaximumXmlBytes => InvoiceProfileDeclaration.MaximumXmlBytes;
+    public static int MaxXmlBytes => InvoiceProfileDeclaration.MaxXmlBytes;
     /// <summary>Maximum XML nodes accepted before tree materialization.</summary>
-    public static int MaximumXmlNodes => InvoiceXml.MaximumNodes;
+    public static int MaxXmlNodes => InvoiceXml.MaxNodes;
     /// <summary>Maximum XML attributes accepted before tree materialization.</summary>
-    public static int MaximumXmlAttributes => InvoiceXml.MaximumAttributes;
+    public static int MaxXmlAttributes => InvoiceXml.MaxAttributes;
     /// <summary>Source syntax. UBL includes Invoice and CreditNote roots.</summary>
     public InvoiceSyntax Syntax => _source.IsCii ? InvoiceSyntax.Cii : InvoiceSyntax.Ubl;
     /// <summary>Whether the source root is a UBL credit note.</summary>

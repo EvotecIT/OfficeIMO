@@ -81,8 +81,8 @@ public static partial class HtmlExcelConverterExtensions {
             return false;
         }
         var decodeOptions = new OfficeRasterDecodeOptions {
-            MaximumEncodedBytes = (int)Math.Min(128L * 1024 * 1024, budget.Limits.MaxImageBytes),
-            MaximumDecodedPixels = Math.Min(50_000_000L, budget.Limits.MaxDecodedImagePixels),
+            MaxEncodedBytes = (int)Math.Min(128L * 1024 * 1024, budget.Limits.MaxImageBytes),
+            MaxDecodedPixels = Math.Min(50_000_000L, budget.Limits.MaxDecodedImagePixels),
             FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames
         };
         if (!OfficeImagePngConverter.TryConvertToPng(bytes, decodeOptions, out byte[] png, out OfficeRasterDecodeInfo decoded)) {

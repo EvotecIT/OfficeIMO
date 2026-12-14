@@ -10,7 +10,7 @@ public static partial class OfficeRasterImageDecoder {
         if (!OfficeRasterContainerInspector.TryInspectForDecode(bytes, options, out var container, out _, out _, out var pngValidation) ||
             container?.Format != OfficeImageFormat.Png ||
             !OfficePngReader.TryDecode(bytes, options.CancellationToken, options.RetainedManagedBytes, out image, pngValidation) ||
-            !IsDecodedImageWithinLimit(image, options.MaximumDecodedPixels)) {
+            !IsDecodedImageWithinLimit(image, options.MaxDecodedPixels)) {
             image = null;
             return false;
         }

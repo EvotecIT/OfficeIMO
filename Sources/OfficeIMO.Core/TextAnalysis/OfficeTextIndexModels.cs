@@ -18,16 +18,16 @@ public sealed class OfficeTextIndexOptions {
     public OfficeTextAnalyzerOptions Analyzer { get; set; } = new();
 
     /// <summary>Maximum number of documents. Further documents are rejected. Default: 1,000,000.</summary>
-    public int MaximumDocuments { get; set; } = 1_000_000;
+    public int MaxDocuments { get; set; } = 1_000_000;
 
     /// <summary>
     /// Maximum number of tokens held across the index, which bounds postings memory. The document that reaches the
     /// limit is indexed up to it and further documents are rejected. Default: 20,000,000.
     /// </summary>
-    public long MaximumTokens { get; set; } = 20_000_000;
+    public long MaxTokens { get; set; } = 20_000_000;
 
     /// <summary>Characters analysed per field; the rest of a longer field is not indexed. Default: 4,000,000.</summary>
-    public int MaximumFieldCharacters { get; set; } = 4_000_000;
+    public int MaxFieldCharacters { get; set; } = 4_000_000;
 }
 
 /// <summary>Per-query limits and output settings for <see cref="OfficeTextIndex"/> searches.</summary>
@@ -36,22 +36,22 @@ public sealed class OfficeTextIndexSearchOptions {
     public OfficeTextQueryOperator DefaultOperator { get; set; } = OfficeTextQueryOperator.And;
 
     /// <summary>Maximum number of ranked hits returned. Default: 100.</summary>
-    public int MaximumResults { get; set; } = 100;
+    public int MaxResults { get; set; } = 100;
 
     /// <summary>Maximum term, phrase and prefix clauses in one query. Default: 64.</summary>
-    public int MaximumClauses { get; set; } = 64;
+    public int MaxClauses { get; set; } = 64;
 
     /// <summary>
     /// Maximum index terms one prefix expands to. Terms are taken in ordinal order; the result reports when a prefix
     /// had more. Default: 128.
     /// </summary>
-    public int MaximumPrefixExpansions { get; set; } = 128;
+    public int MaxPrefixExpansions { get; set; } = 128;
 
     /// <summary>
     /// Maximum postings read while evaluating the query. When reached, evaluation stops and the result reports it;
     /// hits found so far are still ranked. Default: 10,000,000.
     /// </summary>
-    public long MaximumPostingsVisited { get; set; } = 10_000_000;
+    public long MaxPostingsVisited { get; set; } = 10_000_000;
 
     /// <summary>When true (the default), each hit lists the matched source ranges per field.</summary>
     public bool IncludeHighlights { get; set; } = true;
@@ -142,13 +142,13 @@ public sealed class OfficeTextIndexSearchResult {
     /// <summary>Hits by descending score, then by <see cref="OfficeTextIndexHit.DocumentIndex"/>.</summary>
     public IReadOnlyList<OfficeTextIndexHit> Hits { get; }
 
-    /// <summary>Number of matching documents before <see cref="OfficeTextIndexSearchOptions.MaximumResults"/> applied.</summary>
+    /// <summary>Number of matching documents before <see cref="OfficeTextIndexSearchOptions.MaxResults"/> applied.</summary>
     public int TotalMatches { get; }
 
-    /// <summary>True when a prefix matched more terms than <see cref="OfficeTextIndexSearchOptions.MaximumPrefixExpansions"/>.</summary>
+    /// <summary>True when a prefix matched more terms than <see cref="OfficeTextIndexSearchOptions.MaxPrefixExpansions"/>.</summary>
     public bool PrefixExpansionLimited { get; }
 
-    /// <summary>True when <see cref="OfficeTextIndexSearchOptions.MaximumPostingsVisited"/> stopped evaluation early.</summary>
+    /// <summary>True when <see cref="OfficeTextIndexSearchOptions.MaxPostingsVisited"/> stopped evaluation early.</summary>
     public bool WorkLimitReached { get; }
 }
 

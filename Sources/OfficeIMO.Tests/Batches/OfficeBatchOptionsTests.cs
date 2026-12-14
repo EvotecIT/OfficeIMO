@@ -122,7 +122,7 @@ public sealed class OfficeBatchOptionsTests {
         plan = await OfficeConverter.PlanAsync(job);
         Assert.False(plan.CanRun); Assert.Equal(1, plan.Collisions); Assert.Equal(1, plan.Failed);
         Assert.Equal("Keep this destination", File.ReadAllText(existing));
-        job.MaximumInputBytes = 1; plan = await OfficeConverter.PlanAsync(job);
+        job.MaxInputBytes = 1; plan = await OfficeConverter.PlanAsync(job);
         Assert.False(plan.CanRun); Assert.Contains(plan.Items, item => item.Disposition == "Blocked" && item.Message.Contains("byte limit"));
     }
 
@@ -190,12 +190,12 @@ public sealed class OfficeBatchOptionsTests {
     [InlineData(true)]
     public async Task FileLimitIsCheckedBeforeAnythingIsWritten(bool checkpointed) {
         using var scope = new JobDirectory(); scope.Source("first.txt", "First source"); scope.Source("second.txt", "Second source");
-        var job = scope.Job() with { ResumeFrom = checkpointed ? Path.Combine(scope.State, "plan.json") : null, MaximumFiles = 1 };
+        var job = scope.Job() with { ResumeFrom = checkpointed ? Path.Combine(scope.State, "plan.json") : null, MaxFiles = 1 };
         OfficeBatchReport refused = await OfficeConverter.ConvertBatchAsync(job);
         Assert.Contains("file limit", OfficeBatchReport.Parse(refused.ToJson()).Summary.FailureSummary);
         Assert.Equal(0, refused.Summary.Completed); Assert.False(refused.Summary.Cancelled);
         Assert.False(Directory.Exists(scope.Output)); Assert.False(Directory.Exists(scope.State));
-        job.MaximumFiles = 2; OfficeBatchReport converted = await OfficeConverter.ConvertBatchAsync(job);
+        job.MaxFiles = 2; OfficeBatchReport converted = await OfficeConverter.ConvertBatchAsync(job);
         Assert.Null(converted.Summary.FailureSummary); Assert.Equal(2, converted.Summary.Completed);
     }
 

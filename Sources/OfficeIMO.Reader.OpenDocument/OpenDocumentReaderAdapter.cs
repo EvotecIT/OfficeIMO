@@ -4,7 +4,7 @@ namespace OfficeIMO.Reader.OpenDocument;
 
 /// <summary>Native OpenDocument ingestion adapter for <see cref="OfficeDocumentReader"/>.</summary>
 internal static partial class OpenDocumentReaderAdapter {
-    private const int MaximumTableColumns = 256;
+    private const int MaxTableColumns = 256;
 
     /// <summary>Reads an ODT, ODS, or ODP file and emits format-aligned chunks.</summary>
     public static IEnumerable<ReaderChunk> Read(string path, ReaderOptions? options = null, ReaderOpenDocumentOptions? openDocumentOptions = null,

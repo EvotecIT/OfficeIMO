@@ -646,7 +646,7 @@ public class PdfTableStreamExportContracts {
 
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(
             logical,
-            maximumComparisons: 0);
+            maxComparisons: 0);
 
         Assert.True(scope.AnalysisTruncated);
         Assert.True(scope.HasOmittedPageContent);

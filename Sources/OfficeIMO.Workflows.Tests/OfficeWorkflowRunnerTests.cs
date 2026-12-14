@@ -568,7 +568,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             InputPath = input,
             OutputPath = output,
             Limits = new OfficeOperationLimits {
-                MaximumInputBytes = htmlBytes.LongLength + imageBytes.LongLength - 1L
+                MaxInputBytes = htmlBytes.LongLength + imageBytes.LongLength - 1L
             }
         });
 
@@ -591,8 +591,8 @@ public sealed partial class OfficeWorkflowRunnerTests {
             OutputPath = output,
             FileConflict = OfficeFileConflictPolicy.Fail,
             Limits = new OfficeOperationLimits {
-                MaximumInputBytes = 16L * 1024L * 1024L,
-                MaximumOutputBytes = 128L
+                MaxInputBytes = 16L * 1024L * 1024L,
+                MaxOutputBytes = 128L
             }
         });
 
@@ -617,7 +617,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             InputPath = input,
             OutputPath = output,
             FileConflict = OfficeFileConflictPolicy.Replace,
-            Limits = new OfficeOperationLimits { MaximumOutputBytes = 128L }
+            Limits = new OfficeOperationLimits { MaxOutputBytes = 128L }
         });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
@@ -663,8 +663,8 @@ public sealed partial class OfficeWorkflowRunnerTests {
             InputPath = input,
             OutputPath = output,
             Limits = new OfficeOperationLimits {
-                MaximumInputBytes = 16L * 1024L * 1024L,
-                MaximumOutputBytes = 128L
+                MaxInputBytes = 16L * 1024L * 1024L,
+                MaxOutputBytes = 128L
             }
         });
 
@@ -686,8 +686,8 @@ public sealed partial class OfficeWorkflowRunnerTests {
             InputPath = input,
             OutputPath = output,
             Limits = new OfficeOperationLimits {
-                MaximumInputBytes = 16L * 1024L * 1024L,
-                MaximumOutputBytes = 256L
+                MaxInputBytes = 16L * 1024L * 1024L,
+                MaxOutputBytes = 256L
             }
         });
 
@@ -710,8 +710,8 @@ public sealed partial class OfficeWorkflowRunnerTests {
             ComparisonPath = right,
             OutputPath = output,
             Limits = new OfficeOperationLimits {
-                MaximumInputBytes = 16L * 1024L * 1024L,
-                MaximumOutputBytes = 256L
+                MaxInputBytes = 16L * 1024L * 1024L,
+                MaxOutputBytes = 256L
             }
         });
 
@@ -903,7 +903,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             laterRequest.Operation = OfficeWorkflowOperation.Convert;
             laterRequest.InputPath = Path.Combine(scope.Path, "missing.pdf");
             laterRequest.ConversionRouteId = "missing-route";
-            laterRequest.Limits.MaximumInputBytes = 1L;
+            laterRequest.Limits.MaxInputBytes = 1L;
         });
 
         IReadOnlyList<OfficeWorkflowResult> results = await new OfficeWorkflowRunner().RunBatchAsync([
@@ -960,14 +960,14 @@ public sealed partial class OfficeWorkflowRunnerTests {
 
     [Fact]
     public async Task BatchRejectsMoreThanTheBoundedRequestCountBeforeExecution() {
-        OfficeWorkflowRequest[] requests = Enumerable.Range(0, OfficeWorkflowRunner.MaximumBatchRequestCount + 1)
+        OfficeWorkflowRequest[] requests = Enumerable.Range(0, OfficeWorkflowRunner.MaxBatchRequestCount + 1)
             .Select(static _ => new OfficeWorkflowRequest { InputPath = "unused.pdf" })
             .ToArray();
 
         InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new OfficeWorkflowRunner().RunBatchAsync(requests));
 
-        Assert.Contains(OfficeWorkflowRunner.MaximumBatchRequestCount.ToString(), exception.Message, StringComparison.Ordinal);
+        Assert.Contains(OfficeWorkflowRunner.MaxBatchRequestCount.ToString(), exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1247,8 +1247,8 @@ public sealed partial class OfficeWorkflowRunnerTests {
             Operation = OfficeWorkflowOperation.RepairPlan,
             InputPath = malformedPath,
             Limits = new OfficeOperationLimits {
-                MaximumInputBytes = 16L * 1024L * 1024L,
-                MaximumOutputBytes = 128L
+                MaxInputBytes = 16L * 1024L * 1024L,
+                MaxOutputBytes = 128L
             }
         });
 
@@ -1269,8 +1269,8 @@ public sealed partial class OfficeWorkflowRunnerTests {
             InputPath = input,
             OutputPath = output,
             Limits = new OfficeOperationLimits {
-                MaximumInputBytes = 16L * 1024L * 1024L,
-                MaximumOutputBytes = 128L
+                MaxInputBytes = 16L * 1024L * 1024L,
+                MaxOutputBytes = 128L
             }
         });
 

@@ -28,7 +28,7 @@ internal static partial class OfficeTiffCodec {
         effective.Validate();
         effective.CancellationToken.ThrowIfCancellationRequested();
         if (!IsTiff(encodedBytes) || encodedBytes == null ||
-            encodedBytes.Length > effective.MaximumEncodedBytes ||
+            encodedBytes.Length > effective.MaxEncodedBytes ||
             !OfficeTiffStructureValidator.TryValidate(
                 encodedBytes, 0, encodedBytes.Length, effective.CancellationToken)) {
             return false;
@@ -77,7 +77,7 @@ internal static partial class OfficeTiffCodec {
 
                 if (!TryReadScalar(encodedBytes, entries, 256, littleEndian, out int width) ||
                     !TryReadScalar(encodedBytes, entries, 257, littleEndian, out int height) ||
-                    !IsWithinPixelLimit(width, height, effective.MaximumDecodedPixels)) {
+                    !IsWithinPixelLimit(width, height, effective.MaxDecodedPixels)) {
                     return false;
                 }
 
@@ -133,7 +133,7 @@ internal static partial class OfficeTiffCodec {
                       (photometric == 2 || photometric == 3 || photometric == 6) && colorProfile.ComponentCount == 3 ||
                       photometric == 5 && colorProfile.ComponentCount == 4)) return false;
                 double[]? colorComponents = colorProfile == null ? null : new double[colorProfile.ComponentCount];
-                long maximumDecodeWorkBytes = OfficeRasterGuards.MaximumDecodedBytes - effective.RetainedManagedBytes;
+                long maximumDecodeWorkBytes = OfficeRasterGuards.MaxDecodedBytes - effective.RetainedManagedBytes;
                 if (maximumDecodeWorkBytes < 1L) return false;
                 var decodeWorkBudget = new TiffValidationBudget(maximumDecodeWorkBytes);
                 if (!TryDecodePixelSegments(encodedBytes, entries, littleEndian, width, height, samples, sampleBytes, sampleBits, packedBits, photometric,

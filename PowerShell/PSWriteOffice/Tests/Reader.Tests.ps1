@@ -87,7 +87,7 @@ Describe 'Reader cmdlets' {
         $json | Should -Match 'officeimo.document.read-result'
         $json | Should -Match 'OfficeIMO Reader keeps this text'
 
-        $hierarchyOptions = New-OfficeDocumentHierarchyOptions -MaximumTokens 40 -OverlapTokens 0 -IncludeContextInText
+        $hierarchyOptions = New-OfficeDocumentHierarchyOptions -MaxTokens 40 -OverlapTokens 0 -IncludeContextInText
         $hierarchy = $document | Read-OfficeDocument -As Hierarchy -HierarchyOptions $hierarchyOptions
         $hierarchy.Chunks.Count | Should -BeGreaterThan 0
         ($hierarchy.Chunks.Text -join "`n") | Should -Match 'OfficeIMO Reader keeps this text'
@@ -191,7 +191,7 @@ Describe 'Reader cmdlets' {
 
         $readErrors = @()
         $matches = @(Search-OfficeDocument -Path $folder -Recurse -Pattern 'Synthetic' `
-                -MaximumFiles 10 -MaximumStoreItems 10 -MaximumResults 10 -ThrottleLimit 2 `
+                -MaxFiles 10 -MaxStoreItems 10 -MaxResults 10 -ThrottleLimit 2 `
                 -ErrorVariable +readErrors -ErrorAction SilentlyContinue)
 
         ($matches.Path | Select-Object -Unique) | Should -HaveCount 5
@@ -210,10 +210,10 @@ Describe 'Reader cmdlets' {
         $readErrors | Should -HaveCount 1
 
         $unlimited = @(Search-OfficeDocument -Path $markdownPath -Pattern 'Synthetic' `
-                -MaximumFiles 0 -MaximumStoreItems 0 -MaximumResults 0)
+                -MaxFiles 0 -MaxStoreItems 0 -MaxResults 0)
         $unlimited | Should -HaveCount 1
 
-        $store = Read-OfficeDocument -Path $pstPath -MaximumStoreItems 0
+        $store = Read-OfficeDocument -Path $pstPath -MaxStoreItems 0
         $store.Kind.ToString() | Should -Be 'Email'
         $store.Metadata | Where-Object Name -EQ 'SelectionLimitReached' |
             Select-Object -ExpandProperty Value | Should -Not -Contain 'True'
@@ -228,12 +228,12 @@ Describe 'Reader cmdlets' {
         }
 
         $warnings = @()
-        $matches = @(Search-OfficeDocument -Path $folder -Pattern 'Synthetic' -MaximumFiles 2 `
+        $matches = @(Search-OfficeDocument -Path $folder -Pattern 'Synthetic' -MaxFiles 2 `
                 -WarningVariable +warnings -WarningAction SilentlyContinue)
 
         ($matches.Path | Select-Object -Unique) | Should -HaveCount 2
         $matches.DocumentLimitReached | Should -Not -Contain $false
-        ($warnings -join ' ') | Should -Match 'MaximumFiles \(2\)'
+        ($warnings -join ' ') | Should -Match 'MaxFiles \(2\)'
     }
 
     It 'applies extension filters before explicit paths consume the search ceiling' {
@@ -245,7 +245,7 @@ Describe 'Reader cmdlets' {
         Set-Content -Path $includedPath -Value '# Synthetic included document' -Encoding UTF8
 
         $matches = @(Search-OfficeDocument -Path @($excludedPath, $includedPath) `
-                -Extension md -Pattern 'Synthetic' -MaximumFiles 1)
+                -Extension md -Pattern 'Synthetic' -MaxFiles 1)
 
         $matches | Should -HaveCount 1
         $matches[0].Path | Should -Be $includedPath
@@ -261,7 +261,7 @@ Describe 'Reader cmdlets' {
         Set-Content -Path $includedPath -Value '# Synthetic included document' -Encoding UTF8
 
         $documents = @(Read-OfficeDocument -Path (Join-Path $folder '*') `
-                -Extension md -MaximumFiles 1)
+                -Extension md -MaxFiles 1)
 
         $documents | Should -HaveCount 1
         $documents[0].Source.Path | Should -Be $includedPath
@@ -275,7 +275,7 @@ Describe 'Reader cmdlets' {
         Set-Content -Path (Join-Path $folder 'broken.docx') -Value 'not an OpenXML package' -Encoding UTF8
 
         $readErrors = @()
-        $documents = @(Read-OfficeDocument -Path $folder -MaximumFiles 10 `
+        $documents = @(Read-OfficeDocument -Path $folder -MaxFiles 10 `
                 -ThrottleLimit 2 `
                 -ErrorVariable +readErrors -ErrorAction SilentlyContinue)
 
@@ -287,7 +287,7 @@ Describe 'Reader cmdlets' {
     It 'creates configurable readers without requiring OfficeIMO option objects' {
         $runtime = New-TestTesseractExecutable -Directory $TestDrive
         $ocr = New-OfficeOcrOptions -LanguageExpression 'eng+pol' -TesseractPath $runtime -NoLanguageDownload
-        $reader = New-OfficeDocumentReader -OcrOptions $ocr -MaximumStoreItems 2500 -MaximumConcurrentReads 2
+        $reader = New-OfficeDocumentReader -OcrOptions $ocr -MaxStoreItems 2500 -MaxConcurrentReads 2
 
         $reader | Should -Not -BeNullOrEmpty
         $reader.MaxConcurrentReads | Should -Be 2
@@ -297,7 +297,7 @@ Describe 'Reader cmdlets' {
     It 'uses caller-selected search concurrency and rejects an undersized immutable Reader' {
         $path = Join-Path $TestDrive 'configured-search.md'
         Set-Content -Path $path -Value '# Concurrency', 'Synthetic configurable search' -Encoding UTF8
-        $reader = New-OfficeDocumentReader -MaximumConcurrentReads 6
+        $reader = New-OfficeDocumentReader -MaxConcurrentReads 6
 
         $matches = @(Search-OfficeDocument -Path $path -Pattern 'Synthetic' `
                 -Reader $reader -ThrottleLimit 6)
@@ -306,7 +306,7 @@ Describe 'Reader cmdlets' {
         $matches[0].Path | Should -Be $path
         {
             Search-OfficeDocument -Path $path -Pattern 'Synthetic' `
-                -Reader (New-OfficeDocumentReader -MaximumConcurrentReads 2) `
+                -Reader (New-OfficeDocumentReader -MaxConcurrentReads 2) `
                 -ThrottleLimit 3 -ErrorAction Stop
         } | Should -Throw -ExpectedMessage '*requested batch concurrency (3)*Reader limit (2)*'
     }

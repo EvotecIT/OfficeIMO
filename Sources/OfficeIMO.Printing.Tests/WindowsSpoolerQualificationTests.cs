@@ -150,7 +150,7 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
         using PdfDocument printed = PdfDocument.Load(output);
         PrintJob check = PrintJob.Create(printed);
         OfficeColor[] centers = Enumerable.Range(1, 4).Select(sheet => {
-            OfficeRasterImage raster = check.RenderRaster(sheet, 36, check.MaximumPixelsPerImage, default).Raster;
+            OfficeRasterImage raster = check.RenderRaster(sheet, 36, check.MaxPixelsPerImage, default).Raster;
             return raster.GetPixel(raster.Width / 2, raster.Height / 2);
         }).ToArray();
         // Each printed page must show its source page's gray, which tells green from blue in the requested order.

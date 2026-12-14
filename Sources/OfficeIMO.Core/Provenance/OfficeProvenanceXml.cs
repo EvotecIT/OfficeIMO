@@ -5,7 +5,7 @@ using System.Xml.Linq;
 namespace OfficeIMO.Provenance;
 
 internal static class OfficeProvenanceXml {
-    private const int MaximumDepth = 256;
+    private const int MaxDepth = 256;
     /// <summary>LINQ to XML reads the whole namespace URI again whenever it changes from one name to the next, so a long one shared by
     /// many elements makes a small document take minutes to load.</summary>
     private const int MaximumNamespaceLength = 2048;
@@ -78,7 +78,7 @@ internal static class OfficeProvenanceXml {
         int materializedNodes = 0;
         while (reader.Read()) {
             options.CancellationToken.ThrowIfCancellationRequested();
-            if (reader.NodeType == XmlNodeType.Element && reader.Depth > MaximumDepth) {
+            if (reader.NodeType == XmlNodeType.Element && reader.Depth > MaxDepth) {
                 throw OfficeProvenanceLimitException.Create($"{formatName} exceeds the configured XML depth limit.");
             }
             int nodes = reader.NodeType == XmlNodeType.Element

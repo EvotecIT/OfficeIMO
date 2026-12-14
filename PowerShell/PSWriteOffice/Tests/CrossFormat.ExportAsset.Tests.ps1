@@ -99,7 +99,7 @@ Describe 'Document asset export' {
         $directory = Join-Path $TestDrive 'bounded'
         $options = New-OfficeDocumentReaderOptions
         $options.MaxInputBytes = 1000
-        { Export-OfficeDocumentAsset $path $directory -Type Table -Options $options -MaximumInputBytes 1 -ErrorAction Stop } | Should -Throw
+        { Export-OfficeDocumentAsset $path $directory -Type Table -Options $options -MaxInputBytes 1 -ErrorAction Stop } | Should -Throw
         $options.MaxInputBytes | Should -Be 1000
         Test-Path -LiteralPath $directory | Should -BeFalse
     }

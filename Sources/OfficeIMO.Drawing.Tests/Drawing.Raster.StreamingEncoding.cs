@@ -153,7 +153,7 @@ public sealed class DrawingRasterStreamingEncodingTests {
                     CreateSampleImage(),
                     format,
                     CreateOptions(),
-                    maximumEncodedBytes: 8L,
+                    maxEncodedBytes: 8L,
                     cancellationToken: CancellationToken.None));
 
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
@@ -177,7 +177,7 @@ public sealed class DrawingRasterStreamingEncodingTests {
                     format,
                     destination,
                     CreateOptions(),
-                    maximumEncodedBytes: 8L,
+                    maxEncodedBytes: 8L,
                     cancellationToken: CancellationToken.None));
 
         Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
@@ -211,7 +211,7 @@ public sealed class DrawingRasterStreamingEncodingTests {
                 format,
                 destination,
                 CreateOptions(),
-                maximumEncodedBytes: long.MaxValue,
+                maxEncodedBytes: long.MaxValue,
                 cancellationToken: cancellation.Token));
 
         Assert.True(destination.WriteCount > 0);
@@ -234,7 +234,7 @@ public sealed class DrawingRasterStreamingEncodingTests {
                 OfficeImageExportFormat.Jpeg,
                 destination,
                 options,
-                maximumEncodedBytes: long.MaxValue,
+                maxEncodedBytes: long.MaxValue,
                 cancellationToken: cancellation.Token,
                 checkpointObserver: checkpoint => {
                     if (checkpoint == OfficeRasterEncodingCheckpoint.JpegCoefficientRow) cancellation.Cancel();
@@ -261,7 +261,7 @@ public sealed class DrawingRasterStreamingEncodingTests {
                 format,
                 destination,
                 CreateOptions(),
-                maximumEncodedBytes: long.MaxValue,
+                maxEncodedBytes: long.MaxValue,
                 cancellationToken: cancellation.Token,
                 checkpointObserver: checkpoint => {
                     if (checkpoint != expectedCheckpoint) return;
@@ -291,7 +291,7 @@ public sealed class DrawingRasterStreamingEncodingTests {
                     OfficeImageExportFormat.Webp,
                     destination,
                     CreateOptions(),
-                    maximumEncodedBytes: long.MaxValue,
+                    maxEncodedBytes: long.MaxValue,
                     cancellationToken: cancellation.Token,
                     checkpointObserver: checkpoint => {
                         if (checkpoint != OfficeRasterEncodingCheckpoint.WebpCompressionBlock) return;
@@ -323,7 +323,7 @@ public sealed class DrawingRasterStreamingEncodingTests {
                 OfficeImageExportFormat.Png,
                 destination,
                 CreateOptions(),
-                maximumEncodedBytes: long.MaxValue,
+                maxEncodedBytes: long.MaxValue,
                 cancellationToken: cancellation.Token,
                 checkpointObserver: checkpoint => {
                     if (checkpoint != OfficeRasterEncodingCheckpoint.PngFilteringBlock) return;
@@ -354,7 +354,7 @@ public sealed class DrawingRasterStreamingEncodingTests {
                 OfficeImageExportFormat.Png,
                 destination,
                 CreateOptions(),
-                maximumEncodedBytes: long.MaxValue,
+                maxEncodedBytes: long.MaxValue,
                 cancellationToken: cancellation.Token,
                 checkpointObserver: checkpoint => {
                     if (checkpoint == OfficeRasterEncodingCheckpoint.PngCompressionRow) rowCount++;
@@ -384,7 +384,7 @@ public sealed class DrawingRasterStreamingEncodingTests {
                 OfficeImageExportFormat.Tiff,
                 destination,
                 options,
-                maximumEncodedBytes: long.MaxValue,
+                maxEncodedBytes: long.MaxValue,
                 cancellationToken: cancellation.Token,
                 checkpointObserver: checkpoint => {
                     if (checkpoint == OfficeRasterEncodingCheckpoint.TiffCompressionRow) cancellation.Cancel();

@@ -1,1 +1,19 @@
 #nullable enable
+*REMOVED*OfficeIMO.Printing.PrintJobOptions.MaximumContentBytes.get -> long
+OfficeIMO.Printing.PrintJobOptions.MaxContentBytes.get -> long
+*REMOVED*OfficeIMO.Printing.PrintJobOptions.MaximumContentBytes.set -> void
+OfficeIMO.Printing.PrintJobOptions.MaxContentBytes.set -> void
+*REMOVED*OfficeIMO.Printing.PrintJobOptions.MaximumPixelsPerImage.get -> long
+OfficeIMO.Printing.PrintJobOptions.MaxPixelsPerImage.get -> long
+*REMOVED*OfficeIMO.Printing.PrintJobOptions.MaximumPixelsPerImage.set -> void
+OfficeIMO.Printing.PrintJobOptions.MaxPixelsPerImage.set -> void
+*REMOVED*OfficeIMO.Printing.PrintJobOptions.MaximumSheets.get -> int
+OfficeIMO.Printing.PrintJobOptions.MaxSheets.get -> int
+*REMOVED*OfficeIMO.Printing.PrintJobOptions.MaximumSheets.set -> void
+OfficeIMO.Printing.PrintJobOptions.MaxSheets.set -> void
+*REMOVED*static OfficeIMO.Printing.PrintJobOptionsFluent.MaximumContentBytes(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
+static OfficeIMO.Printing.PrintJobOptionsFluent.MaxContentBytes(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
+*REMOVED*static OfficeIMO.Printing.PrintJobOptionsFluent.MaximumPixelsPerImage(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
+static OfficeIMO.Printing.PrintJobOptionsFluent.MaxPixelsPerImage(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
+*REMOVED*static OfficeIMO.Printing.PrintJobOptionsFluent.MaximumSheets(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, int value) -> OfficeIMO.Printing.PrintJobOptions!
+static OfficeIMO.Printing.PrintJobOptionsFluent.MaxSheets(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, int value) -> OfficeIMO.Printing.PrintJobOptions!

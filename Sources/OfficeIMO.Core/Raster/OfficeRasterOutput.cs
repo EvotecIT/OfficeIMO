@@ -27,7 +27,7 @@ internal static class OfficeRasterOutput {
             ? GetMemoryStreamBlockWritePeakBytes(memory!, encodedBytes, false, scratchBytes, headerBytes, scratchBytes)
             : 0L;
         long peak = image.PixelBuffer.LongLength + 24L + outputPeak + scratchBytes + 24L + headerBytes + 24L;
-        if (peak > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentException(message, nameof(image));
+        if (peak > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException(message, nameof(image));
     }
 
     /// <summary>Bounds a complete append whose individual write lengths are not known.</summary>

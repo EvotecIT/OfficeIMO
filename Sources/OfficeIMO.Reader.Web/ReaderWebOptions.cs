@@ -6,7 +6,7 @@ public sealed class ReaderWebOptions {
     public static long DefaultMaxResponseBytes => 64L * 1024L * 1024L;
 
     /// <summary>Maximum supported response bound: 1 GiB.</summary>
-    public static long MaximumResponseBytes => 1024L * 1024L * 1024L;
+    public static long MaxAllowedResponseBytes => 1024L * 1024L * 1024L;
 
     /// <summary>Gets or sets the maximum downloaded response bytes. Default: 64 MiB.</summary>
     public long MaxResponseBytes { get; set; } = DefaultMaxResponseBytes;
@@ -63,7 +63,7 @@ public sealed class ReaderWebOptions {
     }
 
     internal ReaderWebOptions CloneValidated() {
-        if (MaxResponseBytes < 1 || MaxResponseBytes > MaximumResponseBytes) {
+        if (MaxResponseBytes < 1 || MaxResponseBytes > MaxAllowedResponseBytes) {
             throw new ArgumentOutOfRangeException(nameof(MaxResponseBytes));
         }
         if (RequestTimeout <= TimeSpan.Zero || RequestTimeout > TimeSpan.FromDays(1)) {

@@ -48,7 +48,7 @@ internal static partial class HtmlPdfRenderedConverter {
         OfficeImagePatternLayout pattern = visual.Pattern.Scale(PointsPerCssPixel);
         OfficeImagePlacement area = pattern.Area;
         canvas.SourceClip(area.X, area.Y, area.Width, area.Height, clipped => {
-            foreach (OfficeImagePlacement tile in pattern.GetTilePlacements(visual.MaximumTileCount)) {
+            foreach (OfficeImagePlacement tile in pattern.GetTilePlacements(visual.MaxTileCount)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 clipped.ImageShared(imageResource, tile.X, tile.Y, tile.Width, tile.Height);
             }
@@ -76,7 +76,7 @@ internal static partial class HtmlPdfRenderedConverter {
         }
 
         internal IOfficeRasterImageCodec? ImageCodec => _decodeOptions.ImageCodec;
-        internal long MaximumPixels => _decodeOptions.MaximumDecodedPixels;
+        internal long MaxPixels => _decodeOptions.MaxDecodedPixels;
 
         /// <summary>Raster scale, per CSS pixel, for paint that native PDF cannot carry.</summary>
         /// <remarks>Image export uses the output density (<see cref="OfficeImageExportOptions.Scale"/> 1 is 96 DPI); PDF output uses print density.</remarks>
@@ -88,7 +88,7 @@ internal static partial class HtmlPdfRenderedConverter {
                 : DefaultEffectRasterDpi / HtmlRenderOptions.CssPixelsPerInch;
             _decodeOptions = new OfficeRasterDecodeOptions {
                 ImageCodec = options.ImageCodec,
-                MaximumDecodedPixels = System.Math.Min(options.MaxRasterPixels, 50_000_000L)
+                MaxDecodedPixels = System.Math.Min(options.MaxRasterPixels, 50_000_000L)
             };
         }
 

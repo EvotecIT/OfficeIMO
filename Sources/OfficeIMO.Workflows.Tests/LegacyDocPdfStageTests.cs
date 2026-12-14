@@ -44,7 +44,7 @@ public sealed class LegacyDocPdfStageTests {
                 ConversionOptions = new() {
                 WordLoad = new OfficeIMO.Word.WordLoadOptions { LossPolicy = allowImport ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }
             },
-                Limits = new() { MaximumOutputBytes = allowImport ? 1 : 10_000_000 }
+                Limits = new() { MaxOutputBytes = allowImport ? 1 : 10_000_000 }
             });
             Assert.False(result.Succeeded);
             Assert.Equal(sentinel, File.ReadAllBytes(output));

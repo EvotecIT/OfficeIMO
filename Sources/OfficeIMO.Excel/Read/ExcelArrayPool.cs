@@ -11,13 +11,13 @@ namespace OfficeIMO.Excel {
         // Each chunk of a parallel worksheet index rents several arrays of one length, and several worksheets can be
         // read at once; the byte limit below still bounds what is kept.
         private const int MaximumPerLength = 64;
-        private const long MaximumRetainedBytes = 256L * 1024 * 1024;
+        private const long MaxRetainedBytes = 256L * 1024 * 1024;
         private static readonly ExcelReleasingArrayStore<int> LargeInts =
-            new ExcelReleasingArrayStore<int>(MaximumPerLength, MaximumRetainedBytes / sizeof(int));
+            new ExcelReleasingArrayStore<int>(MaximumPerLength, MaxRetainedBytes / sizeof(int));
         private static readonly ExcelReleasingArrayStore<byte> LargeBytes =
-            new ExcelReleasingArrayStore<byte>(MaximumPerLength, MaximumRetainedBytes);
+            new ExcelReleasingArrayStore<byte>(MaximumPerLength, MaxRetainedBytes);
         private static readonly ExcelReleasingArrayStore<long> LargeLongs =
-            new ExcelReleasingArrayStore<long>(MaximumPerLength, MaximumRetainedBytes / sizeof(long));
+            new ExcelReleasingArrayStore<long>(MaximumPerLength, MaxRetainedBytes / sizeof(long));
 
         internal static int[] RentInts(int minimumLength) => RentInts(minimumLength, releaseWhenIdle: false);
 

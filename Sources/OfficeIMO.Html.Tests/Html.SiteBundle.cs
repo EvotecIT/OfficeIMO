@@ -242,11 +242,11 @@ public sealed class HtmlSiteBundleTests {
         using MemoryStream zip = CreateBundle(("index.html", html), ("site.css", css));
         var options = new HtmlSiteBundleOptions();
         switch (limit) {
-            case "encoded": options.MaximumArchiveBytes = zip.Length - 1; break;
-            case "entries": options.MaximumEntryCount = 1; break;
-            case "entry-bytes": options.MaximumEntryBytes = html.Length - 1; break;
-            case "decoded-total": options.MaximumTotalDecodedBytes = html.Length + css.Length - 1; break;
-            case "ratio": options.MaximumCompressionRatio = 1; break;
+            case "encoded": options.MaxArchiveBytes = zip.Length - 1; break;
+            case "entries": options.MaxEntryCount = 1; break;
+            case "entry-bytes": options.MaxEntryBytes = html.Length - 1; break;
+            case "decoded-total": options.MaxTotalDecodedBytes = html.Length + css.Length - 1; break;
+            case "ratio": options.MaxCompressionRatio = 1; break;
         }
         await Assert.ThrowsAsync<InvalidDataException>(() => HtmlSiteBundle.LoadAsync(zip, options));
         Assert.True(zip.CanRead);
@@ -370,7 +370,7 @@ public sealed class HtmlSiteBundleTests {
         writer.Write(1UL); writer.Write(1UL); writer.Write((ulong)firstLength); writer.Write(alternate);
         writer.Write(0x07064b50U); writer.Write(0U); writer.Write(record); writer.Write(1U); writer.Write(classic, end, 22);
         using var malformed = new MemoryStream(bytes.ToArray());
-        var options = new HtmlSiteBundleOptions { MaximumEntryCount = 1 };
+        var options = new HtmlSiteBundleOptions { MaxEntryCount = 1 };
         Assert.Throws<InvalidDataException>(() => HtmlSiteBundle.Load(malformed, options));
         await Assert.ThrowsAsync<InvalidDataException>(() => HtmlSiteBundle.LoadAsync(malformed, options));
     }

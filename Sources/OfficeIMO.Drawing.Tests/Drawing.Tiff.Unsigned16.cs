@@ -93,12 +93,12 @@ public sealed class DrawingTiffUnsigned16Tests {
         Assert.True(OfficeTiffCodec.TryValidateAllPages(bytes, new(), decodedBytes + compressedBytes));
         Assert.False(OfficeTiffCodec.TryValidateAllPages(bytes, new(), decodedBytes + compressedBytes - 1));
         var options = new OfficeRasterDecodeOptions {
-            RetainedManagedBytes = OfficeRasterGuards.MaximumDecodedBytes - bytes.Length - decodedBytes - 19 * 13 * 4 - 65536
+            RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - bytes.Length - decodedBytes - 19 * 13 * 4 - 65536
         };
         Assert.True(OfficeTiffCodec.TryDecodePage(bytes, 0, options, out _));
         options.RetainedManagedBytes++;
         Assert.False(OfficeTiffCodec.TryDecodePage(bytes, 0, options, out _));
-        options = new OfficeRasterDecodeOptions { MaximumDecodedPixels = 19 * 13 - 1 };
+        options = new OfficeRasterDecodeOptions { MaxDecodedPixels = 19 * 13 - 1 };
         Assert.False(OfficeRasterImageDecoder.TryDecode(bytes, options, out _, out _));
         using var cancellation = new System.Threading.CancellationTokenSource();
         cancellation.Cancel();

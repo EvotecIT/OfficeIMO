@@ -21,12 +21,12 @@ Add-OfficePdfImage [-Path] <string> -Document <PdfDocument> [-Alignment <OfficeA
 
 ### InputObject
 ```powershell
-Add-OfficePdfImage -InputObject <Object> [-Alignment <OfficeAlignment>] [-AlternativeText <string>] [-Link <string>] [-LinkContents <string>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-SvgPolicy <OfficeVisualSvgPolicy>] [-PointsPerPixel <double>] [-MaximumSvgElements <Int32>] [-MaximumSvgViewportDimension <Double>] [-MaximumSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
+Add-OfficePdfImage -InputObject <Object> [-Alignment <OfficeAlignment>] [-AlternativeText <string>] [-Link <string>] [-LinkContents <string>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-SvgPolicy <OfficeVisualSvgPolicy>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
 ```
 
 ### DocumentInputObject
 ```powershell
-Add-OfficePdfImage -InputObject <Object> -Document <PdfDocument> [-Alignment <OfficeAlignment>] [-AlternativeText <string>] [-Link <string>] [-LinkContents <string>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-PassThru] [-SvgPolicy <OfficeVisualSvgPolicy>] [-PointsPerPixel <double>] [-MaximumSvgElements <Int32>] [-MaximumSvgViewportDimension <Double>] [-MaximumSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
+Add-OfficePdfImage -InputObject <Object> -Document <PdfDocument> [-Alignment <OfficeAlignment>] [-AlternativeText <string>] [-Link <string>] [-LinkContents <string>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-PassThru] [-SvgPolicy <OfficeVisualSvgPolicy>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -182,8 +182,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumSvgElements
-MaximumSvgElements for a reusable visual input.
+### -MaxSvgElements
+MaxSvgElements for a reusable visual input.
 
 ```yaml
 Type: Int32
@@ -198,8 +198,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumSvgViewportDimension
-MaximumSvgViewportDimension for a reusable visual input.
+### -MaxSvgViewportDimension
+MaxSvgViewportDimension for a reusable visual input.
 
 ```yaml
 Type: Double
@@ -214,8 +214,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumSvgViewportPixelCount
-MaximumSvgViewportPixelCount for a reusable visual input.
+### -MaxSvgViewportPixelCount
+MaxSvgViewportPixelCount for a reusable visual input.
 
 ```yaml
 Type: Int64

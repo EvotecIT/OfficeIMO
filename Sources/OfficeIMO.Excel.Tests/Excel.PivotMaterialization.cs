@@ -164,10 +164,10 @@ namespace OfficeIMO.Tests
             var sheet = document.GetSheet("Sum");
             byte[] before = CapturePivotWorksheet(sheet);
             string cacheBefore = sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml;
-            Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotSum", new ExcelMutationPlanOptions { MaximumAffectedCells = 1 }));
+            Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotSum", new ExcelMutationPlanOptions { MaxAffectedCells = 1 }));
             Assert.Equal(before, CapturePivotWorksheet(sheet));
             Assert.Equal(cacheBefore, sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml);
-            Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotSum", new ExcelMutationPlanOptions { MaximumSnapshotCharacters = 1 }));
+            Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotSum", new ExcelMutationPlanOptions { MaxSnapshotCharacters = 1 }));
             Assert.Equal(before, CapturePivotWorksheet(sheet));
             document.GetSheet("Source").Cell(7, 2).Value("C");
             sheet.Cell(3, 5).Value("keep");

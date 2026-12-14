@@ -35,7 +35,7 @@ internal sealed partial class OfficeAv1BlockPreludeReader {
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
         _superblockUnits = sequence.Use128Superblock ? 32 : 16;
         _geometry = new OfficeAv1TileGeometry(frame,tile,_superblockUnits*4);
-        _geometry.EnsurePixelBudget(options.MaximumDecodedPixels);
+        _geometry.EnsurePixelBudget(options.MaxDecodedPixels);
         if (frame.BaseQIndex < 0 || frame.BaseQIndex > 255 || frame.LastActiveSegmentId < 0 || frame.LastActiveSegmentId > 7 ||
             frame.CdefBits < 0 || frame.CdefBits > 3 || frame.DeltaQResolution < 0 || frame.DeltaQResolution > 3 ||
             frame.DeltaLoopFilterResolution < 0 || frame.DeltaLoopFilterResolution > 3)
@@ -53,7 +53,7 @@ internal sealed partial class OfficeAv1BlockPreludeReader {
             if (frame.LosslessSegments[i]) _losslessSegments |= (byte)(1 << i);
         }
         const string limit = "AV1 block context exceeds the retained-memory limit.";
-        if (options.RetainedManagedBytes > OfficeRasterGuards.MaximumDecodedBytes - 1024) throw new FormatException(limit);
+        if (options.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes - 1024) throw new FormatException(limit);
         long retained = options.RetainedManagedBytes + 1024; // bounded CDF and fixed state payloads
         int rows = tile.MiRowEnd - tile.MiRowStart;
         int aboveLength = OfficeRasterGuards.EnsureByteArrayLength(_columns, ref retained, limit);

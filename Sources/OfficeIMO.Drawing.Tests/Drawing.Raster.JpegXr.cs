@@ -94,8 +94,8 @@ public class DrawingRasterJpegXrTests {
     [Fact]
     public void PublicLimitsAndCancellationApplyToByteAndStreamDecoding() {
         byte[] bytes = Fixture();
-        Assert.False(OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions { MaximumDecodedPixels = 246 }, out _, out _));
-        Assert.False(OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions { MaximumEncodedBytes = bytes.Length - 1 }, out _, out _));
+        Assert.False(OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions { MaxDecodedPixels = 246 }, out _, out _));
+        Assert.False(OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions { MaxEncodedBytes = bytes.Length - 1 }, out _, out _));
         Assert.False(OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions { FrameIndex = 1 }, out _, out _));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => OfficeRasterImageDecoder.TryDecode(bytes,

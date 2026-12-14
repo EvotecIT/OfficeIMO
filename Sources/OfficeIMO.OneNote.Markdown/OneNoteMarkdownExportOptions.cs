@@ -17,19 +17,19 @@ public sealed class OneNoteMarkdownExportOptions : OfficeOutputOptions {
 
     /// <summary>
     /// Maximum nested section-group depth projected from a notebook.
-    /// Values must be from 1 through <see cref="OneNoteSaveOptions.MaximumTraversalDepth"/>.
+    /// Values must be from 1 through <see cref="OneNoteSaveOptions.MaxTraversalDepth"/>.
     /// </summary>
     public int MaxSectionGroupDepth { get; set; } = OneNoteNotebookReaderOptions.DefaultMaxSectionGroupDepth;
 
     /// <summary>
     /// Maximum nesting depth across included conflict and version-history page relationships.
-    /// Values must be from 1 through <see cref="OneNoteSaveOptions.MaximumTraversalDepth"/>.
+    /// Values must be from 1 through <see cref="OneNoteSaveOptions.MaxTraversalDepth"/>.
     /// </summary>
     public int MaxPageRelationshipDepth { get; set; } = OneNoteLoadOptions.DefaultMaxPageRelationshipDepth;
 
     /// <summary>
     /// Maximum recursive nesting depth for outlines, paragraphs, and table-cell content.
-    /// Values must be from 1 through <see cref="OneNoteSaveOptions.MaximumTraversalDepth"/>.
+    /// Values must be from 1 through <see cref="OneNoteSaveOptions.MaxTraversalDepth"/>.
     /// </summary>
     public int MaxContentDepth { get; set; } = OneNoteSaveOptions.DefaultMaxContentDepth;
 
@@ -113,10 +113,10 @@ public sealed class OneNoteMarkdownExportOptions : OfficeOutputOptions {
     internal OneNoteLinkTargets? LinkTargets { get; set; }
 
     private static void ValidateDepth(int value, string parameterName) {
-        if (value < 1 || value > OneNoteSaveOptions.MaximumTraversalDepth) {
+        if (value < 1 || value > OneNoteSaveOptions.MaxTraversalDepth) {
             throw new ArgumentOutOfRangeException(
                 parameterName,
-                "Projection traversal depths must be between 1 and " + OneNoteSaveOptions.MaximumTraversalDepth + ".");
+                "Projection traversal depths must be between 1 and " + OneNoteSaveOptions.MaxTraversalDepth + ".");
         }
     }
 }

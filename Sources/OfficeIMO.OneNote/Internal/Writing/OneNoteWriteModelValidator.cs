@@ -331,7 +331,7 @@ internal static class OneNoteWriteModelValidator {
             stack.Push(new KeyValuePair<OfficeMathExpression, int>(root, 1));
             while (stack.Count > 0) {
                 KeyValuePair<OfficeMathExpression, int> current = stack.Pop();
-                if (current.Value > OfficeMathMarkup.DefaultMaximumParseDepth) {
+                if (current.Value > OfficeMathMarkup.DefaultMaxParseDepth) {
                     throw new OneNoteFormatException(
                         "ONENOTE_WRITE_MATH_DEPTH",
                         "The native OneNote math nesting depth limit was exceeded.");

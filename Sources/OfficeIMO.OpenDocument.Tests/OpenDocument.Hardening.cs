@@ -207,10 +207,10 @@ public sealed class OpenDocumentHardeningTests {
             "of:=SUM([.A1:.A999999])", "of:=UNKNOWN(1)", "of:=\"unterminated", "of:=((((((((1))))))))"
         };
         var options = new OdsFormulaEvaluationOptions {
-            MaximumFormulaCharacters = 64,
-            MaximumRangeCells = 10,
-            MaximumDependencyDepth = 4,
-            MaximumOperations = 50
+            MaxFormulaCharacters = 64,
+            MaxRangeCells = 10,
+            MaxDependencyDepth = 4,
+            MaxOperations = 50
         };
         foreach (string formula in malformed) {
             OdsFormulaEvaluationResult result = OdsFormulaEvaluator.EvaluateExpression(document, "Data", formula, options);
@@ -228,7 +228,7 @@ public sealed class OpenDocumentHardeningTests {
         document.AddSheet("Data");
 
         OdsFormulaEvaluationResult result = OdsFormulaEvaluator.EvaluateExpression(document, "Data", formula,
-            new OdsFormulaEvaluationOptions { MaximumDependencyDepth = 4 });
+            new OdsFormulaEvaluationOptions { MaxDependencyDepth = 4 });
 
         Assert.False(result.Success);
         Assert.Contains("syntax depth", result.Error, StringComparison.OrdinalIgnoreCase);

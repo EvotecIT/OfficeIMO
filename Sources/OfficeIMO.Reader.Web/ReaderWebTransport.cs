@@ -5,7 +5,7 @@ namespace OfficeIMO.Reader.Web;
 internal static class ReaderWebTransport {
     internal const string CapabilityId = "officeimo.reader.web";
     internal const int MaximumInitialBufferCapacity = 64 * 1024;
-    internal const int MaximumRedirects = 10;
+    internal const int MaxRedirects = 10;
 
     // Capture uses the same address-checked client and response reader as document ingestion.
     internal static Task<ReaderWebDownload> DownloadCaptureAsync(Uri uri, long maximumBytes, ReaderWebOptions options,
@@ -100,10 +100,10 @@ internal static class ReaderWebTransport {
 
             Uri? location = response.Headers.Location;
             response.Dispose();
-            if (redirectCount >= MaximumRedirects) {
+            if (redirectCount >= MaxRedirects) {
                 throw new HttpRequestException(
                     "Reader Web exceeded the maximum of " +
-                    MaximumRedirects.ToString(CultureInfo.InvariantCulture) + " redirects.");
+                    MaxRedirects.ToString(CultureInfo.InvariantCulture) + " redirects.");
             }
             if (location == null) {
                 throw new HttpRequestException("Reader Web received a redirect without a Location header.");

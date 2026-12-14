@@ -34,7 +34,7 @@ namespace OfficeIMO.Excel {
         /// <remarks>
         /// The default is 256. Formulas beyond the limit remain intact and are left for Excel-compatible applications to recalculate.
         /// </remarks>
-        public int MaximumDependencyDepth {
+        public int MaxDependencyDepth {
             get => _maximumDependencyDepth;
             set {
                 if (value < 1) {

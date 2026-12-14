@@ -11,8 +11,8 @@ public sealed partial class OfficeWorkflowRunner {
         token.ThrowIfCancellationRequested();
         using var stream = new MemoryStream(input, writable: false);
         var loadOptions = new OdfLoadOptions {
-            MaxPackageBytes = request.Limits.MaximumInputBytes,
-            MaxXmlCharacters = request.Limits.MaximumXmlCharactersInPart
+            MaxPackageBytes = request.Limits.MaxInputBytes,
+            MaxXmlCharacters = request.Limits.MaxXmlCharactersInPart
         };
         bool flat = Path.GetExtension(request.InputPath).Equals(".fodg", StringComparison.OrdinalIgnoreCase);
         OdgDocument source = flat ? OdgDocument.LoadFlatXml(stream, loadOptions) : OdgDocument.Load(stream, loadOptions);
@@ -29,7 +29,7 @@ public sealed partial class OfficeWorkflowRunner {
         PdfDocumentConversionResult? conversion = null;
         try {
             conversion = source.ConvertToPdfWithEvidence(options, token);
-            var (bytes, evidence) = SerializePdfConversion(conversion, request.Limits.MaximumOutputBytes, token, facts);
+            var (bytes, evidence) = SerializePdfConversion(conversion, request.Limits.MaxOutputBytes, token, facts);
             if (settings.LossPolicy == OfficeLossPolicy.Fail) evidence.ThrowIfLoss();
             return (bytes, evidence);
         } catch (OdfConversionLossException exception) {

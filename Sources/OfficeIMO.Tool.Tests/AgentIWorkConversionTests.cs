@@ -99,7 +99,7 @@ public sealed partial class AgentIWorkConversionTests {
         string output = files.Output("pdf");
         File.WriteAllText(output, "keep existing");
         var tools = new OfficeImoMcpTools(new OfficeImoAgentService(new AgentPathPolicy([files.Root])));
-        var response = await tools.ConvertAsync(files.Input, output, "pdf", overwrite: true, maximumOutputBytes: 32);
+        var response = await tools.ConvertAsync(files.Input, output, "pdf", overwrite: true, maxOutputBytes: 32);
         Assert.True(response.IsError);
         Assert.NotNull(response.StructuredContent);
         Assert.Equal(string.Empty, response.StructuredContent.Value.GetProperty("outputPath").GetString());

@@ -24,14 +24,14 @@ public sealed class VisioPdfWorkflowTests {
             var result = await new OfficeWorkflowRunner().RunAsync(new() {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = input, OutputPath = output,
                 ConversionRouteId = "visio-pdf", FileConflict = OfficeFileConflictPolicy.Replace,
-                Limits = new() { MaximumXmlCharactersInPart = 20_000 }
+                Limits = new() { MaxXmlCharactersInPart = 20_000 }
             });
             Assert.False(result.Succeeded);
             Assert.Equal(sentinel, File.ReadAllBytes(output));
             var accepted = await new OfficeWorkflowRunner().RunAsync(new() {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = input, OutputPath = output,
                 ConversionRouteId = "visio-pdf", FileConflict = OfficeFileConflictPolicy.Replace,
-                Limits = new() { MaximumXmlCharactersInPart = 30_000 }
+                Limits = new() { MaxXmlCharactersInPart = 30_000 }
             });
             Assert.True(accepted.Succeeded, accepted.Summary);
         } finally { Directory.Delete(root, true); }
@@ -131,15 +131,15 @@ public sealed class VisioPdfWorkflowTests {
                 ConversionRouteId = "visio-pdf",
                 FileConflict = OfficeFileConflictPolicy.Replace,
                 Limits = new() {
-                    MaximumInputBytes = limit == "input" ? 16 : 1024 * 1024,
-                    MaximumOutputBytes = limit == "output" ? 64 : 1024 * 1024,
-                    MaximumXmlCharactersInPart = limit == "xml" ? 64 : 1024 * 1024
+                    MaxInputBytes = limit == "input" ? 16 : 1024 * 1024,
+                    MaxOutputBytes = limit == "output" ? 64 : 1024 * 1024,
+                    MaxXmlCharactersInPart = limit == "xml" ? 64 : 1024 * 1024
                 },
                 ConversionOptions = new() {
                     RouteOptions = new OfficeWorkflowRouteOptions {
                         Visio = new() {
                             Mode = VisioPdfProjectionMode.DiagramPages,
-                            DrawingOptions = new() { MaximumPages = limit == "pages" ? 1 : 2 }
+                            DrawingOptions = new() { MaxPages = limit == "pages" ? 1 : 2 }
                         }
                     }
                 }
@@ -159,7 +159,7 @@ public sealed class VisioPdfWorkflowTests {
         var options = new OfficeConversionOptions {
             LossPolicy = OfficeLossPolicy.Fail,
             RouteOptions = new OfficeWorkflowRouteOptions {
-                Visio = new() { Mode = VisioPdfProjectionMode.DiagramPages, DrawingOptions = new() { MaximumPages = 3 }, PdfOptions = new() }
+                Visio = new() { Mode = VisioPdfProjectionMode.DiagramPages, DrawingOptions = new() { MaxPages = 3 }, PdfOptions = new() }
             }
         };
         byte[] font = OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFont(['G']);
@@ -167,8 +167,8 @@ public sealed class VisioPdfWorkflowTests {
         native.DrawingOptions!.Fonts.Add("Snapshot font", font);
         OfficeConversionOptions copy = options.ForRoute("visio-pdf");
         var copied = Assert.IsType<OfficeWorkflowRouteOptions>(copy.RouteOptions).Visio!;
-        native.DrawingOptions.MaximumPages = 30; native.DrawingOptions.Fonts.Add("Later font", font);
-        Assert.Equal(3, copied.DrawingOptions!.MaximumPages); Assert.Single(copied.DrawingOptions.Fonts.Faces);
+        native.DrawingOptions.MaxPages = 30; native.DrawingOptions.Fonts.Add("Later font", font);
+        Assert.Equal(3, copied.DrawingOptions!.MaxPages); Assert.Single(copied.DrawingOptions.Fonts.Faces);
         Assert.NotSame(native.PdfOptions, copied.PdfOptions); Assert.True(copy.LossPolicy == OfficeLossPolicy.Fail);
         Assert.Null(options.ForRoute("txt-pdf").RouteOptions); Assert.True(options.ForRoute("txt-pdf").LossPolicy == OfficeLossPolicy.Fail);
         Assert.Throws<ArgumentException>(() => OfficeWorkflowRenderingOptions.Capture(new OfficeConversionOptions {
@@ -192,7 +192,7 @@ public sealed class VisioPdfWorkflowTests {
                     RouteOptions = new OfficeWorkflowRouteOptions {
                         Visio = new() {
                             Mode = VisioPdfProjectionMode.DiagramPages,
-                            DrawingOptions = new() { MaximumPages = 3 }
+                            DrawingOptions = new() { MaxPages = 3 }
                         }
                     }
                 }
@@ -208,7 +208,7 @@ public sealed class VisioPdfWorkflowTests {
             var restored = Assert.Single(reusedItems, item => item.InputPath.EndsWith(".vdx", StringComparison.Ordinal));
             Assert.Contains(restored.Diagnostics, d => d.Code == "VDX_MODEL_PROFILE");
             byte[] before = File.ReadAllBytes(Path.Combine(request.OutputDirectory, "source.pdf"));
-            request.MaximumXmlCharactersInPart = 64;
+            request.MaxXmlCharactersInPart = 64;
             var changed = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request);
             Assert.Equal(1, changed.Failed);
             Assert.Equal(1, changed.Reused);

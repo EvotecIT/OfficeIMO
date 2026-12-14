@@ -20,12 +20,12 @@ public static partial class OfficeScanProcessor {
         int width = Math.Max(1, (int)Math.Ceiling(Math.Max(Length(settings.TopLeft, settings.TopRight), Length(settings.BottomLeft, settings.BottomRight))));
         int height = Math.Max(1, (int)Math.Ceiling(Math.Max(Length(settings.TopLeft, settings.BottomLeft), Length(settings.TopRight, settings.BottomRight))));
         long sourcePixels = (long)source.Width * source.Height, outputPixels = (long)width * height;
-        if (sourcePixels > settings.MaximumPixels || outputPixels > settings.MaximumPixels)
-            throw OfficeScanLimit.Exceeded(nameof(options.MaximumPixels), settings.MaximumPixels, Math.Max(sourcePixels, outputPixels),
-                "Perspective correction exceeds MaximumPixels.");
-        if ((sourcePixels + outputPixels) * 4L > settings.MaximumWorkingBytes)
-            throw OfficeScanLimit.Exceeded(nameof(options.MaximumWorkingBytes), settings.MaximumWorkingBytes, (sourcePixels + outputPixels) * 4L,
-                "Perspective correction exceeds MaximumWorkingBytes.");
+        if (sourcePixels > settings.MaxPixels || outputPixels > settings.MaxPixels)
+            throw OfficeScanLimit.Exceeded(nameof(options.MaxPixels), settings.MaxPixels, Math.Max(sourcePixels, outputPixels),
+                "Perspective correction exceeds MaxPixels.");
+        if ((sourcePixels + outputPixels) * 4L > settings.MaxWorkingBytes)
+            throw OfficeScanLimit.Exceeded(nameof(options.MaxWorkingBytes), settings.MaxWorkingBytes, (sourcePixels + outputPixels) * 4L,
+                "Perspective correction exceeds MaxWorkingBytes.");
         var mapping = new OfficeScanPerspectiveMap(settings, source.Width, source.Height, width, height);
         return new OfficeScanPerspectiveResult(OfficeRasterResampler.TransformMapped(source, mapping.MapProcessedToSource,
             width, height, OfficeColor.White, cancellationToken), mapping);

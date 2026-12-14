@@ -92,7 +92,7 @@ public sealed class DrawingAv1PreludeTests {
         Assert.Throws<FormatException>(()=>new OfficeAv1BlockPreludeReader(frame,sequence,tile,
             new OfficeRasterDecodeOptions { RetainedManagedBytes = long.MaxValue }));
         Assert.Throws<FormatException>(()=>new OfficeAv1BlockPreludeReader(frame,sequence,tile,
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = 1 }));
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 1 }));
         frame.MiCols = frame.MiRows = 16384;
         Assert.Throws<FormatException>(()=>new OfficeAv1BlockPreludeReader(frame,sequence,new OfficeAv1Tile(0,1,0,16384,0,16384),new OfficeRasterDecodeOptions()));
 

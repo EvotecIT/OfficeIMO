@@ -62,10 +62,10 @@ public sealed class DrawingAvifColorTests {
         int sampleBytes=depth==10?2:1;
         var color=Padded(3,5,new[] {new byte[15*sampleBytes],new byte[6*sampleBytes],new byte[6*sampleBytes]},depth);
         var metadata=new OfficeAvifColorDescription(2,2,6,true);
-        Assert.Throws<FormatException>(()=>OfficeAvifColorConverter.Compose(color,metadata,null,new OfficeRasterDecodeOptions {MaximumDecodedPixels=14}));
+        Assert.Throws<FormatException>(()=>OfficeAvifColorConverter.Compose(color,metadata,null,new OfficeRasterDecodeOptions {MaxDecodedPixels=14}));
         Assert.Throws<FormatException>(()=>OfficeAvifColorConverter.Compose(color,metadata,null,new OfficeRasterDecodeOptions {MaximumInspectionWorkPixels=14}));
         Assert.Throws<FormatException>(()=>OfficeAvifColorConverter.Compose(color,metadata,null,new OfficeRasterDecodeOptions {
-            RetainedManagedBytes=OfficeRasterGuards.MaximumDecodedBytes-color.StorageBytes-60+1}));
+            RetainedManagedBytes=OfficeRasterGuards.MaxDecodedBytes-color.StorageBytes-60+1}));
         Assert.Throws<NotSupportedException>(()=>OfficeAvifColorConverter.Compose(color,new OfficeAvifColorDescription(2,2,10,true),null,new OfficeRasterDecodeOptions()));
         Assert.Throws<FormatException>(()=>OfficeAvifColorConverter.Compose(color,metadata,Padded(1,1,new[] {new byte[sampleBytes]},depth),new OfficeRasterDecodeOptions()));
         using var cancellation=new CancellationTokenSource();cancellation.Cancel();

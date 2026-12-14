@@ -309,8 +309,8 @@ internal sealed partial class OfficeImoAgentService {
         bool overwrite = false,
         CancellationToken cancellationToken = default,
         AgentIWorkOptions? iworkOptions = null,
-        long maximumInputBytes = 256L * 1024L * 1024L,
-        long maximumOutputBytes = 512L * 1024L * 1024L,
+        long maxInputBytes = 256L * 1024L * 1024L,
+        long maxOutputBytes = 512L * 1024L * 1024L,
         OfficeConversionProfile outputProfile = OfficeConversionProfile.Faithful,
         PdfEpubLayout? epubLayout = null, bool ocr = false, string? ocrLanguage = null, string? ocrPages = null,
         EpubReaderProfile? epubProfile = null, bool epubGrayscale = false, string? projectFormat = null, string? projectCurrencyCode = null) {
@@ -339,11 +339,11 @@ internal sealed partial class OfficeImoAgentService {
         if (requested is not ("markdown" or "reader-json")) {
             if (IsIWorkPackage(_pathPolicy.ResolveInput(path)) || iworkOptions is not null) {
                 RequireDefaultOutputProfile(outputProfile);
-                return await ConvertIWorkAsync(path, outputPath, requested, overwrite, iworkOptions, maximumInputBytes,
-                    maximumOutputBytes, cancellationToken).ConfigureAwait(false);
+                return await ConvertIWorkAsync(path, outputPath, requested, overwrite, iworkOptions, maxInputBytes,
+                    maxOutputBytes, cancellationToken).ConfigureAwait(false);
             }
-            return await ConvertRouteAsync(path, outputPath, requested, overwrite, maximumInputBytes,
-                maximumOutputBytes, outputProfile, cancellationToken, epubLayout, useOcr, ocrLanguage, ocrPages,
+            return await ConvertRouteAsync(path, outputPath, requested, overwrite, maxInputBytes,
+                maxOutputBytes, outputProfile, cancellationToken, epubLayout, useOcr, ocrLanguage, ocrPages,
                 epubProfile, epubGrayscale, generation, projectCurrencyCode).ConfigureAwait(false);
         }
         RequireDefaultOutputProfile(outputProfile);
@@ -363,7 +363,7 @@ internal sealed partial class OfficeImoAgentService {
         }
         if (source is not null && requested == "markdown" && ConvertRoutes.UsesNotebookMarkdown(inputPath, destination)) {
             AgentConvertResult converted = await ConvertRouteAsync(inputPath, destination, "md", overwrite,
-                maximumInputBytes, maximumOutputBytes, outputProfile, cancellationToken).ConfigureAwait(false);
+                maxInputBytes, maxOutputBytes, outputProfile, cancellationToken).ConfigureAwait(false);
             converted.SourceId = source.SourceId;
             converted.Format = "markdown";
             return converted;
@@ -422,11 +422,11 @@ internal sealed partial class OfficeImoAgentService {
         string path,
         CancellationToken cancellationToken,
         bool computeHashes = false,
-        long maximumInputBytes = ReaderToolArguments.DefaultMaxInputBytes,
+        long maxInputBytes = ReaderToolArguments.DefaultMaxInputBytes,
         bool useIngestionProfile = true) {
         OfficeDocumentReader reader = CreateReader(useIngestionProfile);
         ReaderOptions options = useIngestionProfile ? ReaderOptions.CreateSafeIngestion() : new ReaderOptions();
-        options.MaxInputBytes = maximumInputBytes;
+        options.MaxInputBytes = maxInputBytes;
         options.MaxChars = DefaultFetchOutputCharacters;
         options.ComputeHashes = computeHashes;
         return await reader.ReadDocumentAsync(path, options, cancellationToken).ConfigureAwait(false);

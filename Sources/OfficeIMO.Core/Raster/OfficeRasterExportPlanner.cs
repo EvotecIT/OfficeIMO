@@ -13,8 +13,8 @@ internal readonly struct OfficeRasterExportPlan {
         OfficeImageExportDiagnostic? diagnostic,
         OfficeRasterEncodingOptions encodingOptions) {
         Limit = limit;
-        MaximumPixels = maximumPixels;
-        MaximumDimension = maximumDimension;
+        MaxPixels = maximumPixels;
+        MaxDimension = maximumDimension;
         Diagnostic = diagnostic;
         _encodingOptions = encodingOptions ?? throw new ArgumentNullException(nameof(encodingOptions));
     }
@@ -23,10 +23,10 @@ internal readonly struct OfficeRasterExportPlan {
     public OfficeRasterScaleLimit Limit { get; }
 
     /// <summary>Effective pixel-count ceiling after combining caller and encoder limits.</summary>
-    public long MaximumPixels { get; }
+    public long MaxPixels { get; }
 
     /// <summary>Effective encoder dimension ceiling.</summary>
-    public int MaximumDimension { get; }
+    public int MaxDimension { get; }
 
     /// <summary>Scale-reduction diagnostic, or null when the request fit unchanged.</summary>
     public OfficeImageExportDiagnostic? Diagnostic { get; }

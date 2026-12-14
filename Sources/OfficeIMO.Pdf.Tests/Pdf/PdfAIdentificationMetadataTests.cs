@@ -271,7 +271,7 @@ public class PdfAIdentificationMetadataTests {
 
     [Fact]
     public void FacturXInvoiceXmlBytesRejectOversizedPayloadBeforeOptionsMutation() {
-        byte[] oversized = new byte[PdfCiiInvoiceDocument.MaximumXmlBytes + 1];
+        byte[] oversized = new byte[PdfCiiInvoiceDocument.MaxXmlBytes + 1];
         var options = new PdfCreateOptions();
 
         Assert.Throws<InvalidDataException>(() => options.AddFacturXInvoiceXml(oversized));
@@ -283,7 +283,7 @@ public class PdfAIdentificationMetadataTests {
     public void FacturXInvoiceXmlFileHelpersRejectOversizedPayloadBeforeReading() {
         string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "officeimo-facturx-limit-" + Guid.NewGuid().ToString("N") + ".xml");
         using (var stream = System.IO.File.Create(path)) {
-            stream.SetLength(PdfCiiInvoiceDocument.MaximumXmlBytes + 1L);
+            stream.SetLength(PdfCiiInvoiceDocument.MaxXmlBytes + 1L);
         }
         try {
             var options = new PdfCreateOptions();

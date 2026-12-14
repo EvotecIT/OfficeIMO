@@ -56,7 +56,7 @@ public class DrawingSvgReaderSecurityTests {
             + "<defs><clipPath id='c'><rect width='1' height='1'/><rect x='2' width='1' height='1'/></clipPath></defs>"
             + "<rect width='4' height='4' " + attributes + "/>"
             + "<rect x='5' width='4' height='4' " + attributes + "/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 6 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 6 };
 
         Assert.Equal(expected, OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(svg), options));
     }
@@ -72,7 +72,7 @@ public class DrawingSvgReaderSecurityTests {
             + "<pattern id='small'><rect width='1' height='1'/></pattern></defs>"
             + "<rect width='4' height='4' fill='url(#small)'/>"
             + "<rect x='5' width='4' height='4' fill='url(#small)'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 8 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 8 };
 
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(oneUse), options));
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(twoUses), options));
@@ -164,7 +164,7 @@ public class DrawingSvgReaderSecurityTests {
         const string twoPatternUses = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8' style='fill:none;stroke:url(#p)'>"
             + "<defs stroke='none'><pattern id='p'><rect width='1' height='1'/><rect x='2' width='1' height='1'/></pattern></defs>"
             + "<g><rect width='4' height='4'/><rect x='5' width='4' height='4'/></g></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 7 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 7 };
 
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(onePatternUse), options));
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(twoPatternUses), options));
@@ -179,7 +179,7 @@ public class DrawingSvgReaderSecurityTests {
             + "<defs><pattern id='base'><rect width='1' height='1'/><rect x='2' width='1' height='1'/></pattern>"
             + "<pattern id='derived' href='#base'/></defs><rect width='4' height='4' fill='url(#derived)'/>"
             + "<rect x='5' width='4' height='4' fill='url(#derived)'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 7 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 7 };
 
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(onePatternUse), options));
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(twoPatternUses), options));
@@ -236,7 +236,7 @@ public class DrawingSvgReaderSecurityTests {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'>"
             + "<defs><linearGradient id='g'><stop offset='0' stop-color='red'/><stop offset='1' stop-color='blue'/></linearGradient></defs>"
             + "<rect width='4' height='4' fill='url(#g)'/><rect x='5' width='4' height='4' style='stroke:url(#g)'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 6 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 6 };
 
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(svg), options));
     }
@@ -360,7 +360,7 @@ public class DrawingSvgReaderSecurityTests {
         const string longPath = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8' marker-mid='url(#m)'>"
             + "<defs><marker id='m'><rect width='1' height='1'/><rect x='2' width='1' height='1'/></marker></defs>"
             + "<path d='M0 0 L1 1 L2 0 L3 1'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 5 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 5 };
 
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(shortPath), options));
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(longPath), options));
@@ -371,7 +371,7 @@ public class DrawingSvgReaderSecurityTests {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'>"
             + "<defs><marker id='m'><rect width='1' height='1'/></marker></defs>"
             + "<polyline points='0,0 1,1 2,0 3,1' style='marker:url(#m)'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 5 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 5 };
 
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(svg), options));
     }
@@ -381,7 +381,7 @@ public class DrawingSvgReaderSecurityTests {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'>"
             + "<defs><marker id='m'><rect width='1' height='1'/><rect x='2' width='1' height='1'/></marker></defs>"
             + "<path d='M0 0 L1 1 M2 0 L3 1' marker-start='url(#m)'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 5 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 5 };
 
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(svg), options));
     }
@@ -395,7 +395,7 @@ public class DrawingSvgReaderSecurityTests {
             + "<defs><clipPath id='c'><rect width='1' height='1'/><rect x='2' width='1' height='1'/></clipPath></defs>"
             + "<rect width='4' height='4' style='clip-path:url(#c) !important;clip-path:none'/>"
             + "<rect x='5' width='4' height='4' style='clip-path:url(#c) !important;clip-path:none'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 7 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 7 };
 
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(oneUse), options));
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(twoUses), options));
@@ -407,7 +407,7 @@ public class DrawingSvgReaderSecurityTests {
             + "<defs><clipPath id='c'><rect width='1' height='1'/><rect x='2' width='1' height='1'/></clipPath></defs>"
             + "<rect width='4' height='4' style='CLIP-PATH:url(#c)'/>"
             + "<rect x='5' width='4' height='4' style='CLIP-PATH:url(#c)'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 7 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 7 };
 
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(svg), options));
     }
@@ -437,7 +437,7 @@ public class DrawingSvgReaderSecurityTests {
             + text + "</text></defs><use href='#t'/></svg>";
         string twoUses = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'><defs><text id='t'>"
             + text + "</text></defs><use href='#t'/><use href='#t' x='1'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 5 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 5 };
 
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(oneUse), options));
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(twoUses), options));
@@ -450,7 +450,7 @@ public class DrawingSvgReaderSecurityTests {
             + text + "</a></text></defs><use href='#t'/></svg>";
         string twoUses = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'><defs><text id='t'><a>"
             + text + "</a></text></defs><use href='#t'/><use href='#t' x='1'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 7 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 7 };
 
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(oneUse), options));
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(twoUses), options));
@@ -478,7 +478,7 @@ public class DrawingSvgReaderSecurityTests {
         string twoUses = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'><defs><image id='i' href='"
             + href + "' width='1' height='1'/></defs><use href='#i'/><use href='#i' x='1'/></svg>";
         int imagePayloadUnits = (href.Length + 2) / 100;
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 3 + imagePayloadUnits };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 3 + imagePayloadUnits };
 
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(oneUse), options));
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(twoUses), options));
@@ -498,7 +498,7 @@ public class DrawingSvgReaderSecurityTests {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' xmlns:x='urn:test' width='16' height='8'>"
             + "<defs><marker id='m'><rect width='1' height='1'/></marker></defs>"
             + "<polyline points='0,0' x:points='0,0 1,1 2,0 3,1' marker-mid='url(#m)'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 4 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 4 };
 
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(svg), options));
     }
@@ -546,7 +546,7 @@ public class DrawingSvgReaderSecurityTests {
             + "<defs><clipPath id='c'><rect width='1' height='1'/><rect x='2' width='1' height='1'/></clipPath></defs>"
             + "<rect width='4' height='4' style='" + propertyName + ":url(#c)'/>"
             + "<rect x='5' width='4' height='4' style='" + propertyName + ":url(#c)'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumElements = 7 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxElements = 7 };
 
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(svg), options));
     }

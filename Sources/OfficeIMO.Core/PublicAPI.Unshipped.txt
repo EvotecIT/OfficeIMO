@@ -519,7 +519,6 @@ OfficeIMO.OfficeOutputOptions.Progress.set -> void
 OfficeIMO.OfficeOutputOptions.RejectCulture(string! format) -> void
 OfficeIMO.OfficeOutputOptions.RejectLocalOutputSettings(string! target) -> void
 OfficeIMO.OfficeOutputOptions.Validate() -> void
-OfficeIMO.OfficePageSelector.Resolve(System.Collections.Generic.IReadOnlyList<string!>! partNames, int maximumParts) -> System.Collections.Generic.IReadOnlyList<int>!
 OfficeIMO.OfficeProgress
 OfficeIMO.OfficeProgress.CompletedBytes.get -> long?
 OfficeIMO.OfficeProgress.CompletedCount.get -> int
@@ -614,7 +613,7 @@ static OfficeIMO.Data.ObjectFlattenerOptions.DefaultMaxCells.get -> long
 static OfficeIMO.Data.ObjectFlattenerOptions.DefaultMaxColumns.get -> int
 static OfficeIMO.Drawing.OfficeChartData.From<T, TCategory>(System.Collections.Generic.IEnumerable<T>! items, System.Func<T, TCategory>! category, params OfficeIMO.OfficeSeries![]! series) -> OfficeIMO.Drawing.OfficeChartData!
 static OfficeIMO.Drawing.OfficeChartData.From<T>(System.Collections.Generic.IEnumerable<T>! items, string! category, params string![]! series) -> OfficeIMO.Drawing.OfficeChartData!
-static OfficeIMO.Drawing.OfficeChartLayout.MaximumDataLabelSeparatorCharacters.get -> int
+static OfficeIMO.Drawing.OfficeChartLayout.MaxDataLabelSeparatorCharacters.get -> int
 static OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytesCeiling.get -> int
 static OfficeIMO.Drawing.OfficeIccRasterConverter.TryConvertToSrgb(byte[]! deviceSamples, int width, int height, byte[]! profileBytes, OfficeIMO.Drawing.OfficeIccRasterConversionOptions? options, out OfficeIMO.Drawing.OfficeRasterImage? image, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeIccRasterConversionStatus
 static OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxOutputs.get -> int
@@ -622,8 +621,8 @@ static OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxRasterPixels.get -> 
 static OfficeIMO.Drawing.OfficeImageExportOptions.DefaultMaxTotalRasterPixels.get -> long
 static OfficeIMO.Drawing.OfficeImageExportOptionsExtensions.RenderingProfile<TOptions>(this TOptions! options, OfficeIMO.Drawing.OfficeRenderingProfile! profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> TOptions!
 static OfficeIMO.Drawing.OfficeImageExportQualityExtensions.Quality<T>(this T! options, OfficeIMO.Drawing.OfficeImageExportQuality quality) -> T!
-static OfficeIMO.Drawing.OfficeMathMarkup.DefaultMaximumParseDepth.get -> int
-static OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.DefaultMaximumBytes.get -> long
+static OfficeIMO.Drawing.OfficeMathMarkup.DefaultMaxParseDepth.get -> int
+static OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.DefaultMaxBytes.get -> long
 static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, params OfficeIMO.OfficeColor[]! colors) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.PathGradient(OfficeIMO.Drawing.OfficeGradientPathShape path, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops) -> OfficeIMO.Drawing.OfficeShapeFill!
@@ -631,16 +630,16 @@ static OfficeIMO.Drawing.OfficeShapeFill.Patterned(OfficeIMO.Drawing.OfficePrese
 static OfficeIMO.Drawing.OfficeShapeFill.Picture(byte[]! imageBytes, string? contentType = null) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.Solid(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.implicit operator OfficeIMO.Drawing.OfficeShapeFill!(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
-static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumContentSafetyVisualComparisons.get -> int
-static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumContentSafetyVisualPixels.get -> long
-static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumElements.get -> int
-static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumViewportDimension.get -> double
-static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaximumViewportPixels.get -> double
-static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedContentSafetyVisualComparisons.get -> int
-static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedContentSafetyVisualPixels.get -> long
-static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedElements.get -> int
-static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension.get -> double
-static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumAllowedViewportPixels.get -> double
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaxContentSafetyVisualComparisons.get -> int
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaxContentSafetyVisualPixels.get -> long
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaxElements.get -> int
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaxViewportDimension.get -> double
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.DefaultMaxViewportPixels.get -> double
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxAllowedContentSafetyVisualComparisons.get -> int
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxAllowedContentSafetyVisualPixels.get -> long
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxAllowedElements.get -> int
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxAllowedViewportDimension.get -> double
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxAllowedViewportPixels.get -> double
 static OfficeIMO.OfficeHtmlDocumentOptionsFluent.BodyClass(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string! value) -> OfficeIMO.OfficeHtmlDocumentOptions!
 static OfficeIMO.OfficeHtmlDocumentOptionsFluent.DefaultStyles(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, OfficeIMO.OfficeHtmlStyleDelivery value) -> OfficeIMO.OfficeHtmlDocumentOptions!
 static OfficeIMO.OfficeHtmlDocumentOptionsFluent.Language(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string? value) -> OfficeIMO.OfficeHtmlDocumentOptions!
@@ -697,3 +696,242 @@ OfficeIMO.OfficeTextVerticalAlignment.Bottom = 2 -> OfficeIMO.OfficeTextVertical
 OfficeIMO.OfficeTextVerticalAlignment.Center = 1 -> OfficeIMO.OfficeTextVerticalAlignment
 OfficeIMO.OfficeTextVerticalAlignment.Top = 0 -> OfficeIMO.OfficeTextVerticalAlignment
 OfficeIMO.Drawing.OfficeRasterTextOptions.VerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
+*REMOVED*OfficeIMO.Drawing.IOfficeBoundedFontProgram.GetShapedTextContoursBounded(string! text, OfficeIMO.Drawing.OfficeTextShapingResult! result, double x, double y, double fontSize, int maximumPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
+*REMOVED*OfficeIMO.Drawing.IOfficeBoundedFontProgram.GetTextContoursBounded(string! text, double x, double y, double fontSize, int maximumPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
+*REMOVED*OfficeIMO.Drawing.OfficeDrawing.AddImagePattern(byte[]! bytes, string? contentType, OfficeIMO.Drawing.OfficeImagePatternLayout layout, int maximumTileCount = 16384, double opacity = 1) -> OfficeIMO.Drawing.OfficeDrawing!
+*REMOVED*OfficeIMO.Drawing.OfficeDrawing.AddTilingPattern(OfficeIMO.Drawing.OfficeDrawing! tile, OfficeIMO.Drawing.OfficeImagePlacement area, double horizontalStep, double verticalStep, OfficeIMO.Drawing.OfficeTransform? transform = null, double originX = 0, double originY = 0, int maximumTileCount = 16384, double opacity = 1) -> OfficeIMO.Drawing.OfficeDrawing!
+*REMOVED*OfficeIMO.Drawing.OfficeDrawing.AddTilingPattern(OfficeIMO.Drawing.OfficeDrawing! tile, OfficeIMO.Drawing.OfficeImagePlacement area, double horizontalStep, double verticalStep, bool repeatX, bool repeatY, OfficeIMO.Drawing.OfficeTransform? transform = null, double originX = 0, double originY = 0, int maximumTileCount = 16384, double opacity = 1) -> OfficeIMO.Drawing.OfficeDrawing!
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingImagePattern.OfficeDrawingImagePattern(byte[]! bytes, string? contentType, OfficeIMO.Drawing.OfficeImagePatternLayout layout, int maximumTileCount = 16384, double opacity = 1) -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingTilingPattern.OfficeDrawingTilingPattern(OfficeIMO.Drawing.OfficeDrawing! tile, OfficeIMO.Drawing.OfficeImagePlacement area, double horizontalStep, double verticalStep, OfficeIMO.Drawing.OfficeTransform? transform = null, double originX = 0, double originY = 0, int maximumTileCount = 16384, double opacity = 1) -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingTilingPattern.OfficeDrawingTilingPattern(OfficeIMO.Drawing.OfficeDrawing! tile, OfficeIMO.Drawing.OfficeImagePlacement area, double horizontalStep, double verticalStep, bool repeatX, bool repeatY, OfficeIMO.Drawing.OfficeTransform? transform = null, double originX = 0, double originY = 0, int maximumTileCount = 16384, double opacity = 1) -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadata.ApplyForEncoding(byte[]! encodedBytes, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, long maximumEncodedBytes = 134217728, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterEncodingResult!
+*REMOVED*OfficeIMO.Drawing.OfficeImagePatternLayout.GetTilePlacements(int maximumTileCount) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImagePlacement>!
+*REMOVED*OfficeIMO.Drawing.OfficeTrueTypeFont.GetTextContoursBounded(string! text, double x, double y, double fontSize, int maximumPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
+*REMOVED*OfficeIMO.OfficePageSelector.Resolve(int pageCount, int maximumPages) -> System.Collections.Generic.IReadOnlyList<int>!
+*REMOVED*OfficeIMO.OfficeVbaProject.ImportSources(string! directory, int maximumSourceBytes = 67108864) -> void
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextIndex.CreateSnippet(OfficeIMO.TextAnalysis.OfficeTextIndexHit! hit, string! field, int maximumCharacters = 280) -> OfficeIMO.TextAnalysis.OfficeTextSnippet?
+*REMOVED*static OfficeIMO.Drawing.OfficeImageReader.TryReadBase64DataUri(string? source, long maximumImageBytes, out byte[]! bytes, out OfficeIMO.Drawing.OfficeImageInfo! info) -> bool
+*REMOVED*static OfficeIMO.Drawing.OfficeMathMarkup.FromLatex(string! latex, int maximumDepth) -> OfficeIMO.Drawing.OfficeMathExpression!
+*REMOVED*static OfficeIMO.Drawing.OfficeMathMarkup.FromMathMl(string! mathMl, int maximumDepth) -> OfficeIMO.Drawing.OfficeMathExpression!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterImageDecoder.DecodeFrames(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, int maximumFrames = 256) -> OfficeIMO.Drawing.OfficeRasterFrames!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterImageDecoder.DecodeFrames(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options, out OfficeIMO.Drawing.OfficeRasterDecodeInfo! info, int maximumFrames = 256) -> OfficeIMO.Drawing.OfficeRasterFrames!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterImageDecoder.DecodeFrames(byte[]! bytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, int maximumFrames = 256) -> OfficeIMO.Drawing.OfficeRasterFrames!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterImageDecoder.DecodeFrames(byte[]! bytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options, out OfficeIMO.Drawing.OfficeRasterDecodeInfo! info, int maximumFrames = 256) -> OfficeIMO.Drawing.OfficeRasterFrames!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterImageDecoder.TryDecodeFrames(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options, out OfficeIMO.Drawing.OfficeRasterFrames? frames, out OfficeIMO.Drawing.OfficeRasterDecodeInfo! info, int maximumFrames = 256) -> bool
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterImageDecoder.TryDecodeFrames(byte[]? bytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options, out OfficeIMO.Drawing.OfficeRasterFrames? frames, int maximumFrames = 256) -> bool
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterImageDecoder.TryDecodeFrames(byte[]? bytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options, out OfficeIMO.Drawing.OfficeRasterFrames? frames, out OfficeIMO.Drawing.OfficeRasterDecodeInfo! info, int maximumFrames = 256) -> bool
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(OfficeIMO.Drawing.OfficeRasterImage! image, OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options, long maximumEncodedBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterImageEncoder.EncodeFrames(System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeRasterImage!>! images, OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, long maximumEncodedBytes = 134217728, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterImageEncoder.EncodeTo(OfficeIMO.Drawing.OfficeRasterImage! image, OfficeIMO.Drawing.OfficeImageExportFormat format, System.IO.Stream! destination, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options, long maximumEncodedBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterImageEncoder.EncodeWithMetadata(OfficeIMO.Drawing.OfficeRasterFrames! frames, OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeImageMetadata! metadata, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, long maximumEncodedBytes = 134217728, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterEncodingResult!
+*REMOVED*static OfficeIMO.Drawing.OfficeRasterImageEncoder.EncodeWithMetadata(OfficeIMO.Drawing.OfficeRasterImage! image, OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeImageMetadata! metadata, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, long maximumEncodedBytes = 134217728, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterEncodingResult!
+OfficeIMO.Drawing.IOfficeBoundedFontProgram.GetShapedTextContoursBounded(string! text, OfficeIMO.Drawing.OfficeTextShapingResult! result, double x, double y, double fontSize, int maxPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
+OfficeIMO.Drawing.IOfficeBoundedFontProgram.GetTextContoursBounded(string! text, double x, double y, double fontSize, int maxPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
+OfficeIMO.Drawing.OfficeDrawing.AddImagePattern(byte[]! bytes, string? contentType, OfficeIMO.Drawing.OfficeImagePatternLayout layout, int maxTileCount = 16384, double opacity = 1) -> OfficeIMO.Drawing.OfficeDrawing!
+OfficeIMO.Drawing.OfficeDrawing.AddTilingPattern(OfficeIMO.Drawing.OfficeDrawing! tile, OfficeIMO.Drawing.OfficeImagePlacement area, double horizontalStep, double verticalStep, OfficeIMO.Drawing.OfficeTransform? transform = null, double originX = 0, double originY = 0, int maxTileCount = 16384, double opacity = 1) -> OfficeIMO.Drawing.OfficeDrawing!
+OfficeIMO.Drawing.OfficeDrawing.AddTilingPattern(OfficeIMO.Drawing.OfficeDrawing! tile, OfficeIMO.Drawing.OfficeImagePlacement area, double horizontalStep, double verticalStep, bool repeatX, bool repeatY, OfficeIMO.Drawing.OfficeTransform? transform = null, double originX = 0, double originY = 0, int maxTileCount = 16384, double opacity = 1) -> OfficeIMO.Drawing.OfficeDrawing!
+OfficeIMO.Drawing.OfficeDrawingImagePattern.OfficeDrawingImagePattern(byte[]! bytes, string? contentType, OfficeIMO.Drawing.OfficeImagePatternLayout layout, int maxTileCount = 16384, double opacity = 1) -> void
+OfficeIMO.Drawing.OfficeDrawingTilingPattern.OfficeDrawingTilingPattern(OfficeIMO.Drawing.OfficeDrawing! tile, OfficeIMO.Drawing.OfficeImagePlacement area, double horizontalStep, double verticalStep, OfficeIMO.Drawing.OfficeTransform? transform = null, double originX = 0, double originY = 0, int maxTileCount = 16384, double opacity = 1) -> void
+OfficeIMO.Drawing.OfficeDrawingTilingPattern.OfficeDrawingTilingPattern(OfficeIMO.Drawing.OfficeDrawing! tile, OfficeIMO.Drawing.OfficeImagePlacement area, double horizontalStep, double verticalStep, bool repeatX, bool repeatY, OfficeIMO.Drawing.OfficeTransform? transform = null, double originX = 0, double originY = 0, int maxTileCount = 16384, double opacity = 1) -> void
+OfficeIMO.Drawing.OfficeImageMetadata.ApplyForEncoding(byte[]! encodedBytes, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, long maxEncodedBytes = 134217728, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterEncodingResult!
+OfficeIMO.Drawing.OfficeImagePatternLayout.GetTilePlacements(int maxTileCount) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImagePlacement>!
+OfficeIMO.Drawing.OfficeTrueTypeFont.GetTextContoursBounded(string! text, double x, double y, double fontSize, int maxPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
+OfficeIMO.OfficePageSelector.Resolve(System.Collections.Generic.IReadOnlyList<string!>! partNames, int maxParts) -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.OfficePageSelector.Resolve(int pageCount, int maxPages) -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.OfficeVbaProject.ImportSources(string! directory, int maxSourceBytes = 67108864) -> void
+OfficeIMO.TextAnalysis.OfficeTextIndex.CreateSnippet(OfficeIMO.TextAnalysis.OfficeTextIndexHit! hit, string! field, int maxCharacters = 280) -> OfficeIMO.TextAnalysis.OfficeTextSnippet?
+static OfficeIMO.Drawing.OfficeImageReader.TryReadBase64DataUri(string? source, long maxImageBytes, out byte[]! bytes, out OfficeIMO.Drawing.OfficeImageInfo! info) -> bool
+static OfficeIMO.Drawing.OfficeMathMarkup.FromLatex(string! latex, int maxDepth) -> OfficeIMO.Drawing.OfficeMathExpression!
+static OfficeIMO.Drawing.OfficeMathMarkup.FromMathMl(string! mathMl, int maxDepth) -> OfficeIMO.Drawing.OfficeMathExpression!
+static OfficeIMO.Drawing.OfficeRasterImageDecoder.DecodeFrames(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, int maxFrames = 256) -> OfficeIMO.Drawing.OfficeRasterFrames!
+static OfficeIMO.Drawing.OfficeRasterImageDecoder.DecodeFrames(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options, out OfficeIMO.Drawing.OfficeRasterDecodeInfo! info, int maxFrames = 256) -> OfficeIMO.Drawing.OfficeRasterFrames!
+static OfficeIMO.Drawing.OfficeRasterImageDecoder.DecodeFrames(byte[]! bytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, int maxFrames = 256) -> OfficeIMO.Drawing.OfficeRasterFrames!
+static OfficeIMO.Drawing.OfficeRasterImageDecoder.DecodeFrames(byte[]! bytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options, out OfficeIMO.Drawing.OfficeRasterDecodeInfo! info, int maxFrames = 256) -> OfficeIMO.Drawing.OfficeRasterFrames!
+static OfficeIMO.Drawing.OfficeRasterImageDecoder.TryDecodeFrames(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options, out OfficeIMO.Drawing.OfficeRasterFrames? frames, out OfficeIMO.Drawing.OfficeRasterDecodeInfo! info, int maxFrames = 256) -> bool
+static OfficeIMO.Drawing.OfficeRasterImageDecoder.TryDecodeFrames(byte[]? bytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options, out OfficeIMO.Drawing.OfficeRasterFrames? frames, int maxFrames = 256) -> bool
+static OfficeIMO.Drawing.OfficeRasterImageDecoder.TryDecodeFrames(byte[]? bytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options, out OfficeIMO.Drawing.OfficeRasterFrames? frames, out OfficeIMO.Drawing.OfficeRasterDecodeInfo! info, int maxFrames = 256) -> bool
+static OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(OfficeIMO.Drawing.OfficeRasterImage! image, OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options, long maxEncodedBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+static OfficeIMO.Drawing.OfficeRasterImageEncoder.EncodeFrames(System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeRasterImage!>! images, OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, long maxEncodedBytes = 134217728, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+static OfficeIMO.Drawing.OfficeRasterImageEncoder.EncodeTo(OfficeIMO.Drawing.OfficeRasterImage! image, OfficeIMO.Drawing.OfficeImageExportFormat format, System.IO.Stream! destination, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options, long maxEncodedBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+static OfficeIMO.Drawing.OfficeRasterImageEncoder.EncodeWithMetadata(OfficeIMO.Drawing.OfficeRasterFrames! frames, OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeImageMetadata! metadata, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, long maxEncodedBytes = 134217728, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterEncodingResult!
+static OfficeIMO.Drawing.OfficeRasterImageEncoder.EncodeWithMetadata(OfficeIMO.Drawing.OfficeRasterImage! image, OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeImageMetadata! metadata, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, long maxEncodedBytes = 134217728, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterEncodingResult!
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingImagePattern.MaximumTileCount.get -> int
+OfficeIMO.Drawing.OfficeDrawingImagePattern.MaxTileCount.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaximumCommands.get -> int
+OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaxCommands.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaximumCommands.set -> void
+OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaxCommands.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaximumDepth.get -> int
+OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaxDepth.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaximumDepth.set -> void
+OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaxDepth.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaximumElements.get -> int
+OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaxElements.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaximumElements.set -> void
+OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaxElements.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaximumJsonCharacters.get -> int
+OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaxJsonCharacters.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaximumJsonCharacters.set -> void
+OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaxJsonCharacters.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaximumTextCharacters.get -> int
+OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaxTextCharacters.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaximumTextCharacters.set -> void
+OfficeIMO.Drawing.OfficeDrawingPortableOptions.MaxTextCharacters.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingTilingPattern.MaximumTileCount.get -> int
+OfficeIMO.Drawing.OfficeDrawingTilingPattern.MaxTileCount.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeFontProgramLoadRequest.MaximumDecodedBytes.get -> int
+OfficeIMO.Drawing.OfficeFontProgramLoadRequest.MaxDecodedBytes.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumExifFields.get -> int
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxExifFields.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumExifFields.set -> void
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxExifFields.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumExifValueBytes.get -> int
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxExifValueBytes.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumExifValueBytes.set -> void
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxExifValueBytes.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumIccTags.get -> int
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxIccTags.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumIccTags.set -> void
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxIccTags.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumInputBytes.get -> int
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxInputBytes.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumInputBytes.set -> void
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxInputBytes.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumProfileBytes.get -> int
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxProfileBytes.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumProfileBytes.set -> void
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxProfileBytes.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumRetainedExifBytes.get -> int
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxRetainedExifBytes.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumRetainedExifBytes.set -> void
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxRetainedExifBytes.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumRetainedXmpCharacters.get -> int
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxRetainedXmpCharacters.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumRetainedXmpCharacters.set -> void
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxRetainedXmpCharacters.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumValueCharacters.get -> int
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxValueCharacters.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumValueCharacters.set -> void
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxValueCharacters.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumXmlNodes.get -> int
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxXmlNodes.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumXmlNodes.set -> void
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxXmlNodes.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumXmpProperties.get -> int
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxXmpProperties.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaximumXmpProperties.set -> void
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions.MaxXmpProperties.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeRasterDecodeOptions.MaximumDecodedPixels.get -> long
+OfficeIMO.Drawing.OfficeRasterDecodeOptions.MaxDecodedPixels.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeRasterDecodeOptions.MaximumDecodedPixels.set -> void
+OfficeIMO.Drawing.OfficeRasterDecodeOptions.MaxDecodedPixels.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeRasterDecodeOptions.MaximumEncodedBytes.get -> int
+OfficeIMO.Drawing.OfficeRasterDecodeOptions.MaxEncodedBytes.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeRasterDecodeOptions.MaximumEncodedBytes.set -> void
+OfficeIMO.Drawing.OfficeRasterDecodeOptions.MaxEncodedBytes.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.MaximumBytes.get -> long
+OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.MaxBytes.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.MaximumBytes.set -> void
+OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.MaxBytes.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.MaximumRedirects.get -> int
+OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.MaxRedirects.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.MaximumRedirects.set -> void
+OfficeIMO.Drawing.OfficeRemoteImageLoadOptions.MaxRedirects.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeScanPerspectiveOptions.MaximumPixels.get -> long
+OfficeIMO.Drawing.OfficeScanPerspectiveOptions.MaxPixels.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeScanPerspectiveOptions.MaximumPixels.set -> void
+OfficeIMO.Drawing.OfficeScanPerspectiveOptions.MaxPixels.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeScanPerspectiveOptions.MaximumWorkingBytes.get -> long
+OfficeIMO.Drawing.OfficeScanPerspectiveOptions.MaxWorkingBytes.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeScanPerspectiveOptions.MaximumWorkingBytes.set -> void
+OfficeIMO.Drawing.OfficeScanPerspectiveOptions.MaxWorkingBytes.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeScanProcessingOptions.MaximumAnalysisOperations.get -> long
+OfficeIMO.Drawing.OfficeScanProcessingOptions.MaxAnalysisOperations.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeScanProcessingOptions.MaximumAnalysisOperations.set -> void
+OfficeIMO.Drawing.OfficeScanProcessingOptions.MaxAnalysisOperations.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeScanProcessingOptions.MaximumAnalysisSamples.get -> int
+OfficeIMO.Drawing.OfficeScanProcessingOptions.MaxAnalysisSamples.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeScanProcessingOptions.MaximumAnalysisSamples.set -> void
+OfficeIMO.Drawing.OfficeScanProcessingOptions.MaxAnalysisSamples.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeScanProcessingOptions.MaximumDimension.get -> int?
+OfficeIMO.Drawing.OfficeScanProcessingOptions.MaxDimension.get -> int?
+*REMOVED*OfficeIMO.Drawing.OfficeScanProcessingOptions.MaximumDimension.set -> void
+OfficeIMO.Drawing.OfficeScanProcessingOptions.MaxDimension.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeScanProcessingOptions.MaximumPixels.get -> long
+OfficeIMO.Drawing.OfficeScanProcessingOptions.MaxPixels.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeScanProcessingOptions.MaximumPixels.set -> void
+OfficeIMO.Drawing.OfficeScanProcessingOptions.MaxPixels.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeScanProcessingOptions.MaximumWorkingBytes.get -> long
+OfficeIMO.Drawing.OfficeScanProcessingOptions.MaxWorkingBytes.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeScanProcessingOptions.MaximumWorkingBytes.set -> void
+OfficeIMO.Drawing.OfficeScanProcessingOptions.MaxWorkingBytes.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumContentSafetyVisualComparisons.get -> int
+OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxContentSafetyVisualComparisons.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumContentSafetyVisualComparisons.set -> void
+OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxContentSafetyVisualComparisons.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumContentSafetyVisualPixels.get -> long
+OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxContentSafetyVisualPixels.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumContentSafetyVisualPixels.set -> void
+OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxContentSafetyVisualPixels.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumElements.get -> int
+OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxElements.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumElements.set -> void
+OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxElements.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumGeometryCommands.get -> int
+OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxGeometryCommands.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumGeometryCommands.set -> void
+OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxGeometryCommands.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumViewportDimension.get -> double
+OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxViewportDimension.get -> double
+*REMOVED*OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumViewportDimension.set -> void
+OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxViewportDimension.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumViewportPixels.get -> double
+OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxViewportPixels.get -> double
+*REMOVED*OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaximumViewportPixels.set -> void
+OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxViewportPixels.set -> void
+*REMOVED*OfficeIMO.OfficeOperationLimits.MaximumInputBytes.get -> long
+OfficeIMO.OfficeOperationLimits.MaxInputBytes.get -> long
+*REMOVED*OfficeIMO.OfficeOperationLimits.MaximumInputBytes.set -> void
+OfficeIMO.OfficeOperationLimits.MaxInputBytes.set -> void
+*REMOVED*OfficeIMO.OfficeOperationLimits.MaximumOutputBytes.get -> long
+OfficeIMO.OfficeOperationLimits.MaxOutputBytes.get -> long
+*REMOVED*OfficeIMO.OfficeOperationLimits.MaximumOutputBytes.set -> void
+OfficeIMO.OfficeOperationLimits.MaxOutputBytes.set -> void
+*REMOVED*OfficeIMO.OfficeOperationLimits.MaximumXmlCharactersInPart.get -> long
+OfficeIMO.OfficeOperationLimits.MaxXmlCharactersInPart.get -> long
+*REMOVED*OfficeIMO.OfficeOperationLimits.MaximumXmlCharactersInPart.set -> void
+OfficeIMO.OfficeOperationLimits.MaxXmlCharactersInPart.set -> void
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptions.MaximumTokenLength.get -> int
+OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptions.MaxTokenLength.get -> int
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptions.MaximumTokenLength.set -> void
+OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptions.MaxTokenLength.set -> void
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextIndexOptions.MaximumDocuments.get -> int
+OfficeIMO.TextAnalysis.OfficeTextIndexOptions.MaxDocuments.get -> int
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextIndexOptions.MaximumDocuments.set -> void
+OfficeIMO.TextAnalysis.OfficeTextIndexOptions.MaxDocuments.set -> void
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextIndexOptions.MaximumFieldCharacters.get -> int
+OfficeIMO.TextAnalysis.OfficeTextIndexOptions.MaxFieldCharacters.get -> int
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextIndexOptions.MaximumFieldCharacters.set -> void
+OfficeIMO.TextAnalysis.OfficeTextIndexOptions.MaxFieldCharacters.set -> void
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextIndexOptions.MaximumTokens.get -> long
+OfficeIMO.TextAnalysis.OfficeTextIndexOptions.MaxTokens.get -> long
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextIndexOptions.MaximumTokens.set -> void
+OfficeIMO.TextAnalysis.OfficeTextIndexOptions.MaxTokens.set -> void
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaximumClauses.get -> int
+OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaxClauses.get -> int
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaximumClauses.set -> void
+OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaxClauses.set -> void
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaximumPostingsVisited.get -> long
+OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaxPostingsVisited.get -> long
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaximumPostingsVisited.set -> void
+OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaxPostingsVisited.set -> void
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaximumPrefixExpansions.get -> int
+OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaxPrefixExpansions.get -> int
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaximumPrefixExpansions.set -> void
+OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaxPrefixExpansions.set -> void
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaximumResults.get -> int
+OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaxResults.get -> int
+*REMOVED*OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaximumResults.set -> void
+OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaxResults.set -> void
+*REMOVED*const OfficeIMO.OfficeVbaProjectInfo.DefaultMaximumProjectBytes = 67108864 -> long
+const OfficeIMO.OfficeVbaProjectInfo.DefaultMaxProjectBytes = 67108864 -> long

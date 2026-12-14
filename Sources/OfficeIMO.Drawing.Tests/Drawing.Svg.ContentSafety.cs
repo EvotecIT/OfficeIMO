@@ -522,8 +522,8 @@ public sealed class SvgContentSafetyTests {
             </svg>
             """);
         var readerOptions = new OfficeSvgDrawingReaderOptions {
-            MaximumContentSafetyVisualComparisons = 1,
-            MaximumContentSafetyVisualPixels = 2_000_000
+            MaxContentSafetyVisualComparisons = 1,
+            MaxContentSafetyVisualPixels = 2_000_000
         };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
@@ -558,7 +558,7 @@ public sealed class SvgContentSafetyTests {
             "<metadata>" + retained + "</metadata>" +
             "<text style='display:none' x='10' y='35'>remove me</text></svg>";
         byte[] svg = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray();
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
         OfficeContentSafetyFinding hidden = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
             item => item.TextPreview == "remove me");
@@ -576,7 +576,7 @@ public sealed class SvgContentSafetyTests {
               <text x="1000" y="30">nested visible text</text>
             </svg>
             """);
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -703,7 +703,7 @@ public sealed class SvgContentSafetyTests {
     [Fact]
     public void InitialCustomPropertyUsesVarFallbackInsteadOfTheInheritedValue() {
         byte[] svg = Svg("<svg style='--o:0'><text style='--o:initial;opacity:var(--o,1)' x='10' y='35'>visible custom fallback</text></svg>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -808,7 +808,7 @@ public sealed class SvgContentSafetyTests {
 
     [Fact]
     public void ExcessiveTextNodeFragmentationFailsClosed() {
-        string fragmented = string.Join("<!---->", Enumerable.Repeat("x", OfficeSvgDrawingReaderOptions.DefaultMaximumElements + 1));
+        string fragmented = string.Join("<!---->", Enumerable.Repeat("x", OfficeSvgDrawingReaderOptions.DefaultMaxElements + 1));
         byte[] svg = Svg($"<text x=\"10\" y=\"35\">{fragmented}</text>");
 
         Assert.Throws<InvalidDataException>(() => OfficeSvgDrawingReader.InspectContentSafety(svg));
@@ -819,7 +819,7 @@ public sealed class SvgContentSafetyTests {
         byte[] svg = Svg("""
             <text style="display:none" x="10" y="35">structural payload</text>
             """);
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 

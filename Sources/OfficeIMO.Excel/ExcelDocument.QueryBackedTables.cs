@@ -371,7 +371,7 @@ namespace OfficeIMO.Excel {
         private static void ValidateQueryExecutionPolicy(ExcelQueryExecutionPolicy policy) {
             ArgumentNullException.ThrowIfNull(policy);
             if (!policy.AllowExecution) throw new SecurityException("Query execution must be enabled explicitly by policy.");
-            if (policy.MaximumRows < 0 || policy.MaximumColumns < 1 || policy.MaximumCells < 0 || policy.MaximumCharacters < 0) {
+            if (policy.MaxRows < 0 || policy.MaxColumns < 1 || policy.MaxCells < 0 || policy.MaxCharacters < 0) {
                 throw new ArgumentOutOfRangeException(nameof(policy), "Query execution budgets must be non-negative and allow at least one column.");
             }
         }
@@ -381,10 +381,10 @@ namespace OfficeIMO.Excel {
             return new ExcelQueryExecutionPolicy {
                 AllowExecution = policy.AllowExecution,
                 AllowImportedCommands = policy.AllowImportedCommands,
-                MaximumRows = policy.MaximumRows,
-                MaximumColumns = policy.MaximumColumns,
-                MaximumCells = policy.MaximumCells,
-                MaximumCharacters = policy.MaximumCharacters
+                MaxRows = policy.MaxRows,
+                MaxColumns = policy.MaxColumns,
+                MaxCells = policy.MaxCells,
+                MaxCharacters = policy.MaxCharacters
             };
         }
 
@@ -393,25 +393,25 @@ namespace OfficeIMO.Excel {
             ExcelQueryExecutionPolicy policy,
             CancellationToken cancellationToken) {
             string[] columns = ValidateQueryColumns(result.ColumnNames);
-            if (columns.Length > policy.MaximumColumns) {
-                throw new InvalidOperationException($"Query result exceeds MaximumColumns ({policy.MaximumColumns}).");
+            if (columns.Length > policy.MaxColumns) {
+                throw new InvalidOperationException($"Query result exceeds MaxColumns ({policy.MaxColumns}).");
             }
             long characters = columns.Sum(column => (long)column.Length);
-            if (characters > policy.MaximumCharacters) {
-                throw new InvalidOperationException($"Query result exceeds MaximumCharacters ({policy.MaximumCharacters}).");
+            if (characters > policy.MaxCharacters) {
+                throw new InvalidOperationException($"Query result exceeds MaxCharacters ({policy.MaxCharacters}).");
             }
             var rows = new List<object?[]>();
             foreach (IReadOnlyList<object?> row in result.Rows) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (rows.Count >= policy.MaximumRows) {
-                    throw new InvalidOperationException($"Query result exceeds MaximumRows ({policy.MaximumRows}).");
+                if (rows.Count >= policy.MaxRows) {
+                    throw new InvalidOperationException($"Query result exceeds MaxRows ({policy.MaxRows}).");
                 }
                 if (row == null || row.Count != columns.Length) {
                     throw new InvalidDataException("Every query result row must match the declared column count.");
                 }
                 long nextCellCount = checked((long)(rows.Count + 1) * columns.Length);
-                if (nextCellCount > policy.MaximumCells) {
-                    throw new InvalidOperationException($"Query result exceeds MaximumCells ({policy.MaximumCells}).");
+                if (nextCellCount > policy.MaxCells) {
+                    throw new InvalidOperationException($"Query result exceeds MaxCells ({policy.MaxCells}).");
                 }
                 var values = new object?[columns.Length];
                 for (int index = 0; index < columns.Length; index++) {
@@ -421,8 +421,8 @@ namespace OfficeIMO.Excel {
                             throw new InvalidDataException("Query result cell text exceeds Excel's 32,767-character limit.");
                         }
                         characters = checked(characters + text.Length);
-                        if (characters > policy.MaximumCharacters) {
-                            throw new InvalidOperationException($"Query result exceeds MaximumCharacters ({policy.MaximumCharacters}).");
+                        if (characters > policy.MaxCharacters) {
+                            throw new InvalidOperationException($"Query result exceeds MaxCharacters ({policy.MaxCharacters}).");
                         }
                     }
                     values[index] = value;

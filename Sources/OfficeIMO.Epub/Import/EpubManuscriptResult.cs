@@ -31,10 +31,10 @@ public sealed class EpubManuscriptResult : IOfficeResult<EpubPublication> {
 
 /// <summary>Immutable category-preserving manuscript conversion evidence.</summary>
 public sealed class EpubManuscriptReport : OfficeConversionReport {
-    internal const int MaximumDiagnostics = 10_000;
+    internal const int MaxDiagnostics = 10_000;
     internal EpubManuscriptReport(IEnumerable<OfficeDiagnostic> diagnostics) {
-        var retained = diagnostics.Take(MaximumDiagnostics + 1).ToArray();
-        if (retained.Length > MaximumDiagnostics) retained = retained.Take(MaximumDiagnostics - 1).Concat(new[] { LimitDiagnostic() }).ToArray();
+        var retained = diagnostics.Take(MaxDiagnostics + 1).ToArray();
+        if (retained.Length > MaxDiagnostics) retained = retained.Take(MaxDiagnostics - 1).Concat(new[] { LimitDiagnostic() }).ToArray();
         FidelityDiagnostics = Array.AsReadOnly(retained);
     }
     internal static OfficeDiagnostic LimitDiagnostic() => new global::OfficeIMO.OfficeDiagnostic(

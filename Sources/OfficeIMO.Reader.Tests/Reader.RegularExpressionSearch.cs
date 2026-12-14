@@ -15,13 +15,13 @@ public sealed class ReaderRegularExpressionSearchTests {
             string.Join("  ", ids.Take(10_000)).ToLowerInvariant(),
             "  " + string.Join("  ", ids.Skip(10_000)).ToLowerInvariant());
         var result = document.Search(@"INV-\d{5}", new OfficeDocumentSearchOptions {
-            UseRegularExpressions = true, MaximumResults = limit
+            UseRegularExpressions = true, MaxResults = limit
         });
         Assert.Equal(limit, result.Hits.Count);
         Assert.All(result.Hits.Take(10_000), hit => Assert.Equal(1, Assert.Single(hit.Pages).Number));
         Assert.All(result.Hits.Skip(10_000), hit => Assert.Equal(2, Assert.Single(hit.Pages).Number));
         Assert.Equal(Enumerable.Range(0, limit).Select(index => index * 10), result.Hits.Select(hit => hit.StartIndex));
-        Assert.True(result.MaximumResultsReached);
+        Assert.True(result.MaxResultsReached);
     }
 
     [Theory]
@@ -35,7 +35,7 @@ public sealed class ReaderRegularExpressionSearchTests {
                 "  " + string.Join("  ", Enumerable.Repeat("A", count / 2)))
             : Document(text);
         var result = document.Search("a", new OfficeDocumentSearchOptions {
-            UseRegularExpressions = true, MaximumResults = int.MaxValue
+            UseRegularExpressions = true, MaxResults = int.MaxValue
         });
         Assert.Equal(count, result.Hits.Count);
         Assert.Equal(Enumerable.Range(0, count).Select(index => index * 2), result.Hits.Select(hit => hit.StartIndex));
@@ -82,7 +82,7 @@ public sealed class ReaderRegularExpressionSearchTests {
         Assert.Equal(new[] { 1 }, result.Hits[0].Pages.Select(page => page.Number!.Value));
         Assert.Equal(new[] { 1, 2 }, result.Hits[1].Pages.Select(page => page.Number!.Value));
         Assert.Equal(new[] { 2 }, result.Hits[2].Pages.Select(page => page.Number!.Value));
-        Assert.False(result.MaximumResultsReached);
+        Assert.False(result.MaxResultsReached);
         Assert.Empty(document.Search(@"[ab]\d+").Hits);
         Assert.Empty(document.Search(@"[ab]\d+", new OfficeDocumentSearchOptions { UseRegularExpressions = true, MatchCase = true }).Hits);
     }
@@ -101,9 +101,9 @@ public sealed class ReaderRegularExpressionSearchTests {
     public void ResultLimitAndWholeWordKeepRegexMatchesBounded() {
         var document = Document("A12 A123 xA1x", "A12 ", "A123 xA1x");
         var result = document.Search(@"A\d+", new OfficeDocumentSearchOptions {
-            UseRegularExpressions = true, WholeWord = true, MaximumResults = 1
+            UseRegularExpressions = true, WholeWord = true, MaxResults = 1
         });
-        Assert.True(result.MaximumResultsReached);
+        Assert.True(result.MaxResultsReached);
         Assert.Equal(3, Assert.Single(result.Hits).Length);
         var all = document.Search(@"A\d+", new OfficeDocumentSearchOptions { UseRegularExpressions = true, WholeWord = true });
         Assert.Equal(2, all.Hits.Count);

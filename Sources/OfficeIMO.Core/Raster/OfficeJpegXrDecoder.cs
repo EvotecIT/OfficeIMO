@@ -21,19 +21,19 @@ internal static partial class OfficeJpegXrDecoder {
     internal static bool TryDecode(byte[] bytes, OfficeRasterDecodeOptions options, out OfficeRasterImage? image, OfficeIccColorProfile? colorProfile = null) {
         image = null;
         options.CancellationToken.ThrowIfCancellationRequested();
-        if (bytes.Length > options.MaximumEncodedBytes || options.FrameIndex != 0) return false;
+        if (bytes.Length > options.MaxEncodedBytes || options.FrameIndex != 0) return false;
         try {
             Container container = ReadContainer(bytes, options.CancellationToken);
             if ((colorProfile != null && colorProfile.ComponentCount != container.ColorComponents) ||
                 ((container.Cmyk || container.Multichannel) && colorProfile == null)) return false;
-            if (!OfficeRasterGuards.TryEnsurePixelCount(container.Width, container.Height, options.MaximumDecodedPixels, out int pixels)) return false;
+            if (!OfficeRasterGuards.TryEnsurePixelCount(container.Width, container.Height, options.MaxDecodedPixels, out int pixels)) return false;
             // Budget the complete pipeline before allocating coefficient/sample arrays.
             // This includes simultaneously retained alpha, prediction scratch, tile
             // quantizer tables, output, and a possible oriented output copy.
             long workingBytes = checked(bytes.LongLength + options.RetainedManagedBytes + pixels * 8L + 1024 * 1024);
             workingBytes = checked(workingBytes + FrameWorkingBytes(container.Frame));
             if (container.SeparateAlpha != null) workingBytes = checked(workingBytes + FrameWorkingBytes(container.SeparateAlpha));
-            if (workingBytes > OfficeRasterGuards.MaximumDecodedBytes) return false;
+            if (workingBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
             int[][] primary = DecodeFrame(bytes, container.ImageOffset, container.ImageLength, container.Frame,
                 options.CancellationToken, out int[][]? alpha);
             FrameHeader? alphaFrame = container.Frame.Alpha ? container.Frame : null;

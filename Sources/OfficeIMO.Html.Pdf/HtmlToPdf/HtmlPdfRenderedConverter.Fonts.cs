@@ -164,13 +164,13 @@ internal static partial class HtmlPdfRenderedConverter {
     /// and diagnostic analysis records no glyph usage, so it is remembered per program.
     /// </summary>
     private sealed class CoverageMemo {
-        private const int MaximumEntries = 8192;
-        private const int MaximumTextLength = 1024;
+        private const int MaxEntries = 8192;
+        private const int MaxTextLength = 1024;
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, CoverageMemo> Memos = new();
         private readonly Dictionary<string, bool> _answers = new(StringComparer.Ordinal);
 
         internal static bool Covers(object program, string text, Func<object, string, bool> analyze) {
-            if (text.Length > MaximumTextLength) return analyze(program, text);
+            if (text.Length > MaxTextLength) return analyze(program, text);
             CoverageMemo memo = Memos.GetValue(program, static _ => new CoverageMemo());
             lock (memo._answers) {
                 if (memo._answers.TryGetValue(text, out bool known)) return known;
@@ -178,7 +178,7 @@ internal static partial class HtmlPdfRenderedConverter {
             bool covered = analyze(program, text);
             lock (memo._answers) {
                 // Keep answering from a fresh generation once a large document fills the memo.
-                if (memo._answers.Count >= MaximumEntries) memo._answers.Clear();
+                if (memo._answers.Count >= MaxEntries) memo._answers.Clear();
                 memo._answers[text] = covered;
             }
             return covered;

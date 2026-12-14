@@ -13,7 +13,7 @@ internal sealed partial class OdsFormulaParser {
         int prefix = expression.IndexOf(":=", StringComparison.Ordinal);
         if (prefix >= 0) expression = expression.Substring(prefix + 2);
         else if (expression.StartsWith("=", StringComparison.Ordinal)) expression = expression.Substring(1);
-        if (expression.Length > context.Options.MaximumFormulaCharacters) throw context.FailLimit("Formula character limit exceeded.");
+        if (expression.Length > context.Options.MaxFormulaCharacters) throw context.FailLimit("Formula character limit exceeded.");
         _lexer = new OdsFormulaLexer(expression);
         _context = context;
         _sheetName = sheetName;
@@ -309,7 +309,7 @@ internal sealed partial class OdsFormulaParser {
     private OdsFormulaException Error(string message) => new OdsFormulaException(message);
     private void EnterSyntax() {
         _syntaxDepth++;
-        if (_syntaxDepth > _context.Options.MaximumDependencyDepth) throw _context.FailLimit("Formula syntax depth limit exceeded.");
+        if (_syntaxDepth > _context.Options.MaxDependencyDepth) throw _context.FailLimit("Formula syntax depth limit exceeded.");
     }
     private static OdsFormulaOperand Scalar(OdsFormulaValue value) => OdsFormulaOperand.Scalar(value);
     private static bool IsComparison(OdsFormulaTokenKind kind) => kind >= OdsFormulaTokenKind.Equal && kind <= OdsFormulaTokenKind.GreaterOrEqual;

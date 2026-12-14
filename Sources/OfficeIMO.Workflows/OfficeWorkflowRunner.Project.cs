@@ -25,8 +25,8 @@ public sealed partial class OfficeWorkflowRunner {
 
     private static (byte[], OfficeWorkflowConversionEvidence) ConvertProject(ValidatedRequest request, byte[] input, CancellationToken token) {
         var limits = ProjectLoadOptions.UntrustedDefaults;
-        limits.MaxInputBytes = Math.Min(limits.MaxInputBytes, request.Limits.MaximumInputBytes);
-        limits.MaxCharacters = Math.Min(limits.MaxCharacters, request.Limits.MaximumXmlCharactersInPart);
+        limits.MaxInputBytes = Math.Min(limits.MaxInputBytes, request.Limits.MaxInputBytes);
+        limits.MaxCharacters = Math.Min(limits.MaxCharacters, request.Limits.MaxXmlCharactersInPart);
         // Save is permitted on this detached model only. The input buffer cannot be written.
         limits.SourceName = request.InputStream?.Name ?? request.InputPath;
         limits.AccessMode = DocumentAccessMode.ReadWrite;
@@ -43,7 +43,7 @@ public sealed partial class OfficeWorkflowRunner {
                 throw new InvalidDataException("The selected currency conflicts with the stored Project currency.");
             project.Settings.CurrencyCode ??= code.ToUpperInvariant();
         }
-        long maximum = request.Limits.MaximumOutputBytes;
+        long maximum = request.Limits.MaxOutputBytes;
         bool strict = request.UnifiedConversionOptions?.LossPolicy == OfficeLossPolicy.Fail;
         var target = ProjectTarget(request.Route.Id, request.UnifiedConversionOptions);
         if (request.Route.Id is "project-pdf" or "project-html" or "project-docx" or "project-pptx")

@@ -217,7 +217,7 @@ public class PdfVisualComparerTests {
         PdfVisualComparisonReport report = PdfVisualComparer.Compare(pdf, pdf);
 
         InvalidOperationException output = Assert.Throws<InvalidOperationException>(() =>
-            report.ToHtmlGallery("Bounded gallery", maximumOutputBytes: 256L));
+            report.ToHtmlGallery("Bounded gallery", maxOutputBytes: 256L));
         Assert.Contains("being rendered", output.Message, StringComparison.Ordinal);
 
         using var cancellation = new CancellationTokenSource();
@@ -225,7 +225,7 @@ public class PdfVisualComparerTests {
         Assert.Throws<OperationCanceledException>(() =>
             report.ToHtmlGallery(
                 "Cancelled gallery",
-                maximumOutputBytes: 1024L * 1024L,
+                maxOutputBytes: 1024L * 1024L,
                 cancellationToken: cancellation.Token));
     }
 

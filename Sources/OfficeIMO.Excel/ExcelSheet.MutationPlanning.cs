@@ -7,8 +7,8 @@ namespace OfficeIMO.Excel {
         private MutationPlanScanBudget CreateMutationPlanScanBudget(ExcelMutationPlanOptions options) {
             EnsureMutationPlanPartsFitWithinBudget(options);
             return new MutationPlanScanBudget(
-                options.MaximumScannedElements,
-                options.MaximumScannedCharacters);
+                options.MaxScannedElements,
+                options.MaxScannedCharacters);
         }
 
         private static IEnumerable<T> InspectMutationPlanElements<T>(

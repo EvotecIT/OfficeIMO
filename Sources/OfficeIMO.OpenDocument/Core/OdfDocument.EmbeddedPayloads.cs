@@ -15,13 +15,13 @@ public abstract partial class OdfDocument {
     }
 
     /// <summary>Reads one complete inert non-XML native package payload under an explicit decoded byte ceiling.</summary>
-    public Stream OpenEmbeddedPayload(string id, long maximumBytes, CancellationToken cancellationToken = default) {
+    public Stream OpenEmbeddedPayload(string id, long maxBytes, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(id);
-        ArgumentOutOfRangeException.ThrowIfNegative(maximumBytes);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxBytes);
         foreach (OfficeEmbeddedPayloadSource source in GetPayloadSources(cancellationToken)) {
             if (source.Info.Id != id) continue;
             using var inspection = new OfficeEmbeddedPayloadInspection(new[] { source }, new OfficeEmbeddedPayloadInspectionOptions {
-                MaxPayloads = 1, MaxPayloadBytes = maximumBytes, MaxTotalPayloadBytes = maximumBytes, MaxReadBytes = maximumBytes
+                MaxPayloads = 1, MaxPayloadBytes = maxBytes, MaxTotalPayloadBytes = maxBytes, MaxReadBytes = maxBytes
             }, cancellationToken);
             return inspection.OpenRead(0, cancellationToken);
         }

@@ -104,7 +104,7 @@ internal static partial class OfficeWebpCodec {
                 additionalRetainedManagedBytes, compressed: true)) compressedPayload = null;
         int payloadLength = compressedPayload?.Length ?? literalPayloadLength;
         int fileLength = GetFileLength(payloadLength, exif?.Length ?? 0);
-        if (fileLength > OfficeRasterGuards.MaximumEncodedBytes) {
+        if (fileLength > OfficeRasterGuards.MaxEncodedBytes) {
             throw new ArgumentException("WebP output exceeds encoded-size limits.", nameof(image));
         }
         if (!IsVp8lStreamWorkingSetWithinLimit(image, destination, payloadLength,
@@ -169,7 +169,7 @@ internal static partial class OfficeWebpCodec {
         long additionalRetainedManagedBytes, bool compressed) {
         try {
             int fileLength = GetFileLength(payloadLength, exif?.Length ?? 0);
-            if (fileLength > OfficeRasterGuards.MaximumEncodedBytes) return false;
+            if (fileLength > OfficeRasterGuards.MaxEncodedBytes) return false;
             int firstPayloadWrite = compressed ? Math.Min(payloadLength, LiteralStreamBufferSize) : 1;
             int thirdWrite = compressed ? 0 : Math.Min(payloadLength - 1, LiteralStreamBufferSize);
             int maximumBlock = Math.Max(Math.Min(payloadLength, LiteralStreamBufferSize), Math.Max(exif?.Length ?? 0, 8));
@@ -180,7 +180,7 @@ internal static partial class OfficeWebpCodec {
                 retainedPayloadBytes + outputPeak + (exif?.LongLength ?? 0L) + 24L +
                 (compressed ? 0L : LiteralStreamBufferSize + 24L) +
                 (exif == null ? 20L : 38L + 8L + 24L) + 24L);
-            return peak <= OfficeRasterGuards.MaximumDecodedBytes;
+            return peak <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }

@@ -20,7 +20,7 @@ public static partial class OfficeDrawingSvgExporter {
             .Append("\" height=\"").Append(Format(pattern.InnerTile.Height))
             .Append("\"/></clipPath><g id=\"").Append(tileId).Append("\" clip-path=\"url(#")
             .Append(tileClipId).Append(")\">");
-        tilingExpansionBudget.BeginTile(pattern.MaximumTileCount);
+        tilingExpansionBudget.BeginTile(pattern.MaxTileCount);
         long descendantExpansion;
         try {
             AppendDrawingContent(sb, pattern.InnerTile, imageCodec, idPrefix, ref gradientId, ref clipPathId, cancellationToken, tilingExpansionBudget, rasterOptions, rasterTransform, textMetrics, textAsPaths, requiredFontFamilies);
@@ -33,7 +33,7 @@ public static partial class OfficeDrawingSvgExporter {
             .Append(clipId).Append(")\"");
         if (pattern.Opacity < 1D) sb.Append(" opacity=\"").Append(Format(pattern.Opacity)).Append('"');
         sb.Append('>');
-        foreach (OfficeTransform transform in pattern.GetTileTransforms(pattern.MaximumTileCount)) {
+        foreach (OfficeTransform transform in pattern.GetTileTransforms(pattern.MaxTileCount)) {
             cancellationToken.ThrowIfCancellationRequested();
             tilingExpansionBudget.Consume(1L + descendantExpansion);
             sb.Append("<use href=\"#").Append(tileId).Append('"')

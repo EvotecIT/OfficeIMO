@@ -92,7 +92,7 @@ public sealed class DrawingAv1CopyMotionTests {
         context.CompleteBlock();
         Assert.Throws<FormatException>(()=>context.Read(stream,block,Modes(false,true)));
         Assert.False(stream.ReadBool());stream.Finish();
-        Assert.Throws<FormatException>(()=>new OfficeAv1CopyMotionReader(frame,sequence,tile,new OfficeRasterDecodeOptions {MaximumDecodedPixels=1}));
+        Assert.Throws<FormatException>(()=>new OfficeAv1CopyMotionReader(frame,sequence,tile,new OfficeRasterDecodeOptions {MaxDecodedPixels=1}));
         Assert.Throws<FormatException>(()=>new OfficeAv1CopyMotionReader(frame,sequence,tile,new OfficeRasterDecodeOptions {RetainedManagedBytes=long.MaxValue}));
     }
 

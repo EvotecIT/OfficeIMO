@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example>
 ///   <summary>Create compact PDF thumbnails with bounded output dimensions.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$options = New-OfficePdfImageOptions -MaximumOutputWidth 320 -MaximumOutputHeight 320
+///   <code>$options = New-OfficePdfImageOptions -MaxOutputWidth 320 -MaxOutputHeight 320
 /// Export-OfficeDocumentImage -Path .\Report.pdf -OutputDirectory .\Thumbnails -Options $options</code>
 /// </example>
 /// <example>

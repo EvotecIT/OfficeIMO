@@ -49,7 +49,7 @@ public sealed class DrawingWebpLosslessCancellationTests {
     [Fact]
     public void ByteArrayWorkingSetIncludesCallerBuffersBeforeAllocatingCompressionScratch() {
         var image = new OfficeRasterImage(1, 1, OfficeColor.White);
-        var options = new OfficeWebpEncodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaximumDecodedBytes };
+        var options = new OfficeWebpEncodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes };
 
         Assert.Throws<ArgumentException>(() => OfficeWebpCodec.Encode(image, options));
         Assert.Throws<ArgumentException>(() => OfficeWebpCodec.Encode(image, options, CancellationToken.None));
@@ -59,7 +59,7 @@ public sealed class DrawingWebpLosslessCancellationTests {
     public void OptionalCompressionFallsBackToLiteralWhenOnlyTheLiteralWorkingSetFits() {
         var image = new OfficeRasterImage(1, 1, OfficeColor.White);
         var options = new OfficeWebpEncodeOptions {
-            RetainedManagedBytes = OfficeRasterGuards.MaximumDecodedBytes - 64L * 1024L
+            RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - 64L * 1024L
         };
         byte[] original = image.GetPixels();
         byte[] compressed = OfficeWebpCodec.Encode(image);

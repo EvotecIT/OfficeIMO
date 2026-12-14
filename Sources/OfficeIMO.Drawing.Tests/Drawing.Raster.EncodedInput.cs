@@ -22,7 +22,7 @@ public sealed class DrawingRasterEncodedInputTests {
     [Fact]
     public void EncodedInputRejectsOverBudgetAndEmptyStreamsAndPreservesPosition() {
         using var stream = new MemoryStream(new byte[] { 1, 2, 3 });
-        var options = new OfficeRasterDecodeOptions { MaximumEncodedBytes = 2 };
+        var options = new OfficeRasterDecodeOptions { MaxEncodedBytes = 2 };
         Assert.Throws<InvalidDataException>(() => OfficeRasterImageDecoder.ReadEncodedBytes(stream, options));
         Assert.Equal(0L, stream.Position);
         stream.Position = stream.Length;

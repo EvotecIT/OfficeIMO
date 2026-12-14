@@ -11,7 +11,7 @@ Creates discoverable PDF-table-to-Excel reconstruction settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePdfExcelOptions [-MaxRows <Int32>] [-SheetNamePrefix <string>] [-TableNamePrefix <string>] [-TableStyle <ExcelTableStyle>] [-NoAutoFilter] [-NoAutoFit] [-TypedColumns <PdfExcelTypedColumns>] [-Culture <cultureinfo>] [-NoPageContinuationMerge] [-KeepRepeatedHeaderRows] [-MaximumContinuationSegments <Int32>] [-ContinuationGeometryTolerance <OfficeLength>] [-EmptyWorkbookSheetName <string>] [<CommonParameters>]
+New-OfficePdfExcelOptions [-MaxRows <Int32>] [-SheetNamePrefix <string>] [-TableNamePrefix <string>] [-TableStyle <ExcelTableStyle>] [-NoAutoFilter] [-NoAutoFit] [-TypedColumns <PdfExcelTypedColumns>] [-Culture <cultureinfo>] [-NoPageContinuationMerge] [-KeepRepeatedHeaderRows] [-MaxContinuationSegments <Int32>] [-ContinuationGeometryTolerance <OfficeLength>] [-EmptyWorkbookSheetName <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -99,7 +99,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumContinuationSegments
+### -MaxContinuationSegments
 Maximum table segments merged into one table.
 
 ```yaml

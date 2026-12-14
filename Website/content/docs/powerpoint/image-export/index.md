@@ -89,7 +89,7 @@ presentation.SaveAsImages("thumbs", new PowerPointImageExportOptions {
 ### PowerShell
 
 ```powershell
-$options = New-OfficePowerPointImageOptions -MaximumOutputWidth 320 -MaximumOutputHeight 180
+$options = New-OfficePowerPointImageOptions -MaxOutputWidth 320 -MaxOutputHeight 180
 Export-OfficeDocumentImage -Path .\quarterly-review.pptx -Format Jpeg -Options $options -OutputDirectory .\thumbs
 ```
 

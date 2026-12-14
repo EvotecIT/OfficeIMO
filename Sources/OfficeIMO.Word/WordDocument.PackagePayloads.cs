@@ -10,7 +10,7 @@ namespace OfficeIMO.Word {
         /// <param name="includeSha256">Whether to calculate the project SHA-256 digest.</param>
         /// <returns>Project metadata, or null when the document has no VBA project.</returns>
         public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256 = false) {
-            return InspectVbaProject(includeSha256, OfficeVbaProjectInfo.DefaultMaximumProjectBytes);
+            return InspectVbaProject(includeSha256, OfficeVbaProjectInfo.DefaultMaxProjectBytes);
         }
 
         /// <summary>Inspects the attached VBA project while enforcing a decoded byte limit.</summary>

@@ -2082,7 +2082,7 @@ public sealed partial class PdfReadPage {
         PageContentBudget pageContentBudget,
         List<OfficeGradientStop> source,
         out List<OfficeGradientStop> refined) {
-        const int MaximumDepth = 12;
+        const int MaxDepth = 12;
         const int MaximumChannelError = 1;
         const int MaximumStops = 16384;
         var target = new List<OfficeGradientStop>(Math.Min(MaximumStops, source.Count * 2));
@@ -2124,7 +2124,7 @@ public sealed partial class PdfReadPage {
                 target.Add(new OfficeGradientStop(endOffset, endColor));
                 return true;
             }
-            if (depth >= MaximumDepth) return false;
+            if (depth >= MaxDepth) return false;
             return AppendAdaptive(startOffset, startColor, midpointOffset, midpointColor, depth + 1) &&
                 AppendAdaptive(midpointOffset, midpointColor, endOffset, endColor, depth + 1);
         }

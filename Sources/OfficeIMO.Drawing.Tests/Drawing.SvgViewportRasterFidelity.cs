@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
             drawing.AddEffectDrawing(inner, OfficeTransform.Scale(8D, 8D));
 
             Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 10_000 }));
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 10_000 }));
         }
 
         [Theory]

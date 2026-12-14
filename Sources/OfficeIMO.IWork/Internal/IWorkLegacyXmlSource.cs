@@ -8,9 +8,9 @@ namespace OfficeIMO.IWork.Internal;
 /// <summary>Validated iWork '09 XML snapshot. The XML stays private to generation-specific projections.</summary>
 internal sealed class IWorkLegacyXmlSource {
     private const string Version = "92008102400";
-    private const int MaximumElements = 100_000;
-    private const int MaximumAttributes = 500_000;
-    private const int MaximumDepth = 64;
+    private const int MaxElements = 100_000;
+    private const int MaxAttributes = 500_000;
+    private const int MaxDepth = 64;
     private const long MaximumXmlCharacters = 16L * 1024 * 1024;
 
     internal static readonly XNamespace Sf = "http://developer.apple.com/namespaces/sf";
@@ -75,8 +75,8 @@ internal sealed class IWorkLegacyXmlSource {
                 MaxCharactersInDocument = Math.Min(MaximumXmlCharacters, maximumEntryBytes),
                 MaxCharactersFromEntities = 0
             });
-            return new OfficeXmlLimitingReader(reader, "iWork '09 XML index", MaximumDepth,
-                MaximumElements, MaximumAttributes, cancellationToken);
+            return new OfficeXmlLimitingReader(reader, "iWork '09 XML index", MaxDepth,
+                MaxElements, MaxAttributes, cancellationToken);
         } catch {
             content.Dispose();
             throw;

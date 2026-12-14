@@ -34,7 +34,7 @@ public sealed class SearchOfficeDocumentCommand : OfficeInputCmdlet {
     /// <summary>Accept matches only at word boundaries.</summary>
     [Parameter] public SwitchParameter WholeWord { get; set; }
     /// <summary>Maximum total matches per document across all patterns; zero means no limit.</summary>
-    [Parameter] [ValidateRange(0, int.MaxValue)] public int MaximumResults { get; set; } = 1000;
+    [Parameter] [ValidateRange(0, int.MaxValue)] public int MaxResults { get; set; } = 1000;
     /// <summary>Include subfolders.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
     public SwitchParameter Recurse { get; set; }
@@ -43,10 +43,10 @@ public sealed class SearchOfficeDocumentCommand : OfficeInputCmdlet {
     public string[]? Extension { get; set; }
     /// <summary>Maximum selected files; zero means no limit.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
-    [ValidateRange(0, int.MaxValue)] public int MaximumFiles { get; set; } = 500;
+    [ValidateRange(0, int.MaxValue)] public int MaxFiles { get; set; } = 500;
     /// <summary>Maximum items projected from each mail store; zero means all.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
-    [ValidateRange(0, int.MaxValue)] public int MaximumStoreItems { get; set; } = 1000;
+    [ValidateRange(0, int.MaxValue)] public int MaxStoreItems { get; set; } = 1000;
     /// <summary>Compute Word and RTF page locations when supported.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
     public SwitchParameter IncludePageLocations { get; set; }
@@ -81,15 +81,15 @@ public sealed class SearchOfficeDocumentCommand : OfficeInputCmdlet {
     /// <inheritdoc />
     protected override async Task EndProcessingAsync() {
         if (ParameterSetName == "InputObject" || _paths.Count == 0) return;
-        if (Reader != null && (IncludePageLocations || MyInvocation.BoundParameters.ContainsKey(nameof(MaximumStoreItems))))
+        if (Reader != null && (IncludePageLocations || MyInvocation.BoundParameters.ContainsKey(nameof(MaxStoreItems))))
             throw new PSArgumentException("Configure page locations and mail-store limits when creating a caller-provided immutable Reader.");
         var configuration = ReaderCommandUtilities.BuildSearchConfiguration(IncludePageLocations,
-            Reader == null ? (MaximumStoreItems == 0 ? int.MaxValue : MaximumStoreItems) : null);
+            Reader == null ? (MaxStoreItems == 0 ? int.MaxValue : MaxStoreItems) : null);
         var readOptions = Reader?.DefaultOptions ?? configuration.ReaderOptions;
         readOptions.ComputeHashes = false;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Password))) readOptions.OpenPassword = Password.ToPlainText();
         var reader = Reader ?? ReaderCommandUtilities.CreateReader(configuration.HandlerOptions, ThrottleLimit);
-        int fileCeiling = MyInvocation.BoundParameters.ContainsKey(nameof(MaximumFiles)) ? MaximumFiles : Math.Max(1, readOptions.FolderOptions?.MaxFiles ?? MaximumFiles);
+        int fileCeiling = MyInvocation.BoundParameters.ContainsKey(nameof(MaxFiles)) ? MaxFiles : Math.Max(1, readOptions.FolderOptions?.MaxFiles ?? MaxFiles);
         long? byteCeiling = readOptions.FolderOptions?.MaxTotalBytes;
         var batch = new ReaderBatchOptions { MaxDocuments = fileCeiling == 0 ? int.MaxValue : fileCeiling,
             MaxDegreeOfParallelism = byteCeiling.HasValue ? 1 : ThrottleLimit, MaxTotalBytes = byteCeiling };
@@ -99,7 +99,7 @@ public sealed class SearchOfficeDocumentCommand : OfficeInputCmdlet {
             Extension, MyInvocation.BoundParameters.ContainsKey(nameof(Extension)));
         var paths = ReaderCommandUtilities.CollectDocumentPaths(reader.EnumerateDocumentPaths(_paths, folder, CancelToken),
             batch.MaxDocuments, folder.Extensions, out _documentLimitReached);
-        if (_documentLimitReached) WriteWarning($"Document selection reached MaximumFiles ({fileCeiling}). Use zero for no limit.");
+        if (_documentLimitReached) WriteWarning($"Document selection reached MaxFiles ({fileCeiling}). Use zero for no limit.");
         int completed = 0;
         try {
             await reader.ReadDocumentsAsCompletedAsync(paths, outcome => {
@@ -117,13 +117,13 @@ public sealed class SearchOfficeDocumentCommand : OfficeInputCmdlet {
     }
 
     private void WriteMatches(OfficeDocumentReadResult document, string path) {
-        int remaining = MaximumResults == 0 ? int.MaxValue : MaximumResults;
+        int remaining = MaxResults == 0 ? int.MaxValue : MaxResults;
         bool sourceLimit = ReaderCommandUtilities.HasSourceLimit(document);
         var matches = new List<(string Pattern, OfficeDocumentSearchHit Hit)>();
         foreach (string pattern in Pattern) {
             CancelToken.ThrowIfCancellationRequested();
             var result = document.Search(pattern, new OfficeDocumentSearchOptions {
-                UseRegularExpressions = !SimpleMatch, MatchCase = CaseSensitive, WholeWord = WholeWord, MaximumResults = remaining
+                UseRegularExpressions = !SimpleMatch, MatchCase = CaseSensitive, WholeWord = WholeWord, MaxResults = remaining
             }, CancelToken);
             matches.AddRange(result.Hits.Select(hit => (pattern, hit)));
             remaining -= result.Hits.Count;
@@ -139,7 +139,7 @@ public sealed class SearchOfficeDocumentCommand : OfficeInputCmdlet {
                 hit.Pages.Where(page => page.Number.HasValue).Select(page => page.Number!.Value).Distinct().OrderBy(page => page).ToArray(),
                 _documentLimitReached, sourceLimit, limited));
         }
-        if (limited) WriteWarning($"Search reached MaximumResults for: {path}");
+        if (limited) WriteWarning($"Search reached MaxResults for: {path}");
         if (sourceLimit) WriteWarning($"Document processing reached a source limit and may be partial: {path}");
     }
 }

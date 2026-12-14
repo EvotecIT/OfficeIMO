@@ -31,7 +31,7 @@ Describe 'Expanded OfficeIMO support' {
         $batch | Should -HaveCount 2
         $batch[0].GetType().FullName | Should -Be 'OfficeIMO.Reader.OfficeDocumentReadResult'
 
-        $reader = New-OfficeDocumentReader -MaximumConcurrentReads 2
+        $reader = New-OfficeDocumentReader -MaxConcurrentReads 2
         $reader.GetType().FullName | Should -Be 'OfficeIMO.Reader.OfficeDocumentReader'
     }
 

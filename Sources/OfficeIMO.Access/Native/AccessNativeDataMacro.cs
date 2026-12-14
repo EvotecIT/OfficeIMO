@@ -136,7 +136,7 @@ namespace OfficeIMO.Access {
                 if (--remaining < 0) return null;
                 if (node.Name == Schema + "Comment") {
                     statements.Add(AccessDataMacroStatement.Comment(node.Value));
-                } else if (depth < AccessDataMacroStatement.MaximumDepth && node.Name == Schema + "ConditionalBlock") {
+                } else if (depth < AccessDataMacroStatement.MaxDepth && node.Name == Schema + "ConditionalBlock") {
                     var branch = node.Element(Schema + "If");
                     string? test = branch?.Element(Schema + "Condition")?.Value;
                     if (test == null) return null;

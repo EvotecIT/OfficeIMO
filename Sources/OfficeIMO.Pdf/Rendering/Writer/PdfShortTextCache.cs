@@ -14,7 +14,7 @@ namespace OfficeIMO.Pdf;
 /// afterwards, so turnover allocates nothing.
 /// </remarks>
 internal sealed class PdfShortTextCache<T> where T : class {
-    private const int MaximumEntries = 4096;
+    private const int MaxEntries = 4096;
     private const int MaximumGlyphs = 32_768;
     private readonly object _lock = new();
     private Generation? _current;
@@ -63,7 +63,7 @@ internal sealed class PdfShortTextCache<T> where T : class {
         if (_current == null) {
             _current = new Generation();
             _previous = new Generation();
-        } else if (_current.Entries.Count >= MaximumEntries || _current.Glyphs + entry.Glyphs > MaximumGlyphs) {
+        } else if (_current.Entries.Count >= MaxEntries || _current.Glyphs + entry.Glyphs > MaximumGlyphs) {
             Generation emptied = _previous!;
             emptied.Entries.Clear();
             emptied.Glyphs = 0;
@@ -76,7 +76,7 @@ internal sealed class PdfShortTextCache<T> where T : class {
 
     private sealed class Generation {
         internal readonly Dictionary<(string Text, string? Language, OfficeTextDirection Direction), Entry> Entries =
-            new(MaximumEntries, KeyComparer.Instance);
+            new(MaxEntries, KeyComparer.Instance);
         internal int Glyphs;
     }
 

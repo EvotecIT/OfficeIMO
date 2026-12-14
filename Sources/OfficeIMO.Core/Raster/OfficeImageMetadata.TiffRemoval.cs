@@ -11,7 +11,7 @@ public sealed partial class OfficeImageMetadata {
             int count = (int)OfficeExifProfileCodec.Read(input, at, 2, little); at = checked((int)OfficeExifProfileCodec.Read(input, at + 2 + count * 12, 4, little));
         }
         List<(long Start, long Length)> pixelRanges = OfficeTiffPixelRanges.Read(input, token, additionallyRetainedBytes);
-        if (checked(input.LongLength * 2L + additionallyRetainedBytes + OfficeTiffPixelRanges.RetainedBytes(pixelRanges) + OfficeTiffPixelRanges.PlanningBytes) > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentException("TIFF metadata rewriting exceeds the managed working-set limit.");
+        if (checked(input.LongLength * 2L + additionallyRetainedBytes + OfficeTiffPixelRanges.RetainedBytes(pixelRanges) + OfficeTiffPixelRanges.PlanningBytes) > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("TIFF metadata rewriting exceeds the managed working-set limit.");
         present = OfficeImageMetadataProfileKinds.None; byte[] working = (byte[])input.Clone(); uint next = 0;
         for (int index = pages.Count - 1; index >= 0; index--) {
             token.ThrowIfCancellationRequested(); OfficeExifProfileCodec.Write(working, 4, (uint)pages[index], 4, little);

@@ -9,6 +9,7 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
     private readonly OfficeDrawing _tile;
 
     /// <summary>Creates a bounded vector tiling pattern.</summary>
+#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
     public OfficeDrawingTilingPattern(
         OfficeDrawing tile,
         OfficeImagePlacement area,
@@ -17,12 +18,14 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
         OfficeTransform? transform = null,
         double originX = 0D,
         double originY = 0D,
-        int maximumTileCount = 16384,
+        int maxTileCount = 16384,
         double opacity = 1D)
-        : this(tile, area, horizontalStep, verticalStep, true, true, transform, originX, originY, maximumTileCount, opacity) {
+#pragma warning restore RS0026
+        : this(tile, area, horizontalStep, verticalStep, true, true, transform, originX, originY, maxTileCount, opacity) {
     }
 
     /// <summary>Creates a bounded vector tiling pattern with independent axis repetition.</summary>
+#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
     public OfficeDrawingTilingPattern(
         OfficeDrawing tile,
         OfficeImagePlacement area,
@@ -33,8 +36,9 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
         OfficeTransform? transform = null,
         double originX = 0D,
         double originY = 0D,
-        int maximumTileCount = 16384,
+        int maxTileCount = 16384,
         double opacity = 1D) {
+#pragma warning restore RS0026
         ArgumentNullException.ThrowIfNull(tile);
         if (tile.Width <= 0D || tile.Height <= 0D) throw new ArgumentException("Pattern tile dimensions must be positive.", nameof(tile));
         if (area.Width <= 0D || area.Height <= 0D) throw new ArgumentOutOfRangeException(nameof(area), "Pattern area dimensions must be positive.");
@@ -42,7 +46,7 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
         VerticalStep = ValidateStep(verticalStep, nameof(verticalStep));
         EnsureFinite(originX, nameof(originX));
         EnsureFinite(originY, nameof(originY));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumTileCount);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxTileCount);
         if (double.IsNaN(opacity) || double.IsInfinity(opacity) || opacity < 0D || opacity > 1D) throw new ArgumentOutOfRangeException(nameof(opacity));
 
         Transform = transform ?? OfficeTransform.Identity;
@@ -51,11 +55,11 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
         Area = area;
         OriginX = originX;
         OriginY = originY;
-        MaximumTileCount = maximumTileCount;
+        MaxTileCount = maxTileCount;
         Opacity = opacity;
         RepeatX = repeatX;
         RepeatY = repeatY;
-        _ = GetTileTransforms(maximumTileCount);
+        _ = GetTileTransforms(maxTileCount);
     }
 
     /// <summary>Detached vector tile drawing.</summary>
@@ -80,7 +84,7 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
     public double OriginY { get; }
 
     /// <summary>Maximum number of tiles expanded by renderers.</summary>
-    public int MaximumTileCount { get; }
+    public int MaxTileCount { get; }
 
     /// <summary>Pattern opacity from zero through one.</summary>
     public double Opacity { get; }
@@ -94,7 +98,7 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
     internal OfficeDrawing InnerTile => _tile;
 
     /// <summary>Returns the bounded transforms needed to paint this pattern.</summary>
-    public IReadOnlyList<OfficeTransform> GetTileTransforms() => GetTileTransforms(MaximumTileCount);
+    public IReadOnlyList<OfficeTransform> GetTileTransforms() => GetTileTransforms(MaxTileCount);
 
     internal IReadOnlyList<OfficeTransform> GetTileTransforms(int maximumTileCount) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumTileCount);
@@ -136,7 +140,7 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
     }
 
     internal override OfficeDrawingElement CloneElement() => new OfficeDrawingTilingPattern(
-        _tile, Area, HorizontalStep, VerticalStep, RepeatX, RepeatY, Transform, OriginX, OriginY, MaximumTileCount, Opacity);
+        _tile, Area, HorizontalStep, VerticalStep, RepeatX, RepeatY, Transform, OriginX, OriginY, MaxTileCount, Opacity);
 
     private static double ValidateStep(double value, string parameterName) {
         EnsureFinite(value, parameterName);

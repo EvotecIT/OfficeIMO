@@ -53,14 +53,14 @@ public sealed partial class OfficeImageMetadata {
         byte[] working = encodedBytes;
         OfficeImageMetadataProfileKinds present = OfficeImageMetadataProfileKinds.None;
         OfficeImageMetadataProfileKinds removed = OfficeImageMetadataProfileKinds.None;
-        OfficeProvenanceReport provenance = OfficeProvenanceInspector.Inspect(encodedBytes, options: new OfficeProvenanceOptions { MaxAssetBytes = OfficeRasterGuards.MaximumEncodedBytes, MaxContainerEntries = OfficeJpegExtendedXmp.MaximumXmlNodes, CancellationToken = cancellationToken });
+        OfficeProvenanceReport provenance = OfficeProvenanceInspector.Inspect(encodedBytes, options: new OfficeProvenanceOptions { MaxAssetBytes = OfficeRasterGuards.MaxEncodedBytes, MaxContainerEntries = OfficeJpegExtendedXmp.MaxXmlNodes, CancellationToken = cancellationToken });
         foreach (OfficeProvenanceEvidence evidence in provenance.Evidence) if (evidence.Carrier == OfficeProvenanceCarrierKind.C2paManifest) present |= OfficeImageMetadataProfileKinds.C2pa;
         OfficeImageMetadataProfileKinds originalC2pa = present;
         if ((kinds & originalC2pa & OfficeImageMetadataProfileKinds.C2pa) != 0) {
-            if (checked(encodedBytes.LongLength * 5L + provenance.ExpandedInspectionBytes) > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
+            if (checked(encodedBytes.LongLength * 5L + provenance.ExpandedInspectionBytes) > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
             var options = new OfficeProvenanceRemovalOptions { RemoveC2paManifests = true, RemoveExternalC2paReferences = false, RemoveAiSourceMetadata = false, RequireStructurallyValidCarrier = true };
-            options.Limits.MaxAssetBytes = OfficeRasterGuards.MaximumEncodedBytes;
-            options.Limits.MaxContainerEntries = OfficeJpegExtendedXmp.MaximumXmlNodes;
+            options.Limits.MaxAssetBytes = OfficeRasterGuards.MaxEncodedBytes;
+            options.Limits.MaxContainerEntries = OfficeJpegExtendedXmp.MaxXmlNodes;
             options.Limits.CancellationToken = cancellationToken;
             OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(working, options: options);
             foreach (OfficeProvenanceChange change in result.Changes) if (change.Carrier == OfficeProvenanceCarrierKind.C2paManifest) present |= removed |= OfficeImageMetadataProfileKinds.C2pa;
@@ -158,7 +158,7 @@ public sealed partial class OfficeImageMetadata {
             cursor = end;
             if (marker == 0xDA) inScan = true;
             if (marker == 0xD9) { if (cursor != input.Length) output.Write(input, cursor, input.Length - cursor); break; }
-            if (output.Length > OfficeRasterGuards.MaximumEncodedBytes) throw new FormatException("Edited JPEG exceeds the encoded-size limit.");
+            if (output.Length > OfficeRasterGuards.MaxEncodedBytes) throw new FormatException("Edited JPEG exceeds the encoded-size limit.");
         }
         return output.ToArray();
     }
@@ -226,14 +226,14 @@ public sealed partial class OfficeImageMetadata {
                 }
             }
             cursor += length + 12;
-            if (output.Length > OfficeRasterGuards.MaximumEncodedBytes) throw new FormatException("Edited PNG exceeds the encoded-size limit.");
+            if (output.Length > OfficeRasterGuards.MaxEncodedBytes) throw new FormatException("Edited PNG exceeds the encoded-size limit.");
         }
         if (cursor != input.Length) throw new FormatException("PNG contains truncated trailing data.");
         return output.ToArray();
     }
 
     private static void ReadPngProfiles(byte[] input, OfficeImageMetadata? metadata, CancellationToken token,
-        int maximumProfileBytes = OfficeExifProfileCodec.MaximumProfileBytes, Action<string, byte[], int>? inspectProfile = null, Action<string>? inspectIssue = null) {
+        int maximumProfileBytes = OfficeExifProfileCodec.MaxProfileBytes, Action<string, byte[], int>? inspectProfile = null, Action<string>? inspectIssue = null) {
         for (int cursor = 8; cursor <= input.Length - 12;) {
             token.ThrowIfCancellationRequested(); int length = checked((int)OfficeExifProfileCodec.Read(input, cursor, 4, false)); string type = Encoding.ASCII.GetString(input, cursor + 4, 4); int payload = cursor + 8;
             if (length < 0 || length > input.Length - cursor - 12) throw new FormatException("Truncated PNG metadata chunk.");
@@ -302,7 +302,7 @@ public sealed partial class OfficeImageMetadata {
         byte[] result = output.ToArray(); OfficeExifProfileCodec.Write(result, 4, (uint)(result.Length - 8), 4, true); return result;
     }
     private static void ReadWebpProfiles(byte[] input, OfficeImageMetadata? metadata, CancellationToken token,
-        int maximumProfileBytes = OfficeExifProfileCodec.MaximumProfileBytes, Action<string, byte[], int>? inspectProfile = null, Action<string>? inspectIssue = null) {
+        int maximumProfileBytes = OfficeExifProfileCodec.MaxProfileBytes, Action<string, byte[], int>? inspectProfile = null, Action<string>? inspectIssue = null) {
         for (int cursor = 12; cursor <= input.Length - 8;) {
             int length = checked((int)OfficeExifProfileCodec.Read(input, cursor + 4, 4, true)); string type = Encoding.ASCII.GetString(input, cursor, 4);
             token.ThrowIfCancellationRequested();

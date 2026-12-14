@@ -53,7 +53,7 @@ Describe 'Office document PDF exports' {
 
         $rtf = New-OfficeRtfPdfOptions `
             -Content Images, HeaderFooters, Notes, Metadata `
-            -MaximumSystemFontFamilies 32
+            -MaxSystemFontFamilies 32
         $rtf.GetType().FullName | Should -Be 'OfficeIMO.Rtf.Pdf.RtfPdfExportOptions'
         $rtf.Content.ToString() | Should -Be 'Images, HeaderFooters, Notes, Metadata'
         $rtf.MaxSystemFontFamilies | Should -Be 32

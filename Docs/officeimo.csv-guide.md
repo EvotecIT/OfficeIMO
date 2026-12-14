@@ -917,14 +917,14 @@ CsvDocument.WriteDataReaderParallel(
     new CsvWriteParallelOptions {
         MaxDegreeOfParallelism = 4,
         BatchSize = 4096,
-        MaximumBufferedCellsPerBatch = 1_048_576
+        MaxBufferedCellsPerBatch = 1_048_576
     },
     cancellationToken);
 ```
 
 The parallel writer keeps at most two batches in memory. Its effective row
 count per batch is the smaller of `BatchSize` and
-`MaximumBufferedCellsPerBatch / reader.FieldCount`. On the multi-worker path,
+`MaxBufferedCellsPerBatch / reader.FieldCount`. On the multi-worker path,
 every request whose schema is wider than the cell budget is rejected before
 field-type inspection, snapshot planning, or output mutation. Readers within
 that width whose values require provider-owned access continue through the

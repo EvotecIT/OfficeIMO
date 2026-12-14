@@ -35,7 +35,7 @@ internal sealed partial class OfficeHeifImageComposer {
     private static bool TryCreate(byte[] bytes, OfficeRasterDecodeOptions options, out OfficeHeifImageComposer? composer) {
         composer = null;
         options.CancellationToken.ThrowIfCancellationRequested();
-        if (bytes.Length > options.MaximumEncodedBytes || !OfficeImageReader.HasHeicSignature(bytes, options.CancellationToken) ||
+        if (bytes.Length > options.MaxEncodedBytes || !OfficeImageReader.HasHeicSignature(bytes, options.CancellationToken) ||
             !OfficeHeifMetadataReader.TryReadCompositionInfo(bytes, options, out var info) ||
             info?.PrimaryItem == null || !IsHeifBrand(info.MajorBrand) && !info.CompatibleBrands.Any(IsHeifBrand)) return false;
         composer = new OfficeHeifImageComposer(bytes, options, info);
@@ -153,7 +153,7 @@ internal sealed partial class OfficeHeifImageComposer {
             Require(extent.Offset >= 0 && extent.Length > 0 && extent.Offset <= _bytes.Length - extent.Length, "HEIF item extends beyond the input.");
             length = checked(length + extent.Length);
         }
-        Require(length <= _options.MaximumEncodedBytes, "HEIF item exceeds the encoded-byte limit.");
+        Require(length <= _options.MaxEncodedBytes, "HEIF item exceeds the encoded-byte limit.");
         return length;
     }
 
@@ -170,8 +170,8 @@ internal sealed partial class OfficeHeifImageComposer {
         return payload;
     }
 
-    private void Budget(long extra) => Require(extra >= 0 && _retained <= OfficeRasterGuards.MaximumDecodedBytes - extra, "HEIF composition exceeds the managed-byte limit.");
-    private void Pixels(int width, int height) => Require(OfficeRasterGuards.TryEnsurePixelCount(width, height, _options.MaximumDecodedPixels, out _), "HEIF image exceeds the pixel limit.");
+    private void Budget(long extra) => Require(extra >= 0 && _retained <= OfficeRasterGuards.MaxDecodedBytes - extra, "HEIF composition exceeds the managed-byte limit.");
+    private void Pixels(int width, int height) => Require(OfficeRasterGuards.TryEnsurePixelCount(width, height, _options.MaxDecodedPixels, out _), "HEIF image exceeds the pixel limit.");
     private static void Require(bool condition, string message) { if (!condition) throw new FormatException(message); }
     private static int U16(byte[] bytes, int p) => bytes[p] << 8 | bytes[p + 1];
     private static uint U32(byte[] bytes, int p) => (uint)bytes[p] << 24 | (uint)bytes[p + 1] << 16 | (uint)bytes[p + 2] << 8 | bytes[p + 3];

@@ -43,7 +43,7 @@ internal static partial class OpenDocumentReaderAdapter {
 
     private static ReaderChunk BuildTableChunk(OdtTable table, string sourceName, int blockIndex, ReaderOptions options, ProjectionBudget budget,
         CancellationToken cancellationToken) {
-        var rows = table.ReadRows(MaximumTableColumns);
+        var rows = table.ReadRows(MaxTableColumns);
         int maximumRows = options.MaxTableRows > 0 ? options.MaxTableRows : 200;
         int count = Math.Min(maximumRows, rows.Count);
         budget.CheckTableCells(count);

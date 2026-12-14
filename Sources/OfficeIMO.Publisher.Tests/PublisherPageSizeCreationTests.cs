@@ -5,7 +5,7 @@ using OfficeIMO.Publisher.Internal;
 namespace OfficeIMO.Publisher.Tests;
 
 public sealed class PublisherPageSizeCreationTests {
-    private const long MaximumBytes = 64L * 1024 * 1024;
+    private const long MaxBytes = 64L * 1024 * 1024;
 
     [Theory]
     [InlineData(7560000U, 10692000U)]
@@ -15,7 +15,7 @@ public sealed class PublisherPageSizeCreationTests {
         double width = widthEmu / 12700D, height = heightEmu / 12700D;
         PublisherDocument authored = Author(width, height);
         byte[] generated = PublisherNativeCreationCodec.Create(PublisherNativeCreationProjection.ComposedContent(authored),
-            new PublisherLoadOptions(), MaximumBytes, CancellationToken.None);
+            new PublisherLoadOptions(), MaxBytes, CancellationToken.None);
         PublisherDocument decoded = PublisherDocument.Load(generated);
 
         Assert.Equal(2, decoded.Pages.Count);
@@ -121,11 +121,11 @@ public sealed class PublisherPageSizeCreationTests {
     public void Creation_preserves_unassigned_physical_content_and_retained_master_suppression() {
         PublisherDocument authored = Author(288, 432);
         byte[] appliedBytes = PublisherNativeCreationCodec.Create(PublisherNativeCreationProjection.ComposedContent(authored),
-            new PublisherLoadOptions(), MaximumBytes, CancellationToken.None);
+            new PublisherLoadOptions(), MaxBytes, CancellationToken.None);
         PublisherDocument applied = PublisherDocument.Load(appliedBytes);
         authored.SetPageMaster(authored.Pages[1].Id, null);
         byte[] clearedBytes = PublisherNativeCreationCodec.Create(PublisherNativeCreationProjection.ComposedContent(authored),
-            new PublisherLoadOptions(), MaximumBytes, CancellationToken.None);
+            new PublisherLoadOptions(), MaxBytes, CancellationToken.None);
         PublisherDocument cleared = PublisherDocument.Load(clearedBytes);
 
         PublisherPage master = Assert.Single(cleared.MasterPages);
@@ -219,7 +219,7 @@ public sealed class PublisherPageSizeCreationTests {
         rectangle.FillColor = OfficeColor.Blue; rectangle.StrokeColor = null;
         document.AddShape(document.Pages[0].Id, rectangle, OfficeLength.Points(x), OfficeLength.Points(36));
         AssertRefusedUnchanged(document, () => PublisherNativeCreationCodec.Create(PublisherNativeCreationProjection.ComposedContent(document),
-            new PublisherLoadOptions(), MaximumBytes, CancellationToken.None));
+            new PublisherLoadOptions(), MaxBytes, CancellationToken.None));
     }
 
     private static PublisherDocument Author(double width, double height) {

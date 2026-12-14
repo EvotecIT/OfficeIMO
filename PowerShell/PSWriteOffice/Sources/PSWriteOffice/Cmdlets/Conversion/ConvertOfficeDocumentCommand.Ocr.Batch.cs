@@ -22,7 +22,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
             OfficePathIdentity.IsSameOrDescendant(sourceDirectory, outputDirectory)))
             throw new PSArgumentException("OCR input and output directory trees must not overlap.");
         OfficeBatchExecutor.EnsureNoLinks(outputDirectory);
-        int maximum = MaximumFiles == 0 ? int.MaxValue - 1 : MaximumFiles;
+        int maximum = MaxFiles == 0 ? int.MaxValue - 1 : MaxFiles;
         var folder = new ReaderFolderOptions {
             Recurse = Recurse.IsPresent, MaxFiles = maximum + 1,
             Extensions = Extension?.Select(NormalizeExtension).ToArray() ??
@@ -30,7 +30,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         };
         var paths = ReaderCommandUtilities.Reader.EnumerateDocumentPaths(_inputs, folder, CancelToken)
             .Take(maximum + 1).Distinct(StringComparer.Ordinal).ToArray();
-        if (paths.Length > maximum) throw new PSArgumentException("The input selection exceeds MaximumFiles.");
+        if (paths.Length > maximum) throw new PSArgumentException("The input selection exceeds MaxFiles.");
         var items = new List<(string Input, string Output)>();
         var claims = new OfficeOutputClaims(AutoRename);
         foreach (string input in paths) {

@@ -26,7 +26,7 @@ public sealed class MarkdownNativeOptionsTests {
             var options = new MarkdownWordExportOptions {
                 ImageSources = {
                     IncludeRemoteImages = true,
-                    RemoteLoadOptions = { MaximumBytes = png.Length, AllowPrivateNetworkAddresses = true, Timeout = TimeSpan.FromMinutes(2) }
+                    RemoteLoadOptions = { MaxBytes = png.Length, AllowPrivateNetworkAddresses = true, Timeout = TimeSpan.FromMinutes(2) }
                 }
             };
             OfficeConversionResult<WordDocument> converted = await source.ToWordAsync(options);
@@ -45,7 +45,7 @@ public sealed class MarkdownNativeOptionsTests {
     public async Task RemoteImageByteRejectionRetainsLossAndDoesNotReplaceTheDestination() {
         using MarkdownDocument source = MarkdownDocument.Parse("![image](https://example.invalid/image.png)");
         using var output = new MemoryStream();
-        var options = new MarkdownWordExportOptions { ImageSources = { IncludeRemoteImages = true, RemoteLoadOptions = { MaximumBytes = 1 } }, LossPolicy = OfficeLossPolicy.Fail };
+        var options = new MarkdownWordExportOptions { ImageSources = { IncludeRemoteImages = true, RemoteLoadOptions = { MaxBytes = 1 } }, LossPolicy = OfficeLossPolicy.Fail };
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() => source.SaveAsWordAsync(output, options));
         Assert.True(error.Report.HasLoss);
         Assert.Equal(0, output.Length);

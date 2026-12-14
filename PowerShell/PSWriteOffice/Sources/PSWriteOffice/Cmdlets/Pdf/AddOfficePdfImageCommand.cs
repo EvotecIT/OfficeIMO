@@ -75,18 +75,18 @@ public sealed class AddOfficePdfImageCommand : OfficeVisualCommandBase {
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     public new double PointsPerPixel { get => base.PointsPerPixel; set => base.PointsPerPixel = value; }
-    /// <summary>MaximumSvgElements for a reusable visual input.</summary>
+    /// <summary>MaxSvgElements for a reusable visual input.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
-    public new int? MaximumSvgElements { get => base.MaximumSvgElements; set => base.MaximumSvgElements = value; }
-    /// <summary>MaximumSvgViewportDimension for a reusable visual input.</summary>
+    public new int? MaxSvgElements { get => base.MaxSvgElements; set => base.MaxSvgElements = value; }
+    /// <summary>MaxSvgViewportDimension for a reusable visual input.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
-    public new double? MaximumSvgViewportDimension { get => base.MaximumSvgViewportDimension; set => base.MaximumSvgViewportDimension = value; }
-    /// <summary>MaximumSvgViewportPixelCount for a reusable visual input.</summary>
+    public new double? MaxSvgViewportDimension { get => base.MaxSvgViewportDimension; set => base.MaxSvgViewportDimension = value; }
+    /// <summary>MaxSvgViewportPixelCount for a reusable visual input.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
-    public new long? MaximumSvgViewportPixelCount { get => base.MaximumSvgViewportPixelCount; set => base.MaximumSvgViewportPixelCount = value; }
+    public new long? MaxSvgViewportPixelCount { get => base.MaxSvgViewportPixelCount; set => base.MaxSvgViewportPixelCount = value; }
     /// <summary>Id for a reusable visual input.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]

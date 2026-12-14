@@ -8,7 +8,7 @@ namespace OfficeIMO.Drawing.Benchmarks;
 
 /// <summary>Provenance-bound image workload consumed by the PowerForge release gate.</summary>
 public sealed class ImageReleaseQualityWorkload {
-    private const long MaximumEncodedBytes = 256L * 1024L * 1024L;
+    private const long MaxEncodedBytes = 256L * 1024L * 1024L;
     private readonly OfficeRasterImage _source;
     private readonly OfficeImageExportFormat _format;
     private readonly ImageEvidenceOperation _operation;
@@ -29,7 +29,7 @@ public sealed class ImageReleaseQualityWorkload {
         Operation = _operation.ToString();
         _source = scenario.CreateImage();
         _options = CreateOptions();
-        _input = OfficeRasterImageEncoder.Encode(_source, _format, _options, MaximumEncodedBytes);
+        _input = OfficeRasterImageEncoder.Encode(_source, _format, _options, MaxEncodedBytes);
         byte[] inputHash = SHA256.HashData(_input);
         InputSha256 = Convert.ToHexString(inputHash);
         InputHashWord0 = BinaryPrimitives.ReadUInt32BigEndian(inputHash.AsSpan(0, 4));
@@ -131,7 +131,7 @@ public sealed class ImageReleaseQualityWorkload {
         long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
         try {
             _result = _operation switch {
-                ImageEvidenceOperation.Encode => OfficeRasterImageEncoder.Encode(_source, _format, _options, MaximumEncodedBytes),
+                ImageEvidenceOperation.Encode => OfficeRasterImageEncoder.Encode(_source, _format, _options, MaxEncodedBytes),
                 ImageEvidenceOperation.Decode => Decode(_input),
                 ImageEvidenceOperation.Metadata => OfficeImageReader.Identify(_input),
                 ImageEvidenceOperation.Optimize => OfficeImageOptimizer.Optimize(_input, CreateOptimizationRequest(), ScenarioId + "." + Format),
@@ -175,7 +175,7 @@ public sealed class ImageReleaseQualityWorkload {
 
     private void ValidateEncode(byte[] encoded) {
         ValidateFidelity(_source, Decode(encoded));
-        byte[] repeated = OfficeRasterImageEncoder.Encode(_source, _format, _options, MaximumEncodedBytes);
+        byte[] repeated = OfficeRasterImageEncoder.Encode(_source, _format, _options, MaxEncodedBytes);
         RecordEncoded(encoded, encoded.AsSpan().SequenceEqual(repeated));
         OfficeLimitExceededException limit = ExpectException<OfficeLimitExceededException>(() =>
             OfficeRasterImageEncoder.Encode(_source, _format, _options, 8L));
@@ -421,7 +421,7 @@ public sealed class ImageReleaseQualityWorkload {
             _options.Tiff.WriteResolution.ToString(),
             OfficeRasterResamplingMode.Lanczos3.ToString(),
             OfficeRasterResamplingColorSpace.EncodedSrgb.ToString(),
-            MaximumEncodedBytes.ToString(CultureInfo.InvariantCulture),
+            MaxEncodedBytes.ToString(CultureInfo.InvariantCulture),
             optimization.TargetPixelWidth.ToString(CultureInfo.InvariantCulture),
             optimization.TargetPixelHeight.ToString(CultureInfo.InvariantCulture),
             optimization.AllowUpscaling.ToString(),

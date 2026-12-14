@@ -63,13 +63,13 @@ public sealed partial record OfficeBatchOptions {
     /// <summary>Maximum simultaneous files, from one through 32.</summary>
     public int MaxParallelism { get; set; } = 2;
     /// <summary>Maximum discovered files, including skipped inputs.</summary>
-    public int MaximumFiles { get; set; } = 1_000_000;
+    public int MaxFiles { get; set; } = 1_000_000;
     /// <summary>Maximum source bytes per file.</summary>
-    public long MaximumInputBytes { get; set; } = 64L * 1024 * 1024;
+    public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum serialized output bytes per file.</summary>
-    public long MaximumOutputBytes { get; set; } = 256L * 1024 * 1024;
+    public long MaxOutputBytes { get; set; } = 256L * 1024 * 1024;
     /// <summary>Maximum XML characters per package part.</summary>
-    public long MaximumXmlCharactersInPart { get; set; } = 10L * 1024 * 1024;
+    public long MaxXmlCharactersInPart { get; set; } = 10L * 1024 * 1024;
     /// <summary>Retries recorded failures. Completed entries still require hash verification.</summary>
     public bool RetryFailed { get; set; }
     /// <summary>Admitted environment-variable reference for a source password. Its value is never saved.</summary>

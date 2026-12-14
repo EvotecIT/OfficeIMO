@@ -54,16 +54,16 @@ internal static class OfficeBmpWriter {
     private static void EnsureRemainingBytes(OfficeImageExportEncodingBudget budget, int size) {
         long remaining = budget.RemainingBytes;
         if (size <= remaining) return;
-        long used = budget.MaximumBytes - remaining;
+        long used = budget.MaxBytes - remaining;
         long actual = used > long.MaxValue - size ? long.MaxValue : used + size;
-        throw OfficeImageBatchLimit.Exceeded(nameof(OfficeImageExportOptions.MaxOutputBytes), actual, budget.MaximumBytes);
+        throw OfficeImageBatchLimit.Exceeded(nameof(OfficeImageExportOptions.MaxOutputBytes), actual, budget.MaxBytes);
     }
 
     private static void EnsureWorkingSet(OfficeRasterImage image, long additionalRetainedBytes, long outputPeak, int bufferLength) {
         try {
             long peak = checked(image.PixelBuffer.LongLength + 24L + additionalRetainedBytes + outputPeak +
                 HeaderLength + 24L + bufferLength + 24L);
-            if (peak <= OfficeRasterGuards.MaximumDecodedBytes) return;
+            if (peak <= OfficeRasterGuards.MaxDecodedBytes) return;
         } catch (OverflowException) { }
         throw new ArgumentException("Bitmap encoding exceeds the managed working-set limit.", nameof(image));
     }

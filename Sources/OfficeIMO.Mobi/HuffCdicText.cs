@@ -6,7 +6,7 @@ namespace OfficeIMO.Mobi;
 internal sealed class HuffCdicText {
     private const int MaximumPhrases = 1 << 20;
     private const int MaximumPhraseDepth = 32;
-    private const int MaximumInputPhraseBytes = (int)MobiReader.MaximumInputBytes;
+    private const int MaximumInputPhraseBytes = (int)MobiReader.MaxInputBytes;
     private readonly uint[] _prefixes = new uint[256];
     private readonly (uint Lowest, uint Highest)[] _bounds = new (uint, uint)[33];
     private readonly List<Phrase> _phrases = new();

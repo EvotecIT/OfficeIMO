@@ -24,7 +24,7 @@ public sealed class ConversionBatchFailureTests {
             using var shell = PowerShell.Create();
             shell.Runspace = runspace;
             shell.AddScript("$continued = $false; $caught = $null; try { Convert-OfficeDocument -LiteralPath $inputRoot -To Pdf -OutputDirectory $outputRoot" +
-                " -MaximumFiles 1 -ThrottleLimit 1 -SummaryVariable summary -ErrorAction Stop; $continued = $true } catch { $caught = $_.FullyQualifiedErrorId }");
+                " -MaxFiles 1 -ThrottleLimit 1 -SummaryVariable summary -ErrorAction Stop; $continued = $true } catch { $caught = $_.FullyQualifiedErrorId }");
             shell.Invoke();
             Assert.False((bool)runspace.SessionStateProxy.GetVariable("continued"));
             Assert.StartsWith("OfficeConversionJobFailed", Assert.IsType<string>(runspace.SessionStateProxy.GetVariable("caught")));

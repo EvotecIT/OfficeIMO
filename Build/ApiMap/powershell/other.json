@@ -2590,17 +2590,17 @@
               "mandatory": false
             },
             {
-              "name": "MaximumOutputWidth",
+              "name": "MaxOutputWidth",
               "type": "int",
               "mandatory": false
             },
             {
-              "name": "MaximumOutputHeight",
+              "name": "MaxOutputHeight",
               "type": "int",
               "mandatory": false
             },
             {
-              "name": "MaximumRasterPixelCount",
+              "name": "MaxRasterPixelCount",
               "type": "long",
               "mandatory": false
             },
@@ -2610,17 +2610,17 @@
               "mandatory": false
             },
             {
-              "name": "MaximumOutputCount",
+              "name": "MaxOutputCount",
               "type": "int",
               "mandatory": false
             },
             {
-              "name": "MaximumTotalRasterPixelCount",
+              "name": "MaxTotalRasterPixelCount",
               "type": "long",
               "mandatory": false
             },
             {
-              "name": "MaximumTotalEncodedBytes",
+              "name": "MaxTotalEncodedBytes",
               "type": "long",
               "mandatory": false
             },
@@ -2630,7 +2630,7 @@
               "mandatory": false
             },
             {
-              "name": "MaximumDegreeOfParallelism",
+              "name": "MaxDegreeOfParallelism",
               "type": "int",
               "mandatory": false
             },
@@ -2647,7 +2647,7 @@
           ]
         }
       ],
-      "notes": "Rendering features that are on by default become -No{Feature} switches, matching the old ConvertTo-OfficeVisioPng names. Font selection that only ConvertTo-OfficeVisioPng exposed (-FontFilePath, -FontFaceName, -FontCollectionIndex) moves here as -FontPath, -Font and -FontCollectionIndex. Page selection, scale, background color and resolution are -Page, -Scale, -BackgroundColor and -Dpi on Export-/ConvertTo-OfficeDocumentImage, so the factory does not repeat them (G18). MaximumRasterPixels and MaximumTotalRasterPixels gain a Count suffix because they are pixel counts.",
+      "notes": "Rendering features that are on by default become -No{Feature} switches, matching the old ConvertTo-OfficeVisioPng names. Font selection that only ConvertTo-OfficeVisioPng exposed (-FontFilePath, -FontFaceName, -FontCollectionIndex) moves here as -FontPath, -Font and -FontCollectionIndex. Page selection, scale, background color and resolution are -Page, -Scale, -BackgroundColor and -Dpi on Export-/ConvertTo-OfficeDocumentImage, so the factory does not repeat them (G18). MaxRasterPixels and MaxTotalRasterPixels gain a Count suffix because they are pixel counts.",
       "examples": [
         {
           "title": "Render only the first page",
@@ -7116,8 +7116,8 @@
         "RenderConnectorLabels": "Content",
         "ResolveConnectorLabelOverlaps": "NoConnectorLabelOverlapResolution",
         "PageIndex": "Export-OfficeDocumentImage -Page",
-        "MaximumRasterPixels": "MaximumRasterPixelCount",
-        "MaximumTotalRasterPixels": "MaximumTotalRasterPixelCount",
+        "MaxRasterPixels": "MaxRasterPixelCount",
+        "MaxTotalRasterPixels": "MaxTotalRasterPixelCount",
         "PageCount": "Export-OfficeDocumentImage -Page",
         "Scale": "Export-OfficeDocumentImage -Scale",
         "BackgroundColor": "Export-OfficeDocumentImage -BackgroundColor",

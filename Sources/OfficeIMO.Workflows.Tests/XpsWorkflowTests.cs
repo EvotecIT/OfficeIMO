@@ -38,8 +38,8 @@ public sealed class XpsWorkflowTests {
             OutputPath = output,
             FileConflict = OfficeFileConflictPolicy.Replace,
             Limits = new OfficeOperationLimits {
-                MaximumInputBytes = 1024 * 1024,
-                MaximumOutputBytes = 64
+                MaxInputBytes = 1024 * 1024,
+                MaxOutputBytes = 64
             }
 ,
             ConversionRouteId = OfficeWorkflowCatalog.Find(Path.GetExtension(input), Path.GetExtension(output), executableOnly: true)?.Id

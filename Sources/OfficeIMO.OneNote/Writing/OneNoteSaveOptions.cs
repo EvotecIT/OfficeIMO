@@ -30,7 +30,7 @@ public sealed class OneNoteSaveOptions : OfficeOutputOptions {
     public DateTime? GeneratedTimestampUtc { get; set; }
 
     /// <summary>Hard maximum accepted for recursive writer traversal limits.</summary>
-    public static int MaximumTraversalDepth => 256;
+    public static int MaxTraversalDepth => 256;
 
     /// <summary>Default maximum nesting depth for serializable content elements.</summary>
     public static int DefaultMaxContentDepth => OneNoteLoadOptions.DefaultMaxPropertySetDepth;
@@ -59,19 +59,19 @@ public sealed class OneNoteSaveOptions : OfficeOutputOptions {
 
     /// <summary>
     /// Maximum nesting depth for notebook section groups.
-    /// Values must be from 1 through <see cref="MaximumTraversalDepth"/>.
+    /// Values must be from 1 through <see cref="MaxTraversalDepth"/>.
     /// </summary>
     public int MaxSectionGroupDepth { get; set; } = DefaultMaxSectionGroupDepth;
 
     /// <summary>
     /// Maximum nesting depth across conflict and version-history page relationships.
-    /// Values must be from 1 through <see cref="MaximumTraversalDepth"/>.
+    /// Values must be from 1 through <see cref="MaxTraversalDepth"/>.
     /// </summary>
     public int MaxPageRelationshipDepth { get; set; } = OneNoteLoadOptions.DefaultMaxPageRelationshipDepth;
 
     /// <summary>
     /// Maximum recursive nesting depth for outlines, paragraphs, and table-cell content.
-    /// Values must be from 1 through <see cref="MaximumTraversalDepth"/>.
+    /// Values must be from 1 through <see cref="MaxTraversalDepth"/>.
     /// </summary>
     public int MaxContentDepth { get; set; } = DefaultMaxContentDepth;
 

@@ -2,7 +2,7 @@ namespace OfficeIMO.IWork.Internal;
 
 /// <summary>Bounds the shared non-tiered decimal profile for native reading, creation and layout.</summary>
 internal static class IWorkDecimalListProfile {
-    internal const int MaximumLevel = 8;
+    internal const int MaxLevel = 8;
 
     internal static bool IsQualifiedNumberType(ulong value) => value <= 2;
 

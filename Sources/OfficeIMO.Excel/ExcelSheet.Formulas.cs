@@ -243,7 +243,7 @@ namespace OfficeIMO.Excel {
             string? reference = NormalizeFormulaCellReference(cell.Reference);
             string? previousCellReference = _formulaEvaluationCellReference;
             // Expression nesting belongs to a single formula. Dependency cells have
-            // their own nesting budget and are bounded by MaximumDependencyDepth.
+            // their own nesting budget and are bounded by MaxDependencyDepth.
             int previousScalarDepth = _scalarFormulaEvaluationDepth;
             FormulaLexicalScope? previousLexicalScope = _formulaLexicalScope;
             if (previousLexicalScope != null) _formulaLexicalScope = null;
@@ -269,7 +269,7 @@ namespace OfficeIMO.Excel {
                 if (_formulaEvaluationCache.TryGetValue(cacheKey, out FormulaArgumentValue cachedResult)) {
                     if (_formulaCalculationContext?.CircularSweepInputs is { } inputs && !inputs.Contains(cacheKey)
                         || !_formulaEvaluationDepthCache.TryGetValue(cacheKey, out int cachedDepth)
-                        || _formulaEvaluationStack.Count + cachedDepth > _excelDocument.Calculation.MaximumDependencyDepth) {
+                        || _formulaEvaluationStack.Count + cachedDepth > _excelDocument.Calculation.MaxDependencyDepth) {
                         BlockCurrentFormulaByDependencyGuard();
                         return false;
                     }
@@ -284,7 +284,7 @@ namespace OfficeIMO.Excel {
                     return true;
                 }
 
-                if (_formulaEvaluationStack.Count >= _excelDocument.Calculation.MaximumDependencyDepth
+                if (_formulaEvaluationStack.Count >= _excelDocument.Calculation.MaxDependencyDepth
                     || _formulaCalculationContext?.CircularSweepInputs != null
                     || _formulaCalculationContext?.IterationPreview != null && cell.FormulaKind == ExcelFormulaKind.Array) {
                     BlockCurrentFormulaByDependencyGuard();

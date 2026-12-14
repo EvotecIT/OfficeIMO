@@ -109,8 +109,8 @@ public sealed class StudioSavedFolderJobTests {
             string originalPath = Path.Combine(originalDirectory, "source.json"), copiedPath = Path.Combine(copiedDirectory, "copy.json");
             var original = new OfficeBatchOptions {
                 InputDirectory = source, OutputDirectory = output, Recursive = false, Extensions = [".txt"],
-                MaxParallelism = 3, MaximumFiles = 50, MaximumInputBytes = 1024 * 1024, MaximumOutputBytes = 2 * 1024 * 1024,
-                MaximumXmlCharactersInPart = 4096, OutputProfile = OfficeConversionProfile.Lightweight,
+                MaxParallelism = 3, MaxFiles = 50, MaxInputBytes = 1024 * 1024, MaxOutputBytes = 2 * 1024 * 1024,
+                MaxXmlCharactersInPart = 4096, OutputProfile = OfficeConversionProfile.Lightweight,
                 FileConflict = OfficeFileConflictPolicy.Rename,
                 ConversionOptions = new OfficeConversionOptions {
                 CompressPdfOutput = true,                PlainText = new OfficeIMO.Pdf.PdfTextImportOptions { TabSize = 5 }
@@ -132,9 +132,9 @@ public sealed class StudioSavedFolderJobTests {
             Assert.Equal(source, actual.InputDirectory); Assert.Equal(output, actual.OutputDirectory);
             Assert.Equal("Monthly documents", saved.Name);
             Assert.Equal(original.Recursive, actual.Recursive); Assert.Equal(original.Extensions, actual.Extensions);
-            Assert.Equal(original.MaxParallelism, actual.MaxParallelism); Assert.Equal(original.MaximumFiles, actual.MaximumFiles);
-            Assert.Equal(original.MaximumInputBytes, actual.MaximumInputBytes); Assert.Equal(original.MaximumOutputBytes, actual.MaximumOutputBytes);
-            Assert.Equal(original.MaximumXmlCharactersInPart, actual.MaximumXmlCharactersInPart);
+            Assert.Equal(original.MaxParallelism, actual.MaxParallelism); Assert.Equal(original.MaxFiles, actual.MaxFiles);
+            Assert.Equal(original.MaxInputBytes, actual.MaxInputBytes); Assert.Equal(original.MaxOutputBytes, actual.MaxOutputBytes);
+            Assert.Equal(original.MaxXmlCharactersInPart, actual.MaxXmlCharactersInPart);
             Assert.Equal(original.OutputProfile, actual.OutputProfile); Assert.Equal(original.FileConflict, actual.FileConflict);
             Assert.True(actual.ConversionOptions.CompressPdfOutput); Assert.Equal("utf-8", actual.ConversionOptions.PlainText!.EncodingName);
             Assert.Equal(5, actual.ConversionOptions.PlainText.TabSize);
@@ -233,7 +233,7 @@ public sealed class StudioSavedFolderJobTests {
             File.WriteAllText(Path.Combine(source, "two.txt"), "Retained document two");
             string path = Path.Combine(root, "limited-job.json");
             (new OfficeBatchOptions {
-                InputDirectory = "source", OutputDirectory = "output", MaximumFiles = 1, MaxParallelism = 1
+                InputDirectory = "source", OutputDirectory = "output", MaxFiles = 1, MaxParallelism = 1
             }).Save(path);
             var dialogs = new Dialogs { OpenPath = path };
             using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null), services: services) { FileDialogs = dialogs };

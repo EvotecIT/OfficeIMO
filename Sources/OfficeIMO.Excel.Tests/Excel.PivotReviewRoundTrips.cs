@@ -230,7 +230,7 @@ public partial class Excel {
                 before = ReadPivotFixtureBytes(snapshot.Worksheet("Sales").PivotTableParts.Single());
             }
             Assert.True(before.Length > characterBudget);
-            var options = new ExcelMutationPlanOptions { MaximumSnapshotCharacters = characterBudget };
+            var options = new ExcelMutationPlanOptions { MaxSnapshotCharacters = characterBudget };
             using var cancellation = new CancellationTokenSource();
 
             Assert.Throws<OperationCanceledException>(() => sheet.ApplyTransactionalMutation(_ => {

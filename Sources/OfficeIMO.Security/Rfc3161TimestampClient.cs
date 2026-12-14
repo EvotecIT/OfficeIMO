@@ -19,11 +19,11 @@ public sealed class Rfc3161TimestampClient {
     /// The client checks the response again and verifies nonce, imprint, signature, TSA profile and trust.
     /// </summary>
     public Rfc3161TimestampClient(Func<byte[], CancellationToken, Task<byte[]>> transport,
-        CertificateValidationOptions? certificateValidation = null, int maximumResponseBytes = 1024 * 1024) {
+        CertificateValidationOptions? certificateValidation = null, int maxResponseBytes = 1024 * 1024) {
         _transport = transport ?? throw new ArgumentNullException(nameof(transport));
         _validation = certificateValidation ?? new CertificateValidationOptions();
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumResponseBytes);
-        _maximumResponseBytes = maximumResponseBytes;
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxResponseBytes);
+        _maximumResponseBytes = maxResponseBytes;
     }
 
     /// <summary>Creates a client that tries ordered caller-owned transports when a TSA cannot be reached.</summary>
@@ -34,13 +34,13 @@ public sealed class Rfc3161TimestampClient {
     public static Rfc3161TimestampClient CreateWithFailover(
         IEnumerable<Func<byte[], CancellationToken, Task<byte[]>>> transports,
         CertificateValidationOptions? certificateValidation = null,
-        int maximumResponseBytes = 1024 * 1024) {
+        int maxResponseBytes = 1024 * 1024) {
         ArgumentNullException.ThrowIfNull(transports);
         var ordered = transports.ToArray();
         if (ordered.Length == 0 || ordered.Any(static transport => transport is null))
             throw new ArgumentException("Supply at least one transport, with no null entries.", nameof(transports));
         return new Rfc3161TimestampClient((request, token) => SendWithFailoverAsync(ordered, request, token),
-            certificateValidation, maximumResponseBytes);
+            certificateValidation, maxResponseBytes);
     }
 
     private static async Task<byte[]> SendWithFailoverAsync(

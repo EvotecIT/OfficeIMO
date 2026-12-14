@@ -10,7 +10,7 @@ namespace OfficeIMO.Email;
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class EmailPortableContentExportOptions : OfficeOutputOptions {
-    private const long MaximumBytes = 256L * 1024 * 1024;
+    private const long MaxBytes = 256L * 1024 * 1024;
 
     /// <summary>Creates export options with the defaults. <see cref="OfficeOutputOptions.MaxOutputBytes"/> starts at 16 MiB and goes up to 256 MiB.</summary>
     public EmailPortableContentExportOptions() {
@@ -36,8 +36,8 @@ public sealed class EmailPortableContentExportOptions : OfficeOutputOptions {
         RejectCulture("Calendar and contact");
         if (FileConflict != OfficeFileConflictPolicy.Replace)
             throw new ArgumentException("This export writes no file, so FileConflict must stay Replace.", nameof(FileConflict));
-        if (MaxSourceBytes <= 0 || MaxSourceBytes > MaximumBytes) throw new ArgumentOutOfRangeException(nameof(MaxSourceBytes));
-        if (MaxOutputBytes > MaximumBytes) throw new ArgumentOutOfRangeException(nameof(MaxOutputBytes));
+        if (MaxSourceBytes <= 0 || MaxSourceBytes > MaxBytes) throw new ArgumentOutOfRangeException(nameof(MaxSourceBytes));
+        if (MaxOutputBytes > MaxBytes) throw new ArgumentOutOfRangeException(nameof(MaxOutputBytes));
     }
 
     /// <summary>The validated copy one export works with.</summary>

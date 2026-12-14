@@ -30,13 +30,13 @@ internal sealed class InvoicePreservedXml {
     }
 
     private static void ValidateLength(byte[] bytes) {
-        if (bytes.Length == 0 || bytes.Length > InvoiceProfileDeclaration.MaximumXmlBytes)
+        if (bytes.Length == 0 || bytes.Length > InvoiceProfileDeclaration.MaxXmlBytes)
             throw new InvalidDataException("Invoice XML must contain between 1 byte and 16 MiB.");
     }
 
     private static InvoicePreservedXml LoadOwned(byte[] bytes) {
         ValidateLength(bytes);
-        XDocument document = InvoiceXml.Parse(bytes, InvoiceXml.MaximumNodes, InvoiceXml.MaximumAttributes);
+        XDocument document = InvoiceXml.Parse(bytes, InvoiceXml.MaxNodes, InvoiceXml.MaxAttributes);
         XName? root = document.Root?.Name;
         if (root != InvoiceXml.Rsm + "CrossIndustryInvoice" && root != InvoiceXml.UblInvoice + "Invoice" && root != InvoiceXml.UblCreditNote + "CreditNote")
             throw new InvalidDataException("Expected a namespace-100 CII invoice or UBL 2 invoice/credit-note root.");
@@ -50,10 +50,10 @@ internal sealed class InvoicePreservedXml {
         using (var buffer = new MemoryStream()) {
             byte[] chunk = new byte[8192];
             while (true) {
-                int count = stream.Read(chunk, 0, (int)Math.Min(chunk.Length, InvoiceProfileDeclaration.MaximumXmlBytes + 1L - buffer.Length));
+                int count = stream.Read(chunk, 0, (int)Math.Min(chunk.Length, InvoiceProfileDeclaration.MaxXmlBytes + 1L - buffer.Length));
                 if (count == 0) break;
                 buffer.Write(chunk, 0, count);
-                if (buffer.Length > InvoiceProfileDeclaration.MaximumXmlBytes) throw new InvalidDataException("Invoice XML exceeds the maximum byte length.");
+                if (buffer.Length > InvoiceProfileDeclaration.MaxXmlBytes) throw new InvalidDataException("Invoice XML exceeds the maximum byte length.");
             }
             return LoadOwned(buffer.ToArray());
         }
@@ -81,7 +81,7 @@ internal sealed class InvoicePreservedXml {
         foreach (InvoiceSourceScalarEdit edit in edits) {
             try {
                 if (targets.Count >= 8 || !fields.Add(edit.Field)) throw new ArgumentException("Choose at most eight distinct supported scalar fields.", nameof(edits));
-                if (string.IsNullOrWhiteSpace(edit.Value) || edit.Value.Length > InvoiceProfileDeclaration.MaximumXmlBytes)
+                if (string.IsNullOrWhiteSpace(edit.Value) || edit.Value.Length > InvoiceProfileDeclaration.MaxXmlBytes)
                     throw new ArgumentException("An edited invoice value must be nonempty and within the XML size limit.", nameof(edits));
                 XmlConvert.VerifyXmlChars(edit.Value);
                 if (edit.Field is InvoiceSourceField.TypeCode or InvoiceSourceField.GuidelineId or InvoiceSourceField.CurrencyCode)

@@ -5,7 +5,7 @@ namespace OfficeIMO.Studio.Features.Workspace;
 
 /// <summary>Captured import inputs; review and application consume the same immutable PDF bytes.</summary>
 internal sealed class PdfImportPreparation(PdfWorkspace owner, long revision, int targetPageCount, PdfImportSource[] sources) {
-    internal const int MaximumImportedPages = Reader.StudioPdfSecurityPolicy.MaximumPages;
+    internal const int MaximumImportedPages = Reader.StudioPdfSecurityPolicy.MaxPages;
     internal PdfWorkspace Owner { get; } = owner;
     internal long Revision { get; } = revision;
     internal int TargetPageCount { get; } = targetPageCount;

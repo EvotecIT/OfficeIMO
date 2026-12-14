@@ -7,7 +7,7 @@ public sealed partial class HtmlSiteBundle {
     private static async Task<HtmlSiteBundle> ReadArchiveAsync(byte[] bytes, HtmlSiteBundleOptions options,
         HtmlConversionDocumentOptions? htmlOptions, bool asynchronous, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeArchiveSafety.ZipCentralDirectoryScanResult scan = OfficeArchiveSafety.ScanZipCentralDirectory(bytes, options.MaximumEntryCount);
+        OfficeArchiveSafety.ZipCentralDirectoryScanResult scan = OfficeArchiveSafety.ScanZipCentralDirectory(bytes, options.MaxEntryCount);
         if (!scan.IsValid) throw new InvalidDataException(scan.Error ?? "The ZIP site bundle is malformed.");
         if (scan.LimitExceeded) throw new InvalidDataException("The ZIP site bundle exceeds its entry-count limit.");
 
@@ -29,12 +29,12 @@ public sealed partial class HtmlSiteBundle {
                 throw new InvalidDataException("The ZIP site bundle contains a non-regular entry.");
             }
             long length = entry.Length;
-            if (length < 0 || length > options.MaximumEntryBytes
-                || length > options.MaximumTotalDecodedBytes - decodedBytes) {
+            if (length < 0 || length > options.MaxEntryBytes
+                || length > options.MaxTotalDecodedBytes - decodedBytes) {
                 throw new InvalidDataException("The ZIP site bundle exceeds its decoded entry or total byte limit.");
             }
             if (length > 0 && (entry.CompressedLength <= 0
-                || OfficeArchiveSafety.IsCompressionRatioExceeded(entry, length, options.MaximumCompressionRatio))) {
+                || OfficeArchiveSafety.IsCompressionRatioExceeded(entry, length, options.MaxCompressionRatio))) {
                 throw new InvalidDataException("The ZIP site bundle exceeds its compression-ratio limit.");
             }
             if (directory) {
@@ -61,8 +61,8 @@ public sealed partial class HtmlSiteBundle {
             cancellationToken.ThrowIfCancellationRequested();
             using Stream payload = OfficeArchiveSafety.OpenEntryPayload(bytes, item.Value, metadata[item.Value], cancellationToken);
             byte[] data = asynchronous
-                ? await OfficeArchiveSafety.ReadEntryBytesAsync(payload, item.Value.Length, options.MaximumEntryBytes, cancellationToken).ConfigureAwait(false)
-                : OfficeArchiveSafety.ReadEntryBytes(payload, item.Value.Length, options.MaximumEntryBytes, cancellationToken);
+                ? await OfficeArchiveSafety.ReadEntryBytesAsync(payload, item.Value.Length, options.MaxEntryBytes, cancellationToken).ConfigureAwait(false)
+                : OfficeArchiveSafety.ReadEntryBytes(payload, item.Value.Length, options.MaxEntryBytes, cancellationToken);
             OfficeArchiveSafety.ValidateEntryChecksum(data, metadata[item.Value].Checksum, cancellationToken);
             if (item.Key == entryPath) htmlBytes = data;
             string key = ResourceKey(CreateEntryUri(options.ArchiveBaseUri, item.Key));

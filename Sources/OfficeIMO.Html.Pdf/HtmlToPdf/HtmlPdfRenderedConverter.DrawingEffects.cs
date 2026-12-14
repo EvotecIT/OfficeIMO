@@ -19,7 +19,7 @@ internal static partial class HtmlPdfRenderedConverter {
         byte[] png = OfficeDrawingRasterRenderer.ToPng(source, new OfficeDrawingRasterRenderOptions {
             Scale = rasterScale,
             ImageCodec = imageResources.ImageCodec,
-            MaximumRasterPixels = imageResources.MaximumPixels,
+            MaxRasterPixels = imageResources.MaxPixels,
             Background = OfficeColor.Transparent,
             DiagnosticSink = imageDiagnostics,
             DiagnosticSource = visual.Source,

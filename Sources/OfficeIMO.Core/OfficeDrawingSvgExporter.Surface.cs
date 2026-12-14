@@ -101,7 +101,7 @@ public static partial class OfficeDrawingSvgExporter {
         int clipPathId = 0;
         var tilingExpansionBudget = new SvgTilingExpansionBudget();
         var rasterOptions = new OfficeDrawingRasterRenderOptions {
-            Scale = scale, MaximumRasterPixels = maximumRasterPixels ?? OfficeImageExportOptions.DefaultMaxRasterPixels,
+            Scale = scale, MaxRasterPixels = maximumRasterPixels ?? OfficeImageExportOptions.DefaultMaxRasterPixels,
             DiagnosticSink = diagnosticSink, DiagnosticSource = diagnosticSource
         };
         OfficeRasterCanvas textMetrics = OfficeDrawingTextLayout.CreateMetrics(drawing, cancellationToken);

@@ -529,8 +529,8 @@ namespace OfficeIMO.Tests {
                     document["Target"].PlanInsertRows(
                         1,
                         options: new ExcelMutationPlanOptions {
-                            MaximumScannedElements = 100,
-                            MaximumScannedCharacters = 1024
+                            MaxScannedElements = 100,
+                            MaxScannedCharacters = 1024
                         }));
 
                 Assert.Contains("decompressed XML bytes", exception.Message);
@@ -570,8 +570,8 @@ namespace OfficeIMO.Tests {
                     document["Target"].PlanInsertRows(
                         1,
                         options: new ExcelMutationPlanOptions {
-                            MaximumScannedElements = 1000,
-                            MaximumScannedCharacters = 1700
+                            MaxScannedElements = 1000,
+                            MaxScannedCharacters = 1700
                         }));
 
                 Assert.Contains("decompressed XML bytes", exception.Message);

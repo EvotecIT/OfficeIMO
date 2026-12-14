@@ -7,7 +7,7 @@ namespace OfficeIMO.Tool.Agent;
 
 internal sealed partial class OfficeImoAgentService {
     private async Task<AgentConvertResult> ConvertIWorkAsync(string path, string outputPath, string format,
-        bool overwrite, AgentIWorkOptions? options, long maximumInputBytes, long maximumOutputBytes,
+        bool overwrite, AgentIWorkOptions? options, long maxInputBytes, long maxOutputBytes,
         CancellationToken token) {
         string input = _pathPolicy.ResolveInput(path);
         bool directoryPackage = Directory.Exists(input);
@@ -24,12 +24,12 @@ internal sealed partial class OfficeImoAgentService {
             && item.TargetExtension == target && item.Engine.Contains("IWork", StringComparison.Ordinal))?.Id
             ?? throw new AgentUsageException("Choose a Pages-to-DOCX, Numbers-to-XLSX, Keynote-to-PPTX, or iWork-to-PDF conversion.");
         var settings = new IWorkWorkflowOptions { ConversionOptions = (options ?? new AgentIWorkOptions()).ToConversionOptions() };
-        long maximumPackageBytes = Math.Min(maximumInputBytes, settings.ReadOptions.MaxPackageBytes);
+        long maxPackageBytes = Math.Min(maxInputBytes, settings.ReadOptions.MaxPackageBytes);
         var request = new OfficeWorkflowRequest {
             InputPath = input, OutputPath = destination, Operation = OfficeWorkflowOperation.Convert,
             ConversionRouteId = route,
             FileConflict = overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
-            Limits = new OfficeOperationLimits { MaximumInputBytes = maximumInputBytes, MaximumOutputBytes = maximumOutputBytes },
+            Limits = new OfficeOperationLimits { MaxInputBytes = maxInputBytes, MaxOutputBytes = maxOutputBytes },
             RouteOptions = settings,
             PublicationGuard = new AgentConversionPublicationGuard(_pathPolicy, input)
         };
@@ -42,7 +42,7 @@ internal sealed partial class OfficeImoAgentService {
             string? capturedHash = directoryPackage ? contentHash : sourceHash;
             if (capturedHash is { Length: 64 } && capturedHash.All(Uri.IsHexDigit))
                 source = _registry.RegisterIWorkSnapshot(input, directoryPackage, capturedHash, sourceWriteTime,
-                    CancellationToken.None, maximumPackageBytes, directoryPackage ? null : workflow.InputBytes);
+                    CancellationToken.None, maxPackageBytes, directoryPackage ? null : workflow.InputBytes);
         }
         return new AgentConvertResult {
             SourceId = source?.SourceId ?? string.Empty, SourcePath = input, OutputPath = workflow.OutputPath ?? string.Empty,

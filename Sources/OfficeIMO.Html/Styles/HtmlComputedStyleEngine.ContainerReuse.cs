@@ -3,7 +3,7 @@ namespace OfficeIMO.Html;
 public static partial class HtmlComputedStyleEngine {
     /// <summary>Reuses pure container geometry only within this style computation and the complete numeric resolution context.</summary>
     private sealed class ContainerGeometryReuseCache {
-        private const int MaximumEntries = 256;
+        private const int MaxEntries = 256;
         private readonly Dictionary<ContainerGeometryKey, (double Width, double? Height)> _geometry = new();
 
         internal (double Width, double? Height) Resolve(HtmlComputedStyle style,
@@ -17,7 +17,7 @@ public static partial class HtmlComputedStyleEngine {
             double? height = ResolveContainerElementHeight(style, width, containingWidth, containingHeight,
                 fontSize, rootFontSize, environment, containerUnitWidth, containerUnitHeight);
             var result = (width, height);
-            if (_geometry.Count < MaximumEntries) _geometry.Add(key, result);
+            if (_geometry.Count < MaxEntries) _geometry.Add(key, result);
             return result;
         }
     }

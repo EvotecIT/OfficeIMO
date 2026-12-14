@@ -42,7 +42,7 @@ public sealed class HtmlRenderImagePattern : HtmlRenderVisual {
         _data = data ?? throw new ArgumentNullException(nameof(data));
         ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType;
         Pattern = layout;
-        MaximumTileCount = maximumTileCount;
+        MaxTileCount = maximumTileCount;
     }
 
     /// <summary>Detached encoded source-image bytes.</summary>
@@ -55,13 +55,13 @@ public sealed class HtmlRenderImagePattern : HtmlRenderVisual {
     public OfficeImagePatternLayout Pattern { get; }
 
     /// <summary>Maximum tile count accepted by expansion-based backends.</summary>
-    public int MaximumTileCount { get; }
+    public int MaxTileCount { get; }
 
     internal byte[] EncodedBytes => _data.EncodedBytes;
 
     internal override HtmlRenderVisual TranslateCore(double offsetX, double offsetY, int paintOrder) =>
-        new HtmlRenderImagePattern(_data, ContentType, Pattern.Translate(offsetX, offsetY), MaximumTileCount, paintOrder, Source, LayoutY + offsetY);
+        new HtmlRenderImagePattern(_data, ContentType, Pattern.Translate(offsetX, offsetY), MaxTileCount, paintOrder, Source, LayoutY + offsetY);
 
     internal override HtmlRenderVisual TranslatePaintCore(double offsetX, double offsetY, int paintOrder) =>
-        new HtmlRenderImagePattern(_data, ContentType, Pattern.Translate(offsetX, offsetY), MaximumTileCount, paintOrder, Source, LayoutY);
+        new HtmlRenderImagePattern(_data, ContentType, Pattern.Translate(offsetX, offsetY), MaxTileCount, paintOrder, Source, LayoutY);
 }

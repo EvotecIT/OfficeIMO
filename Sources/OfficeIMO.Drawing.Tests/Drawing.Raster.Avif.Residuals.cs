@@ -61,8 +61,8 @@ public sealed class DrawingAv1ResidualTests {
         using var fixture=Open(bitDepth);var small=fixture.RootElement.GetProperty("cases")[0];var (frame,prelude,coefficients)=Input(small,bitDepth);
         frame.BitDepth=12;Assert.Throws<FormatException>(()=>new OfficeAv1ResidualTransform(frame,new OfficeRasterDecodeOptions()));frame.BitDepth=bitDepth;
         Assert.Throws<FormatException>(()=>new OfficeAv1ResidualTransform(frame,new OfficeRasterDecodeOptions {RetainedManagedBytes=long.MaxValue}));
-        Assert.Throws<FormatException>(()=>new OfficeAv1ResidualTransform(frame,new OfficeRasterDecodeOptions {MaximumDecodedPixels=100}));
-        var options=new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaximumDecodedBytes-110000};
+        Assert.Throws<FormatException>(()=>new OfficeAv1ResidualTransform(frame,new OfficeRasterDecodeOptions {MaxDecodedPixels=100}));
+        var options=new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaxDecodedBytes-110000};
         Assert.Equal(Ints(small.GetProperty("residual")),Enumerable.Range(0,16).Select(new OfficeAv1ResidualTransform(frame,options).Reconstruct(coefficients,prelude).Value));
         var large=fixture.RootElement.GetProperty("cases").EnumerateArray().First(c=>c.GetProperty("parameters")[0].GetInt32()==4);
         var input=Input(large,bitDepth);Assert.Throws<FormatException>(()=>new OfficeAv1ResidualTransform(input.Item1,options).Reconstruct(input.Item3,input.Item2));

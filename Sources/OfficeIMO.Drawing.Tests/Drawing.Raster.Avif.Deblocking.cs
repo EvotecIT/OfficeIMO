@@ -85,7 +85,7 @@ public sealed class DrawingAv1DeblockingTests {
             (long)frame.MiRows*frame.MiCols*2;
         long reserve=storage+131072+OfficeAv1IntraPredictor.ContextBytes+OfficeAv1ResidualTransform.ContextBytes+
             frame.Tiles.Max(t=>OfficeAv1TileReader.ContextBytes(frame,t))+bytes.LongLength;
-        var options=new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaximumDecodedBytes-reserve-8192};
+        var options=new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaxDecodedBytes-reserve-8192};
         Assert.NotNull(OfficeAv1FrameReconstructor.Decode(bytes,sequence,frame,options));
         Assert.Throws<FormatException>(()=>OfficeAv1FrameReconstructor.Decode(bytes,sequence,frame,options,OfficeAv1ReconstructionStage.Deblocked));
     }

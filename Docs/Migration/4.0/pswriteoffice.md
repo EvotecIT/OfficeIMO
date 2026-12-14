@@ -400,3 +400,15 @@ Convert-OfficeDocument -Path .\Letter.rtf -To Html -OutputPath .\Letter.html -Op
 $options = New-OfficeRtfHtmlOptions -Theme Modern -DefaultStyles ExternalFile
 Convert-OfficeDocument -Path .\Letter.rtf -To Html -OutputPath .\Letter.html -Options $options
 ```
+
+## `-Max…` limit parameters
+
+Limit parameters use the `Max` prefix of the C# options, for example `Convert-OfficeDocument -MaxFiles`, `-MaxInputBytes`, `-MaxOutputBytes` and `-MaxXmlCharactersInPart`, `Search-OfficeDocument -MaxResults`, `Read-OfficeDocument -MaxStoreItems` and the `-MaxEntryBytes`, `-MaxInputLength` and similar parameters of the `New-Office…LoadOptions` commands. Hashtables passed as options use the new property names too.
+
+```powershell
+# Before
+Convert-OfficeDocument -Path .\Inbox -To pdf -OutputDirectory .\Out -MaximumFiles 100
+
+# After
+Convert-OfficeDocument -Path .\Inbox -To pdf -OutputDirectory .\Out -MaxFiles 100
+```

@@ -14,7 +14,7 @@ internal static class OfficeSvgPictureFallback {
     /// Geometry command budget for an Office SVG picture. Generated symbols such as large QR codes draw thousands of
     /// module runs; renderers that draw the picture's SVG use the same budget as its stored fallback.
     /// </summary>
-    internal const int MaximumGeometryCommands = 250_000;
+    internal const int MaxGeometryCommands = 250_000;
 
     /// <summary>Renders the PNG fallback for an SVG picture.</summary>
     /// <remarks>
@@ -27,7 +27,7 @@ internal static class OfficeSvgPictureFallback {
         if (svg == null || svg.Length == 0) return false;
         try {
             // The pixel budget still bounds the raster.
-            var options = new OfficeSvgDrawingReaderOptions { MaximumGeometryCommands = MaximumGeometryCommands };
+            var options = new OfficeSvgDrawingReaderOptions { MaxGeometryCommands = MaxGeometryCommands };
             if (!OfficeSvgDrawingReader.TryRead(svg, options, out OfficeDrawing? drawing, out int unsupportedFeatures) || unsupportedFeatures > 0 ||
                 drawing == null || drawing.Width <= 0D || drawing.Height <= 0D) return false;
             width = drawing.Width;

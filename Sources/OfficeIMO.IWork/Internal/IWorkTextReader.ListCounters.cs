@@ -46,7 +46,7 @@ internal static partial class IWorkTextReader {
     // every descendant whenever an ancestor advances or explicitly restarts.
     private sealed class ParagraphListCounter {
         private ulong? _identifier;
-        private readonly int?[] _numbers = new int?[IWorkDecimalListProfile.MaximumLevel + 1];
+        private readonly int?[] _numbers = new int?[IWorkDecimalListProfile.MaxLevel + 1];
 
         internal (int? Number, int? Start) Resolve(IReadOnlyList<AttributeBoundary> starts,
             IReadOnlyList<AttributeBoundary> levels, int offset, ulong? identifier, int level,

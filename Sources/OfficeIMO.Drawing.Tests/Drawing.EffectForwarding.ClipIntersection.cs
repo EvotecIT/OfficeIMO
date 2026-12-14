@@ -20,7 +20,7 @@ public partial class DrawingEffectForwardingContractTests {
         var drawing = new OfficeDrawing(2, 2).AddClippedDrawing(child, 0, 0, clip);
         var options = new OfficeDrawingRasterRenderOptions {
             PdfRasterConventions = true,
-            MaximumRasterPixels = maximumPixels
+            MaxRasterPixels = maximumPixels
         };
 
         if (succeeds) {

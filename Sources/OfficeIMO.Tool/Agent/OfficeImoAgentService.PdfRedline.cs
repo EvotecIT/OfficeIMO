@@ -41,8 +41,8 @@ internal sealed partial class OfficeImoAgentService {
         if (outputs.Where(path => path is not null).Distinct(StringComparer.OrdinalIgnoreCase).Count() != outputs.Count(path => path is not null))
             throw new AgentUsageException("The annotated PDF, change list and report need separate output paths.");
 
-        byte[] oldPdf = ReadBoundedInput(oldInput, settings.MaximumInputBytes);
-        byte[] newPdf = ReadBoundedInput(newInput, settings.MaximumInputBytes);
+        byte[] oldPdf = ReadBoundedInput(oldInput, settings.MaxInputBytes);
+        byte[] newPdf = ReadBoundedInput(newInput, settings.MaxInputBytes);
         string? oldPassword = PdfPassword(settings);
         string? newPassword = PdfPassword(newSettings);
         var options = new PdfTextRedlineOptions {
@@ -66,7 +66,7 @@ internal sealed partial class OfficeImoAgentService {
         var pending = new List<(string Path, byte[] Content)> { (destination, redline.Pdf) };
         if (changes is not null) pending.Add((changes, System.Text.Encoding.UTF8.GetBytes(redline.ToJson())));
         if (report is not null) pending.Add((report, System.Text.Encoding.UTF8.GetBytes(redline.ToHtml(cancellationToken: cancellationToken))));
-        if (pending.Sum(static item => item.Content.LongLength) > settings.MaximumOutputBytes) throw new AgentUsageException("The redline output exceeds maximumOutputBytes.");
+        if (pending.Sum(static item => item.Content.LongLength) > settings.MaxOutputBytes) throw new AgentUsageException("The redline output exceeds maxOutputBytes.");
 
         var artifacts = new List<AgentPdfArtifact>(pending.Count);
         foreach ((string path, byte[] content) in pending) {
@@ -85,14 +85,14 @@ internal sealed partial class OfficeImoAgentService {
     }
 
     // Reads through one stream and stops at the limit, so a file that grows after it was opened cannot exceed it.
-    private static byte[] ReadBoundedInput(string path, long maximumBytes) {
+    private static byte[] ReadBoundedInput(string path, long maxBytes) {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (stream.Length > maximumBytes) throw new AgentUsageException("An input PDF exceeds maximumInputBytes.");
+        if (stream.Length > maxBytes) throw new AgentUsageException("An input PDF exceeds maxInputBytes.");
         using var buffer = new MemoryStream((int)Math.Min(stream.Length, int.MaxValue));
         byte[] chunk = new byte[81920];
         int read;
         while ((read = stream.Read(chunk, 0, chunk.Length)) > 0) {
-            if (buffer.Length + read > maximumBytes) throw new AgentUsageException("An input PDF exceeds maximumInputBytes.");
+            if (buffer.Length + read > maxBytes) throw new AgentUsageException("An input PDF exceeds maxInputBytes.");
             buffer.Write(chunk, 0, read);
         }
 

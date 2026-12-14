@@ -588,8 +588,8 @@ internal static class OfficeJpeg2000Header {
     private static bool TryBoundDimensions(uint rawWidth, uint rawHeight, out int width, out int height) {
         width = height = 0;
         if (rawWidth == 0 || rawHeight == 0 || rawWidth > int.MaxValue || rawHeight > int.MaxValue ||
-            (ulong)rawWidth * rawHeight > (ulong)OfficeRasterGuards.MaximumPixels ||
-            (ulong)rawWidth * rawHeight * 4UL > (ulong)OfficeRasterGuards.MaximumDecodedBytes) return false;
+            (ulong)rawWidth * rawHeight > (ulong)OfficeRasterGuards.MaxPixels ||
+            (ulong)rawWidth * rawHeight * 4UL > (ulong)OfficeRasterGuards.MaxDecodedBytes) return false;
         width = (int)rawWidth; height = (int)rawHeight;
         return true;
     }

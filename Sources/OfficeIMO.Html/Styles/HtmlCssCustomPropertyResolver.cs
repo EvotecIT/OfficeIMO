@@ -1,7 +1,7 @@
 namespace OfficeIMO.Html;
 
 internal static class HtmlCssCustomPropertyResolver {
-    private const int MaximumDepth = 32;
+    private const int MaxDepth = 32;
     private const int MaximumSyntaxDepth = 256;
     private const int MaximumSyntaxCharacters = 262144;
     private const int MaximumResolvedCharacters = 262144;
@@ -128,7 +128,7 @@ internal static class HtmlCssCustomPropertyResolver {
         resolved = value;
         // Trusted documents may have deeper finite dependency chains, while a bounded
         // recursion ceiling still protects the host stack from malicious cycles.
-        if (depth > (enforceLimits ? MaximumDepth : MaximumSyntaxDepth)
+        if (depth > (enforceLimits ? MaxDepth : MaximumSyntaxDepth)
             || enforceLimits && value.Length > MaximumResolvedCharacters) return false;
         int searchStart = 0;
         while (true) {

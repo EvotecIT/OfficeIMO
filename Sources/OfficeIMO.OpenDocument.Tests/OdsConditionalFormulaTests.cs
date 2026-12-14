@@ -83,7 +83,7 @@ public sealed class OdsConditionalFormulaTests {
         var sheet = document.Sheets.Single();
         var cell = sheet.Cell(0, 1);
         cell.Formula = "of:=IF(0;SUM(amounts);IF(1;17;[.B1]))";
-        var options = new OdsFormulaEvaluationOptions { MaximumRangeCells = 1 };
+        var options = new OdsFormulaEvaluationOptions { MaxRangeCells = 1 };
         Assert.Equal(17, OdsFormulaEvaluator.EvaluateCell(document, "Data", 0, 1, options).Value.AsNumber());
         cell.Formula = "of:=IF(1;SUM(amounts);17)";
         cell.Number(81);

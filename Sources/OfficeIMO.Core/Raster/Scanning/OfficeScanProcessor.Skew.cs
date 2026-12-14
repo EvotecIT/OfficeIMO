@@ -22,8 +22,8 @@ public static partial class OfficeScanProcessor {
         int foreground = 0;
         for (int value = 0; value <= threshold; value++) foreground += histogram[value];
         if (foreground < 64 || foreground > count * 0.65D) return default;
-        int takeEvery = Math.Max(1, (foreground + options.MaximumAnalysisSamples - 1) / options.MaximumAnalysisSamples);
-        var points = new OfficePoint[Math.Min(foreground, options.MaximumAnalysisSamples)];
+        int takeEvery = Math.Max(1, (foreground + options.MaxAnalysisSamples - 1) / options.MaxAnalysisSamples);
+        var points = new OfficePoint[Math.Min(foreground, options.MaxAnalysisSamples)];
         int used = 0, seen = 0;
         for (int y = 0; y < image.Height; y += stride) {
             token.ThrowIfCancellationRequested();
@@ -75,9 +75,9 @@ public static partial class OfficeScanProcessor {
 
         double Score(double angle) {
             token.ThrowIfCancellationRequested();
-            if (used > options.MaximumAnalysisOperations - operations)
-                throw OfficeScanLimit.Exceeded(nameof(options.MaximumAnalysisOperations), options.MaximumAnalysisOperations, (long)operations + used,
-                    "Deskew analysis exceeds MaximumAnalysisOperations.");
+            if (used > options.MaxAnalysisOperations - operations)
+                throw OfficeScanLimit.Exceeded(nameof(options.MaxAnalysisOperations), options.MaxAnalysisOperations, (long)operations + used,
+                    "Deskew analysis exceeds MaxAnalysisOperations.");
             operations += used;
             Array.Clear(bins, 0, bins.Length);
             double radians = angle * Math.PI / 180D, sine = Math.Sin(radians), cosine = Math.Cos(radians);

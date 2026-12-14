@@ -22,7 +22,7 @@ public sealed partial class ImageMetadataEvidenceTests {
             Put(bytes, entry + 4, (uint)(type == 4 ? valueBytes / 4 : valueBytes), 4, true); Put(bytes, entry + 8, (uint)payload, 4, true);
         }
         OfficeImageMetadataInspection result = OfficeImageMetadata.InspectExifProfile(bytes,
-            new OfficeImageMetadataInspectionOptions { MaximumExifFields = 7, MaximumExifValueBytes = 4, MaximumRetainedExifBytes = 4 });
+            new OfficeImageMetadataInspectionOptions { MaxExifFields = 7, MaxExifValueBytes = 4, MaxRetainedExifBytes = 4 });
         Assert.DoesNotContain("exif:invalid-profile", result.Issues);
         Assert.Contains("exif:field-retention-limit", result.Issues);
         Assert.Equal(7, result.ExifFields.Count);
@@ -66,7 +66,7 @@ public sealed partial class ImageMetadataEvidenceTests {
             ReviewGifApplication("ICCRGBG1012", smallIcc), ReviewGifApplication("ICCRGBG1012", largeIcc),
             ReviewGifApplication("XMP DataXMP", ReviewXmp("Last"), rawXmp));
         OfficeImageMetadataInspection result = OfficeImageMetadata.Inspect(gif,
-            new OfficeImageMetadataInspectionOptions { MaximumProfileBytes = 256, MaximumExifValueBytes = 256 });
+            new OfficeImageMetadataInspectionOptions { MaxProfileBytes = 256, MaxExifValueBytes = 256 });
         Assert.Contains("image:profile-byte-limit", result.Issues);
         Assert.Contains("xmp:duplicate-carriers", result.Issues); Assert.Contains("icc:duplicate-carriers", result.Issues);
         Assert.Equal(new[] { "First", "Last" }, result.XmpProperties.Select(property => property.Value));
@@ -104,7 +104,7 @@ public sealed partial class ImageMetadataEvidenceTests {
         Assert.DoesNotContain("exif:invalid-profile", result.Issues);
         Assert.Equal(2, result.ExifFields.Count(field => field.TagId == 34853));
         Assert.Contains("exif:directory-pointer-ambiguous", result.Issues); Assert.Null(result.GpsCoordinate);
-        OfficeImageMetadataInspection limited = OfficeImageMetadata.InspectExifProfile(bytes, new OfficeImageMetadataInspectionOptions { MaximumExifFields = 5 });
+        OfficeImageMetadataInspection limited = OfficeImageMetadata.InspectExifProfile(bytes, new OfficeImageMetadataInspectionOptions { MaxExifFields = 5 });
         Assert.Contains("exif:field-retention-limit", limited.Issues); Assert.Null(limited.GpsCoordinate);
         Assert.NotNull(OfficeImageMetadata.InspectExifProfile(first).GpsCoordinate);
     }

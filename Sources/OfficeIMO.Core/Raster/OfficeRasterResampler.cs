@@ -146,7 +146,7 @@ public static partial class OfficeRasterResampler {
                 (long)sourceWidth * sourceHeight * 4L + 24L +
                 (long)width * height * 4L + 24L +
                 retainedManagedBytes + 64L * 1024L);
-            return workingSetBytes <= OfficeRasterGuards.MaximumDecodedBytes;
+            return workingSetBytes <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }

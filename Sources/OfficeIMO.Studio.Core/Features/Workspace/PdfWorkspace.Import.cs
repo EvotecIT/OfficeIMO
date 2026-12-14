@@ -24,7 +24,7 @@ internal sealed partial class PdfWorkspace {
             token.ThrowIfCancellationRequested();
             if (remainingBytes == 0) throw new IOException("The selected PDFs exceed the 512 MiB import limit. Import fewer documents at a time.");
             var snapshot = await _storage.ReadSnapshotAsync(source, token,
-                Math.Min(remainingBytes, StudioPdfSecurityPolicy.MaximumInputBytes)).ConfigureAwait(true);
+                Math.Min(remainingBytes, StudioPdfSecurityPolicy.MaxInputBytes)).ConfigureAwait(true);
             remainingBytes -= snapshot.Bytes.LongLength;
             string name = _storage.Describe(source).Name;
             string? password = passwords is not null && index < passwords.Count ? passwords[index] : null;

@@ -78,7 +78,7 @@ public interface IOfficeBoundedFontProgram : IOfficeFontProgram {
         double x,
         double y,
         double fontSize,
-        int maximumPointCount,
+        int maxPointCount,
         CancellationToken cancellationToken);
 
     /// <summary>Returns externally shaped contours while enforcing the maximum total point count.</summary>
@@ -88,7 +88,7 @@ public interface IOfficeBoundedFontProgram : IOfficeFontProgram {
         double x,
         double y,
         double fontSize,
-        int maximumPointCount,
+        int maxPointCount,
         CancellationToken cancellationToken);
 }
 
@@ -99,7 +99,7 @@ internal interface IOfficeCffBoundedFontProgram : IOfficeBoundedFontProgram {
         double x,
         double y,
         double fontSize,
-        int maximumPointCount,
+        int maxPointCount,
         CancellationToken cancellationToken,
         OfficeCffOperationBudget operationBudget);
 
@@ -109,7 +109,7 @@ internal interface IOfficeCffBoundedFontProgram : IOfficeBoundedFontProgram {
         double x,
         double y,
         double fontSize,
-        int maximumPointCount,
+        int maxPointCount,
         CancellationToken cancellationToken,
         OfficeCffOperationBudget operationBudget);
 }
@@ -146,7 +146,7 @@ public sealed class OfficeFontProgramLoadRequest {
         _data = (byte[])data.Clone();
         Style = style;
         ContainerFormat = containerFormat;
-        MaximumDecodedBytes = maximumDecodedBytes;
+        MaxDecodedBytes = maximumDecodedBytes;
         var variationSnapshot = new Dictionary<string, float>(StringComparer.Ordinal);
         if (variationCoordinates != null) {
             foreach (KeyValuePair<string, float> coordinate in variationCoordinates) {
@@ -166,7 +166,7 @@ public sealed class OfficeFontProgramLoadRequest {
     public OfficeFontContainerFormat ContainerFormat { get; }
 
     /// <summary>Maximum decoded bytes the provider may retain for this face.</summary>
-    public int MaximumDecodedBytes { get; }
+    public int MaxDecodedBytes { get; }
 
     /// <summary>
     /// Resolved design-space coordinates for the selected variable-font instance. The collection

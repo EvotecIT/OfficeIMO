@@ -11,25 +11,25 @@ namespace OfficeIMO.Comic;
 /// <summary>Reads CBZ, CBT, CB7 and CBR comic archives as ordered raster pages with optional ComicInfo metadata.</summary>
 public static partial class ComicReader {
     /// <summary>Maximum compressed comic archive input size.</summary>
-    public const long MaximumInputBytes = 128L * 1024 * 1024;
+    public const long MaxInputBytes = 128L * 1024 * 1024;
     private const string Component = "OfficeIMO.Comic";
     private const string PasswordOwner = "comic";
 
     /// <summary>Projects a CBZ, CBT, CB7 or CBR stream into a writable fixed-layout EPUB publication with fidelity evidence.</summary>
     /// <param name="source">The readable comic archive stream.</param>
     /// <param name="sourceName">The original filename. A .cbr name accepts ZIP, 7z, supported RAR5, or single-volume stored legacy RAR content.</param>
-    /// <param name="maximumInputBytes">The caller's compressed input limit, capped by <see cref="MaximumInputBytes"/>.</param>
+    /// <param name="maxInputBytes">The caller's compressed input limit, capped by <see cref="MaxInputBytes"/>.</param>
     /// <param name="cancellationToken">Cancels archive reading and publication projection.</param>
     public static OfficeConversionResult<EpubPublication> Import(Stream source, string sourceName = "comic.cbz",
-        long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) =>
-        Import(source, sourceName, maximumInputBytes, sourcePassword: null, cancellationToken);
+        long maxInputBytes = MaxInputBytes, CancellationToken cancellationToken = default) =>
+        Import(source, sourceName, maxInputBytes, sourcePassword: null, cancellationToken);
 
     /// <summary>Projects a comic archive into a writable fixed-layout EPUB, using the supplied password for supported encryption.</summary>
     public static OfficeConversionResult<EpubPublication> Import(Stream source, string sourceName,
-        long maximumInputBytes, string? sourcePassword, CancellationToken cancellationToken) => OfficeInvalidFile.Read(OfficeLimitOwners.Comic, () => {
+        long maxInputBytes, string? sourcePassword, CancellationToken cancellationToken) => OfficeInvalidFile.Read(OfficeLimitOwners.Comic, () => {
         var diagnostics = new List<OfficeDiagnostic>();
         try {
-            var (format, pages, comicInfo) = ReadArchive(source, sourceName, maximumInputBytes, diagnostics, cancellationToken,
+            var (format, pages, comicInfo) = ReadArchive(source, sourceName, maxInputBytes, diagnostics, cancellationToken,
                 sourcePassword: sourcePassword);
             return CreatePublication(sourceName, format, pages, comicInfo, diagnostics, cancellationToken);
         } catch (OfficePasswordException error) {
@@ -41,10 +41,10 @@ public static partial class ComicReader {
     /// <summary>Projects a complete explicitly ordered RAR5 comic set into a fixed-layout EPUB publication.
     /// The caller's streams stay open and seekable volume positions are restored.</summary>
     public static OfficeConversionResult<EpubPublication> ImportRar5Volumes(IReadOnlyList<Stream> volumes,
-        string sourceName = "comic.cbr", long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) =>
+        string sourceName = "comic.cbr", long maxInputBytes = MaxInputBytes, CancellationToken cancellationToken = default) =>
         OfficeInvalidFile.Read(OfficeLimitOwners.Comic, () => {
         using var inspection = ArchiveReader.OpenRar5Volumes(volumes,
-            ComicInspectionOptions(Math.Min(maximumInputBytes, MaximumInputBytes), StandardComicExpandedBytes), cancellationToken);
+            ComicInspectionOptions(Math.Min(maxInputBytes, MaxInputBytes), StandardComicExpandedBytes), cancellationToken);
         return ImportSelectedVolumes(inspection, sourceName, cancellationToken);
     });
 

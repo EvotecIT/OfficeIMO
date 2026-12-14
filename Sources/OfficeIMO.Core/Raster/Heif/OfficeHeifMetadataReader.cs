@@ -197,7 +197,7 @@ public static partial class OfficeHeifMetadataReader {
 
         private void ReserveBytes(long bytes) {
             _allocatedBytes = checked(_allocatedBytes + bytes);
-            if (checked(_sourceBytes + _allocatedBytes) > OfficeRasterGuards.MaximumDecodedBytes) {
+            if (checked(_sourceBytes + _allocatedBytes) > OfficeRasterGuards.MaxDecodedBytes) {
                 throw new FormatException("HEIF metadata exceeds the managed working-set limit.");
             }
         }

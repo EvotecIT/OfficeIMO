@@ -12,22 +12,22 @@ public sealed class OfficeRasterContentSafetyOptions {
     public OfficeContentSafetyOptions Inspection { get; set; } = new();
 
     /// <summary>Maximum decoded pixels retained for one static image. Defaults to 16 million.</summary>
-    public long MaximumDecodedPixels { get; set; } = 16_000_000L;
+    public long MaxDecodedPixels { get; set; } = 16_000_000L;
 
     /// <summary>Maximum OCR spans accepted from the provider. Defaults to 4,096.</summary>
-    public int MaximumOcrSpans { get; set; } = 4096;
+    public int MaxOcrSpans { get; set; } = 4096;
 
     /// <summary>
     /// Maximum cumulative region-pixel work accepted during inspection or selected-region redaction.
     /// Defaults to 64 million.
     /// </summary>
-    public long MaximumPixelAnalysisWork { get; set; } = 64_000_000L;
+    public long MaxPixelAnalysisWork { get; set; } = 64_000_000L;
 
     /// <summary>
     /// Maximum cumulative OCR-region intersection comparisons during selected-region redaction.
     /// Defaults to one million.
     /// </summary>
-    public long MaximumRegionComparisons { get; set; } = 1_000_000L;
+    public long MaxRegionComparisons { get; set; } = 1_000_000L;
 
     /// <summary>Pixel height at or below which a recognized span is treated as tiny. Defaults to three pixels.</summary>
     public int MaximumTinyTextHeightPixels { get; set; } = 3;
@@ -57,7 +57,7 @@ public sealed class OfficeRasterContentSafetyOptions {
     public OfficeColor RedactionColor { get; set; } = OfficeColor.Black;
 
     /// <summary>Maximum normalized PNG bytes produced for OCR or redaction output. Defaults to 128 MiB.</summary>
-    public long MaximumOutputBytes { get; set; } = 128L * 1024L * 1024L;
+    public long MaxOutputBytes { get; set; } = 128L * 1024L * 1024L;
 
     internal Snapshot Capture() {
         ArgumentNullException.ThrowIfNull(Inspection);
@@ -78,17 +78,17 @@ public sealed class OfficeRasterContentSafetyOptions {
             throw new ArgumentOutOfRangeException(nameof(Inspection));
         }
         inspection.MaxInputBytes = Math.Min(inspection.MaxInputBytes, MaximumEncodedRasterBytes);
-        if (MaximumDecodedPixels <= 0L || MaximumDecodedPixels > 50_000_000L) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumDecodedPixels));
+        if (MaxDecodedPixels <= 0L || MaxDecodedPixels > 50_000_000L) {
+            throw new ArgumentOutOfRangeException(nameof(MaxDecodedPixels));
         }
-        if (MaximumOcrSpans <= 0 || MaximumOcrSpans > 100_000) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumOcrSpans));
+        if (MaxOcrSpans <= 0 || MaxOcrSpans > 100_000) {
+            throw new ArgumentOutOfRangeException(nameof(MaxOcrSpans));
         }
-        if (MaximumPixelAnalysisWork <= 0L || MaximumPixelAnalysisWork > 1_000_000_000L) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumPixelAnalysisWork));
+        if (MaxPixelAnalysisWork <= 0L || MaxPixelAnalysisWork > 1_000_000_000L) {
+            throw new ArgumentOutOfRangeException(nameof(MaxPixelAnalysisWork));
         }
-        if (MaximumRegionComparisons <= 0L || MaximumRegionComparisons > 100_000_000L) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumRegionComparisons));
+        if (MaxRegionComparisons <= 0L || MaxRegionComparisons > 100_000_000L) {
+            throw new ArgumentOutOfRangeException(nameof(MaxRegionComparisons));
         }
         ArgumentOutOfRangeException.ThrowIfNegative(MaximumTinyTextHeightPixels);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(MaximumTinyTextHeightPixels, 1024);
@@ -105,16 +105,16 @@ public sealed class OfficeRasterContentSafetyOptions {
         if (RedactionColor.A != byte.MaxValue) {
             throw new ArgumentException("Raster redaction requires a fully opaque color.", nameof(RedactionColor));
         }
-        if (MaximumOutputBytes <= 0L || MaximumOutputBytes > MaximumEncodedRasterBytes) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumOutputBytes));
+        if (MaxOutputBytes <= 0L || MaxOutputBytes > MaximumEncodedRasterBytes) {
+            throw new ArgumentOutOfRangeException(nameof(MaxOutputBytes));
         }
         _ = new OfficeContentSafetyBuilder("Raster Image", inspection);
         return new Snapshot(
             inspection,
-            MaximumDecodedPixels,
-            MaximumOcrSpans,
-            MaximumPixelAnalysisWork,
-            MaximumRegionComparisons,
+            MaxDecodedPixels,
+            MaxOcrSpans,
+            MaxPixelAnalysisWork,
+            MaxRegionComparisons,
             MaximumTinyTextHeightPixels,
             MaximumConcealedAlpha,
             OcrTimeout,
@@ -122,7 +122,7 @@ public sealed class OfficeRasterContentSafetyOptions {
             MinimumOcrConfidenceForRedaction,
             RedactionPaddingPixels,
             RedactionColor,
-            MaximumOutputBytes);
+            MaxOutputBytes);
     }
 
     internal sealed class Snapshot {
@@ -141,10 +141,10 @@ public sealed class OfficeRasterContentSafetyOptions {
             OfficeColor redactionColor,
             long maximumOutputBytes) {
             Inspection = inspection;
-            MaximumDecodedPixels = maximumDecodedPixels;
-            MaximumOcrSpans = maximumOcrSpans;
-            MaximumPixelAnalysisWork = maximumPixelAnalysisWork;
-            MaximumRegionComparisons = maximumRegionComparisons;
+            MaxDecodedPixels = maximumDecodedPixels;
+            MaxOcrSpans = maximumOcrSpans;
+            MaxPixelAnalysisWork = maximumPixelAnalysisWork;
+            MaxRegionComparisons = maximumRegionComparisons;
             MaximumTinyTextHeightPixels = maximumTinyTextHeightPixels;
             MaximumConcealedAlpha = maximumConcealedAlpha;
             OcrTimeout = ocrTimeout;
@@ -152,14 +152,14 @@ public sealed class OfficeRasterContentSafetyOptions {
             MinimumOcrConfidenceForRedaction = minimumOcrConfidenceForRedaction;
             RedactionPaddingPixels = redactionPaddingPixels;
             RedactionColor = redactionColor;
-            MaximumOutputBytes = maximumOutputBytes;
+            MaxOutputBytes = maximumOutputBytes;
         }
 
         internal OfficeContentSafetyOptions Inspection { get; }
-        internal long MaximumDecodedPixels { get; }
-        internal int MaximumOcrSpans { get; }
-        internal long MaximumPixelAnalysisWork { get; }
-        internal long MaximumRegionComparisons { get; }
+        internal long MaxDecodedPixels { get; }
+        internal int MaxOcrSpans { get; }
+        internal long MaxPixelAnalysisWork { get; }
+        internal long MaxRegionComparisons { get; }
         internal int MaximumTinyTextHeightPixels { get; }
         internal byte MaximumConcealedAlpha { get; }
         internal TimeSpan OcrTimeout { get; }
@@ -167,6 +167,6 @@ public sealed class OfficeRasterContentSafetyOptions {
         internal double MinimumOcrConfidenceForRedaction { get; }
         internal int RedactionPaddingPixels { get; }
         internal OfficeColor RedactionColor { get; }
-        internal long MaximumOutputBytes { get; }
+        internal long MaxOutputBytes { get; }
     }
 }

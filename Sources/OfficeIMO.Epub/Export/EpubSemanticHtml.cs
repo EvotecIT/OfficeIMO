@@ -7,7 +7,7 @@ namespace OfficeIMO.Epub;
 
 /// <summary>Projects the selected reading order into a self-contained, static HTML document.</summary>
 internal sealed partial class EpubSemanticHtml {
-    private const int MaximumCharacters = 64 * 1024 * 1024;
+    private const int MaxCharacters = 64 * 1024 * 1024;
     private static readonly HashSet<string> Elements = new(
         ("a abbr address article aside b bdi bdo blockquote br caption cite code col colgroup dd del details dfn div dl dt em " +
          "figcaption figure footer h1 h2 h3 h4 h5 h6 header hr i img ins kbd li main mark nav ol p picture pre q rp rt ruby s " +
@@ -21,7 +21,7 @@ internal sealed partial class EpubSemanticHtml {
     private readonly Dictionary<string, (byte[] Bytes, string MediaType)> _images = new(StringComparer.Ordinal);
     private readonly List<OfficeDiagnostic> _diagnostics = new();
     private readonly HashSet<(string Code, string Path)> _reported = new();
-    private long _remainingAssetCharacters = MaximumCharacters;
+    private long _remainingAssetCharacters = MaxCharacters;
 
     internal static OfficeConversionResult<string> Convert(EpubDocument book, HtmlConversionDocumentOptions parseOptions, CancellationToken token) =>
         new EpubSemanticHtml().Project(book, parseOptions, token);
@@ -88,7 +88,7 @@ internal sealed partial class EpubSemanticHtml {
                     "Chapter " + chapter.Source.Order.ToString(CultureInfo.InvariantCulture))).Append("</h1>");
             else output.Append(marker);
             output.Append(chapter.Body.InnerHtml).Append("</section>");
-            if (output.Length > MaximumCharacters)
+            if (output.Length > MaxCharacters)
                 throw new InvalidDataException("The EPUB semantic HTML projection exceeds its character limit.");
         }
         output.Append("</body></html>");

@@ -5,14 +5,14 @@ namespace OfficeIMO.Html.Pdf.Workbench;
 public sealed class WorkbenchArtifactStore {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(30);
     private const int MaximumArtifacts = 32;
-    internal const long MaximumRetainedBytes = 128L * 1024 * 1024;
+    internal const long MaxRetainedBytes = 128L * 1024 * 1024;
     private readonly Dictionary<string, WorkbenchArtifact> _artifacts = new(StringComparer.Ordinal);
     private readonly object _sync = new();
     private readonly int _maximumArtifacts;
     private readonly long _maximumRetainedBytes;
     private long _retainedBytes;
 
-    public WorkbenchArtifactStore() : this(MaximumArtifacts, MaximumRetainedBytes) {
+    public WorkbenchArtifactStore() : this(MaximumArtifacts, MaxRetainedBytes) {
     }
 
     internal WorkbenchArtifactStore(int maximumArtifacts, long maximumRetainedBytes) {

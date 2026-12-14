@@ -207,7 +207,7 @@ public sealed partial class PdfRedactionWorkflowTests {
             EvidenceRoot = scope.PathFor("evidence"),
             ManifestPath = scope.PathFor("batch.json"),
             Recipe = CreateRecipe("secret"),
-            Limits = new PdfRedactionWorkflowLimits { MaximumBatchItems = 1 }
+            Limits = new PdfRedactionWorkflowLimits { MaxBatchItems = 1 }
         }));
     }
 

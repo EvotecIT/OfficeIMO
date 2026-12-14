@@ -84,10 +84,10 @@ internal static class WorkflowBatchCommand {
                 case "--text-encoding": text.EncodingName = value; break;
                 case "--tab-size": text.TabSize = Number(value, option, 32); break;
                 case "--concurrency": settings.MaxParallelism = Number(value, option, 32); break;
-                case "--maximum-files": settings.MaximumFiles = Number(value, option, int.MaxValue); break;
-                case "--maximum-input-bytes": settings.MaximumInputBytes = Bytes(value, option); break;
-                case "--maximum-output-bytes": settings.MaximumOutputBytes = Bytes(value, option); break;
-                case "--maximum-xml-characters-in-part": settings.MaximumXmlCharactersInPart = Bytes(value, option); break;
+                case "--max-files": settings.MaxFiles = Number(value, option, int.MaxValue); break;
+                case "--max-input-bytes": settings.MaxInputBytes = Bytes(value, option); break;
+                case "--max-output-bytes": settings.MaxOutputBytes = Bytes(value, option); break;
+                case "--max-xml-characters-in-part": settings.MaxXmlCharactersInPart = Bytes(value, option); break;
                 case "--diagram-max-pages":
                     (diagram ??= new()).PdfOptions.MaxGeneratedPages = Number(value, option, int.MaxValue);
                     break;

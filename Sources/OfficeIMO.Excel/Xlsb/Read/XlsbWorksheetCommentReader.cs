@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         internal const int BrtACBegin = 37;
         internal const int BrtACEnd = 38;
         internal const int MaximumAuthorLength = 54;
-        internal const int MaximumTextLength = 0x7FFF;
+        internal const int MaxTextLength = 0x7FFF;
 
         /// <summary>
         /// COMMENTS = BrtBeginComments COMMENTAUTHORS COMMENTLIST *FRT BrtEndComments, with
@@ -103,9 +103,9 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             var cursor = new XlsbBinaryCursor(payload);
             byte flags = cursor.ReadByte();
             if ((flags & 0x01) == 0 || (flags & 0x02) != 0) throw Invalid(partName, "has comment text that is not a RichStr without phonetic data");
-            string text = cursor.ReadWideString(MaximumTextLength);
+            string text = cursor.ReadWideString(MaxTextLength);
             uint count = cursor.ReadUInt32();
-            if (count > MaximumTextLength || cursor.Remaining != count * 4U) throw Invalid(partName, "has malformed comment text runs");
+            if (count > MaxTextLength || cursor.Remaining != count * 4U) throw Invalid(partName, "has malformed comment text runs");
             if (count == 0) return (text, null);
             var runs = new XlsbTextRun[count];
             for (int run = 0; run < runs.Length; run++) {

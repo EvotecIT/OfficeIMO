@@ -22,8 +22,8 @@ namespace OfficeIMO.Tests {
                         Assert.Equal("301", producer["B1"]);
                     }
                     using (var document = ExcelDocument.Load(path)) {
-                        Assert.Equal(300, document.InspectFormulas().DependencyGraph.MaximumDependencyDepth);
-                        Assert.Equal(256, document.Calculation.MaximumDependencyDepth);
+                        Assert.Equal(300, document.InspectFormulas().DependencyGraph.MaxDependencyDepth);
+                        Assert.Equal(256, document.Calculation.MaxDependencyDepth);
                         int boundedCount = document.Calculate();
                         Assert.True(boundedCount == 512, $"Calculated {boundedCount}; cleared: {string.Join(",", document.InspectFormulas().Formulas.Where(cell => cell.CachedValue == null).Select(cell => cell.CellReference))}");
                         foreach (var cell in document.InspectFormulas().Formulas) {
@@ -37,7 +37,7 @@ namespace OfficeIMO.Tests {
                             }
                         }
                         // A subsequent higher budget must restore every independently produced cache.
-                        document.Calculation.MaximumDependencyDepth = 320;
+                        document.Calculation.MaxDependencyDepth = 320;
                         Assert.Equal(600, document.Calculate());
                         foreach (var cell in document.InspectFormulas().Formulas)
                             Assert.Equal(producer[cell.CellReference], cell.CachedValue);

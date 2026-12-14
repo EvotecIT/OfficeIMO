@@ -16,7 +16,7 @@ internal sealed record NativeTableEvidence(string Location, string Kind, IReadOn
 /// These observations do not accept a table merely because its text markers survived.
 /// </summary>
 internal static class EditableNativeTableEvidence {
-    private const int MaximumCells = 100_000;
+    private const int MaxCells = 100_000;
 
     internal static IReadOnlyList<NativeTableEvidence> FromWord(WordDocument document) =>
         document.TablesIncludingNestedTables.Select((table, index) => Snapshot($"table-{index + 1}", "word-table",
@@ -25,7 +25,7 @@ internal static class EditableNativeTableEvidence {
     internal static IReadOnlyList<NativeTableEvidence> FromExcel(ExcelDocument document) =>
         document.Sheets.Select(sheet => {
             using DataTable cells = sheet.ToDataTable(headersInFirstRow: false,
-                options: new ExcelReaderOptions { MaxRangeCells = MaximumCells });
+                options: new ExcelReaderOptions { MaxRangeCells = MaxCells });
             return Snapshot(sheet.Name, "worksheet-grid", cells.Rows.Cast<DataRow>().Select(row =>
                 row.ItemArray.Select(value => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty)));
         }).ToArray();
@@ -56,7 +56,7 @@ internal static class EditableNativeTableEvidence {
         foreach (IEnumerable<string> row in rows) {
             var values = new List<string>();
             foreach (string value in row) {
-                if (++cells > MaximumCells) throw new InvalidDataException("Native table evidence exceeds the cell limit.");
+                if (++cells > MaxCells) throw new InvalidDataException("Native table evidence exceeds the cell limit.");
                 values.Add(value);
             }
             result.Add(values.ToArray());

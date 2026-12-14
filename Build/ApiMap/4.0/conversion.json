@@ -119,7 +119,7 @@
         "OfficeConversionOptions.MaxXmlCharactersInPart",
         "OfficeConversionOptions.EpubSave"
       ],
-      "replacement": "`OfficeConversionOptions` derives from `OfficeOutputOptions`. The defaults are unchanged: an existing file is refused (`FileConflict = OfficeFileConflictPolicy.Fail`) and the output is limited to 256 MiB. `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail` and the limits are named `Max…`. EPUB writer settings move to `EpubSave`, which takes every `EpubSaveOptions` setting for a route that writes EPUB; the output limit and loss policy of the conversion apply to it. `Culture` and `Progress` must stay null: set a culture on the options of the format that writes the values. `OfficeBatchOptions`, `OfficeOperationLimits` and the `Convert-OfficeDocument` parameters keep their names.",
+      "replacement": "`OfficeConversionOptions` derives from `OfficeOutputOptions`. The defaults are unchanged: an existing file is refused (`FileConflict = OfficeFileConflictPolicy.Fail`) and the output is limited to 256 MiB. `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail` and the limits are named `Max…`. EPUB writer settings move to `EpubSave`, which takes every `EpubSaveOptions` setting for a route that writes EPUB; the output limit and loss policy of the conversion apply to it. `Culture` and `Progress` must stay null: set a culture on the options of the format that writes the values. `OfficeBatchOptions`, `OfficeOperationLimits` and the `Convert-OfficeDocument` parameters use `Max…` as well.",
       "renames": [
         {
           "old": "FailOnLoss = true",
@@ -479,6 +479,45 @@
           "note": "officeimo_export_access with attachmentColumn"
         }
       ]
+    },
+    {
+      "id": "cli-mcp-job-max-names",
+      "title": "`--max-…` options, MCP `max…` arguments and saved-job `max…` keys",
+      "action": "rename",
+      "old": [
+        "--maximum-files",
+        "--maximum-input-bytes",
+        "--maximum-output-bytes",
+        "--maximum-pages",
+        "--maximum-pixels-per-page",
+        "--maximum-xml-characters-in-part",
+        "maximumPages",
+        "maximumParts",
+        "maximumInputBytes",
+        "maximumOutputBytes",
+        "maximumFiles",
+        "maximumXmlCharactersInPart"
+      ],
+      "new": [
+        "--max-files",
+        "--max-input-bytes",
+        "--max-output-bytes",
+        "--max-pages",
+        "--max-pixels-per-page",
+        "--max-xml-characters-in-part",
+        "maxPages",
+        "maxParts",
+        "maxInputBytes",
+        "maxOutputBytes",
+        "maxFiles",
+        "maxXmlCharactersInPart"
+      ],
+      "replacement": "The `officeimo` limit options start with `--max-`, as `officeimo convert` for iWork already did, and the MCP tool arguments are `maxPages`, `maxParts`, `maxInputBytes` and `maxOutputBytes`. Saved conversion jobs (`officeimo.conversion.job.v3`) use the batch keys `maxFiles`, `maxInputBytes`, `maxOutputBytes` and `maxXmlCharactersInPart`.",
+      "example": {
+        "language": "powershell",
+        "before": "officeimo pdf split report.pdf --output-directory parts --maximum-pages 50",
+        "after": "officeimo pdf split report.pdf --output-directory parts --max-pages 50"
+      }
     }
   ]
 }

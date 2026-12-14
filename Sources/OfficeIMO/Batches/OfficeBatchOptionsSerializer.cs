@@ -115,7 +115,7 @@ internal static class OfficeBatchOptionsSerializer {
         if (options.Extensions?.Length > 256) throw new InvalidDataException("Too many source extension filters.");
         foreach (string extension in options.Extensions ?? []) CheckText(extension, 16, true);
         CheckText(options.TargetExtension, 16, true);
-        if (options.MaxParallelism is < 1 or > 32 || options.MaximumFiles < 1 || options.MaximumInputBytes < 1 || options.MaximumOutputBytes < 1 || options.MaximumXmlCharactersInPart < 1 ||
+        if (options.MaxParallelism is < 1 or > 32 || options.MaxFiles < 1 || options.MaxInputBytes < 1 || options.MaxOutputBytes < 1 || options.MaxXmlCharactersInPart < 1 ||
             !OfficeRuntimeCompatibility.IsDefined(options.OutputProfile) || !OfficeRuntimeCompatibility.IsDefined(options.FileConflict)) throw new InvalidDataException("Batch execution settings are invalid.");
         if (options.SourcePasswordEnvironmentVariable is { } reference) OfficeBatchJson.CheckEnvironmentName(reference);
         if (options.PdfPasswordEnvironmentVariable is { } pdfReference) OfficeBatchJson.CheckEnvironmentName(pdfReference);

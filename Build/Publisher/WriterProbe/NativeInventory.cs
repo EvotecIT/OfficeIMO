@@ -6,13 +6,13 @@ namespace OfficeIMO.Publisher.WriterProbe;
 
 /// <summary>Bounded inventories of native bytes; these reports do not execute Publisher or active content.</summary>
 internal static class NativeInventory {
-    private const int MaximumBytes = 64 * 1024 * 1024;
+    private const int MaxBytes = 64 * 1024 * 1024;
 
     internal static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 
     internal static object Read(string path) {
         using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (input.Length > MaximumBytes) throw new InvalidDataException("Probe input exceeds 64 MiB.");
+        if (input.Length > MaxBytes) throw new InvalidDataException("Probe input exceeds 64 MiB.");
         using var captured = new MemoryStream();
         input.CopyTo(captured);
         byte[] bytes = captured.ToArray();

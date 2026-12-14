@@ -44,9 +44,9 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (MyInvocation.BoundParameters.ContainsKey(nameof(EpubReaderProfile))) (result.EpubSave ??= new()).ReaderProfile = EpubReaderProfile;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(EpubGrayscale))) (result.EpubSave ??= new()).GrayscaleImages = EpubGrayscale.IsPresent;
         result.FileConflict = FileConflict;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumInputBytes))) result.MaxInputBytes = MaximumInputBytes;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumOutputBytes))) result.MaxOutputBytes = MaximumOutputBytes;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumXmlCharactersInPart))) result.MaxXmlCharactersInPart = MaximumXmlCharactersInPart;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxInputBytes))) result.MaxInputBytes = MaxInputBytes;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxOutputBytes))) result.MaxOutputBytes = MaxOutputBytes;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxXmlCharactersInPart))) result.MaxXmlCharactersInPart = MaxXmlCharactersInPart;
         if (target == ".epub" && HasOcrRequest) ApplyPdfEpubOcr(result, routes, emptyEpubOcrBatch);
         if (!emptyEpubOcrBatch) ApplyPageAndDpi(result, routes);
         return result;

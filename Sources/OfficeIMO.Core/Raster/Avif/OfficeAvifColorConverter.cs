@@ -8,13 +8,13 @@ internal static partial class OfficeAvifColorConverter {
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
         if((frame.BitDepth!=8 && frame.BitDepth!=10) || (alpha!=null && alpha.BitDepth!=frame.BitDepth))
             throw new FormatException("Invalid or inconsistent AVIF composition bit depth.");
-        if (!OfficeRasterGuards.TryEnsurePixelCount(frame.Width, frame.Height, options.MaximumDecodedPixels, out int pixels) ||
+        if (!OfficeRasterGuards.TryEnsurePixelCount(frame.Width, frame.Height, options.MaxDecodedPixels, out int pixels) ||
             (frame.PlaneCount != 1 && frame.PlaneCount != 3) ||
             (alpha != null && (alpha.Width != frame.Width || alpha.Height != frame.Height || alpha.PlaneCount != 1)) ||
             pixels > options.MaximumInspectionWorkPixels)
             throw new FormatException("Invalid or unbounded AVIF composition planes.");
         long storage = frame.StorageBytes + (alpha?.StorageBytes ?? 0) + (long)pixels * 4;
-        if (options.RetainedManagedBytes > OfficeRasterGuards.MaximumDecodedBytes - storage)
+        if (options.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes - storage)
             throw new FormatException("AVIF composition exceeds retained memory.");
         if (frame.PlaneCount == 3 && chromaSamplePosition != 0)
             throw new NotSupportedException("AVIF vertical and colocated chroma positions require a caller codec.");

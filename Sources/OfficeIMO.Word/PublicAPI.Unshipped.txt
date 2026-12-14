@@ -1058,3 +1058,11 @@ static OfficeIMO.Word.WordParagraphFluent.Alignment(this OfficeIMO.Word.WordPara
 OfficeIMO.Word.WordTableCellScope.VerticalAlignment(OfficeIMO.OfficeTextVerticalAlignment? value) -> OfficeIMO.Word.WordTableCellScope!
 static OfficeIMO.Word.WordTableCellFluent.VerticalAlignment(this OfficeIMO.Word.WordTableCell! wordTableCell, OfficeIMO.OfficeTextVerticalAlignment? value) -> OfficeIMO.Word.WordTableCell!
 OfficeIMO.Word.WordTableCell.VerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment?
+*REMOVED*OfficeIMO.Word.WordDocument.OpenEmbeddedPayload(string! id, long maximumBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
+*REMOVED*OfficeIMO.Word.WordMacroProject.Save(string! path, long maximumBytes = 67108864) -> void
+*REMOVED*OfficeIMO.Word.WordMacroProject.ToBytes(long maximumBytes = 67108864) -> byte[]!
+*REMOVED*static OfficeIMO.Word.WordMathMarkup.FromOmml(string! omml, int maximumDepth) -> OfficeIMO.Drawing.OfficeMathExpression!
+OfficeIMO.Word.WordDocument.OpenEmbeddedPayload(string! id, long maxBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
+OfficeIMO.Word.WordMacroProject.Save(string! path, long maxBytes = 67108864) -> void
+OfficeIMO.Word.WordMacroProject.ToBytes(long maxBytes = 67108864) -> byte[]!
+static OfficeIMO.Word.WordMathMarkup.FromOmml(string! omml, int maxDepth) -> OfficeIMO.Drawing.OfficeMathExpression!

@@ -13,15 +13,15 @@ public sealed partial class ReadOfficeDocumentCommand {
         bool word = Bound(nameof(NoFootnotes)) || Bound(nameof(IncludePageLocations));
         bool powerPoint = Bound(nameof(NoNotes));
         bool markdown = Bound(nameof(NoHeadingChunks));
-        bool mail = Bound(nameof(MaximumStoreItems));
+        bool mail = Bound(nameof(MaxStoreItems));
         bool formatOverrides = excel || word || powerPoint || markdown || mail || Bound(nameof(IncludePageLocations));
         if (Reader != null && (configuration.HasFormatOptions || formatOverrides))
             throw new PSArgumentException("Configure format options when creating a caller-provided immutable Reader; common ReaderOptions can still be supplied per read.");
         var common = configuration.Common;
-        if (MaximumInputBytes.HasValue) common.MaxInputBytes = MaximumInputBytes.Value;
-        if (MaximumXmlCharactersInPart.HasValue) common.OpenXmlMaxCharactersInPart = MaximumXmlCharactersInPart.Value;
-        if (MaximumChunkCharacters.HasValue) common.MaxChars = MaximumChunkCharacters.Value;
-        if (MaximumTableRows.HasValue) common.MaxTableRows = MaximumTableRows.Value;
+        if (MaxInputBytes.HasValue) common.MaxInputBytes = MaxInputBytes.Value;
+        if (MaxXmlCharactersInPart.HasValue) common.OpenXmlMaxCharactersInPart = MaxXmlCharactersInPart.Value;
+        if (MaxChunkCharacters.HasValue) common.MaxChars = MaxChunkCharacters.Value;
+        if (MaxTableRows.HasValue) common.MaxTableRows = MaxTableRows.Value;
         if (Bound(nameof(NoHashes))) common.ComputeHashes = !NoHashes;
         if (Bound(nameof(Password))) common.OpenPassword = Password.ToPlainText();
         if (excel) {
@@ -54,7 +54,7 @@ public sealed partial class ReadOfficeDocumentCommand {
         if (Reader == null && (mail || configuration.Formats.Email == null)) {
             var options = configuration.Formats.Email = OfficeReadConfiguration.Copy(configuration.Formats.Email);
             options.Stores = OfficeReadConfiguration.Copy(options.Stores);
-            options.Stores.MaxItems = MaximumStoreItems == 0 ? int.MaxValue : MaximumStoreItems;
+            options.Stores.MaxItems = MaxStoreItems == 0 ? int.MaxValue : MaxStoreItems;
         }
         return configuration;
     }

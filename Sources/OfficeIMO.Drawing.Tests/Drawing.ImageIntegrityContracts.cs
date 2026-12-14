@@ -904,7 +904,7 @@ public partial class DrawingTests {
     [Fact]
     public void RasterStreamLimitsAndCancellationFailBeforeDecodeWork() {
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(64, 64, OfficeColor.SteelBlue));
-        var bounded = new OfficeRasterDecodeOptions { MaximumEncodedBytes = png.Length - 1 };
+        var bounded = new OfficeRasterDecodeOptions { MaxEncodedBytes = png.Length - 1 };
         using var oversized = new MemoryStream(png, writable: false);
         Assert.False(OfficeRasterImageDecoder.TryDecode(oversized, bounded, out _, out OfficeRasterDecodeInfo boundedInfo));
         Assert.False(boundedInfo.Succeeded);
@@ -951,11 +951,11 @@ public partial class DrawingTests {
         Assert.True(success);
         Assert.Equal(source, result);
         Assert.True(OfficeBoundedStreamReader.IsFinalCopyWithinLimit(
-            OfficeRasterGuards.MaximumEncodedBytes,
-            OfficeRasterGuards.MaximumEncodedBytes - 48L));
+            OfficeRasterGuards.MaxEncodedBytes,
+            OfficeRasterGuards.MaxEncodedBytes - 48L));
         Assert.False(OfficeBoundedStreamReader.IsFinalCopyWithinLimit(
-            OfficeRasterGuards.MaximumEncodedBytes,
-            OfficeRasterGuards.MaximumEncodedBytes - 47L));
+            OfficeRasterGuards.MaxEncodedBytes,
+            OfficeRasterGuards.MaxEncodedBytes - 47L));
 #if DRAWING_PERFORMANCE_EVIDENCE && NET8_0_OR_GREATER
         Assert.True(allocated < 100L * 1024L,
             $"Exact-capacity stream materialization allocated {allocated:N0} bytes.");
@@ -974,8 +974,8 @@ public partial class DrawingTests {
         Assert.Same(source, result);
         Assert.Equal(stream.Length, stream.Position);
         Assert.False(OfficeBoundedStreamReader.IsSeekableMemoryCopyWithinLimit(
-            OfficeRasterGuards.MaximumEncodedBytes,
-            OfficeRasterGuards.MaximumEncodedBytes));
+            OfficeRasterGuards.MaxEncodedBytes,
+            OfficeRasterGuards.MaxEncodedBytes));
         Assert.True(OfficeBoundedStreamReader.IsSeekableMemoryCopyWithinLimit(
             retainedStreamBytes: 64 * 1024,
             payloadBytes: 64 * 1024));
@@ -1273,7 +1273,7 @@ public partial class DrawingTests {
 
         Assert.False(OfficePngAnimationValidator.TryReserveDecodedFramePixels(
             ref decodedFramePixels,
-            fallbackCanvasPixels: checked((int)OfficeRasterGuards.MaximumPixels),
+            fallbackCanvasPixels: checked((int)OfficeRasterGuards.MaxPixels),
             framePixels: 1));
         Assert.Equal(0L, decodedFramePixels);
         Assert.True(OfficePngAnimationValidator.TryReserveDecodedFramePixels(
@@ -1329,8 +1329,8 @@ public partial class DrawingTests {
 
     [Fact]
     public void ContentValidationUsesTheCanonicalEncodedPayloadLimit() {
-        Assert.True(OfficeRasterGuards.IsEncodedPayloadWithinLimits(OfficeRasterGuards.MaximumEncodedBytes));
-        Assert.False(OfficeRasterGuards.IsEncodedPayloadWithinLimits(OfficeRasterGuards.MaximumEncodedBytes + 1));
+        Assert.True(OfficeRasterGuards.IsEncodedPayloadWithinLimits(OfficeRasterGuards.MaxEncodedBytes));
+        Assert.False(OfficeRasterGuards.IsEncodedPayloadWithinLimits(OfficeRasterGuards.MaxEncodedBytes + 1));
         Assert.False(OfficeRasterGuards.IsEncodedPayloadWithinLimits(0));
     }
 

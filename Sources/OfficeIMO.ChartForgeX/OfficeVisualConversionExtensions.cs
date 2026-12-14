@@ -178,9 +178,9 @@ public static class OfficeVisualConversionExtensions {
 
     private static OfficeSvgDrawingReaderOptions CreateReaderOptions(OfficeVisualConversionOptions options) {
         var reader = new OfficeSvgDrawingReaderOptions {
-            MaximumElements = options.MaxSvgElements,
-            MaximumViewportDimension = options.MaxSvgViewportDimension,
-            MaximumViewportPixels = options.MaxSvgViewportPixels
+            MaxElements = options.MaxSvgElements,
+            MaxViewportDimension = options.MaxSvgViewportDimension,
+            MaxViewportPixels = options.MaxSvgViewportPixels
         };
         reader.Fonts.AddRange(options.Fonts);
         return reader;
@@ -194,9 +194,9 @@ public static class OfficeVisualConversionExtensions {
         }
 
         var hardLimits = new OfficeSvgDrawingReaderOptions {
-            MaximumElements = OfficeSvgDrawingReaderOptions.MaximumAllowedElements,
-            MaximumViewportDimension = OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension,
-            MaximumViewportPixels = OfficeSvgDrawingReaderOptions.MaximumAllowedViewportPixels
+            MaxElements = OfficeSvgDrawingReaderOptions.MaxAllowedElements,
+            MaxViewportDimension = OfficeSvgDrawingReaderOptions.MaxAllowedViewportDimension,
+            MaxViewportPixels = OfficeSvgDrawingReaderOptions.MaxAllowedViewportPixels
         };
         if (!OfficeSvgDrawingReader.IsWithinSafetyLimits(svgBytes, hardLimits)) {
             throw new InvalidOperationException("SVG content is invalid or exceeds the hard import safety limits and cannot be rasterized.");

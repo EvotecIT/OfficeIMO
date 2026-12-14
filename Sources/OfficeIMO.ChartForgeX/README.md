@@ -221,7 +221,7 @@ var links = report.CrossPageLinks.Select(link => new OfficeVisioVisualBookLink(
     link.EdgeId));
 
 var book = envelopes.ToOfficeVisioBookWithNavigation(links, new OfficeVisioVisualBookOptions {
-    MaximumNavigationLinksPerEntity = 12,
+    MaxNavigationLinksPerEntity = 12,
     IncludeReturnLinks = true
 });
 book.Document.Save("topology-report.vsdx");

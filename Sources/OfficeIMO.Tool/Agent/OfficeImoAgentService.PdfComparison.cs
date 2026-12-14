@@ -10,7 +10,7 @@ internal sealed partial class OfficeImoAgentService {
         settings.Validate(); maxOutputCharacters = ValidateOutputBudget(maxOutputCharacters);
         var actualSettings = new PdfWorkflowSettings {
             Pages = actualPages, PasswordEnvironmentVariable = comparisonPasswordEnvironmentVariable,
-            MaximumInputBytes = settings.MaximumInputBytes, MaximumOutputBytes = settings.MaximumOutputBytes
+            MaxInputBytes = settings.MaxInputBytes, MaxOutputBytes = settings.MaxOutputBytes
         };
         actualSettings.Validate();
         string input = ResolveRegisteredPdfInput(sourceId, cancellationToken);

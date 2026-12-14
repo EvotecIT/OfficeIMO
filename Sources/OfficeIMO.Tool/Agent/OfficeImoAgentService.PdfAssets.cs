@@ -14,12 +14,12 @@ internal sealed partial class OfficeImoAgentService {
         string destination = PreparePdfOutput(outputDirectory, inputs, true, false, "extract-assets", maxOutputCharacters);
         var loadOptions = new PdfLoadOptions {
             Password = PdfPassword(settings),
-            Limits = new PdfReadLimits { MaxInputBytes = settings.MaximumInputBytes, MaxPages = settings.MaximumPages }
+            Limits = new PdfReadLimits { MaxInputBytes = settings.MaxInputBytes, MaxPages = settings.MaxPages }
         };
         var extractionOptions = new PdfAssetExtractionOptions {
             CompositeSoftMasks = compositeSoftMasks,
-            MaxPages = settings.MaximumPages,
-            MaxOutputBytes = settings.MaximumOutputBytes
+            MaxPages = settings.MaxPages,
+            MaxOutputBytes = settings.MaxOutputBytes
         };
 
         IReadOnlyList<string> files = PdfAssetOutput.WriteDirectory(destination, create => {

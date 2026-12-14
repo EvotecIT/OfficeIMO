@@ -9,7 +9,7 @@ internal sealed partial class OfficeAvifContainerReader {
                 Require(!hasContainer);
                 hasContainer = true;
                 foreach (Box property in Boxes(child.Start, child.End)) {
-                    Require(_properties.Count < MaximumItems);
+                    Require(_properties.Count < MaxItems);
                     _properties.Add(property);
                 }
             } else if (child.Type == "ipma") {
@@ -25,11 +25,11 @@ internal sealed partial class OfficeAvifContainerReader {
         Require((flags & ~1U) == 0);
         var cursor = new Cursor(this, p, box.End);
         int count = checked((int)cursor.Integer(4));
-        Require(count <= MaximumItems);
+        Require(count <= MaxItems);
         for (int i = 0; i < count; i++) {
             _options.CancellationToken.ThrowIfCancellationRequested();
             uint id = cursor.Id(_bytes[box.Start] == 1);
-            Require(id != 0 && !_associations.ContainsKey(id) && _associations.Count < MaximumItems);
+            Require(id != 0 && !_associations.ContainsKey(id) && _associations.Count < MaxItems);
             int entries = (int)cursor.Integer(1);
             var values = new List<(int Index, bool Essential)>(entries);
             var seen = new HashSet<int>();
@@ -68,7 +68,7 @@ internal sealed partial class OfficeAvifContainerReader {
                     int p = FullBox(property, 0, out uint flags);
                     Require(flags == 0 && property.End - p == 8);
                     width = checked((int)U32(p)); height = checked((int)U32(p + 4));
-                    Require(OfficeRasterGuards.TryEnsurePixelCount(width, height, _options.MaximumDecodedPixels, out _));
+                    Require(OfficeRasterGuards.TryEnsurePixelCount(width, height, _options.MaxDecodedPixels, out _));
                     break;
                 }
                 case "av1C":

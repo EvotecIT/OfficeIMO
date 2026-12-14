@@ -8,7 +8,7 @@ namespace OfficeIMO.Drawing;
 public sealed partial class OfficeChartLayout {
     internal const int MaxNumberFormatLength = 1024;
     /// <summary>Maximum length of a separator copied into each rendered data label.</summary>
-    public static int MaximumDataLabelSeparatorCharacters => 64;
+    public static int MaxDataLabelSeparatorCharacters => 64;
     private readonly HashSet<int>? _dataLabelSeriesIndexSet;
     private readonly Dictionary<int, HashSet<int>>? _dataLabelPointIndexSets;
     private readonly Dictionary<int, HashSet<int>>? _hiddenDataLabelPointIndexSets;
@@ -437,9 +437,9 @@ public sealed partial class OfficeChartLayout {
         ShowDataLabelPercentages = showDataLabelPercentages;
         ShowDataLabelCategoryNames = showDataLabelCategoryNames;
         ShowDataLabelSeriesNames = showDataLabelSeriesNames;
-        if (dataLabelSeparator?.Length > MaximumDataLabelSeparatorCharacters)
+        if (dataLabelSeparator?.Length > MaxDataLabelSeparatorCharacters)
             throw new ArgumentOutOfRangeException(nameof(dataLabelSeparator),
-                $"Data label separators cannot exceed {MaximumDataLabelSeparatorCharacters} characters.");
+                $"Data label separators cannot exceed {MaxDataLabelSeparatorCharacters} characters.");
         DataLabelSeparator = string.IsNullOrEmpty(dataLabelSeparator) ? "; " : dataLabelSeparator!;
         DataLabelFontSize = ValidatePositiveFinite(dataLabelFontSize ?? OfficeTheme.Default.ChartStyle.AxisFontSize.ToPoints(), nameof(dataLabelFontSize));
         DataLabelFontFamily = string.IsNullOrWhiteSpace(dataLabelFontFamily) ? null : dataLabelFontFamily;

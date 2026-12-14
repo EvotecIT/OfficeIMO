@@ -17,11 +17,11 @@ public sealed class OfficeProvenanceAuditRequest {
     /// <summary>Wildcards excluded from discovery. Explicit file inputs also observe these patterns.</summary>
     public IReadOnlyList<string> Exclude { get; init; } = Array.Empty<string>();
     /// <summary>Maximum unique assessed inputs, from 1 to 10,000. Exceeding the bound fails discovery.</summary>
-    public int MaximumItems { get; init; } = 256;
+    public int MaxItems { get; init; } = 256;
     /// <summary>Maximum filesystem entries visited, including unsupported and excluded files.</summary>
-    public int MaximumVisitedEntries { get; init; } = 100_000;
+    public int MaxVisitedEntries { get; init; } = 100_000;
     /// <summary>Maximum bytes per input.</summary>
-    public long MaximumInputBytes { get; init; } = 256L * 1024 * 1024;
+    public long MaxInputBytes { get; init; } = 256L * 1024 * 1024;
     /// <summary>Whether text-like files receive Unicode inspection.</summary>
     public bool InspectTextIntegrity { get; init; } = true;
     /// <summary>Whether qualified owners inspect embedded assets.</summary>
@@ -34,7 +34,7 @@ public static class OfficeProvenanceAudit {
     public static IReadOnlyList<string> Discover(OfficeProvenanceAuditRequest request, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(request);
         if (request.Inputs.Count == 0) throw new ArgumentException("At least one audit input is required.");
-        if (request.MaximumItems is < 1 or > 10_000 || request.MaximumVisitedEntries < 1 || request.MaximumInputBytes < 1)
+        if (request.MaxItems is < 1 or > 10_000 || request.MaxVisitedEntries < 1 || request.MaxInputBytes < 1)
             throw new ArgumentOutOfRangeException(nameof(request));
         var paths = new SortedSet<string>(OfficeRuntimeCompatibility.IsWindows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
         int visited = 0;
@@ -56,7 +56,7 @@ public static class OfficeProvenanceAudit {
                     throw new InvalidDataException("An audit directory changed during discovery.");
                 foreach (string entry in Directory.EnumerateFileSystemEntries(directory)) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (++visited > request.MaximumVisitedEntries) throw new InvalidDataException("Audit discovery exceeded the visited-entry limit.");
+                    if (++visited > request.MaxVisitedEntries) throw new InvalidDataException("Audit discovery exceeded the visited-entry limit.");
                     FileAttributes attributes = File.GetAttributes(entry);
                     if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
                     string relative = OfficeRuntimeCompatibility.GetRelativePath(root, entry).Replace('\\', '/');
@@ -77,7 +77,7 @@ public static class OfficeProvenanceAudit {
             if (Excluded(relative) || request.Include.Count != 0 && !request.Include.Any(pattern => Matches(pattern, relative))) return;
             if (physicalRoot != null) using (OfficePathIdentity.OpenRegularFileForRead(path, physicalRoot, 81920)) { }
             paths.Add(path);
-            if (paths.Count > request.MaximumItems) throw new InvalidDataException("Audit discovery exceeded the item limit. Narrow the selection or increase MaximumItems.");
+            if (paths.Count > request.MaxItems) throw new InvalidDataException("Audit discovery exceeded the item limit. Narrow the selection or increase MaxItems.");
         }
     }
     /// <summary>Assesses discovered inputs without publishing or modifying assets.</summary>
@@ -101,14 +101,14 @@ public static class OfficeProvenanceAudit {
             if (selectedRoot.Physical == null && File.Exists(path))
                 throw new InvalidDataException("An audit input has no selected source root.");
             var item = new OfficeProvenanceWorkflowRequest { InputPath = path, Operation = OfficeProvenanceWorkflowOperation.Assess,
-                Limits = new OfficeOperationLimits { MaximumInputBytes = request.MaximumInputBytes },
+                Limits = new OfficeOperationLimits { MaxInputBytes = request.MaxInputBytes },
                 AuditRootPhysicalPath = selectedRoot.Physical, AuditRootIdentity = selectedRoot.Identity };
-            item.Assessment.Structural.MaxAssetBytes = Math.Min(request.MaximumInputBytes, int.MaxValue);
-            item.Assessment.TextIntegrity.MaxEncodedBytes = Math.Min(request.MaximumInputBytes, int.MaxValue);
+            item.Assessment.Structural.MaxAssetBytes = Math.Min(request.MaxInputBytes, int.MaxValue);
+            item.Assessment.TextIntegrity.MaxEncodedBytes = Math.Min(request.MaxInputBytes, int.MaxValue);
             item.Assessment.Structural.ProcessEmbeddedAssets = request.ProcessEmbeddedAssets;
             item.Assessment.InspectTextIntegrity = request.InspectTextIntegrity;
             return item;
-        }), new OfficeProvenanceWorkflowBatchOptions { MaximumRequests = request.MaximumItems },
+        }), new OfficeProvenanceWorkflowBatchOptions { MaxRequests = request.MaxItems },
             cancellationToken: cancellationToken).ConfigureAwait(false);
     }
     /// <summary>Whether the selected evidence policy has actionable findings. Execution failures must be handled separately.</summary>

@@ -130,9 +130,9 @@ public sealed class McpProtocolTests {
             Assert.True(File.Exists(Path.Combine(assetOutput, "report.json")));
             Assert.True(File.Exists(Path.Combine(assetOutput, "pages", "0001.svg")));
 
-            async Task<CallToolResult> ExtractAssets(string outputDirectory, long maximumOutputBytes) =>
+            async Task<CallToolResult> ExtractAssets(string outputDirectory, long maxOutputBytes) =>
                 await client.CallToolAsync("officeimo_pdf_extract_assets", new Dictionary<string, object?> {
-                    ["path"] = assetSource, ["outputDirectory"] = outputDirectory, ["maximumOutputBytes"] = maximumOutputBytes
+                    ["path"] = assetSource, ["outputDirectory"] = outputDirectory, ["maxOutputBytes"] = maxOutputBytes
                 }, cancellationToken: timeout.Token);
         } finally {
             if (Directory.Exists(testRoot)) Directory.Delete(testRoot, recursive: true);

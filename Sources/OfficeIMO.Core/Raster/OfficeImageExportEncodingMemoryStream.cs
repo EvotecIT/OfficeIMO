@@ -68,13 +68,13 @@ internal sealed class OfficeImageExportEncodingMemoryStream : MemoryStream {
         long backingBytes,
         long encodedLength) {
         if (retainedManagedBytes < 0L || backingBytes < 0L || encodedLength < 0L ||
-            encodedLength > OfficeRasterGuards.MaximumEncodedBytes) {
+            encodedLength > OfficeRasterGuards.MaxEncodedBytes) {
             return false;
         }
         try {
             return checked(
                        retainedManagedBytes + backingBytes + 24L + encodedLength + 24L) <=
-                   OfficeRasterGuards.MaximumDecodedBytes;
+                   OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }
@@ -82,7 +82,7 @@ internal sealed class OfficeImageExportEncodingMemoryStream : MemoryStream {
 
     private void EnsureCapacityFor(long requiredPosition) {
         long requiredLength = Math.Max(requiredPosition, Length);
-        if (requiredLength > OfficeRasterGuards.MaximumEncodedBytes) {
+        if (requiredLength > OfficeRasterGuards.MaxEncodedBytes) {
             throw new ArgumentException("Image encoding exceeds the encoded-size limit.");
         }
 
@@ -101,7 +101,7 @@ internal sealed class OfficeImageExportEncodingMemoryStream : MemoryStream {
             } else {
                 peakBytes = checked(_retainedManagedBytes + currentBackingBytes + 24L);
             }
-            if (peakBytes > OfficeRasterGuards.MaximumDecodedBytes) {
+            if (peakBytes > OfficeRasterGuards.MaxDecodedBytes) {
                 throw new ArgumentException("Image encoding exceeds the managed working-set limit.");
             }
         } catch (OverflowException) {

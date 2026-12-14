@@ -91,8 +91,8 @@ internal sealed class OfficeAv1Upscaler {
             frame.SuperResolutionDenominator < 9 || frame.SuperResolutionDenominator > 16 ||
             frame.Width != ((long)frame.UpscaledWidth * 8 + frame.SuperResolutionDenominator / 2) / frame.SuperResolutionDenominator ||
             frame.MiCols != 2 * ((frame.Width + 7) / 8) || frame.MiRows != 2 * ((frame.Height + 7) / 8) ||
-            (long)frame.UpscaledWidth * frame.Height > options.MaximumDecodedPixels ||
-            options.RetainedManagedBytes > OfficeRasterGuards.MaximumDecodedBytes - ContextBytes(frame, sequence.Monochrome, sb))
+            (long)frame.UpscaledWidth * frame.Height > options.MaxDecodedPixels ||
+            options.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes - ContextBytes(frame, sequence.Monochrome, sb))
             throw new FormatException("Invalid or unbounded AV1 superresolution dimensions.");
         _width = frame.Width; _upscaledWidth = frame.UpscaledWidth; _height = frame.Height;
         _miWidth = frame.MiCols * 4; _planes = sequence.Monochrome ? 1 : 3;

@@ -54,9 +54,9 @@ public sealed class DrawingAv1PredictionTests {
         var edges=new OfficeAv1PredictionEdges(new ushort[4],new ushort[4],0,4,4);
         Assert.Throws<FormatException>(()=>new OfficeAv1IntraPredictor(bitDepth,new OfficeRasterDecodeOptions {RetainedManagedBytes=long.MaxValue}));
         Assert.Throws<FormatException>(()=>new OfficeAv1IntraPredictor(12,new OfficeRasterDecodeOptions()));
-        var pixelBound=new OfficeAv1IntraPredictor(bitDepth,new OfficeRasterDecodeOptions {MaximumDecodedPixels=15});
+        var pixelBound=new OfficeAv1IntraPredictor(bitDepth,new OfficeRasterDecodeOptions {MaxDecodedPixels=15});
         Assert.Throws<FormatException>(()=>pixelBound.Predict(0,OfficeAv1IntraMode.Dc,0,edges,false,false));
-        var near=new OfficeAv1IntraPredictor(bitDepth,new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaximumDecodedBytes-12384});
+        var near=new OfficeAv1IntraPredictor(bitDepth,new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaxDecodedBytes-12384});
         Assert.Equal(16,near.Predict(0,OfficeAv1IntraMode.Dc,0,edges,false,false).Count);
         Assert.Throws<FormatException>(()=>near.Predict(4,OfficeAv1IntraMode.Dc,0,new OfficeAv1PredictionEdges(new ushort[64],new ushort[64],0,64,64),false,false));
         var owner=new OfficeAv1IntraPredictor(bitDepth,new OfficeRasterDecodeOptions());

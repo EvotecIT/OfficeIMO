@@ -80,7 +80,7 @@ internal sealed class Kf8Resources(EpubDocument book, long outputLimit, Action<s
         }
         Cover = Records.Count - 1;
         if (!OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions {
-            MaximumDecodedPixels = 16_000_000, CancellationToken = token
+            MaxDecodedPixels = 16_000_000, CancellationToken = token
         }, out OfficeRasterImage? raster, out _) || raster == null) {
             omit("AZW3_THUMBNAIL_OMITTED", "The EPUB cover could not be decoded to make a bounded thumbnail.", cover.Path);
             return;

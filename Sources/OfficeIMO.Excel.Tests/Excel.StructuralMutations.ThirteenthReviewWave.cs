@@ -60,12 +60,12 @@ namespace OfficeIMO.Tests {
                 Width = OfficeIMO.OfficeLength.Pixels(8),
                 Height = OfficeIMO.OfficeLength.Pixels(8)
             });
-            var options = new ExcelMutationPlanOptions { MaximumSnapshotCharacters = 128_000 };
+            var options = new ExcelMutationPlanOptions { MaxSnapshotCharacters = 128_000 };
 
             InvalidOperationException copy = Assert.Throws<InvalidOperationException>(() =>
                 sheet.Range("A1").CopyTo("B1", options));
 
-            Assert.Contains("MaximumSnapshotCharacters", copy.Message, StringComparison.Ordinal);
+            Assert.Contains("MaxSnapshotCharacters", copy.Message, StringComparison.Ordinal);
             sheet.Range("A1").MoveTo("B1", options);
             ExcelImage moved = Assert.Single(sheet.Images);
             Assert.Equal(1, moved.RowIndex);
@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_ColumnPlanning_ChargesConnectionsAndVmlElementsToScanBudget() {
-            var options = new ExcelMutationPlanOptions { MaximumScannedElements = 128 };
+            var options = new ExcelMutationPlanOptions { MaxScannedElements = 128 };
             using (var source = ExcelDocument.Create(new MemoryStream())) {
                 source.AddSheet("Data");
                 using (ExcelDocument connectionDocument = LoadWithCellBackedConnection(source, "Data", "A1")) {
@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
                 InvalidOperationException connectionBudget = Assert.Throws<InvalidOperationException>(() =>
                     sheet.PlanInsertColumns(2, options: options));
 
-                Assert.Contains("MaximumScannedElements", connectionBudget.Message, StringComparison.Ordinal);
+                Assert.Contains("MaxScannedElements", connectionBudget.Message, StringComparison.Ordinal);
             }
 
             using (var source = ExcelDocument.Create(new MemoryStream())) {
@@ -120,7 +120,7 @@ namespace OfficeIMO.Tests {
                 InvalidOperationException vmlBudget = Assert.Throws<InvalidOperationException>(() =>
                     sheet.PlanInsertColumns(2, options: options));
 
-                Assert.Contains("MaximumScannedElements", vmlBudget.Message, StringComparison.Ordinal);
+                Assert.Contains("MaxScannedElements", vmlBudget.Message, StringComparison.Ordinal);
             }
         }
     }

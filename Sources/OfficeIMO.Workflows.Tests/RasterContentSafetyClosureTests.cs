@@ -153,7 +153,7 @@ public sealed partial class RasterContentSafetyTests {
             Inspection = new OfficeContentSafetyOptions { MaxInputBytes = image.LongLength },
             EnableOpaqueRectangleRedaction = true,
             RedactionColor = OfficeColor.Black,
-            MaximumOutputBytes = 1024L * 1024L
+            MaxOutputBytes = 1024L * 1024L
         };
         OfficeContentSafetyFinding finding = Assert.Single(
             (await OfficeRasterContentSafety.InspectAsync(image, engine, options)).Findings);

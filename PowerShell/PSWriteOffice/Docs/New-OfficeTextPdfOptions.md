@@ -11,7 +11,7 @@ Creates literal text decoding and PDF layout settings for Convert-OfficeDocument
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeTextPdfOptions [-Encoding <Encoding>] [-TabSize <int>] [-MaximumCharacters <int>] [-MaximumPages <int>] [-PdfOptions <PdfCreateOptions>] [<CommonParameters>]
+New-OfficeTextPdfOptions [-Encoding <Encoding>] [-TabSize <int>] [-MaxCharacters <int>] [-MaxPages <int>] [-PdfOptions <PdfCreateOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -44,7 +44,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumCharacters
+### -MaxCharacters
 Maximum decoded and expanded characters.
 
 ```yaml
@@ -60,7 +60,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumPages
+### -MaxPages
 Maximum generated pages.
 
 ```yaml

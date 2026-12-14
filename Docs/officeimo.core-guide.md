@@ -510,7 +510,7 @@ OfficeScanProcessingResult processed = OfficeScanProcessor.Process(sourceImage,
         Deskew = true,
         NormalizeBackground = true,
         ColorMode = OfficeScanColorMode.Grayscale,
-        MaximumDimension = 3000
+        MaxDimension = 3000
     }, cancellationToken);
 OfficePoint sourcePoint = processed.Report.ProcessedToSource.TransformPoint(ocrPixelPoint);
 ```
@@ -766,9 +766,9 @@ using OfficeIMO.Drawing;
 
 byte[] svg = File.ReadAllBytes("upload.svg");
 var limits = new OfficeSvgDrawingReaderOptions {
-    MaximumElements = 10_000,
-    MaximumViewportDimension = 8_192,
-    MaximumViewportPixels = 16 * 1024 * 1024
+    MaxElements = 10_000,
+    MaxViewportDimension = 8_192,
+    MaxViewportPixels = 16 * 1024 * 1024
 };
 
 if (!OfficeSvgDrawingReader.IsWithinSafetyLimits(svg, limits)) {
@@ -778,7 +778,7 @@ if (!OfficeSvgDrawingReader.IsWithinSafetyLimits(svg, limits)) {
 
 A `true` result means the payload is well-formed SVG and stays within the input, XML nesting, viewport, path-command, element, rendered-reference, rendered-payload, projected raster-paint, and filter-work ceilings enforced for the ChartForgeX fallback. It does not authorize network access or external resource loading by another renderer, and it does not mean every SVG feature can be projected into an `OfficeDrawing`. Apply renderer-specific resource and execution policies before using another SVG engine. `TryRead(...)` performs OfficeIMO's vector projection and reports unsupported features; use it when the drawing result is required.
 
-`MaximumElements`, `MaximumViewportDimension`, and `MaximumViewportPixels` can be lowered for an application policy or raised for trusted input up to their documented hard maxima. They do not relax the fixed 8 MiB input, nesting, path-command, transform, reference-depth, conservative stylesheet/reference, or 256-viewport raster-work checks. Raster work includes projected paint bounds and the estimated cost of blur, morphology, convolution, and turbulence filter parameters.
+`MaxElements`, `MaxViewportDimension`, and `MaxViewportPixels` can be lowered for an application policy or raised for trusted input up to their documented hard maxima. They do not relax the fixed 8 MiB input, nesting, path-command, transform, reference-depth, conservative stylesheet/reference, or 256-viewport raster-work checks. Raster work includes projected paint bounds and the estimated cost of blur, morphology, convolution, and turbulence filter parameters.
 ### Inspect and remove provenance carriers
 
 `OfficeIMO.Provenance` inspects C2PA Content Credentials and IPTC Digital Source Type declarations without loading a cryptographic provider. The bounded parsers understand the format-native carriers used by JPEG, PNG, WebP, GIF, TIFF, SVG, ZIP-based document packages, and structured or variation-selector text.
@@ -892,7 +892,7 @@ OfficeSvgDrawingReader.RemoveSelectedContent(
     new OfficeContentCleanupSelection(concealedSvgText.Select(item => item.Id)));
 ```
 
-Visual paint-order comparisons use explicit count and cumulative rendered-pixel budgets on `OfficeSvgDrawingReaderOptions`, plus fixed aggregate CSS-match and document-transformation ceilings. Callers can lower the public budgets for hostile-input services or set `MaximumContentSafetyVisualComparisons` to zero for structural-only inspection; the resulting report records that visual evidence was disabled. The safety inspection fails closed when declarations, values, selectors, at-rules, cascade keywords, or CSS work exceed the supported bounded subset, rather than using partial style evidence for removable findings. A changed UTF-8 cleanup result must also remain within the native SVG reader's hard input limit so reopen validation cannot be bypassed by encoding expansion.
+Visual paint-order comparisons use explicit count and cumulative rendered-pixel budgets on `OfficeSvgDrawingReaderOptions`, plus fixed aggregate CSS-match and document-transformation ceilings. Callers can lower the public budgets for hostile-input services or set `MaxContentSafetyVisualComparisons` to zero for structural-only inspection; the resulting report records that visual evidence was disabled. The safety inspection fails closed when declarations, values, selectors, at-rules, cascade keywords, or CSS work exceed the supported bounded subset, rather than using partial style evidence for removable findings. A changed UTF-8 cleanup result must also remain within the native SVG reader's hard input limit so reopen validation cannot be bypassed by encoding expansion.
 
 Cleanup is always selection-based and stale-evidence checked. The adapter reopens and reinspects the rewritten artifact; it does not provide a blanket “remove anything unusual” switch. See the [content safety support matrix](../Docs/officeimo.content-safety-support-matrix.md) for exact format coverage and renderer boundaries.
 
@@ -1029,8 +1029,8 @@ using var input = File.OpenRead("pages.tiff");
 var decodeOptions = new OfficeRasterDecodeOptions {
     FrameIndex = 1,
     FrameLossPolicy = OfficeRasterFrameLossPolicy.UseSelectedFrame,
-    MaximumEncodedBytes = 32 * 1024 * 1024,
-    MaximumDecodedPixels = 20_000_000,
+    MaxEncodedBytes = 32 * 1024 * 1024,
+    MaxDecodedPixels = 20_000_000,
     CancellationToken = cancellationToken
 };
 
@@ -1674,9 +1674,9 @@ TrueType font collection before selecting variation axes.
 - Shared SVG formatting, primitive writing, image projection, text-block rendering, hatch-pattern, data-bar, and sparkline helpers.
 - Drawing quality diagnostics for canvas bounds and text overlap checks.
 
-Set `OfficeDrawingRasterRenderOptions.ThrowOnImageDecodeFailure` to `true` when every image must render. An unsupported image, failed optional codec, or decoded raster above `MaximumRasterPixels` then stops rendering with `NotSupportedException`. Successful image decoding happens in the drawing pass, including nested groups and patterns.
+Set `OfficeDrawingRasterRenderOptions.ThrowOnImageDecodeFailure` to `true` when every image must render. An unsupported image, failed optional codec, or decoded raster above `MaxRasterPixels` then stops rendering with `NotSupportedException`. Successful image decoding happens in the drawing pass, including nested groups and patterns.
 
-High-quality image minification shares the operation's `MaximumRasterPixels` budget with decoded images. The renderer charges its additional output buffer and floating-point sampling scratch before allocation. When that budget prevents an SVG safety comparison, structural findings remain available and the report identifies the unavailable visual inspection.
+High-quality image minification shares the operation's `MaxRasterPixels` budget with decoded images. The renderer charges its additional output buffer and floating-point sampling scratch before allocation. When that budget prevents an SVG safety comparison, structural findings remain available and the report identifies the unavailable visual inspection.
 
 ## Boundaries
 

@@ -42,7 +42,7 @@ namespace OfficeIMO.Access {
             image = null;
             if (bytes.Length is < 40 or > 16 * 1024 * 1024) return false;
             var options = new OfficeRasterDecodeOptions {
-                MaximumDecodedPixels = 4_000_000,
+                MaxDecodedPixels = 4_000_000,
                 CancellationToken = cancellationToken
             };
             int depth = U16(bytes, 14);
@@ -55,7 +55,7 @@ namespace OfficeIMO.Access {
             if (I32(bytes, 0) != 40 || U16(bytes, 12) != 1 || U16(bytes, 14) != 24 ||
                 I32(bytes, 16) != 0 || I32(bytes, 32) != 0 || I32(bytes, 36) != 0) return false;
             int width = I32(bytes, 4), height = I32(bytes, 8);
-            if (width <= 0 || height <= 0 || (long)width * height > options.MaximumDecodedPixels) return false;
+            if (width <= 0 || height <= 0 || (long)width * height > options.MaxDecodedPixels) return false;
             int stride = (width * 3 + 3) & ~3;
             int length = bytes.Length - 40;
             // Some Access controls include a final pair of zero bytes in biSizeImage.

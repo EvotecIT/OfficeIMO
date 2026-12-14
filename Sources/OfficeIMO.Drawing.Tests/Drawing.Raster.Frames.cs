@@ -41,10 +41,10 @@ public partial class DrawingRasterTests {
     [Fact]
     public void AllFrameDecodeRejectsIncompleteOrOverBudgetSequencesWithoutPartialResults() {
         byte[] gif = CreateTwoFrameGif();
-        Assert.False(OfficeRasterImageDecoder.TryDecodeFrames(gif, null, out var frames, maximumFrames: 1));
+        Assert.False(OfficeRasterImageDecoder.TryDecodeFrames(gif, null, out var frames, maxFrames: 1));
         Assert.Null(frames);
         Assert.False(OfficeRasterImageDecoder.TryDecodeFrames(gif,
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = 1 }, out frames));
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 1 }, out frames));
         Assert.Null(frames);
         Assert.False(OfficeRasterImageDecoder.TryDecodeFrames(gif.Take(gif.Length - 1).ToArray(), null, out frames));
         Assert.Null(frames);

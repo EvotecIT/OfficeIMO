@@ -27,15 +27,15 @@ public abstract class OfficeVisualCommandBase : AsyncPSCmdlet
 
     /// <summary>Optional OfficeIMO SVG import element limit.</summary>
     [Parameter(ParameterSetName = "Visual")]
-    public int? MaximumSvgElements { get; set; }
+    public int? MaxSvgElements { get; set; }
 
     /// <summary>Optional maximum SVG viewport width or height. Increase the safe default only for trusted input.</summary>
     [Parameter(ParameterSetName = "Visual")]
-    public double? MaximumSvgViewportDimension { get; set; }
+    public double? MaxSvgViewportDimension { get; set; }
 
     /// <summary>Optional maximum SVG viewport area in pixels. Increase the safe default only for trusted input.</summary>
     [Parameter(ParameterSetName = "Visual")]
-    public long? MaximumSvgViewportPixelCount { get; set; }
+    public long? MaxSvgViewportPixelCount { get; set; }
 
     /// <summary>Optional stable identifier for an SVG file input.</summary>
     [Parameter(ParameterSetName = "Visual")]
@@ -134,7 +134,7 @@ public abstract class OfficeVisualCommandBase : AsyncPSCmdlet
 
     private void RejectConversionOverrides(bool nativePlacement)
     {
-        string[] names = { nameof(SvgPolicy), nameof(Width), nameof(Height), nameof(PointsPerPixel), nameof(MaximumSvgElements), nameof(MaximumSvgViewportDimension), nameof(MaximumSvgViewportPixelCount), nameof(Id), nameof(Title), AlternativeTextParameterName };
+        string[] names = { nameof(SvgPolicy), nameof(Width), nameof(Height), nameof(PointsPerPixel), nameof(MaxSvgElements), nameof(MaxSvgViewportDimension), nameof(MaxSvgViewportPixelCount), nameof(Id), nameof(Title), AlternativeTextParameterName };
         foreach (string name in names)
         {
             if (nativePlacement && (name == nameof(Width) || name == nameof(Height) || name == AlternativeTextParameterName || name == nameof(Title))) continue;
@@ -186,17 +186,17 @@ public abstract class OfficeVisualCommandBase : AsyncPSCmdlet
             Width = nativePlacement ? null : Width,
             Height = nativePlacement ? null : Height
         };
-        if (MaximumSvgElements.HasValue)
+        if (MaxSvgElements.HasValue)
         {
-            options.MaxSvgElements = MaximumSvgElements.Value;
+            options.MaxSvgElements = MaxSvgElements.Value;
         }
-        if (MaximumSvgViewportDimension.HasValue)
+        if (MaxSvgViewportDimension.HasValue)
         {
-            options.MaxSvgViewportDimension = MaximumSvgViewportDimension.Value;
+            options.MaxSvgViewportDimension = MaxSvgViewportDimension.Value;
         }
-        if (MaximumSvgViewportPixelCount.HasValue)
+        if (MaxSvgViewportPixelCount.HasValue)
         {
-            options.MaxSvgViewportPixels = MaximumSvgViewportPixelCount.Value;
+            options.MaxSvgViewportPixels = MaxSvgViewportPixelCount.Value;
         }
         return options;
     }

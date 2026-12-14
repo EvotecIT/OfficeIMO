@@ -150,7 +150,7 @@ Describe 'ChartForgeX visual artifacts' {
             [Text.UTF8Encoding]::new($false))
 
         { $oversizedPath | ConvertTo-OfficeVisual -ErrorAction Stop } | Should -Throw '*exceeds the configured import limits*'
-        $trusted = $oversizedPath | ConvertTo-OfficeVisual -MaximumSvgViewportDimension 9000
+        $trusted = $oversizedPath | ConvertTo-OfficeVisual -MaxSvgViewportDimension 9000
         $trusted.Width.ToPoints() | Should -Be 6750
         $trusted.Height.ToPoints() | Should -Be 0.75
     }

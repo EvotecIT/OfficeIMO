@@ -49,10 +49,10 @@ public sealed class GetOfficeDocumentInfoCommand : OfficeInputCmdlet {
     public ReaderDetectionMode? DetectionMode { get; set; }
     /// <summary>Maximum prefix bytes examined for content signatures.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
-    [ValidateRange(1, int.MaxValue)] public int? MaximumProbeBytes { get; set; }
+    [ValidateRange(1, int.MaxValue)] public int? MaxProbeBytes { get; set; }
     /// <summary>Maximum container entries examined during format detection.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
-    [ValidateRange(1, int.MaxValue)] public int? MaximumContainerEntries { get; set; }
+    [ValidateRange(1, int.MaxValue)] public int? MaxContainerEntries { get; set; }
     /// <summary>Skip structural container inspection when identifying the format.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
     public SwitchParameter NoContainerInspection { get; set; }
@@ -73,8 +73,8 @@ public sealed class GetOfficeDocumentInfoCommand : OfficeInputCmdlet {
             InspectContainers = _options.Reader.DetectionInspectContainers
         } : OfficeReadConfiguration.Copy(_options.Detection);
         if (DetectionMode.HasValue) _options.Detection.Mode = DetectionMode.Value;
-        if (MaximumProbeBytes.HasValue) _options.Detection.MaxProbeBytes = MaximumProbeBytes.Value;
-        if (MaximumContainerEntries.HasValue) _options.Detection.MaxContainerEntries = MaximumContainerEntries.Value;
+        if (MaxProbeBytes.HasValue) _options.Detection.MaxProbeBytes = MaxProbeBytes.Value;
+        if (MaxContainerEntries.HasValue) _options.Detection.MaxContainerEntries = MaxContainerEntries.Value;
         if (NoContainerInspection) _options.Detection.InspectContainers = false;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Password)))
             _options.Reader.OpenPassword = Password.ToPlainText();

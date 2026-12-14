@@ -20,7 +20,7 @@ internal static class OfficeTgaCodec {
             if (indexed) { if (bytes[1] != 1 || bits != 8 && bits != 16) return false; }
             else { if (bytes[1] != 0 || (gray ? bits != 8 && bits != 16 : bits != 15 && bits != 16 && bits != 24 && bits != 32)) return false; }
             if (alphaBits != 0 && alphaBits != 1 && alphaBits != 8 || alphaBits == 8 && bits != 32 && !(gray && bits == 16)) return false;
-            if (!OfficeRasterGuards.TryEnsurePixelCount(width, height, options.MaximumDecodedPixels, out int pixels) || bytes.LongLength + pixels * 4L + options.RetainedManagedBytes > OfficeRasterGuards.MaximumDecodedBytes) return false;
+            if (!OfficeRasterGuards.TryEnsurePixelCount(width, height, options.MaxDecodedPixels, out int pixels) || bytes.LongLength + pixels * 4L + options.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
             int cursor = checked(18 + bytes[0]); if (cursor > bytes.Length) return false;
             int first = U16(bytes, 3); int paletteLength = U16(bytes, 5); int paletteBits = bytes[7]; OfficeColor[]? palette = null;
             if (indexed) {

@@ -30,7 +30,7 @@ internal sealed partial class PstStoreWriterCore {
                 }
             }
         }
-        if (recipientTags.Count > PstTableContextWriter.MaximumColumns - 2) {
+        if (recipientTags.Count > PstTableContextWriter.MaxColumns - 2) {
             throw new InvalidDataException("FastTransfer recipient properties exceed the PST table column limit.");
         }
         foreach (FastTransferAttachment attachment in message.Attachments) {

@@ -8,13 +8,13 @@ namespace OfficeIMO.Excel {
             Depths = depths;
             CircularReferenceGroups = circularReferenceGroups;
             CircularReferences = circularReferences;
-            MaximumDepth = maximumDepth;
+            MaxDepth = maximumDepth;
         }
 
         internal IReadOnlyDictionary<string, int> Depths { get; }
         internal IReadOnlyList<IReadOnlyList<string>> CircularReferenceGroups { get; }
         internal ISet<string> CircularReferences { get; }
-        internal int MaximumDepth { get; }
+        internal int MaxDepth { get; }
     }
 
     internal static class ExcelFormulaDependencyAnalysis {

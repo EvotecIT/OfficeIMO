@@ -80,14 +80,14 @@ public sealed class DrawingEffectParagraphOverflowTests {
         OfficeRasterImage reference = OfficeDrawingRasterRenderer.Render(expected, scale);
         Assert.True(HasInkOutside(reference, (int)(170 * scale), (int)(190 * scale)));
         EqualRaster(reference, OfficeDrawingRasterRenderer.Render(actual,
-            new OfficeDrawingRasterRenderOptions { Scale = scale, MaximumRasterPixels = 500_000 }));
+            new OfficeDrawingRasterRenderOptions { Scale = scale, MaxRasterPixels = 500_000 }));
         // The output ceiling and shared intermediate ceiling are independent.
         // A small visible viewport admits the output but rejects these expanded nested layers.
         var bounded = new OfficeDrawing(70, 30).AddEffectDrawing(narrow,
             parent.Then(OfficeTransform.Translate(-165, -40)));
         bounded.Fonts.Add(Family, Font());
         Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(bounded,
-            new OfficeDrawingRasterRenderOptions { Scale = scale, MaximumRasterPixels = (long)(70 * 30 * scale * scale) }));
+            new OfficeDrawingRasterRenderOptions { Scale = scale, MaxRasterPixels = (long)(70 * 30 * scale * scale) }));
     }
 
     [Theory]
@@ -153,7 +153,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
         Assert.False(HasInkOutside(OfficeDrawingRasterRenderer.Render(actual), 140, 160));
         var budgetScene = new OfficeDrawing(20, 40).AddEffectDrawing(inner, OfficeTransform.Identity);
         budgetScene.Fonts.Add(Family, Font());
-        Assert.NotNull(OfficeDrawingRasterRenderer.Render(budgetScene, new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 800 }));
+        Assert.NotNull(OfficeDrawingRasterRenderer.Render(budgetScene, new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 800 }));
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
         var actual = new OfficeDrawing(20, 40).AddEffectDrawing(inner, OfficeTransform.Identity);
         actual.Fonts.Add(Family, Font());
         Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(actual,
-            new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 800 }));
+            new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 800 }));
         Assert.Throws<OperationCanceledException>(() => OfficeDrawingRasterRenderer.Render(actual,
             new OfficeDrawingRasterRenderOptions { CancellationToken = new System.Threading.CancellationToken(true) }));
     }
@@ -207,7 +207,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
         actual.Fonts.Add(Family, Font());
         var expected = Caption("Fit", OfficeTextAlignment.Center); expected.Fonts.Add(Family, Font());
         EqualRaster(OfficeDrawingRasterRenderer.Render(expected), OfficeDrawingRasterRenderer.Render(actual,
-            new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 7000 }));
+            new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 7000 }));
     }
 
     [Theory]
@@ -228,7 +228,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
         Assert.Equal(mixedLines, Enumerable.Range(0, 40).Any(y => Enumerable.Range(0, 20).Any(x => reference.GetPixel(x, y).A > 0)));
         EqualRaster(reference, OfficeDrawingRasterRenderer.Render(actual));
         EqualRaster(reference, OfficeDrawingRasterRenderer.Render(actual,
-            new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 7000 }));
+            new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 7000 }));
     }
 
     [Theory]

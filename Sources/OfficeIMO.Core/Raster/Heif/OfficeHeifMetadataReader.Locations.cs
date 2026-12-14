@@ -275,7 +275,7 @@ public static partial class OfficeHeifMetadataReader {
                 totalLength += extent.Length;
             }
 
-            if (totalLength > OfficeExifProfileCodec.MaximumProfileBytes + 10) {
+            if (totalLength > OfficeExifProfileCodec.MaxProfileBytes + 10) {
                 return false;
             }
             ReserveBytes(totalLength + 24L);

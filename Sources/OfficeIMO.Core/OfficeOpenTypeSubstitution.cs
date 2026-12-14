@@ -6,7 +6,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
     private const int MaximumLookupRecords = 4096;
     private const int MaximumSubtablesPerLookup = 256;
     private const int MaximumCoverageGlyphs = 65535;
-    private const int MaximumOperations = 1_000_000;
+    private const int MaxOperations = 1_000_000;
 
     private readonly OfficeOpenTypeReader _reader;
     private readonly int _table;
@@ -253,7 +253,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
     }
 
     private static void ChargeOperations(ref int operations, int count) {
-        if (count < 0 || count > MaximumOperations - operations) {
+        if (count < 0 || count > MaxOperations - operations) {
             throw new InvalidDataException("GSUB shaping exceeded the managed operation budget.");
         }
         operations += count;

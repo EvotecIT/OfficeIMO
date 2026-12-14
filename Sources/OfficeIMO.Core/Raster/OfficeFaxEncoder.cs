@@ -113,7 +113,7 @@ internal static class OfficeFaxEncoder {
         }
 
         internal void Write(int value, int length) {
-            if (_position + length > (long)OfficeRasterGuards.MaximumEncodedBytes * 8L)
+            if (_position + length > (long)OfficeRasterGuards.MaxEncodedBytes * 8L)
                 throw new ArgumentException("The fax strip exceeds the encoded-size limit.");
             if (_output != null) {
                 for (int bit = length - 1; bit >= 0; bit--, _position++) {

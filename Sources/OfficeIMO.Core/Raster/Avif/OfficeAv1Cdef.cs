@@ -14,7 +14,7 @@ internal sealed class OfficeAv1Cdef {
     internal OfficeAv1Cdef(OfficeAv1StillFrame frame,bool monochrome,int sb,OfficeRasterDecodeOptions options) {
         options.CancellationToken.ThrowIfCancellationRequested();
         if(frame.BitDepth!=8 && frame.BitDepth!=10) throw new FormatException("Invalid AV1 CDEF bit depth.");
-        if(options.RetainedManagedBytes>OfficeRasterGuards.MaximumDecodedBytes-ContextBytes(frame,monochrome,sb))
+        if(options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-ContextBytes(frame,monochrome,sb))
             throw new FormatException("AV1 CDEF contexts exceed retained memory.");
         if(frame.CdefBits<0 || frame.CdefBits>3 || frame.CdefDamping<3 || frame.CdefDamping>6)
             throw new FormatException("Invalid AV1 CDEF parameters.");

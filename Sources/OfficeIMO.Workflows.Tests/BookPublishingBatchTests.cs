@@ -41,7 +41,7 @@ public sealed class BookPublishingBatchTests {
     public async Task OutputBoundsAndConflictsLeaveNoPartialPublication() {
         using var scope = new Scope(); File.WriteAllBytes(scope.Source, BookProject.Create("Book").ToProjectBytes());
         var runner = new OfficeWorkflowRunner();
-        Assert.Equal(1, (await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), scope.Request with { MaximumOutputBytes = 16 })).Failed);
+        Assert.Equal(1, (await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), scope.Request with { MaxOutputBytes = 16 })).Failed);
         Assert.False(File.Exists(scope.Output));
         Assert.Equal(1, (await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), scope.Request)).Completed);
         byte[] before = File.ReadAllBytes(scope.Output);

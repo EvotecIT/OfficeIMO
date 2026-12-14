@@ -10,7 +10,7 @@ internal static partial class HtmlAccessibilitySemantics {
     private const int MaximumAccessibleNameCharacters = 4096;
     private const int MaximumAriaResolutionDepth = 64;
     private const int MaximumTokenSourceCharacters = 8192;
-    private const int MaximumTokens = 256;
+    private const int MaxTokens = 256;
 
     /// <summary>Returns whether an element declares the requested ARIA role.</summary>
     internal static bool HasRole(IElement element, string role) =>
@@ -264,7 +264,7 @@ internal static partial class HtmlAccessibilitySemantics {
         int maximum = Math.Min(value.Length, MaximumTokenSourceCharacters);
         int count = 0;
         int offset = 0;
-        while (offset < maximum && count < MaximumTokens) {
+        while (offset < maximum && count < MaxTokens) {
             while (offset < maximum && IsTokenSeparator(value[offset])) offset++;
             int start = offset;
             while (offset < maximum && !IsTokenSeparator(value[offset])) offset++;

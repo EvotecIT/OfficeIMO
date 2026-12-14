@@ -2905,19 +2905,19 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgElements",
+              "name": "MaxSvgElements",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgViewportDimension",
+              "name": "MaxSvgViewportDimension",
               "type": "System.Double",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgViewportPixelCount",
+              "name": "MaxSvgViewportPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -3076,19 +3076,19 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgElements",
+              "name": "MaxSvgElements",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgViewportDimension",
+              "name": "MaxSvgViewportDimension",
               "type": "System.Double",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgViewportPixelCount",
+              "name": "MaxSvgViewportPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -17155,19 +17155,19 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputWidth",
+              "name": "MaxOutputWidth",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputHeight",
+              "name": "MaxOutputHeight",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumRasterPixelCount",
+              "name": "MaxRasterPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -17179,19 +17179,19 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputCount",
+              "name": "MaxOutputCount",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTotalRasterPixelCount",
+              "name": "MaxTotalRasterPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTotalEncodedBytes",
+              "name": "MaxTotalEncodedBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -17204,7 +17204,7 @@
               "notes": "Native TimeSpan timeout accepts fractional seconds, consistently with the shared image-options base."
             },
             {
-              "name": "MaximumDegreeOfParallelism",
+              "name": "MaxDegreeOfParallelism",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -17228,7 +17228,7 @@
         {
           "title": "Render thumbnails",
           "description": "Creates options that limit rendered pages to 320 pixels on the longest side.",
-          "code": "$options = New-OfficePdfImageOptions -MaximumOutputWidth 320 -MaximumOutputHeight 320"
+          "code": "$options = New-OfficePdfImageOptions -MaxOutputWidth 320 -MaxOutputHeight 320"
         },
         {
           "title": "Render print-quality page images",
@@ -17353,7 +17353,7 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumContinuationSegments",
+              "name": "MaxContinuationSegments",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -17583,7 +17583,7 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumPixelCountPerPage",
+              "name": "MaxPixelCountPerPage",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -17912,13 +17912,13 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumPixelCountPerImage",
+              "name": "MaxPixelCountPerImage",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTotalPixelCount",
+              "name": "MaxTotalPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -18363,7 +18363,7 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumRasterPixelCount",
+              "name": "MaxRasterPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -18956,7 +18956,7 @@
       "hint": "PdfImage -InputObject $visual  (or PdfChart -InputObject $rows -Category Week -Value Total for data)",
       "reason": "A prebuilt visual or SVG placed in the flow is an image; data charts use the new PdfChart.",
       "parameters": {
-        "MaximumSvgViewportPixels": "MaximumSvgViewportPixelCount",
+        "MaximumSvgViewportPixels": "MaxSvgViewportPixelCount",
         "Align": "Alignment"
       }
     },
@@ -19627,8 +19627,8 @@
       "new": "New-OfficePdfImageOptions",
       "reason": "Now consumed by Export-OfficeDocumentImage -Options.",
       "parameters": {
-        "MaximumRasterPixels": "MaximumRasterPixelCount",
-        "MaximumTotalRasterPixels": "MaximumTotalRasterPixelCount",
+        "MaxRasterPixels": "MaxRasterPixelCount",
+        "MaxTotalRasterPixels": "MaxTotalRasterPixelCount",
         "Scale": "Export-OfficeDocumentImage -Scale",
         "BackgroundColor": "Export-OfficeDocumentImage -BackgroundColor",
         "TargetDpi": "Export-OfficeDocumentImage -Dpi"
@@ -19755,7 +19755,7 @@
       "reason": "Options factories are New-Office{Format}{Purpose}Options.",
       "parameters": {
         "PageRange": "Page",
-        "MaxPixelsPerPage": "MaximumPixelCountPerPage"
+        "MaxPixelsPerPage": "MaxPixelCountPerPage"
       }
     },
     {
@@ -19798,8 +19798,8 @@
       "new": "New-OfficePdfVisualComparisonOptions",
       "reason": "Now consumed by Compare-OfficeDocument -Visual -Options.",
       "parameters": {
-        "MaxTotalPixels": "MaximumTotalPixelCount",
-        "MaxPixelsPerImage": "MaximumPixelCountPerImage"
+        "MaxTotalPixels": "MaxTotalPixelCount",
+        "MaxPixelsPerImage": "MaxPixelCountPerImage"
       }
     },
     {

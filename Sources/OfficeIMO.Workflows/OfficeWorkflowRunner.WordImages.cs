@@ -38,10 +38,10 @@ public sealed partial class OfficeWorkflowRunner {
         if (string.Equals(outputExtension, ".pdf", StringComparison.OrdinalIgnoreCase)) {
             // Media has already been optimized once. PDF generation keeps its default image policy.
             var conversion = word.ConvertToPdfWithEvidence(new WordPdfExportOptions(), token);
-            (bytes, evidence) = SerializePdfConversion(conversion, request.Limits.MaximumOutputBytes, token);
+            (bytes, evidence) = SerializePdfConversion(conversion, request.Limits.MaxOutputBytes, token);
             AddConversionDiagnostics(evidence, diagnostics);
         } else {
-            using var output = new OfficeWorkflowBoundedMemoryStream(request.Limits.MaximumOutputBytes);
+            using var output = new OfficeWorkflowBoundedMemoryStream(request.Limits.MaxOutputBytes);
             WordFileFormat format = string.Equals(outputExtension, ".doc", StringComparison.OrdinalIgnoreCase)
                 ? WordFileFormat.Doc : WordFileFormat.Docx;
             word.SaveAsync(output, new WordSaveOptions { Format = format, SignatureMutationPolicy = options.SignatureMutationPolicy }, token).GetAwaiter().GetResult();

@@ -54,11 +54,11 @@ internal static partial class OfficeJpegWriter {
         long outputBackingBytes,
         long additionalOutputBytes = 0L) {
         if (fixedManagedBytes < 0L || outputBackingBytes < 0L || additionalOutputBytes < 0L ||
-            outputBackingBytes > OfficeRasterGuards.MaximumEncodedBytes) return false;
+            outputBackingBytes > OfficeRasterGuards.MaxEncodedBytes) return false;
         try {
             return checked(
                        fixedManagedBytes + outputBackingBytes + 24L + additionalOutputBytes) <=
-                   OfficeRasterGuards.MaximumDecodedBytes;
+                   OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }
@@ -69,11 +69,11 @@ internal static partial class OfficeJpegWriter {
         long currentOutputBackingBytes,
         long newOutputBackingBytes) {
         if (fixedManagedBytes < 0L || currentOutputBackingBytes < 0L || newOutputBackingBytes < 0L ||
-            newOutputBackingBytes > OfficeRasterGuards.MaximumEncodedBytes) return false;
+            newOutputBackingBytes > OfficeRasterGuards.MaxEncodedBytes) return false;
         try {
             return checked(
                        fixedManagedBytes + currentOutputBackingBytes + 24L +
-                       newOutputBackingBytes + 24L) <= OfficeRasterGuards.MaximumDecodedBytes;
+                       newOutputBackingBytes + 24L) <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }
@@ -144,7 +144,7 @@ internal static partial class OfficeJpegWriter {
 
         private void EnsureCapacityFor(long requiredPosition) {
             long requiredLength = Math.Max(requiredPosition, _memoryStream.Length);
-            if (requiredLength > OfficeRasterGuards.MaximumEncodedBytes) {
+            if (requiredLength > OfficeRasterGuards.MaxEncodedBytes) {
                 throw new ArgumentException(JpegOutputLimitMessage);
             }
             long currentBackingBytes = GetMemoryStreamBackingBytes(_memoryStream);

@@ -11,7 +11,7 @@ Creates discoverable page and rendering settings for Export-OfficeDocumentImage 
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeWordImageOptions [-MaximumOutputWidth <Int32>] [-ChartFidelity <OfficeChartFidelity>] [-MaximumOutputHeight <Int32>] [-MaximumRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaximumOutputCount <Int32>] [-MaximumTotalRasterPixelCount <Int64>] [-MaximumTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaximumDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [-LossPolicy <OfficeLossPolicy>] [<CommonParameters>]
+New-OfficeWordImageOptions [-MaxOutputWidth <Int32>] [-ChartFidelity <OfficeChartFidelity>] [-MaxOutputHeight <Int32>] [-MaxRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaxOutputCount <Int32>] [-MaxTotalRasterPixelCount <Int64>] [-MaxTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaxDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [-LossPolicy <OfficeLossPolicy>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,7 +21,7 @@ Creates discoverable page and rendering settings for Export-OfficeDocumentImage 
 
 ### EXAMPLE 1
 ```powershell
-$options = New-OfficeWordImageOptions -MaximumRasterPixelCount 10000000
+$options = New-OfficeWordImageOptions -MaxRasterPixelCount 10000000
 Export-OfficeDocumentImage -Path ./Report.docx -Page 1-2 -Dpi 144 -OutputDirectory ./Pages -Options $options
 ```
 
@@ -60,7 +60,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumDegreeOfParallelism
+### -MaxDegreeOfParallelism
 Maximum independent renders processed concurrently.
 
 ```yaml
@@ -76,7 +76,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumOutputCount
+### -MaxOutputCount
 Maximum images accepted from one batch export.
 
 ```yaml
@@ -92,7 +92,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumOutputHeight
+### -MaxOutputHeight
 Maximum output height in pixels.
 
 ```yaml
@@ -108,7 +108,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumOutputWidth
+### -MaxOutputWidth
 Maximum output width in pixels.
 
 ```yaml
@@ -124,7 +124,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumRasterPixelCount
+### -MaxRasterPixelCount
 Maximum pixels allocated for one raster image.
 
 ```yaml
@@ -140,7 +140,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTotalEncodedBytes
+### -MaxTotalEncodedBytes
 Maximum aggregate encoded bytes accepted from one batch.
 
 ```yaml
@@ -156,7 +156,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTotalRasterPixelCount
+### -MaxTotalRasterPixelCount
 Maximum aggregate raster pixels accepted from one batch.
 
 ```yaml

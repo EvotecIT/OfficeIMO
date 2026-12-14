@@ -81,7 +81,7 @@ public sealed class DrawingPositionedTextTransformTests {
             new OfficeImageFrameTransform(rotation, 50, 50), new OfficeFontInfo("Proof Sans", 12), textAdvanceWidth: 10);
         drawing.Fonts.Add("Proof Sans", File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "SourceSansPro-Regular.otf")));
         var expected = OfficeDrawingRasterRenderer.Render(drawing);
-        var actual = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 10000 });
+        var actual = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 10000 });
         Assert.Equal(expected.GetPixels(), actual.GetPixels());
     }
 
@@ -231,7 +231,7 @@ public sealed class DrawingPositionedTextTransformTests {
         var drawing = new OfficeDrawing(10, 10).AddClippedPositionedText("and", 0, 0, 100000, 100000,
             0, 0, OfficeClipPath.Rectangle(10, 10), new OfficeImageFrameTransform(90, 5, 5));
         Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
-            new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 10000 }));
+            new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 10000 }));
     }
 
     [Fact]
@@ -239,7 +239,7 @@ public sealed class DrawingPositionedTextTransformTests {
         var drawing = new OfficeDrawing(10, 10).AddClippedPositionedText("and", 0, 0, 100000, 100000,
             0, 0, OfficeClipPath.Rectangle(10, 10), new OfficeImageFrameTransform(90, 0, 0));
         OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing,
-            new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 100 });
+            new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 100 });
         for (int y = 0; y < image.Height; y++) for (int x = 0; x < image.Width; x++)
             Assert.Equal(0, image.GetPixel(x, y).A);
     }

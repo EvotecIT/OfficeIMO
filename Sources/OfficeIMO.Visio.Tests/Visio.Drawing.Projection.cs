@@ -67,9 +67,9 @@ public sealed class VisioDrawingProjectionTests {
         VisioLayer hidden = first.AddLayer("Hidden"); hidden.Print = false;
         first.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), "Hidden").LayerNames.Add(hidden.Name);
         document.AddPage("Second").AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), "Second");
-        Assert.Throws<InvalidDataException>(() => document.ToDrawings(new VisioDrawingOptions { MaximumPages = 1 }));
-        Assert.Throws<InvalidDataException>(() => document.ToDrawings(new VisioDrawingOptions { MaximumShapes = 1 }));
-        Assert.Throws<InvalidDataException>(() => document.ToDrawings(new VisioDrawingOptions { MaximumGeometryPoints = 1 }));
+        Assert.Throws<InvalidDataException>(() => document.ToDrawings(new VisioDrawingOptions { MaxPages = 1 }));
+        Assert.Throws<InvalidDataException>(() => document.ToDrawings(new VisioDrawingOptions { MaxShapes = 1 }));
+        Assert.Throws<InvalidDataException>(() => document.ToDrawings(new VisioDrawingOptions { MaxGeometryPoints = 1 }));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => document.ToDrawings(cancellationToken: cancellation.Token));
     }
@@ -136,11 +136,11 @@ public sealed class VisioDrawingProjectionTests {
         Assert.True(OfficeRasterImageDecoder.TryDecode(image.Bytes, out OfficeRasterImage? raster));
         Assert.Equal((113, 155), (raster!.Width, raster.Height));
         Assert.Contains(conversionReport.Diagnostics, diagnostic => diagnostic.Code == "VISIO_BITMAP_SIZE_NORMALIZED" && diagnostic.LossKind == OfficeConversionLossKind.None);
-        Assert.Throws<InvalidDataException>(() => document.ToDrawings(new VisioDrawingOptions { MaximumTotalImageBytes = 1 }));
+        Assert.Throws<InvalidDataException>(() => document.ToDrawings(new VisioDrawingOptions { MaxTotalImageBytes = 1 }));
         Assert.Equal(before, document.ToLegacyXmlResult().Value);
         VisioDocument repeated = VisioDocument.LoadLegacyXml(new MemoryStream(before)).Value;
         repeated.DuplicatePage(repeated.Pages[0], "Repeated image");
-        Assert.Throws<InvalidDataException>(() => repeated.ToDrawings(new VisioDrawingOptions { MaximumTotalImagePixels = 113 * 155 }));
+        Assert.Throws<InvalidDataException>(() => repeated.ToDrawings(new VisioDrawingOptions { MaxTotalImagePixels = 113 * 155 }));
     }
 
     [Fact]

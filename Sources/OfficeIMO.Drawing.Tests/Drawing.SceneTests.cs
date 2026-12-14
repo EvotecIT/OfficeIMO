@@ -130,6 +130,6 @@ public class DrawingSceneTests {
     [Fact]
     public void ChartLayoutRejectsSeparatorCopiedIntoEveryPointBeyondLimit() {
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeChartLayout(
-            dataLabelSeparator: new string('x', OfficeChartLayout.MaximumDataLabelSeparatorCharacters + 1)));
+            dataLabelSeparator: new string('x', OfficeChartLayout.MaxDataLabelSeparatorCharacters + 1)));
     }
 }

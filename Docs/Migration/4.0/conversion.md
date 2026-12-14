@@ -40,7 +40,7 @@ The two methods drop the `Set` prefix, keep their arguments and return the proje
 
 ## `OfficeConversionOptions`
 
-`OfficeConversionOptions` derives from `OfficeOutputOptions`. The defaults are unchanged: an existing file is refused (`FileConflict = OfficeFileConflictPolicy.Fail`) and the output is limited to 256 MiB. `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail` and the limits are named `Max…`. EPUB writer settings move to `EpubSave`, which takes every `EpubSaveOptions` setting for a route that writes EPUB; the output limit and loss policy of the conversion apply to it. `Culture` and `Progress` must stay null: set a culture on the options of the format that writes the values. `OfficeBatchOptions`, `OfficeOperationLimits` and the `Convert-OfficeDocument` parameters keep their names.
+`OfficeConversionOptions` derives from `OfficeOutputOptions`. The defaults are unchanged: an existing file is refused (`FileConflict = OfficeFileConflictPolicy.Fail`) and the output is limited to 256 MiB. `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail` and the limits are named `Max…`. EPUB writer settings move to `EpubSave`, which takes every `EpubSaveOptions` setting for a route that writes EPUB; the output limit and loss policy of the conversion apply to it. `Culture` and `Progress` must stay null: set a culture on the options of the format that writes the values. `OfficeBatchOptions`, `OfficeOperationLimits` and the `Convert-OfficeDocument` parameters use `Max…` as well.
 
 | Before | After |
 | --- | --- |
@@ -203,3 +203,15 @@ Commands that write a folder take `--output-directory`; `--output` is for one fi
 | --- | --- | --- |
 | `--output` | `--output-directory` | onenote extract-files, archive extract, access export-attachments, reader folder, workflow export-pages, workflow batch, pdf extract-assets and pdf split |
 | `outputPath` | `outputDirectory` | officeimo_export_access with attachmentColumn |
+
+## `--max-…` options, MCP `max…` arguments and saved-job `max…` keys
+
+The `officeimo` limit options start with `--max-`, as `officeimo convert` for iWork already did, and the MCP tool arguments are `maxPages`, `maxParts`, `maxInputBytes` and `maxOutputBytes`. Saved conversion jobs (`officeimo.conversion.job.v3`) use the batch keys `maxFiles`, `maxInputBytes`, `maxOutputBytes` and `maxXmlCharactersInPart`.
+
+```powershell
+# Before
+officeimo pdf split report.pdf --output-directory parts --maximum-pages 50
+
+# After
+officeimo pdf split report.pdf --output-directory parts --max-pages 50
+```

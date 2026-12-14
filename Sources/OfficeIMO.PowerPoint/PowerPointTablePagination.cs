@@ -35,11 +35,11 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Optional explicit data-row capacity. Null derives capacity from the table height.</summary>
-        public int? MaximumDataRowsPerSlide {
+        public int? MaxDataRowsPerSlide {
             get => _maximumDataRowsPerSlide;
             set {
                 if (value <= 0) {
-                    throw new ArgumentOutOfRangeException(nameof(MaximumDataRowsPerSlide),
+                    throw new ArgumentOutOfRangeException(nameof(MaxDataRowsPerSlide),
                         "Maximum rows per slide must be positive.");
                 }
                 _maximumDataRowsPerSlide = value;
@@ -168,8 +168,8 @@ namespace OfficeIMO.PowerPoint {
                         "The table bounds must fit at least one data row in addition to the repeated header.");
                 }
 
-                int capacity = options.MaximumDataRowsPerSlide.HasValue
-                    ? Math.Min(derivedDataCapacity, options.MaximumDataRowsPerSlide.Value)
+                int capacity = options.MaxDataRowsPerSlide.HasValue
+                    ? Math.Min(derivedDataCapacity, options.MaxDataRowsPerSlide.Value)
                     : derivedDataCapacity;
                 int count = Math.Min(capacity, rowCount - offset);
                 pages.Add(new PageSlice(offset, count));

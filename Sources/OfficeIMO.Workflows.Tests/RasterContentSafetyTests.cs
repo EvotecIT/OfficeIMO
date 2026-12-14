@@ -535,7 +535,7 @@ public sealed partial class RasterContentSafetyTests {
             "bounded",
             new OcrRegion { X = 2, Y = 2, Width = 8, Height = 4 },
             confidence: 0.9D));
-        var options = new OfficeRasterContentSafetyOptions { MaximumPixelAnalysisWork = 20 };
+        var options = new OfficeRasterContentSafetyOptions { MaxPixelAnalysisWork = 20 };
 
         await Assert.ThrowsAsync<InvalidDataException>(
             () => OfficeRasterContentSafety.InspectAsync(image, engine, options));
@@ -681,7 +681,7 @@ public sealed partial class RasterContentSafetyTests {
             confidence: 0.99D));
         var options = new OfficeRasterContentSafetyOptions {
             EnableOpaqueRectangleRedaction = true,
-            MaximumPixelAnalysisWork = 300,
+            MaxPixelAnalysisWork = 300,
             RedactionPaddingPixels = 10
         };
         OfficeContentSafetyFinding finding = Assert.Single(

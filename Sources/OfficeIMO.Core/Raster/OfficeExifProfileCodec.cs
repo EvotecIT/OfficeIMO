@@ -4,7 +4,7 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>Reads Exif values and appends replacement directories without relocating opaque maker-note data.</summary>
 internal static class OfficeExifProfileCodec {
-    internal const int MaximumProfileBytes = 16 * 1024 * 1024;
+    internal const int MaxProfileBytes = 16 * 1024 * 1024;
     internal sealed class Field {
         internal OfficeExifTag Tag;
         internal int EntryOffset;
@@ -31,8 +31,8 @@ internal static class OfficeExifProfileCodec {
         List<OfficeExifFieldEvidence>? inspectionFields = null, OfficeImageMetadataInspectionOptions? inspectionOptions = null, string inspectionSource = "Exif") {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(bytes);
-        if (bytes.Length > (imageTiff ? OfficeRasterGuards.MaximumEncodedBytes : MaximumProfileBytes)) throw new FormatException("Exif metadata exceeds the profile-size limit.");
-        if (additionallyRetainedBytes < 0L || checked(additionallyRetainedBytes + bytes.LongLength * (imageTiff ? 1L : 2L) + 24L) > OfficeRasterGuards.MaximumDecodedBytes) throw new FormatException("Exif metadata exceeds the managed working-set limit.");
+        if (bytes.Length > (imageTiff ? OfficeRasterGuards.MaxEncodedBytes : MaxProfileBytes)) throw new FormatException("Exif metadata exceeds the profile-size limit.");
+        if (additionallyRetainedBytes < 0L || checked(additionallyRetainedBytes + bytes.LongLength * (imageTiff ? 1L : 2L) + 24L) > OfficeRasterGuards.MaxDecodedBytes) throw new FormatException("Exif metadata exceeds the managed working-set limit.");
         int skip = bytes.Length >= 6 && bytes[0] == 69 && bytes[1] == 120 && bytes[2] == 105 && bytes[3] == 102 && bytes[4] == 0 && bytes[5] == 0 ? 6 : 0;
         if (!OfficeTiffStructureValidator.TryValidateExif(bytes, skip, bytes.Length - skip, cancellationToken)) throw new FormatException("Exif metadata is not a valid bounded classic TIFF profile.");
         // Image-TIFF parsing is operation-local and read-only. Borrow its encoded
@@ -64,16 +64,16 @@ internal static class OfficeExifProfileCodec {
             bool structural = id == 34665 || id == 34853 || id == 40965 || id == 330 || id == 513 || id == 514;
             string? omission = !selected ? (IsTiffLayoutTag(id) ? "exif:tiff-layout-value-not-decoded" : "exif:tiff-value-not-decoded") : type < 1 || type > 12 ? "exif:unsupported-type" :
                 structural ? "exif:structural-pointer" : null;
-            if (inspectionFields != null && inspectionOptions != null && byteLength > inspectionOptions.MaximumExifValueBytes) omission = "exif:value-byte-limit";
-            if (inspectionFields != null && inspectionOptions != null && byteLength > inspectionOptions.MaximumRetainedExifBytes - profile.InspectionValueBytes) omission = "exif:aggregate-value-byte-limit";
-            if (inspectionFields != null && inspectionOptions != null && inspectionFields.Count >= inspectionOptions.MaximumExifFields) omission = "exif:field-retention-limit";
+            if (inspectionFields != null && inspectionOptions != null && byteLength > inspectionOptions.MaxExifValueBytes) omission = "exif:value-byte-limit";
+            if (inspectionFields != null && inspectionOptions != null && byteLength > inspectionOptions.MaxRetainedExifBytes - profile.InspectionValueBytes) omission = "exif:aggregate-value-byte-limit";
+            if (inspectionFields != null && inspectionOptions != null && inspectionFields.Count >= inspectionOptions.MaxExifFields) omission = "exif:field-retention-limit";
             OfficeExifValue? evidenceValue = null;
             if (inspectionFields != null && omission == null) {
                 var inspectedTag = new OfficeExifTag(id, (OfficeExifDataType)type, kind, KnownName(kind, id));
                 evidenceValue = new OfficeExifValue(inspectedTag, Decode(bytes, valueOffset, checked((int)length), inspectedTag.DataType, profile.Little, token));
                 profile.InspectionValueBytes += byteLength;
             }
-            if (inspectionFields != null && inspectionOptions != null && inspectionFields.Count < inspectionOptions.MaximumExifFields) {
+            if (inspectionFields != null && inspectionOptions != null && inspectionFields.Count < inspectionOptions.MaxExifFields) {
                 inspectionFields.Add(new OfficeExifFieldEvidence(kind, id, (ushort)type, length, offset, entry, valueOffset, byteLength, inspectionSource, evidenceValue, omission));
             } else if (inspectionFields != null) profile.OmittedInspectionFields++;
             if (!selected) continue;
@@ -90,9 +90,9 @@ internal static class OfficeExifProfileCodec {
                 }
                 continue;
             }
-            if (byteLength > MaximumProfileBytes) throw new FormatException("An Exif field exceeds the metadata-size limit.");
+            if (byteLength > MaxProfileBytes) throw new FormatException("An Exif field exceeds the metadata-size limit.");
             profile.RetainedManagedBytes = checked(profile.RetainedManagedBytes + byteLength * 2L + 96L);
-            if (profile.RetainedManagedBytes > OfficeRasterGuards.MaximumDecodedBytes) throw new FormatException("Exif metadata exceeds the managed working-set limit.");
+            if (profile.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes) throw new FormatException("Exif metadata exceeds the managed working-set limit.");
             // TIFF IFD pointers (type 13) and private unknown fields remain intact but are not exposed as ordinary values.
             if (type < 1 || type > 12) continue;
             var tag = new OfficeExifTag(id, (OfficeExifDataType)type, kind, KnownName(kind, id));
@@ -115,7 +115,7 @@ internal static class OfficeExifProfileCodec {
         bool little = source?.Little ?? true;
         long retained = checked((source?.RetainedManagedBytes ?? original.LongLength) + additionallyRetainedBytes);
         if (changes.Count == 0 && removed.Count == 0) {
-            if (checked(retained + original.LongLength + 24L) > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
+            if (checked(retained + original.LongLength + 24L) > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
             return (byte[])original.Clone();
         }
         long growth = 128;
@@ -129,8 +129,8 @@ internal static class OfficeExifProfileCodec {
             growth = checked(growth + 6L + count * 12L);
             retained = checked(retained + count * 96L);
         }
-        long capacityHint = Math.Min(imageTiff ? OfficeRasterGuards.MaximumEncodedBytes : MaximumProfileBytes, checked(original.LongLength + growth));
-        using var output = new OfficeMetadataRewriteStream(retained, checked((int)capacityHint), cancellationToken, imageTiff ? OfficeRasterGuards.MaximumEncodedBytes : MaximumProfileBytes);
+        long capacityHint = Math.Min(imageTiff ? OfficeRasterGuards.MaxEncodedBytes : MaxProfileBytes, checked(original.LongLength + growth));
+        using var output = new OfficeMetadataRewriteStream(retained, checked((int)capacityHint), cancellationToken, imageTiff ? OfficeRasterGuards.MaxEncodedBytes : MaxProfileBytes);
         output.Write(original, 0, original.Length);
         var changedDirectories = new HashSet<OfficeExifDirectory>();
         foreach (OfficeExifTag tag in changes.Keys) { if (!imageTiff) ValidateUserTag(tag); changedDirectories.Add(tag.Directory); }
@@ -200,7 +200,7 @@ internal static class OfficeExifProfileCodec {
             int cursor = 2; foreach (byte[] entry in entries.Values) { Buffer.BlockCopy(entry, 0, table, cursor, 12); cursor += 12; }
             Write(table, cursor, directory?.Next ?? 0, 4, little);
             output.Write(table, 0, table.Length);
-            if (output.Length > (imageTiff ? OfficeRasterGuards.MaximumEncodedBytes : MaximumProfileBytes)) throw new FormatException("Edited Exif metadata exceeds the profile-size limit.");
+            if (output.Length > (imageTiff ? OfficeRasterGuards.MaxEncodedBytes : MaxProfileBytes)) throw new FormatException("Edited Exif metadata exceeds the profile-size limit.");
 
             void SetChild(OfficeExifDirectory parent, OfficeExifDirectory child, ushort id) {
                 bool belongs = parent == OfficeExifDirectory.Image && child != OfficeExifDirectory.Interoperability || parent == OfficeExifDirectory.Exif && child == OfficeExifDirectory.Interoperability;
@@ -296,7 +296,7 @@ internal static class OfficeExifProfileCodec {
         }
         Array values = value as Array ?? new object[] { value };
         count = checked((uint)values.Length);
-        if (values.Rank != 1 || values.GetLowerBound(0) != 0 || values.Length == 0 || (long)values.Length * Size((int)type) > MaximumProfileBytes) throw new ArgumentException("An Exif value requires a nonempty bounded one-dimensional array.", nameof(value));
+        if (values.Rank != 1 || values.GetLowerBound(0) != 0 || values.Length == 0 || (long)values.Length * Size((int)type) > MaxProfileBytes) throw new ArgumentException("An Exif value requires a nonempty bounded one-dimensional array.", nameof(value));
         var bytes = new byte[checked(values.Length * Size((int)type))];
         for (int i = 0; i < values.Length; i++) {
             if ((i & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();

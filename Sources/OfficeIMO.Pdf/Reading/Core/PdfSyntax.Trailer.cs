@@ -95,7 +95,7 @@ internal static partial class PdfSyntax {
     /// </summary>
     private sealed class TrailerChainCache {
         // A chain has a handful of trailers and callers use one or two limit sets, so this stays small.
-        private const int MaximumEntries = 256;
+        private const int MaxEntries = 256;
         private readonly Dictionary<(int SearchIndex, int ObjectCharacters, int Tokens, int NestingDepth), (int Next, PdfDictionary? Dictionary)> _entries = new();
 
         internal bool TryGet(int searchIndex, PdfReadLimits limits, out (int Next, PdfDictionary? Dictionary) entry) {
@@ -106,7 +106,7 @@ internal static partial class PdfSyntax {
 
         internal void Add(int searchIndex, PdfReadLimits limits, int next, PdfDictionary? dictionary) {
             lock (_entries) {
-                if (_entries.Count >= MaximumEntries) return;
+                if (_entries.Count >= MaxEntries) return;
                 _entries[Key(searchIndex, limits)] = (next, dictionary);
             }
         }

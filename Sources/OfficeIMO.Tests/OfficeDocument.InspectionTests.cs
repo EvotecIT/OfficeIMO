@@ -116,7 +116,7 @@ public sealed class OfficeDocumentInspectionTests {
         Assert.Null(result.Content);
         Assert.Equal(7, source.Position);
         Assert.True(source.CanRead);
-        options.MaximumInputBytes = bytes.Length - 1;
+        options.MaxInputBytes = bytes.Length - 1;
         Assert.Throws<InvalidDataException>(() => OfficeDocument.Inspect(source, "upload.docx", options));
         Assert.Equal(7, source.Position);
         Assert.Equal(bytes, source.ToArray());

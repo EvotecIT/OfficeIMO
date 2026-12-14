@@ -28,9 +28,9 @@ internal sealed class PdfWorkflowArguments {
         string? pages = null, password = null, profile = null, attachments = null, fontSubstitution = null, outputIntent = null, outputCondition = null;
         var fonts = new List<string>();
         bool force = false, acknowledge = false;
-        int maximumPages = result.Operation == "extract-assets" ? new OfficeIMO.Pdf.PdfAssetExtractionOptions().MaxPages : 100;
+        int maxPages = result.Operation == "extract-assets" ? new OfficeIMO.Pdf.PdfAssetExtractionOptions().MaxPages : 100;
         double dpi = 150;
-        long maximumPixels = 25_000_000, inputBytes = 256L * 1024 * 1024, outputBytes = 512L * 1024 * 1024;
+        long maxPixels = 25_000_000, inputBytes = 256L * 1024 * 1024, outputBytes = 512L * 1024 * 1024;
         for (int index = 1; index < args.Length; index++) {
             string option = args[index];
             if (IsHelp(option)) { result.Help = true; return result; }
@@ -39,11 +39,11 @@ internal sealed class PdfWorkflowArguments {
                 case "--output-directory": Only(result.Operation, option, "extract-assets", "split"); result.Output = Value(args, ref index, option); break;
                 case "--pages": Only(result.Operation, option, "extract", "flatten", "ocr"); pages = Value(args, ref index, option); break;
                 case "--pages-per-document": Only(result.Operation, option, "split"); result.PagesPerDocument = Integer(Value(args, ref index, option), option); break;
-                case "--maximum-pages": maximumPages = Integer(Value(args, ref index, option), option); break;
+                case "--max-pages": maxPages = Integer(Value(args, ref index, option), option); break;
                 case "--dpi": Only(result.Operation, option, "flatten", "ocr"); dpi = Number(Value(args, ref index, option), option); break;
-                case "--maximum-pixels-per-page": Only(result.Operation, option, "flatten", "ocr"); maximumPixels = Long(Value(args, ref index, option), option); break;
-                case "--maximum-input-bytes": inputBytes = Long(Value(args, ref index, option), option); break;
-                case "--maximum-output-bytes": outputBytes = Long(Value(args, ref index, option), option); break;
+                case "--max-pixels-per-page": Only(result.Operation, option, "flatten", "ocr"); maxPixels = Long(Value(args, ref index, option), option); break;
+                case "--max-input-bytes": inputBytes = Long(Value(args, ref index, option), option); break;
+                case "--max-output-bytes": outputBytes = Long(Value(args, ref index, option), option); break;
                 case "--password-env": password = Value(args, ref index, option); break;
                 case "--force": force = true; break;
                 case "--preserve-image-format": Only(result.Operation, option, "extract-assets"); result.CompositeSoftMasks = false; break;
@@ -74,8 +74,8 @@ internal sealed class PdfWorkflowArguments {
         }
         result.Settings = new PdfWorkflowSettings {
             Pages = pages, PasswordEnvironmentVariable = password, Overwrite = force, AcknowledgeRasterOutput = acknowledge,
-            MaximumPages = maximumPages, Dpi = dpi, MaximumPixelsPerPage = maximumPixels,
-            MaximumInputBytes = inputBytes, MaximumOutputBytes = outputBytes
+            MaxPages = maxPages, Dpi = dpi, MaximumPixelsPerPage = maxPixels,
+            MaxInputBytes = inputBytes, MaxOutputBytes = outputBytes
         };
         result.Settings.Validate();
         result.PdfA = new PdfAWorkflowSettings {

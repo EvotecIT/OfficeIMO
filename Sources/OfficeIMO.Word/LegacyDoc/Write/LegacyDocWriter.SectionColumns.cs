@@ -20,8 +20,8 @@ internal static partial class LegacyDocWriter {
         foreach (LegacyDocElement column in explicitColumns) {
             int width = ReadTwipValue(column.Attr("w"), 0, "explicit section column width") ?? 0;
             int gap = ReadColumnSpacing(column.Attr("space"), 0) ?? 0;
-            if (width < LegacyDocSectionColumns.MinimumWidth || width > LegacyDocSectionColumns.MaximumDimension ||
-                gap > LegacyDocSectionColumns.MaximumDimension)
+            if (width < LegacyDocSectionColumns.MinimumWidth || width > LegacyDocSectionColumns.MaxDimension ||
+                gap > LegacyDocSectionColumns.MaxDimension)
                 throw new NotSupportedException("Native DOC explicit columns require widths from 718 through 32767 twips and gaps from zero through 32767 twips.");
             definitions.Add(new WordSectionColumn(OfficeLength.Points(width / 20D), OfficeLength.Points(gap / 20D)));
         }

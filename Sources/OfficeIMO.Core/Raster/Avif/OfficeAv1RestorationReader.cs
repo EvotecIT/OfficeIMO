@@ -20,14 +20,14 @@ internal sealed class OfficeAv1RestorationReader {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
         _geometry=new OfficeAv1TileGeometry(frame,tile,sequence.Use128Superblock?128:64);
-        _geometry.EnsurePixelBudget(options.MaximumDecodedPixels);
+        _geometry.EnsurePixelBudget(options.MaxDecodedPixels);
         if(frame.Width<1 || frame.Width>65536 || frame.Height<1 || frame.Height>65536 || frame.UpscaledWidth<frame.Width || frame.UpscaledWidth>65536 ||
             frame.MiCols!=2*((frame.Width+7)/8) || frame.MiRows!=2*((frame.Height+7)/8) ||
             frame.SuperResolutionDenominator<8 || frame.SuperResolutionDenominator>16 ||
-            (long)frame.UpscaledWidth*frame.Height>options.MaximumDecodedPixels)
+            (long)frame.UpscaledWidth*frame.Height>options.MaxDecodedPixels)
             throw new FormatException("Invalid AV1 restoration frame geometry.");
         const int fixedBytes=2048;
-        if(options.RetainedManagedBytes>OfficeRasterGuards.MaximumDecodedBytes-fixedBytes)
+        if(options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-fixedBytes)
             throw new FormatException("AV1 restoration context exceeds the retained-memory limit.");
         _height=frame.Height; _width=frame.UpscaledWidth; _denominator=frame.SuperResolutionDenominator;
         _planes=sequence.Monochrome?1:3; _cancellation=options.CancellationToken;

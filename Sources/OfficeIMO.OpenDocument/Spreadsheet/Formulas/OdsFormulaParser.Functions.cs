@@ -77,7 +77,7 @@ internal sealed partial class OdsFormulaParser {
                 _context.Step();
                 if (!string.Equals((string?)entry.Attribute(table + "name"), name, StringComparison.OrdinalIgnoreCase)) continue;
                 var address = (string?)entry.Attribute(table + "cell-range-address");
-                if (entry.Name != table + "named-range" || address == null || address.Length > _context.Options.MaximumFormulaCharacters ||
+                if (entry.Name != table + "named-range" || address == null || address.Length > _context.Options.MaxFormulaCharacters ||
                     !SpreadsheetRangeReference.TryParse(address, SpreadsheetAddressDialect.OpenDocument, out var range) ||
                     !AbsoluteCell(range!.Start) || !range.Start.IsSheetAbsolute ||
                     (range.End != null && !AbsoluteCell(range.End))) {

@@ -3,7 +3,7 @@ using System.Text;
 namespace OfficeIMO.Pdf;
 
 internal static class PdfModernPasswordNormalizer {
-    internal const int MaximumInputCharacters = 4096;
+    internal const int MaxInputCharacters = 4096;
 
     /// <summary>
     /// Prepares a revision 5+ password for writing: SASLprep, UTF-8, at most 127 bytes. A password SASLprep prohibits
@@ -43,7 +43,7 @@ internal static class PdfModernPasswordNormalizer {
         cancellationToken.ThrowIfCancellationRequested();
         // Revisions 5 and later use at most 127 UTF-8 bytes. Bound the caller input before
         // normalization can scan and allocate an arbitrarily large string.
-        if (password.Length > MaximumInputCharacters) {
+        if (password.Length > MaxInputCharacters) {
             throw new ArgumentOutOfRangeException(nameof(password),
                 "PDF Standard revision 5 and later passwords cannot exceed 4096 characters before normalization.");
         }

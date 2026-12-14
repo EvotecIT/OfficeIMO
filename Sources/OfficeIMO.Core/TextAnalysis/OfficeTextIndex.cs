@@ -41,7 +41,7 @@ public sealed class OfficeTextIndex {
         if (double.IsNaN(source.B) || source.B < 0 || source.B > 1) {
             throw new ArgumentOutOfRangeException(nameof(options), "B must be between 0 and 1.");
         }
-        if (source.MaximumDocuments < 1 || source.MaximumTokens < 1 || source.MaximumFieldCharacters < 1) {
+        if (source.MaxDocuments < 1 || source.MaxTokens < 1 || source.MaxFieldCharacters < 1) {
             throw new ArgumentOutOfRangeException(nameof(options), "Index limits must be positive.");
         }
         foreach (KeyValuePair<string, double> weight in source.FieldWeights) {
@@ -53,9 +53,9 @@ public sealed class OfficeTextIndex {
             K1 = source.K1,
             B = source.B,
             Analyzer = (source.Analyzer ?? new OfficeTextAnalyzerOptions()).Clone(),
-            MaximumDocuments = source.MaximumDocuments,
-            MaximumTokens = source.MaximumTokens,
-            MaximumFieldCharacters = source.MaximumFieldCharacters
+            MaxDocuments = source.MaxDocuments,
+            MaxTokens = source.MaxTokens,
+            MaxFieldCharacters = source.MaxFieldCharacters
         };
         foreach (KeyValuePair<string, double> weight in source.FieldWeights) _options.FieldWeights[weight.Key] = weight.Value;
         _analyzer = new OfficeTextAnalyzer(_options.Analyzer);
@@ -91,7 +91,7 @@ public sealed class OfficeTextIndex {
             if (field.Name == null) throw new ArgumentException("Every field needs a name.", nameof(fields));
             if (!names.Add(field.Name)) throw new ArgumentException("Field '" + field.Name + "' is listed twice.", nameof(fields));
         }
-        if (_documents.Count >= _options.MaximumDocuments || _tokenCount >= _options.MaximumTokens) {
+        if (_documents.Count >= _options.MaxDocuments || _tokenCount >= _options.MaxTokens) {
             LimitReached = true;
             return false;
         }
@@ -102,15 +102,15 @@ public sealed class OfficeTextIndex {
             OfficeTextField field = fields[fieldIndex];
             int slot = GetFieldSlot(field.Name);
             string text = field.Text;
-            if (text.Length > _options.MaximumFieldCharacters) {
-                int cut = _options.MaximumFieldCharacters;
+            if (text.Length > _options.MaxFieldCharacters) {
+                int cut = _options.MaxFieldCharacters;
                 if (char.IsLowSurrogate(text[cut]) && char.IsHighSurrogate(text[cut - 1])) cut--;
                 text = text.Substring(0, cut);
                 LimitReached = true;
             }
             IReadOnlyList<OfficeTextToken> tokens = _analyzer.Analyze(text);
             int count = tokens.Count;
-            long available = _options.MaximumTokens - _tokenCount;
+            long available = _options.MaxTokens - _tokenCount;
             if (count > available) {
                 count = (int)available;
                 LimitReached = true;
@@ -169,13 +169,13 @@ public sealed class OfficeTextIndex {
     public OfficeTextIndexSearchResult Search(OfficeTextQuery query, OfficeTextIndexSearchOptions options) {
         if (query == null) throw new ArgumentNullException(nameof(query));
         OfficeTextIndexSearchOptions effective = options ?? throw new ArgumentNullException(nameof(options));
-        if (effective.MaximumResults < 1 || effective.MaximumClauses < 1 || effective.MaximumPrefixExpansions < 1 ||
-            effective.MaximumPostingsVisited < 1) {
+        if (effective.MaxResults < 1 || effective.MaxClauses < 1 || effective.MaxPrefixExpansions < 1 ||
+            effective.MaxPostingsVisited < 1) {
             throw new ArgumentOutOfRangeException(nameof(options), "Search limits must be positive.");
         }
-        if (query.ClauseCount > effective.MaximumClauses) {
+        if (query.ClauseCount > effective.MaxClauses) {
             throw new ArgumentException(
-                "The query has " + query.ClauseCount + " clauses; the limit is " + effective.MaximumClauses + ".",
+                "The query has " + query.ClauseCount + " clauses; the limit is " + effective.MaxClauses + ".",
                 nameof(query));
         }
 
@@ -187,7 +187,7 @@ public sealed class OfficeTextIndex {
             int byScore = right.Value.CompareTo(left.Value);
             return byScore != 0 ? byScore : left.Key.CompareTo(right.Key);
         });
-        int returned = Math.Min(ranked.Count, effective.MaximumResults);
+        int returned = Math.Min(ranked.Count, effective.MaxResults);
         var hits = new OfficeTextIndexHit[returned];
         for (int index = 0; index < returned; index++) {
             int document = ranked[index].Key;
@@ -201,14 +201,14 @@ public sealed class OfficeTextIndex {
     }
 
     /// <summary>
-    /// Returns up to <paramref name="maximumCharacters"/> of <paramref name="field"/> from the hit's document, centred
+    /// Returns up to <paramref name="maxCharacters"/> of <paramref name="field"/> from the hit's document, centred
     /// on its first highlight in that field, or the field start when it has none. Returns null when the document has
     /// no such field.
     /// </summary>
-    public OfficeTextSnippet? CreateSnippet(OfficeTextIndexHit hit, string field, int maximumCharacters = 280) {
+    public OfficeTextSnippet? CreateSnippet(OfficeTextIndexHit hit, string field, int maxCharacters = 280) {
         if (hit == null) throw new ArgumentNullException(nameof(hit));
         if (field == null) throw new ArgumentNullException(nameof(field));
-        if (maximumCharacters < 1) throw new ArgumentOutOfRangeException(nameof(maximumCharacters));
+        if (maxCharacters < 1) throw new ArgumentOutOfRangeException(nameof(maxCharacters));
         if ((uint)hit.DocumentIndex >= (uint)_documents.Count) throw new ArgumentException("The hit is not from this index.", nameof(hit));
         DocumentEntry entry = _documents[hit.DocumentIndex];
         int fieldIndex = Array.FindIndex(entry.Slots, slot => string.Equals(_fieldNames[slot], field, StringComparison.Ordinal));
@@ -218,10 +218,10 @@ public sealed class OfficeTextIndex {
 
         int anchorStart = inField.Length > 0 ? inField[0].Start : 0;
         int anchorLength = inField.Length > 0 ? inField[0].Length : 0;
-        int context = Math.Max(0, (maximumCharacters - anchorLength) / 2);
+        int context = Math.Max(0, (maxCharacters - anchorLength) / 2);
         int start = Math.Max(0, anchorStart - context);
-        int end = Math.Min(text.Length, start + maximumCharacters);
-        start = Math.Max(0, Math.Min(start, end - maximumCharacters));
+        int end = Math.Min(text.Length, start + maxCharacters);
+        start = Math.Max(0, Math.Min(start, end - maxCharacters));
         SnapToGraphemeClusters(text, ref start, ref end, anchorStart, anchorStart + anchorLength);
 
         var relative = new List<OfficeTextHighlight>();
@@ -480,7 +480,7 @@ public sealed class OfficeTextIndex {
             }
             var terms = new List<string>();
             for (int index = low; index < sorted.Length && sorted[index].StartsWith(prefix, StringComparison.Ordinal); index++) {
-                if (terms.Count == _options.MaximumPrefixExpansions) {
+                if (terms.Count == _options.MaxPrefixExpansions) {
                     PrefixExpansionLimited = true;
                     break;
                 }
@@ -602,7 +602,7 @@ public sealed class OfficeTextIndex {
 
         private bool Visit() {
             if (WorkLimitReached) return false;
-            if (++_visited > _options.MaximumPostingsVisited) {
+            if (++_visited > _options.MaxPostingsVisited) {
                 WorkLimitReached = true;
                 return false;
             }

@@ -60,12 +60,12 @@ public sealed partial class OfficeWorkflowRunner {
         bool toMdb = request.Route!.Id == "accdb-mdb";
         using var buffer = new MemoryStream(input, writable: false);
         var load = new AccessLoadOptions();
-        load.MaxInputBytes = Math.Min(load.MaxInputBytes, request.Limits.MaximumInputBytes);
+        load.MaxInputBytes = Math.Min(load.MaxInputBytes, request.Limits.MaxInputBytes);
         using var source = AccessDocument.Load(buffer, load, token);
         if (source.Format != (toMdb ? AccessFileFormat.Accdb : AccessFileFormat.Mdb))
             throw new InvalidDataException("The selected conversion does not match the Access input format.");
         var save = new AccessSaveOptions { Format = toMdb ? AccessFileFormat.Mdb : AccessFileFormat.Accdb };
-        save.MaxOutputBytes = Math.Min(save.MaxOutputBytes, request.Limits.MaximumOutputBytes);
+        save.MaxOutputBytes = Math.Min(save.MaxOutputBytes, request.Limits.MaxOutputBytes);
         using var output = new MemoryStream();
         try {
             OfficeConversionReport report = source.Save(output, save, token);

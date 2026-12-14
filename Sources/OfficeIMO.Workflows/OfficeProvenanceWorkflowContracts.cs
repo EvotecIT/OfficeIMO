@@ -57,17 +57,17 @@ public sealed class OfficeProvenanceWorkflowRequest {
 [PowerForge.Fluent.Fluent]
 public sealed class OfficeProvenanceWorkflowBatchOptions {
     /// <summary>Maximum number of materialized requests. Defaults to 256.</summary>
-    public int MaximumRequests { get; set; } = 256;
+    public int MaxRequests { get; set; } = 256;
 
     /// <summary>Whether execution continues after a failed request. Defaults to true.</summary>
     public bool ContinueOnFailure { get; set; } = true;
 
     internal OfficeProvenanceWorkflowBatchOptions CloneAndValidate() {
-        if (MaximumRequests <= 0 || MaximumRequests > 10_000) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumRequests), "MaximumRequests must be between 1 and 10,000.");
+        if (MaxRequests <= 0 || MaxRequests > 10_000) {
+            throw new ArgumentOutOfRangeException(nameof(MaxRequests), "MaxRequests must be between 1 and 10,000.");
         }
         return new OfficeProvenanceWorkflowBatchOptions {
-            MaximumRequests = MaximumRequests,
+            MaxRequests = MaxRequests,
             ContinueOnFailure = ContinueOnFailure
         };
     }

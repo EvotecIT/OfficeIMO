@@ -58,7 +58,7 @@ public sealed class OutlookDistributionListValidationReport {
 /// <summary>Typed Outlook personal distribution list with synchronized raw EntryID evidence.</summary>
 public sealed class OutlookDistributionList {
     /// <summary>Maximum byte total allowed for either multivalue member property.</summary>
-    public const int MaximumMemberPropertyBytes = 15_000;
+    public const int MaxMemberPropertyBytes = 15_000;
 
     private readonly List<OutlookDistributionListMember> _members = new List<OutlookDistributionListMember>();
 
@@ -119,12 +119,12 @@ public sealed class OutlookDistributionList {
                 }
             }
         }
-        if (memberBytes >= MaximumMemberPropertyBytes) {
+        if (memberBytes >= MaxMemberPropertyBytes) {
             issues.Add(new OutlookDistributionListValidationIssue(
                 "OUTLOOK_DISTLIST_MEMBERS_TOO_LARGE",
                 "PidLidDistributionListMembers must be smaller than 15,000 bytes."));
         }
-        if (oneOffBytes >= MaximumMemberPropertyBytes) {
+        if (oneOffBytes >= MaxMemberPropertyBytes) {
             issues.Add(new OutlookDistributionListValidationIssue(
                 "OUTLOOK_DISTLIST_ONEOFF_MEMBERS_TOO_LARGE",
                 "PidLidDistributionListOneOffMembers must be smaller than 15,000 bytes."));

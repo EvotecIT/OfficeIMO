@@ -249,7 +249,7 @@ public sealed partial class RasterContentSafetyTests {
         });
         var options = new OfficeRasterContentSafetyOptions {
             EnableOpaqueRectangleRedaction = true,
-            MaximumRegionComparisons = 1,
+            MaxRegionComparisons = 1,
             RedactionPaddingPixels = 0
         };
         OfficeContentSafetyFinding finding = Assert.Single(
@@ -283,7 +283,7 @@ public sealed partial class RasterContentSafetyTests {
             : Result("visible", new OcrRegion { X = 25, Y = 5, Width = 8, Height = 6 }, 0.99D));
         var options = new OfficeRasterContentSafetyOptions {
             EnableOpaqueRectangleRedaction = true,
-            MaximumRegionComparisons = 1,
+            MaxRegionComparisons = 1,
             RedactionPaddingPixels = 0
         };
         OfficeContentSafetyFinding finding = Assert.Single(
@@ -307,7 +307,7 @@ public sealed partial class RasterContentSafetyTests {
             : new OcrResult());
         var options = new OfficeRasterContentSafetyOptions {
             EnableOpaqueRectangleRedaction = true,
-            MaximumPixelAnalysisWork = 1_000,
+            MaxPixelAnalysisWork = 1_000,
             RedactionPaddingPixels = 0
         };
         OfficeContentSafetyFinding finding = Assert.Single(
@@ -364,7 +364,7 @@ public sealed partial class RasterContentSafetyTests {
             : new OcrResult());
         var options = new OfficeRasterContentSafetyOptions {
             EnableOpaqueRectangleRedaction = true,
-            MaximumRegionComparisons = 1,
+            MaxRegionComparisons = 1,
             RedactionPaddingPixels = 0
         };
         OfficeContentSafetyReport report = await OfficeRasterContentSafety.InspectAsync(image, engine, options);

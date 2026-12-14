@@ -10,7 +10,7 @@ internal static partial class PdfWriter {
     private sealed class RunningContentImageAssets {
         // Bound all retained running-story payloads, including decoded streams and masks,
         // even when no generated-page/output limit was supplied by the caller.
-        private const long MaximumBytes = PdfImageInput.DefaultMaximumEncodedBytes;
+        private const long MaxBytes = PdfImageInput.DefaultMaximumEncodedBytes;
         private readonly Dictionary<string, List<PageImage>> assets = new(StringComparer.Ordinal);
         private long retainedBytes;
 
@@ -37,7 +37,7 @@ internal static partial class PdfWriter {
             }
 
             long bytes = GetRetainedBytes(image);
-            if (bytes > MaximumBytes - retainedBytes)
+            if (bytes > MaxBytes - retainedBytes)
                 throw new InvalidDataException("Running PDF content exceeded the 128 MiB retained image asset limit.");
             retainedBytes += bytes;
             if (matches == null) assets.Add(key, matches = new List<PageImage>());

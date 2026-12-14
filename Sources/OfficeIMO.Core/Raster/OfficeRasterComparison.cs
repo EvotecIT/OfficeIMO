@@ -26,7 +26,7 @@ public static class OfficeRasterComparison {
         cancellationToken.ThrowIfCancellationRequested();
         if (left.Width != right.Width || left.Height != right.Height) throw new ArgumentException("Compared raster dimensions must match.", nameof(right));
         long count = OfficeRasterGuards.EnsureOutputPixels(left.Width, left.Height, "Raster comparison dimensions exceed the managed image limit.");
-        if (count * 12L + 64L * 1024L > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentException("Raster comparison working set exceeds the managed image limit.", nameof(left));
+        if (count * 12L + 64L * 1024L > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("Raster comparison working set exceeds the managed image limit.", nameof(left));
         var difference = new OfficeRasterImage(left.Width, left.Height);
         byte[] a = left.PixelBuffer, b = right.PixelBuffer, output = difference.PixelBuffer;
         double sum = 0D; long changed = 0L; byte maximum = 0;

@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         internal const string RichData = "http://schemas.microsoft.com/office/spreadsheetml/2017/richdata";
         private const string RichValueExtension = "{3e2802c4-a4d2-4d8b-9148-e3be6c30e623}";
-        private const int MaximumEntries = 100_000;
+        private const int MaxEntries = 100_000;
         internal const int MaximumPartBytes = 16 * 1024 * 1024;
         private readonly IReadOnlyDictionary<uint, string> _errors;
 
@@ -118,7 +118,7 @@ namespace OfficeIMO.Excel {
             var children = new List<OfficeXmlNode>();
             foreach (OfficeXmlNode child in owner.Children()) {
                 if (!(rich ? child.Is(RichData, name) : child.Is(Spreadsheet, name))) continue;
-                if (children.Count == MaximumEntries) throw new InvalidDataException("Rich-value metadata exceeds its 100,000-entry limit.");
+                if (children.Count == MaxEntries) throw new InvalidDataException("Rich-value metadata exceeds its 100,000-entry limit.");
                 children.Add(child);
             }
             return children.ToArray();

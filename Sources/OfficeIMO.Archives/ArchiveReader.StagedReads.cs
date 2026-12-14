@@ -26,7 +26,7 @@ public sealed partial class ArchiveReader {
             long remainingExpansion = _limits.Expanded - _readBytes;
             ArchiveLimits.Check(_tar != null ? plan.SelectedBytes : plan.DecodedBytes, remainingExpansion,
                 nameof(ArchiveReaderOptions.MaxExpandedBytes));
-            ArchiveLimits.Check(plan.DecompressionWorkBytes, _limits.DecompressionWork.MaximumBytes - DecompressionWorkBytes,
+            ArchiveLimits.Check(plan.DecompressionWorkBytes, _limits.DecompressionWork.MaxBytes - DecompressionWorkBytes,
                 nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
             _limits.Operation.CheckRead(plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
             cancellationToken.ThrowIfCancellationRequested();

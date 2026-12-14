@@ -5,22 +5,22 @@ namespace OfficeIMO.Drawing.ImageIO;
 /// The returned straight-alpha RGBA samples retain the decoded source RGB encoding. Core owns composition,
 /// orientation, crop and ICC/nclx conversion. This codec is synchronous and does not apply display color matching.</remarks>
 public sealed class OfficeImageIOCodec : IOfficeRasterImageCodec, IOfficeRasterImageCodecAvailability {
-    private const long MaximumPixels = 50_000_000;
-    private const int MaximumBytes = 128 * 1024 * 1024;
+    private const long MaxPixels = 50_000_000;
+    private const int MaxBytes = 128 * 1024 * 1024;
     private const long WorkingSetBytes = 256L * 1024 * 1024;
     private readonly long _maximumDecodedPixels;
     private readonly int _maximumEncodedBytes;
 
     /// <summary>Creates a codec with bounded encoded input and decoded tile size.</summary>
-    /// <param name="maximumDecodedPixels">Maximum pixels per tile, from 1 through 50,000,000.</param>
-    /// <param name="maximumEncodedBytes">Maximum input bytes, from 1 through 128 MiB.</param>
-    public OfficeImageIOCodec(long maximumDecodedPixels = MaximumPixels, int maximumEncodedBytes = MaximumBytes) {
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumDecodedPixels, 1L);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(maximumDecodedPixels, MaximumPixels);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumEncodedBytes, 1);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(maximumEncodedBytes, MaximumBytes);
-        _maximumDecodedPixels = maximumDecodedPixels;
-        _maximumEncodedBytes = maximumEncodedBytes;
+    /// <param name="maxDecodedPixels">Maximum pixels per tile, from 1 through 50,000,000.</param>
+    /// <param name="maxEncodedBytes">Maximum input bytes, from 1 through 128 MiB.</param>
+    public OfficeImageIOCodec(long maxDecodedPixels = MaxPixels, int maxEncodedBytes = MaxBytes) {
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxDecodedPixels, 1L);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(maxDecodedPixels, MaxPixels);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxEncodedBytes, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(maxEncodedBytes, MaxBytes);
+        _maximumDecodedPixels = maxDecodedPixels;
+        _maximumEncodedBytes = maxEncodedBytes;
     }
 
     /// <summary>Whether this process runs on macOS 10.13+, iOS 11+, or Mac Catalyst 13.1+.</summary>

@@ -3,11 +3,11 @@ namespace OfficeIMO.Drawing;
 public static partial class OfficeImageReader {
     /// <summary>Decodes and validates a bounded base64 PNG, JPEG or SVG data URI.</summary>
     /// <remarks>Rejects unsupported MIME types, malformed or oversized payloads, and content that does not match the declared MIME type.</remarks>
-    public static bool TryReadBase64DataUri(string? source, long maximumImageBytes,
+    public static bool TryReadBase64DataUri(string? source, long maxImageBytes,
         out byte[] bytes, out OfficeImageInfo info) {
         bytes = Array.Empty<byte>();
         info = new OfficeImageInfo(OfficeImageFormat.Unknown, 0, 0);
-        if (source == null || maximumImageBytes < 0
+        if (source == null || maxImageBytes < 0
             || !source.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) return false;
         int comma = source.IndexOf(',');
         if (comma < 0) return false;
@@ -19,13 +19,13 @@ public static partial class OfficeImageReader {
         else return false;
         long payloadLength = source.Length - comma - 1L;
         // Four encoded characters represent at most three bytes, with up to two padding bytes.
-        if ((payloadLength + 3L) / 4L * 3L - 2L > maximumImageBytes) return false;
+        if ((payloadLength + 3L) / 4L * 3L - 2L > maxImageBytes) return false;
         try {
             bytes = OfficeIMO.Core.Internal.OfficeBase64.FromBase64String(source, comma + 1);
         } catch (FormatException) {
             return false;
         }
-        if (bytes.LongLength > maximumImageBytes
+        if (bytes.LongLength > maxImageBytes
             || !TryValidateContent(bytes, null, out info)
             || !string.Equals(info.MimeType, mime, StringComparison.OrdinalIgnoreCase)) {
             bytes = Array.Empty<byte>();

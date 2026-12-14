@@ -12,9 +12,9 @@ public sealed partial class OfficeWorkflowRunner {
         using var stream = new MemoryStream(input, writable: false);
         var loadOptions = new VisioLoadOptions {
             Limits = {
-                MaxInputBytes = request.Limits.MaximumInputBytes,
-                MaxLegacyXmlCharacters = request.Limits.MaximumXmlCharactersInPart,
-                MaxPackageXmlCharacters = request.Limits.MaximumXmlCharactersInPart
+                MaxInputBytes = request.Limits.MaxInputBytes,
+                MaxLegacyXmlCharacters = request.Limits.MaxXmlCharactersInPart,
+                MaxPackageXmlCharacters = request.Limits.MaxXmlCharactersInPart
             },
             PackageSecurity = CreateOpenXmlPackageSecurity(request.Limits)
         };
@@ -35,7 +35,7 @@ public sealed partial class OfficeWorkflowRunner {
         try {
             conversion = source.ConvertToPdfWithEvidence(options, token);
             if (imported != null) conversion = conversion.WithSourceConversionReport(imported.Report);
-            var (bytes, evidence) = SerializePdfConversion(conversion, request.Limits.MaximumOutputBytes, token, facts);
+            var (bytes, evidence) = SerializePdfConversion(conversion, request.Limits.MaxOutputBytes, token, facts);
             if (settings.LossPolicy == OfficeLossPolicy.Fail) evidence.ThrowIfLoss();
             return (bytes, evidence);
         } catch (OfficeConversionException exception) {

@@ -22,7 +22,7 @@ internal static partial class OpenDocumentReaderAdapter {
             }
             int maxRows = options.MaxTableRows > 0 ? options.MaxTableRows : 200;
             long sourceColumns = range.ColumnCount;
-            int columnCount = (int)Math.Min(sourceColumns, MaximumTableColumns);
+            int columnCount = (int)Math.Min(sourceColumns, MaxTableColumns);
             long headerRow = range.FirstRow;
             string[] columns = Enumerable.Range(0, columnCount).Select(index => {
                 string value = formatOptions.HeadersInFirstRow ? budget.Read(sheet.GetValue(headerRow, range.FirstColumn + index).ToString()) : string.Empty;
@@ -46,12 +46,12 @@ internal static partial class OpenDocumentReaderAdapter {
             var table = new ReaderTable {
                 Title = sheet.Name, Kind = "ods-sheet", Columns = columns, Rows = rows,
                 TotalRowCount = checked((int)Math.Min(availableDataRows, int.MaxValue)),
-                Truncated = availableDataRows > emittedRows || sourceColumns > MaximumTableColumns,
+                Truncated = availableDataRows > emittedRows || sourceColumns > MaxTableColumns,
                 Location = location
             };
             var warnings = new List<string>();
             if (availableDataRows > emittedRows) warnings.Add("Sheet rows were truncated due to MaxTableRows.");
-            if (sourceColumns > MaximumTableColumns) warnings.Add("Sheet columns were truncated to 256 columns for bounded extraction.");
+            if (sourceColumns > MaxTableColumns) warnings.Add("Sheet columns were truncated to 256 columns for bounded extraction.");
             yield return new ReaderChunk {
                 Id = BuildId(sourceName, "sheet", blockIndex), Kind = ReaderInputKind.OpenDocument,
                 Location = location,

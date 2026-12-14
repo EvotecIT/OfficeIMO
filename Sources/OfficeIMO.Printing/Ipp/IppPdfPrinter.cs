@@ -142,7 +142,7 @@ internal static class IppPdfPrinter {
     internal static async Task<PrintSubmission> SubmitAsync(IppPrinterEndpoint endpoint, IppPrintClient client, IppPrinterCapabilities printer,
         PrintJob job, PrintDeliveryOptions options, CancellationToken token, bool refuseIgnored = false) {
         RefuseOutputFile(options);
-        IppDeliveryPlan plan = Plan(job.Plan, job.ContentKind, job.MaximumPixelsPerImage, options, printer, endpoint.PrinterName);
+        IppDeliveryPlan plan = Plan(job.Plan, job.ContentKind, job.MaxPixelsPerImage, options, printer, endpoint.PrinterName);
         if (options.RequireExactSettings) {
             plan.Ignored.ThrowIfExactRequired();
             try {
@@ -255,7 +255,7 @@ internal static class IppPdfPrinter {
             return sheets.Sheets.All(sheet => {
                 double width = Math.Ceiling(sheet.PaperSize.Width.ToPoints() * dpi / 72) * scale;
                 double height = Math.Ceiling(sheet.PaperSize.Height.ToPoints() * dpi / 72) * scale;
-                return width <= RasterPage.MaximumDimension && height <= RasterPage.MaximumDimension && width * height <= maximumPixels;
+                return width <= RasterPage.MaxDimension && height <= RasterPage.MaxDimension && width * height <= maximumPixels;
             });
         }
         bool Renders(RasterFormat format) => RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi, Fits) is not null;

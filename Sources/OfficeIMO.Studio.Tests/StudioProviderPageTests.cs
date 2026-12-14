@@ -49,7 +49,7 @@ public sealed class StudioProviderPageTests {
                 Assert.False(export.ExportCommand.CanExecute(null));
                 Assert.Empty(export.OutputDirectory);
                 export.OutputDirectory = Path.Combine(services.Paths.Root, "exported-pages");
-                export.MaximumDimension = 128;
+                export.MaxDimension = 128;
                 await export.ExportCommand.ExecuteAsync(null);
                 Assert.True(export.HasOutput, export.Summary);
                 string[] images = Directory.GetFiles(export.PublishedDirectory!);

@@ -16,7 +16,7 @@ public sealed partial class OfficeImageMetadata {
         // Reserve their transient storage before creating output; pre-size output so normal
         // image-sized writes do not double a raster-sized backing array.
         long retained = checked(input.LongLength + additionallyRetainedBytes + profiles * 4L + 65536L);
-        long capacity = Math.Min(OfficeRasterGuards.MaximumEncodedBytes, checked(input.LongLength + profiles + 65536L));
+        long capacity = Math.Min(OfficeRasterGuards.MaxEncodedBytes, checked(input.LongLength + profiles + 65536L));
         return new OfficeMetadataRewriteStream(retained, checked((int)capacity), token);
     }
 }

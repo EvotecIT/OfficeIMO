@@ -127,7 +127,7 @@ internal static class NativePdfScenarios {
         string? reason, bool requireStages = false, long? outputLimit = null) {
         OfficeWorkflowRequest request = Request(root, source, name, settings);
         File.WriteAllText(request.OutputPath!, "keep existing");
-        if (outputLimit.HasValue) request.Limits.MaximumOutputBytes = outputLimit.Value;
+        if (outputLimit.HasValue) request.Limits.MaxOutputBytes = outputLimit.Value;
         OfficeWorkflowResult result = await Runner().RunAsync(request);
         Require(!result.Succeeded && File.ReadAllText(request.OutputPath!) == "keep existing", name + " published invalid or partial output.");
         if (reason != null) Require(result.Summary.Contains(reason, StringComparison.OrdinalIgnoreCase), name + ": " + result.Summary);

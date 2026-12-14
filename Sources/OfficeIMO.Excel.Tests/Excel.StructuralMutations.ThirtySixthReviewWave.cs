@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
                     remainingCharacters: 256,
                     maximumCharacters: 256));
 
-            Assert.Contains("MaximumSnapshotCharacters (256)", exception.Message, StringComparison.Ordinal);
+            Assert.Contains("MaxSnapshotCharacters (256)", exception.Message, StringComparison.Ordinal);
         }
 
         [Fact]

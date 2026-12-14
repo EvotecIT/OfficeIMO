@@ -15,7 +15,7 @@ public sealed class SvgContentSafetyRasterBudgetTests {
             string.Concat(Enumerable.Repeat("<g transform='scale(1000)' opacity='.5'><rect width='1' height='1' fill='white'/></g>", 64)) +
             "<text font-family='OfficeIMO Shaping Test' font-size='100' fill='white' transform='scale(.1,1)' x='1000' y='100'>A</text>" +
             "<text visibility='hidden' x='10' y='30'>hidden payload</text></svg>");
-        var options = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualPixels = 100_000 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualPixels = 100_000 };
         options.Fonts.Add(ManagedTextShapingTestAssets.FamilyName, ManagedTextShapingTestAssets.CreateFont('A'));
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: options);

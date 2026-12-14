@@ -29,7 +29,7 @@ internal static partial class VisioForeignImage {
                 diagnostics?.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Info,
                     "VISIO_BITMAP_SIZE_NORMALIZED", "A zero BMP file-size field was supplied for decoding; the original embedded bytes remain unchanged.", location));
             var options = new OfficeRasterDecodeOptions {
-                MaximumEncodedBytes = 64 * 1024 * 1024, MaximumDecodedPixels = 32_000_000,
+                MaxEncodedBytes = 64 * 1024 * 1024, MaxDecodedPixels = 32_000_000,
                 CancellationToken = cancellationToken, ImageCodec = codec
             };
             if (OfficeRasterImageDecoder.TryDecode(bytes, options, out OfficeRasterImage? raster, out OfficeRasterDecodeInfo info) && raster != null) {
@@ -43,14 +43,14 @@ internal static partial class VisioForeignImage {
             }
             // Metafiles use the explicit vector-codec boundary after native record validation.
             // Rejected raster inputs must not bypass the shared inspector through this fallback.
-            if (bytes.Length <= options.MaximumEncodedBytes &&
+            if (bytes.Length <= options.MaxEncodedBytes &&
                 OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo vector) &&
                 vector.Format is OfficeImageFormat.Wmf or OfficeImageFormat.Emf) {
                 cancellationToken.ThrowIfCancellationRequested();
                 var fallback = new OfficeRasterImageFallbackCodec(codec, diagnostics, location);
                 fallback.TryDecode(bytes, resource.ContentType, out raster);
                 cancellationToken.ThrowIfCancellationRequested();
-                if (raster != null && (long)raster.Width * raster.Height <= options.MaximumDecodedPixels) return raster;
+                if (raster != null && (long)raster.Width * raster.Height <= options.MaxDecodedPixels) return raster;
             }
         }
         // OLE and unrecognized payloads never enter the image codec, even when they resemble images.

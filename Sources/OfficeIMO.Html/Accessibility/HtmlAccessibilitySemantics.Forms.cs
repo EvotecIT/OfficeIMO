@@ -9,7 +9,7 @@ internal static partial class HtmlAccessibilitySemantics {
         foreach (IElement label in context.GetFormLabels(element)) {
             string name = GetAccessibleName(label, true, false, resolutionPath, context, depth + 1);
             if (name.Length > 0) names.Add(name);
-            if (names.Count >= MaximumTokens) break;
+            if (names.Count >= MaxTokens) break;
         }
         return context.NormalizeText(string.Join(" ", names));
     }
@@ -44,7 +44,7 @@ internal static partial class HtmlAccessibilitySemantics {
                 } else target = EnumerateLabelElements(label, this).FirstOrDefault(IsLabelable);
                 if (target == null) continue;
                 if (!associations.TryGetValue(target, out var matches)) associations.Add(target, matches = new List<IElement>());
-                if (matches.Count < MaximumTokens) matches.Add(label);
+                if (matches.Count < MaxTokens) matches.Add(label);
             }
             return associations;
         }

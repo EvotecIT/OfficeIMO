@@ -48,7 +48,7 @@ public sealed class JpegLosslessTests {
     public void LosslessDecodingHonorsCancellationAndRetainedMemory() {
         byte[] jpeg = File.ReadAllBytes(Path.Combine(Corpus, "p2-d1-l2-t7-s1-r2.tif.jpg"));
         Assert.False(OfficeJpegCodec.TryDecodeColorComponents(jpeg, 0, false, out _, out _, out _, out _,
-            retainedManagedBytes: OfficeRasterGuards.MaximumDecodedBytes));
+            retainedManagedBytes: OfficeRasterGuards.MaxDecodedBytes));
         using var canceled = new CancellationTokenSource(); canceled.Cancel();
         Assert.Throws<OperationCanceledException>(() => { OfficeJpegCodec.TryDecodeColorComponents(
             jpeg, 0, false, out _, out _, out _, out _, cancellationToken: canceled.Token); });

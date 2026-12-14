@@ -194,11 +194,11 @@ namespace OfficeIMO.Tests {
                     "A1",
                     ExcelCellShiftDirection.Down,
                     new ExcelMutationPlanOptions {
-                        MaximumScannedElements = 1,
-                        MaximumScannedCharacters = 1_000_000
+                        MaxScannedElements = 1,
+                        MaxScannedCharacters = 1_000_000
                     }));
 
-            Assert.Contains("MaximumScannedElements", exception.Message);
+            Assert.Contains("MaxScannedElements", exception.Message);
             Assert.Equal(1, sheet.Cell(1, 1).GetValue<int>());
             Assert.Equal(2, sheet.Cell(2, 1).GetValue<int>());
         }

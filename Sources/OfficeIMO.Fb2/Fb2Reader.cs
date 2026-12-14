@@ -11,25 +11,25 @@ namespace OfficeIMO.Fb2;
 /// <summary>Reads FictionBook 2 documents and single-book FB2.ZIP archives.</summary>
 public static partial class Fb2Reader {
     /// <summary>Input and XML payload ceiling for this reader.</summary>
-    public const long MaximumInputBytes = 32L * 1024 * 1024;
+    public const long MaxInputBytes = 32L * 1024 * 1024;
     private static readonly XNamespace Fb = "http://www.gribuser.ru/xml/fictionbook/2.0";
     private static readonly XNamespace Link = "http://www.w3.org/1999/xlink";
     private const string Component = "OfficeIMO.Fb2";
 
     /// <summary>Projects the current stream into a writable EPUB publication and reports unsupported source content.</summary>
     public static OfficeConversionResult<EpubPublication> Import(Stream source, string sourceName = "book.fb2",
-        long maximumInputBytes = MaximumInputBytes, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Fb2, () => {
+        long maxInputBytes = MaxInputBytes, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Fb2, () => {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
-        if (maximumInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maximumInputBytes));
-        maximumInputBytes = Math.Min(MaximumInputBytes, maximumInputBytes);
+        if (maxInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maxInputBytes));
+        maxInputBytes = Math.Min(MaxInputBytes, maxInputBytes);
         byte[] payload;
         if (sourceName.EndsWith(".fb2.zip", StringComparison.OrdinalIgnoreCase)) {
             using ArchiveReader archive = ArchiveReader.Open(source, new ArchiveReaderOptions {
-                MaxInputBytes = maximumInputBytes,
+                MaxInputBytes = maxInputBytes,
                 MaxEntryCount = 128,
-                MaxExpandedBytes = MaximumInputBytes,
-                MaxEntryBytes = MaximumInputBytes,
+                MaxExpandedBytes = MaxInputBytes,
+                MaxEntryBytes = MaxInputBytes,
                 // Only the book is read, so unrelated large members don't count toward the expansion limit.
                 DeferZipExpansionLimitsUntilRead = true,
                 MaxPathDepth = 16
@@ -40,7 +40,7 @@ public static partial class Fb2Reader {
             if (entries.Count != 1) throw new InvalidDataException("An FB2.ZIP archive must contain exactly one FictionBook (.fb2) member.");
             payload = entries[0].Data.ToArray();
         } else {
-            payload = OfficeStreamReader.ReadForwardBytes(source, cancellationToken, maximumInputBytes);
+            payload = OfficeStreamReader.ReadForwardBytes(source, cancellationToken, maxInputBytes);
         }
 
         XDocument document = ReadXml(payload, cancellationToken);
@@ -52,7 +52,7 @@ public static partial class Fb2Reader {
     private static XDocument ReadXml(byte[] payload, CancellationToken token) {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         var settings = new XmlReaderSettings {
-            DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = MaximumInputBytes
+            DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = MaxInputBytes
         };
         using var input = new MemoryStream(payload, writable: false);
         using (XmlReader scan = XmlReader.Create(input, settings)) {

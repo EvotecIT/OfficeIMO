@@ -2863,19 +2863,19 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgElements",
+              "name": "MaxSvgElements",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgViewportDimension",
+              "name": "MaxSvgViewportDimension",
               "type": "double",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgViewportPixelCount",
+              "name": "MaxSvgViewportPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -8179,7 +8179,7 @@
           "default": true,
           "parameters": [
             {
-              "name": "MaximumOutputWidth",
+              "name": "MaxOutputWidth",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -8191,13 +8191,13 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputHeight",
+              "name": "MaxOutputHeight",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumRasterPixelCount",
+              "name": "MaxRasterPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -8209,19 +8209,19 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputCount",
+              "name": "MaxOutputCount",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTotalRasterPixelCount",
+              "name": "MaxTotalRasterPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTotalEncodedBytes",
+              "name": "MaxTotalEncodedBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -8234,7 +8234,7 @@
               "notes": "Native TimeSpan timeout accepts fractional seconds, consistently with the shared image-options base."
             },
             {
-              "name": "MaximumDegreeOfParallelism",
+              "name": "MaxDegreeOfParallelism",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -8259,12 +8259,12 @@
         {
           "title": "Render the first page only",
           "description": "Export-OfficeDocumentImage selects the page; the options cap the output width.",
-          "code": "$options = New-OfficeWordImageOptions -MaximumOutputWidth 1600\nExport-OfficeDocumentImage -Path .\\Reports\\Q3-Status.docx -Page 1 -OutputDirectory .\\Previews -Options $options"
+          "code": "$options = New-OfficeWordImageOptions -MaxOutputWidth 1600\nExport-OfficeDocumentImage -Path .\\Reports\\Q3-Status.docx -Page 1 -OutputDirectory .\\Previews -Options $options"
         },
         {
           "title": "Make bounded thumbnails for a document library",
           "description": "Renders capped-size previews of each document with a render timeout, so a bad file cannot stall the batch.",
-          "code": "$options = New-OfficeWordImageOptions -MaximumOutputWidth 800 -RenderTimeoutSeconds 30\nGet-ChildItem -Path .\\Library -Filter *.docx |\n    Export-OfficeDocumentImage -Page 1 -OutputDirectory .\\Library\\Thumbnails -Options $options"
+          "code": "$options = New-OfficeWordImageOptions -MaxOutputWidth 800 -RenderTimeoutSeconds 30\nGet-ChildItem -Path .\\Library -Filter *.docx |\n    Export-OfficeDocumentImage -Page 1 -OutputDirectory .\\Library\\Thumbnails -Options $options"
         }
       ]
     },
@@ -9448,7 +9448,7 @@
       "parameterSet": "Visual",
       "parameters": {
         "AlternativeText": "Description",
-        "MaximumSvgViewportPixels": "MaximumSvgViewportPixelCount"
+        "MaximumSvgViewportPixels": "MaxSvgViewportPixelCount"
       },
       "hint": "$artifact | WordImage -Width 420",
       "reason": "Visuals and image files both become a picture in a paragraph and return WordImage; one image command takes a file path or a visual object."
@@ -9910,8 +9910,8 @@
       "action": "keep",
       "new": "New-OfficeWordImageOptions",
       "parameters": {
-        "MaximumRasterPixels": "MaximumRasterPixelCount",
-        "MaximumTotalRasterPixels": "MaximumTotalRasterPixelCount",
+        "MaxRasterPixels": "MaxRasterPixelCount",
+        "MaxTotalRasterPixels": "MaxTotalRasterPixelCount",
         "PageIndex": "Export-OfficeDocumentImage -Page",
         "PageCount": "Export-OfficeDocumentImage -Page",
         "TargetDpi": "Export-OfficeDocumentImage -Dpi",

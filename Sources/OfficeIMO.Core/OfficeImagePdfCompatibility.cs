@@ -4,7 +4,7 @@ namespace OfficeIMO.Drawing {
     /// </summary>
     internal static class OfficeImagePdfCompatibility {
         /// <summary>Default pixel ceiling for raster formats that must be decoded and re-encoded before PDF embedding.</summary>
-        public const long DefaultMaximumTranscodePixels = 8_000_000L;
+        public const long DefaultMaxTranscodePixels = 8_000_000L;
 
         private static readonly byte[] PngSignature = { 137, 80, 78, 71, 13, 10, 26, 10 };
 
@@ -12,7 +12,7 @@ namespace OfficeIMO.Drawing {
         /// Returns true when the image bytes can be embedded directly or normalized by the shared Drawing raster engine.
         /// </summary>
         public static bool TryValidate(byte[] bytes, out OfficeImageInfo? imageInfo, out string? unsupportedReason) {
-            return TryValidate(bytes, DefaultMaximumTranscodePixels, out imageInfo, out unsupportedReason);
+            return TryValidate(bytes, DefaultMaxTranscodePixels, out imageInfo, out unsupportedReason);
         }
 
         /// <summary>
