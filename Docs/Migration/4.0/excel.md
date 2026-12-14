@@ -183,7 +183,7 @@ bool valid = errors.Count == 0;
 
 ## Excel chart images
 
-`ExcelChart.ToImage(...)` and `SaveAsImage(...)` take `OfficeChartImageExportOptions`, like Word and PowerPoint charts; the overloads with `ExcelImageExportOptions` are removed. Write `chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg })` instead of `chart.ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ... })`, and move `Scale`, `BackgroundColor`, `MaximumOutputWidth` and `MaximumOutputHeight` to the chart options. `ExcelImageExportOptions` still configures range and sheet images.
+`ExcelChart.ToImage(...)` and `SaveAsImage(...)` take `OfficeChartImageExportOptions`, like Word and PowerPoint charts; the overloads with `ExcelImageExportOptions` are removed. Write `chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg })` instead of `chart.ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ... })`, and move `Scale`, `BackgroundColor`, `MaxOutputWidth` and `MaxOutputHeight` to the chart options. `ExcelImageExportOptions` still configures range and sheet images.
 
 ```csharp
 // Before

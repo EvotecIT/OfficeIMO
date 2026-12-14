@@ -8,7 +8,7 @@ Reader extraction turns supported files into stable intermediate structures. Tha
 
 ## Chunk content
 
-`Read-OfficeDocument -As Chunks` emits bounded text chunks with location and provenance. Format-specific options control Word notes, PowerPoint notes, Excel headers and row groups, Markdown heading chunks, hashes, and maximum content sizes. Set `-MaximumChunkCharacters` and `-MaximumTableRows` to the downstream limits.
+`Read-OfficeDocument -As Chunks` emits bounded text chunks with location and provenance. Format-specific options control Word notes, PowerPoint notes, Excel headers and row groups, Markdown heading chunks, hashes, and maximum content sizes. Set `-MaxChunkCharacters` and `-MaxTableRows` to the downstream limits.
 
 ## Materialize tables
 

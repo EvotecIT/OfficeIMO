@@ -207,12 +207,12 @@
         },
         {
           "old": "OfficeRasterExportPlanner",
-          "new": "OfficeImageExportOptions.MaximumRasterPixels, RasterOverflowBehavior",
+          "new": "OfficeImageExportOptions.MaxRasterPixels, RasterOverflowBehavior",
           "note": "Set the options instead of planning."
         },
         {
           "old": "OfficeRasterExportPlan",
-          "new": "OfficeImageExportOptions.MaximumRasterPixels, RasterOverflowBehavior"
+          "new": "OfficeImageExportOptions.MaxRasterPixels, RasterOverflowBehavior"
         },
         {
           "old": "OfficeRasterImageFallbackCodec",

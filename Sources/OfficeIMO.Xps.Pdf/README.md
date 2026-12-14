@@ -38,8 +38,8 @@ stream contents. Stage and reopen output before publishing it when the destinati
 must survive a failed operation. [OfficeIMO.Workflows](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Workflows/README.md)
 provides that publication contract for `.xps` and `.oxps` through `xps-pdf`.
 
-PDF composition applies cumulative `MaximumSvgCharacters` (32 Mi characters)
-and `MaximumPathCommands` (200,000) limits across all page occurrences before
+PDF composition applies cumulative `MaxSvgCharacters` (32 Mi characters)
+and `MaxPathCommands` (200,000) limits across all page occurrences before
 retaining each projected drawing. Repeated references to one XPS page count each
 time it appears. Set these on `XpsPdfExportOptions` when a host needs a different
 conversion allowance; they are separate from the PDF output byte limit.

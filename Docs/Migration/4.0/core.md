@@ -54,8 +54,8 @@ The individual codecs, renderers and format helpers are internal; use the format
 | `OfficeBidiTextRun` | *Internal* | Runs automatically during layout. |
 | `OfficeXmpInspector.Inspect(...)` | `OfficeImageMetadata.InspectXmpProfile(...)` |  |
 | `OfficeIccProfileInspector.Inspect(...)` | `OfficeImageMetadata.InspectIccProfile(...)` |  |
-| `OfficeRasterExportPlanner` | `OfficeImageExportOptions.MaximumRasterPixels, RasterOverflowBehavior` | Set the options instead of planning. |
-| `OfficeRasterExportPlan` | `OfficeImageExportOptions.MaximumRasterPixels, RasterOverflowBehavior` |  |
+| `OfficeRasterExportPlanner` | `OfficeImageExportOptions.MaxRasterPixels, RasterOverflowBehavior` | Set the options instead of planning. |
+| `OfficeRasterExportPlan` | `OfficeImageExportOptions.MaxRasterPixels, RasterOverflowBehavior` |  |
 | `OfficeRasterImageFallbackCodec` | `IOfficeRasterImageCodec` | Implement the interface and set `OfficeImageExportOptions.ImageCodec`. |
 | `OfficeTextCaseTransformer` | `ExcelRange.TransformTextCase(...)` | Use the format's own text-case method, such as `ExcelRange.TransformTextCase(...)` or `OfficeRichTextRun.WithTextCase(...)`. |
 | `OfficeTextIntegrityInspector.Inspect(...)` | `OfficeTextIntegrityReview.Inspect(...).Report` |  |

@@ -533,7 +533,7 @@
         "MarkdownWordExportOptions.MaxOutputBytes",
         "MarkdownWordExportOptions.Clone"
       ],
-      "replacement": "- `MarkdownWordExportOptions` derives from `OfficeOutputOptions` and is sealed: `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`, and `FileConflict` and `MaxOutputBytes` apply to saves.\n- `Template` → `document.AddMarkdown(markdown, options)`, which writes into the open document and returns the report. `TemplatePath` still fills a copy of a template file.\n- `OnWarning` is gone; `OnReport` receives the report of `ToWord(options)`, and `ToWordAsync` and `SaveAsWord` return it.\n- Image permissions and limits move to `ImageSources`. `Resolver` now runs only while `IncludeRemoteImages` is on, and `RemoteLoadOptions.MaximumBytes` is the only size limit for a remote image: 10 MiB by default (was 5 MiB).\n- Image sizing has one place, `ImageLayout`: `FitImagesToPageContentWidth = true` → `ImageLayout.FitMode = WordMarkdownImageFitMode.PageContentWidth`.\n- `ApplyDefaultTheme = true` → `Theme = MarkdownVisualTheme.Default()`.",
+      "replacement": "- `MarkdownWordExportOptions` derives from `OfficeOutputOptions` and is sealed: `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`, and `FileConflict` and `MaxOutputBytes` apply to saves.\n- `Template` → `document.AddMarkdown(markdown, options)`, which writes into the open document and returns the report. `TemplatePath` still fills a copy of a template file.\n- `OnWarning` is gone; `OnReport` receives the report of `ToWord(options)`, and `ToWordAsync` and `SaveAsWord` return it.\n- Image permissions and limits move to `ImageSources`. `Resolver` now runs only while `IncludeRemoteImages` is on, and `RemoteLoadOptions.MaxBytes` is the only size limit for a remote image: 10 MiB by default (was 5 MiB).\n- Image sizing has one place, `ImageLayout`: `FitImagesToPageContentWidth = true` → `ImageLayout.FitMode = WordMarkdownImageFitMode.PageContentWidth`.\n- `ApplyDefaultTheme = true` → `Theme = MarkdownVisualTheme.Default()`.",
       "renames": [
         {
           "old": "MarkdownWordExportOptions.AllowLocalImages",
@@ -565,7 +565,7 @@
         },
         {
           "old": "MarkdownWordExportOptions.MaximumRemoteImageBytes",
-          "new": "MarkdownWordExportOptions.ImageSources.RemoteLoadOptions.MaximumBytes"
+          "new": "MarkdownWordExportOptions.ImageSources.RemoteLoadOptions.MaxBytes"
         },
         {
           "old": "MarkdownWordExportOptions.AllowDataUriImages",

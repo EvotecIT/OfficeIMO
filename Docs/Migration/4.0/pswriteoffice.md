@@ -122,7 +122,7 @@ $paragraph.Bold = $true
 ## Image option cmdlets
 
 - `New-Office*ImageOptions` cmdlets gain `-LossPolicy`; `New-OfficeHtmlRenderOptions -FidelityPolicy` → `-LossPolicy`.
-- `New-OfficePdfImageOptions -ThumbnailMaxDimension` → `-MaximumOutputWidth` and `-MaximumOutputHeight`; new `-Target Display|Print`.
+- `New-OfficePdfImageOptions -ThumbnailMaxDimension` → `-MaxOutputWidth` and `-MaxOutputHeight`; new `-Target Display|Print`.
 - The PowerPoint, Visio and Excel option cmdlets replace their include and exclude switches with `-Content`, and Excel adds `-HiddenContent`, `-Scope` and `-PageBreaks`. `New-OfficeVisioImageOptions -FontCollectionIndex` is removed.
 - `Export-OfficeDocumentImage` and `ConvertTo-OfficeDocumentImage`: `-Dpi` together with `-Scale` throws; without `-Dpi`, PDF and Word pages render at 96 DPI; `-Page '3,1,3'` keeps the order and repeats.
 
