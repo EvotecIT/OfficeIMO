@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Word.Html"
   ],
-  "description": "A Word table cell with vertical text exports to HTML with a CSS writing-mode (sideways-lr for bottom-to-top, vertical-rl or vertical-lr for top-to-bottom), so rotated header cells no longer lie flat. HTML import reads a cell's writing-mode back as its text direction."
+  "description": "A Word table cell with vertical text exports to HTML with a CSS writing-mode (sideways-lr for bottom-to-top, vertical-rl or vertical-lr for top-to-bottom), so rotated header cells no longer lie flat. HTML import reads a cell's writing-mode back as its text direction.",
+  "pr": 4525
 }

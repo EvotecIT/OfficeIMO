@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Word.Html"
   ],
-  "description": "Word table rows exported to HTML keep an at-least or exact height, and cells are padded by Word's cell margins (the cell's own, else the table's or its table style's default, else Word's 0 above and below and 0.075 inch at the sides) instead of the browser's default padding."
+  "description": "Word table rows exported to HTML keep an at-least or exact height, and cells are padded by Word's cell margins (the cell's own, else the table's or its table style's default, else Word's 0 above and below and 0.075 inch at the sides) instead of the browser's default padding.",
+  "pr": 4525
 }
