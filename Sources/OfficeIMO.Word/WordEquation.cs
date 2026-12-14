@@ -205,8 +205,23 @@ namespace OfficeIMO.Word {
             var segments = new List<WordEquationContentSegment>();
             var emittedEquations = new HashSet<WordEquation>();
             var emittedControlArtifacts = new HashSet<OfficeXmlNode>();
+            // Consecutive text of one source collects here and becomes one segment when something else follows.
+            var pendingText = new StringBuilder();
+            OfficeXmlNode pendingSource = default;
             AppendVisibleContentSegments(container, default, default, 0);
+            FlushText();
             return segments;
+
+            void FlushText() {
+                if (pendingText.Length == 0) return;
+                segments.Add(WordEquationContentSegment.FromText(pendingText.ToString(), pendingSource));
+                pendingText.Clear();
+            }
+
+            void AddSegment(WordEquationContentSegment segment) {
+                FlushText();
+                segments.Add(segment);
+            }
 
             void AppendVisibleContentSegments(OfficeXmlNode element, OfficeXmlNode source, OfficeXmlNode artifactControl, int depth) {
                 if (depth >= MaximumInlineDepth || !element.Exists ||
@@ -219,11 +234,11 @@ namespace OfficeIMO.Word {
                     .FirstOrDefault(item => item.IsBackingElement(element));
                 if (equation != null) {
                     if (emittedEquations.Add(equation))
-                        segments.Add(WordEquationContentSegment.FromEquation(equation, source, element));
+                        AddSegment(WordEquationContentSegment.FromEquation(equation, source, element));
                     return;
                 }
                 if (IsSupportedRunArtifactElement(element) && source.Is(W, "r")) {
-                    segments.Add(WordEquationContentSegment.FromRunArtifact(source, element));
+                    AddSegment(WordEquationContentSegment.FromRunArtifact(source, element));
                     return;
                 }
 
@@ -238,12 +253,14 @@ namespace OfficeIMO.Word {
                 if (text != null) {
                     if (text.Length == 0) return;
                     if (artifactControl.IsNone) {
-                        AppendVisibleTextSegment(segments, text, source);
+                        if (pendingText.Length > 0 && pendingSource != source) FlushText();
+                        pendingSource = source;
+                        pendingText.Append(text);
                     } else if (emittedControlArtifacts.Add(artifactControl)) {
                         string artifactText = string.Concat(artifactControl.ContentDescendants(W, "t")
                             .Where(node => !IsHiddenArtifactText(node, artifactControl, occurrences))
                             .Select(node => node.InnerText));
-                        segments.Add(WordEquationContentSegment.FromRunArtifact(artifactControl, artifactControl,
+                        AddSegment(WordEquationContentSegment.FromRunArtifact(artifactControl, artifactControl,
                             artifactText.Length == 0 ? text : artifactText));
                     }
                     return;
@@ -288,15 +305,6 @@ namespace OfficeIMO.Word {
                     return true;
             }
             return false;
-        }
-
-        private static void AppendVisibleTextSegment(List<WordEquationContentSegment> segments, string text, OfficeXmlNode source) {
-            if (segments.Count > 0 && segments[segments.Count - 1] is { } previous &&
-                previous.Equation == null && !previous.IsRunArtifact && previous.SourceElement == source) {
-                segments[segments.Count - 1] = WordEquationContentSegment.FromText((previous.Text ?? string.Empty) + text, source);
-            } else {
-                segments.Add(WordEquationContentSegment.FromText(text, source));
-            }
         }
 
         // Format adapters select the equation itself without excluding its
