@@ -126,8 +126,15 @@ internal sealed class WorkflowFinding {
     internal static void Apply(JsonTypeInfo type) {
         if (type.Type != typeof(OfficeWorkflowResult)) return;
         int index = type.Properties.Select((property, position) => (property.Name, position)).Single(item => item.Name == "diagnostics").position;
-        JsonPropertyInfo findings = type.CreateJsonPropertyInfo(typeof(IReadOnlyList<WorkflowFinding>), "diagnostics");
-        findings.Get = result => ((OfficeWorkflowResult)result).Diagnostics.Select(From).ToArray();
+        // The metadata services build the property the way the source generator does, so trimmed and NativeAOT builds keep it.
+        JsonPropertyInfo findings = JsonMetadataServices.CreatePropertyInfo(type.Options, new JsonPropertyInfoValues<IReadOnlyList<WorkflowFinding>> {
+            IsProperty = true,
+            IsPublic = true,
+            DeclaringType = typeof(OfficeWorkflowResult),
+            PropertyName = nameof(OfficeWorkflowResult.Diagnostics),
+            JsonPropertyName = "diagnostics",
+            Getter = result => ((OfficeWorkflowResult)result).Diagnostics.Select(From).ToArray()
+        });
         type.Properties[index] = findings;
     }
 
