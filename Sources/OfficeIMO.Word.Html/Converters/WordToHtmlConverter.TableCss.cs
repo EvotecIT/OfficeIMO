@@ -294,19 +294,12 @@ namespace OfficeIMO.Word.Html {
                     return "none";
                 }
 
-                string cssStyle = "solid";
-                if (style == "dashed") {
-                    cssStyle = "dashed";
-                } else if (style == "dotted") {
-                    cssStyle = "dotted";
-                } else if (style == "double") {
-                    cssStyle = "double";
-                }
-
+                string cssStyle = WordBorderCss.ToCssStyle(style);
                 string? normalizedColor = NormalizeSixDigitHexColor(colorHex);
                 string color = normalizedColor != null ? $"#{normalizedColor}" : "black";
-                double widthPt = size != null ? size.Value / 8.0 : 1.0;
-                string width = widthPt.ToString("0.###", CultureInfo.InvariantCulture) + "pt";
+                double linePoints = size != null ? size.Value / 8.0 : 1.0;
+                // A compound border's CSS width spans all of its lines and gaps.
+                string width = WordBorderCss.FormatPoints(WordBorderCss.ToCssWidthPoints(style, linePoints));
                 return $"{width} {cssStyle} {color}";
             }
 

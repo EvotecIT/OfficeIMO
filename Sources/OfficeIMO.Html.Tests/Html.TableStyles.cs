@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
             var table = doc.Tables[0];
             var (style, size, color) = table.StyleDetails!.GetBorderProperties(WordTableBorderSide.Left);
             Assert.Equal(WordBorderStyle.Double, style);
-            Assert.Equal(global::OfficeIMO.OfficeLength.Points(2.25), size);
+            Assert.Equal(global::OfficeIMO.OfficeLength.Points(0.75), size);
             Assert.Equal(OfficeColor.Parse("112233"), color);
             var cell = table.Rows[0].Cells[0];
             Assert.Equal(WordBorderStyle.Dotted, cell.Borders.BottomStyle);
