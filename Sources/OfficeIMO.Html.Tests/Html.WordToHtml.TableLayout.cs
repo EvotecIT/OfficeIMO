@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
             table.Rows[0].MinimumHeight = OfficeLength.Points(20);
             table.Rows[1].Height = OfficeLength.Points(30);
 
-            HtmlToWordResult conversion = HtmlConversionDocument.Parse(document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = false }))
+            HtmlToWordResult conversion = HtmlConversionDocument.Parse(document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } }))
                 .ConvertToWordWithEvidence(new HtmlWordExportOptions { UnsupportedCssHandling = WordHtmlUnsupportedCssHandling.Error });
             using WordDocument roundTrip = conversion.Value;
 
@@ -186,7 +186,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.AddTable(1, 1).Rows[0].Cells[0].TextDirection = direction;
 
-            HtmlToWordResult conversion = HtmlConversionDocument.Parse(document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = false }))
+            HtmlToWordResult conversion = HtmlConversionDocument.Parse(document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } }))
                 .ConvertToWordWithEvidence(new HtmlWordExportOptions { UnsupportedCssHandling = WordHtmlUnsupportedCssHandling.Error });
             using WordDocument roundTrip = conversion.Value;
 
