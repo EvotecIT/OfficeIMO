@@ -349,6 +349,12 @@ namespace OfficeIMO.Word.Html {
                 return styles;
             }
 
+            string? GetParagraphBottomRuleCss(WordParagraph paragraph) {
+                var borders = paragraph.Borders;
+                string? rule = BuildBorderCss(borders.BottomStyle?.ToOpenXmlToken(), borders.BottomColorValue, WordBorderLengths.ToSize(borders.BottomSize));
+                return rule is "none" or "hidden" ? null : rule;
+            }
+
             List<string> GetParagraphBorderCss(WordParagraph p) {
                 List<string> styles = new();
                 var b = p.Borders;

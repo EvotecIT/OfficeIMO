@@ -1034,6 +1034,11 @@ namespace OfficeIMO.Word.Html {
                     !para.GetRuns().Any(run => run.IsChart || HasExtendedChart(run.RunNode()) || run.IsImage || run.IsStructuredDocumentTag || run.IsEquation)) {
                     var hr = CreateOutputElement(htmlDoc, "hr");
                     ApplyBookmarkId(hr, para);
+                    var rule = GetParagraphBottomRuleCss(para);
+                    if (rule != null) {
+                        // The rule is the paragraph's bottom border, drawn with its own style, width and colour.
+                        SetOutputAttribute(hr, "style", $"border:0;border-top:{rule}", "HorizontalRule:style");
+                    }
                     parent.AppendChild(hr);
                     return;
                 }

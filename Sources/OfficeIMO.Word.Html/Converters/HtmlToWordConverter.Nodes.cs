@@ -469,7 +469,12 @@ namespace OfficeIMO.Word.Html {
                             break;
                         }
                     case "hr": {
-                            AddParagraphInScope(section, cell, headerFooter).AddHorizontalLine();
+                            var ruleParagraph = AddParagraphInScope(section, cell, headerFooter);
+                            if (TryParseHorizontalRuleBorder(element, out var ruleStyle, out var ruleSize, out var ruleColor)) {
+                                ruleParagraph.AddHorizontalLine(ruleStyle, ruleColor, ruleSize);
+                            } else {
+                                ruleParagraph.AddHorizontalLine();
+                            }
                             break;
                         }
                     case "strong":
