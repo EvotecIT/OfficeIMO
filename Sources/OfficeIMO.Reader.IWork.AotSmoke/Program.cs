@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.IWork;
@@ -64,7 +65,7 @@ foreach (var (name, kind, sha256) in fixtures) {
 
     Reject<OperationCanceledException>(() => IWorkSourceDocument.Load(path, options: null,
         new CancellationToken(canceled: true)), name + " pre-cancellation");
-    Reject<InvalidDataException>(() => IWorkSourceDocument.Load(path,
+    Reject<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(path,
         new IWorkLoadOptions { MaxPackageBytes = 1 }), name + " package byte limit");
     Reject<OperationCanceledException>(() => reader.ReadDocument(path,
         cancellationToken: new CancellationToken(canceled: true)), name + " Reader pre-cancellation");
