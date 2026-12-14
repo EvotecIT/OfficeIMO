@@ -88,6 +88,32 @@ public partial class Word {
         Assert.Equal(3, Assert.Single(reports).Diagnostics.Count(finding => finding.Code == DocOmittedContentCode));
     }
 
+    // An imported DOC with content it couldn't load used to be refused for that alone, before the writer looked for more.
+    [Fact]
+    public void LegacyDoc_RefusalListsImportAndWriterLossesTogether() {
+        using WordDocument document = WordDocument.Load(new MemoryStream(
+            LegacyDocTestBuilder.CreateSimpleDocWithUnsupportedFeatureStorage("Imported text")));
+        document.AddParagraph("Floating picture")
+            .AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50),
+                options: new WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() =>
+            document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+
+        Assert.Contains(refusal.Report.Diagnostics, finding => finding.Code == DocOmittedContentCode
+            && finding.Message.Contains("inline pictures", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(refusal.Report.Diagnostics, finding => finding.Code != DocOmittedContentCode
+            && finding.LossKind != OfficeConversionLossKind.None);
+
+        var reports = new List<OfficeConversionReport>();
+        byte[] bytes = document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc, LossPolicy = OfficeLossPolicy.Report, OnReport = reports.Add });
+        OfficeConversionReport written = Assert.Single(reports);
+        Assert.Single(written.Diagnostics, finding => finding.Code == DocOmittedContentCode);
+        Assert.Contains(written.Diagnostics, finding => finding.Code != DocOmittedContentCode && finding.LossKind != OfficeConversionLossKind.None);
+        using LegacyDocLoadResult reopened = WordDocument.LoadLegacyDocWithReport(new MemoryStream(bytes));
+        Assert.Contains(reopened.Document.Paragraphs, paragraph => paragraph.Text == "Imported text");
+    }
+
     [Fact]
     public void LegacyDoc_ReportPolicyKeepsFieldResultTextWhenTheFieldCannotBeWritten() {
         using WordDocument document = WordDocument.Create();

@@ -179,7 +179,7 @@ namespace OfficeIMO.Word {
                 WordOwnedSave.RelatedParts(model, OfficeOpcRelationshipTypes.VbaProject).Any();
             if (model.HasSignatureMarkup) ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, operation);
             // A document imported from a legacy DOC with content it couldn't project saves only when loss is allowed.
-            EnsureLegacyDocSaveDoesNotDropImportedContent(options);
+            if (RefusesLegacyDocImportLoss(options)) RefuseLegacyDocImportLoss(writerLosses: 0);
             ReportLegacyDocLoss();
             if (removeMacros) {
                 string extension = Path.GetExtension(filePath!).ToLowerInvariant();

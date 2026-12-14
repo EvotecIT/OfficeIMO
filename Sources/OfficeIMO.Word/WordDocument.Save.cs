@@ -324,7 +324,19 @@ namespace OfficeIMO.Word {
         private byte[] CreateLegacyDocBytes(WordSaveOptions? options, bool isTemplate, string operation) {
             SettleFormattingRevisions();
             if (Model.HasSignatureMarkup) ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, operation);
-            EnsureLegacyDocSaveDoesNotDropImportedContent(options);
+            if (RefusesLegacyDocImportLoss(options)) {
+                // The refusal lists what the DOC writer would leave out as well, not only the import's losses.
+                int writerLosses = 0;
+                try {
+                    LegacyDocWriter.WriteDocument(this, out OfficeConversionReport collected,
+                        WordSaveOptions.CreateEffective(options).WithLossPolicy(OfficeConversionLossPolicy.Allow), isTemplate, omitUnsupported: true);
+                    writerLosses = collected.Diagnostics.Count(static finding => finding.LossKind != OfficeConversionLossKind.None);
+                    _saveReport.Add(collected.Diagnostics);
+                } catch (NotSupportedException) {
+                    // A document no DOC file can hold is refused for its import losses alone.
+                }
+                RefuseLegacyDocImportLoss(writerLosses);
+            }
             byte[] bytes = LegacyDocWriter.WriteDocument(this, out OfficeConversionReport written, options, isTemplate, omitUnsupported: true);
             ReportLegacyDocLoss();
             _saveReport.Add(written.Diagnostics);

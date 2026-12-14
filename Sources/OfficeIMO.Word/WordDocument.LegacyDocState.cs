@@ -107,18 +107,17 @@ namespace OfficeIMO.Word {
                 _saveReport.Add(CreateLoadReport("Word", TimeSpan.Zero).Diagnostics.Where(static finding => finding.LossKind != OfficeConversionLossKind.None));
         }
 
-        private void EnsureLegacyDocSaveDoesNotDropImportedContent(WordSaveOptions? options) {
-            if (SourceFormat != WordFileFormat.Doc
-                || !HasLossyLegacyDocImportState()
-                || options?.AcceptsLoss == true) {
-                return;
-            }
+        private bool RefusesLegacyDocImportLoss(WordSaveOptions? options) =>
+            SourceFormat == WordFileFormat.Doc && HasLossyLegacyDocImportState() && options?.AcceptsLoss != true;
 
+        private void RefuseLegacyDocImportLoss(int writerLosses) {
             string source = string.IsNullOrWhiteSpace(_legacyDocSourcePath)
                 ? "a legacy binary DOC source"
                 : $"legacy binary DOC source '{_legacyDocSourcePath}'";
             ReportLegacyDocLoss();
-            throw _saveReport.Refused($"Saving is blocked because this document was loaded from {source} with unsupported or preserve-only content. Review the load report, LegacyDocUnsupportedFeatures, LegacyDocPreservedFeatures, and LegacyDocCompoundFeatures. Set WordSaveOptions.LossPolicy to Report only when that loss is intentional.");
+            string writer = writerLosses == 0 ? string.Empty
+                : $" The binary DOC format also can't hold {writerLosses} kind(s) of content in it; the report lists them.";
+            throw _saveReport.Refused($"Saving is blocked because this document was loaded from {source} with unsupported or preserve-only content.{writer} Review the load report, LegacyDocUnsupportedFeatures, LegacyDocPreservedFeatures, and LegacyDocCompoundFeatures. Set WordSaveOptions.LossPolicy to Report only when that loss is intentional.");
         }
     }
 }
