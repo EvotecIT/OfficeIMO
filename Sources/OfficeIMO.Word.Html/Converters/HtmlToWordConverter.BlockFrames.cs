@@ -421,8 +421,18 @@ namespace OfficeIMO.Word.Html {
             }
 
             CssStyleMapper.CssProperties box = ParseElementBoxStyles(element);
-            int horizontalStart = (box.MarginLeft ?? 0) + (box.PaddingLeft ?? 0);
-            int horizontalEnd = (box.MarginRight ?? 0) + (box.PaddingRight ?? 0);
+            // Padding beside a border is the border's w:space; a side border sits outside the text.
+            BorderSpacing borderSpacing = ApplyParagraphBorderSpacing(
+                element,
+                paragraphs,
+                box.PaddingLeft ?? 0,
+                box.PaddingRight ?? 0,
+                applyTopBorder ? box.PaddingTop ?? 0 : 0,
+                applyBottomBorder ? box.PaddingBottom ?? 0 : 0);
+            bool topPaddingIsSpace = applyTopBorder && borderSpacing.HasTop;
+            bool bottomPaddingIsSpace = applyBottomBorder && borderSpacing.HasBottom;
+            int horizontalStart = (box.MarginLeft ?? 0) + (box.PaddingLeft ?? 0) + borderSpacing.LeftWidthTwips;
+            int horizontalEnd = (box.MarginRight ?? 0) + (box.PaddingRight ?? 0) + borderSpacing.RightWidthTwips;
             foreach (WordParagraph paragraph in paragraphs) {
                 if (horizontalStart != 0) {
                     // Container margins add to the paragraph's own indent, including one its style gives.
@@ -433,15 +443,74 @@ namespace OfficeIMO.Word.Html {
                 }
             }
 
-            int verticalStart = (box.MarginTop ?? 0) + (box.PaddingTop ?? 0);
+            int verticalStart = (box.MarginTop ?? 0) + (topPaddingIsSpace ? 0 : box.PaddingTop ?? 0);
             if (verticalStart != 0) {
                 paragraphs[0].LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(((checked((int?)(paragraphs[0].LineSpacingBefore?.ToTwips())) ?? 0) + verticalStart) / 20D);
             }
-            int verticalEnd = (box.MarginBottom ?? 0) + (box.PaddingBottom ?? 0);
+            int verticalEnd = (box.MarginBottom ?? 0) + (bottomPaddingIsSpace ? 0 : box.PaddingBottom ?? 0);
             if (verticalEnd != 0) {
                 WordParagraph last = paragraphs[paragraphs.Count - 1];
                 last.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(((checked((int?)(last.LineSpacingAfter?.ToTwips())) ?? 0) + verticalEnd) / 20D);
             }
+        }
+
+        private readonly struct BorderSpacing {
+            internal BorderSpacing(bool hasTop, bool hasBottom, int leftWidthTwips, int rightWidthTwips) {
+                HasTop = hasTop;
+                HasBottom = hasBottom;
+                LeftWidthTwips = leftWidthTwips;
+                RightWidthTwips = rightWidthTwips;
+            }
+
+            internal bool HasTop { get; }
+            internal bool HasBottom { get; }
+            internal int LeftWidthTwips { get; }
+            internal int RightWidthTwips { get; }
+        }
+
+        /// <summary>
+        /// Gives the paragraphs an element frames the w:space its padding puts beside each of its
+        /// borders: the side spaces on every paragraph, the top on the first and the bottom on the
+        /// last. Returns which borders the element has and the CSS width of each side border, which
+        /// Word draws outside the text indent.
+        /// </summary>
+        private static BorderSpacing ApplyParagraphBorderSpacing(
+            IElement element,
+            IReadOnlyList<WordParagraph> paragraphs,
+            int paddingLeft,
+            int paddingRight,
+            int paddingTop,
+            int paddingBottom) {
+            if (paragraphs.Count == 0 || string.IsNullOrWhiteSpace(element.GetAttribute("style"))) {
+                return default;
+            }
+
+            ParseElementBlockFrameStyles(element, out _, out var sideBorders);
+            BlockBorder? left = GetBlockBorder(sideBorders, BlockBorderSide.Left);
+            BlockBorder? right = GetBlockBorder(sideBorders, BlockBorderSide.Right);
+            BlockBorder? top = GetBlockBorder(sideBorders, BlockBorderSide.Top);
+            BlockBorder? bottom = GetBlockBorder(sideBorders, BlockBorderSide.Bottom);
+            foreach (WordParagraph paragraph in paragraphs) {
+                if (left.HasValue && paddingLeft > 0) {
+                    paragraph.Borders.LeftSpace = OfficeLength.Points(paddingLeft / 20D);
+                }
+                if (right.HasValue && paddingRight > 0) {
+                    paragraph.Borders.RightSpace = OfficeLength.Points(paddingRight / 20D);
+                }
+            }
+            if (top.HasValue && paddingTop > 0) {
+                paragraphs[0].Borders.TopSpace = OfficeLength.Points(paddingTop / 20D);
+            }
+            if (bottom.HasValue && paddingBottom > 0) {
+                paragraphs[paragraphs.Count - 1].Borders.BottomSpace = OfficeLength.Points(paddingBottom / 20D);
+            }
+
+            return new BorderSpacing(top.HasValue, bottom.HasValue, CssWidthTwips(left), CssWidthTwips(right));
+
+            static int CssWidthTwips(BlockBorder? border) =>
+                border is { } value
+                    ? (int)Math.Round(WordBorderCss.ToCssWidthPoints(value.Style.ToOpenXmlToken(), value.Size / 8D) * 20)
+                    : 0;
         }
 
         private static IReadOnlyList<WordParagraph> DistinctPhysicalParagraphs(

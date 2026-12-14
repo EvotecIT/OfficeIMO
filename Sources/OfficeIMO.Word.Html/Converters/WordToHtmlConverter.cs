@@ -1089,14 +1089,20 @@ namespace OfficeIMO.Word.Html {
                 if (pBorderCss.Count > 0) {
                     pStyles.AddRange(pBorderCss);
                 }
+                var borderBox = GetParagraphBorderBox(para);
+                pStyles.AddRange(borderBox.Padding);
                 // An indent is a margin, not a quotation. It stays visible even when the
                 // caller did not ask for the remaining indentation styles.
                 if (!isBlockQuote || options.IncludeParagraphIndentationStyles) {
-                    if (para.IndentationBefore.HasValue && para.IndentationBefore.Value != OfficeLength.Zero) {
-                        pStyles.Add($"margin-left:{FormatTwips(checked((int)para.IndentationBefore.Value.ToTwips()))}");
+                    // Word keeps the text at its indent and draws a side border outside it, past the
+                    // border's w:space, so the margin gives up the space and the border's width.
+                    int leftTwips = checked((int)(para.IndentationBefore?.ToTwips() ?? 0)) - borderBox.LeftOutsetTwips;
+                    if (leftTwips != 0) {
+                        pStyles.Add($"margin-left:{FormatTwips(leftTwips)}");
                     }
-                    if (para.IndentationAfter.HasValue && checked((int)(para.IndentationAfter.Value.ToTwips())) != 0) {
-                        pStyles.Add($"margin-right:{FormatTwips(checked((int)(para.IndentationAfter.Value.ToTwips())))}");
+                    int rightTwips = checked((int)(para.IndentationAfter?.ToTwips() ?? 0)) - borderBox.RightOutsetTwips;
+                    if (rightTwips != 0) {
+                        pStyles.Add($"margin-right:{FormatTwips(rightTwips)}");
                     }
                 }
                 if (options.IncludeParagraphIndentationStyles) {

@@ -350,21 +350,30 @@ namespace OfficeIMO.Word.Html {
             if (alignment.HasValue) {
                 paragraph.Alignment = alignment.Value;
             }
+            // Padding beside a border is the border's w:space; Word draws a side border outside the
+            // text, so the indent keeps the border's width as well as the padding.
+            var borderBox = ApplyParagraphBorderSpacing(
+                element,
+                new[] { paragraph },
+                paddingLeft ?? 0,
+                paddingRight ?? 0,
+                paddingTop ?? 0,
+                paddingBottom ?? 0);
             if (applyVerticalBoxSpacing) {
-                int before = (marginTop ?? 0) + (paddingTop ?? 0);
+                int before = (marginTop ?? 0) + (borderBox.HasTop ? 0 : paddingTop ?? 0);
                 if (before > 0) {
                     paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points((before) / 20D);
                 }
-                int after = (marginBottom ?? 0) + (paddingBottom ?? 0);
+                int after = (marginBottom ?? 0) + (borderBox.HasBottom ? 0 : paddingBottom ?? 0);
                 if (after > 0) {
                     paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points((after) / 20D);
                 }
             }
-            int left = (marginLeft ?? 0) + (paddingLeft ?? 0);
+            int left = (marginLeft ?? 0) + (paddingLeft ?? 0) + borderBox.LeftWidthTwips;
             if (left != 0) {
                 paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points((left) / 20D);
             }
-            int right = (marginRight ?? 0) + (paddingRight ?? 0);
+            int right = (marginRight ?? 0) + (paddingRight ?? 0) + borderBox.RightWidthTwips;
             if (right != 0) {
                 paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points((right) / 20D);
             }

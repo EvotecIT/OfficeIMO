@@ -380,5 +380,31 @@ namespace OfficeIMO.Word.Html {
                 return styles;
             }
 
+            // The padding a paragraph's w:space puts between each border and the text, and how far
+            // each side border sits outside the text: its space plus its whole CSS width.
+            (List<string> Padding, int LeftOutsetTwips, int RightOutsetTwips) GetParagraphBorderBox(WordParagraph paragraph) {
+                var borders = paragraph.Borders;
+                List<string> padding = new();
+                int leftOutset = Side("left", borders.LeftStyle, borders.LeftSize, borders.LeftSpace);
+                int rightOutset = Side("right", borders.RightStyle, borders.RightSize, borders.RightSpace);
+                Side("top", borders.TopStyle, borders.TopSize, borders.TopSpace);
+                Side("bottom", borders.BottomStyle, borders.BottomSize, borders.BottomSpace);
+                return (padding, leftOutset, rightOutset);
+
+                int Side(string side, WordBorderStyle? style, OfficeLength? size, OfficeLength? space) {
+                    string? token = style?.ToOpenXmlToken();
+                    if (token == null || token == "none" || token == "nil") {
+                        return 0;
+                    }
+                    double spacePoints = space?.ToPoints() ?? 0;
+                    if (spacePoints > 0) {
+                        padding.Add($"padding-{side}:{WordBorderCss.FormatPoints(spacePoints)}");
+                    }
+                    double linePoints = WordBorderLengths.ToSize(size) is uint eighths ? eighths / 8D : 1D;
+                    double widthPoints = WordBorderCss.ToCssWidthPoints(token, linePoints);
+                    return (int)Math.Round((spacePoints + widthPoints) * 20);
+                }
+            }
+
     }
 }
