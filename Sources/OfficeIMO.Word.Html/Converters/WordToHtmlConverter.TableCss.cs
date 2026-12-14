@@ -113,12 +113,14 @@ namespace OfficeIMO.Word.Html {
 
             // A fixed Word width is a share of the page's text column. Expressing it as a share of
             // the HTML body keeps the table's proportions instead of pinning it to a narrow pixel width.
-            string? GetTopLevelTableWidthCss(WordTable table) {
+            // The share is of the text column of the section the table is in, which can be landscape or have
+            // other margins than the first section.
+            string? GetTopLevelTableWidthCss(WordTable table, WordSection? section) {
                 if (table.Width?.LengthValue is not { } length || length <= OfficeLength.Zero) {
                     return GetWidthCss(table.Width);
                 }
 
-                WordSection? section = table.Document.Sections.FirstOrDefault();
+                section ??= table.Document.Sections.FirstOrDefault();
                 double pageWidth = section?.PageSetup.Size.Width?.ToPoints() ?? 612D;
                 double textWidth = pageWidth - (section?.PageSetup.Margins.Left?.ToPoints() ?? 72D) - (section?.PageSetup.Margins.Right?.ToPoints() ?? 72D);
                 if (textWidth <= 0D) return GetWidthCss(table.Width);

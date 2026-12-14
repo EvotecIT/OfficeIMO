@@ -1148,6 +1148,9 @@ namespace OfficeIMO.Word.Html {
                 tableElement.AppendChild(caption);
             }
 
+            // The section being written, whose text column sizes its tables.
+            WordSection? currentSection = null;
+
             // gridBefore and gridAfter leave grid columns at the start or end of a row with no cell,
             // and Word draws them blank. HTML places a row's cells from the first column, so without
             // a cell for them the row's cells line up with the wrong columns of the rows around it.
@@ -1201,13 +1204,22 @@ namespace OfficeIMO.Word.Html {
                     tableStyles.Add("background-color:" + (tableFill != null ? "#" + tableFill : "transparent"));
                 }
                 var tableWidth = nestingDepth == 0
-                    ? GetTopLevelTableWidthCss(table)
+                    ? GetTopLevelTableWidthCss(table, currentSection)
                     : GetWidthCss(table.Width);
                 if (!string.IsNullOrEmpty(tableWidth)) {
                     tableStyles.Add($"width:{tableWidth}");
                 }
+                // A centred or right-aligned table sits there in Word, which ignores its indent.
+                WordTableAlignment? tableAlignment = table.Alignment;
+                if (tableAlignment == WordTableAlignment.Center) {
+                    tableStyles.Add("margin-left:auto");
+                    tableStyles.Add("margin-right:auto");
+                } else if (tableAlignment == WordTableAlignment.Right) {
+                    tableStyles.Add("margin-left:auto");
+                }
                 var tableIndent = table.PropertiesNode().WChild("tblInd");
-                if (tableIndent.WInt32("w") is int indentTwips && indentTwips != 0 &&
+                if (tableAlignment is null or WordTableAlignment.Left &&
+                    tableIndent.WInt32("w") is int indentTwips && indentTwips != 0 &&
                     (tableIndent.WAttr("type") is null or "dxa")) {
                     // tblInd lines the table up with indented paragraphs around it.
                     tableStyles.Add($"margin-left:{FormatTwips(indentTwips)}");
@@ -1605,6 +1617,7 @@ namespace OfficeIMO.Word.Html {
             int sectionIndex = 0;
             foreach (var section in WordDocumentTraversal.EnumerateSections(document)) {
                 cancellationToken.ThrowIfCancellationRequested();
+                currentSection = section;
                 IElement sectionParent = body;
                 if (options.IncludeSectionMetadata) {
                     sectionParent = CreateSectionElement(htmlDoc, section, sectionIndex, sectionIndex == 0);
