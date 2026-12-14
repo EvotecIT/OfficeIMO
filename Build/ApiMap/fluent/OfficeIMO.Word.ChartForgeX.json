@@ -1,0 +1,9 @@
+{
+  "package": "OfficeIMO.Word.ChartForgeX",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Word.ChartForgeX.WordVisualPlacementExtensions.AddVisualArtifact(OfficeIMO.Word.WordParagraph,OfficeIMO.ChartForgeX.OfficeVisualConversionResult,OfficeIMO.Word.WordImageTextWrapping)","receiver":"OfficeIMO.Word.WordParagraph","declaredIn":"OfficeIMO.Word.ChartForgeX.WordVisualPlacementExtensions","kind":"extension","member":"AddVisualArtifact","signature":"static AddVisualArtifact(this WordParagraph paragraph, OfficeVisualConversionResult conversion, WordImageTextWrapping wrapping = InLineWithText)","returns":"WordImage","treatment":"keep-add","semantics":"delegates","source":"Sources/OfficeIMO.Word.ChartForgeX/WordVisualPlacementExtensions.cs:10"},
+    {"id":"M:OfficeIMO.Word.ChartForgeX.WordVisualPlacementExtensions.AddVisualArtifact(OfficeIMO.Word.WordParagraph,ChartForgeX.VisualArtifacts.VisualArtifact,OfficeIMO.ChartForgeX.OfficeVisualConversionOptions,OfficeIMO.Word.WordImageTextWrapping)","receiver":"OfficeIMO.Word.WordParagraph","declaredIn":"OfficeIMO.Word.ChartForgeX.WordVisualPlacementExtensions","kind":"extension","member":"AddVisualArtifact","signature":"static AddVisualArtifact(this WordParagraph paragraph, VisualArtifact artifact, OfficeVisualConversionOptions? options = null, WordImageTextWrapping wrapping = InLineWithText)","returns":"WordImage","treatment":"keep-add","semantics":"delegates","source":"Sources/OfficeIMO.Word.ChartForgeX/WordVisualPlacementExtensions.cs:23"}
+  ]
+}

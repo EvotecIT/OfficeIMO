@@ -9,7 +9,7 @@ These optional packages add capabilities that several document formats share. No
 
 | Capability | Package(s) | What it adds | External requirement |
 |---|---|---|---|
-| Charts and diagrams | `OfficeIMO.ChartForgeX` | ChartForgeX visuals in Word, Excel, PowerPoint, PDF, and editable Visio | ChartForgeX NuGet package |
+| Charts and diagrams | `OfficeIMO.Word.ChartForgeX`, `OfficeIMO.Excel.ChartForgeX`, `OfficeIMO.PowerPoint.ChartForgeX`, `OfficeIMO.Pdf.ChartForgeX`, `OfficeIMO.Visio.ChartForgeX` | ChartForgeX visuals in Word, Excel, PowerPoint, PDF, and editable Visio | ChartForgeX NuGet package, installed with the adapter |
 | Mermaid in Markdown | `OfficeIMO.ChartForgeX.Markdown` | Static Mermaid rendering for Markdown, Word, PDF, HTML, and Markup output | ChartForgeX Mermaid NuGet package |
 | QR codes and barcodes | `OfficeIMO.Word.CodeGlyphX`, `OfficeIMO.Excel.CodeGlyphX`, `OfficeIMO.PowerPoint.CodeGlyphX`, `OfficeIMO.Pdf.CodeGlyphX` | One call places any CodeGlyphX symbology in Word, Excel, PowerPoint, or PDF | CodeGlyphX NuGet package, installed with the adapter |
 | OCR contracts | `OfficeIMO.Ocr` | Engine-neutral request, result, geometry, and review contracts | None |
@@ -19,10 +19,10 @@ These optional packages add capabilities that several document formats share. No
 
 ## Charts and diagrams with ChartForgeX
 
-`OfficeIMO.ChartForgeX` places any ChartForgeX `VisualArtifact` in a Word paragraph, an Excel range, a PowerPoint slide, or PDF content. Each conversion returns an `OfficeVisualConversionResult` with SVG or PNG placement bytes, an `OfficeDrawing` scene for PDF, sizes in points, accessible text, and a fidelity report. Topology, flow, and sequence artifacts can also be projected into native, editable Visio diagrams with shapes, connectors, and Shape Data.
+Each format has its own ChartForgeX package, so a Word application adds only `OfficeIMO.Word.ChartForgeX`. Together they place any ChartForgeX `VisualArtifact` in a Word paragraph, an Excel range, a PowerPoint slide, or PDF content. They share `OfficeIMO.ChartForgeX`, which does the conversion and references no document engine. Each conversion returns an `OfficeVisualConversionResult` with SVG or PNG placement bytes, an `OfficeDrawing` scene for PDF, sizes in points, accessible text, and a fidelity report. With `OfficeIMO.Visio.ChartForgeX`, topology, flow, and sequence artifacts can also be projected into native, editable Visio diagrams with shapes, connectors, and Shape Data.
 
 ```shell
-dotnet add package OfficeIMO.ChartForgeX
+dotnet add package OfficeIMO.Word.ChartForgeX
 ```
 
 ```csharp
@@ -32,6 +32,7 @@ using ChartForgeX.Rendering;
 using ChartForgeX.VisualArtifacts;
 using OfficeIMO.ChartForgeX;
 using OfficeIMO.Word;
+using OfficeIMO.Word.ChartForgeX;
 
 var chart = Chart.Create().AddLine("Revenue", new[] {
     new ChartPoint(1, 42), new ChartPoint(2, 58), new ChartPoint(3, 73)
@@ -47,7 +48,7 @@ document.AddParagraph().AddVisualArtifact(artifact);
 document.Save();
 ```
 
-The same artifact can be passed to `sheet.AddVisualArtifact("B4:I18", artifact)` and `slide.AddVisualArtifact(...)`. Word fits an unsized visual to the paragraph's available content width.
+With the Excel and PowerPoint packages, the same artifact can be passed to `sheet.AddVisualArtifact("B4:I18", artifact)` and `slide.AddVisualArtifact(...)`. Word fits an unsized visual to the paragraph's available content width.
 
 Limits: the default `RasterizeWhenNeeded` policy falls back to PNG when SVG import is incomplete, which is reported as an approximation and loses vector editability; choose `PreserveVector` or `RequireVector` to change that. Cropped `Cover` fitting is not supported. Native Visio output does not draw static watermarks and recomputes the layout of flow and sequence diagrams; both are reported. See the [OfficeIMO.ChartForgeX README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.ChartForgeX/README.md).
 

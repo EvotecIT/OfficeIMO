@@ -38,6 +38,6 @@ document.Save();
 
 Word uses the containing cell or owning section, authored columns, margins and direct paragraph indents. `paragraph.GetContentWidth()` exposes that estimate for preparation. Unequal flowing columns use their smallest authored width. Shared headers with differing section widths and unsupported text boxes require explicit dimensions. This is authored geometry, not Microsoft Word's measured pagination or automatic table layout.
 
-Set `WidthPoints` or `HeightPoints` for an explicit size. With both supplied, the default `Fit = OfficeImageFit.Contain` keeps the whole visual within the box without distortion. Choose `Stretch` explicitly for exact dimensions. Cropped `Cover` fitting is not supported by this bridge. Slide boxes and worksheet ranges supply their own final placement bounds.
+Set `Width` or `Height` for an explicit size. With both supplied, the default `Fit = OfficeImageFit.Contain` keeps the whole visual within the box without distortion. Choose `Stretch` explicitly for exact dimensions. Cropped `Cover` fitting is not supported by this bridge. Slide boxes and worksheet ranges supply their own final placement bounds.
 
 Reuse a conversion with `paragraph.AddVisualArtifact(visual)`. A non-decorative picture uses the artifact title, or its ID when the title is empty, and keeps its accessible description.

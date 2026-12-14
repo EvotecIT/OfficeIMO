@@ -1,0 +1,16 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.ChartForgeX",
+    "OfficeIMO.Word.ChartForgeX",
+    "OfficeIMO.Excel.ChartForgeX",
+    "OfficeIMO.PowerPoint.ChartForgeX",
+    "OfficeIMO.Pdf.ChartForgeX",
+    "OfficeIMO.Visio.ChartForgeX"
+  ],
+  "description": "ChartForgeX placement is split into one package per format, so a Word, Excel, PowerPoint, PDF or Visio application installs only its own engine. `OfficeIMO.ChartForgeX` keeps the conversion and references no document engine.",
+  "breaking": [
+    "chartforgex/chartforgex-package-per-format"
+  ]
+}

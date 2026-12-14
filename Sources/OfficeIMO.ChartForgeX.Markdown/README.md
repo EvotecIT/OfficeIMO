@@ -101,13 +101,15 @@ presentation.Save("review.pptx");
 
 A transform or HTML registration takes a snapshot of the render settings and stencil library order. Set `RequireLossless` to keep the authored fence and report an error if the renderer encounters a fidelity loss.
 
-For a standalone diagram, reference `ChartForgeX.Drawio` to load and render the source and `OfficeIMO.ChartForgeX` to place the rendered page in an Office document. `DrawioDocument.Load` reads native draw.io XML (`.drawio` or `.xml`) and SVG or PNG exports saved with **Include a copy of my diagram** enabled.
+For a standalone diagram, reference `ChartForgeX.Drawio` to load and render the source, and the ChartForgeX package for each format you write (`OfficeIMO.Word.ChartForgeX`, `OfficeIMO.Pdf.ChartForgeX`, `OfficeIMO.Visio.ChartForgeX`) to place the rendered page. `DrawioDocument.Load` reads native draw.io XML (`.drawio` or `.xml`) and SVG or PNG exports saved with **Include a copy of my diagram** enabled.
 
 ~~~csharp
 using ChartForgeX.Drawio;
-using OfficeIMO.ChartForgeX;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.ChartForgeX;
+using OfficeIMO.Visio.ChartForgeX;
 using OfficeIMO.Word;
+using OfficeIMO.Word.ChartForgeX;
 
 using var source = File.OpenRead("review.png");
 var diagram = DrawioDocument.Load(source);
@@ -131,7 +133,7 @@ visio.Document.Save("review.vsdx");
 
 Use `diagram.Save(...)` to keep an editable draw.io XML file alongside the Office outputs, or `diagram.ToXml()` to read the editable XML. The Word and PDF examples place the rendered page.
 
-The Visio example produces editable shapes, native groups and glued connectors for the supported topology subset. Inspect `visio.Report` for Visio-specific approximations and omissions. Call `page.ThrowIfLoss()` to reject warnings from draw.io before placement. See the [Office artifact placement guide](../OfficeIMO.ChartForgeX/README.md) for sizing and vector fallback policies.
+The Visio example produces editable shapes, native groups and glued connectors for the supported topology subset. Inspect `visio.Report` for Visio-specific approximations and omissions. Call `page.ThrowIfLoss()` to reject warnings from draw.io before placement. See [OfficeIMO.Visio.ChartForgeX](../OfficeIMO.Visio.ChartForgeX/README.md) for the Visio options and [OfficeIMO.ChartForgeX](../OfficeIMO.ChartForgeX/README.md) for sizing and vector fallback policies.
 
 ## Word and PDF
 

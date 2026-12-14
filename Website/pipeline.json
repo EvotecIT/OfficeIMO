@@ -452,6 +452,11 @@
         "../Sources/OfficeIMO.Reader.Publisher/OfficeIMO.Reader.Publisher.csproj",
         "../Sources/OfficeIMO/OfficeIMO.csproj",
         "../Sources/OfficeIMO.ChartForgeX.Markdown/OfficeIMO.ChartForgeX.Markdown.csproj",
+        "../Sources/OfficeIMO.Word.ChartForgeX/OfficeIMO.Word.ChartForgeX.csproj",
+        "../Sources/OfficeIMO.Excel.ChartForgeX/OfficeIMO.Excel.ChartForgeX.csproj",
+        "../Sources/OfficeIMO.PowerPoint.ChartForgeX/OfficeIMO.PowerPoint.ChartForgeX.csproj",
+        "../Sources/OfficeIMO.Pdf.ChartForgeX/OfficeIMO.Pdf.ChartForgeX.csproj",
+        "../Sources/OfficeIMO.Visio.ChartForgeX/OfficeIMO.Visio.ChartForgeX.csproj",
         "../Sources/OfficeIMO.Chm/OfficeIMO.Chm.csproj",
         "../Sources/OfficeIMO.Chm.Epub/OfficeIMO.Chm.Epub.csproj",
         "../Sources/OfficeIMO.Chm.Markdown/OfficeIMO.Chm.Markdown.csproj",
@@ -2959,6 +2964,61 @@
           "docsHome": "/docs/markdown/",
           "includeNamespace": "OfficeIMO",
           "packageId": "OfficeIMO.ChartForgeX.Markdown"
+        },
+        {
+          "id": "word-chart-forge-x",
+          "xml": "../Sources/OfficeIMO.Word.ChartForgeX/bin/Release/net10.0/OfficeIMO.Word.ChartForgeX.xml",
+          "assembly": "../Sources/OfficeIMO.Word.ChartForgeX/bin/Release/net10.0/OfficeIMO.Word.ChartForgeX.dll",
+          "out": "./_site/api/word-chart-forge-x",
+          "title": "OfficeIMO.Word.ChartForgeX API Reference",
+          "baseUrl": "/api/word-chart-forge-x",
+          "docsHome": "/docs/capabilities/packages/",
+          "includeNamespace": "OfficeIMO",
+          "packageId": "OfficeIMO.Word.ChartForgeX"
+        },
+        {
+          "id": "excel-chart-forge-x",
+          "xml": "../Sources/OfficeIMO.Excel.ChartForgeX/bin/Release/net10.0/OfficeIMO.Excel.ChartForgeX.xml",
+          "assembly": "../Sources/OfficeIMO.Excel.ChartForgeX/bin/Release/net10.0/OfficeIMO.Excel.ChartForgeX.dll",
+          "out": "./_site/api/excel-chart-forge-x",
+          "title": "OfficeIMO.Excel.ChartForgeX API Reference",
+          "baseUrl": "/api/excel-chart-forge-x",
+          "docsHome": "/docs/capabilities/packages/",
+          "includeNamespace": "OfficeIMO",
+          "packageId": "OfficeIMO.Excel.ChartForgeX"
+        },
+        {
+          "id": "power-point-chart-forge-x",
+          "xml": "../Sources/OfficeIMO.PowerPoint.ChartForgeX/bin/Release/net10.0/OfficeIMO.PowerPoint.ChartForgeX.xml",
+          "assembly": "../Sources/OfficeIMO.PowerPoint.ChartForgeX/bin/Release/net10.0/OfficeIMO.PowerPoint.ChartForgeX.dll",
+          "out": "./_site/api/power-point-chart-forge-x",
+          "title": "OfficeIMO.PowerPoint.ChartForgeX API Reference",
+          "baseUrl": "/api/power-point-chart-forge-x",
+          "docsHome": "/docs/capabilities/packages/",
+          "includeNamespace": "OfficeIMO",
+          "packageId": "OfficeIMO.PowerPoint.ChartForgeX"
+        },
+        {
+          "id": "pdf-chart-forge-x",
+          "xml": "../Sources/OfficeIMO.Pdf.ChartForgeX/bin/Release/net10.0/OfficeIMO.Pdf.ChartForgeX.xml",
+          "assembly": "../Sources/OfficeIMO.Pdf.ChartForgeX/bin/Release/net10.0/OfficeIMO.Pdf.ChartForgeX.dll",
+          "out": "./_site/api/pdf-chart-forge-x",
+          "title": "OfficeIMO.Pdf.ChartForgeX API Reference",
+          "baseUrl": "/api/pdf-chart-forge-x",
+          "docsHome": "/docs/capabilities/packages/",
+          "includeNamespace": "OfficeIMO",
+          "packageId": "OfficeIMO.Pdf.ChartForgeX"
+        },
+        {
+          "id": "visio-chart-forge-x",
+          "xml": "../Sources/OfficeIMO.Visio.ChartForgeX/bin/Release/net10.0/OfficeIMO.Visio.ChartForgeX.xml",
+          "assembly": "../Sources/OfficeIMO.Visio.ChartForgeX/bin/Release/net10.0/OfficeIMO.Visio.ChartForgeX.dll",
+          "out": "./_site/api/visio-chart-forge-x",
+          "title": "OfficeIMO.Visio.ChartForgeX API Reference",
+          "baseUrl": "/api/visio-chart-forge-x",
+          "docsHome": "/docs/capabilities/packages/",
+          "includeNamespace": "OfficeIMO",
+          "packageId": "OfficeIMO.Visio.ChartForgeX"
         },
         {
           "id": "chm",

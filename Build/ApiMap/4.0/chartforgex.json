@@ -5,9 +5,87 @@
   "title": "ChartForgeX in Office visual adapters",
   "packages": [
     "OfficeIMO.ChartForgeX",
+    "OfficeIMO.Word.ChartForgeX",
+    "OfficeIMO.Excel.ChartForgeX",
+    "OfficeIMO.PowerPoint.ChartForgeX",
+    "OfficeIMO.Pdf.ChartForgeX",
+    "OfficeIMO.Visio.ChartForgeX",
     "OfficeIMO.ChartForgeX.Markdown"
   ],
   "entries": [
+    {
+      "id": "chartforgex-package-per-format",
+      "title": "One ChartForgeX package per format",
+      "action": "package",
+      "old": [
+        "OfficeIMO.ChartForgeX.OfficeVisualPlacementExtensions",
+        "OfficeIMO.ChartForgeX.OfficeVisioVisualConversionExtensions",
+        "OfficeIMO.ChartForgeX.OfficeVisioVisualOptions",
+        "OfficeIMO.ChartForgeX.OfficeVisioVisualConversionResult",
+        "OfficeIMO.ChartForgeX.OfficeVisioVisualConversionReport",
+        "OfficeIMO.ChartForgeX.OfficeVisioVisualDiagnostic",
+        "OfficeIMO.ChartForgeX.OfficeVisioVisualDiagnosticCode",
+        "OfficeIMO.ChartForgeX.OfficeVisioVisualLayoutMode",
+        "OfficeIMO.ChartForgeX.OfficeVisioVisualFidelityException",
+        "OfficeIMO.ChartForgeX.OfficeVisioVisualBookOptions",
+        "OfficeIMO.ChartForgeX.OfficeVisioVisualBookLink",
+        "OfficeIMO.ChartForgeX.OfficeVisioVisualBookResult",
+        "OfficeIMO.ChartForgeX.OfficeVisioVisualBookNavigationResult",
+        "OfficeIMO.ChartForgeX.OfficeVisioVisualDiagnosticSeverity",
+        "OfficeIMO.ChartForgeX.OfficeVisioVisualEntityKind",
+        "OfficeIMO.ChartForgeX.OfficeVisioVisualProjectionKind"
+      ],
+      "new": [
+        "OfficeIMO.Word.ChartForgeX.WordVisualPlacementExtensions",
+        "OfficeIMO.Excel.ChartForgeX.ExcelVisualPlacementExtensions",
+        "OfficeIMO.PowerPoint.ChartForgeX.PowerPointVisualPlacementExtensions",
+        "OfficeIMO.Pdf.ChartForgeX.PdfVisualPlacementExtensions",
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionExtensions",
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions",
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult",
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionReport",
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualDiagnostic",
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualDiagnosticCode",
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualLayoutMode",
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualFidelityException",
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions",
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink",
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookResult",
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookNavigationResult",
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualDiagnosticSeverity",
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualEntityKind",
+        "OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualProjectionKind"
+      ],
+      "replacement": "`OfficeIMO.ChartForgeX` no longer references the Word, Excel, PowerPoint, PDF and Visio engines. Install the package for each format you write: `OfficeIMO.Word.ChartForgeX`, `OfficeIMO.Excel.ChartForgeX`, `OfficeIMO.PowerPoint.ChartForgeX`, `OfficeIMO.Pdf.ChartForgeX` or `OfficeIMO.Visio.ChartForgeX`. Each brings `OfficeIMO.ChartForgeX` and its own engine only.\n\nThe conversion types (`ToOfficeVisual`, `OfficeVisualConversionOptions`, `OfficeVisualConversionResult`, `OfficeVisualDocumentStyle`, `OfficeVisualSource` and the rest) stay in `OfficeIMO.ChartForgeX`. The `AddVisualArtifact` methods keep their signatures and move to a class per format; add `using OfficeIMO.Word.ChartForgeX;` (or the Excel, PowerPoint or PDF namespace) next to the format's own namespace. The Visio conversion moves to `OfficeIMO.Visio.ChartForgeX` with the same type names.",
+      "renames": [
+        {
+          "old": "OfficeIMO.ChartForgeX.OfficeVisualPlacementExtensions (Word)",
+          "new": "OfficeIMO.Word.ChartForgeX.WordVisualPlacementExtensions"
+        },
+        {
+          "old": "OfficeIMO.ChartForgeX.OfficeVisualPlacementExtensions (Excel)",
+          "new": "OfficeIMO.Excel.ChartForgeX.ExcelVisualPlacementExtensions"
+        },
+        {
+          "old": "OfficeIMO.ChartForgeX.OfficeVisualPlacementExtensions (PowerPoint)",
+          "new": "OfficeIMO.PowerPoint.ChartForgeX.PowerPointVisualPlacementExtensions"
+        },
+        {
+          "old": "OfficeIMO.ChartForgeX.OfficeVisualPlacementExtensions (PDF)",
+          "new": "OfficeIMO.Pdf.ChartForgeX.PdfVisualPlacementExtensions"
+        },
+        {
+          "old": "OfficeIMO.ChartForgeX.OfficeVisio*",
+          "new": "OfficeIMO.Visio.ChartForgeX.OfficeVisio*"
+        }
+      ],
+      "reason": "A Word application installed the Excel, PowerPoint, PDF and Visio engines with the old package.",
+      "example": {
+        "language": "csharp",
+        "before": "// dotnet add package OfficeIMO.ChartForgeX\nusing OfficeIMO.ChartForgeX;\nusing OfficeIMO.Word;\n\nusing var document = WordDocument.Create(\"sales.docx\");\ndocument.AddParagraph().AddVisualArtifact(artifact);\ndocument.Save();",
+        "after": "// dotnet add package OfficeIMO.Word.ChartForgeX\nusing OfficeIMO.Word;\nusing OfficeIMO.Word.ChartForgeX;\n\nusing var document = WordDocument.Create(\"sales.docx\");\ndocument.AddParagraph().AddVisualArtifact(artifact);\ndocument.Save();"
+      }
+    },
     {
       "id": "chartforgex-5",
       "title": "ChartForgeX 5",

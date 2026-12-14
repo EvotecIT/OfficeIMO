@@ -162,12 +162,20 @@ _Dependency footprint:_ each adapter adds only its format engine, `OfficeIMO.Cod
 #### [OfficeIMO.ChartForgeX](../Sources/OfficeIMO.ChartForgeX/README.md)
 
 - [x] Optional bridge from every ChartForgeX `VisualArtifact` to reusable SVG and `OfficeDrawing` representations
-- [x] Vector-native placement in Word, Excel, and PowerPoint plus first-party PDF composition through OfficeIMO.Drawing
 - [x] Point-normalized sizing, accessibility text, region metadata, and explicit preserve-vector, raster-fallback, or require-vector policy
-- [x] Native editable Visio projection for CFX topology, flow, and sequence semantics, including containers, Shape Data, hyperlinks, messages, notes, activations, and fragments
 - [x] ChartForgeX watermarks and render options flow through the same conversion, while document/page watermarks remain owned by OfficeIMO
 
-_Dependency footprint:_ ChartForgeX and the OfficeIMO Word, Excel, PowerPoint, PDF, Visio, and Core packages. Existing format packages remain independently usable and do not depend on ChartForgeX.
+_Dependency footprint:_ only ChartForgeX and `OfficeIMO.Core`. It references no document engine.
+
+#### ChartForgeX placement adapters
+
+- [x] [`OfficeIMO.Word.ChartForgeX`](../Sources/OfficeIMO.Word.ChartForgeX/README.md): SVG pictures with a PNG fallback in paragraphs, fitted to the content width
+- [x] [`OfficeIMO.Excel.ChartForgeX`](../Sources/OfficeIMO.Excel.ChartForgeX/README.md): pictures anchored at a cell or fitted to a worksheet range
+- [x] [`OfficeIMO.PowerPoint.ChartForgeX`](../Sources/OfficeIMO.PowerPoint.ChartForgeX/README.md): pictures at a slide position or fitted to a layout box
+- [x] [`OfficeIMO.Pdf.ChartForgeX`](../Sources/OfficeIMO.Pdf.ChartForgeX/README.md): first-party vector drawings in the PDF content flow
+- [x] [`OfficeIMO.Visio.ChartForgeX`](../Sources/OfficeIMO.Visio.ChartForgeX/README.md): native editable Visio projection for CFX topology, flow, and sequence semantics, including containers, Shape Data, hyperlinks, messages, notes, activations, and fragments
+
+_Dependency footprint:_ each adapter adds only its format engine, `OfficeIMO.ChartForgeX` and ChartForgeX. Format packages remain independently usable and do not depend on ChartForgeX.
 
 #### [OfficeIMO.ChartForgeX.Markdown](../Sources/OfficeIMO.ChartForgeX.Markdown/README.md)
 
