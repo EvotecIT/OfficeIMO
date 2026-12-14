@@ -20,6 +20,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// <summary>Whether the save in progress left this kind of content out of the worksheet, or out of the workbook when <paramref name="sheet"/> is null.</summary>
         internal static bool Omits(ExcelSheet? sheet, string code) => ExcelBinaryWriteLoss.Current?.Omits(code, sheet) == true;
 
+        /// <summary>Whether the save in progress left this kind of content out of any worksheet.</summary>
+        internal static bool OmitsOnAnySheet(string code) => ExcelBinaryWriteLoss.Current?.OmitsOnAnySheet(code) == true;
+
         /// <summary>
         /// Runs one self-contained part of the write. When it meets content it can't encode during a collecting save, the
         /// loss is recorded under <paramref name="code"/> and false tells the caller to leave that part out.

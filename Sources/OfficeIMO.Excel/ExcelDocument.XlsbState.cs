@@ -22,6 +22,15 @@ namespace OfficeIMO.Excel {
         internal XlsbProjectionPreservationGuard NativeXlsbPreservation => _xlsbPreservationGuard
             ?? throw new InvalidOperationException("The XLSB source bindings are unavailable.");
         internal void ValidateNativeXlsbProjection() => _xlsbPreservationGuard?.Validate(this);
+
+        private bool ProjectionMatchesSource() {
+            try {
+                ValidateNativeXlsbProjection();
+                return true;
+            } catch (NotSupportedException) {
+                return false;
+            }
+        }
         private void EnsureXlsbFileTargetSupported(
             string path,
             ExcelSaveOptions? options,
@@ -83,7 +92,8 @@ namespace OfficeIMO.Excel {
                 }
                 OpenDeferredPackage("Save: rewriting an edited XLSB workbook");
             }
-            ValidateNativeXlsbProjection();
+            // A related-part change the rewrite can't carry isn't an unchanged copy; the rewrite reports it under the loss policy.
+            if (!ProjectionMatchesSource()) return false;
             return SourceFormat == ExcelFileFormat.Xlsb
                 && !_packageDirty
                 && _xlsbPreservationGuard?.HasWorksheetChanges(this) != true

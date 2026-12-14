@@ -23,6 +23,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             CellFormatCount = cellFormatCount;
         }
 
+        /// <summary>Keeps the source style table unchanged, for a save that leaves the new formatting out.</summary>
+        internal static XlsbStylesheetRewritePlan KeepSource(XlsbWorkbook sourceWorkbook) =>
+            new XlsbStylesheetRewritePlan(sourceWorkbook.StylesheetPartName, replacement: null,
+                sourceWorkbook.Stylesheet?.CellFormats.Count ?? 1);
+
         internal string? PartName { get; }
 
         internal byte[]? Replacement { get; }

@@ -338,6 +338,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (sourceCell != null) {
                 if (current != sourceCell.StyleIndex
                     && (!availableCellFormatCount.HasValue || current >= availableCellFormatCount.Value)) {
+                    // The save left the new formatting out and kept the source stylesheet, so the cell keeps its source format.
+                    if (XlsbWriteLoss.Omits(null, XlsbWriteLoss.Codes.Style)) return sourceCell.StyleIndex;
                     throw new NotSupportedException($"Native XLSB rewriting cannot apply unavailable style index {current} to cell {sheetName}!{ToAddress(row, column)}.");
                 }
 
@@ -347,6 +349,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (current != 0
                 && !allowNewStyles
                 && (!availableCellFormatCount.HasValue || current >= availableCellFormatCount.Value)) {
+                if (XlsbWriteLoss.Omits(null, XlsbWriteLoss.Codes.Style)) return 0U;
                 throw new NotSupportedException($"Native XLSB rewriting cannot add cell {sheetName}!{ToAddress(row, column)} with unavailable style index {current}.");
             }
 

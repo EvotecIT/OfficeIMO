@@ -48,7 +48,8 @@ public sealed class ExcelXlsbRelatedPartsTests {
         } else ChildNamed(ExcelPartRef.ChartsheetParts(document).First().Root, "sheetPr").SetAttribute("codeName", "ChangedHost");
         byte[] sentinel = { 1, 2, 3, 4 };
         using var destination = new MemoryStream(); destination.Write(sentinel, 0, sentinel.Length);
-        Assert.Throws<NotSupportedException>(() => document.Save(destination, ExcelFileFormat.Xlsb));
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => document.Save(destination, ExcelFileFormat.Xlsb));
+        Assert.Contains(refusal.Report.Diagnostics, finding => finding.Code == "xlsb-write-package-part");
         Assert.Equal(sentinel, destination.ToArray());
     }
 

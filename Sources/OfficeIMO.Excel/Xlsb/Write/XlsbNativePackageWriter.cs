@@ -25,7 +25,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ArgumentNullException.ThrowIfNull(sourcePackageBytes);
             ArgumentNullException.ThrowIfNull(sourceWorkbook);
 
-            document.ValidateNativeXlsbProjection();
             var structure = new XlsbSheetStructure(document, sourceWorkbook);
             ThrowIfUnsupportedWorkbookMutation(document, sourceWorkbook, sourcePackageBytes, structure);
             ExcelSheet[] sheets = document.Sheets.ToArray();
@@ -41,10 +40,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         ?? throw new InvalidDataException($"The source XLSB styles part '{sourceWorkbook.StylesheetPartName}' is missing.");
                     sourceStylesPart = ReadEntry(sourceStylesEntry, (int)Math.Min(maximumBytes, sourceWorkbook.MaxPartBytes));
                 }
-                XlsbStylesheetRewritePlan stylesheetPlan = XlsbStylesheetRewritePlan.Create(
-                    document,
-                    sourceWorkbook,
-                    sourceStylesPart, maximumBytes);
+                XlsbStylesheetRewritePlan stylesheetPlan = null!;
+                // Formatting the rewrite can't encode is left out as a whole: the source style table stays, and cells that
+                // would use the new formats keep their source format.
+                if (!XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Style, null,
+                    () => stylesheetPlan = XlsbStylesheetRewritePlan.Create(document, sourceWorkbook, sourceStylesPart, maximumBytes))) {
+                    stylesheetPlan = XlsbStylesheetRewritePlan.KeepSource(sourceWorkbook);
+                }
                 if (stylesheetPlan.Replacement != null) {
                     replacements.Add(stylesheetPlan.PartName!, stylesheetPlan.Replacement);
                 }
@@ -135,6 +137,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                             replacements[relationshipPartName] = hyperlinkPlan.CreateRelationshipPart(sourceSheet.Relationships);
                         }
                     }
+                }
+                // A change to retained chart, VBA or related-part graphs is left out: the rewrite copies those parts from the
+                // source. A worksheet drawing change is already reported for its sheet.
+                if (!XlsbWriteLoss.OmitsOnAnySheet(XlsbWriteLoss.Codes.Drawing)) {
+                    XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, document.ValidateNativeXlsbProjection);
                 }
                 byte[] currentWorkbook = replacements.TryGetValue(workbookPart, out byte[]? replacementWorkbook) ? replacementWorkbook : ReadPart(workbookPart);
                 byte[] completedWorkbook = RewriteCalculationProperties(document, sourceWorkbook, formulas.CompleteWorkbook(currentWorkbook, maximumBytes), maximumBytes);

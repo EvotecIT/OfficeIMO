@@ -55,6 +55,8 @@ namespace OfficeIMO.Excel {
 
         internal bool Omits(string code, ExcelSheet? sheet) => _omitted.ContainsKey((code, sheet?.Name));
 
+        internal bool OmitsOnAnySheet(string code) => _omitted.Keys.Any(key => key.Code == code && key.Sheet != null);
+
         /// <param name="code">Stable code of the kind of content left out.</param>
         /// <param name="sheet">The worksheet it belongs to, or null for workbook content.</param>
         /// <param name="message">What can't be written, in a sentence, for the first place it occurs.</param>

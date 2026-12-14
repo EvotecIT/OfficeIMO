@@ -1,4 +1,5 @@
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using Xunit;
 
@@ -93,6 +94,41 @@ public class ExcelBinaryWriteLossTests {
         reports.Clear();
         Assert.Throws<OfficeConversionException>(() => document.ToBytes(new ExcelSaveOptions { Format = format, OnReport = reports.Add }));
         Assert.True(Assert.Single(reports).HasLoss);
+    }
+
+    [Theory]
+    [InlineData("image")]
+    [InlineData("gradient")]
+    public void Drawing_and_style_edits_to_a_loaded_xlsb_follow_the_loss_policy(string edit) {
+        byte[] source;
+        using (ExcelDocument created = ExcelDocument.Create()) {
+            ExcelSheet sheet = created.AddSheet("Data");
+            sheet.Cell(1, 1).Value(7d);
+            sheet.Cell(2, 1).Value("Styled").Bold();
+            source = created.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+        }
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
+        if (edit == "image") {
+            var image = new OfficeRasterImage(4, 2, OfficeColor.Transparent);
+            image.Fill(OfficeColor.Blue);
+            loaded["Data"].AddImage(3, 2, OfficePngWriter.Encode(image), new ExcelImageOptions { ContentType = "image/png" });
+        } else {
+            loaded["Data"].Cell(1, 1).GradientFill(OfficeColor.Parse("#FF0000"), OfficeColor.Parse("#0000FF"));
+        }
+        var reports = new List<OfficeConversionReport>();
+
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() =>
+            loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, OnReport = reports.Add }));
+        Assert.True(Assert.Single(reports).HasLoss);
+        Assert.Single(refusal.Report.Diagnostics, finding => finding.LossKind == OfficeConversionLossKind.Omission);
+
+        reports.Clear();
+        byte[] written = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report, OnReport = reports.Add });
+        Assert.True(Assert.Single(reports).HasLoss);
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(written));
+        Assert.Equal(7d, reopened["Data"].Cell(1, 1).GetValue<double>());
+        Assert.Equal("Styled", reopened["Data"].GetCellText(reopened["Data"].TryGetExistingCell(2, 1)!));
+        Assert.Empty(reopened.ValidateDocument());
     }
 
     // A custom XML part (workbook content) and, on two worksheets, formulas calling a function neither binary
