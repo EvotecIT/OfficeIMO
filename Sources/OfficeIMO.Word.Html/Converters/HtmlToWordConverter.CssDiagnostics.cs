@@ -148,7 +148,7 @@ namespace OfficeIMO.Word.Html {
                 }
 
                 var elementName = element.TagName.ToLowerInvariant();
-                if (!IsSupportedCssDiagnosticProperty(element, elementName, propertyName)) {
+                if (!IsSupportedCssDiagnosticProperty(element, elementName, propertyName, declarations)) {
                     AddUnsupportedCssDiagnostic(
                         "unsupported-css-declaration",
                         "CSS declaration is not currently mapped to Word output.",
@@ -166,7 +166,14 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
-        private static bool IsSupportedCssDiagnosticProperty(IElement element, string elementName, string propertyName) {
+        private static bool IsSupportedCssDiagnosticProperty(IElement element, string elementName, string propertyName, IReadOnlyDictionary<string, string> declarations) {
+            // display:block is a picture's top-and-bottom wrapping (other values are checked with the value),
+            // and a floating or block picture's margins are its wrap distances.
+            if (elementName == "img") {
+                if (propertyName.Equals("display", StringComparison.OrdinalIgnoreCase)) return true;
+                if (IsPhysicalMarginProperty(propertyName)) return IsWrappedPicture(element, declarations);
+            }
+
             if (_blockSpacingCssDiagnosticProperties.Contains(propertyName)) {
                 return IsBlockSpacingElement(elementName) ||
                        IsTableCellElement(elementName) && propertyName.StartsWith("padding", StringComparison.OrdinalIgnoreCase) ||
@@ -196,6 +203,9 @@ namespace OfficeIMO.Word.Html {
                     // A table row's height is Word's at-least row height.
                     return elementName is "img" or "tr" ||
                            IsExportedSectionDimension(element, "data-page-height-twips");
+                case "min-height":
+                    // A Word section exported to HTML is at least a page tall and grows with its content.
+                    return IsExportedSectionDimension(element, "data-page-height-twips");
                 case "max-width":
                 case "field-sizing":
                     // Word draws a content control as wide as its text and keeps it within its line,
@@ -267,6 +277,13 @@ namespace OfficeIMO.Word.Html {
                         return false;
                     }
                     reason = $"Unsupported writing-mode value '{value}'.";
+                    return true;
+                case "display" when elementName == "img":
+                    // A picture is in the line, or on a line of its own as top-and-bottom wrapping.
+                    if (lower is "inline" or "block") {
+                        return false;
+                    }
+                    reason = $"Unsupported display value '{value}' on a picture.";
                     return true;
                 case "max-width":
                     if (lower is "100%" or "none") {
@@ -467,7 +484,8 @@ namespace OfficeIMO.Word.Html {
             }
 
             if (propertyName.Equals("width", StringComparison.OrdinalIgnoreCase) ||
-                propertyName.Equals("height", StringComparison.OrdinalIgnoreCase)) {
+                propertyName.Equals("height", StringComparison.OrdinalIgnoreCase) ||
+                propertyName.Equals("min-height", StringComparison.OrdinalIgnoreCase)) {
                 if (!IsSupportedCssLength(value, allowNegative: false, allowPercent: propertyName.Equals("width", StringComparison.OrdinalIgnoreCase), allowAuto: true)) {
                     reason = $"Unsupported {propertyName} value '{value}'.";
                     return true;
@@ -566,6 +584,23 @@ namespace OfficeIMO.Word.Html {
         private static bool IsBlockSpacingElement(string elementName) =>
             IsBlockFrameElement(elementName) ||
             elementName is "li" or "caption" or "figcaption";
+
+        // The declarations being checked are the element's effective ones, including those a stylesheet class
+        // supplies before they are written to its style; the inline style covers the name-only path.
+        private static bool IsWrappedPicture(IElement picture, IReadOnlyDictionary<string, string> declarations) {
+            string? style = picture.GetAttribute("style");
+            return IsWrapping(declarations.TryGetValue("float", out string? floatValue) ? floatValue : null,
+                       declarations.TryGetValue("display", out string? display) ? display : null) ||
+                   IsWrapping(TryGetInlineProperty(style, "float", out string inlineFloat) ? inlineFloat : null,
+                       TryGetInlineProperty(style, "display", out string inlineDisplay) ? inlineDisplay : null);
+
+            static bool IsWrapping(string? floatValue, string? display) =>
+                NormalizeCssDiagnosticValue(floatValue).ToLowerInvariant() is "left" or "right" ||
+                NormalizeCssDiagnosticValue(display).Equals("block", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsPhysicalMarginProperty(string propertyName) =>
+            propertyName is "margin" or "margin-top" or "margin-right" or "margin-bottom" or "margin-left";
 
         private static bool IsPhysicalBlockSpacingProperty(string propertyName) =>
             propertyName is "margin" or "margin-top" or "margin-right" or "margin-bottom" or "margin-left" or

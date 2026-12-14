@@ -237,6 +237,12 @@ namespace OfficeIMO.Word.Html {
                                 fmt.WhiteSpace = props.WhiteSpace.Value;
                             }
                             foreach (var child in element.ChildNodes) {
+                                // A Word heading's exported number is drawn again by the heading numbering.
+                                if (options.SupportsHeadingNumbering &&
+                                    child is IElement { LocalName: "span" } numberSpan &&
+                                    numberSpan.ClassList.Contains(HtmlWordRoundTripMarkers.HeadingNumberClass)) {
+                                    continue;
+                                }
                                 ProcessNode(child, doc, section, options, paragraph, listStack, fmt, cell, headerFooter, headingList);
                             }
                             ApplyParagraphFrameFromCss(paragraph, element);
