@@ -595,7 +595,7 @@ public sealed class HtmlOfficeAdapterLimitTests {
         HtmlToWordResult result = source.ConvertToWordWithEvidence(permissiveOptions);
         using WordDocument document = result.Value;
 
-        Assert.Empty(document.ParagraphsHyperLinks);
+        Assert.Empty(document.ParagraphsHyperlinks);
         Assert.Empty(document.Images);
         Assert.Contains(document.Paragraphs, paragraph => paragraph.Text.Contains("Plain link", StringComparison.Ordinal));
         Assert.Contains(document.Paragraphs, paragraph => paragraph.Text.Contains("Blocked image", StringComparison.Ordinal));

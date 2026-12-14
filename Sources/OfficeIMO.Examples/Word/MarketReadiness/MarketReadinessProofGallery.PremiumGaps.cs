@@ -25,7 +25,7 @@ namespace OfficeIMO.Examples.Word {
 
                 document.AddParagraph("Unknown Contract Package").Style = WordParagraphStyles.Heading1;
                 document.AddParagraph("External policy reference: ")
-                    .AddHyperLink("incident policy", new Uri("https://example.com/policies/incident-response"));
+                    .AddHyperlink("incident policy", new Uri("https://example.com/policies/incident-response"));
                 document.AddParagraph("Approver").AddCheckBox(true, "Approval", "ApprovalTag");
                 document.AddParagraph("Client: ")
                     .AddField(WordFieldType.DocProperty, parameters: new List<string> { "\"Client\"" });

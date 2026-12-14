@@ -12,7 +12,7 @@ public partial class HtmlWordToHtml {
         var target = document.AddParagraph("Target text");
         target.AddBookmark("primary");
         target.Edit(xml => xml.Append(new BookmarkStart { Id = "42", Name = "secondary" }, new BookmarkEnd { Id = "42" }));
-        document.AddParagraph().AddHyperLink("Next", "secondary");
+        document.AddParagraph().AddHyperlink("Next", "secondary");
         var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
         var html = OfficeIMO.Html.HtmlConversionDocument.Parse(result.Value).Document;
         Assert.Single(html.QuerySelectorAll("#primary"));

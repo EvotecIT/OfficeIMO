@@ -505,7 +505,7 @@ public sealed class WordWithoutSdkTests {
         Assert.Equal("First", paragraphs[0].Text);
         Assert.Equal("Second, edited", paragraphs[1].Text);
         Assert.Equal("Added", added.Text);
-        Assert.Equal(WordParagraphAlignment.Center, paragraphs[0].ParagraphAlignment);
+        Assert.Equal(WordParagraphAlignment.Center, paragraphs[0].Alignment);
         Assert.False(paragraphs[0].KeepWithNext);
         Assert.True(paragraphs[0].IsLastRun);
         Assert.Equal("Second, edited", paragraphs[1].Text);
@@ -535,8 +535,8 @@ public sealed class WordWithoutSdkTests {
             WordParagraph plain = document.AddParagraph("Plain");
             plain.Color = OfficeColor.Parse("#FF0000");
             plain.ThemeColor = WordThemeColor.Accent1;
-            document.AddParagraph("Link: ").AddHyperLink("site", new Uri("https://example.com"));
-            document.Paragraphs.Single(paragraph => paragraph.IsHyperLink).ThemeColor = WordThemeColor.Accent2;
+            document.AddParagraph("Link: ").AddHyperlink("site", new Uri("https://example.com"));
+            document.Paragraphs.Single(paragraph => paragraph.IsHyperlink).ThemeColor = WordThemeColor.Accent2;
             WordParagraph cleared = document.AddParagraph("Cleared");
             cleared.ThemeColor = WordThemeColor.Dark1;
             cleared.ThemeColor = null;

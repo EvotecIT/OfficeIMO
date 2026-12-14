@@ -29,7 +29,7 @@ public class WordSectionCollectionBenchmarks {
                 for (int table = 0; table < TablesPerSection; table++) {
                     target.AddTable(2, 2);
                 }
-                target.AddParagraph().AddHyperLink("Link", new Uri("https://example.com/"));
+                target.AddParagraph().AddHyperlink("Link", new Uri("https://example.com/"));
                 WordParagraph extras = target.AddParagraph("Page ");
                 extras.AddField(WordFieldType.Page);
                 extras.AddBookmark("Bookmark" + section.ToString(CultureInfo.InvariantCulture));
@@ -50,10 +50,10 @@ public class WordSectionCollectionBenchmarks {
         EnsureEqual("Sections", SectionCount, document.Sections.Count);
         EnsureEqual("Section paragraphs", document.Sections.Sum(section => section.Paragraphs.Count), document.Paragraphs.Count);
         EnsureEqual("Tables", SectionCount * TablesPerSection, document.Tables.Count);
-        EnsureEqual("Hyperlink paragraphs", SectionCount, document.ParagraphsHyperLinks.Count);
+        EnsureEqual("Hyperlink paragraphs", SectionCount, document.ParagraphsHyperlinks.Count);
         EnsureEqual("Elements", document.Sections.Sum(section => section.Elements.Count), document.Elements.Count);
         EnsureEqual("Fields", SectionCount, document.Fields.Count);
-        EnsureEqual("Hyperlinks", SectionCount, document.HyperLinks.Count);
+        EnsureEqual("Hyperlinks", SectionCount, document.Hyperlinks.Count);
         EnsureEqual("Check boxes", SectionCount, document.CheckBoxes.Count);
         EnsureEqual("Footnotes", SectionCount, document.FootNotes.Count);
         EnsureEqual("Nested tables included", SectionCount * TablesPerSection, document.TablesIncludingNestedTables.Count);
@@ -68,7 +68,7 @@ public class WordSectionCollectionBenchmarks {
 
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:HyperlinkParagraphs")]
-    public int HyperlinkParagraphs() => _document!.ParagraphsHyperLinks.Count;
+    public int HyperlinkParagraphs() => _document!.ParagraphsHyperlinks.Count;
 
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:Elements")]
@@ -76,7 +76,7 @@ public class WordSectionCollectionBenchmarks {
 
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:FieldsHyperlinksAndBookmarks")]
-    public int FieldsHyperlinksAndBookmarks() => _document!.Fields.Count + _document.HyperLinks.Count + _document.Bookmarks.Count;
+    public int FieldsHyperlinksAndBookmarks() => _document!.Fields.Count + _document.Hyperlinks.Count + _document.Bookmarks.Count;
 
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:ControlsNotesAndNestedTables")]

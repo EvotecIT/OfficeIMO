@@ -39,7 +39,7 @@ internal static class ReaderComparisonCorpus {
         using (WordDocument document = WordDocument.Create(stream)) {
             document.AddParagraph("Evidence policy").Style = WordParagraphStyles.Heading1;
             document.AddParagraph("Policy portal: ")
-                .AddHyperLink("Open policy portal", new Uri("https://example.com/policy"), addStyle: true);
+                .AddHyperlink("Open policy portal", new Uri("https://example.com/policy"), addStyle: true);
             document.AddParagraph("Footnote anchor")
                 .AddFootNote("Footnote retention marker");
             WordTable table = document.AddTable(2, 2);

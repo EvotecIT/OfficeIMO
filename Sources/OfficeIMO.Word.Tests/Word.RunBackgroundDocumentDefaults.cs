@@ -95,7 +95,7 @@ public sealed class WordRunBackgroundDocumentDefaultsTests {
             paragraph.Text = "BACKGROUND";
         } else {
             paragraph = document.AddParagraph(story == "link" ? string.Empty : "BACKGROUND");
-            if (story == "link") paragraph.AddHyperLink("BACKGROUND", new Uri("https://example.com/"));
+            if (story == "link") paragraph.AddHyperlink("BACKGROUND", new Uri("https://example.com/"));
         }
         paragraph.FontFamily = "Arial";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);

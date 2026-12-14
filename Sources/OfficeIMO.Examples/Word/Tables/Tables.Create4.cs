@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Document with Table Styles.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Lets add table with no borders at all, and then lets fix it with some random borders for given cells: ");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Bold = true;
                 paragraph.Underline = WordUnderlineStyle.DotDash;
 
@@ -39,7 +39,7 @@ namespace OfficeIMO.Examples.Word {
                 document.AddParagraph();
                 document.AddHorizontalLine();
                 paragraph = document.AddParagraph("Lets create new table with applied built-in style:");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Bold = true;
                 paragraph.Underline = WordUnderlineStyle.DotDash;
 
@@ -53,7 +53,7 @@ namespace OfficeIMO.Examples.Word {
                 document.AddParagraph();
                 document.AddHorizontalLine();
                 paragraph = document.AddParagraph("Lets create new table with default style, but lets fix it right after creating:");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Bold = true;
                 paragraph.Underline = WordUnderlineStyle.DotDash;
 

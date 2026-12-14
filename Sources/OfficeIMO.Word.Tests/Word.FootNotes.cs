@@ -14,12 +14,12 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Paragraphs.Count == 0);
                 Assert.True(document.Sections.Count == 1);
                 Assert.True(document.Fields.Count == 0);
-                Assert.True(document.HyperLinks.Count == 0);
-                Assert.True(document.ParagraphsHyperLinks.Count == 0);
+                Assert.True(document.Hyperlinks.Count == 0);
+                Assert.True(document.ParagraphsHyperlinks.Count == 0);
                 Assert.True(document.Bookmarks.Count == 0);
 
                 var paragraph = document.AddParagraph("Basic paragraph");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
 
                 document.AddParagraph("This is my text").AddFootNote("This is a footnote to my text").Paragraph.AddText(" continuing").AddFootNote("2nd footnote!");
 

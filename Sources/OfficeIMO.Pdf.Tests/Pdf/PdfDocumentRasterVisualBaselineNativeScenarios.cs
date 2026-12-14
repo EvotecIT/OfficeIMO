@@ -25,7 +25,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
         try {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordParagraph headerLogo = document.Sections[0].PageSetup.Header.AddParagraph("OfficeIMO");
-                headerLogo.ParagraphAlignment = WordParagraphAlignment.Right;
+                headerLogo.Alignment = WordParagraphAlignment.Right;
                 headerLogo.AddImage(logoPath, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(24));
 
                 document.AddTableOfContent();
@@ -123,7 +123,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 section.HasColumnSeparator = true;
 
                 WordParagraph header = document.Sections[0].PageSetup.Header.AddParagraph();
-                header.ParagraphAlignment = WordParagraphAlignment.Right;
+                header.Alignment = WordParagraphAlignment.Right;
                 header.AddText("Daily layout gate");
                 header.AddImage(logoPath, OfficeIMO.OfficeLength.Pixels(42), OfficeIMO.OfficeLength.Pixels(20));
                 document.Sections[0].PageSetup.Footer.AddParagraph("OfficeIMO native Word layout proof");
@@ -146,7 +146,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 rich.AddText(", ");
                 rich.AddText("blue emphasis").FontSize(global::OfficeIMO.OfficeLength.Points(11)).Color = OfficeColor.Parse("1f4e79");
                 rich.AddText(", and ");
-                rich.AddHyperLink("external link", new Uri("https://evotec.xyz/native-daily-layout"), addStyle: true, tooltip: "Native daily layout link");
+                rich.AddHyperlink("external link", new Uri("https://evotec.xyz/native-daily-layout"), addStyle: true, tooltip: "Native daily layout link");
                 rich.AddText(".");
 
                 WordParagraph shaded = document.AddParagraph("Shaded paragraph and side borders protect report-style callouts.");
@@ -188,7 +188,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 table.Rows[2].Cells[1].Paragraphs[0].Text = "Yes";
                 table.Rows[2].Cells[2].Paragraphs[0].Text = "separator";
                 table.Rows[3].Cells[0].Paragraphs[0].Text = "Links";
-                table.Rows[3].Cells[1].Paragraphs[0].AddHyperLink("Yes", new Uri("https://officeimo.net/"), addStyle: true, tooltip: "Native table link");
+                table.Rows[3].Cells[1].Paragraphs[0].AddHyperlink("Yes", new Uri("https://officeimo.net/"), addStyle: true, tooltip: "Native table link");
                 table.Rows[3].Cells[2].Paragraphs[0].Text = "annotation";
 
                 WordParagraph closing = document.AddParagraph("Footer, header image, TOC link, section separator, and table borders should all survive the native PDF path.");
@@ -227,7 +227,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 table.Rows[1].Cells[0].Paragraphs[0].Text = "Picture content control";
                 WordParagraph pictureCell = table.Rows[1].Cells[1].Paragraphs[0];
                 pictureCell.Text = "Table-cell logo";
-                pictureCell.ParagraphAlignment = WordParagraphAlignment.Center;
+                pictureCell.Alignment = WordParagraphAlignment.Center;
                 pictureCell.AddPictureControl(logoPath, OfficeLength.Pixels(72), OfficeLength.Pixels(36), "Table Cell Logo", "TableCellLogo");
 
                 document.Save();

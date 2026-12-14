@@ -736,14 +736,14 @@ namespace OfficeIMO.Examples {
             // Word.HeadersAndFooters.Example_BasicWordWithHeaderAndFooter1(folderPath, false);
             // Word.HeadersAndFooters.Example_BasicWordWithHeaderAndFooterWithoutSections(folderPath, false);
             // Word.HeadersAndFooters.Sections1(folderPath, false);
-            // // Word/HyperLinks
-            // Word.HyperLinks.EasyExample(folderPath, false);
-            // Word.HyperLinks.Example_AddingFields(folderPath, false);
-            // Word.HyperLinks.Example_BasicWordWithHyperLinks(folderPath, false);
-            // Word.HyperLinks.Example_BasicWordWithHyperLinksInTables(folderPath, false);
-            // Word.HyperLinks.Example_FormattedHyperLinks(folderPath, false);
-            // Word.HyperLinks.Example_FormattedHyperLinksAdvanced(folderPath, false);
-            // Word.HyperLinks.Example_FormattedHyperLinksListReuse(folderPath, false);
+            // // Word/Hyperlinks
+            // Word.Hyperlinks.EasyExample(folderPath, false);
+            // Word.Hyperlinks.Example_AddingFields(folderPath, false);
+            // Word.Hyperlinks.Example_BasicWordWithHyperlinks(folderPath, false);
+            // Word.Hyperlinks.Example_BasicWordWithHyperlinksInTables(folderPath, false);
+            // Word.Hyperlinks.Example_FormattedHyperlinks(folderPath, false);
+            // Word.Hyperlinks.Example_FormattedHyperlinksAdvanced(folderPath, false);
+            // Word.Hyperlinks.Example_FormattedHyperlinksListReuse(folderPath, false);
             // // Word/Images
             // Word.Images.Example_AddingFixedImages(folderPath, false);
             // Word.Images.Example_AddingImages(folderPath, false);

@@ -40,7 +40,7 @@ namespace OfficeIMO.Examples.Word {
                 document.AddPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 paragraph = document.AddParagraph("2nd paragraph");

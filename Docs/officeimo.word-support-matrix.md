@@ -88,7 +88,7 @@ Columns:
 | Index | Partial | Yes | Yes | Yes | `XE` entries, `RefreshIndex`, concordance files. Without layout pagination, page numbers are estimated from explicit breaks. |
 | Bookmarks | Yes | Yes | Yes | Yes | `AddBookmark`, `Bookmarks`. |
 | Cross-references | Yes | Yes | Partial | Yes | `AddCrossReference` to bookmarks and headings. |
-| Hyperlinks | Yes | Yes | Yes | Yes | External URLs, e-mail links and internal anchors; `HyperLinks`, `Remove`. |
+| Hyperlinks | Yes | Yes | Yes | Yes | External URLs, e-mail links and internal anchors; `Hyperlinks`, `Remove`. |
 | Citations and bibliography | Yes | Yes | Yes | Yes | `AddCitation`, `WordBibliography` sources. |
 
 ## Tables

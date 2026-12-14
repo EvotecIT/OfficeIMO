@@ -41,7 +41,7 @@ public sealed class WordImageAuthoringTests {
         });
         Assert.Equal("Sample", image.Title);
         Assert.Equal("An embedded sample", image.AltText);
-        Assert.Equal(WordParagraphAlignment.Center, image.Paragraph.ParagraphAlignment);
+        Assert.Equal(WordParagraphAlignment.Center, image.Paragraph.Alignment);
         Assert.Equal(24d, (image.Width?.ToPixels()));
         Assert.Equal(Gif, Assert.Single(document.GetImageBytes()));
         foreach (var embedded in document.OpenImageStreams()) {
@@ -61,7 +61,7 @@ public sealed class WordImageAuthoringTests {
 
         using var saved = new MemoryStream(document.ToBytes());
         using var reloaded = WordDocument.Load(saved);
-        var link = Assert.Single(reloaded.HyperLinks);
+        var link = Assert.Single(reloaded.Hyperlinks);
         Assert.Equal("Open the map", link.Tooltip);
         Assert.Equal(new Uri("https://example.com/map"), link.Uri);
         var linked = Assert.Single(link.Runs).Image!;

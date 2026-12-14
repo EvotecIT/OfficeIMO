@@ -76,7 +76,7 @@ public partial class Word {
             .Single(item => item.Text == "Footnote").CharacterScale = 50;
         source.AddParagraph("Reference").AddEndNote("Endnote").Paragraph.EndNote!.Paragraphs!
             .Single(item => item.Text == "Endnote").CharacterScale = 200;
-        source.AddParagraph("Prefix ").AddHyperLink("Link", new Uri("https://example.test/width")).Paragraph.CharacterScale = 175;
+        source.AddParagraph("Prefix ").AddHyperlink("Link", new Uri("https://example.test/width")).Paragraph.CharacterScale = 175;
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Assert.Equal(75, loaded.Paragraphs.Single(item => item.Text == "Body").CharacterScale);
         Assert.Equal(100, loaded.Tables[0].Rows[0].Cells[0].Paragraphs.Single(item => item.Text == "Cell").CharacterScale);
@@ -84,7 +84,7 @@ public partial class Word {
         Assert.Equal(150, loaded.Sections[0].PageSetup.Footer.Paragraphs.Single(item => item.Text == "Footer").CharacterScale);
         Assert.Equal(50, Assert.Single(loaded.FootNotes).Paragraphs!.Single(item => item.Text == "Footnote").CharacterScale);
         Assert.Equal(200, Assert.Single(loaded.EndNotes).Paragraphs!.Single(item => item.Text == "Endnote").CharacterScale);
-        WordParagraph link = Assert.Single(loaded.Paragraphs, item => item.IsHyperLink);
+        WordParagraph link = Assert.Single(loaded.Paragraphs, item => item.IsHyperlink);
         Assert.Equal(175, link.CharacterScale);
         Assert.Equal(new Uri("https://example.test/width"), link.Hyperlink!.Uri);
         Assert.Empty(loaded.ValidateDocument());

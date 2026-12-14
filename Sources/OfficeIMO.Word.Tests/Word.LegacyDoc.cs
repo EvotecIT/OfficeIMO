@@ -480,11 +480,11 @@ namespace OfficeIMO.Tests {
             WordParagraph firstCellParagraph = table.Rows[0].Cells[0].Paragraphs[0];
             WordParagraph secondCellParagraph = table.Rows[0].Cells[1].Paragraphs[0];
             Assert.Equal("A1", firstCellParagraph.Text);
-            Assert.Equal(WordParagraphAlignment.Center, firstCellParagraph.ParagraphAlignment);
+            Assert.Equal(WordParagraphAlignment.Center, firstCellParagraph.Alignment);
             Assert.Equal(120, checked((int?)(firstCellParagraph.LineSpacingAfter?.ToTwips())));
             Assert.Equal(360, checked((int?)(firstCellParagraph.IndentationBefore?.ToTwips())));
             Assert.Equal("B1", secondCellParagraph.Text);
-            Assert.Null(secondCellParagraph.ParagraphAlignment);
+            Assert.Null(secondCellParagraph.Alignment);
             Assert.Null(checked((int?)(secondCellParagraph.LineSpacingAfter?.ToTwips())));
             Assert.Null(checked((int?)(secondCellParagraph.IndentationBefore?.ToTwips())));
         }
@@ -772,11 +772,11 @@ namespace OfficeIMO.Tests {
             WordParagraph[] paragraphs = result.Document.Paragraphs.ToArray();
             Assert.Equal(3, paragraphs.Length);
             Assert.Equal("left", paragraphs[0].Text);
-            Assert.Null(paragraphs[0].ParagraphAlignment);
+            Assert.Null(paragraphs[0].Alignment);
             Assert.Equal("center", paragraphs[1].Text);
-            Assert.Equal(WordParagraphAlignment.Center, paragraphs[1].ParagraphAlignment);
+            Assert.Equal(WordParagraphAlignment.Center, paragraphs[1].Alignment);
             Assert.Equal("right", paragraphs[2].Text);
-            Assert.Equal(WordParagraphAlignment.Right, paragraphs[2].ParagraphAlignment);
+            Assert.Equal(WordParagraphAlignment.Right, paragraphs[2].Alignment);
         }
 
         [Fact]
@@ -2161,14 +2161,14 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(visibleText, character => character == LegacyDocField.Separator);
             Assert.DoesNotContain(visibleText, character => character == LegacyDocField.End);
 
-            WordHyperLink hyperlink = Assert.Single(result.Document.HyperLinks);
+            WordHyperlink hyperlink = Assert.Single(result.Document.Hyperlinks);
             Assert.Equal("inside", hyperlink.Text);
             Assert.Equal("TargetBookmark", hyperlink.Anchor);
             Assert.Null(hyperlink.Uri);
         }
 
         private static string GetNoteRunText(WordParagraph run) {
-            return run.IsHyperLink
+            return run.IsHyperlink
                 ? GetHyperlinkDisplayText(ReadHyperlinkXml(run.Hyperlink!))
                 : run.Text;
         }
@@ -2382,9 +2382,9 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        private static IEnumerable<WordHyperLink> DistinctHyperlinks(IEnumerable<WordHyperLink?> hyperlinks) {
+        private static IEnumerable<WordHyperlink> DistinctHyperlinks(IEnumerable<WordHyperlink?> hyperlinks) {
             var seen = new HashSet<OfficeIMO.OpenXml.Internal.OfficeXmlNode>();
-            foreach (WordHyperLink? hyperlink in hyperlinks) {
+            foreach (WordHyperlink? hyperlink in hyperlinks) {
                 if (hyperlink != null && seen.Add(hyperlink.ElementNode)) {
                     yield return hyperlink;
                 }
@@ -2460,7 +2460,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AssertHeaderFooterParagraphFormatting(WordParagraph paragraph, WordParagraphAlignment expectedAlignment) {
-            Assert.Equal(expectedAlignment, paragraph.ParagraphAlignment);
+            Assert.Equal(expectedAlignment, paragraph.Alignment);
             Assert.Equal(240, checked((int?)(paragraph.LineSpacingBefore?.ToTwips())));
             Assert.Equal(120, checked((int?)(paragraph.LineSpacingAfter?.ToTwips())));
             Assert.Equal(360, paragraph.NativeLineSpacingValue);
@@ -2470,7 +2470,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void ApplyNoteParagraphFormatting(WordParagraph paragraph, WordParagraphAlignment alignment) {
-            paragraph.ParagraphAlignment = alignment;
+            paragraph.Alignment = alignment;
             paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
             paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
             paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.5);
@@ -3079,11 +3079,11 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Visit ");
-                    paragraph.AddHyperLink("OfficeIMO", new Uri("https://officeimo.net/docs"), addStyle: true);
+                    paragraph.AddHyperlink("OfficeIMO", new Uri("https://officeimo.net/docs"), addStyle: true);
                     paragraph.AddText(" today");
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-                    table.Rows[0].Cells[0].Paragraphs[0].AddHyperLink("Table link", new Uri("mailto:support@example.org"), addStyle: true);
+                    table.Rows[0].Cells[0].Paragraphs[0].AddHyperlink("Table link", new Uri("mailto:support@example.org"), addStyle: true);
 
                     document.Save(docPath);
                 }
@@ -3099,15 +3099,15 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(visibleText, character => character == '\u0013');
                 Assert.DoesNotContain(visibleText, character => character == '\u0014');
                 Assert.DoesNotContain(visibleText, character => character == '\u0015');
-                WordHyperLink? bodyHyperlink = reloaded.HyperLinks.FirstOrDefault(link => link.Text == "OfficeIMO");
+                WordHyperlink? bodyHyperlink = reloaded.Hyperlinks.FirstOrDefault(link => link.Text == "OfficeIMO");
                 Assert.NotNull(bodyHyperlink);
                 Assert.Equal("OfficeIMO", bodyHyperlink.Text);
                 Assert.Equal("https://officeimo.net/docs", bodyHyperlink.Uri?.ToString());
 
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
-                WordHyperLink? tableHyperlink = reloadedTable.Rows[0].Cells[0].Paragraphs
+                WordHyperlink? tableHyperlink = reloadedTable.Rows[0].Cells[0].Paragraphs
                     .SelectMany(paragraph => paragraph.GetRuns())
-                    .Where(run => run.IsHyperLink)
+                    .Where(run => run.IsHyperlink)
                     .Select(run => run.Hyperlink)
                     .FirstOrDefault(link => link?.Text == "Table link");
                 Assert.NotNull(tableHyperlink);
@@ -3125,7 +3125,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("Mixed ");
-                    paragraph.AddHyperLink("A", new Uri("https://officeimo.net/mixed"), addStyle: true);
+                    paragraph.AddHyperlink("A", new Uri("https://officeimo.net/mixed"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, paragraph.Hyperlink!.ElementNode, hyperlink => {
                         hyperlink.Append(new Run(new TabChar()));
                         hyperlink.Append(new Run(new Text("B") { Space = SpaceProcessingModeValues.Preserve }));
@@ -3146,7 +3146,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                WordHyperLink mixedLink = Assert.Single(reloaded.HyperLinks, link => link.Uri?.ToString() == "https://officeimo.net/mixed");
+                WordHyperlink mixedLink = Assert.Single(reloaded.Hyperlinks, link => link.Uri?.ToString() == "https://officeimo.net/mixed");
                 Assert.Equal("ABCRDE", GetHyperlinkText(ReadHyperlinkXml(mixedLink)));
                 Assert.Single(ReadHyperlinkXml(mixedLink).Descendants<TabChar>());
                 IReadOnlyList<Break> breaks = ReadHyperlinkXml(mixedLink).Descendants<Break>().ToArray();
@@ -3166,7 +3166,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    document.AddParagraph("Jump ").AddHyperLink("inside", "TargetBookmark", addStyle: true);
+                    document.AddParagraph("Jump ").AddHyperlink("inside", "TargetBookmark", addStyle: true);
                     document.AddParagraph("Target").AddBookmark("TargetBookmark");
 
                     document.Save(docPath);
@@ -3177,7 +3177,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 Assert.Contains(reloaded.Bookmarks, bookmark => bookmark.Name == "TargetBookmark");
-                WordHyperLink hyperlink = Assert.Single(reloaded.HyperLinks, link => link.Anchor == "TargetBookmark");
+                WordHyperlink hyperlink = Assert.Single(reloaded.Hyperlinks, link => link.Anchor == "TargetBookmark");
                 Assert.Equal("inside", hyperlink.Text);
             } finally {
                 DeleteIfExists(docPath);
@@ -3670,7 +3670,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 WordParagraph paragraph = document.AddParagraph("Open ");
-                paragraph.AddHyperLink("site", new Uri("https://officeimo.net/docs"), addStyle: true);
+                paragraph.AddHyperlink("site", new Uri("https://officeimo.net/docs"), addStyle: true);
                 WordNodeXml.Edit<Hyperlink>(document, paragraph.Hyperlink!.ElementNode, h => h.AppendChild(new Run(new FootnoteReference { Id = 1 })));
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
@@ -3710,33 +3710,33 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph bodyParagraph = document.AddParagraph("Body ");
-                    bodyParagraph.AddHyperLink("placeholder", new Uri("https://officeimo.net/body-inline-control"), addStyle: true);
+                    bodyParagraph.AddHyperlink("placeholder", new Uri("https://officeimo.net/body-inline-control"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, bodyParagraph.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC body hyperlink inline content control", "BodyLinkOne", "BodyLinkNested", "BodyLinkTwo"));
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordParagraph cellParagraph = table.Rows[0].Cells[0].AddParagraph("Cell ", removeExistingParagraphs: true);
-                    cellParagraph.AddHyperLink("placeholder", new Uri("mailto:cell@example.org"), addStyle: true);
+                    cellParagraph.AddHyperlink("placeholder", new Uri("mailto:cell@example.org"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, cellParagraph.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC table hyperlink inline content control", "CellLinkOne", "CellLinkNested", "CellLinkTwo"));
 
                     _ = document.PageSetup.Header;
                     WordSection section = document.Sections[0];
                     WordParagraph headerParagraph = section.PageSetup.Header.AddParagraph("Header ");
-                    headerParagraph.AddHyperLink("placeholder", new Uri("https://officeimo.net/header-inline-control"), addStyle: true);
+                    headerParagraph.AddHyperlink("placeholder", new Uri("https://officeimo.net/header-inline-control"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, headerParagraph.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC header hyperlink inline content control", "HeaderLinkOne", "HeaderLinkNested", "HeaderLinkTwo"));
 
                     WordParagraph footerParagraph = section.PageSetup.Footer.AddParagraph("Footer ");
-                    footerParagraph.AddHyperLink("placeholder", new Uri("mailto:footer@example.org"), addStyle: true);
+                    footerParagraph.AddHyperlink("placeholder", new Uri("mailto:footer@example.org"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, footerParagraph.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC footer hyperlink inline content control", "FooterLinkOne", "FooterLinkNested", "FooterLinkTwo"));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
                     WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
-                    footnoteBody.AddHyperLink("placeholder", new Uri("https://officeimo.net/footnote-inline-control"), addStyle: true);
+                    footnoteBody.AddHyperlink("placeholder", new Uri("https://officeimo.net/footnote-inline-control"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, footnoteBody.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC footnote hyperlink inline content control", "FootnoteLinkOne", "FootnoteLinkNested", "FootnoteLinkTwo"));
 
                     WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
-                    endnoteBody.AddHyperLink("placeholder", new Uri("mailto:endnote@example.org"), addStyle: true);
+                    endnoteBody.AddHyperlink("placeholder", new Uri("mailto:endnote@example.org"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, endnoteBody.Hyperlink!.ElementNode, h => ReplaceHyperlinkDisplayWithInlineContentControl(h, "Legacy DOC endnote hyperlink inline content control", "EndnoteLinkOne", "EndnoteLinkNested", "EndnoteLinkTwo"));
 
                     document.Save(docPath);
@@ -3747,34 +3747,34 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
 
-                WordHyperLink bodyLink = Assert.Single(DistinctHyperlinks(reloaded.HyperLinks), link => GetHyperlinkText(ReadHyperlinkXml(link)) == "BodyLinkOneBodyLinkNestedBodyLinkTwo");
+                WordHyperlink bodyLink = Assert.Single(DistinctHyperlinks(reloaded.Hyperlinks), link => GetHyperlinkText(ReadHyperlinkXml(link)) == "BodyLinkOneBodyLinkNestedBodyLinkTwo");
                 Assert.Equal("https://officeimo.net/body-inline-control", bodyLink.Uri?.ToString());
 
-                WordHyperLink tableLink = Assert.Single(
-                    DistinctHyperlinks(Assert.Single(reloaded.Tables).Rows[0].Cells[0].Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
+                WordHyperlink tableLink = Assert.Single(
+                    DistinctHyperlinks(Assert.Single(reloaded.Tables).Rows[0].Cells[0].Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "CellLinkOneCellLinkNestedCellLinkTwo")!;
                 Assert.Equal("mailto:cell@example.org", tableLink.Uri?.ToString());
 
                 WordSection reloadedSection = Assert.Single(reloaded.Sections);
-                WordHyperLink headerLink = Assert.Single(
-                    DistinctHyperlinks(reloadedSection.PageSetup.Header.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
+                WordHyperlink headerLink = Assert.Single(
+                    DistinctHyperlinks(reloadedSection.PageSetup.Header.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "HeaderLinkOneHeaderLinkNestedHeaderLinkTwo")!;
                 Assert.Equal("https://officeimo.net/header-inline-control", headerLink.Uri?.ToString());
 
-                WordHyperLink footerLink = Assert.Single(
-                    DistinctHyperlinks(reloadedSection.PageSetup.Footer.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
+                WordHyperlink footerLink = Assert.Single(
+                    DistinctHyperlinks(reloadedSection.PageSetup.Footer.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "FooterLinkOneFooterLinkNestedFooterLinkTwo")!;
                 Assert.Equal("mailto:footer@example.org", footerLink.Uri?.ToString());
 
                 WordFootNote footnote = Assert.Single(reloaded.FootNotes);
-                WordHyperLink footnoteLink = Assert.Single(
-                    DistinctHyperlinks(footnote.Paragraphs!.Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
+                WordHyperlink footnoteLink = Assert.Single(
+                    DistinctHyperlinks(footnote.Paragraphs!.Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "FootnoteLinkOneFootnoteLinkNestedFootnoteLinkTwo")!;
                 Assert.Equal("https://officeimo.net/footnote-inline-control", footnoteLink.Uri?.ToString());
 
                 WordEndNote endnote = Assert.Single(reloaded.EndNotes);
-                WordHyperLink endnoteLink = Assert.Single(
-                    DistinctHyperlinks(endnote.Paragraphs!.Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
+                WordHyperlink endnoteLink = Assert.Single(
+                    DistinctHyperlinks(endnote.Paragraphs!.Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "EndnoteLinkOneEndnoteLinkNestedEndnoteLinkTwo")!;
                 Assert.Equal("mailto:endnote@example.org", endnoteLink.Uri?.ToString());
 
@@ -4296,7 +4296,7 @@ namespace OfficeIMO.Tests {
                     _ = document.PageSetup.Header;
                     WordSection section = document.Sections[0];
                     WordParagraph header = section.PageSetup.Header.AddParagraph("Header ");
-                    header.AddHyperLink("site", new Uri("https://officeimo.net/header"), addStyle: true);
+                    header.AddHyperlink("site", new Uri("https://officeimo.net/header"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, header.Hyperlink!.ElementNode, h => {
                         h.Append(new Run(new TabChar()));
                         h.Append(new Run(new Text("tab") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4307,7 +4307,7 @@ namespace OfficeIMO.Tests {
                     });
                     header.AddText(" done");
                     WordParagraph footer = section.PageSetup.Footer.AddParagraph("Footer ");
-                    footer.AddHyperLink("mail", new Uri("mailto:footer@example.org"), addStyle: true);
+                    footer.AddHyperlink("mail", new Uri("mailto:footer@example.org"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, footer.Hyperlink!.ElementNode, h => {
                         h.Append(new Run(new Break()));
                         h.Append(new Run(new Text("break") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4333,9 +4333,9 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(headerParagraphs, paragraph => paragraph.Text.Contains("HYPERLINK", StringComparison.Ordinal));
                 Assert.DoesNotContain(footerParagraphs, paragraph => paragraph.Text.Contains("HYPERLINK", StringComparison.Ordinal));
 
-                WordHyperLink? headerLink = headerParagraphs
+                WordHyperlink? headerLink = headerParagraphs
                     .SelectMany(paragraph => paragraph.GetRuns())
-                    .Where(run => run.IsHyperLink)
+                    .Where(run => run.IsHyperlink)
                     .Select(run => run.Hyperlink)
                     .FirstOrDefault(link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "sitetabcolumnpage");
                 Assert.NotNull(headerLink);
@@ -4347,9 +4347,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(BreakValues.Column, headerBreaks[0].Type!.Value);
                 Assert.Equal(BreakValues.Page, headerBreaks[1].Type!.Value);
 
-                WordHyperLink? footerLink = footerParagraphs
+                WordHyperlink? footerLink = footerParagraphs
                     .SelectMany(paragraph => paragraph.GetRuns())
-                    .Where(run => run.IsHyperLink)
+                    .Where(run => run.IsHyperlink)
                     .Select(run => run.Hyperlink)
                     .FirstOrDefault(link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "mailbreakcolumnpage");
                 Assert.NotNull(footerLink);
@@ -4438,7 +4438,7 @@ namespace OfficeIMO.Tests {
 
                     WordParagraph footnoteReference = paragraph.AddFootNote("footnote ").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
-                    footnoteBody.AddHyperLink("site", new Uri("https://officeimo.net/footnote"), addStyle: true);
+                    footnoteBody.AddHyperlink("site", new Uri("https://officeimo.net/footnote"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, footnoteBody.Hyperlink!.ElementNode, h => {
                         h.Append(new Run(new TabChar()));
                         h.Append(new Run(new Text("tab") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4450,7 +4450,7 @@ namespace OfficeIMO.Tests {
 
                     WordParagraph endnoteReference = paragraph.AddEndNote("endnote ").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
-                    endnoteBody.AddHyperLink("mail", new Uri("mailto:endnote@example.org"), addStyle: true);
+                    endnoteBody.AddHyperlink("mail", new Uri("mailto:endnote@example.org"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, endnoteBody.Hyperlink!.ElementNode, h => {
                         h.Append(new Run(new Break()));
                         h.Append(new Run(new Text("break") { Space = SpaceProcessingModeValues.Preserve }));
@@ -4472,8 +4472,8 @@ namespace OfficeIMO.Tests {
                 string footnoteText = string.Concat(footnoteRuns.Select(GetNoteRunText));
                 Assert.Equal(" footnote site\ttab\vreturn\fpage", footnoteText);
                 Assert.DoesNotContain("HYPERLINK", footnoteText, StringComparison.Ordinal);
-                WordHyperLink? footnoteLink = footnoteRuns
-                    .Where(run => run.IsHyperLink)
+                WordHyperlink? footnoteLink = footnoteRuns
+                    .Where(run => run.IsHyperlink)
                     .Select(run => run.Hyperlink)
                     .FirstOrDefault(link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "sitetabreturnpage");
                 Assert.NotNull(footnoteLink);
@@ -4489,8 +4489,8 @@ namespace OfficeIMO.Tests {
                 string endnoteText = string.Concat(endnoteRuns.Select(GetNoteRunText));
                 Assert.Equal(" endnote mail\vbreak\vreturn", endnoteText);
                 Assert.DoesNotContain("HYPERLINK", endnoteText, StringComparison.Ordinal);
-                WordHyperLink? endnoteLink = endnoteRuns
-                    .Where(run => run.IsHyperLink)
+                WordHyperlink? endnoteLink = endnoteRuns
+                    .Where(run => run.IsHyperlink)
                     .Select(run => run.Hyperlink)
                     .FirstOrDefault(link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "mailbreakreturn");
                 Assert.NotNull(endnoteLink);
@@ -5059,7 +5059,7 @@ namespace OfficeIMO.Tests {
                     document.AddParagraph("Body with formatted header footer paragraphs");
                     WordSection section = document.Sections[0];
                     WordParagraph header = section.PageSetup.Header.AddParagraph("Formatted header");
-                    header.ParagraphAlignment = WordParagraphAlignment.Center;
+                    header.Alignment = WordParagraphAlignment.Center;
                     header.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
                     header.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
                     header.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.5);
@@ -5068,7 +5068,7 @@ namespace OfficeIMO.Tests {
                     header.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(12D);
 
                     WordParagraph footer = section.PageSetup.Footer.AddParagraph("Formatted footer");
-                    footer.ParagraphAlignment = WordParagraphAlignment.Right;
+                    footer.Alignment = WordParagraphAlignment.Right;
                     footer.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
                     footer.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
                     footer.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.5);
@@ -6266,7 +6266,7 @@ namespace OfficeIMO.Tests {
                     });
 
                     WordParagraph linked = document.AddParagraph("Link ");
-                    linked.AddHyperLink("A", new Uri("https://officeimo.net/hyphens"), addStyle: true);
+                    linked.AddHyperlink("A", new Uri("https://officeimo.net/hyphens"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, linked.Hyperlink!.ElementNode, hyperlink => {
                         hyperlink.Append(new Run(new NoBreakHyphen()));
                         hyperlink.Append(new Run(new Text("B") { Space = SpaceProcessingModeValues.Preserve }));
@@ -6295,7 +6295,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 Assert.Contains(reloaded.Paragraphs, paragraph => paragraph.Xml().InnerText == $"Body{noBreak}NoBreak{soft}Soft");
 
-                WordHyperLink link = Assert.Single(reloaded.HyperLinks, item => item.Uri?.ToString() == "https://officeimo.net/hyphens");
+                WordHyperlink link = Assert.Single(reloaded.Hyperlinks, item => item.Uri?.ToString() == "https://officeimo.net/hyphens");
                 Assert.Equal($"A{noBreak}B{soft}C", GetHyperlinkText(ReadHyperlinkXml(link)));
 
                 WordSection reloadedSection = Assert.Single(reloaded.Sections);
@@ -6318,7 +6318,7 @@ namespace OfficeIMO.Tests {
                     body.Edit(p => p.Append(new Run(new LastRenderedPageBreak()), new Run(new Text("After"))));
 
                     WordParagraph linked = document.AddParagraph("Link ");
-                    linked.AddHyperLink("A", new Uri("https://officeimo.net/rendered-page-break"), addStyle: true);
+                    linked.AddHyperlink("A", new Uri("https://officeimo.net/rendered-page-break"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, linked.Hyperlink!.ElementNode, hyperlink => {
                         hyperlink.Append(new Run(new LastRenderedPageBreak()));
                         hyperlink.Append(new Run(new Text("B") { Space = SpaceProcessingModeValues.Preserve }));
@@ -6346,7 +6346,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(reloaded.Paragraphs, paragraph => paragraph.Xml().InnerText == "BodyAfter");
                 Assert.DoesNotContain(reloaded.Paragraphs, paragraph => paragraph.Xml().Descendants<LastRenderedPageBreak>().Any());
 
-                WordHyperLink link = Assert.Single(reloaded.HyperLinks, item => item.Uri?.ToString() == "https://officeimo.net/rendered-page-break");
+                WordHyperlink link = Assert.Single(reloaded.Hyperlinks, item => item.Uri?.ToString() == "https://officeimo.net/rendered-page-break");
                 Assert.Equal("AB", GetHyperlinkText(ReadHyperlinkXml(link)));
                 Assert.False(ReadHyperlinkXml(link).Descendants<LastRenderedPageBreak>().Any());
 
@@ -6369,35 +6369,35 @@ namespace OfficeIMO.Tests {
                     WordParagraph body = document.AddParagraph("Body");
                     body.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
                     WordParagraph bodyLink = document.AddParagraph("BodyLink ");
-                    bodyLink.AddHyperLink("site", new Uri("https://officeimo.net/proofing"), addStyle: true);
+                    bodyLink.AddHyperlink("site", new Uri("https://officeimo.net/proofing"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, bodyLink.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordParagraph cell = table.Rows[0].Cells[0].AddParagraph("Cell", removeExistingParagraphs: true);
                     cell.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.GrammarStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.GrammarEnd }));
-                    cell.AddHyperLink("link", new Uri("https://officeimo.net/table-proofing"), addStyle: true);
+                    cell.AddHyperlink("link", new Uri("https://officeimo.net/table-proofing"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, cell.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
 
                     WordSection section = document.Sections[0];
                     WordParagraph header = section.PageSetup.Header.AddParagraph("Header");
                     header.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
-                    header.AddHyperLink("link", new Uri("https://officeimo.net/header-proofing"), addStyle: true);
+                    header.AddHyperlink("link", new Uri("https://officeimo.net/header-proofing"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, header.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
                     WordParagraph footer = section.PageSetup.Footer.AddParagraph("Footer");
                     footer.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
-                    footer.AddHyperLink("link", new Uri("https://officeimo.net/footer-proofing"), addStyle: true);
+                    footer.AddHyperlink("link", new Uri("https://officeimo.net/footer-proofing"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, footer.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
 
                     WordParagraph paragraph = document.AddParagraph("Notes");
                     WordParagraph footnoteReference = paragraph.AddFootNote("Footnote").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
                     footnoteBody.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
-                    footnoteBody.AddHyperLink("link", new Uri("https://officeimo.net/footnote-proofing"), addStyle: true);
+                    footnoteBody.AddHyperlink("link", new Uri("https://officeimo.net/footnote-proofing"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, footnoteBody.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
                     WordParagraph endnoteReference = paragraph.AddEndNote("Endnote").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
                     endnoteBody.Edit(p => p.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd }));
-                    endnoteBody.AddHyperLink("link", new Uri("mailto:endnote-proofing@example.org"), addStyle: true);
+                    endnoteBody.AddHyperlink("link", new Uri("mailto:endnote-proofing@example.org"), addStyle: true);
                     WordNodeXml.Edit<Hyperlink>(document, endnoteBody.Hyperlink!.ElementNode, h => AddProofErrorBoundary(h));
 
                     document.Save(docPath);
@@ -6408,7 +6408,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 Assert.Contains(reloaded.Paragraphs, paragraph => paragraph.Xml().InnerText == "BodyAfter");
-                WordHyperLink bodyHyperlink = Assert.Single(DistinctHyperlinks(reloaded.HyperLinks), link => link.Uri?.ToString() == "https://officeimo.net/proofing");
+                WordHyperlink bodyHyperlink = Assert.Single(DistinctHyperlinks(reloaded.Hyperlinks), link => link.Uri?.ToString() == "https://officeimo.net/proofing");
                 Assert.Equal("site", bodyHyperlink.Text);
                 Assert.Empty(ReadHyperlinkXml(bodyHyperlink).Descendants<ProofError>());
                 Assert.DoesNotContain(reloaded.Paragraphs, paragraph => paragraph.Xml().Descendants<ProofError>().Any());
@@ -6418,8 +6418,8 @@ namespace OfficeIMO.Tests {
                     .First(paragraph => paragraph.Xml().InnerText == "CellAfterlink");
                 Assert.Equal("CellAfterlink", reloadedCell.Xml().InnerText);
                 Assert.DoesNotContain(reloadedTable.Rows[0].Cells[0].Paragraphs, paragraph => paragraph.Xml().Descendants<ProofError>().Any());
-                WordHyperLink tableHyperlink = Assert.Single(
-                    DistinctHyperlinks(reloadedTable.Rows[0].Cells[0].Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
+                WordHyperlink tableHyperlink = Assert.Single(
+                    DistinctHyperlinks(reloadedTable.Rows[0].Cells[0].Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => link?.Uri?.ToString() == "https://officeimo.net/table-proofing")!;
                 Assert.Equal("link", tableHyperlink.Text);
                 Assert.Empty(ReadHyperlinkXml(tableHyperlink).Descendants<ProofError>());
@@ -6429,8 +6429,8 @@ namespace OfficeIMO.Tests {
                     .First(paragraph => paragraph.Xml().InnerText == "HeaderAfterlink");
                 Assert.Equal("HeaderAfterlink", reloadedHeader.Xml().InnerText);
                 Assert.DoesNotContain(reloadedSection.PageSetup.Header.Paragraphs, paragraph => paragraph.Xml().Descendants<ProofError>().Any());
-                WordHyperLink headerHyperlink = Assert.Single(
-                    DistinctHyperlinks(reloadedSection.PageSetup.Header.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
+                WordHyperlink headerHyperlink = Assert.Single(
+                    DistinctHyperlinks(reloadedSection.PageSetup.Header.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => link?.Uri?.ToString() == "https://officeimo.net/header-proofing")!;
                 Assert.Equal("link", headerHyperlink.Text);
                 Assert.Empty(ReadHyperlinkXml(headerHyperlink).Descendants<ProofError>());
@@ -6438,22 +6438,22 @@ namespace OfficeIMO.Tests {
                     .First(paragraph => paragraph.Xml().InnerText == "FooterAfterlink");
                 Assert.Equal("FooterAfterlink", reloadedFooter.Xml().InnerText);
                 Assert.DoesNotContain(reloadedSection.PageSetup.Footer.Paragraphs, paragraph => paragraph.Xml().Descendants<ProofError>().Any());
-                WordHyperLink footerHyperlink = Assert.Single(
-                    DistinctHyperlinks(reloadedSection.PageSetup.Footer.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
+                WordHyperlink footerHyperlink = Assert.Single(
+                    DistinctHyperlinks(reloadedSection.PageSetup.Footer.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => link?.Uri?.ToString() == "https://officeimo.net/footer-proofing")!;
                 Assert.Equal("link", footerHyperlink.Text);
                 Assert.Empty(ReadHyperlinkXml(footerHyperlink).Descendants<ProofError>());
                 WordFootNote footnote = Assert.Single(reloaded.FootNotes);
                 Assert.Equal(" FootnoteAfterlink", footnote.Paragraphs![1].Xml().InnerText);
-                WordHyperLink footnoteHyperlink = Assert.Single(
-                    DistinctHyperlinks(footnote.Paragraphs![1].GetRuns().Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
+                WordHyperlink footnoteHyperlink = Assert.Single(
+                    DistinctHyperlinks(footnote.Paragraphs![1].GetRuns().Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => link?.Uri?.ToString() == "https://officeimo.net/footnote-proofing")!;
                 Assert.Equal("link", footnoteHyperlink.Text);
                 Assert.Empty(ReadHyperlinkXml(footnoteHyperlink).Descendants<ProofError>());
                 WordEndNote endnote = Assert.Single(reloaded.EndNotes);
                 Assert.Equal(" EndnoteAfterlink", endnote.Paragraphs![1].Xml().InnerText);
-                WordHyperLink endnoteHyperlink = Assert.Single(
-                    DistinctHyperlinks(endnote.Paragraphs![1].GetRuns().Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
+                WordHyperlink endnoteHyperlink = Assert.Single(
+                    DistinctHyperlinks(endnote.Paragraphs![1].GetRuns().Where(run => run.IsHyperlink).Select(run => run.Hyperlink)),
                     link => link?.Uri?.ToString() == "mailto:endnote-proofing@example.org")!;
                 Assert.Equal("link", endnoteHyperlink.Text);
                 Assert.Empty(ReadHyperlinkXml(endnoteHyperlink).Descendants<ProofError>());
@@ -6534,8 +6534,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("left");
-                    document.AddParagraph("center").ParagraphAlignment = WordParagraphAlignment.Center;
-                    document.AddParagraph("right").ParagraphAlignment = WordParagraphAlignment.Right;
+                    document.AddParagraph("center").Alignment = WordParagraphAlignment.Center;
+                    document.AddParagraph("right").Alignment = WordParagraphAlignment.Right;
 
                     document.Save(docPath);
                 }
@@ -6546,11 +6546,11 @@ namespace OfficeIMO.Tests {
                 WordParagraph[] paragraphs = reloaded.Paragraphs.ToArray();
                 Assert.Equal(3, paragraphs.Length);
                 Assert.Equal("left", paragraphs[0].Text);
-                Assert.Null(paragraphs[0].ParagraphAlignment);
+                Assert.Null(paragraphs[0].Alignment);
                 Assert.Equal("center", paragraphs[1].Text);
-                Assert.Equal(WordParagraphAlignment.Center, paragraphs[1].ParagraphAlignment);
+                Assert.Equal(WordParagraphAlignment.Center, paragraphs[1].Alignment);
                 Assert.Equal("right", paragraphs[2].Text);
-                Assert.Equal(WordParagraphAlignment.Right, paragraphs[2].ParagraphAlignment);
+                Assert.Equal(WordParagraphAlignment.Right, paragraphs[2].Alignment);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -8259,7 +8259,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
                     WordParagraph formatted = table.Rows[0].Cells[0].AddParagraph("Centered", removeExistingParagraphs: true);
-                    formatted.ParagraphAlignment = WordParagraphAlignment.Center;
+                    formatted.Alignment = WordParagraphAlignment.Center;
                     formatted.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
                     formatted.IndentationBefore = global::OfficeIMO.OfficeLength.Points(18D);
                     table.Rows[0].Cells[1].AddParagraph("Plain", removeExistingParagraphs: true);
@@ -8274,11 +8274,11 @@ namespace OfficeIMO.Tests {
                 WordParagraph formattedCellParagraph = reloadedTable.Rows[0].Cells[0].Paragraphs[0];
                 WordParagraph plainCellParagraph = reloadedTable.Rows[0].Cells[1].Paragraphs[0];
                 Assert.Equal("Centered", formattedCellParagraph.Text);
-                Assert.Equal(WordParagraphAlignment.Center, formattedCellParagraph.ParagraphAlignment);
+                Assert.Equal(WordParagraphAlignment.Center, formattedCellParagraph.Alignment);
                 Assert.Equal(120, checked((int?)(formattedCellParagraph.LineSpacingAfter?.ToTwips())));
                 Assert.Equal(360, checked((int?)(formattedCellParagraph.IndentationBefore?.ToTwips())));
                 Assert.Equal("Plain", plainCellParagraph.Text);
-                Assert.Null(plainCellParagraph.ParagraphAlignment);
+                Assert.Null(plainCellParagraph.Alignment);
                 Assert.Equal(0, checked((int?)(plainCellParagraph.LineSpacingAfter?.ToTwips())));
             } finally {
                 DeleteIfExists(docPath);
@@ -9688,7 +9688,7 @@ namespace OfficeIMO.Tests {
                     });
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     WordParagraph directOverride = table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
-                    directOverride.ParagraphAlignment = WordParagraphAlignment.Right;
+                    directOverride.Alignment = WordParagraphAlignment.Right;
                     directOverride.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
                     table.Rows[1].Cells[0].AddParagraph("A2", removeExistingParagraphs: true);
                     table.Rows[1].Cells[1].AddParagraph("B2", removeExistingParagraphs: true);
@@ -9702,19 +9702,19 @@ namespace OfficeIMO.Tests {
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 WordParagraph firstStyled = reloadedTable.Rows[0].Cells[0].Paragraphs[0];
                 Assert.Equal("A1", firstStyled.Text);
-                Assert.Equal(WordParagraphAlignment.Center, firstStyled.ParagraphAlignment);
+                Assert.Equal(WordParagraphAlignment.Center, firstStyled.Alignment);
                 Assert.Equal(120, checked((int?)(firstStyled.LineSpacingAfter?.ToTwips())));
                 Assert.Equal(360, checked((int?)(firstStyled.IndentationBefore?.ToTwips())));
 
                 WordParagraph directStyled = reloadedTable.Rows[0].Cells[1].Paragraphs[0];
                 Assert.Equal("B1", directStyled.Text);
-                Assert.Equal(WordParagraphAlignment.Right, directStyled.ParagraphAlignment);
+                Assert.Equal(WordParagraphAlignment.Right, directStyled.Alignment);
                 Assert.Equal(240, checked((int?)(directStyled.LineSpacingAfter?.ToTwips())));
                 Assert.Equal(360, checked((int?)(directStyled.IndentationBefore?.ToTwips())));
 
                 WordParagraph unstyled = reloadedTable.Rows[1].Cells[0].Paragraphs[0];
                 Assert.Equal("A2", unstyled.Text);
-                Assert.Null(unstyled.ParagraphAlignment);
+                Assert.Null(unstyled.Alignment);
                 Assert.Null(checked((int?)(unstyled.LineSpacingAfter?.ToTwips())));
                 Assert.Null(checked((int?)(unstyled.IndentationBefore?.ToTwips())));
             } finally {
@@ -10241,7 +10241,7 @@ namespace OfficeIMO.Tests {
                     table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = styleId });
                     table.Rows[0].Cells[0].AddParagraph("Inherited", removeExistingParagraphs: true);
                     WordParagraph directOverride = table.Rows[0].Cells[1].AddParagraph("Direct", removeExistingParagraphs: true);
-                    directOverride.ParagraphAlignment = WordParagraphAlignment.Right;
+                    directOverride.Alignment = WordParagraphAlignment.Right;
                     directOverride.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
 
                     document.Save(docPath);
@@ -10254,13 +10254,13 @@ namespace OfficeIMO.Tests {
                 WordTableRow row = Assert.Single(reloadedTable.Rows);
                 WordParagraph inheritedParagraph = row.Cells[0].Paragraphs[0];
                 Assert.Equal("Inherited", inheritedParagraph.Text);
-                Assert.Equal(WordParagraphAlignment.Center, inheritedParagraph.ParagraphAlignment);
+                Assert.Equal(WordParagraphAlignment.Center, inheritedParagraph.Alignment);
                 Assert.Equal(120, checked((int?)(inheritedParagraph.LineSpacingAfter?.ToTwips())));
                 Assert.Equal(360, checked((int?)(inheritedParagraph.IndentationBefore?.ToTwips())));
 
                 WordParagraph directParagraph = row.Cells[1].Paragraphs[0];
                 Assert.Equal("Direct", directParagraph.Text);
-                Assert.Equal(WordParagraphAlignment.Right, directParagraph.ParagraphAlignment);
+                Assert.Equal(WordParagraphAlignment.Right, directParagraph.Alignment);
                 Assert.Equal(240, checked((int?)(directParagraph.LineSpacingAfter?.ToTwips())));
                 Assert.Equal(360, checked((int?)(directParagraph.IndentationBefore?.ToTwips())));
             } finally {
@@ -10523,7 +10523,7 @@ namespace OfficeIMO.Tests {
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
                     table.Rows[0].Cells[0].AddParagraph("First", removeExistingParagraphs: true);
                     WordParagraph second = table.Rows[0].Cells[0].AddParagraph("Second");
-                    second.ParagraphAlignment = WordParagraphAlignment.Right;
+                    second.Alignment = WordParagraphAlignment.Right;
                     table.Rows[0].Cells[1].AddParagraph("Single", removeExistingParagraphs: true);
 
                     document.Save(docPath);
@@ -10537,9 +10537,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, row.Cells.Count);
                 Assert.Equal(2, row.Cells[0].Paragraphs.Count);
                 Assert.Equal("First", row.Cells[0].Paragraphs[0].Text);
-                Assert.Null(row.Cells[0].Paragraphs[0].ParagraphAlignment);
+                Assert.Null(row.Cells[0].Paragraphs[0].Alignment);
                 Assert.Equal("Second", row.Cells[0].Paragraphs[1].Text);
-                Assert.Equal(WordParagraphAlignment.Right, row.Cells[0].Paragraphs[1].ParagraphAlignment);
+                Assert.Equal(WordParagraphAlignment.Right, row.Cells[0].Paragraphs[1].Alignment);
                 Assert.Single(row.Cells[1].Paragraphs);
                 Assert.Equal("Single", row.Cells[1].Paragraphs[0].Text);
             } finally {
@@ -11907,7 +11907,7 @@ namespace OfficeIMO.Tests {
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
                     table.Rows[0].Cells[0].AddParagraph("A1 first", removeExistingParagraphs: true);
                     WordParagraph secondCellParagraph = table.Rows[0].Cells[0].AddParagraph("A1 second");
-                    secondCellParagraph.ParagraphAlignment = WordParagraphAlignment.Right;
+                    secondCellParagraph.Alignment = WordParagraphAlignment.Right;
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
 
                     WordSection secondSection = document.AddSection(WordSectionBreakType.NextPage);
@@ -11927,7 +11927,7 @@ namespace OfficeIMO.Tests {
                 WordTableRow row = Assert.Single(reloadedTable.Rows);
                 Assert.Equal("A1 first", row.Cells[0].Paragraphs[0].Text);
                 Assert.Equal("A1 second", row.Cells[0].Paragraphs[1].Text);
-                Assert.Equal(WordParagraphAlignment.Right, row.Cells[0].Paragraphs[1].ParagraphAlignment);
+                Assert.Equal(WordParagraphAlignment.Right, row.Cells[0].Paragraphs[1].Alignment);
                 Assert.Equal("B1", row.Cells[1].Paragraphs[0].Text);
                 Assert.Equal("Landscape after rich table", Assert.Single(reloaded.Sections[1].Paragraphs).Text);
                 Assert.Equal(OfficePageOrientation.Landscape, reloaded.Sections[1].PageSetup.Orientation);

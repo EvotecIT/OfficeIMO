@@ -865,6 +865,86 @@
           "new": "DocWriteAssessment"
         }
       ]
+    },
+    {
+      "id": "word-hyperlink-spelling",
+      "title": "Word hyperlinks",
+      "action": "rename",
+      "old": [
+        "WordHyperLink",
+        "AddHyperLink",
+        "HyperLinks",
+        "ParagraphsHyperLinks",
+        "IsHyperLink",
+        "WordHyperLink.RemoveHyperLink"
+      ],
+      "new": [
+        "WordHyperlink",
+        "AddHyperlink",
+        "Hyperlinks",
+        "ParagraphsHyperlinks",
+        "IsHyperlink",
+        "WordHyperlink.Remove"
+      ],
+      "replacement": "Word spells hyperlink one way. `WordHyperLink` is `WordHyperlink`, and the `AddHyperLink`, `HyperLinks`, `ParagraphsHyperLinks` and `IsHyperLink` members of documents, sections, headers, footers and paragraphs follow it, as do the fluent `Hyperlink(...)` scope methods. `WordHyperlink.RemoveHyperLink(...)` did the same as `Remove(...)` and is gone; `WordParagraph.RemoveHyperlink(...)` still removes the paragraph's hyperlink.",
+      "renames": [
+        {
+          "old": "WordHyperLink",
+          "new": "WordHyperlink"
+        },
+        {
+          "old": "AddHyperLink",
+          "new": "AddHyperlink"
+        },
+        {
+          "old": "HyperLinks",
+          "new": "Hyperlinks"
+        },
+        {
+          "old": "ParagraphsHyperLinks",
+          "new": "ParagraphsHyperlinks"
+        },
+        {
+          "old": "WordParagraph.IsHyperLink",
+          "new": "WordParagraph.IsHyperlink"
+        },
+        {
+          "old": "WordParagraph.RemoveHyperLink",
+          "new": "WordParagraph.RemoveHyperlink"
+        },
+        {
+          "old": "WordHyperLink.RemoveHyperLink",
+          "new": "WordHyperlink.Remove"
+        },
+        {
+          "old": "HyperLink(...) scope methods",
+          "new": "Hyperlink(...)"
+        }
+      ]
+    },
+    {
+      "id": "word-paragraph-alignment",
+      "title": "`WordParagraph.ParagraphAlignment`",
+      "action": "rename",
+      "old": [
+        "WordParagraph.ParagraphAlignment"
+      ],
+      "new": [
+        "WordParagraph.Alignment"
+      ],
+      "replacement": "Read and set `WordParagraph.Alignment`, like `PowerPointParagraph.Alignment` and `PdfParagraph.Alignment`. The fluent paragraph method is `Alignment(...)`. `WordStyle.ParagraphAlignment` and `WordPageNumber.ParagraphAlignment` keep their names because they say what is aligned."
+    },
+    {
+      "id": "word-paragraph-getliststyle",
+      "title": "`WordParagraph.GetListStyle()`",
+      "action": "remove",
+      "old": [
+        "WordParagraph.GetListStyle"
+      ],
+      "new": [
+        "WordParagraph.ListStyle"
+      ],
+      "replacement": "Read `WordParagraph.ListStyle`; it returns the same value."
     }
   ]
 }

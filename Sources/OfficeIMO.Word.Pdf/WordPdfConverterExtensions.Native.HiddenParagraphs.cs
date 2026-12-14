@@ -77,7 +77,7 @@ public static partial class WordPdfConverterExtensions {
                 List<WordParagraph> runs = GetNativeRunningContentRuns(paragraph, nativeDefaults.RunningContentContext);
                 bool hasRuns = runs.Any(run => IsNativeRenderableTextRun(run, paragraph) ||
                     (IsNativeTextWrappingBreak(run) && !IsNativeHiddenTextRun(run, paragraph)));
-                string content = paragraph.IsHyperLink && paragraph.Hyperlink != null ? paragraph.Hyperlink.Text : paragraph.Text;
+                string content = paragraph.IsHyperlink && paragraph.Hyperlink != null ? paragraph.Hyperlink.Text : paragraph.Text;
                 if (nativeDefaults.RunningContentContext != null) content = string.Concat(runs.Select(run => run.Text));
                 string renderContent = hasRuns || ShouldRenderNativeDirectText(paragraph, runs, content) ? content : string.Empty;
                 AddNativeParagraphContent(builder, paragraph, null, runs, hasRuns, renderContent,

@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
             string html = "<p style=\"margin-left:1.5em;padding-top:10px;text-align:right\"><span style=\"font-size:24px;color:#123456\">Test</span></p>";
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var paragraph = doc.Paragraphs[0];
-            Assert.Equal(OfficeIMO.Word.WordParagraphAlignment.Right, paragraph.ParagraphAlignment);
+            Assert.Equal(OfficeIMO.Word.WordParagraphAlignment.Right, paragraph.Alignment);
             Assert.Equal(18d, paragraph.IndentationBefore?.ToPoints());
             Assert.Equal(7.5d, paragraph.LineSpacingBefore?.ToPoints());
             var run = paragraph.GetRuns().First();

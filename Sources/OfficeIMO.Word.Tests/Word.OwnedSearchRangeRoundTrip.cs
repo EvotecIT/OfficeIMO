@@ -27,7 +27,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         document.AddSection();
         body.Replace("Revised body").Format(paragraph => paragraph.Bold());
         WordBookmark bookmark = body.AddBookmark("OwnedRange");
-        body.AddHyperLink("OwnedRange");
+        body.AddHyperlink("OwnedRange");
         note.Replace("amended footnote");
         Assert.Equal("Revised body", bookmark.GetRange().Text);
         held.Text = "Retained body edit";

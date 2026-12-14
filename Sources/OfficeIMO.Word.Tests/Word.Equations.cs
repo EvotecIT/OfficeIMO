@@ -557,7 +557,7 @@ namespace OfficeIMO.Tests {
                 });
             Assert.Equal("link-prefix linked link-suffix", WordEquation.GetVisibleTextWithEquations(hyperlinkNode, occurrences));
             WordParagraph equationParagraph = Assert.Single(document.ParagraphsEquations);
-            Assert.True(equationParagraph.IsHyperLink);
+            Assert.True(equationParagraph.IsHyperlink);
             Assert.Equal("linked", equationParagraph.Equation!.Text);
             Assert.Empty(document.ValidateDocument());
         }
@@ -587,7 +587,7 @@ namespace OfficeIMO.Tests {
                 segment => {
                     Assert.Equal("linked", segment.Equation?.Text);
                     Assert.Equal(hyperlinkNode, segment.SourceElement);
-                    Assert.True(segment.CreateSourceParagraph(document, paragraph.ParagraphNode, paragraph).IsHyperLink);
+                    Assert.True(segment.CreateSourceParagraph(document, paragraph.ParagraphNode, paragraph).IsHyperlink);
                 },
                 segment => Assert.Equal("before-break", segment.Text),
                 segment => {
@@ -623,7 +623,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(contentControlNode, equationSegment.SourceElement);
             WordParagraph source = equationSegment.CreateSourceParagraph(document, paragraph.ParagraphNode, paragraph);
             Assert.True(source.IsStructuredDocumentTag);
-            Assert.True(source.IsHyperLink);
+            Assert.True(source.IsHyperlink);
             Assert.Equal("nested-equation-target", source.Hyperlink?.Anchor);
         }
 

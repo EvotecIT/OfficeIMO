@@ -134,7 +134,7 @@ internal sealed class OfficeMarkupWordExporter {
         if (OfficeIMO.OfficeColor.TryParse(style.TextColor, out OfficeIMO.OfficeColor textColor)) paragraph.Color = textColor;
         if (OfficeIMO.OfficeColor.TryParse(style.HighlightColor, out OfficeIMO.OfficeColor highlightColor)) paragraph.BackgroundColor = highlightColor;
         if (OfficeIMO.OfficeColor.TryParse(style.FillColor, out OfficeIMO.OfficeColor fillColor)) paragraph.ShadingFillColor = fillColor;
-        if (TryParseAlignment(style.TextAlign, out WordParagraphAlignment alignment)) paragraph.ParagraphAlignment = alignment;
+        if (TryParseAlignment(style.TextAlign, out WordParagraphAlignment alignment)) paragraph.Alignment = alignment;
     }
 
     private static WordUnderlineStyle ToWordUnderline(OfficeTextDecorationStyle style) => style switch {

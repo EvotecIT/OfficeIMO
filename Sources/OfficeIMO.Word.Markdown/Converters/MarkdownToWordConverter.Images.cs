@@ -424,7 +424,7 @@ namespace OfficeIMO.Word.Markdown {
         }
 
         private static void AddImageFallbackLink(WordParagraph paragraph, string text, Uri uri, MarkdownWordExportOptions options, InlineFormatState format) {
-            WordParagraph link = paragraph.AddHyperLink(text, uri).Paragraph;
+            WordParagraph link = paragraph.AddHyperlink(text, uri).Paragraph;
             if (format.NativeDefaults.Exists) ApplyHyperlinkFormattingOmd(link, format, ResolveDefaultFontFamily(options), options);
         }
 

@@ -114,7 +114,7 @@ public static partial class WordPdfConverterExtensions {
 
             var textRuns = new List<PdfCore.PdfTextRun>();
             AddNativeCasedCellTextRuns(textRuns, run.Text, run, tableStyleDefaults, nativeDefaults,
-                fontMap, tabStops, ref tabIndex, run.IsHyperLink ? run.Hyperlink : null);
+                fontMap, tabStops, ref tabIndex, run.IsHyperlink ? run.Hyperlink : null);
             result = textRuns.Select(textRun => textRun.WithFormField(field)).ToArray();
             return true;
         }

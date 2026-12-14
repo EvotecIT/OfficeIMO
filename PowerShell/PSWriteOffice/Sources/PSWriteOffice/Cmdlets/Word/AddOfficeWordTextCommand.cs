@@ -14,7 +14,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <example><summary>Add a link and a bookmark reference.</summary>
 /// <code>WordParagraph { WordText 'Example' -Link 'https://example.org' -Tooltip 'External reference'; WordText 'Summary' -Anchor Summary }</code></example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordText", DefaultParameterSetName = "Text")]
-[OutputType(typeof(WordParagraph), typeof(WordHyperLink))]
+[OutputType(typeof(WordParagraph), typeof(WordHyperlink))]
 [Alias("WordText") ]
 public sealed class AddOfficeWordTextCommand : PSCmdlet {
     /// <summary>Text segments to append.</summary>
@@ -112,8 +112,8 @@ public sealed class AddOfficeWordTextCommand : PSCmdlet {
             foreach (string value in Text) {
                 string text = value;
                 recording.Text.Add(target => {
-                    WordHyperLink? hyperlink = link != null ? target.AddHyperLink(text, link, useLinkStyle, tooltip, history)
-                        : anchor != null ? target.AddHyperLink(text, anchor, useLinkStyle, tooltip, history) : null;
+                    WordHyperlink? hyperlink = link != null ? target.AddHyperlink(text, link, useLinkStyle, tooltip, history)
+                        : anchor != null ? target.AddHyperlink(text, anchor, useLinkStyle, tooltip, history) : null;
                     if (hyperlink != null) { foreach (var run in hyperlink.Runs) applyStyle(run); }
                     else applyStyle(target.AddFormattedText(text));
                 });
@@ -126,11 +126,11 @@ public sealed class AddOfficeWordTextCommand : PSCmdlet {
             paragraph = context.CurrentParagraph ?? context.RequireParagraphHost().AddParagraph();
         }
         foreach (string entry in Text) {
-            WordHyperLink? hyperlink = null;
+            WordHyperlink? hyperlink = null;
             if (ParameterSetName == "Link")
-                hyperlink = paragraph.AddHyperLink(entry, Link!, !NoLinkStyle, Tooltip ?? string.Empty, !NoHistory);
+                hyperlink = paragraph.AddHyperlink(entry, Link!, !NoLinkStyle, Tooltip ?? string.Empty, !NoHistory);
             else if (ParameterSetName == "Anchor")
-                hyperlink = paragraph.AddHyperLink(entry, Anchor!, !NoLinkStyle, Tooltip ?? string.Empty, !NoHistory);
+                hyperlink = paragraph.AddHyperlink(entry, Anchor!, !NoLinkStyle, Tooltip ?? string.Empty, !NoHistory);
 
             if (hyperlink != null) {
                 foreach (var run in hyperlink.Runs) applyStyle(run);

@@ -370,7 +370,7 @@ public sealed class ReaderWordTextProjectionTests {
             WordParagraph mixed = document.AddParagraph("Owner:");
             mixed.AddText("\tPat").AddBreak();
             mixed.AddText("second line");
-            document.AddParagraph("See ").AddHyperLink("the dashboard", new Uri("https://example.com/"));
+            document.AddParagraph("See ").AddHyperlink("the dashboard", new Uri("https://example.com/"));
             WordList list = document.AddList(WordListStyle.Bulleted);
             list.AddItem("First item");
             list.AddItem("Second item");

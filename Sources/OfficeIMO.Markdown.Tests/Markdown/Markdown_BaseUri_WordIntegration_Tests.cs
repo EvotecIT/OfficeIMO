@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md, options.CreateReaderOptions()).ToWord(options);
 
-            var link = Assert.Single(doc.HyperLinks);
+            var link = Assert.Single(doc.Hyperlinks);
             Assert.Equal(new Uri("https://docs.example.com/guide/index.html"), link.Uri);
         }
 
@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md, options.CreateReaderOptions()).ToWord(options);
 
-            var link = Assert.Single(doc.HyperLinks);
+            var link = Assert.Single(doc.Hyperlinks);
             // Should remain relative because file:// base is rejected
             Assert.Equal(new Uri("./index.html", UriKind.Relative), link.Uri);
         }

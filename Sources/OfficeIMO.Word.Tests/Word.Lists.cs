@@ -12,7 +12,7 @@ public partial class Word {
         var filePath = Path.Combine(_directoryWithFiles, "CreatedDocumentWithLists.docx");
         using (var document = WordDocument.Create(filePath)) {
             var paragraph = document.AddParagraph("First List");
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = WordParagraphAlignment.Center;
 
             Assert.False(document.Paragraphs[0].IsEmpty, "Paragraph is empty");
 
@@ -210,7 +210,7 @@ public partial class Word {
         var filePath = Path.Combine(_directoryWithFiles, "CreatedDocumentWithLists2.docx");
         using (var document = WordDocument.Create(filePath)) {
             var paragraph = document.AddParagraph("Basic paragraph - Page 4");
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = WordParagraphAlignment.Center;
 
             var wordList = document.AddList(WordListStyle.Numbered);
             wordList.AddItem("Text 1").CapsStyle(WordCapsStyle.SmallCaps);
@@ -377,7 +377,7 @@ public partial class Word {
             foreach (var listStyle in wordListStyles) {
                 var paragraph = document.AddParagraph(listStyle.ToString());
                 paragraph.Color(Color.Red).Bold();
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
 
                 var wordList1 = document.AddList(listStyle);
                 wordList1.AddItem("Text 1");
@@ -646,7 +646,7 @@ public partial class Word {
         using (var document = WordDocument.Create(filePath)) {
             // Add header paragraph first
             var paragraph = document.AddParagraph("List with LowerLetterWithBracket style");
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = WordParagraphAlignment.Center;
 
             // Create list
             WordList wordList1 = document.AddList(WordListStyle.LowerLetterWithBracket);
@@ -678,7 +678,7 @@ public partial class Word {
             paragraph.Bold = true;
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(16);
             paragraph.Color = Color.AliceBlue;
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = WordParagraphAlignment.Center;
 
             listItem3.Bold = false;
             listItem3.FontSize = global::OfficeIMO.OfficeLength.Points(12);

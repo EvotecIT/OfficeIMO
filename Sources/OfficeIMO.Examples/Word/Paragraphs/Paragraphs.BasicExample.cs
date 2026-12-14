@@ -10,7 +10,7 @@ internal static partial class Paragraphs {
         string filePath = System.IO.Path.Combine(folderPath, "Basic Document with some paragraphs.docx");
         using (WordDocument document = WordDocument.Create(filePath)) {
             var paragraph = document.AddParagraph("Basic paragraph - Page 4");
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = WordParagraphAlignment.Center;
             paragraph.Color = OfficeIMO.OfficeColor.Blue;
             paragraph.AddText(" This is continutation in the same line");
             paragraph.AddBreak(WordBreakType.TextWrapping);

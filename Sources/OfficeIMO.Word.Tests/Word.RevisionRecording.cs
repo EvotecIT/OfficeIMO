@@ -90,7 +90,7 @@ public class WordRevisionRecording {
             run.Bold = true;
             run.FontSize = OfficeLength.Points(14);
             run.Italic = false;
-            run.ParagraphAlignment = WordParagraphAlignment.Center;
+            run.Alignment = WordParagraphAlignment.Center;
             run.LineSpacingAfter = OfficeLength.Points(12);
         });
 
@@ -108,8 +108,8 @@ public class WordRevisionRecording {
             document.TrackChanges = true;
             WordParagraph run = document.Paragraphs.Single();
             run.Italic = true;
-            run.ParagraphAlignment = WordParagraphAlignment.Center;
-            run.ParagraphAlignment = null;
+            run.Alignment = WordParagraphAlignment.Center;
+            run.Alignment = null;
         })).Descendants(W + "p").Single();
         Assert.Empty(unchanged.Descendants(W + "rPrChange"));
         Assert.Empty(unchanged.Descendants(W + "pPrChange"));
@@ -122,14 +122,14 @@ public class WordRevisionRecording {
             Assert.True(run.Bold);
             Assert.False(run.Italic);
             Assert.Equal(14, run.FontSize!.Value.ToPoints());
-            Assert.Equal(WordParagraphAlignment.Center, run.ParagraphAlignment);
+            Assert.Equal(WordParagraphAlignment.Center, run.Alignment);
         }
         using (WordDocument rejected = Load(Edit(tracked, document => document.RejectRevisions()))) {
             WordParagraph run = rejected.Paragraphs.Single();
             Assert.False(run.Bold);
             Assert.True(run.Italic);
             Assert.Null(run.FontSize);
-            Assert.Null(run.ParagraphAlignment);
+            Assert.Null(run.Alignment);
             Assert.Null(run.LineSpacingAfter);
         }
     }

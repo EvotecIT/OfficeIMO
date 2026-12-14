@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new long[] { 914400, 914400, 9525 }, reopened.Images.Select(image => image.Width!.Value.ToEmus()));
             Assert.Equal(new long[] { 457200, 914400, 9525 }, reopened.Images.Select(image => image.Height!.Value.ToEmus()));
             Assert.Equal("Company logo", reopened.Images[0].AltText);
-            Assert.Equal(new Uri("https://example.com/customer"), Assert.Single(reopened.HyperLinks).Uri);
+            Assert.Equal(new Uri("https://example.com/customer"), Assert.Single(reopened.Hyperlinks).Uri);
             using (var validationCopy = new MemoryStream(reopened.ToBytes(), writable: false))
             using (DocumentFormat.OpenXml.Packaging.WordprocessingDocument validationPackage = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(validationCopy, false)) {
                 Assert.Empty(new OpenXmlValidator().Validate(validationPackage));
@@ -160,7 +160,7 @@ namespace OfficeIMO.Tests {
         public void WordTemplate_RejectsRichPlaceholdersNestedInsideExistingHyperlinks() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("Visit ");
-            paragraph.AddHyperLink("{{Portal}}", new Uri("https://example.com/old"));
+            paragraph.AddHyperlink("{{Portal}}", new Uri("https://example.com/old"));
 
             var values = new Dictionary<string, object?> {
                 ["Portal"] = new WordTemplateHyperlink("new portal", new Uri("https://example.com/new"))

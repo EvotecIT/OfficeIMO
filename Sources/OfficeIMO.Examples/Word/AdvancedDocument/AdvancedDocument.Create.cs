@@ -63,14 +63,14 @@ namespace OfficeIMO.Examples.Word {
                 elements = document.Elements;
                 Console.WriteLine("Elements count after list: " + elements.Count);
 
-                var paragraphWithHyperlink = document.AddHyperLink("Go to Evotec Blogs", new Uri("https://evotec.xyz"), true, "URL with tooltip").Paragraph;
+                var paragraphWithHyperlink = document.AddHyperlink("Go to Evotec Blogs", new Uri("https://evotec.xyz"), true, "URL with tooltip").Paragraph;
                 // you can also change the hyperlink text, uri later on using properties
-                var hyperlink = Guard.NotNull(paragraphWithHyperlink.Hyperlink, "Hyperlink should be created when calling AddHyperLink.");
+                var hyperlink = Guard.NotNull(paragraphWithHyperlink.Hyperlink, "Hyperlink should be created when calling AddHyperlink.");
                 hyperlink.Uri = new Uri("https://evotec.xyz/hub");
-                paragraphWithHyperlink.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraphWithHyperlink.Alignment = WordParagraphAlignment.Center;
 
                 list.AddItem("3rd element of list, but added after hyperlink", 0);
-                list.AddItem("4th element with hyperlink ").AddHyperLink("included.", new Uri("https://evotec.xyz/hub"), addStyle: true);
+                list.AddItem("4th element with hyperlink ").AddHyperlink("included.", new Uri("https://evotec.xyz/hub"), addStyle: true);
 
                 document.AddParagraph();
 

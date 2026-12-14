@@ -102,8 +102,10 @@ namespace OfficeIMO.Word {
         /// <param name="history">Add to document history.</param>
         /// <returns>The created paragraph.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordHyperLink AddHyperLink(string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) {
-            return this.AddParagraph("").AddHyperLink(text, uri, addStyle, tooltip, history);
+#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
+        public WordHyperlink AddHyperlink(string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) {
+#pragma warning restore RS0026, RS0027
+            return this.AddParagraph("").AddHyperlink(text, uri, addStyle, tooltip, history);
         }
 
         /// <summary>
@@ -116,8 +118,10 @@ namespace OfficeIMO.Word {
         /// <param name="history">Add to document history.</param>
         /// <returns>The created paragraph.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordHyperLink AddHyperLink(string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) {
-            return this.AddParagraph("").AddHyperLink(text, anchor, addStyle, tooltip, history);
+#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
+        public WordHyperlink AddHyperlink(string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) {
+#pragma warning restore RS0026, RS0027
+            return this.AddParagraph("").AddHyperlink(text, anchor, addStyle, tooltip, history);
         }
 
         /// <summary>

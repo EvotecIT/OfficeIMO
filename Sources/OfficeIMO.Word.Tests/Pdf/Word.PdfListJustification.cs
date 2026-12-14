@@ -20,9 +20,9 @@ public sealed class WordPdfListJustificationTests {
     [InlineData(WordListStyle.Numbered, 0, WordParagraphAlignment.Distribute)]
     public void SaveAsPdf_JustifiedListItemFillsItsLines(WordListStyle listStyle, int level, WordParagraphAlignment alignment) {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("RIGHTREF").ParagraphAlignment = WordParagraphAlignment.Right;
+        document.AddParagraph("RIGHTREF").Alignment = WordParagraphAlignment.Right;
         WordList list = document.AddList(listStyle);
-        list.AddItem("JLIST " + Filler + " JLISTEND", level).ParagraphAlignment = alignment;
+        list.AddItem("JLIST " + Filler + " JLISTEND", level).Alignment = alignment;
 
         List<List<Letter>> lines = ConvertLines(document);
         double right = lines[0].Last().EndBaseLine.X;
@@ -39,9 +39,9 @@ public sealed class WordPdfListJustificationTests {
     [Fact]
     public void SaveAsPdf_ListItemsKeepJustificationAndDirection() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("RIGHTREF").ParagraphAlignment = WordParagraphAlignment.Right;
+        document.AddParagraph("RIGHTREF").Alignment = WordParagraphAlignment.Right;
         WordList list = document.AddList(WordListStyle.Bulleted);
-        list.AddItem("JLIST " + Filler + " JLISTEND").ParagraphAlignment = WordParagraphAlignment.Both;
+        list.AddItem("JLIST " + Filler + " JLISTEND").Alignment = WordParagraphAlignment.Both;
         WordParagraph rightToLeft = list.AddItem("RTLITEM");
         rightToLeft.Edit(p => p.ParagraphProperties!.BiDi = new DocumentFormat.OpenXml.Wordprocessing.BiDi());
 

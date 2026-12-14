@@ -171,11 +171,11 @@ namespace OfficeIMO.Word.GoogleDocs {
                 "HEADING_6" => WordParagraphStyles.Heading6,
                 _ => paragraph.Style,
             };
-            paragraph.ParagraphAlignment = style.Alignment switch {
+            paragraph.Alignment = style.Alignment switch {
                 "CENTER" => WordParagraphAlignment.Center,
                 "END" => WordParagraphAlignment.Right,
                 "JUSTIFIED" => WordParagraphAlignment.Both,
-                _ => paragraph.ParagraphAlignment,
+                _ => paragraph.Alignment,
             };
         }
 

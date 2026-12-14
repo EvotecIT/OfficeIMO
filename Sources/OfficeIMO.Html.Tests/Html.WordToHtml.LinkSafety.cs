@@ -16,7 +16,7 @@ public sealed class HtmlWordToHtmlLinkSafetyTests {
     [InlineData("data:text/html,<script>alert(1)</script>")]
     public void UnsafeHyperlinkKeepsItsTextWithoutTheLink(string url) {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph().AddHyperLink("Click", new Uri(url));
+        document.AddParagraph().AddHyperlink("Click", new Uri(url));
         var options = new WordHtmlExportOptions();
 
         HtmlTextConversionResult result = document.ConvertToHtmlWithEvidence(options);
@@ -30,7 +30,7 @@ public sealed class HtmlWordToHtmlLinkSafetyTests {
     [Fact]
     public void WebHyperlinkIsKept() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph().AddHyperLink("Site", new Uri("https://example.com/page"));
+        document.AddParagraph().AddHyperlink("Site", new Uri("https://example.com/page"));
         var options = new WordHtmlExportOptions();
 
         HtmlTextConversionResult result = document.ConvertToHtmlWithEvidence(options);

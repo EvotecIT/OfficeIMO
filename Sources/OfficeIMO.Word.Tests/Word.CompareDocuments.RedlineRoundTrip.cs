@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
                         target.AddParagraph("Details");
                         target.AddParagraph("");
                         var closing = target.AddParagraph();
-                        closing.ParagraphAlignment = WordParagraphAlignment.Center;
+                        closing.Alignment = WordParagraphAlignment.Center;
                         closing.Edit(p => p.Append(CreateRunContentControl("End", "end", "Closing")));
                         break;
                     case "replace_text_with_controls":
@@ -251,8 +251,8 @@ namespace OfficeIMO.Tests {
             if (scenario == "aligned_control") {
                 using var restored = WordDocument.Load(rejectedPath);
                 using var edited = WordDocument.Load(acceptedPath);
-                Assert.Equal(WordParagraphAlignment.Center, edited.Paragraphs.Last().ParagraphAlignment);
-                Assert.Null(restored.Paragraphs.First().ParagraphAlignment);
+                Assert.Equal(WordParagraphAlignment.Center, edited.Paragraphs.Last().Alignment);
+                Assert.Null(restored.Paragraphs.First().Alignment);
             }
             if (scenario == "heading_section") {
                 using var restored = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(rejectedPath, false);
@@ -1502,7 +1502,7 @@ namespace OfficeIMO.Tests {
                 original.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Evening";
                 original.AddParagraph();
                 edited.AddParagraph();
-                edited.AddHyperLink("Revised schedule", new System.Uri("https://example.org/schedule"));
+                edited.AddHyperlink("Revised schedule", new System.Uri("https://example.org/schedule"));
                 edited.AddParagraph();
                 original.Save();
                 edited.Save();

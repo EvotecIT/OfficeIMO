@@ -69,7 +69,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(2, document.ReplaceAll(new Regex(@"(?<=: )\w+"), match => match.Value.ToUpperInvariant()));
                 Assert.Equal(2, document.ReplaceAll(new Regex(@"\[(.+?)\]\((.+?)\)"),
-                    (match, paragraph) => paragraph.AddHyperLink(match.Groups[1].Value, new Uri(match.Groups[2].Value), addStyle: true)));
+                    (match, paragraph) => paragraph.AddHyperlink(match.Groups[1].Value, new Uri(match.Groups[2].Value), addStyle: true)));
                 document.Find("{{logo}}").Ranges.Single()
                     .Replace(paragraph => paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeLength.Points(40), OfficeLength.Points(20)));
                 document.Save();
@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("status: OPEN, owner: KIM", paragraphs[0].InnerText);
                 Assert.Equal("See the guide and news.", paragraphs[1].InnerText);
                 Assert.Equal(new[] { "https://evotec.xyz/guide", "https://evotec.xyz/news" },
-                    document.HyperLinks.Select(link => link.Uri!.ToString()));
+                    document.Hyperlinks.Select(link => link.Uri!.ToString()));
                 Assert.Equal("Logo: ", paragraphs[2].InnerText);
                 Assert.Single(document.Images);
             }
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
                 range.AddComment("Przemysław Kłys", "PK", body => {
                     body.AddText("Check ");
                     body.AddText("this").Bold();
-                    body.AddHyperLink(" spec", new Uri("https://evotec.xyz/spec"));
+                    body.AddHyperlink(" spec", new Uri("https://evotec.xyz/spec"));
                 });
                 document.Save();
             }
@@ -158,10 +158,10 @@ namespace OfficeIMO.Tests {
                 WordParagraph paragraph = document.AddParagraph("Visit ");
                 paragraph.AddText("Office").Bold();
                 paragraph.AddText("IMO docs now");
-                document.Find("OfficeIMO docs").Ranges.Single().AddHyperLink(new Uri("https://officeimo.com"));
+                document.Find("OfficeIMO docs").Ranges.Single().AddHyperlink(new Uri("https://officeimo.com"));
                 // Replacing all of an existing link's text replaces the link instead of nesting a new one inside it.
-                document.AddParagraph("Old: ").AddHyperLink("old site", new Uri("https://example.com/old"));
-                document.Find("old site").Ranges.Single().Replace(p => p.AddHyperLink("new site", new Uri("https://example.com/new")));
+                document.AddParagraph("Old: ").AddHyperlink("old site", new Uri("https://example.com/old"));
+                document.Find("old site").Ranges.Single().Replace(p => p.AddHyperlink("new site", new Uri("https://example.com/new")));
                 document.Save();
             }
 
@@ -172,7 +172,7 @@ namespace OfficeIMO.Tests {
                 Hyperlink link = paragraph.Elements<Hyperlink>().Single();
                 Assert.Equal("OfficeIMO docs", link.InnerText);
                 Assert.NotNull(link.Elements<Run>().First().RunProperties!.Bold);
-                Assert.Equal(new[] { "https://officeimo.com/", "https://example.com/new" }, document.HyperLinks.Select(h => h.Uri!.ToString()));
+                Assert.Equal(new[] { "https://officeimo.com/", "https://example.com/new" }, document.Hyperlinks.Select(h => h.Uri!.ToString()));
                 Paragraph replaced = WordPartXml.Body(document).Elements<Paragraph>().ElementAt(1);
                 Assert.Equal("Old: new site", replaced.InnerText);
                 Assert.Empty(replaced.Descendants<Hyperlink>().Single().Descendants<Hyperlink>());
@@ -304,7 +304,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = LoadReviewMarkupDocument(
                 "<w:p><w:r><w:t>A</w:t></w:r><w:smartTag w:uri=\"urn:schemas-microsoft-com:office:smarttags\" w:element=\"place\"><w:r><w:t>B</w:t></w:r></w:smartTag><w:r><w:t>C</w:t></w:r></w:p>");
 
-            document.Find("B").Ranges.Single().AddHyperLink(new Uri("https://officeimo.com"));
+            document.Find("B").Ranges.Single().AddHyperlink(new Uri("https://officeimo.com"));
 
             // The link takes the whole smart tag, and the run inside it gets the link's character style.
             var xml = System.Xml.Linq.XElement.Parse(WordPartXml.Body(document).OuterXml);

@@ -164,7 +164,7 @@ public partial class Word {
         // A right-aligned reference in an identical cell marks the inner right edge.
         WordParagraph edge = table.Rows[1].Cells[0].Paragraphs[0];
         edge.Text = "Z";
-        edge.ParagraphAlignment = WordParagraphAlignment.Right;
+        edge.Alignment = WordParagraphAlignment.Right;
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(format)));
         return loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
             .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });

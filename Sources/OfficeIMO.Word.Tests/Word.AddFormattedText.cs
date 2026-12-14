@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
             paragraph.AddFormattedText(" bold", bold: true);
             paragraph.AddFormattedText(" italic", italic: true);
             paragraph.AddFormattedText(" underline", underline: WordUnderlineStyle.Single);
-            paragraph.AddHyperLink(" link", new Uri("https://example.com"));
+            paragraph.AddHyperlink(" link", new Uri("https://example.com"));
 
             var runs = paragraph.GetRuns().ToList();
             Assert.Equal(5, runs.Count);
@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             Assert.True(runs[1].Bold);
             Assert.True(runs[2].Italic);
             Assert.Equal(WordUnderlineStyle.Single, runs[3].Underline);
-            Assert.True(runs[4].IsHyperLink);
+            Assert.True(runs[4].IsHyperlink);
 
             document.Save();
         }

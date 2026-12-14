@@ -13,10 +13,10 @@ public sealed partial class WordPageNumber {
     /// </summary>
     public WordParagraphAlignment? ParagraphAlignment {
         get {
-            return this._wordParagraph.ParagraphAlignment;
+            return this._wordParagraph.Alignment;
         }
         set {
-            this._wordParagraph.ParagraphAlignment = value;
+            this._wordParagraph.Alignment = value;
         }
     }
 

@@ -30,9 +30,9 @@ namespace OfficeIMO.Examples.Word {
 
                 section0DefaultHeader.AddHorizontalLine();
 
-                section0DefaultHeader.AddHyperLink("Link to website!", new Uri("https://evotec.xyz"));
+                section0DefaultHeader.AddHyperlink("Link to website!", new Uri("https://evotec.xyz"));
 
-                section0DefaultHeader.AddHyperLink("Przemysław Klys Email Me", new Uri("mailto:kontakt@evotec.pl?subject=Test Subject"));
+                section0DefaultHeader.AddHyperlink("Przemysław Klys Email Me", new Uri("mailto:kontakt@evotec.pl?subject=Test Subject"));
 
                 section0DefaultHeader.AddField(WordFieldType.Author, WordFieldFormat.FirstCap);
 
@@ -46,9 +46,9 @@ namespace OfficeIMO.Examples.Word {
 
                 section0DefaultFooter.AddHorizontalLine();
 
-                section0DefaultFooter.AddHyperLink("Link to website!", new Uri("https://evotec.xyz"));
+                section0DefaultFooter.AddHyperlink("Link to website!", new Uri("https://evotec.xyz"));
 
-                section0DefaultFooter.AddHyperLink("Przemysław Klys Email Me", new Uri("mailto:kontakt@evotec.pl?subject=Test Subject"));
+                section0DefaultFooter.AddHyperlink("Przemysław Klys Email Me", new Uri("mailto:kontakt@evotec.pl?subject=Test Subject"));
 
                 section0DefaultFooter.AddField(WordFieldType.Author, WordFieldFormat.FirstCap);
 

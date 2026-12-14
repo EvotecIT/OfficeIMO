@@ -90,7 +90,7 @@ public partial class Word {
     public void HyperlinkInStandaloneParagraphResolvesAfterAttaching() {
         using var document = WordDocument.Create();
         var paragraph = new WordParagraph();
-        paragraph.AddHyperLink("Site", new Uri("https://example.com/standalone"));
+        paragraph.AddHyperlink("Site", new Uri("https://example.com/standalone"));
         document.AddParagraph(paragraph);
 
         AssertSavedHyperlinkTarget(document.ToBytes(), header: false, "https://example.com/standalone");
@@ -101,7 +101,7 @@ public partial class Word {
     public void HyperlinkInBodyParagraphAddedToHeaderResolvesThere() {
         using var document = WordDocument.Create();
         var paragraph = new WordParagraph(document);
-        paragraph.AddHyperLink("Site", new Uri("https://example.com/header"));
+        paragraph.AddHyperlink("Site", new Uri("https://example.com/header"));
         document.Sections[0].PageSetup.Header.AddParagraph("Header anchor").AddParagraph(paragraph);
 
         AssertSavedHyperlinkTarget(document.ToBytes(), header: true, "https://example.com/header");
@@ -111,7 +111,7 @@ public partial class Word {
     public void HyperlinkKeepsItsIdWhenAttachedInTheSamePart() {
         using var document = WordDocument.Create();
         var paragraph = new WordParagraph(document);
-        WordHyperLink link = paragraph.AddHyperLink("Site", new Uri("https://example.com/same"));
+        WordHyperlink link = paragraph.AddHyperlink("Site", new Uri("https://example.com/same"));
         string? id = link.Id;
         document.AddParagraph(paragraph);
 

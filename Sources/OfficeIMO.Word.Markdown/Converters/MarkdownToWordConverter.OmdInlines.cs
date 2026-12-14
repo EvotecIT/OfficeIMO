@@ -419,12 +419,12 @@ namespace OfficeIMO.Word.Markdown {
                             _nestingDepth);
                         if (anchorLabelRuns.Count > 0) {
                             ApplyHyperlinkRunFormattingOmd(anchorLabelRuns, _options);
-                            WordHyperLink.AddHyperLink(_paragraph, anchorLabelRuns, internalAnchor);
+                            WordHyperlink.AddHyperlink(_paragraph, anchorLabelRuns, internalAnchor);
                             return;
                         }
                     }
 
-                    var anchorLink = _paragraph.AddHyperLink(inline.Text, internalAnchor);
+                    var anchorLink = _paragraph.AddHyperlink(inline.Text, internalAnchor);
                     ApplyHyperlinkFormattingOmd(anchorLink.Paragraph, _fmt, _defaultFont, _options);
                     return;
                 }
@@ -441,12 +441,12 @@ namespace OfficeIMO.Word.Markdown {
                             _nestingDepth);
                         if (labelRuns.Count > 0) {
                             ApplyHyperlinkRunFormattingOmd(labelRuns, _options);
-                            WordHyperLink.AddHyperLink(_paragraph, labelRuns, uri);
+                            WordHyperlink.AddHyperlink(_paragraph, labelRuns, uri);
                             return;
                         }
                     }
 
-                    var hyperlink = _paragraph.AddHyperLink(inline.Text, uri).Paragraph;
+                    var hyperlink = _paragraph.AddHyperlink(inline.Text, uri).Paragraph;
                     ApplyHyperlinkFormattingOmd(hyperlink, _fmt, _defaultFont, _options);
                 } catch (UriFormatException ex) {
                     _options.Warn($"Invalid URI '{inline.Url}' - emitting as text. {ex.Message}");
@@ -468,7 +468,7 @@ namespace OfficeIMO.Word.Markdown {
                     }
 
                     var uri = new Uri(linkUrl, UriKind.RelativeOrAbsolute);
-                    var hyperlink = _paragraph.AddHyperLink(label, uri).Paragraph;
+                    var hyperlink = _paragraph.AddHyperlink(label, uri).Paragraph;
                     ApplyHyperlinkFormattingOmd(hyperlink, _fmt, _defaultFont, _options);
                 } catch (UriFormatException ex) {
                     _options.Warn($"Invalid URI '{linkUrl}' - emitting alt text. {ex.Message}");

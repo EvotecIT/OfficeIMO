@@ -320,7 +320,7 @@ namespace OfficeIMO.Tests {
             p.AddText("underline").Underline = WordUnderlineStyle.Single;
 
             var link = doc.AddParagraph();
-            link.AddHyperLink("GitHub", new Uri("https://github.com"));
+            link.AddHyperlink("GitHub", new Uri("https://github.com"));
 
             string html = doc.ToHtml();
 
@@ -338,7 +338,7 @@ namespace OfficeIMO.Tests {
             var target = doc.AddParagraph("Target");
             WordBookmark.AddBookmark(target, "anchor");
             var link = doc.AddParagraph();
-            link.AddHyperLink("Go", "anchor");
+            link.AddHyperlink("Go", "anchor");
 
             string html = doc.ToHtml();
 
@@ -1228,7 +1228,7 @@ namespace OfficeIMO.Tests {
 
             var cell = table.Rows[0].Cells[0];
             cell.Width = WordTableWidth.Percent((2500) / 50d);
-            cell.Paragraphs[0].ParagraphAlignment = WordParagraphAlignment.Center;
+            cell.Paragraphs[0].Alignment = WordParagraphAlignment.Center;
             cell.Borders.LeftStyle = WordBorderStyle.Single;
             cell.Borders.RightStyle = WordBorderStyle.Single;
             cell.Borders.TopStyle = WordBorderStyle.Single;
@@ -1346,7 +1346,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(1, 1);
             var cell = table.Rows[0].Cells[0];
-            cell.Paragraphs[0].ParagraphAlignment = WordParagraphAlignment.Right;
+            cell.Paragraphs[0].Alignment = WordParagraphAlignment.Right;
             cell.ShadingFillColor = OfficeColor.Parse("FF0000");
             cell.Borders.LeftStyle = WordBorderStyle.Single;
             cell.Borders.RightStyle = WordBorderStyle.Single;

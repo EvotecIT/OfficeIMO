@@ -32,7 +32,7 @@ namespace OfficeIMO.Word {
     /// formatting, and target information.
     /// </summary>
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
-    public sealed partial class WordHyperLink : WordElement {
+    public sealed partial class WordHyperlink : WordElement {
         private WordParagraph? _authoringParagraph;
         private readonly WordDocument _document;
         private readonly OfficeXmlNode _paragraphNode;
@@ -230,25 +230,16 @@ namespace OfficeIMO.Word {
             return wrapper;
         }
 
-        internal WordHyperLink(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode hyperlink, OfficeXmlNode activeRun = default) {
+        internal WordHyperlink(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode hyperlink, OfficeXmlNode activeRun = default) {
             _document = document;
             _paragraphNode = paragraph;
             _elementNode = document.TrackRetainedNode(hyperlink);
             _activeRunNode = activeRun;
         }
 
-        internal static IEnumerable<WordHyperLink> EnumerateParagraphLinks(WordDocument document, OfficeXmlNode paragraph) {
+        internal static IEnumerable<WordHyperlink> EnumerateParagraphLinks(WordDocument document, OfficeXmlNode paragraph) {
             foreach (OfficeXmlNode link in WordInlineCollections.InlineElements(paragraph, "hyperlink"))
-                yield return new WordHyperLink(document, paragraph, link);
-        }
-
-        /// <summary>
-        /// Removes hyperlink. When specified to remove paragraph it will only do so,
-        /// if paragraph is empty or contains only paragraph properties.
-        /// </summary>
-        /// <param name="includingParagraph"></param>
-        public void Remove(bool includingParagraph = true) {
-            RemoveHyperLink(includingParagraph);
+                yield return new WordHyperlink(document, paragraph, link);
         }
 
         /// <summary>
@@ -257,7 +248,7 @@ namespace OfficeIMO.Word {
         /// contains only paragraph properties.
         /// </summary>
         /// <param name="includingParagraph"></param>
-        public void RemoveHyperLink(bool includingParagraph = true) {
+        public void Remove(bool includingParagraph = true) {
             string? id = Id;
             OfficeXmlNode paragraph = ParagraphElement;
             WordPartView? part = string.IsNullOrEmpty(id) ? null : WordPackageView.PartContaining(_document, paragraph);
@@ -279,26 +270,34 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Adds a hyperlink pointing to the specified anchor within the document.</summary>
-        public static WordHyperLink AddHyperLink(WordParagraph paragraph, string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) =>
+#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
+        public static WordHyperlink AddHyperlink(WordParagraph paragraph, string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) =>
+#pragma warning restore RS0026, RS0027
             AddLink(paragraph, new[] { CreateTextRun(paragraph.ParagraphNode, text) }, anchor, null, addStyle, tooltip, history, moveContent: true);
 
         /// <summary>Adds a hyperlink pointing to the specified anchor using existing runs.</summary>
-        public static WordHyperLink AddHyperLink(WordParagraph paragraph, IEnumerable<WordParagraph> runs, string anchor, bool addStyle = false, string tooltip = "", bool history = true) =>
+#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
+        public static WordHyperlink AddHyperlink(WordParagraph paragraph, IEnumerable<WordParagraph> runs, string anchor, bool addStyle = false, string tooltip = "", bool history = true) =>
+#pragma warning restore RS0026, RS0027
             AddLink(paragraph, ReadRuns(runs), anchor, null, addStyle, tooltip, history, moveContent: false);
 
         /// <summary>Adds a hyperlink pointing to an external URI.</summary>
-        public static WordHyperLink AddHyperLink(WordParagraph paragraph, string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) =>
+#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
+        public static WordHyperlink AddHyperlink(WordParagraph paragraph, string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) =>
+#pragma warning restore RS0026, RS0027
             AddLink(paragraph, new[] { CreateTextRun(paragraph.ParagraphNode, text) }, null, uri, addStyle, tooltip, history, moveContent: true);
 
         /// <summary>Adds a hyperlink pointing to an external URI using existing runs.</summary>
-        public static WordHyperLink AddHyperLink(WordParagraph paragraph, IEnumerable<WordParagraph> runs, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) =>
+#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
+        public static WordHyperlink AddHyperlink(WordParagraph paragraph, IEnumerable<WordParagraph> runs, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) =>
+#pragma warning restore RS0026, RS0027
             AddLink(paragraph, ReadRuns(runs), null, uri, addStyle, tooltip, history, moveContent: false);
 
-        internal static WordParagraph AddHyperLinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, string anchor,
+        internal static WordParagraph AddHyperlinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, string anchor,
             bool addStyle = false, string tooltip = "", bool history = true, bool moveContent = false) =>
             AddLink(paragraph, inlineContent, anchor, null, addStyle, tooltip, history, moveContent).Paragraph;
 
-        internal static WordParagraph AddHyperLinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, Uri uri,
+        internal static WordParagraph AddHyperlinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, Uri uri,
             bool addStyle = false, string tooltip = "", bool history = true, bool moveContent = false) =>
             AddLink(paragraph, inlineContent, null, uri, addStyle, tooltip, history, moveContent).Paragraph;
 
@@ -307,7 +306,7 @@ namespace OfficeIMO.Word {
             return runs.Select(run => run?.InlineRunNode ?? default).Where(run => !run.IsNone);
         }
 
-        private static WordHyperLink AddLink(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, string? anchor,
+        private static WordHyperlink AddLink(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, string? anchor,
             Uri? uri, bool addStyle, string tooltip, bool history, bool moveContent) {
             ArgumentNullException.ThrowIfNull(paragraph);
             ArgumentNullException.ThrowIfNull(inlineContent);
@@ -335,7 +334,7 @@ namespace OfficeIMO.Word {
             paragraph.MarkInlineEdit(parent);
             link = WordParagraph.InsertBeforeTerminalExtension(parent, link);
             paragraph.SetInlineHyperlink(link);
-            return new WordHyperLink(paragraph._document, parent, link) { _authoringParagraph = paragraph };
+            return new WordHyperlink(paragraph._document, parent, link) { _authoringParagraph = paragraph };
         }
 
         private static OfficeXmlNode CreateTextRun(OfficeXmlNode owner, string text) {
@@ -367,7 +366,7 @@ namespace OfficeIMO.Word {
         /// <param name="newText">Text for the new hyperlink.</param>
         /// <param name="newUri">Destination of the new hyperlink.</param>
         /// <returns>Newly created hyperlink.</returns>
-        public static WordHyperLink CreateFormattedHyperlink(WordHyperLink reference, string newText, Uri newUri) {
+        public static WordHyperlink CreateFormattedHyperlink(WordHyperlink reference, string newText, Uri newUri) {
             ArgumentNullException.ThrowIfNull(reference);
 
             return reference.InsertFormattedHyperlinkAfter(newText, newUri);
@@ -379,7 +378,7 @@ namespace OfficeIMO.Word {
         /// <param name="newText">Text for the new hyperlink.</param>
         /// <param name="newUri">Destination of the new hyperlink.</param>
         /// <returns>The inserted hyperlink.</returns>
-        public WordHyperLink InsertFormattedHyperlinkAfter(string newText, Uri newUri) =>
+        public WordHyperlink InsertFormattedHyperlinkAfter(string newText, Uri newUri) =>
             InsertFormattedHyperlink(newText, newUri, before: false);
 
         /// <summary>
@@ -388,10 +387,10 @@ namespace OfficeIMO.Word {
         /// <param name="newText">Text for the new hyperlink.</param>
         /// <param name="newUri">Destination of the new hyperlink.</param>
         /// <returns>The inserted hyperlink.</returns>
-        public WordHyperLink InsertFormattedHyperlinkBefore(string newText, Uri newUri) =>
+        public WordHyperlink InsertFormattedHyperlinkBefore(string newText, Uri newUri) =>
             InsertFormattedHyperlink(newText, newUri, before: true);
 
-        private WordHyperLink InsertFormattedHyperlink(string text, Uri uri, bool before) {
+        private WordHyperlink InsertFormattedHyperlink(string text, Uri uri, bool before) {
             ArgumentNullException.ThrowIfNull(text);
             ArgumentNullException.ThrowIfNull(uri);
             OfficeXmlNode link = ElementNode.CreateElement(WordXml.W, "hyperlink");
@@ -401,7 +400,7 @@ namespace OfficeIMO.Word {
             if (!PropertiesNode.IsNone) run.InsertBefore(PropertiesNode.Clone(), run.FirstChild);
             link = ElementNode.Parent.InsertBefore(link, before ? ElementNode : ElementNode.NextSibling);
             MarkChanged();
-            return new WordHyperLink(_document, _paragraphNode, link);
+            return new WordHyperlink(_document, _paragraphNode, link);
         }
 
         /// <summary>
@@ -409,19 +408,19 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="reference">Hyperlink to duplicate.</param>
         /// <returns>The duplicated hyperlink.</returns>
-        public static WordHyperLink DuplicateHyperlink(WordHyperLink reference) {
+        public static WordHyperlink DuplicateHyperlink(WordHyperlink reference) {
             ArgumentNullException.ThrowIfNull(reference);
 
             OfficeXmlNode duplicate = reference.ElementNode.InsertAfterSelf(reference.ElementNode.Clone());
             reference.MarkChanged();
-            return new WordHyperLink(reference._document, reference._paragraphNode, duplicate);
+            return new WordHyperlink(reference._document, reference._paragraphNode, duplicate);
         }
 
         /// <summary>
         /// Copies run formatting from another hyperlink to this hyperlink.
         /// </summary>
         /// <param name="reference">Hyperlink to copy formatting from.</param>
-        public void CopyFormattingFrom(WordHyperLink reference) {
+        public void CopyFormattingFrom(WordHyperlink reference) {
             ArgumentNullException.ThrowIfNull(reference);
 
             OfficeXmlNode run = RunNode;

@@ -117,7 +117,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create()) {
                 WordParagraph paragraph = document.AddParagraph("before TO");
                 paragraph.Bold = true;
-                paragraph.AddHyperLink("KEN linked TOKEN rest", new System.Uri("https://example.com"));
+                paragraph.AddHyperlink("KEN linked TOKEN rest", new System.Uri("https://example.com"));
                 paragraph.AddText(" after").Italic = true;
                 paragraph.Edit(p => {
                     p.ParagraphProperties ??= new ParagraphProperties();

@@ -407,13 +407,13 @@ namespace OfficeIMO.Tests {
         public void CompareStructureInPlaceTargetRedlineReportsMetadataOnlyFeatureFindings() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_feature_fallback_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/source"));
+                document.AddParagraph("Portal: ").AddHyperlink("Open portal", new Uri("https://example.com/source"));
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_feature_fallback_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/target"));
+                document.AddParagraph("Portal: ").AddHyperlink("Open portal", new Uri("https://example.com/target"));
                 document.Save();
             }
 

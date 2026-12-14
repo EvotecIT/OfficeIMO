@@ -32,7 +32,7 @@ namespace OfficeIMO.Word {
         /// If this element is omitted on a given paragraph, its value is determined by the setting previously set at any level of the style hierarchy (i.e.that previous setting remains unchanged). If this setting is never specified in the style hierarchy, then no alignment is applied to the paragraph.
         /// Setting this property to <see langword="null"/> removes direct alignment and restores style inheritance.
         /// </summary>
-        public WordParagraphAlignment? ParagraphAlignment {
+        public WordParagraphAlignment? Alignment {
             get => ParagraphTokenValue<WordParagraphAlignment>("jc", WordParagraphAlignmentTokens.TryParse);
             set => SetParagraphToken("jc", value == null ? null : WordParagraphAlignmentTokens.ToToken(value.Value));
         }

@@ -16,7 +16,7 @@ public partial class Word {
         WordParagraph paragraph = inTableCell
             ? source.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0].Paragraphs[0]
             : source.AddParagraph();
-        paragraph.AddHyperLink("LINKSTART", new Uri("https://www.example.com/"));
+        paragraph.AddHyperlink("LINKSTART", new Uri("https://www.example.com/"));
         paragraph.Edit(paragraphXml => paragraphXml.Elements<W.Hyperlink>().Last().Append(
             new W.Run(new W.Text(" ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
             new W.Run(new W.Text("LINKEND"))));

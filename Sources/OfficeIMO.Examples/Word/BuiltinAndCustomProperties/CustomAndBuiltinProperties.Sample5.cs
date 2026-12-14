@@ -18,7 +18,7 @@ namespace OfficeIMO.Examples.Word {
                 document.Properties.Keywords = "word, docx, test";
 
                 var paragraph = document.AddParagraph("Basic paragraph");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 document.Save();

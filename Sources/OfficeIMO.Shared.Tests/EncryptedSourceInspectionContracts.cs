@@ -109,7 +109,7 @@ public sealed class EncryptedSourceInspectionContracts {
     public void DecryptedPackagePolicyStillAppliesWhenItsSourceCaptureIsSuppressed() {
         using var encrypted = new MemoryStream();
         using (WordDocument source = WordDocument.Create()) {
-            source.AddParagraph("Linked source").AddHyperLink("inert external target", new Uri("https://example.test/evidence"));
+            source.AddParagraph("Linked source").AddHyperlink("inert external target", new Uri("https://example.test/evidence"));
             source.Save(encrypted,new OfficeIMO.Word.WordSaveOptions{Password=Password});
         }
         byte[] sourceBytes = encrypted.ToArray();

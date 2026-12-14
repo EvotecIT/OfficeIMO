@@ -25,9 +25,9 @@ namespace OfficeIMO.Tests {
                 var numberedParagraph = document.Paragraphs.First(p => p.Text == "Numbered");
                 var customParagraph = document.Paragraphs.First(p => p.Text == "Custom");
 
-                Assert.Equal(WordListStyle.Bulleted, bulletParagraph.GetListStyle());
-                Assert.Equal(WordListStyle.Numbered, numberedParagraph.GetListStyle());
-                Assert.Equal(WordListStyle.Custom, customParagraph.GetListStyle());
+                Assert.Equal(WordListStyle.Bulleted, bulletParagraph.ListStyle);
+                Assert.Equal(WordListStyle.Numbered, numberedParagraph.ListStyle);
+                Assert.Equal(WordListStyle.Custom, customParagraph.ListStyle);
             }
         }
     }

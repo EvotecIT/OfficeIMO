@@ -37,8 +37,8 @@ namespace OfficeIMO.Word.Pdf {
                 case WordImage image:
                     RenderNativeImage(pdf, image, options: options, source: "body image");
                     break;
-                case WordHyperLink link:
-                    RenderNativeHyperLink(pdf, link, nativeDefaults.BookmarkTargets);
+                case WordHyperlink link:
+                    RenderNativeHyperlink(pdf, link, nativeDefaults.BookmarkTargets);
                     break;
                 case WordBreak wordBreak:
                     RenderNativeBreak(pdf, wordBreak);
@@ -179,7 +179,7 @@ namespace OfficeIMO.Word.Pdf {
             bool hasEquationContent = paragraph._document.EquationOccurrences(paragraph.Node()).Count > 0;
             string content = hasEquationContent
                 ? AppendNativeTextWithEquation(paragraph.Text, paragraph)
-                : paragraph.IsHyperLink && paragraph.Hyperlink != null ? paragraph.Hyperlink.Text : paragraph.Text;
+                : paragraph.IsHyperlink && paragraph.Hyperlink != null ? paragraph.Hyperlink.Text : paragraph.Text;
             if (nativeDefaults.RunningContentContext != null && !hasEquationContent)
                 content = AppendNativeHeaderFooterFormControlText(string.Concat(runs.Select(run => run.Text)), paragraph) ?? string.Empty;
             bool hasRenderableRuns = runs.Any(run => IsNativeRenderableTextRun(run, paragraph) ||
@@ -844,7 +844,7 @@ namespace OfficeIMO.Word.Pdf {
             } else if (hasEquationContent) {
                 AddNativeEquationContent(builder, paragraph, tabStops, ref tabIndex, options, nativeDefaults, nativeFontMap,
                     footnoteNumbersById, emittedNoteTokens);
-            } else if (!projectedContentOnly && paragraph.IsHyperLink && paragraph.Hyperlink != null && !IsNativeHiddenTextRun(paragraph) && !string.IsNullOrEmpty(paragraph.Hyperlink.Text)) {
+            } else if (!projectedContentOnly && paragraph.IsHyperlink && paragraph.Hyperlink != null && !IsNativeHiddenTextRun(paragraph) && !string.IsNullOrEmpty(paragraph.Hyperlink.Text)) {
                 NativeResolvedTextStyle style = ResolveNativeTextRunStyle(paragraph, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
                 AddNativeCasedText(builder, paragraph.Hyperlink.Text, style, tabStops, ref tabIndex, paragraph.Hyperlink, nativeDefaults.BookmarkTargets);
                 ResetNativeTextStyle(builder);
@@ -1062,7 +1062,7 @@ namespace OfficeIMO.Word.Pdf {
                     bool hasEquationContent = paragraph._document.EquationOccurrences(paragraph.Node()).Count > 0;
                     string content = hasEquationContent
                         ? AppendNativeTextWithEquation(paragraph.Text, paragraph)
-                        : paragraph.IsHyperLink && paragraph.Hyperlink != null ? paragraph.Hyperlink.Text : paragraph.Text;
+                        : paragraph.IsHyperlink && paragraph.Hyperlink != null ? paragraph.Hyperlink.Text : paragraph.Text;
                     if (nativeDefaults.RunningContentContext != null && !hasEquationContent)
                         content = string.Concat(runs.Select(run => run.Text));
                     bool hasRenderableRuns = runs.Any(run => IsNativeRenderableTextRun(run, paragraph));
@@ -1365,7 +1365,7 @@ namespace OfficeIMO.Word.Pdf {
             style = style with { FontSize = style.FontSize ?? nativeFontMap.DefaultFontSize ?? nativeDefaults.FontSize };
             MapNativeSymbolFontText(ref text, ref style, run);
             int firstRun = builder.Runs.Count;
-            AddNativeCasedText(builder, text, style, tabStops, ref tabIndex, run.IsHyperLink ? run.Hyperlink : null, nativeDefaults.BookmarkTargets);
+            AddNativeCasedText(builder, text, style, tabStops, ref tabIndex, run.IsHyperlink ? run.Hyperlink : null, nativeDefaults.BookmarkTargets);
             if (CurrentNativeReviewMarkup != null) builder.MapRunsFrom(firstRun, added => ApplyNativeReviewMarkup(added, run));
 
             ResetNativeTextStyle(builder);
@@ -1448,7 +1448,7 @@ namespace OfficeIMO.Word.Pdf {
         // A run inside a hyperlink keeps its own formatting, including the markup view's revision formatting;
         // the hyperlink's first run only stands in when the view has no run of its own.
         private static OfficeXmlNode GetNativeRunProperties(WordParagraph paragraph) =>
-            paragraph.IsHyperLink && paragraph.RunPropertiesNode().IsNone
+            paragraph.IsHyperlink && paragraph.RunPropertiesNode().IsNone
                 ? paragraph.Hyperlink?.RunPropertiesNode() ?? default
                 : paragraph.RunPropertiesNode();
 
@@ -1577,7 +1577,7 @@ namespace OfficeIMO.Word.Pdf {
             builder.AddTab();
         }
 
-        private static void AddNativeHyperLinkRun(PdfCore.PdfParagraph builder, string text, WordHyperLink hyperlink, IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, NativeResolvedTextStyle? style = null, NativeBookmarkTargets? bookmarks = null) {
+        private static void AddNativeHyperlinkRun(PdfCore.PdfParagraph builder, string text, WordHyperlink hyperlink, IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, NativeResolvedTextStyle? style = null, NativeBookmarkTargets? bookmarks = null) {
             Uri? uri = hyperlink.Uri;
             string? linkUri = uri != null && uri.IsAbsoluteUri ? uri.AbsoluteUri : null;
             string? sourceBookmark = linkUri != null || string.IsNullOrWhiteSpace(hyperlink.Anchor) ? null : hyperlink.Anchor;
@@ -1588,7 +1588,7 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
-            string? contents = retainLinkAppearance ? null : GetNativeHyperLinkContents(hyperlink);
+            string? contents = retainLinkAppearance ? null : GetNativeHyperlinkContents(hyperlink);
             int currentTabIndex = tabIndex;
             AddNativeTextSegments(
                 text,
@@ -1599,11 +1599,11 @@ namespace OfficeIMO.Word.Pdf {
                     if (string.IsNullOrWhiteSpace(value)) {
                         builder.AddRuns(new[] {
                             style.HasValue
-                                ? CreateNativeHyperLinkTextRun(value, null, null, null, style.Value, retainLinkAppearance: true)
+                                ? CreateNativeHyperlinkTextRun(value, null, null, null, style.Value, retainLinkAppearance: true)
                                 : new PdfCore.PdfTextRun(value, underline: true)
                         });
                     } else if (style.HasValue) {
-                        builder.AddRuns(new[] { CreateNativeHyperLinkTextRun(value, linkUri, bookmarkName, contents, style.Value, retainLinkAppearance) });
+                        builder.AddRuns(new[] { CreateNativeHyperlinkTextRun(value, linkUri, bookmarkName, contents, style.Value, retainLinkAppearance) });
                     } else if (linkUri != null) {
                         builder.AddLink(value, linkUri, contents: contents);
                     } else if (bookmarkName != null) {
@@ -1621,7 +1621,7 @@ namespace OfficeIMO.Word.Pdf {
             tabIndex = currentTabIndex;
         }
 
-        private static PdfCore.PdfTextRun CreateNativeHyperLinkTextRun(
+        private static PdfCore.PdfTextRun CreateNativeHyperlinkTextRun(
             string text,
             string? linkUri,
             string? bookmarkName,
@@ -1649,20 +1649,20 @@ namespace OfficeIMO.Word.Pdf {
                     : OfficeTextDecorationStyle.None,
                 strikeStyle: style.StrikeStyle));
 
-        private static string? GetNativeHyperLinkContents(WordHyperLink hyperlink) =>
+        private static string? GetNativeHyperlinkContents(WordHyperlink hyperlink) =>
             string.IsNullOrWhiteSpace(hyperlink.Tooltip) ? null : hyperlink.Tooltip;
 
-        private static void AddNativeHyperLinkRun(PdfCore.PdfParagraph builder, WordHyperLink hyperlink, NativeBookmarkTargets? bookmarks = null) {
+        private static void AddNativeHyperlinkRun(PdfCore.PdfParagraph builder, WordHyperlink hyperlink, NativeBookmarkTargets? bookmarks = null) {
             int tabIndex = 0;
-            AddNativeHyperLinkRun(builder, hyperlink.Text, hyperlink, Array.Empty<WordTabStop>(), ref tabIndex, bookmarks: bookmarks);
+            AddNativeHyperlinkRun(builder, hyperlink.Text, hyperlink, Array.Empty<WordTabStop>(), ref tabIndex, bookmarks: bookmarks);
         }
 
-        private static void RenderNativeHyperLink(INativePdfFlow pdf, WordHyperLink link, NativeBookmarkTargets? bookmarks) {
+        private static void RenderNativeHyperlink(INativePdfFlow pdf, WordHyperlink link, NativeBookmarkTargets? bookmarks) {
             if (link == null || string.IsNullOrEmpty(link.Text)) {
                 return;
             }
 
-            pdf.Paragraph(builder => AddNativeHyperLinkRun(builder, link, bookmarks));
+            pdf.Paragraph(builder => AddNativeHyperlinkRun(builder, link, bookmarks));
         }
 
 

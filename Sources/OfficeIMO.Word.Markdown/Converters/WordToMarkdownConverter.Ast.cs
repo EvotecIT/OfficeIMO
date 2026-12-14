@@ -1509,7 +1509,7 @@ namespace OfficeIMO.Word.Markdown {
 
             if (!string.IsNullOrEmpty(coreText)) {
                 var formatted = BuildFormattedRunInline(run, coreText, options, preferredCodeFont, implicitCodeFont);
-                string? url = run.IsHyperLink ? GetHyperlinkTarget(run.Hyperlink) : null;
+                string? url = run.IsHyperlink ? GetHyperlinkTarget(run.Hyperlink) : null;
                 if (url != null) {
                     var label = new InlineSequence { AutoSpacing = false }.AddRaw(formatted);
                     formatted = new LinkInline(label, url, title: null);
@@ -1536,7 +1536,7 @@ namespace OfficeIMO.Word.Markdown {
                 || (options.IncludeUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None)
                 || (options.IncludeHighlight && run.Highlight.HasValue && run.Highlight.Value != WordHighlightColor.None)
                 || IsCodeRun(run, preferredCodeFont, implicitCodeFont)
-                || (run.IsHyperLink && GetHyperlinkTarget(run.Hyperlink) != null);
+                || (run.IsHyperlink && GetHyperlinkTarget(run.Hyperlink) != null);
         }
 
         private static IMarkdownInline BuildFormattedRunInline(
@@ -1817,7 +1817,7 @@ namespace OfficeIMO.Word.Markdown {
         }
 
         private static MarkdownColumnAlignment GetAlignment(WordTableCell cell) {
-            var alignment = cell.Paragraphs.FirstOrDefault()?.ParagraphAlignment;
+            var alignment = cell.Paragraphs.FirstOrDefault()?.Alignment;
             if (alignment == WordParagraphAlignment.Center) {
                 return MarkdownColumnAlignment.Center;
             }

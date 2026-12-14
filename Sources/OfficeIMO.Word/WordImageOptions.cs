@@ -27,7 +27,7 @@ public sealed class WordImageOptions {
         if (Title != null) image.Title = Title;
         if (Hyperlink != null) image.Hyperlink = Hyperlink;
         if (MaximumWidth.HasValue) image.SetMaximumWidth(MaximumWidth.Value);
-        if (Alignment.HasValue) image.Paragraph.ParagraphAlignment = Alignment;
+        if (Alignment.HasValue) image.Paragraph.Alignment = Alignment;
         return image;
     }
 }

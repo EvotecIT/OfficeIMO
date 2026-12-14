@@ -367,7 +367,7 @@ public static partial class WordRtfConverterExtensions {
     }
 
     private static string CreateHyperlinkFieldInstruction(WordParagraph wordParagraph, OfficeXmlNode hyperlink) {
-        var wordHyperlink = new WordHyperLink(wordParagraph._document, wordParagraph.ParagraphNode, hyperlink);
+        var wordHyperlink = new WordHyperlink(wordParagraph._document, wordParagraph.ParagraphNode, hyperlink);
         return new RtfHyperlinkFieldInfo {
             Target = wordHyperlink.Uri,
             SubAddress = hyperlink.WAttr("anchor"),
@@ -725,7 +725,7 @@ public static partial class WordRtfConverterExtensions {
             return false;
         }
 
-        string? hyperlink = wordRun.IsHyperLink && wordRun.Hyperlink != null ? wordRun.Hyperlink.Uri?.ToString() : null;
+        string? hyperlink = wordRun.IsHyperlink && wordRun.Hyperlink != null ? wordRun.Hyperlink.Uri?.ToString() : null;
         RtfRun run = paragraph.AddText(text);
         ApplyWordRunFormatting(wordRun, run, rtfDocument);
         if (!string.IsNullOrWhiteSpace(hyperlink) &&
@@ -902,7 +902,7 @@ public static partial class WordRtfConverterExtensions {
             }
 
             if (run.Hyperlink != null) {
-                wordRun = wordParagraph.AddHyperLink(run.Text, run.Hyperlink, addStyle: true).Paragraph;
+                wordRun = wordParagraph.AddHyperlink(run.Text, run.Hyperlink, addStyle: true).Paragraph;
             } else {
                 wordRun = wordParagraph.AddText(run.Text);
             }
@@ -1001,14 +1001,14 @@ public static partial class WordRtfConverterExtensions {
         WordParagraph? linkedParagraph = null;
         Uri? hyperlinkTarget = field.Hyperlink;
         if (hyperlinkTarget != null) {
-            linkedParagraph = WordConverterNodes.AddHyperLinkContent(
+            linkedParagraph = WordConverterNodes.AddHyperlinkContent(
                 wordParagraph,
                 inlineContent,
                 hyperlinkTarget,
                 addStyle: true,
                 tooltip: tooltip);
         } else if (!string.IsNullOrEmpty(field.HyperlinkField?.SubAddress)) {
-            linkedParagraph = WordConverterNodes.AddHyperLinkContent(
+            linkedParagraph = WordConverterNodes.AddHyperlinkContent(
                 wordParagraph,
                 inlineContent,
                 field.HyperlinkField!.SubAddress!,
@@ -1022,7 +1022,7 @@ public static partial class WordRtfConverterExtensions {
             return;
         }
 
-        WordHyperLink? linkedHyperlink = linkedParagraph?.Hyperlink;
+        WordHyperlink? linkedHyperlink = linkedParagraph?.Hyperlink;
         if (linkedHyperlink != null && !string.IsNullOrEmpty(field.HyperlinkField?.SubAddress)) {
             linkedHyperlink.Anchor = field.HyperlinkField!.SubAddress;
         }

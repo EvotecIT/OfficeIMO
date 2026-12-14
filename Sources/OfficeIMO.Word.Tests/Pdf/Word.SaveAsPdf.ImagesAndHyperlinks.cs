@@ -22,7 +22,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.AddParagraph().AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
-            document.AddHyperLink("OfficeIMO", new Uri("https://evotec.xyz"), addStyle: true);
+            document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), addStyle: true);
             document.Save();
             document.SaveAsPdf(pdfPath);
         }
@@ -88,15 +88,15 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordParagraph left = document.AddParagraph();
-            left.ParagraphAlignment = WordParagraphAlignment.Left;
+            left.Alignment = WordParagraphAlignment.Left;
             left.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(48));
 
             WordParagraph center = document.AddParagraph();
-            center.ParagraphAlignment = WordParagraphAlignment.Center;
+            center.Alignment = WordParagraphAlignment.Center;
             center.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(48));
 
             WordParagraph right = document.AddParagraph();
-            right.ParagraphAlignment = WordParagraphAlignment.Right;
+            right.Alignment = WordParagraphAlignment.Right;
             right.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(48));
 
             document.Save();
@@ -206,7 +206,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.AddParagraph("Logo content control:");
             WordParagraph picture = document.AddParagraph();
-            picture.ParagraphAlignment = WordParagraphAlignment.Center;
+            picture.Alignment = WordParagraphAlignment.Center;
             picture.AddPictureControl(imagePath, OfficeLength.Pixels(48), OfficeLength.Pixels(48), "Logo", "LogoTag");
 
             document.Save();
@@ -302,7 +302,7 @@ public partial class Word {
             table.ColumnWidth = new[] { 7200 }.ToList().Select(value => (WordTableWidth?)WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635)))).ToList();
             WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
             paragraph.Text = "Logo content control in a table";
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = WordParagraphAlignment.Center;
             paragraph.AddPictureControl(imagePath, OfficeLength.Pixels(48), OfficeLength.Pixels(48), "Cell Logo", "CellLogo");
 
             document.Save();

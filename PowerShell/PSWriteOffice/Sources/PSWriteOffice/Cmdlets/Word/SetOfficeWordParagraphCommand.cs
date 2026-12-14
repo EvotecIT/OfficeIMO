@@ -141,7 +141,7 @@ public sealed class SetOfficeWordParagraphCommand : OfficeCmdlet
 
         if (Style.HasValue) paragraph.Style = Style.Value;
         if (!string.IsNullOrWhiteSpace(StyleId)) paragraph.StyleId(StyleId!);
-        if (Alignment.HasValue) paragraph.ParagraphAlignment = alignment;
+        if (Alignment.HasValue) paragraph.Alignment = alignment;
         if (CharacterAlignment.HasValue) paragraph.VerticalCharacterAlignmentOnLine = CharacterAlignment.Value;
         if (IsBound(nameof(IndentationBefore)) && IndentationBefore.HasValue) paragraph.IndentationBefore = IndentationBefore.Value;
         if (IsBound(nameof(IndentationAfter)) && IndentationAfter.HasValue) paragraph.IndentationAfter = IndentationAfter.Value;

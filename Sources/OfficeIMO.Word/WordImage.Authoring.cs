@@ -18,7 +18,7 @@ public partial class WordImage {
     public Uri? Hyperlink {
         get {
             OfficeXmlNode link = OccurrenceNode.AncestorOrSelf(WordXml.W, "hyperlink");
-            return link.IsNone ? null : new WordHyperLink(_document, Paragraph.ParagraphNode, link).Uri;
+            return link.IsNone ? null : new WordHyperlink(_document, Paragraph.ParagraphNode, link).Uri;
         }
         set {
             OfficeXmlNode run = OccurrenceNode.AncestorOrSelf(WordXml.W, "r");
@@ -27,7 +27,7 @@ public partial class WordImage {
             OfficeXmlNode parent = run.Parent;
             if (parent.Is(WordXml.W, "hyperlink")) {
                 if (value != null) {
-                    new WordHyperLink(_document, paragraph, parent).Uri = value;
+                    new WordHyperlink(_document, paragraph, parent).Uri = value;
                 } else {
                     foreach (OfficeXmlNode content in parent.Elements().ToList()) {
                         content.Remove();

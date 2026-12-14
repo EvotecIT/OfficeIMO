@@ -340,7 +340,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static string? ResolveNativeParagraphJustification(WordParagraph paragraph) =>
-            ResolveNativeVisualJustification(NativeJustificationToken(paragraph.ParagraphAlignment) ?? GetNativeParagraphStyleDefaults(paragraph).Alignment,
+            ResolveNativeVisualJustification(NativeJustificationToken(paragraph.Alignment) ?? GetNativeParagraphStyleDefaults(paragraph).Alignment,
                 IsNativeBiDiParagraph(paragraph));
 
         /// <summary>
@@ -563,7 +563,7 @@ namespace OfficeIMO.Word.Pdf {
             return element switch {
                 WordParagraph paragraph => GetNativeHeaderFooterParagraphLineCount(paragraph, listMarkers),
                 WordTable table => GetNativeHeaderFooterTableLineCount(table, listMarkers),
-                WordHyperLink link when !string.IsNullOrWhiteSpace(link.Text) => 1,
+                WordHyperlink link when !string.IsNullOrWhiteSpace(link.Text) => 1,
                 _ => 0
             };
         }

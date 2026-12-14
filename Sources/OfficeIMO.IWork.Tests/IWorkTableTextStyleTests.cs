@@ -113,7 +113,7 @@ public sealed partial class IWorkBoundaryTests {
             using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
             var numeric = reopened.Tables[0].Rows[0].Cells[0].Paragraphs[0];
             Assert.Equal("42", numeric.Text); Assert.False(numeric.Bold); Assert.Equal(18, numeric.FontSize?.ToPoints());
-            Assert.Equal(OfficeIMO.Word.WordParagraphAlignment.Right, numeric.ParagraphAlignment);
+            Assert.Equal(OfficeIMO.Word.WordParagraphAlignment.Right, numeric.Alignment);
             Assert.Equal(20, reopened.Tables[0].Rows[2].Cells[1].Paragraphs[0].FontSize?.ToPoints());
         } else if (kind == IWorkDocumentKind.Numbers) {
             using var result = source.ToExcel(policy); Assert.False(result.IsVisualFallback);

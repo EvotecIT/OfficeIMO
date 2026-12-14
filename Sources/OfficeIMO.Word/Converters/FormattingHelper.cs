@@ -61,7 +61,7 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                string? hyperlink = run.IsHyperLink && run.Hyperlink != null ? run.Hyperlink.Uri?.ToString() : null;
+                string? hyperlink = run.IsHyperlink && run.Hyperlink != null ? run.Hyperlink.Uri?.ToString() : null;
                 bool strike = run.Strikethrough;
                 bool superscript = run.VerticalTextAlignment == WordVerticalTextPosition.Superscript;
                 bool subscript = run.VerticalTextAlignment == WordVerticalTextPosition.Subscript;

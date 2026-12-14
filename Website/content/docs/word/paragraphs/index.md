@@ -113,11 +113,11 @@ using OfficeIMO.Word;
 using WordDocument document = WordDocument.Create("layout.docx");
 
 WordParagraph title = document.AddParagraph("Annual report");
-title.ParagraphAlignment = WordParagraphAlignment.Center;
+title.Alignment = WordParagraphAlignment.Center;
 title.LineSpacingAfter = OfficeLength.Points(12);
 
 WordParagraph body = document.AddParagraph("Justified text fills the full line width and wraps evenly.");
-body.ParagraphAlignment = WordParagraphAlignment.Both;
+body.Alignment = WordParagraphAlignment.Both;
 body.LineSpacing = WordLineSpacing.Multiple(1.5);
 body.IndentationFirstLine = OfficeLength.Inches(0.5);
 
@@ -149,8 +149,8 @@ using OfficeIMO.Word;
 using WordDocument document = WordDocument.Create("links.docx");
 
 document.AddParagraph("Contents");
-document.AddHyperLink("Jump to the appendix", "Appendix", addStyle: true);
-document.AddHyperLink("Project site", new Uri("https://github.com/EvotecIT/OfficeIMO"), addStyle: true);
+document.AddHyperlink("Jump to the appendix", "Appendix", addStyle: true);
+document.AddHyperlink("Project site", new Uri("https://github.com/EvotecIT/OfficeIMO"), addStyle: true);
 
 document.AddPageBreak();
 WordParagraph appendix = document.AddParagraph("Appendix");

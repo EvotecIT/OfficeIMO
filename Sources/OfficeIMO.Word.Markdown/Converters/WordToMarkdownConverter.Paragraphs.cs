@@ -158,7 +158,7 @@ namespace OfficeIMO.Word.Markdown {
                 text = fence + text + fence;
             }
 
-            string? hyperlinkTarget = run.IsHyperLink ? GetHyperlinkTarget(run.Hyperlink) : null;
+            string? hyperlinkTarget = run.IsHyperlink ? GetHyperlinkTarget(run.Hyperlink) : null;
             if (hyperlinkTarget != null) {
                 text = $"[{text}]({hyperlinkTarget})";
             }

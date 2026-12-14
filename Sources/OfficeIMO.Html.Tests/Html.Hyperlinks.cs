@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
 
 
 
-            var hyperlink = doc.ParagraphsHyperLinks[0].Hyperlink;
+            var hyperlink = doc.ParagraphsHyperlinks[0].Hyperlink;
 
 
             Assert.NotNull(hyperlink);
@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
 
 
 
-            var hyperlink = doc.ParagraphsHyperLinks[0].Hyperlink;
+            var hyperlink = doc.ParagraphsHyperlinks[0].Hyperlink;
 
 
             Assert.NotNull(hyperlink);
@@ -73,7 +73,7 @@ namespace OfficeIMO.Tests {
 
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
-            var paragraph = doc.ParagraphsHyperLinks[0];
+            var paragraph = doc.ParagraphsHyperlinks[0];
             var runs = paragraph.GetRuns().Where(r => !r.IsBreak).ToList();
             var text = string.Concat(runs.Select(r => r.Text));
 
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
             string html = "<p><a href=\"www.site.com\">Site</a></p>";
 
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
-            var hyperlink = doc.ParagraphsHyperLinks[0].Hyperlink;
+            var hyperlink = doc.ParagraphsHyperlinks[0].Hyperlink;
 
             Assert.NotNull(hyperlink);
             Assert.Equal(new Uri("http://www.site.com/"), hyperlink!.Uri);
@@ -97,7 +97,7 @@ namespace OfficeIMO.Tests {
             string html = "<p><a href=\"://www.site.com\">Site</a></p>";
 
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
-            var hyperlink = doc.ParagraphsHyperLinks[0].Hyperlink;
+            var hyperlink = doc.ParagraphsHyperlinks[0].Hyperlink;
 
             Assert.NotNull(hyperlink);
             Assert.Equal(new Uri("http://www.site.com/"), hyperlink!.Uri);
@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests {
             string html = "<p><a href=\"//example.com/path\">Site</a></p>";
 
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
-            var hyperlink = doc.ParagraphsHyperLinks[0].Hyperlink;
+            var hyperlink = doc.ParagraphsHyperlinks[0].Hyperlink;
 
             Assert.NotNull(hyperlink);
             Assert.Equal(new Uri("https://example.com/path"), hyperlink!.Uri);
@@ -121,7 +121,7 @@ namespace OfficeIMO.Tests {
 
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
-            Assert.Empty(doc.ParagraphsHyperLinks);
+            Assert.Empty(doc.ParagraphsHyperlinks);
             Assert.Equal("Js", doc.Paragraphs[0].Text);
         }
 
@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
 
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(options);
 
-            var hyperlink = Assert.Single(doc.ParagraphsHyperLinks).Hyperlink;
+            var hyperlink = Assert.Single(doc.ParagraphsHyperlinks).Hyperlink;
             Assert.NotNull(hyperlink);
             Assert.Equal(new Uri("https://example.com/good"), hyperlink!.Uri);
             string text = string.Concat(doc.Paragraphs[0].GetRuns().Where(run => !run.IsBreak).Select(run => run.Text));
@@ -148,7 +148,7 @@ namespace OfficeIMO.Tests {
 
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
-            Assert.Empty(doc.ParagraphsHyperLinks);
+            Assert.Empty(doc.ParagraphsHyperlinks);
             Assert.Equal("Doc", doc.Paragraphs[0].Text);
         }
 
@@ -161,7 +161,7 @@ namespace OfficeIMO.Tests {
 
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(options);
 
-            var hyperlink = Assert.Single(doc.ParagraphsHyperLinks).Hyperlink;
+            var hyperlink = Assert.Single(doc.ParagraphsHyperlinks).Hyperlink;
             Assert.NotNull(hyperlink);
             Assert.Equal(new Uri("https://example.com/good"), hyperlink!.Uri);
             string text = string.Concat(doc.Paragraphs[0].GetRuns().Where(run => !run.IsBreak).Select(run => run.Text));
@@ -175,7 +175,7 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
             Assert.Contains(doc.Bookmarks, b => string.Equals(b.Name, "_top", StringComparison.OrdinalIgnoreCase));
-            var hyperlink = doc.ParagraphsHyperLinks[0].Hyperlink;
+            var hyperlink = doc.ParagraphsHyperlinks[0].Hyperlink;
             Assert.NotNull(hyperlink);
             Assert.Equal("_top", hyperlink!.Anchor);
         }
@@ -187,7 +187,7 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
             Assert.Contains(doc.Bookmarks, b => b.Name == "CustomAnchor");
-            var hyperlink = doc.ParagraphsHyperLinks[0].Hyperlink;
+            var hyperlink = doc.ParagraphsHyperlinks[0].Hyperlink;
             Assert.NotNull(hyperlink);
             Assert.Equal("CustomAnchor", hyperlink!.Anchor);
         }
@@ -199,7 +199,7 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
             Assert.Contains(doc.Bookmarks, b => b.Name == "heading1");
-            var hyperlink = doc.ParagraphsHyperLinks[0].Hyperlink;
+            var hyperlink = doc.ParagraphsHyperlinks[0].Hyperlink;
             Assert.NotNull(hyperlink);
             Assert.Equal("heading1", hyperlink!.Anchor);
         }

@@ -450,7 +450,7 @@ namespace OfficeIMO.Word.Html {
                     IElement? hyperlinkNode = container.IsW("hyperlink") && container.IsModelElement()
                         ? CreateEquationHyperlinkNode(
                             htmlDoc,
-                            new WordHyperLink(para._document, para.ParagraphNode, container),
+                            new WordHyperlink(para._document, para.ParagraphNode, container),
                             options)
                         : null;
 
@@ -471,7 +471,7 @@ namespace OfficeIMO.Word.Html {
                             IElement? mathNode = CreateEquationNode(htmlDoc, parent, segment.Equation, options);
                             if (mathNode != null &&
                                 hyperlinkNode == null &&
-                                sourceRun.IsHyperLink &&
+                                sourceRun.IsHyperlink &&
                                 sourceRun.Hyperlink != null) {
                                 IElement? sourceAnchor = CreateEquationHyperlinkNode(htmlDoc, sourceRun.Hyperlink, options);
                                 if (sourceAnchor != null) {
@@ -497,7 +497,7 @@ namespace OfficeIMO.Word.Html {
                                 foreach (var artifact in artifactNodes) revision.AppendChild(artifact);
                                 artifactNodes = new List<INode> { revision };
                             }
-                            IElement? sourceAnchor = hyperlinkNode == null && sourceRun.IsHyperLink && sourceRun.Hyperlink != null
+                            IElement? sourceAnchor = hyperlinkNode == null && sourceRun.IsHyperlink && sourceRun.Hyperlink != null
                                 ? CreateEquationHyperlinkNode(htmlDoc, sourceRun.Hyperlink, options) : null;
                             if (sourceAnchor != null) {
                                 foreach (INode artifactNode in artifactNodes) sourceAnchor.AppendChild(artifactNode);
@@ -534,7 +534,7 @@ namespace OfficeIMO.Word.Html {
                         hyperlink.IsW("hyperlink") && hyperlink.IsModelElement()) {
                         IElement? anchor = CreateEquationHyperlinkNode(
                             htmlDoc,
-                            new WordHyperLink(para._document, para.ParagraphNode, hyperlink),
+                            new WordHyperlink(para._document, para.ParagraphNode, hyperlink),
                             options);
                         if (anchor != null) {
                             anchor.AppendChild(mathNode);
@@ -686,7 +686,7 @@ namespace OfficeIMO.Word.Html {
                         node = sub;
                     }
 
-                    if (run.IsHyperLink && run.Hyperlink != null) {
+                    if (run.IsHyperlink && run.Hyperlink != null) {
                         var href = run.Hyperlink.Uri?.ToString();
                         if (string.IsNullOrEmpty(href)) {
                             var anchor = run.Hyperlink.Anchor;
@@ -1071,7 +1071,7 @@ namespace OfficeIMO.Word.Html {
                 }
                 // Inline paragraph styles: alignment, shading background, and paragraph borders
                 List<string> pStyles = new();
-                var alignCss = GetTextAlignCss(para.ParagraphAlignment);
+                var alignCss = GetTextAlignCss(para.Alignment);
                 if (!string.IsNullOrEmpty(alignCss)) {
                     pStyles.Add($"text-align:{alignCss}");
                 }

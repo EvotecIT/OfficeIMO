@@ -52,7 +52,7 @@ public static partial class WordIWorkConverter {
         long width = RunningStoryWidthTwips(layout!);
         WordParagraph paragraph = addParagraph(string.Empty);
         InitializeParagraphSpacing(paragraph);
-        paragraph.ParagraphAlignment = WordParagraphAlignment.Left;
+        paragraph.Alignment = WordParagraphAlignment.Left;
         // The shared line has one paragraph mark. Use the leading field's effective size.
         IWorkTextParagraph leading = stories[0].Content.Paragraphs[0];
         if ((leading.Runs.FirstOrDefault()?.Style.FontSizePoints ?? leading.Style.TextStyle.FontSizePoints) is double size) {

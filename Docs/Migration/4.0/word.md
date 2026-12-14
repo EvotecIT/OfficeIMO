@@ -489,3 +489,26 @@ Add `using OfficeIMO.Word.Legacy;`. Types for the binary Word format start with 
 | `LegacyDocUnsupportedFeature` | `DocUnsupportedFeature` |
 | `LegacyDocUnsupportedFeatureKind` | `DocUnsupportedFeatureKind` |
 | `LegacyDocWriteAssessment` | `DocWriteAssessment` |
+
+## Word hyperlinks
+
+Word spells hyperlink one way. `WordHyperLink` is `WordHyperlink`, and the `AddHyperLink`, `HyperLinks`, `ParagraphsHyperLinks` and `IsHyperLink` members of documents, sections, headers, footers and paragraphs follow it, as do the fluent `Hyperlink(...)` scope methods. `WordHyperlink.RemoveHyperLink(...)` did the same as `Remove(...)` and is gone; `WordParagraph.RemoveHyperlink(...)` still removes the paragraph's hyperlink.
+
+| Before | After |
+| --- | --- |
+| `WordHyperLink` | `WordHyperlink` |
+| `AddHyperLink` | `AddHyperlink` |
+| `HyperLinks` | `Hyperlinks` |
+| `ParagraphsHyperLinks` | `ParagraphsHyperlinks` |
+| `WordParagraph.IsHyperLink` | `WordParagraph.IsHyperlink` |
+| `WordParagraph.RemoveHyperLink` | `WordParagraph.RemoveHyperlink` |
+| `WordHyperLink.RemoveHyperLink` | `WordHyperlink.Remove` |
+| `HyperLink(...) scope methods` | `Hyperlink(...)` |
+
+## `WordParagraph.ParagraphAlignment`
+
+Read and set `WordParagraph.Alignment`, like `PowerPointParagraph.Alignment` and `PdfParagraph.Alignment`. The fluent paragraph method is `Alignment(...)`. `WordStyle.ParagraphAlignment` and `WordPageNumber.ParagraphAlignment` keep their names because they say what is aligned.
+
+## `WordParagraph.GetListStyle()`
+
+Read `WordParagraph.ListStyle`; it returns the same value.

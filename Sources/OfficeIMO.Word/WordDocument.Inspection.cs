@@ -346,7 +346,7 @@ namespace OfficeIMO.Word {
             }
 
             void AddInlineField(OfficeXmlNode field, int index, bool nestedInUnsupportedContainer, OfficeXmlNode containingLink) {
-                WordHyperLink? link = containingLink.Exists ? new WordHyperLink(this, paragraphNode, containingLink) : null;
+                WordHyperlink? link = containingLink.Exists ? new WordHyperlink(this, paragraphNode, containingLink) : null;
                 OfficeXmlNode[] resultRuns = field.DescendantElements(excludeUnknownContent: true).Where(node => node.Is(W, "r")).ToArray();
                 bool hasFormat = resultRuns.Any(resultRun => resultRun.WChild("rPr").Elements().Any(child => !child.Is(W, "noProof")));
                 snapshot.AddInlineField(new WordInlineFieldInfo {

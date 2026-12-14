@@ -218,14 +218,14 @@ public sealed partial class WordPaperStyle {
         foreach (WordHeader part in new[] { defaultHeader, document.PageSetup.EvenPageHeader }) {
             WordParagraph paragraph = part.AddParagraph(header);
             Format(paragraph, 8, Muted);
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = WordParagraphAlignment.Center;
             paragraphs.Add(paragraph);
         }
         foreach (WordFooter part in new[] { document.PageSetup.Footer, document.PageSetup.EvenPageFooter }) {
             WordParagraph paragraph = part.AddParagraph(footer);
             paragraph.AddPageNumber(includeTotalPages: true, separator: " / ");
             Format(paragraph, 8, Muted);
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = WordParagraphAlignment.Center;
             paragraphs.Add(paragraph);
         }
         return (paragraphs[0], paragraphs[1], paragraphs[2], paragraphs[3]);

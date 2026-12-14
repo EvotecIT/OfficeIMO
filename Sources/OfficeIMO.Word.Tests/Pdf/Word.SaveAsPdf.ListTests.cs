@@ -485,7 +485,7 @@ namespace OfficeIMO.Tests {
                 bulletList.AddItem("Following native bullet");
 
                 WordParagraph linkParagraph = document.AddParagraph();
-                linkParagraph.AddHyperLink("Jump to native list bookmark", "NativeListBookmark", addStyle: true, tooltip: "Native list bookmark metadata");
+                linkParagraph.AddHyperlink("Jump to native list bookmark", "NativeListBookmark", addStyle: true, tooltip: "Native list bookmark metadata");
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -526,7 +526,7 @@ namespace OfficeIMO.Tests {
                 item.AddText(" ");
                 item.AddText("ListMarked").Highlight(WordHighlightColor.Yellow);
                 item.AddText(" ");
-                item.AddHyperLink("ListLink", new System.Uri(linkUri), addStyle: true, tooltip: "Native list link metadata");
+                item.AddHyperlink("ListLink", new System.Uri(linkUri), addStyle: true, tooltip: "Native list link metadata");
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {

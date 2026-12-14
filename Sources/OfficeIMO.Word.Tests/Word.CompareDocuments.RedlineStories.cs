@@ -682,7 +682,7 @@ namespace OfficeIMO.Tests {
             var address = new Uri("https://example.com/portal");
             using (WordDocument document = WordDocument.Create(source)) {
                 document.AddParagraph("Body");
-                document.PageSetup.Header!.AddParagraph("Portal: ").AddHyperLink("Open portal", address);
+                document.PageSetup.Header!.AddParagraph("Portal: ").AddHyperlink("Open portal", address);
                 document.Save();
             }
             using (WordDocument document = WordDocument.Create(target)) {
@@ -711,7 +711,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_header_hyperlink_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Body stays stable.");
-                document.PageSetup.Header!.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/portal"));
+                document.PageSetup.Header!.AddParagraph("Portal: ").AddHyperlink("Open portal", new Uri("https://example.com/portal"));
                 document.Save();
             }
 
@@ -939,7 +939,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("First section body");
                 WordParagraph headerA = document.PageSetup.Header!.AddParagraph("Header A");
                 headerA.AddImage(imagePath);
-                if (withHyperlink) headerA.AddHyperLink(" portal", new Uri("https://example.com/portal"));
+                if (withHyperlink) headerA.AddHyperlink(" portal", new Uri("https://example.com/portal"));
                 WordSection second = document.AddSection();
                 second.AddParagraph("Second section body");
                 second.PageSetup.Header!.AddParagraph("Header B");
@@ -951,7 +951,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("First section body");
                 WordParagraph headerA = document.PageSetup.Header!.AddParagraph("Header A");
                 headerA.AddImage(imagePath);
-                if (withHyperlink) headerA.AddHyperLink(" portal", new Uri("https://example.com/portal"));
+                if (withHyperlink) headerA.AddHyperlink(" portal", new Uri("https://example.com/portal"));
                 document.AddSection().AddParagraph("Second section body");
                 document.Save();
             }
@@ -1261,7 +1261,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Body stays stable.");
                 WordHeader header = document.PageSetup.Header!;
                 header.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
-                header.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/portal"));
+                header.AddParagraph("Portal: ").AddHyperlink("Open portal", new Uri("https://example.com/portal"));
                 document.Save();
             }
 

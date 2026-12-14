@@ -30,7 +30,7 @@ public partial class Word {
     public void LegacyDoc_SaveFieldInsideHyperlinkWritesNestedFieldEndFlags() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Nested prefix ");
-        paragraph.AddHyperLink("NestedLinkMarker", new Uri("https://example.test/nested-field"), addStyle: true);
+        paragraph.AddHyperlink("NestedLinkMarker", new Uri("https://example.test/nested-field"), addStyle: true);
         Assert.NotNull(paragraph.Hyperlink);
         paragraph.Edit(p => p.Elements<Hyperlink>().Single().Append(new SimpleField(new Run(new Text("1"))) { Instruction = "PAGE" }));
         byte[] bytes = document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
@@ -42,7 +42,7 @@ public partial class Word {
         Assert.Equal(new byte[] { 0x13, 0x58, 0x14, 0, 0x13, 0x21, 0x14, 0, 0x15, 0xC0, 0x15, 0x80 },
             table.Skip(offset + 28).Take(12).ToArray());
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
-        Assert.Contains(reopened.HyperLinks, link => link.Uri?.ToString() == "https://example.test/nested-field");
+        Assert.Contains(reopened.Hyperlinks, link => link.Uri?.ToString() == "https://example.test/nested-field");
     }
 
     [Theory]
@@ -64,7 +64,7 @@ public partial class Word {
             WordParagraph reference = document.AddParagraph("Endnote ").AddEndNote("Note prefix ").Paragraph;
             paragraph = reference.EndNote!.Paragraphs![1];
         } else paragraph = document.AddParagraph("Body prefix ");
-        paragraph.AddHyperLink("DOCLinkMarker", new Uri("https://example.test/doc-fields"), addStyle: true);
+        paragraph.AddHyperlink("DOCLinkMarker", new Uri("https://example.test/doc-fields"), addStyle: true);
         byte[] bytes = document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? compound, out string? error), error);
         byte[] word = compound!.Streams["WordDocument"];
@@ -81,13 +81,13 @@ public partial class Word {
         Assert.Equal(0x15, table[offset + 20]);
         Assert.Equal(0x80, table[offset + 21]); // The result separator is present.
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
-        IEnumerable<WordHyperLink> links = story switch {
-            "header" => reopened.Sections[0].PageSetup.Header.HyperLinks,
+        IEnumerable<WordHyperlink> links = story switch {
+            "header" => reopened.Sections[0].PageSetup.Header.Hyperlinks,
             "footnote" => reopened.FootNotes.SelectMany(note => note.Paragraphs!)
-                .Where(run => run.IsHyperLink).Select(run => run.Hyperlink!),
+                .Where(run => run.IsHyperlink).Select(run => run.Hyperlink!),
             "endnote" => reopened.EndNotes.SelectMany(note => note.Paragraphs!)
-                .Where(run => run.IsHyperLink).Select(run => run.Hyperlink!),
-            _ => reopened.HyperLinks
+                .Where(run => run.IsHyperlink).Select(run => run.Hyperlink!),
+            _ => reopened.Hyperlinks
         };
         Assert.Contains(links, link => link.Text == "DOCLinkMarker" && link.Uri?.ToString() == "https://example.test/doc-fields");
     }

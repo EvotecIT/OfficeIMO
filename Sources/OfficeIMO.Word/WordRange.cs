@@ -293,20 +293,20 @@ namespace OfficeIMO.Word {
         /// <summary>Turns the range text into a hyperlink to an external address. The text keeps its formatting and gets the Hyperlink character style.</summary>
         /// <param name="uri">Link target.</param>
         /// <returns>The created hyperlink.</returns>
-        public WordHyperLink AddHyperLink(Uri uri) {
+        public WordHyperlink AddHyperlink(Uri uri) {
             ArgumentNullException.ThrowIfNull(uri);
-            return AddHyperLink(null, uri);
+            return AddHyperlink(null, uri);
         }
 
         /// <summary>Turns the range text into a link to a bookmark in the document. The text keeps its formatting and gets the Hyperlink character style.</summary>
         /// <param name="anchor">Name of the target bookmark.</param>
         /// <returns>The created hyperlink.</returns>
-        public WordHyperLink AddHyperLink(string anchor) {
+        public WordHyperlink AddHyperlink(string anchor) {
             if (string.IsNullOrWhiteSpace(anchor)) throw new ArgumentException("Anchor cannot be empty.", nameof(anchor));
-            return AddHyperLink(anchor, null);
+            return AddHyperlink(anchor, null);
         }
 
-        private WordHyperLink AddHyperLink(string? anchor, Uri? uri) {
+        private WordHyperlink AddHyperlink(string? anchor, Uri? uri) {
             Sync();
             if (_startParagraph != _endParagraph || _start == _end) {
                 throw Unsafe("a hyperlink needs non-empty text within one paragraph");
@@ -339,11 +339,11 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode element in top) {
                 element.Remove();
                 OfficeXmlNode moved = hyperlink.Append(element);
-                if (moved.IsModel("r")) WordHyperLink.ApplyHyperlinkStyle(moved);
+                if (moved.IsModel("r")) WordHyperlink.ApplyHyperlinkStyle(moved);
                 // A promoted smart tag or custom XML wrapper carries its runs into the link: style them too.
-                else foreach (OfficeXmlNode run in moved.ContentDescendants(W, "r")) WordHyperLink.ApplyHyperlinkStyle(run);
+                else foreach (OfficeXmlNode run in moved.ContentDescendants(W, "r")) WordHyperlink.ApplyHyperlinkStyle(run);
             }
-            return new WordHyperLink(_document, _startParagraph, hyperlink);
+            return new WordHyperlink(_document, _startParagraph, hyperlink);
         }
 
         internal void Sync() {

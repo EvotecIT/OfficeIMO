@@ -66,7 +66,7 @@ namespace OfficeIMO.Word.Markdown {
         }
 
         /// <summary>Returns the Markdown link target for a Word hyperlink, including in-document bookmark links.</summary>
-        internal static string? GetHyperlinkTarget(WordHyperLink? hyperlink) {
+        internal static string? GetHyperlinkTarget(WordHyperlink? hyperlink) {
             if (hyperlink == null) return null;
             if (hyperlink.Uri != null) return BuildHyperlinkUrl(hyperlink.Uri);
             string? anchor = hyperlink.Anchor;

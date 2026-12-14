@@ -62,19 +62,19 @@ namespace OfficeIMO.Examples.Word {
                 // here's alternative way to build above
                 var paragraph1 = document.AddParagraph("Evotec Services sp. z o.o.");
                 paragraph1.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                paragraph1.ParagraphAlignment = WordParagraphAlignment.Right;
+                paragraph1.Alignment = WordParagraphAlignment.Right;
                 var paragraph2 = document.AddParagraph("ul. Drozdów 6");
                 paragraph2.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
                 paragraph2.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                paragraph2.ParagraphAlignment = WordParagraphAlignment.Right;
+                paragraph2.Alignment = WordParagraphAlignment.Right;
                 var paragraph3 = document.AddParagraph("40-308, Mikołów");
                 paragraph3.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
                 paragraph3.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                paragraph3.ParagraphAlignment = WordParagraphAlignment.Right;
+                paragraph3.Alignment = WordParagraphAlignment.Right;
                 var paragraph4 = document.AddParagraph("Poland");
                 paragraph4.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
                 paragraph4.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                paragraph4.ParagraphAlignment = WordParagraphAlignment.Right;
+                paragraph4.Alignment = WordParagraphAlignment.Right;
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

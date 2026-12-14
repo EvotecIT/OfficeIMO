@@ -136,7 +136,7 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
             paragraphXml.RemoveAllChildren<W.Run>();
             paragraphXml.Append(new W.Run(new W.Text("Body ")));
         });
-        if (kind == "link") paragraph.AddHyperLink("Linked", new Uri("https://example.com/"));
+        if (kind == "link") paragraph.AddHyperlink("Linked", new Uri("https://example.com/"));
         else if (kind == "footnote") paragraph.AddFootNote("Note text");
         else paragraph.AddEndNote("Note text");
         paragraph.Edit(paragraphXml => {

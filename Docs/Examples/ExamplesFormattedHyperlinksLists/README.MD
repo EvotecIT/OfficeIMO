@@ -5,23 +5,20 @@ This example demonstrates how to build two bullet lists of hyperlinks where the 
 ```csharp
 using (WordDocument document = WordDocument.Create(filePath)) {
     var first = document.AddList(WordListStyle.Bulleted);
-    var google = first.AddItem("").AddHyperLink("Google", new Uri("https://google.com"), addStyle: true);
-    google.Bold = true;
-    var bing = first.AddItem("").AddHyperLink("Bing", new Uri("https://bing.com"), addStyle: true);
-    bing.Italic = true;
-    var yahoo = first.AddItem("").AddHyperLink("Yahoo", new Uri("https://yahoo.com"), addStyle: true);
-    yahoo.Color = Color.Purple;
+    WordHyperlink google = first.AddItem("").AddHyperlink("Google", new Uri("https://google.com"), addStyle: true);
+    google.Paragraph.Bold = true;
+    WordHyperlink bing = first.AddItem("").AddHyperlink("Bing", new Uri("https://bing.com"), addStyle: true);
+    bing.Paragraph.Italic = true;
+    WordHyperlink yahoo = first.AddItem("").AddHyperlink("Yahoo", new Uri("https://yahoo.com"), addStyle: true);
+    yahoo.Paragraph.Color = Color.Purple;
 
     document.AddParagraph("Some paragraph separating the lists.");
     document.AddParagraph("Another paragraph.");
 
     var second = document.AddList(WordListStyle.Bulleted);
-    second.AddItem("").AddHyperLink("DuckDuckGo", new Uri("https://duckduckgo.com")).Hyperlink
-        .CopyFormattingFrom(google.Hyperlink);
-    second.AddItem("").AddHyperLink("Startpage", new Uri("https://startpage.com")).Hyperlink
-        .CopyFormattingFrom(bing.Hyperlink);
-    second.AddItem("").AddHyperLink("GitHub", new Uri("https://github.com")).Hyperlink
-        .CopyFormattingFrom(yahoo.Hyperlink);
+    second.AddItem("").AddHyperlink("DuckDuckGo", new Uri("https://duckduckgo.com")).CopyFormattingFrom(google);
+    second.AddItem("").AddHyperlink("Startpage", new Uri("https://startpage.com")).CopyFormattingFrom(bing);
+    second.AddItem("").AddHyperlink("GitHub", new Uri("https://github.com")).CopyFormattingFrom(yahoo);
 
     document.Save();
 }

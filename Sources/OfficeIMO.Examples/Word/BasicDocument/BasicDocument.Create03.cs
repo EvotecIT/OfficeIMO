@@ -45,7 +45,7 @@ namespace OfficeIMO.Examples.Word {
 
                 string title = "INSTRUMENTO PARTICULAR DE CONSTITUIÇÃO DE GARANTIA DE ALIENAÇÃO FIDUCIÁRIA DE IMÓVEL";
 
-                document.AddParagraph(title).Bold().ParagraphAlignment = WordParagraphAlignment.Center;
+                document.AddParagraph(title).Bold().Alignment = WordParagraphAlignment.Center;
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

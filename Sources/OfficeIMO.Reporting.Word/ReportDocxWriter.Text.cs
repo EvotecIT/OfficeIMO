@@ -40,9 +40,9 @@ internal sealed partial class ReportDocxWriter {
             ReportTextAlignment.Justify => WordParagraphAlignment.Both,
             _ => null
         };
-        if (alignment is not null) paragraph.ParagraphAlignment = alignment;
+        if (alignment is not null) paragraph.Alignment = alignment;
         if (writeLabel && source.FlowLabel is { Length: > 0 } label) WriteHeading(paragraph, label + ": ", location);
-        WordHyperLink? link = source.Hyperlink is { } target ? AddLink(paragraph, target, source.ToolTip, location) : null;
+        WordHyperlink? link = source.Hyperlink is { } target ? AddLink(paragraph, target, source.ToolTip, location) : null;
         bool first = true;
         foreach (var part in source.ReadingRuns) {
             // A new link already holds one empty run for the first part.
@@ -52,11 +52,11 @@ internal sealed partial class ReportDocxWriter {
         }
     }
 
-    private WordHyperLink AddLink(WordParagraph paragraph, string target, string? hint, string location) {
+    private WordHyperlink AddLink(WordParagraph paragraph, string target, string? hint, string location) {
         Charge((long)target.Length + (hint?.Length ?? 0));
         VerifyText(target, location);
         if (hint is not null) VerifyText(hint, location);
-        return WordHyperLink.AddHyperLink(paragraph, string.Empty, new Uri(target, UriKind.Absolute), tooltip: hint ?? string.Empty);
+        return WordHyperlink.AddHyperlink(paragraph, string.Empty, new Uri(target, UriKind.Absolute), tooltip: hint ?? string.Empty);
     }
 
     private void WriteTextRun(WordParagraph run, PlacedReportText source, PlacedReportTextRun part, string location) {

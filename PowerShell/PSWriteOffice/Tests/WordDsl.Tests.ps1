@@ -1458,7 +1458,7 @@ Describe 'Word DSL surface' {
             WordParagraph {
                 WordText 'Open '
                 $createdLink = WordText -Text 'Example' -Link 'https://example.org' -Tooltip 'External link' -NoHistory -Bold -Size 16px -Font Arial -Color Navy -PassThru
-                $createdLink.GetType().FullName | Should -Be 'OfficeIMO.Word.WordHyperLink'
+                $createdLink.GetType().FullName | Should -Be 'OfficeIMO.Word.WordHyperlink'
                 WordText ' or jump to '
                 WordText -Text 'Summary' -Anchor 'Summary' -NoLinkStyle -Italic
             }
@@ -1477,7 +1477,7 @@ Describe 'Word DSL surface' {
 
         $document = Open-OfficeWord -Path $path -ReadOnly
         try {
-            $document.HyperLinks.Count | Should -Be 4
+            $document.Hyperlinks.Count | Should -Be 4
             $document.Properties.Title | Should -Be 'DSL document'
             $document.Properties.Creator | Should -Be 'PSWriteOffice'
             $document.CustomProperties['BuildNumber'].Value | Should -Be 21
@@ -1586,12 +1586,12 @@ Describe 'Word DSL surface' {
         $document = Open-OfficeWord -Path $path -ReadOnly
         try {
             (Get-OfficeWordParagraph -Document $document -Pattern 'FY25' -SimpleMatch).Count | Should -BeGreaterThan 0
-            $document.HyperLinks[0].Text | Should -Be 'Portal FY25'
-            $document.HyperLinks[0].Uri.OriginalString | Should -Be 'https://old.example.com/FY25'
-            $document.HyperLinks[0].Tooltip | Should -Be 'FY25 link'
-            $document.HyperLinks[1].Text | Should -Be 'Jump FY25'
-            $document.HyperLinks[1].Anchor | Should -Be 'FY25Summary'
-            $document.HyperLinks[1].Tooltip | Should -Be 'FY25 anchor'
+            $document.Hyperlinks[0].Text | Should -Be 'Portal FY25'
+            $document.Hyperlinks[0].Uri.OriginalString | Should -Be 'https://old.example.com/FY25'
+            $document.Hyperlinks[0].Tooltip | Should -Be 'FY25 link'
+            $document.Hyperlinks[1].Text | Should -Be 'Jump FY25'
+            $document.Hyperlinks[1].Anchor | Should -Be 'FY25Summary'
+            $document.Hyperlinks[1].Tooltip | Should -Be 'FY25 anchor'
             $document.Bookmarks.Name | Should -Contain 'FY25Summary'
             $document.Bookmarks.Name | Should -Not -Contain 'FY24Summary'
         } finally {
@@ -1610,7 +1610,7 @@ Describe 'Word DSL surface' {
 
         $editable = Open-OfficeWord -Path $path
         try {
-            $editable.HyperLinks[0].Uri = [Uri]::new('../reports/FY24.docx', [UriKind]::RelativeOrAbsolute)
+            $editable.Hyperlinks[0].Uri = [Uri]::new('../reports/FY24.docx', [UriKind]::RelativeOrAbsolute)
             Save-OfficeWord -Document $editable | Out-Null
         } finally {
             $editable.Dispose()
@@ -1621,8 +1621,8 @@ Describe 'Word DSL surface' {
 
         $document = Open-OfficeWord -Path $path -ReadOnly
         try {
-            $document.HyperLinks[0].Text | Should -Be 'Relative FY25'
-            $document.HyperLinks[0].Uri.OriginalString | Should -Be '../reports/FY25.docx'
+            $document.Hyperlinks[0].Text | Should -Be 'Relative FY25'
+            $document.Hyperlinks[0].Uri.OriginalString | Should -Be '../reports/FY25.docx'
         } finally {
             $document.Dispose()
         }
@@ -1951,7 +1951,7 @@ Describe 'Word DSL surface' {
         try {
             $styledParagraph = $document.Paragraphs | Where-Object Text -EQ 'Executive Summary' | Select-Object -First 1
             $styledParagraph.Style.ToString() | Should -Be 'Heading2'
-            $styledParagraph.ParagraphAlignment.ToString() | Should -Be 'Center'
+            $styledParagraph.Alignment.ToString() | Should -Be 'Center'
             $styledParagraph.LineSpacingBefore.ToPoints() | Should -Be 6
             $styledParagraph.LineSpacingAfter.ToPoints() | Should -Be 12
             $styledParagraph.IndentationBefore.ToPoints() | Should -Be 18

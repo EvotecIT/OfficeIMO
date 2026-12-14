@@ -453,7 +453,7 @@ namespace OfficeIMO.Tests {
             Hyperlink hyperlink = Assert.Single(paragraph.Xml().Elements<Hyperlink>());
             Assert.Single(hyperlink.Elements<M.OfficeMath>());
             Assert.Empty(hyperlink.Elements<Run>());
-            Assert.Equal("https://example.test/math", Assert.Single(document.HyperLinks).Uri?.ToString());
+            Assert.Equal("https://example.test/math", Assert.Single(document.Hyperlinks).Uri?.ToString());
             Assert.Equal("x", Assert.Single(document.Equations).Text);
             Assert.Empty(document.ValidateDocument());
         }

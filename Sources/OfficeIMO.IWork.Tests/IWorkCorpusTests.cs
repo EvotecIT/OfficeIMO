@@ -321,7 +321,7 @@ public sealed class IWorkCorpusTests {
         Assert.Equal(pages.Body.Paragraphs.Select(p => p.Text).Where(text => !string.IsNullOrEmpty(text)), persistedText);
         var savedTitle = reopened.Paragraphs.First(p => p.Text == "购 销 合 同");
         Assert.True(savedTitle.Bold);
-        Assert.Equal(WordParagraphAlignment.Center, savedTitle.ParagraphAlignment);
+        Assert.Equal(WordParagraphAlignment.Center, savedTitle.Alignment);
         Assert.Equal(26d, savedTitle.FontSize?.ToPoints());
         Assert.Equal("SimSun", savedTitle.FontFamily);
         var validation = reopened.ValidateDocument();

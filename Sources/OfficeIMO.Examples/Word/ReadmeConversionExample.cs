@@ -96,7 +96,7 @@ namespace OfficeIMO.Examples.Word {
                     Console.WriteLine($"  • Lists: {document.Lists.Count}");
                     Console.WriteLine($"  • Tables: {document.Tables.Count}");
                     Console.WriteLine($"  • Images: {document.Images.Count}");
-                    Console.WriteLine($"  • Hyperlinks: {document.HyperLinks.Count}");
+                    Console.WriteLine($"  • Hyperlinks: {document.Hyperlinks.Count}");
                     
                     // Identify what was lost
                     Console.WriteLine("\n  ⚠️ Lost in conversion:");
@@ -239,7 +239,7 @@ namespace OfficeIMO.Examples.Word {
                     Console.WriteLine($"  • Lists: {document.Lists.Count}");
                     Console.WriteLine($"  • Tables: {document.Tables.Count}");
                     Console.WriteLine($"  • Images: {document.Images.Count}");
-                    Console.WriteLine($"  • Hyperlinks: {document.HyperLinks.Count}");
+                    Console.WriteLine($"  • Hyperlinks: {document.Hyperlinks.Count}");
                     
                     Console.WriteLine("\n  ⚠️ HTML->Word conversion status:");
                     Console.WriteLine("    ? Hyperlinks");

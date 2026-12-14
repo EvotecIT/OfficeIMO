@@ -65,10 +65,10 @@ internal sealed class WordImagesLane : WordEditLane {
 }
 
 internal sealed class WordHyperlinksLane : WordEditLane {
-    public override string Name => "Word.AddHyperLink";
+    public override string Name => "Word.AddHyperlink";
     public override string Unit => "hyperlink";
-    protected override void AddUnit(WordDocument document, int index) => document.AddHyperLink($"Link {index}", new Uri($"https://example.com/{index}"));
-    protected override int Count(WordDocument loaded) => loaded.HyperLinks.Count;
+    protected override void AddUnit(WordDocument document, int index) => document.AddHyperlink($"Link {index}", new Uri($"https://example.com/{index}"));
+    protected override int Count(WordDocument loaded) => loaded.Hyperlinks.Count;
 }
 
 internal sealed class WordBookmarksLane : WordEditLane {

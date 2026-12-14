@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests {
                 .Concat(document.Tables.SelectMany(table => table.Rows).SelectMany(row => row.Cells).SelectMany(cell => cell.Paragraphs)),
                 item => item.Text == "Aligned");
 
-            Assert.Equal(expected, paragraph.ParagraphAlignment);
+            Assert.Equal(expected, paragraph.Alignment);
         }
     }
 }

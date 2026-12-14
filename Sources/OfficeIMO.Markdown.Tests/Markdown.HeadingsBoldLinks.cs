@@ -15,8 +15,8 @@ namespace OfficeIMO.Tests {
             var bodyParagraph = doc.Paragraphs.First(p => p.Text.Contains("bold"));
             var boldRun = bodyParagraph.GetRuns().First(r => r.Bold);
             Assert.Equal("bold", boldRun.Text);
-            Assert.Single(doc.HyperLinks);
-            Assert.Equal(new Uri("https://example.com"), doc.HyperLinks[0].Uri);
+            Assert.Single(doc.Hyperlinks);
+            Assert.Equal(new Uri("https://example.com"), doc.Hyperlinks[0].Uri);
         }
 
         [Fact]
@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
 
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions());
 
-            var hyperlinkRuns = doc.Paragraphs[0].GetRuns().Where(r => r.IsHyperLink).ToList();
+            var hyperlinkRuns = doc.Paragraphs[0].GetRuns().Where(r => r.IsHyperlink).ToList();
 
             Assert.Contains(hyperlinkRuns, r =>
                 string.Equals(r.Text, "bold link", StringComparison.Ordinal) &&
@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
 
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions { Theme = theme });
 
-            var hyperlinkRuns = doc.Paragraphs[0].GetRuns().Where(r => r.IsHyperLink).ToList();
+            var hyperlinkRuns = doc.Paragraphs[0].GetRuns().Where(r => r.IsHyperlink).ToList();
 
             Assert.Contains(hyperlinkRuns, run =>
                 string.Equals(run.Text, "plain", StringComparison.Ordinal) &&
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
 
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions());
 
-            var hyperlinkRuns = doc.Paragraphs[0].GetRuns().Where(r => r.IsHyperLink).ToList();
+            var hyperlinkRuns = doc.Paragraphs[0].GetRuns().Where(r => r.IsHyperlink).ToList();
             var boldRun = Assert.Single(hyperlinkRuns, r => string.Equals(r.Text, "bold", StringComparison.Ordinal));
             var plainRun = Assert.Single(hyperlinkRuns, r => string.Equals(r.Text, " plain ", StringComparison.Ordinal));
             var highlightRun = Assert.Single(hyperlinkRuns, r => string.Equals(r.Text, "highlight", StringComparison.Ordinal));
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
 
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions());
 
-            var hyperlinkRuns = doc.Paragraphs[0].GetRuns().Where(r => r.IsHyperLink).ToList();
+            var hyperlinkRuns = doc.Paragraphs[0].GetRuns().Where(r => r.IsHyperlink).ToList();
 
             Assert.Equal(2, hyperlinkRuns.Count(r => string.Equals(r.Text, "\"", StringComparison.Ordinal)));
             Assert.Contains(hyperlinkRuns, r =>
@@ -117,7 +117,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(runs, r => string.Equals(r.Text, "Bold", StringComparison.Ordinal) && r.Bold);
             Assert.Contains(runs, r =>
                 string.Equals(r.Text, "link", StringComparison.Ordinal) &&
-                r.IsHyperLink &&
+                r.IsHyperlink &&
                 string.Equals(r.Hyperlink?.Uri?.ToString(), "https://example.com/", StringComparison.Ordinal));
         }
     }

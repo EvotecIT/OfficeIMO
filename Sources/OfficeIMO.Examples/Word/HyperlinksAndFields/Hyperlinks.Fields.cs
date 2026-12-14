@@ -1,7 +1,7 @@
 using OfficeIMO.Word;
 
 namespace OfficeIMO.Examples.Word {
-    internal static partial class HyperLinks {
+    internal static partial class Hyperlinks {
         internal static void Example_AddingFields(string folderPath, bool openWord) {
             Console.WriteLine("[*] Creating standard document with Fields");
             string filePath = System.IO.Path.Combine(folderPath, "Basic Document with Fields.docx");

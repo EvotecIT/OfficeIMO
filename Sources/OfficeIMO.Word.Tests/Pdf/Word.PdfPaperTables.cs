@@ -15,8 +15,8 @@ public sealed class WordPaperTablesTests {
         });
         Assert.Equal(WordTableWidthKind.Auto, table.Width?.Kind);
         Assert.All(table.Rows, row => {
-            Assert.All(row.Cells[0].Paragraphs, paragraph => Assert.Equal(WordParagraphAlignment.Left, paragraph.ParagraphAlignment));
-            Assert.All(row.Cells[1].Paragraphs, paragraph => Assert.Equal(WordParagraphAlignment.Right, paragraph.ParagraphAlignment));
+            Assert.All(row.Cells[0].Paragraphs, paragraph => Assert.Equal(WordParagraphAlignment.Left, paragraph.Alignment));
+            Assert.All(row.Cells[1].Paragraphs, paragraph => Assert.Equal(WordParagraphAlignment.Right, paragraph.Alignment));
         });
     }
 
@@ -32,7 +32,7 @@ public sealed class WordPaperTablesTests {
         Assert.Equal(4, table.Rows.Count);
         Assert.False(table.RepeatHeaderRowAtTheTopOfEachPage);
         Assert.All(table.Rows.SelectMany(row => row.Cells).SelectMany(cell => cell.Paragraphs),
-            paragraph => Assert.Equal(WordParagraphAlignment.Left, paragraph.ParagraphAlignment));
+            paragraph => Assert.Equal(WordParagraphAlignment.Left, paragraph.Alignment));
     }
 
     [Fact]
@@ -46,8 +46,8 @@ public sealed class WordPaperTablesTests {
         table.Rows[1].Cells[1].Paragraphs[0].Text = "12";
         table.Rows[1].Cells[2].Paragraphs[0].Text = "Review";
         new WordPaperStyle().ApplyTable(table);
-        Assert.All(table.Rows, row => Assert.Equal(WordParagraphAlignment.Right, row.Cells[1].Paragraphs[0].ParagraphAlignment));
-        Assert.All(table.Rows, row => Assert.Equal(WordParagraphAlignment.Left, row.Cells[2].Paragraphs[0].ParagraphAlignment));
+        Assert.All(table.Rows, row => Assert.Equal(WordParagraphAlignment.Right, row.Cells[1].Paragraphs[0].Alignment));
+        Assert.All(table.Rows, row => Assert.Equal(WordParagraphAlignment.Left, row.Cells[2].Paragraphs[0].Alignment));
     }
 
     [Fact]

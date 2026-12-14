@@ -68,7 +68,7 @@ public sealed partial class CrystalReportProgramTests {
         result.SaveAsDocx(docx, OfficeLossPolicy.Report);
         docx.Position = 0;
         using (var word = OfficeIMO.Word.WordDocument.Load(docx)) {
-            var pictureLinks = word.HyperLinks;
+            var pictureLinks = word.Hyperlinks;
             Assert.Equal(new[] { HeaderPictureLink, FooterPictureLink }, pictureLinks.Select(link => link.Uri?.OriginalString));
             Assert.Equal(new[] { HeaderPictureHint, FooterPictureHint }, pictureLinks.Select(link => link.Tooltip));
             Assert.All(pictureLinks, link => Assert.NotNull(Assert.Single(link.Runs).Image));

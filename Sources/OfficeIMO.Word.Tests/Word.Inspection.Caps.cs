@@ -29,7 +29,7 @@ public partial class Word {
         direct.EditRun(r => r.RunProperties!.Caps = new Caps { Val = false });
         paragraph.AddText("Implicit").EditRun(r => r.RunProperties = new RunProperties(new Caps(), new SmallCaps { Val = false }));
         paragraph.AddText("ForceCaps").EditRun(r => r.RunProperties = new RunProperties(new Caps { Val = true }));
-        WordHyperLink link = paragraph.AddHyperLink("Linked", new Uri("https://example.com/caps"));
+        WordHyperlink link = paragraph.AddHyperlink("Linked", new Uri("https://example.com/caps"));
         link.Runs.Single().EditRun(r => r.RunProperties = new RunProperties(new Caps { Val = false }, new SmallCaps()));
         paragraph.AddFootNote("Note");
         document.AddParagraph("Default");

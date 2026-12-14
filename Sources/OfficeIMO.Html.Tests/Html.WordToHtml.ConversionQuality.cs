@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests {
             table.Rows[1].Cells[1].Paragraphs[0].Text = "1,250";
             table.Rows[2].Cells[0].Paragraphs[0].Text = "APAC";
             table.Rows[2].Cells[1].Paragraphs[0].Text = "-12.5%";
-            table.Rows[2].Cells[1].Paragraphs[0].ParagraphAlignment = WordParagraphAlignment.Right;
+            table.Rows[2].Cells[1].Paragraphs[0].Alignment = WordParagraphAlignment.Right;
 
             string output = document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = includeCss ? OfficeHtmlStyleDelivery.Inline : OfficeHtmlStyleDelivery.None } });
             var html = new HtmlParser().ParseDocument(output);

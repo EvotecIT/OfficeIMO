@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Word {
             foreach (var listStyle in listOfListStyles) {
                 var paragraph = document.AddParagraph(listStyle.ToString());
                 paragraph.Color(Color.Red).Bold();
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
 
                 var wordList1 = document.AddList(listStyle);
                 if (listStyle == WordListStyle.Chapters) {

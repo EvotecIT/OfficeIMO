@@ -91,17 +91,17 @@ namespace OfficeIMO.Word {
         private static void AppendParagraphToWordParagraphs(WordDocument document, OfficeXmlNode paragraph, List<WordParagraph> list) =>
             list.AddRange(WordOwnedParagraphs.ProjectParagraph(document, paragraph));
 
-        private List<WordHyperLink> GetSectionHyperlinks() {
-            var links = new List<WordHyperLink>();
+        private List<WordHyperlink> GetSectionHyperlinks() {
+            var links = new List<WordHyperlink>();
             var tables = new List<OfficeXmlNode>();
             foreach (OfficeXmlNode child in WordInlineCollections.SectionBlocks(this, _document)) {
-                if (child.Is(WordXml.W, "p")) links.AddRange(WordHyperLink.EnumerateParagraphLinks(_document, child));
+                if (child.Is(WordXml.W, "p")) links.AddRange(WordHyperlink.EnumerateParagraphLinks(_document, child));
                 else if (child.Is(WordXml.W, "tbl")) tables.Add(child);
             }
             foreach (OfficeXmlNode table in tables) {
                 foreach (OfficeXmlNode cell in WordInlineCollections.TableCells(table, includeNestedTables: false)) {
                     foreach (OfficeXmlNode paragraph in cell.WElements("p"))
-                        links.AddRange(WordHyperLink.EnumerateParagraphLinks(_document, paragraph));
+                        links.AddRange(WordHyperlink.EnumerateParagraphLinks(_document, paragraph));
                 }
             }
             return links;
@@ -525,7 +525,7 @@ namespace OfficeIMO.Word {
                         additionalElements.Add(wordParagraph.Tab!);
                     } else if (wordParagraph.IsTextBox) {
                         additionalElements.Add(wordParagraph.TextBox!);
-                    } else if (wordParagraph.IsHyperLink) {
+                    } else if (wordParagraph.IsHyperlink) {
                         additionalElements.Add(wordParagraph.Hyperlink!);
                     } else {
                         additionalElements.Add(wordParagraph);

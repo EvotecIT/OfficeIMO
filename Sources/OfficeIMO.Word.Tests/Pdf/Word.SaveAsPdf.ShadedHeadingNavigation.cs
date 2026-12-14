@@ -19,7 +19,7 @@ public partial class Word {
         WordParagraph heading = source.AddParagraph("NavigationMarker ");
         heading.Style = level == 1 ? WordParagraphStyles.Heading1 : WordParagraphStyles.Heading3;
         heading.ShadingFillColor = OfficeColor.Parse("000080");
-        heading.AddHyperLink("LinkMarker", new Uri("https://example.com/heading"), tooltip: "Heading target");
+        heading.AddHyperlink("LinkMarker", new Uri("https://example.com/heading"), tooltip: "Heading target");
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(format)));
         byte[] bytes = loaded.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,

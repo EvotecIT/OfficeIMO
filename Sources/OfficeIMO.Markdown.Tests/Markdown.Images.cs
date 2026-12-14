@@ -103,7 +103,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = markdown.ToWord(null, out OfficeConversionReport report);
 
             Assert.True(report.HasLoss);
-            Assert.Single(document.HyperLinks);
+            Assert.Single(document.Hyperlinks);
             Assert.Contains(report.Diagnostics, diagnostic =>
                 diagnostic.Code == "markdown-to-word-warning" &&
                 diagnostic.Message.Contains("IncludeRemoteImages", StringComparison.Ordinal));

@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_section_ppr_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Section one").ParagraphAlignment = WordParagraphAlignment.Center;
+                document.AddParagraph("Section one").Alignment = WordParagraphAlignment.Center;
                 document.AddSection();
                 document.AddParagraph("Section two");
                 document.Save();
@@ -281,7 +281,7 @@ namespace OfficeIMO.Tests {
                 WordParagraph thesis = removed.Rows[0].Cells[0].Paragraphs[0];
                 thesis.Text = "Positioning thesis";
                 thesis.Bold = true;
-                thesis.ParagraphAlignment = WordParagraphAlignment.Center;
+                thesis.Alignment = WordParagraphAlignment.Center;
                 thesis.AddBreak().AddText("Word provides collaboration.");
                 removed.Rows[0].Cells[0].AddParagraph("Boxed").AddTextBox("Boxed note", WordImageTextWrapping.Square);
                 document.AddParagraph("Between");
@@ -1602,7 +1602,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Intro");
                 WordTable table = document.AddTable(1, 1);
                 WordParagraph cell = table.Rows[0].Cells[0].Paragraphs[0];
-                cell.ParagraphAlignment = WordParagraphAlignment.Center;
+                cell.Alignment = WordParagraphAlignment.Center;
                 cell.Text = "Bottom line";
                 cell.Bold = true;
                 cell.AddBreak();
@@ -1914,7 +1914,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 WordParagraph paragraph = document.AddParagraph();
                 paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
-                paragraph.AddHyperLink("Open portal", new Uri("https://example.com/portal"));
+                paragraph.AddHyperlink("Open portal", new Uri("https://example.com/portal"));
                 document.Save();
             }
 

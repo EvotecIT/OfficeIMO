@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
             WordStructuredDocumentTag control = Assert.Single(created.OfType<WordStructuredDocumentTag>());
             Assert.Same(document.Sections[1], before.Parent);
             Assert.Same(document.Sections[2], after.Parent);
-            Assert.True(linked.IsHyperLink);
+            Assert.True(linked.IsHyperlink);
             Assert.Equal("body", table.TableNode.Parent.LocalName);
             Assert.Equal("body", control.BlockNode.Parent.LocalName);
             before.Text = "Before edited";

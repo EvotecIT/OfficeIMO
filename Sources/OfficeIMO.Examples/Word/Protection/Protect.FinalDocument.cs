@@ -11,7 +11,7 @@ internal static partial class Protect {
         string filePath = System.IO.Path.Combine(folderPath, "Basic Document with setting Word to Final Document.docx");
         using (WordDocument document = WordDocument.Create(filePath)) {
             var paragraph = document.AddParagraph("Basic paragraph - Page 1");
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = WordParagraphAlignment.Center;
             paragraph.Color = OfficeIMO.OfficeColor.Blue;
             paragraph.AddText(" This is continutation in the same line");
             paragraph.AddBreak(WordBreakType.TextWrapping);

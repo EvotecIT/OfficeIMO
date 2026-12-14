@@ -96,7 +96,7 @@ public sealed partial class WordTextBox {
         TextWarp = options.Warp;
 
         foreach (WordParagraph paragraph in Paragraphs) {
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = WordParagraphAlignment.Center;
             foreach (OfficeXmlNode run in paragraph.ParagraphNode.WElements("r")) WriteWordArtRun(run, options);
         }
         MarkChanged();

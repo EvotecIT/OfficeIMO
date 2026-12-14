@@ -83,7 +83,7 @@ public sealed class MarkdownNativeOptionsTests {
         var bold = Assert.Single(heading.Descendants<DocumentFormat.OpenXml.Wordprocessing.Run>(), run => run.InnerText == "bold");
         Assert.True(bold.RunProperties?.Bold != null && (bold.RunProperties.Bold.Val?.Value ?? true));
         Assert.Null(heading.Descendants<DocumentFormat.OpenXml.Wordprocessing.Run>().First(run => run.InnerText.Contains("Heading")).RunProperties?.Color);
-        Assert.Contains(word.HyperLinks, link => link.Uri?.ToString() == "https://example.test/");
+        Assert.Contains(word.Hyperlinks, link => link.Uri?.ToString() == "https://example.test/");
         var italic = Assert.Single(body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Run>(), run => run.InnerText == "italic");
         Assert.True(italic.RunProperties?.Italic != null && (italic.RunProperties.Italic.Val?.Value ?? true));
         Assert.Empty(word.ValidateDocument());
@@ -104,7 +104,7 @@ public sealed class MarkdownNativeOptionsTests {
         Assert.Equal("0000FF", HeaderFill(editedArtifact));
         Assert.Equal(OfficeLength.Points(13), editedArtifact.Tables.Single().Rows[1].Cells[0].MarginLeft);
         Assert.Equal(OfficeLength.Points(37), editedArtifact.PageSetup.Margins.Left);
-        Assert.Equal("136789", editedArtifact.HyperLinks.Single().Runs.Single().Color?.ToRgbHex());
+        Assert.Equal("136789", editedArtifact.Hyperlinks.Single().Runs.Single().Color?.ToRgbHex());
 
         using MarkdownDocument tableRoles = MarkdownDocument.Parse("| Header **Emphasis** `Code` [Link](https://example.test/table) " +
             "**![Fallback](not-supplied-theme-cell-image.png)** **[^cell]** | Other |\n" +
@@ -125,8 +125,8 @@ public sealed class MarkdownNativeOptionsTests {
             Assert.Equal((sample.Fill, sample.Foreground),
                 (WordRunFormatting.ResolveShadingFillColorHex(WordRunFormatting.ResolveTableCellShading(header), artifact)?.ToUpperInvariant(),
                     headerRun.RunProperties?.Color?.Val?.Value));
-            Assert.Equal("https://example.test/table", artifact.HyperLinks.Single().Uri?.ToString());
-            Assert.Equal(sample.Theme.TextStyle.LinkColor.Resolve(sample.Theme).ToRgbHex(), artifact.HyperLinks.Single().Runs.Single().Color?.ToRgbHex());
+            Assert.Equal("https://example.test/table", artifact.Hyperlinks.Single().Uri?.ToString());
+            Assert.Equal(sample.Theme.TextStyle.LinkColor.Resolve(sample.Theme).ToRgbHex(), artifact.Hyperlinks.Single().Runs.Single().Color?.ToRgbHex());
             Assert.True(Assert.Single(header.Xml().Descendants<W.Run>(), run => run.InnerText == "Emphasis").RunProperties!.Bold!.Val?.Value ?? true);
             var code = Assert.Single(header.Xml().Descendants<W.Run>(), run => run.InnerText == "Code");
             Assert.Equal(WordFontResolver.Resolve("monospace") ?? "Consolas", code.RunProperties!.RunFonts!.Ascii!.Value);

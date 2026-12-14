@@ -20,10 +20,10 @@ public partial class Word {
         WordParagraph heading = document.AddParagraph("PlainMarker ").Style(style);
         heading.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         heading.AddText("ItalicMarker ").Italic = true;
-        heading.AddHyperLink("LinkedMarker", new Uri(uri), tooltip: "Heading link metadata");
+        heading.AddHyperlink("LinkedMarker", new Uri(uri), tooltip: "Heading link metadata");
         document.Save();
         using var reopened = WordDocument.Load(source);
-        WordHyperLink sourceLink = Assert.Single(reopened.Paragraphs[0].GetRuns(), run => run.IsHyperLink).Hyperlink!;
+        WordHyperlink sourceLink = Assert.Single(reopened.Paragraphs[0].GetRuns(), run => run.IsHyperlink).Hyperlink!;
         string expectedContents = string.IsNullOrWhiteSpace(sourceLink.Tooltip) ? sourceLink.Text : sourceLink.Tooltip;
         string output = source + ".pdf";
         reopened.SaveAsPdf(output, new WordPdfExportOptions { IncludePageNumbers = false });

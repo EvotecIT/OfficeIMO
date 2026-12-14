@@ -156,7 +156,7 @@ namespace OfficeIMO.Word {
         /// <returns>The current paragraph instance.</returns>
         [PowerForge.Fluent.FluentMutator]
         internal WordParagraph SetAlignment(WordParagraphAlignment alignment) {
-            this.ParagraphAlignment = alignment;
+            this.Alignment = alignment;
             return this;
         }
 

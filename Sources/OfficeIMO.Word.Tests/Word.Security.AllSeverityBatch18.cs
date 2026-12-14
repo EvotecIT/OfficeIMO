@@ -39,10 +39,10 @@ public class WordAllSeverityBatch18SecurityTests {
     public void VerticalTextAlignmentFormatsTheHyperlinkRunInPlace() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Before ");
-        paragraph.AddHyperLink("linked", new Uri("https://example.test"));
+        paragraph.AddHyperlink("linked", new Uri("https://example.test"));
         WordParagraph hyperlinkParagraph = Assert.Single(
             document.Paragraphs,
-            candidate => candidate.IsHyperLink);
+            candidate => candidate.IsHyperlink);
         int directRunCount = paragraph.ParagraphNode.WElements("r").Count();
 
         hyperlinkParagraph.VerticalTextAlignment = WordVerticalTextPosition.Superscript;

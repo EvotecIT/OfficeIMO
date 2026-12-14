@@ -182,8 +182,10 @@ namespace OfficeIMO.Word {
         /// <param name="history"></param>
         /// <returns>The created object.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordHyperLink AddHyperLink(string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) {
-            var hyperlink = WordHyperLink.AddHyperLink(this, text, uri, addStyle, tooltip, history);
+#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
+        public WordHyperlink AddHyperlink(string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) {
+#pragma warning restore RS0026, RS0027
+            var hyperlink = WordHyperlink.AddHyperlink(this, text, uri, addStyle, tooltip, history);
             return hyperlink;
         }
 
@@ -197,8 +199,10 @@ namespace OfficeIMO.Word {
         /// <param name="history"></param>
         /// <returns>The created object.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordHyperLink AddHyperLink(string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) {
-            var hyperlink = WordHyperLink.AddHyperLink(this, text, anchor, addStyle, tooltip, history);
+#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
+        public WordHyperlink AddHyperlink(string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) {
+#pragma warning restore RS0026, RS0027
+            var hyperlink = WordHyperlink.AddHyperlink(this, text, anchor, addStyle, tooltip, history);
             return hyperlink;
         }
 
@@ -206,8 +210,8 @@ namespace OfficeIMO.Word {
         /// Removes hyperlink from this paragraph and detaches its relationship.
         /// </summary>
         /// <param name="includingParagraph">If true removes the paragraph when it becomes empty.</param>
-        public void RemoveHyperLink(bool includingParagraph = false) {
-            Hyperlink?.RemoveHyperLink(includingParagraph);
+        public void RemoveHyperlink(bool includingParagraph = false) {
+            Hyperlink?.Remove(includingParagraph);
             SetInlineHyperlink(default);
         }
     }

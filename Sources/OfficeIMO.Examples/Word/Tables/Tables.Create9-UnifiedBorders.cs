@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Document with Tables9_UnifiedBorders.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var title = document.AddParagraph("Unified Table Border Examples");
-                title.ParagraphAlignment = WordParagraphAlignment.Center;
+                title.Alignment = WordParagraphAlignment.Center;
                 title.Bold = true;
                 title.FontSize = global::OfficeIMO.OfficeLength.Points(16);
                 document.AddParagraph();

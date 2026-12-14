@@ -92,7 +92,7 @@ using var document = WordDocument.Load("Contract.docx");
 document.ReplaceAll(new Regex(@"(\d{2})/(\d{2})/(\d{4})"), "$3-$2-$1");
 document.ReplaceAll(new Regex(@"\bTBD\b"), match => "to be confirmed");
 document.ReplaceAll(new Regex(@"\[(.+?)\]\((.+?)\)"),
-    (match, p) => p.AddHyperLink(match.Groups[1].Value, new Uri(match.Groups[2].Value), addStyle: true));
+    (match, p) => p.AddHyperlink(match.Groups[1].Value, new Uri(match.Groups[2].Value), addStyle: true));
 
 WordRange amount = document.Find("1,000 EUR").Ranges[0];
 amount.AddBookmark("Amount");                   // spans exactly "1,000 EUR"; REF fields show it
@@ -100,7 +100,7 @@ amount.AddComment("Przemysław", "PK", c => c.AddText("Confirm with ").AddText("
 document.Bookmarks.First(b => b.Name == "Amount").Text = "2,500 EUR";
 
 foreach (WordRange hit in document.Find("OfficeIMO").Ranges) hit.Format(run => run.Bold());
-document.Find("officeimo.com").Ranges[0].AddHyperLink(new Uri("https://officeimo.com"));
+document.Find("officeimo.com").Ranges[0].AddHyperlink(new Uri("https://officeimo.com"));
 document.Save();
 ```
 
@@ -401,7 +401,7 @@ native DOC round trips retain run width and tracking in body text, tables, links
 headers, footers and notes. Native DOC also preserves character width in paragraph
 styles and document defaults, including explicit normal-width overrides.
 
-`WordHyperLink.Tooltip` and `TargetFrame` retain hyperlink descriptions and target
+`WordHyperlink.Tooltip` and `TargetFrame` retain hyperlink descriptions and target
 windows through DOCX and supported native DOC conversions. External links and
 internal bookmark links preserve these settings in body text, tables, headers,
 footers and notes. Adjacent links can retain different descriptions or targets.
@@ -788,9 +788,9 @@ For supported legacy DOC inline pictures, optimization uses the same projected m
 ```csharp
 document.AddParagraph("Jump target").AddBookmark("target-section");
 document.AddParagraph()
-    .AddHyperLink("Open project site", new Uri("https://github.com/EvotecIT/OfficeIMO"));
+    .AddHyperlink("Open project site", new Uri("https://github.com/EvotecIT/OfficeIMO"));
 document.AddParagraph()
-    .AddHyperLink("Jump inside document", "target-section", addStyle: true);
+    .AddHyperlink("Jump inside document", "target-section", addStyle: true);
 ```
 
 `AddBookmark` on a paragraph marks a position. To bookmark, comment on or link text that is already in the document, including part of a run or several paragraphs, use a [text range](officeimo.word-guide.md#text-ranges).

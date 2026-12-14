@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests
             string filePath = Path.Combine(_directoryWithFiles, "PowerShellSafeWordValues.docx");
             using WordDocument document = WordDocument.Create(filePath);
             WordParagraph paragraph = document.AddParagraph("Formatted");
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = WordParagraphAlignment.Center;
             paragraph.Underline(WordUnderlineStyle.Double);
             paragraph.AddBreak(WordBreakType.Page);
             WordSection section = document.Sections[0];
@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests
             WordTextBox textBox = document.AddTextBox("Positioned");
             textBox.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Column;
             textBox.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
-            Assert.Equal(WordParagraphAlignment.Center, paragraph.ParagraphAlignment);
+            Assert.Equal(WordParagraphAlignment.Center, paragraph.Alignment);
             Assert.Equal(WordUnderlineStyle.Double, paragraph.Underline);
             Assert.Contains(paragraph.Xml().Descendants<Break>(), item => item.Type?.Value == BreakValues.Page);
             Assert.Equal(WordTableVerticalAlignment.Bottom, cell.VerticalAlignment);

@@ -299,7 +299,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_OutputBudgetReservesRelationshipBackedHyperlinkBeforeDomAssignment() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph().AddHyperLink(
+            document.AddParagraph().AddHyperlink(
                 "bounded link",
                 new Uri("https://example.test/" + new string('a', 8192), UriKind.Absolute));
 

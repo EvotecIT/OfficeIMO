@@ -131,7 +131,7 @@ public partial class Word {
         using WordDocument document = CreateFrameDocument();
         // The frame's text sits at its right edge, so text running under the frame stays readable.
         WordParagraph framedParagraph = document.AddParagraph("FRAMED");
-        framedParagraph.ParagraphAlignment = WordParagraphAlignment.Right;
+        framedParagraph.Alignment = WordParagraphAlignment.Right;
         AddFrameParagraph(framedParagraph, wrap, "text", "margin", x: 1, width: 2880);
         document.AddParagraph("FOLLOWING text");
         using PdfPigDocument pdf = RenderFramePdf(document);

@@ -604,7 +604,7 @@ namespace OfficeIMO.Tests {
                 using var document = WordDocument.Create(path);
                 document.AddParagraph(text + " intro").AddBookmark("Intro");
                 document.AddParagraph(text + " image").AddImage(imagePath, OfficeLength.Pixels(32), OfficeLength.Pixels(32));
-                document.AddParagraph("Jump").AddHyperLink(text + " link", "Intro");
+                document.AddParagraph("Jump").AddHyperlink(text + " link", "Intro");
                 document.AddParagraph(text + " list").AddFootNote(text + " footnote");
                 document.Save();
             }

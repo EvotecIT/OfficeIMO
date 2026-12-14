@@ -174,7 +174,7 @@ public sealed class OfficeDocumentAccessibilityTests {
             case ".docx":
                 using (WordDocument document = WordDocument.Create(path)) {
                     document.AddParagraph("Report");
-                    document.AddHyperLink("click here", new Uri("https://officeimo.com"));
+                    document.AddHyperlink("click here", new Uri("https://officeimo.com"));
                     document.Save();
                 }
                 break;

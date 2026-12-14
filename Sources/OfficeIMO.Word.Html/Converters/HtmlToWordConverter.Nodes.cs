@@ -803,10 +803,10 @@ namespace OfficeIMO.Word.Html {
                                     var inlineContent = BuildLinkedInlineContent(element, doc, section, options,
                                         listStack, fmtAnchor, cell, headerFooter, headingList);
                                     linkParaAnchor = inlineContent.Count > 0
-                                        ? WordConverterNodes.AddHyperLinkContent(currentParagraph!, inlineContent, anchor, tooltip: title ?? string.Empty, moveContent: true)
-                                        : currentParagraph!.AddHyperLink(element.TextContent, anchor).Paragraph;
+                                        ? WordConverterNodes.AddHyperlinkContent(currentParagraph!, inlineContent, anchor, tooltip: title ?? string.Empty, moveContent: true)
+                                        : currentParagraph!.AddHyperlink(element.TextContent, anchor).Paragraph;
                                 } else {
-                                    linkParaAnchor = currentParagraph!.AddHyperLink(element.TextContent, anchor).Paragraph;
+                                    linkParaAnchor = currentParagraph!.AddHyperlink(element.TextContent, anchor).Paragraph;
                                 }
 
                                 if (GetRunFontFamilyOption(options) is { } anchorFont) {
@@ -851,10 +851,10 @@ namespace OfficeIMO.Word.Html {
                                     var inlineContent = BuildLinkedInlineContent(element, doc, section, options,
                                         listStack, fmtExternal, cell, headerFooter, headingList);
                                     linkPara = inlineContent.Count > 0
-                                        ? WordConverterNodes.AddHyperLinkContent(currentParagraph!, inlineContent, resolvedUri, tooltip: title ?? string.Empty, moveContent: true)
-                                        : currentParagraph!.AddHyperLink(element.TextContent, resolvedUri).Paragraph;
+                                        ? WordConverterNodes.AddHyperlinkContent(currentParagraph!, inlineContent, resolvedUri, tooltip: title ?? string.Empty, moveContent: true)
+                                        : currentParagraph!.AddHyperlink(element.TextContent, resolvedUri).Paragraph;
                                 } else {
-                                    linkPara = currentParagraph!.AddHyperLink(element.TextContent, resolvedUri).Paragraph;
+                                    linkPara = currentParagraph!.AddHyperlink(element.TextContent, resolvedUri).Paragraph;
                                 }
 
                                 if (GetRunFontFamilyOption(options) is { } linkFont) {

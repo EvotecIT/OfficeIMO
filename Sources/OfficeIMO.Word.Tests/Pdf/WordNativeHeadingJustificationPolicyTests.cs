@@ -41,11 +41,11 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
                         _ => throw new ArgumentOutOfRangeException(nameof(authoredAlignment))
                     } };
                 });
-                target.ParagraphAlignment = null;
-                Assert.Null(target.ParagraphAlignment);
+                target.Alignment = null;
+                Assert.Null(target.Alignment);
             } else {
-                target.ParagraphAlignment = authoredAlignment;
-                Assert.Equal(authoredAlignment, target.ParagraphAlignment);
+                target.Alignment = authoredAlignment;
+                Assert.Equal(authoredAlignment, target.Alignment);
             }
             target.Edit(p => p.Append(Run("Fallback heading words")));
             Assert.Empty(document.ValidateDocument());

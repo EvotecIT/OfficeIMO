@@ -127,7 +127,7 @@ namespace OfficeIMO.Word.Html {
                 subscript.AppendChild(node);
                 node = subscript;
             }
-            if (includeHyperlink && run.IsHyperLink && run.Hyperlink != null) {
+            if (includeHyperlink && run.IsHyperlink && run.Hyperlink != null) {
                 IElement? anchor = CreateEquationHyperlinkNode(htmlDocument, run.Hyperlink, options);
                 if (anchor != null) {
                     anchor.AppendChild(node);
@@ -295,7 +295,7 @@ namespace OfficeIMO.Word.Html {
             return semanticNode;
         }
 
-        private static IElement? CreateEquationHyperlinkNode(IHtmlDocument htmlDocument, WordHyperLink hyperlink, WordHtmlExportOptions options) {
+        private static IElement? CreateEquationHyperlinkNode(IHtmlDocument htmlDocument, WordHyperlink hyperlink, WordHtmlExportOptions options) {
             string? href = hyperlink.Uri?.ToString();
             if (string.IsNullOrEmpty(href) && !string.IsNullOrEmpty(hyperlink.Anchor)) {
                 href = "#" + hyperlink.Anchor;

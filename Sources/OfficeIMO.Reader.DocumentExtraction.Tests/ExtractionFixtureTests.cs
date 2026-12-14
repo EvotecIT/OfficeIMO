@@ -413,7 +413,7 @@ public sealed class ExtractionFixtureTests {
         byte[] bytes;
         using (WordDocument document = WordDocument.Create()) {
             WordParagraph paragraph = document.AddParagraph("Read the ");
-            paragraph.AddHyperLink("handbook", new Uri("https://example.test/handbook"));
+            paragraph.AddHyperlink("handbook", new Uri("https://example.test/handbook"));
             bytes = document.ToBytes();
         }
 

@@ -291,7 +291,7 @@ namespace OfficeIMO.Tests {
             WordParagraph heading = document.AddParagraph("Overview");
             heading.Style = WordParagraphStyles.Heading1;
             heading.AddBookmark("BodyOverview");
-            document.AddParagraph("See ").AddHyperLink("overview", "BodyOverview");
+            document.AddParagraph("See ").AddHyperlink("overview", "BodyOverview");
 
             string markdown = document.ToMarkdown().ToMarkdown();
 

@@ -22,12 +22,12 @@ public static partial class WordOpenDocumentConversionExtensions {
     private static int ApplyOdtParagraphFormatting(OdtParagraph source, WordParagraph target) {
         int unsupported = 0;
         switch (source.Alignment) {
-            case OdtParagraphAlignment.Start: target.ParagraphAlignment = WordParagraphAlignment.Start; break;
-            case OdtParagraphAlignment.Left: target.ParagraphAlignment = WordParagraphAlignment.Left; break;
-            case OdtParagraphAlignment.Center: target.ParagraphAlignment = WordParagraphAlignment.Center; break;
-            case OdtParagraphAlignment.Right: target.ParagraphAlignment = WordParagraphAlignment.Right; break;
-            case OdtParagraphAlignment.End: target.ParagraphAlignment = WordParagraphAlignment.End; break;
-            case OdtParagraphAlignment.Justify: target.ParagraphAlignment = WordParagraphAlignment.Both; break;
+            case OdtParagraphAlignment.Start: target.Alignment = WordParagraphAlignment.Start; break;
+            case OdtParagraphAlignment.Left: target.Alignment = WordParagraphAlignment.Left; break;
+            case OdtParagraphAlignment.Center: target.Alignment = WordParagraphAlignment.Center; break;
+            case OdtParagraphAlignment.Right: target.Alignment = WordParagraphAlignment.Right; break;
+            case OdtParagraphAlignment.End: target.Alignment = WordParagraphAlignment.End; break;
+            case OdtParagraphAlignment.Justify: target.Alignment = WordParagraphAlignment.Both; break;
         }
         target.BiDi = source.IsRightToLeft;
         if (source.IndentStart.HasValue) {
