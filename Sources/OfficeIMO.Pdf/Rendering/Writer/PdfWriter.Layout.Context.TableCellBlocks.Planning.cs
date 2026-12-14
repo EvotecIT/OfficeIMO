@@ -45,6 +45,8 @@ internal static partial class PdfWriter {
                 throw new NotSupportedException("Ordered table cell content requires an ordinary stable-width single-column frame.");
             double frameWidth = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
             PreparedTableGeometry geometry = PrepareTableGeometry(table, PreparePairedTableBorders(table, style), frameWidth);
+            // A first row that starts a new page takes the whole table there, unless nothing is above it yet.
+            if (GetTableRowPageBreakBefore(style, 0) && y < GetCurrentFramePageStartY() - .001D) NewPage();
             if (style.KeepWithNext && nextBlock != null) {
                 double tableHeight = style.SpacingBefore.ToPoints() + GetTableRowsHeight(geometry.Rows.Heights, 0, table.Rows.Count, geometry.Gap) + style.SpacingAfter.ToPoints();
                 double next = MeasureKeepWithNextChainHeight(blocks, index + 1, currentOpts.MarginLeft.ToPoints(), frameWidth,
@@ -60,7 +62,8 @@ internal static partial class PdfWriter {
                 if (Math.Abs(frameWidth - widthNow) > .001D)
                     throw new NotSupportedException("A continued ordered-cell table cannot change its containing frame width.");
                 double closing = GetClosingContainerPadding();
-                TableFragmentPlan? fragment = PlanTableFragment(geometry, cursor, y - FootnoteBodyBottom - closing, GetFullPageContentHeight() - closing);
+                TableFragmentPlan? fragment = PlanTableFragment(geometry, cursor, y - FootnoteBodyBottom - closing, GetFullPageContentHeight() - closing,
+                    honorsRowPageBreaks: true);
                 if (fragment == null) {
                     if (y >= GetCurrentFramePageStartY() - .001D)
                         throw new ArgumentException("The first legal nested-table row fragment exceeds the available page body height.");

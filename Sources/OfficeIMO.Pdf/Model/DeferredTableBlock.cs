@@ -182,6 +182,7 @@ internal sealed class DeferredTableBlock : IPdfBlock {
         style.RowMinHeights = (RemapList((source.RowMinHeights is { } rowMinHeights ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(rowMinHeights, static length => length?.ToPoints())) : null), sourceIndexes)) is { } lengths8992 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths8992, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
         style.FixedRowHeights = (RemapList((source.FixedRowHeights is { } fixedRowHeights ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(fixedRowHeights, static length => length?.ToPoints())) : null), sourceIndexes)) is { } lengths9072 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths9072, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
         style.RowAllowBreakAcrossPages = RemapList(source.RowAllowBreakAcrossPages, sourceIndexes);
+        style.RowPageBreakBefore = RemapList(source.RowPageBreakBefore, sourceIndexes);
         style.CellFills = RemapDictionary(source.CellFills, sourceIndexes);
         style.CellDataBars = RemapDictionary(source.CellDataBars, sourceIndexes);
         style.CellIcons = RemapDictionary(source.CellIcons, sourceIndexes);

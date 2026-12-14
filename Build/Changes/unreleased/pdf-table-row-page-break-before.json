@@ -1,0 +1,8 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "`PdfTableStyle.RowPageBreakBefore` starts chosen table rows on a new page, repeating header rows there. A break before the first row moves the whole table, and a row already at the top of a page adds no page. Tables in headers and footers ignore it."
+}

@@ -68,6 +68,8 @@ OfficeIMO.Pdf.PdfTableStyle.RowAllowBreakAcrossPages.get -> System.Collections.G
 *REMOVED*OfficeIMO.Pdf.PdfTableStyle.RowAllowBreakAcrossPages.get -> System.Collections.Generic.List<bool?>?
 OfficeIMO.Pdf.PdfTableStyle.RowMinHeights.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength?>?
 *REMOVED*OfficeIMO.Pdf.PdfTableStyle.RowMinHeights.get -> System.Collections.Generic.List<OfficeIMO.OfficeLength?>?
+OfficeIMO.Pdf.PdfTableStyle.RowPageBreakBefore.get -> System.Collections.Generic.IReadOnlyList<bool>?
+OfficeIMO.Pdf.PdfTableStyle.RowPageBreakBefore.set -> void
 OfficeIMO.Pdf.PdfTableStyle.SetCellAlignment(int row, int column, OfficeIMO.OfficeAlignment? alignment) -> OfficeIMO.Pdf.PdfTableStyle!
 OfficeIMO.Pdf.PdfTableStyle.SetCellBorder(int row, int column, OfficeIMO.Pdf.PdfCellBorder? border) -> OfficeIMO.Pdf.PdfTableStyle!
 OfficeIMO.Pdf.PdfTableStyle.SetCellDataBar(int row, int column, OfficeIMO.Pdf.PdfCellDataBar? dataBar) -> OfficeIMO.Pdf.PdfTableStyle!
@@ -118,6 +120,7 @@ static OfficeIMO.Pdf.PdfTableStyleFluent.FixedRowHeights(this OfficeIMO.Pdf.PdfT
 *REMOVED*static OfficeIMO.Pdf.PdfTableStyleFluent.RowAllowBreakAcrossPage(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, bool? item) -> OfficeIMO.Pdf.PdfTableStyle!
 *REMOVED*static OfficeIMO.Pdf.PdfTableStyleFluent.RowAllowBreakAcrossPages(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IEnumerable<bool?>! items) -> OfficeIMO.Pdf.PdfTableStyle!
 static OfficeIMO.Pdf.PdfTableStyleFluent.RowAllowBreakAcrossPages(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyList<bool?>? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.RowPageBreakBefore(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyList<bool>? value) -> OfficeIMO.Pdf.PdfTableStyle!
 *REMOVED*static OfficeIMO.Pdf.PdfTableStyleFluent.RowMinHeight(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? item) -> OfficeIMO.Pdf.PdfTableStyle!
 *REMOVED*static OfficeIMO.Pdf.PdfTableStyleFluent.RowMinHeights(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeLength?>! items) -> OfficeIMO.Pdf.PdfTableStyle!
 static OfficeIMO.Pdf.PdfTableStyleFluent.RowMinHeights(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength?>? value) -> OfficeIMO.Pdf.PdfTableStyle!

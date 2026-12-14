@@ -293,6 +293,7 @@ internal static partial class PdfWriter {
         style.RowMinHeights = RemapRows(tableStyle.RowMinHeights);
         style.FixedRowHeights = RemapRows(tableStyle.FixedRowHeights);
         style.RowAllowBreakAcrossPages = RemapRows(tableStyle.RowAllowBreakAcrossPages);
+        style.RowPageBreakBefore = RemapRows(tableStyle.RowPageBreakBefore);
         return style;
 
         Dictionary<(int Row, int Column), T>? Remap<T>(IReadOnlyDictionary<(int Row, int Column), T>? source, Func<T, T> copy) {

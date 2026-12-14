@@ -277,6 +277,10 @@ internal static partial class PdfWriter {
                 // even when KeepWithNext or another prepaint rule caused it.
                 if (style.Position == null) AdmitKeptTableFrame();
             }
+            // A first row that starts a new page takes the whole table there, unless nothing is above it yet.
+            if (logicalTopBoundary && !skipInitialHeaderRows && !isRunningContent && GetTableRowPageBreakBefore(style, 0) &&
+                (style.Position == null ? y : flowYBeforeTable) < GetCurrentFramePageStartY() - 0.001D)
+                NewInitialTablePage();
             if (style.KeepTogether) {
                 AdmitKeptTableFrame();
                 double keepHeight = KeepHeight();
@@ -896,6 +900,10 @@ internal static partial class PdfWriter {
                 }
                 ReserveTableSpanRemainder(spanFlow, style, preparedRows, colPixel, colGapPx, rowIndex, Math.Max(0D, maxContentHeight - (hasRepeatableHeader && rowIndex >= headerRowCount ? repeatHeaderHeight : 0D)));
                 UpdateSummaryReserve(rowIndex);
+                // A later row that starts a new page moves there, unless only repeated headers are above it.
+                if ((rowIndex > 0 || !logicalTopBoundary) && !isRunningContent && tableFrameHasBodyContent &&
+                    GetTableRowPageBreakBefore(style, rowIndex))
+                    NewTablePage(rowIndex, requireWholeRow: true);
                 if (viewportRowGroups[rowIndex] >= rowIndex)
                     MovePastShortTableFrames(() => GetTableViewportPlacementHeight(viewportRowGroups, rowHeights, rowIndex, rowGapPx),
                         preserve => NewTablePage(rowIndex, requireWholeRow: true, preserveEmptyPage: preserve, admitRunningFrame: false));

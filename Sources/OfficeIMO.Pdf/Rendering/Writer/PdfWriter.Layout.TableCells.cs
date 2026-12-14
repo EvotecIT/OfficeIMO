@@ -195,6 +195,10 @@ internal static partial class PdfWriter {
         return style.AllowRowBreakAcrossPages;
     }
 
+    /// <summary>Whether the row starts on a new page.</summary>
+    internal static bool GetTableRowPageBreakBefore(PdfTableStyle style, int rowIndex) =>
+        style.RowPageBreakBefore is { } breaks && rowIndex >= 0 && rowIndex < breaks.Count && breaks[rowIndex];
+
     private static int GetTableColumnCount(TableBlock table) => table.ColumnCount;
 
     private static void ValidateTableRoleRowCounts(PdfTableStyle style, int rowCount) {
@@ -742,6 +746,14 @@ internal static partial class PdfWriter {
             for (int row = rowCount; row < style.RowAllowBreakAcrossPages.Count; row++) {
                 if (style.RowAllowBreakAcrossPages[row].HasValue) {
                     throw new ArgumentException("Table row break policies must fit inside the table grid.");
+                }
+            }
+        }
+
+        if (style.RowPageBreakBefore != null) {
+            for (int row = rowCount; row < style.RowPageBreakBefore.Count; row++) {
+                if (style.RowPageBreakBefore[row]) {
+                    throw new ArgumentException("Table row page breaks must fit inside the table grid.");
                 }
             }
         }

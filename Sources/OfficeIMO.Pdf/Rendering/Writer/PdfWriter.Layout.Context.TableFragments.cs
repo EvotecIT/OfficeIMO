@@ -36,9 +36,12 @@ internal static partial class PdfWriter {
             public bool Continues => Next.Row < Geometry.Table.Rows.Count;
         }
 
-        /// <summary>Fits physical rows using the body table's row, paragraph and flexible-span primitives. Preview is inert.</summary>
+        /// <summary>
+        /// Fits physical rows using the body table's row, paragraph and flexible-span primitives. Preview is inert.
+        /// With <paramref name="honorsRowPageBreaks"/>, a row that starts a new page ends the fragment before it.
+        /// </summary>
         private TableFragmentPlan? PlanTableFragment(PreparedTableGeometry prepared, TableFlowCursor? position,
-            double available, double fullHeight, bool minimumOnly = false, double finalOutset = 0D) {
+            double available, double fullHeight, bool minimumOnly = false, double finalOutset = 0D, bool honorsRowPageBreaks = false) {
             TableBlock table = prepared.Table;
             PdfTableStyle style = position == null ? prepared.Style
                 : PrepareTableBorderContinuation(table, prepared.Style, position.Row);
@@ -61,8 +64,10 @@ internal static partial class PdfWriter {
             IReadOnlyDictionary<int, CellFlowCursor>? cellsPosition = start.Cells;
             double before = initial ? style.SpacingBefore.ToPoints() : 0D, used = before;
             double gap = prepared.Gap;
+            // A table with a row that starts a new page cannot stay whole.
             bool keepWhole = style.KeepTogether && style.SpacingBefore.ToPoints() +
-                GetTableRowsHeight(prepared.Rows.Heights, 0, table.Rows.Count, gap) + style.SpacingAfter.ToPoints() <= fullHeight + .001D;
+                GetTableRowsHeight(prepared.Rows.Heights, 0, table.Rows.Count, gap) + style.SpacingAfter.ToPoints() <= fullHeight + .001D &&
+                !(honorsRowPageBreaks && Enumerable.Range(1, Math.Max(0, table.Rows.Count - 1)).Any(_ => GetTableRowPageBreakBefore(style, _)));
             if (keepWhole) minimumOnly = false;
             int repeated = !initial && row >= style.HeaderRowCount ? GetTableRepeatHeaderRowCount(style) : 0;
             double repeatedHeight = 0D;
@@ -95,6 +100,9 @@ internal static partial class PdfWriter {
                 if (slices.Count >= MaximumTextLayoutLines) throw new InvalidDataException("Table flow exceeded the 100,000-fragment limit.");
                 double room = available - used;
                 if (room <= .001D) break;
+                // A row that starts a new page ends the fragment, unless only repeated headers are above it.
+                if (honorsRowPageBreaks && line == 0 && !tail && cellsPosition == null && slices.Count > contentStart &&
+                    GetTableRowPageBreakBefore(style, row)) break;
                 if (geometry.CellFlows.ContainsKey(row)) {
                     int firstRows = initial && row == 0 ? Math.Min(table.Rows.Count, style.HeaderRowCount + GetTableFirstPageBodyRowPreference(style, table.Rows.Count)) : 0;
                     double firstHeight = GetTableRowsHeight(rows.Heights, row, firstRows, gap);
